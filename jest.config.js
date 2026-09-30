@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 export default {
-  testEnvironment: 'jsdom',
+  // jsdom plus the Fetch, Encoding and structuredClone globals browsers have (see the file for why).
+  testEnvironment: '<rootDir>/src/test/jsdom-environment.cjs',
   roots: ['<rootDir>/src'],
   // Spec files live next to the file they test: `Foo.tsx` → `Foo.spec.tsx`.
   testMatch: ['**/*.spec.ts', '**/*.spec.tsx'],

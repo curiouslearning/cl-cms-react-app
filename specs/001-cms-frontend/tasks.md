@@ -58,7 +58,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T010 [P] [US1] Permissions model (`canEdit`, `isAdmin`, `normalizeRole`, `navItemsFor`) in
   `src/features/auth/model/permissions.ts`, with `permissions.spec.ts`
-- [ ] T011 [US1] `SessionProvider`/`useSession` and `SignInPage` (redirect vs mock sign-in, the not-configured notice,
+- [X] T011 [US1] `SessionProvider`/`useSession` and `SignInPage` (redirect vs mock sign-in, the not-configured notice,
   the session-expired notice) in `src/features/auth/`, with specs
 - [ ] T012 [US1] `RequireSession` and `RequireRole` route guards in `src/features/auth/components/`, with specs
 - [ ] T013 [US1] App shell and routes:
