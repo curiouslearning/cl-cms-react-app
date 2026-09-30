@@ -1,0 +1,55 @@
+import { screen, within } from '@testing-library/react'
+
+import { createMockApi } from '@/shared/api'
+import { defaultSeed } from '@/shared/api/mock/seed'
+import { renderRoute } from '@/test/render'
+
+import { InventoryPage } from './InventoryPage'
+
+const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<InventoryPage />, { path: '/inventory', role })
+
+describe('InventoryPage (US3)', () => {
+  it('groups content by engine, sorted by title, with slug and count', async () => {
+    render()
+    const groups = await screen.findAllByRole('group')
+    const summaries = groups
+      .filter((g) => g.parentElement?.closest('details') === null)
+      .map((g) => g.querySelector('summary')?.textContent)
+    expect(summaries).toEqual([
+      'Feed The Monster feed-the-monster · 5 lang',
+      'Sight Words sight-words · 1 lang',
+      'Story Reader story-reader · 1 core',
+      'Word Garden word-garden · 2 core',
+    ])
+  })
+
+  it('lists engine runtimes, then cores with their packs, with version, channel and size', async () => {
+    render()
+    const wg = within(await screen.findByRole('list', { name: 'Word Garden content' }))
+    const items = wg.getAllByRole('listitem').map((li) => li.textContent?.replace(/\s+/g, ' ').trim())
+    expect(items[0]).toBe('Engine runtime v1 production 9.0 MB')
+    const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
+    expect(fox.getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)).toEqual(['Core pack', 'English', 'Swahili'])
+    expect(fox.getByText('1.2 MB')).toBeInTheDocument()
+  })
+
+  it('shows version notes under an item', async () => {
+    render('contributor')
+    expect(await screen.findByText('Faster boot on low-end devices')).toBeInTheDocument()
+  })
+
+  it('shows "No content yet." for an empty inventory', async () => {
+    const seed = defaultSeed()
+    seed.items = []
+    const { api, controls } = createMockApi({ seed, signedInAs: 'user' })
+    renderRoute(<InventoryPage />, { path: '/inventory', api, controls, requireSession: true })
+    expect(await screen.findByText('No content yet.')).toBeInTheDocument()
+  })
+
+  it('gives contributors plain channel badges without actions', async () => {
+    render('contributor')
+    const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
+    expect(list.getAllByText('development')[0]?.tagName).toBe('SPAN')
+    expect(list.queryByRole('button')).not.toBeInTheDocument()
+  })
+})

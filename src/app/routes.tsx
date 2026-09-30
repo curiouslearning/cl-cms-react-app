@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
+import { InventoryPage } from '@/features/inventory'
 import { LanguageForm, LanguagesPage } from '@/features/languages'
 
 import { AppLayout } from './layout/AppLayout'
@@ -34,7 +35,7 @@ export function createRoutes(): RouteObject[] {
                 },
               ],
             },
-            { path: 'inventory', element: <PlaceholderPage title="Inventory" /> },
+            { path: 'inventory', element: <InventoryPage /> },
             { path: 'manifests', element: <PlaceholderPage title="Manifests" /> },
             { path: 'upload', element: <PlaceholderPage title="Upload" /> },
             { path: 'publish', element: <PlaceholderPage title="Publish" /> },

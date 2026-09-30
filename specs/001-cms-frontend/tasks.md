@@ -84,7 +84,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 ## Phase 5: User Story 3 - Inventory and release channels (P2)
 
 - [X] T017 [P] [US3] `buildTree` and `describeItem` in `src/features/inventory/model/`, with specs
-- [ ] T018 [US3] `InventoryPage` with the engine/core/lang tree, item lines, the empty state and a contributor view,
+- [X] T018 [US3] `InventoryPage` with the engine/core/lang tree, item lines, the empty state and a contributor view,
   with `InventoryPage.spec.tsx`
 - [ ] T019 [US3] Promote and demote via the channel badge: confirmation, a dry-run cascade list with a second
   confirmation, and a result toast. With specs
