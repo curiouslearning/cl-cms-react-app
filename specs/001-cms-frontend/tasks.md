@@ -94,7 +94,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 6: User Story 4 - Curate manifests (P2)
 
-- [ ] T021 [P] [US4] Manifest model in `src/features/manifests/model/`, with specs:
+- [X] T021 [P] [US4] Manifest model in `src/features/manifests/model/`, with specs:
   - `isProtected`, `isReadOnly`;
   - `languageCombos`, `allCombos`;
   - checklist rows with orphan rows;
