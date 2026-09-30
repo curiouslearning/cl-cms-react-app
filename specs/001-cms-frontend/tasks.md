@@ -160,7 +160,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `quickstart.md` validation in a browser
 - [X] T037 Run `npm run verify` and `npm run test:coverage`. All gates green, and the numbers are recorded for the
   test plan
-- [ ] T038 Update `CHANGELOG.md` under `[Unreleased]` (the feature, the new dependencies, the counter demo removal)
+- [X] T038 Update `CHANGELOG.md` under `[Unreleased]` (the feature, the new dependencies, the counter demo removal)
 - [X] T040 [P] Move the React contexts and hooks that sit in `model/` folders (`features/auth/model/session-context.ts`,
   `features/languages/model/outlet.ts`) into `components/`, so `model/` stays pure TypeScript (Constitution II)
 - [ ] T039 Generate `specs/001-cms-frontend/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)

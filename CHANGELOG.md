@@ -9,10 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Curious Reader content CMS** as a React single-page app, replacing the server-rendered admin page
+  ([spec](specs/001-cms-frontend/spec.md)):
+  - Sign-in (Google on the server; a role picker in mock mode), role-aware navigation, and one address per section and
+    sub-view, so reloads, links and the back button work. Session expiry returns you to sign-in with a notice.
+  - **Languages**: list with game counts, add, edit and guarded delete.
+  - **Inventory**: engine → core → language pack tree; promote and demote with cascade confirmation, version notes,
+    engine orientation, and a playable preview of language packs with its console.
+  - **Manifests**: list and editor. Language manifests use a checklist that saves straight away; "other" manifests use
+    an ordered entry list. Development content needs a double confirmation, and the all-development manifest is
+    protected.
+  - **Upload**: permanent engine and core slug reservation; engine, core content and language pack (+ icon) uploads.
+  - **Publish**: a delivery status banner on every page that refreshes itself, publish detail, "what changed since the
+    last publish", reconciliation and publish to the PUBLIC bucket.
+  - **MCP tokens**: create (value shown once, with copy), list and delete; admins see everyone's tokens.
+  - **User Management** (admins): add, change role or auto-add manifest, remove.
+- A typed data contract (`CmsApi`) with an in-memory mock seeded with sample data. `VITE_API_MODE=http` switches to
+  the real server client, which is being built separately against
+  [contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md).
+- Dependencies: `react-router` 7.18, `@radix-ui/react-dialog` and `@radix-ui/react-alert-dialog` (justified in
+  [plan.md](specs/001-cms-frontend/plan.md)).
 - Project scaffold: React 19, TypeScript (strict), Vite 8.
 - Styling with Tailwind CSS v4 and shadcn/ui (`Button` in `src/shared/ui`), with theme tokens in `src/index.css`.
 - Testing with Jest, React Testing Library and user-event, using `*.spec.ts(x)` files kept next to the code they test.
-- Feature-driven folder structure with an example `counter` feature.
+- Feature-driven folder structure.
 - Spec Kit with the Claude Code integration (`/speckit-*` skills).
 - Constitution with Principles I–IX, including Spec-Driven AI-Assisted Development and Dependency Discipline, plus the
   rules for delivery artifacts.
@@ -33,3 +53,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - `jest-cucumber` dev dependency, replaced by plain Jest spec files.
+- The example `counter` feature, replaced by the CMS.
