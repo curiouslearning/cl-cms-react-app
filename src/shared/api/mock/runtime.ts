@@ -1,0 +1,105 @@
+import { ApiError, SessionExpiredError } from '../errors'
+import type { Role, SessionUser } from '../types'
+import type { MockDb } from './db'
+
+export type Access = 'public' | 'signed-in' | 'editor' | 'admin'
+
+export interface MockRuntimeOptions {
+  /** Artificial latency per call, so loading states show. 0 in tests. */
+  readonly delayMs: number
+  readonly now: () => Date
+  /** How long a publish to the PUBLIC bucket takes in the mock. */
+  readonly publishMs: number
+  /** How long a CMS-bucket reconciliation takes in the mock. */
+  readonly rebuildMs: number
+  /** Base URL of static assets (the demo preview page). */
+  readonly assetBase: string
+}
+
+/** Shared state and plumbing for the mock API namespaces. */
+export class MockRuntime {
+  db: MockDb
+  readonly options: MockRuntimeOptions
+  private pendingFailure: string | null = null
+
+  constructor(db: MockDb, options: MockRuntimeOptions) {
+    this.db = db
+    this.options = options
+  }
+
+  nowIso(): string {
+    return this.options.now().toISOString()
+  }
+
+  get user(): SessionUser | null {
+    return this.db.session.user
+  }
+
+  /** Email for audit fields (`updatedBy`, `addedBy` …). */
+  actor(): string | null {
+    return this.db.session.user?.email ?? null
+  }
+
+  failNext(message: string): void {
+    this.pendingFailure = message
+  }
+
+  expireSession(): void {
+    this.db.session.user = null
+  }
+
+  signInAs(role: Role): SessionUser {
+    const listed = this.db.users.find((u) => u.role === role)
+    const user: SessionUser = {
+      email: listed?.email ?? `${role}@curiouslearning.org`,
+      name: null,
+      picture: null,
+      role,
+    }
+    this.db.session.user = user
+    return user
+  }
+
+  /** Every mutation bumps the CMS revision and starts a (simulated) reconciliation, as the server does. */
+  touch(): void {
+    this.db.delivery.cmsRevision += 1
+    this.db.delivery.rebuildStartedAt = this.nowIso()
+  }
+
+  /**
+   * Runs one API call: latency, an injected failure, session and role checks, then the handler. The result is
+   * deep-cloned so callers never hold references into the database.
+   */
+  async call<T>(access: Access, handler: () => T): Promise<T> {
+    if (this.options.delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, this.options.delayMs))
+    }
+    if (this.pendingFailure !== null) {
+      const message = this.pendingFailure
+      this.pendingFailure = null
+      throw new ApiError(message, 500)
+    }
+    if (access !== 'public') {
+      const user = this.db.session.user
+      // Like the HTTP client, any 401 surfaces as SessionExpiredError.
+      if (!user) throw new SessionExpiredError()
+      if (access === 'editor' && user.role === 'contributor') {
+        throw new ApiError('Read-only access: contributors cannot modify content', 403)
+      }
+      if (access === 'admin' && user.role !== 'admin') {
+        throw new ApiError('Admin access required', 403)
+      }
+    }
+    return structuredClone(handler())
+  }
+}
+
+export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/
+
+export function badRequest(message: string): ApiError {
+  return new ApiError(message, 400)
+}
+
+export function notFound(message: string): ApiError {
+  return new ApiError(message, 404)
+}

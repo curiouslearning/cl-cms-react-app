@@ -38,7 +38,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `SessionExpiredError`, `NotImplementedError`, `errorMessage()`), with `errors.spec.ts`
 - [X] T004 Mock seed and in-memory database in `src/shared/api/mock/seed.ts` and `db.ts`, with `db.spec.ts` (the seed
   is internally consistent: every item's engine exists, and the counts match)
-- [ ] T005 Mock implementation, part 1 (`session`, `languages`, `content`, `slugs`, `uploads`, plus `controls`) in
+- [X] T005 Mock implementation, part 1 (`session`, `languages`, `content`, `slugs`, `uploads`, plus `controls`) in
   `src/shared/api/mock/createMockApi.ts`, with `createMockApi.spec.ts`
 - [ ] T006 Mock implementation, part 2 (`manifests` with resolution and validation, `publish` with the revision clock,
   `tokens`, `users`) in `src/shared/api/mock/`, with specs

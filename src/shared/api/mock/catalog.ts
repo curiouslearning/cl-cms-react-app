@@ -1,0 +1,369 @@
+import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
+import { ApiError } from '../errors'
+import type { ContentRef, InventoryItem, ItemKind, Orientation } from '../types'
+import { ORIENTATIONS } from '../types'
+import {
+  findCore,
+  findEngine,
+  findLanguage,
+  lineage,
+  newId,
+  toInventoryItem,
+  withCounts,
+  type ItemRecord,
+  type MockDb,
+} from './db'
+import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
+
+const ALL_DEVELOPMENT = 'all-development'
+
+export function mockSession(rt: MockRuntime): SessionApi {
+  return {
+    getSession: () => rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.user })),
+    signOut: () =>
+      rt.call('public', () => {
+        rt.db.session.user = null
+      }),
+    signIn: {
+      kind: 'mock',
+      signInAs: (role) =>
+        rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.signInAs(role) })),
+    },
+  }
+}
+
+export function mockLanguages(rt: MockRuntime): LanguagesApi {
+  const sorted = () => [...rt.db.languages].sort((a, b) => a.code.localeCompare(b.code))
+  return {
+    list: () =>
+      rt.call('signed-in', () =>
+        sorted().map(({ code, displayName, displayNameNative, description }) => ({
+          code,
+          displayName,
+          displayNameNative,
+          description,
+        })),
+      ),
+    listWithCounts: () => rt.call('signed-in', () => sorted().map((l) => withCounts(rt.db, l))),
+    create: (input) =>
+      rt.call('editor', () => {
+        const code = input.code.trim().toLowerCase()
+        const displayName = input.displayName.trim()
+        if (!SLUG_PATTERN.test(code)) throw badRequest('Lang code must be lowercase letters, digits and dashes')
+        if (!displayName) throw badRequest('Display name is required')
+        if (findLanguage(rt.db, code)) throw badRequest(`Language "${code}" already exists`)
+        rt.db.languages.push({
+          code,
+          displayName,
+          displayNameNative: input.displayNameNative.trim() || displayName,
+          description: input.description.trim(),
+          createdAt: rt.nowIso(),
+        })
+        rt.touch()
+      }),
+    update: (code, input) =>
+      rt.call('editor', () => {
+        const index = rt.db.languages.findIndex((l) => l.code === code)
+        const current = rt.db.languages[index]
+        if (!current) throw badRequest(`Language "${code}" not found`)
+        rt.db.languages[index] = {
+          ...current,
+          displayName: input.displayName.trim() || current.displayName,
+          displayNameNative: input.displayNameNative.trim() || current.displayNameNative,
+          description: input.description.trim(),
+        }
+        rt.touch()
+      }),
+    remove: (code) =>
+      rt.call('editor', () => {
+        const language = findLanguage(rt.db, code)
+        if (!language) throw badRequest(`Language "${code}" not found`)
+        const counts = withCounts(rt.db, language)
+        if (counts.gamesInProduction + counts.gamesInDevelopment > 0) {
+          throw badRequest(
+            `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted`,
+          )
+        }
+        rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
+        rt.touch()
+      }),
+  }
+}
+
+function toRef(item: ItemRecord): ContentRef {
+  const { id, kind, engineSlug, bookSlug, langCode, version } = item
+  return { id, kind, engineSlug, bookSlug, langCode, version }
+}
+
+/** Production items that a demotion of `item` takes along (server rules, see data-model.md). */
+function cascadeOf(db: MockDb, item: ItemRecord): ItemRecord[] {
+  switch (item.kind) {
+    case 'engine':
+      return db.items.filter(
+        (i) => i.id !== item.id && i.engineSlug === item.engineSlug && i.kind !== 'engine' && i.status === 'production',
+      )
+    case 'core':
+      return db.items.filter(
+        (i) =>
+          i.kind === 'lang' &&
+          i.engineSlug === item.engineSlug &&
+          i.bookSlug === item.bookSlug &&
+          i.status === 'production',
+      )
+    case 'lang':
+      return []
+    default: {
+      const exhaustive: never = item.kind
+      return exhaustive
+    }
+  }
+}
+
+function findItem(db: MockDb, id: string): ItemRecord {
+  const item = db.items.find((i) => i.id === id)
+  if (!item) throw notFound('Content item not found')
+  return item
+}
+
+function mockIconUrl(id: string): string {
+  const hue = [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="hsl(${hue} 60% 55%)"/><circle cx="17" cy="15" r="6" fill="white" opacity=".85"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+function normalizeOrientation(value: string): Orientation {
+  return ORIENTATIONS.find((o) => o === value) ?? 'portrait'
+}
+
+export function mockContent(rt: MockRuntime): ContentApi {
+  return {
+    inventory: () =>
+      rt.call('signed-in', () =>
+        [...rt.db.items]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map((i) => toInventoryItem(rt.db, i)),
+      ),
+    engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
+    setOrientation: (engineSlug, orientation) =>
+      rt.call('editor', () => {
+        const index = rt.db.engines.findIndex((e) => e.slug === engineSlug)
+        const engine = rt.db.engines[index]
+        if (!engine) throw notFound('Engine not found')
+        const next = normalizeOrientation(orientation)
+        rt.db.engines[index] = { ...engine, orientation: next }
+        rt.touch()
+        return next
+      }),
+    updateNotes: (itemId, versionNotes) =>
+      rt.call('editor', () => {
+        const item = findItem(rt.db, itemId)
+        item.versionNotes = versionNotes.trim()
+        rt.touch()
+        return item.versionNotes
+      }),
+    promote: (itemId) =>
+      rt.call('editor', () => {
+        const item = findItem(rt.db, itemId)
+        if (item.status === 'production') return
+        item.status = 'production'
+        item.promotedAt = rt.nowIso()
+        item.promotedBy = rt.actor()
+        rt.touch()
+      }),
+    previewDemote: (itemId) =>
+      rt.call('editor', () => {
+        const item = findItem(rt.db, itemId)
+        if (item.status !== 'production') throw badRequest('Content item is not in production')
+        return cascadeOf(rt.db, item).map(toRef)
+      }),
+    demote: (itemId) =>
+      rt.call('editor', () => {
+        const item = findItem(rt.db, itemId)
+        if (item.status !== 'production') throw badRequest('Content item is not in production')
+        const cascaded = cascadeOf(rt.db, item)
+        for (const target of [item, ...cascaded]) {
+          target.status = 'development'
+          target.demotedAt = rt.nowIso()
+          target.demotedBy = rt.actor()
+        }
+        rt.touch()
+        return cascaded.map(toRef)
+      }),
+    iconUrl: mockIconUrl,
+    previewInfo: (itemId) =>
+      rt.call('signed-in', () => {
+        const item = findItem(rt.db, itemId)
+        if (item.kind !== 'lang') throw badRequest('Preview is only available for language packs')
+        const engine = findEngine(rt.db, item.engineSlug)
+        if (!engine) throw badRequest('No engine runtime available for this language pack')
+        const title = [engine.title, item.bookSlug, item.langCode].filter(Boolean).join(' — ')
+        const query = new URLSearchParams({ title, orientation: engine.orientation })
+        return {
+          title,
+          channel: item.status,
+          orientation: engine.orientation,
+          entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`,
+        }
+      }),
+  }
+}
+
+export function mockSlugs(rt: MockRuntime): SlugsApi {
+  return {
+    engines: () =>
+      rt.call('signed-in', () =>
+        [...rt.db.engineSlugs].sort().map((slug) => {
+          const engine = findEngine(rt.db, slug) ?? null
+          return { slug, initialized: engine !== null, engine }
+        }),
+      ),
+    cores: () =>
+      rt.call('signed-in', () =>
+        [...rt.db.cores]
+          .sort((a, b) => `${a.engineSlug}/${a.slug}`.localeCompare(`${b.engineSlug}/${b.slug}`))
+          .map(({ engineSlug, slug }) => ({ engineSlug, slug })),
+      ),
+    reserveEngine: (slug) =>
+      rt.call('signed-in', () => {
+        if (!SLUG_PATTERN.test(slug)) throw badRequest('Slug must be lowercase letters, digits and dashes')
+        if (rt.db.engineSlugs.includes(slug)) throw new ApiError(`Engine slug "${slug}" is already reserved`, 409)
+        rt.db.engineSlugs.push(slug)
+        rt.touch()
+      }),
+    reserveCore: (engineSlug, slug) =>
+      rt.call('signed-in', () => {
+        const engine = findEngine(rt.db, engineSlug)
+        if (!engine) throw badRequest(`Engine "${engineSlug}" is not initialized`)
+        if (!engine.hasCoreLevel) throw badRequest(`Engine "${engineSlug}" has no core level`)
+        if (!SLUG_PATTERN.test(slug)) throw badRequest('Slug must be lowercase letters, digits and dashes')
+        if (findCore(rt.db, engineSlug, slug)) {
+          throw new ApiError(`Core slug "${engineSlug}/${slug}" is already reserved`, 409)
+        }
+        rt.db.cores.push({ engineSlug, slug, title: null })
+        rt.touch()
+      }),
+  }
+}
+
+function addItem(
+  rt: MockRuntime,
+  ref: { kind: ItemKind; engineSlug: string; bookSlug: string | null; langCode: string | null },
+  file: File,
+  versionNotes: string,
+  hasIcon: boolean,
+): InventoryItem {
+  const previous = lineage(rt.db, ref)[0]
+  const record: ItemRecord = {
+    id: newId(rt.db, 'item'),
+    ...ref,
+    version: (previous?.version ?? 0) + 1,
+    status: 'development',
+    size: file.size,
+    hasIcon: hasIcon || (previous?.hasIcon ?? false),
+    versionNotes: versionNotes.trim(),
+    createdAt: rt.nowIso(),
+    uploadedBy: rt.actor(),
+    promotedAt: null,
+    promotedBy: null,
+    demotedAt: null,
+    demotedBy: null,
+  }
+  rt.db.items.push(record)
+  rt.touch()
+  return toInventoryItem(rt.db, record)
+}
+
+function requireInitializedEngine(db: MockDb, slug: string) {
+  const engine = findEngine(db, slug)
+  if (!engine) throw badRequest(`Engine "${slug}" is not initialized — upload the engine first`)
+  return engine
+}
+
+export function mockUploads(rt: MockRuntime): UploadsApi {
+  const isContributor = () => rt.user?.role === 'contributor'
+  return {
+    uploadEngine: (upload) =>
+      rt.call('signed-in', () => {
+        if (!rt.db.engineSlugs.includes(upload.engineSlug)) {
+          throw badRequest(`Engine slug "${upload.engineSlug}" is not reserved`)
+        }
+        const index = rt.db.engines.findIndex((e) => e.slug === upload.engineSlug)
+        const existing = rt.db.engines[index]
+        const meta = upload.meta
+        if (existing && meta && isContributor()) {
+          throw new ApiError('Contributors cannot change the configuration of an existing engine', 403)
+        }
+        if (!existing) {
+          if (!meta?.title.trim() || !meta.urlTemplate.trim()) {
+            throw badRequest('Title and URL template are required on the first upload')
+          }
+          rt.db.engines.push({ slug: upload.engineSlug, ...meta, title: meta.title.trim() })
+        } else if (meta) {
+          rt.db.engines[index] = { ...existing, ...meta, title: meta.title.trim() || existing.title }
+        }
+        const kind: ItemKind = 'engine'
+        return addItem(rt, { kind, engineSlug: upload.engineSlug, bookSlug: null, langCode: null }, upload.file, upload.versionNotes, false)
+      }),
+    uploadCore: (upload) =>
+      rt.call('signed-in', () => {
+        const engine = requireInitializedEngine(rt.db, upload.engineSlug)
+        if (!engine.hasCoreLevel) throw badRequest(`Engine "${engine.slug}" has no core level`)
+        const core = findCore(rt.db, upload.engineSlug, upload.bookSlug)
+        if (!core) throw badRequest(`Core slug "${upload.engineSlug}/${upload.bookSlug}" is not reserved`)
+        const title = upload.bookTitle.trim()
+        if (title && core.title && title !== core.title && isContributor()) {
+          throw new ApiError('Contributors cannot rename an existing core', 403)
+        }
+        if (title && !isContributor()) core.title = title
+        if (title && !core.title) core.title = title
+        return addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
+      }),
+    uploadLanguagePack: (upload) =>
+      rt.call('signed-in', () => {
+        const engine = requireInitializedEngine(rt.db, upload.engineSlug)
+        if (!findLanguage(rt.db, upload.langCode)) {
+          throw badRequest(`Unknown language "${upload.langCode}" — add it in the Languages tab first`)
+        }
+        const bookSlug = upload.bookSlug?.trim() || null
+        if (engine.hasCoreLevel && !bookSlug) throw badRequest(`Engine "${engine.slug}" requires a core slug`)
+        if (!engine.hasCoreLevel && bookSlug) throw badRequest(`Engine "${engine.slug}" has no core level`)
+        if (bookSlug && !findCore(rt.db, engine.slug, bookSlug)) {
+          throw badRequest(`Core slug "${engine.slug}/${bookSlug}" is not reserved`)
+        }
+        const item = addItem(
+          rt,
+          { kind: 'lang', engineSlug: engine.slug, bookSlug, langCode: upload.langCode },
+          upload.file,
+          upload.versionNotes,
+          upload.icon !== null,
+        )
+        autoAddToAllDevelopment(rt.db, engine.slug, bookSlug, upload.langCode, rt.nowIso())
+        return item
+      }),
+  }
+}
+
+/** The protected all-development manifest tracks every uploaded language pack (server behaviour). */
+function autoAddToAllDevelopment(
+  db: MockDb,
+  engineSlug: string,
+  bookSlug: string | null,
+  langCode: string,
+  now: string,
+): void {
+  const index = db.manifests.findIndex((m) => m.type === 'other' && m.name === ALL_DEVELOPMENT)
+  const manifest = db.manifests[index]
+  if (!manifest) return
+  const present = manifest.entries.some(
+    (e) => e.engineSlug === engineSlug && e.bookSlug === bookSlug && e.langCode === langCode,
+  )
+  if (present) return
+  db.manifests[index] = {
+    ...manifest,
+    updatedAt: now,
+    entries: [
+      ...manifest.entries,
+      { engineSlug, bookSlug, langCode, channel: 'development', pinnedVersion: null, title: null, userType: null, cacheable: true },
+    ],
+  }
+}

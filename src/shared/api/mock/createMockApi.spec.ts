@@ -1,0 +1,192 @@
+import { ApiError, SessionExpiredError } from '../errors'
+import { createMockApi } from './createMockApi'
+
+const zip = (size = 2048) => new File([new Uint8Array(size)], 'pack.zip', { type: 'application/zip' })
+
+describe('mock API: session', () => {
+  it('starts signed out and signs in as a role', async () => {
+    const { api } = createMockApi()
+    expect(await api.session.getSession()).toEqual({ configured: true, user: null })
+    if (api.session.signIn.kind !== 'mock') throw new Error('expected mock sign-in')
+    const session = await api.session.signIn.signInAs('contributor')
+    expect(session.user).toMatchObject({ email: 'contributor@curiouslearning.org', role: 'contributor' })
+    await api.session.signOut()
+    expect((await api.session.getSession()).user).toBeNull()
+  })
+
+  it('rejects calls with SessionExpiredError once the session is expired', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    controls.expireSession()
+    await expect(api.languages.list()).rejects.toBeInstanceOf(SessionExpiredError)
+  })
+
+  it('fails the next call with an injected message', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    controls.failNext('Boom')
+    await expect(api.languages.list()).rejects.toThrow('Boom')
+    await expect(api.languages.list()).resolves.toHaveLength(5)
+  })
+
+  it('refuses edits from contributors', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    await expect(api.content.promote('item-002')).rejects.toMatchObject({ status: 403 })
+  })
+})
+
+describe('mock API: languages', () => {
+  it('lists languages with game counts', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const langs = await api.languages.listWithCounts()
+    expect(langs.map((l) => l.code)).toEqual(['en', 'haitian-creole', 'hi', 'sw', 'zu'])
+    expect(langs.find((l) => l.code === 'zu')).toMatchObject({ gamesInProduction: 0, gamesInDevelopment: 0 })
+  })
+
+  it('creates, updates and deletes a language', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await api.languages.create({ code: ' YO ', displayName: 'Yoruba', displayNameNative: '', description: '' })
+    expect((await api.languages.list()).find((l) => l.code === 'yo')).toMatchObject({ displayNameNative: 'Yoruba' })
+    await api.languages.update('yo', { displayName: 'Yoruba', displayNameNative: 'Èdè Yorùbá', description: 'West Africa' })
+    expect((await api.languages.list()).find((l) => l.code === 'yo')).toMatchObject({ displayNameNative: 'Èdè Yorùbá' })
+    await api.languages.remove('yo')
+    expect((await api.languages.list()).some((l) => l.code === 'yo')).toBe(false)
+  })
+
+  it('rejects duplicates, bad codes and deleting a language that has content', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const input = { displayName: 'X', displayNameNative: '', description: '' }
+    await expect(api.languages.create({ code: 'en', ...input })).rejects.toThrow('already exists')
+    await expect(api.languages.create({ code: 'no spaces', ...input })).rejects.toThrow('lowercase')
+    await expect(api.languages.remove('en')).rejects.toThrow('cannot be deleted')
+  })
+})
+
+describe('mock API: content', () => {
+  it('lists the inventory newest first with engine titles', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const items = await api.content.inventory()
+    expect(items).toHaveLength(19)
+    expect((items[0]?.createdAt ?? '') >= (items[1]?.createdAt ?? '')).toBe(true)
+    expect(items.find((i) => i.id === 'item-001')).toMatchObject({ engineTitle: 'Feed The Monster', kind: 'engine' })
+  })
+
+  it('promotes a development item', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await api.content.promote('item-002')
+    expect((await api.content.inventory()).find((i) => i.id === 'item-002')?.status).toBe('production')
+  })
+
+  it('previews and then applies a cascading demotion of an engine', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const engine = (await api.content.inventory()).find((i) => i.kind === 'engine' && i.engineSlug === 'word-garden')
+    if (!engine) throw new Error('seed changed')
+    const preview = await api.content.previewDemote(engine.id)
+    expect(preview.map((r) => `${r.kind}:${r.bookSlug ?? ''}:${r.langCode ?? ''}`).sort()).toEqual([
+      'core:the-fox:',
+      'lang:the-fox:en',
+      'lang:the-fox:sw',
+    ])
+    expect((await api.content.inventory()).find((i) => i.id === engine.id)?.status).toBe('production')
+    const cascaded = await api.content.demote(engine.id)
+    expect(cascaded).toHaveLength(3)
+    const after = await api.content.inventory()
+    expect(after.filter((i) => i.engineSlug === 'word-garden' && i.status === 'production')).toHaveLength(0)
+  })
+
+  it('refuses to demote a development item', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await expect(api.content.demote('item-002')).rejects.toThrow('not in production')
+  })
+
+  it('saves trimmed notes and orientation', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    expect(await api.content.updateNotes('item-001', '  Stable  ')).toBe('Stable')
+    expect(await api.content.setOrientation('feed-the-monster', 'landscape')).toBe('landscape')
+    expect((await api.content.engines()).find((e) => e.slug === 'feed-the-monster')?.orientation).toBe('landscape')
+  })
+
+  it('describes a language pack preview and refuses other kinds', async () => {
+    const { api } = createMockApi({ signedInAs: 'user', assetBase: '/cms/' })
+    const info = await api.content.previewInfo('item-003')
+    expect(info).toMatchObject({ title: 'Feed The Monster — en', channel: 'production', orientation: 'portrait' })
+    expect(info.entryUrl.startsWith('/cms/mock-preview.html?')).toBe(true)
+    await expect(api.content.previewInfo('item-001')).rejects.toThrow('only available for language packs')
+  })
+
+  it('returns an image URL for icons', () => {
+    const { api } = createMockApi()
+    expect(api.content.iconUrl('item-003')).toMatch(/^data:image\/svg\+xml,/)
+  })
+})
+
+describe('mock API: slugs and uploads', () => {
+  it('reserves an engine slug, rejecting duplicates and bad slugs', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    await api.slugs.reserveEngine('math-race')
+    expect((await api.slugs.engines()).find((e) => e.slug === 'math-race')).toEqual({
+      slug: 'math-race',
+      initialized: false,
+      engine: null,
+    })
+    await expect(api.slugs.reserveEngine('math-race')).rejects.toMatchObject({ status: 409 })
+    await expect(api.slugs.reserveEngine('Math Race')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('reserves core slugs only for initialized core-level engines', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await api.slugs.reserveCore('word-garden', 'river')
+    expect(await api.slugs.cores()).toContainEqual({ engineSlug: 'word-garden', slug: 'river' })
+    await expect(api.slugs.reserveCore('feed-the-monster', 'x')).rejects.toThrow('no core level')
+    await expect(api.slugs.reserveCore('number-hop', 'x')).rejects.toThrow('not initialized')
+  })
+
+  it('initializes an engine on its first upload and requires its metadata', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    await expect(api.uploads.uploadEngine({ engineSlug: 'number-hop', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
+      'required on the first upload',
+    )
+    const item = await api.uploads.uploadEngine({
+      engineSlug: 'number-hop',
+      file: zip(4096),
+      versionNotes: ' first ',
+      meta: { title: 'Number Hop', urlTemplate: 'https://x/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto' },
+    })
+    expect(item).toMatchObject({ kind: 'engine', version: 1, status: 'development', size: 4096, versionNotes: 'first' })
+    expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
+  })
+
+  it('stops contributors from changing an existing engine configuration', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const meta = { title: 'X', urlTemplate: 'u', hasCoreLevel: false, orientation: 'portrait' as const }
+    await expect(api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta })).rejects.toMatchObject({
+      status: 403,
+    })
+    const item = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
+    expect(item.version).toBe(3)
+  })
+
+  it('uploads core content and language packs with the server rules', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const core = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
+    expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
+
+    const base = { versionNotes: '', file: zip(), icon: null }
+    await expect(api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'en', bookSlug: null })).rejects.toThrow(
+      'requires a core slug',
+    )
+    await expect(api.uploads.uploadLanguagePack({ ...base, engineSlug: 'feed-the-monster', langCode: 'xx', bookSlug: null })).rejects.toThrow(
+      'Unknown language',
+    )
+    const lang = await api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'sw', bookSlug: 'moon-song' })
+    expect(lang).toMatchObject({ kind: 'lang', languageDisplayName: 'Swahili', status: 'development' })
+
+    const allDev = controls.db.manifests.find((m) => m.name === 'all-development')
+    expect(allDev?.entries).toContainEqual(expect.objectContaining({ engineSlug: 'story-reader', bookSlug: 'moon-song', langCode: 'sw' }))
+  })
+
+  it('bumps the CMS revision on every mutation', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const before = controls.db.delivery.cmsRevision
+    await api.content.promote('item-002')
+    expect(controls.db.delivery.cmsRevision).toBe(before + 1)
+  })
+})
