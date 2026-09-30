@@ -72,7 +72,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 4: User Story 2 - Manage supported languages (P1)
 
-- [ ] T014 [P] [US2] Language rules (`validateLanguageInput`, `deleteBlockReason`) in
+- [X] T014 [P] [US2] Language rules (`validateLanguageInput`, `deleteBlockReason`) in
   `src/features/languages/model/languageRules.ts`, with a spec
 - [ ] T015 [US2] `LanguagesPage`: the table, the read-only mode for contributors, and delete with its guard and
   confirmation. In `src/features/languages/components/`, with `LanguagesPage.spec.tsx`
