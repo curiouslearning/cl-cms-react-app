@@ -42,7 +42,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `src/shared/api/mock/createMockApi.ts`, with `createMockApi.spec.ts`
 - [X] T006 Mock implementation, part 2 (`manifests` with resolution and validation, `publish` with the revision clock,
   `tokens`, `users`) in `src/shared/api/mock/`, with specs
-- [ ] T007 `createApi` mode switch, the `http/createHttpApi.ts` placeholder, and `ApiProvider` + `useApi` +
+- [X] T007 `createApi` mode switch, the `http/createHttpApi.ts` placeholder, and `ApiProvider` + `useApi` +
   `withSessionGuard` in `src/shared/api/`, with `ApiProvider.spec.tsx` and `createApi.spec.ts`
 - [ ] T008 [P] `useAsync` hook in `src/shared/hooks/useAsync.ts`, with `useAsync.spec.tsx`
 - [ ] T009 [P] `ToastProvider`/`useToast` and `ConfirmProvider`/`useConfirm` in `src/shared/ui/toaster.tsx` and
