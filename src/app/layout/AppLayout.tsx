@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
+import { DeliveryBanner, DeliveryStatusProvider } from '@/features/publish'
 import { Button } from '@/shared/ui/button'
 
 import { SideNav } from './SideNav'
@@ -25,7 +26,10 @@ export function AppLayout() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:flex-row md:items-start md:gap-6">
         <SideNav />
         <main className="min-w-0 flex-1 py-5">
-          <Outlet />
+          <DeliveryStatusProvider>
+            <DeliveryBanner />
+            <Outlet />
+          </DeliveryStatusProvider>
         </main>
       </div>
     </div>

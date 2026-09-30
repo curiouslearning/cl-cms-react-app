@@ -124,7 +124,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T029 [P] [US6] `deliveryModel` (CMS, PUBLIC and overall states, labels, poll interval) in
   `src/features/publish/model/deliveryModel.ts`, with a spec
-- [ ] T030 [US6] `useDeliveryStatus` polling and `DeliveryBanner` (state, meta, error, Retry, Publish detail link),
+- [X] T030 [US6] `useDeliveryStatus` polling and `DeliveryBanner` (state, meta, error, Retry, Publish detail link),
   mounted in `AppLayout`. With specs
 - [ ] T031 [US6] `PublishPage`: last publish, backends table, CDN row, reconciliation and publishing detail, "what
   changed", rebuild and publish actions, the last job result, and a contributor view. With a spec
@@ -161,6 +161,8 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [ ] T037 Run `npm run verify` and `npm run test:coverage`. All gates green, and the numbers are recorded for the
   test plan
 - [ ] T038 Update `CHANGELOG.md` under `[Unreleased]` (the feature, the new dependencies, the counter demo removal)
+- [ ] T040 [P] Move the React contexts and hooks that sit in `model/` folders (`features/auth/model/session-context.ts`,
+  `features/languages/model/outlet.ts`) into `components/`, so `model/` stays pure TypeScript (Constitution II)
 - [ ] T039 Generate `specs/001-cms-frontend/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
 > Constitution: each task is delivered as exactly **one commit** (`<type>(cms-frontend): <TaskID> <summary>`).
@@ -174,7 +176,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 - Inside a story, the model task comes first, then the pages.
 - The US9 thumbnail hook-up (T035) touches the inventory `ItemLine` (T018).
 - The US6 banner (T030) mounts in `AppLayout` (T013).
-- Polish goes last. T039 is the final task.
+- Polish goes last. T040 was added during implementation; T039 is still the final task.
 
 ## Parallel Opportunities
 
