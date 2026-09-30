@@ -76,7 +76,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `src/features/languages/model/languageRules.ts`, with a spec
 - [X] T015 [US2] `LanguagesPage`: the table, the read-only mode for contributors, and delete with its guard and
   confirmation. In `src/features/languages/components/`, with `LanguagesPage.spec.tsx`
-- [ ] T016 [US2] `LanguageForm` on `/languages/new` and `/languages/:code/edit`: validation, the permanent-code
+- [X] T016 [US2] `LanguageForm` on `/languages/new` and `/languages/:code/edit`: validation, the permanent-code
   warning, and "not found". With `LanguageForm.spec.tsx`
 
 ---

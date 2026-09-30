@@ -1,7 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
-import { LanguagesPage } from '@/features/languages'
+import { LanguageForm, LanguagesPage } from '@/features/languages'
 
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -21,7 +21,19 @@ export function createRoutes(): RouteObject[] {
           element: <AppLayout />,
           children: [
             { index: true, element: <Navigate to="/languages" replace /> },
-            { path: 'languages', element: <LanguagesPage /> },
+            {
+              path: 'languages',
+              element: <LanguagesPage />,
+              children: [
+                {
+                  element: <RequireRole requires="editor" />,
+                  children: [
+                    { path: 'new', element: <LanguageForm /> },
+                    { path: ':code/edit', element: <LanguageForm /> },
+                  ],
+                },
+              ],
+            },
             { path: 'inventory', element: <PlaceholderPage title="Inventory" /> },
             { path: 'manifests', element: <PlaceholderPage title="Manifests" /> },
             { path: 'upload', element: <PlaceholderPage title="Upload" /> },

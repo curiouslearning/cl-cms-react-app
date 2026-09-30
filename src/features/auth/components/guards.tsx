@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 
 import { meets, type Requirement } from '../model/permissions'
 import { useSession } from '../model/session-context'
@@ -49,8 +49,10 @@ export function RedirectIfSignedIn() {
 /** Layout route that refuses people whose role doesn't meet `requires` (FR-004). Never renders the child. */
 export function RequireRole({ requires }: { readonly requires: Requirement }) {
   const { state } = useSession()
+  // Pass the parent route's outlet context through, so a guarded child still receives it.
+  const context: unknown = useOutletContext()
   if (state.status !== 'signed-in') return null
-  if (meets(state.user.role, requires)) return <Outlet />
+  if (meets(state.user.role, requires)) return <Outlet context={context} />
   return (
     <section className="flex flex-col items-start gap-2 p-2">
       <h1 className="text-lg font-semibold">Not authorized</h1>
