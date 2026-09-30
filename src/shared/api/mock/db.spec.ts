@@ -1,0 +1,65 @@
+import { createDb, findCore, findEngine, findLanguage, lineage, newId, toInventoryItem, withCounts } from './db'
+import { defaultSeed } from './seed'
+
+describe('mock database', () => {
+  it('creates independent copies of the seed', () => {
+    const a = createDb(defaultSeed())
+    const b = createDb(defaultSeed())
+    a.languages.pop()
+    expect(b.languages).toHaveLength(defaultSeed().languages.length)
+  })
+
+  it('has a seed whose content references exist', () => {
+    const db = createDb(defaultSeed())
+    for (const item of db.items) {
+      expect(findEngine(db, item.engineSlug)).toBeDefined()
+      if (item.bookSlug) expect(findCore(db, item.engineSlug, item.bookSlug)).toBeDefined()
+      if (item.langCode) expect(findLanguage(db, item.langCode)).toBeDefined()
+    }
+    for (const engine of db.engines) expect(db.engineSlugs).toContain(engine.slug)
+    const ids = db.items.map((i) => i.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('leaves at least one language without content so it can be deleted', () => {
+    const db = createDb(defaultSeed())
+    const empty = db.languages.map((l) => withCounts(db, l)).filter((l) => l.gamesInProduction + l.gamesInDevelopment === 0)
+    expect(empty.map((l) => l.code)).toEqual(['zu'])
+  })
+
+  it('counts distinct games per language and channel', () => {
+    const db = createDb(defaultSeed())
+    const en = findLanguage(db, 'en')
+    expect(en).toBeDefined()
+    if (!en) return
+    // Production: feed-the-monster, word-garden/the-fox, story-reader/lost-kite.
+    // Development: feed-the-monster v2, word-garden/big-tree, sight-words.
+    expect(withCounts(db, en)).toMatchObject({ gamesInProduction: 3, gamesInDevelopment: 3 })
+  })
+
+  it('projects items to inventory rows with titles and language names', () => {
+    const db = createDb(defaultSeed())
+    const lang = db.items.find((i) => i.kind === 'lang' && i.bookSlug === 'the-fox' && i.langCode === 'sw')
+    expect(lang).toBeDefined()
+    if (!lang) return
+    expect(toInventoryItem(db, lang)).toMatchObject({
+      engineTitle: 'Word Garden',
+      engineHasCoreLevel: true,
+      bookTitle: 'The Fox',
+      languageDisplayName: 'Swahili',
+    })
+  })
+
+  it('lists a pack lineage newest first', () => {
+    const db = createDb(defaultSeed())
+    const versions = lineage(db, { kind: 'lang', engineSlug: 'feed-the-monster', bookSlug: null, langCode: 'en' }).map(
+      (i) => i.version,
+    )
+    expect(versions).toEqual([2, 1])
+  })
+
+  it('issues unique ids', () => {
+    const db = createDb(defaultSeed())
+    expect(newId(db, 'x')).not.toBe(newId(db, 'x'))
+  })
+})

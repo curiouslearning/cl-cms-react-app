@@ -1,0 +1,152 @@
+import type {
+  AllowedUser,
+  Channel,
+  Engine,
+  InventoryItem,
+  ItemKind,
+  Language,
+  LanguageWithCounts,
+  Manifest,
+  McpToken,
+  PublishSummary,
+  RebuildSummary,
+  SessionUser,
+} from '../types'
+
+/** A reserved core slug; `title` is set by its first core upload. */
+export interface CoreRecord {
+  readonly engineSlug: string
+  readonly slug: string
+  title: string | null
+}
+
+export interface ItemRecord {
+  readonly id: string
+  readonly kind: ItemKind
+  readonly engineSlug: string
+  readonly bookSlug: string | null
+  readonly langCode: string | null
+  readonly version: number
+  status: Channel
+  readonly size: number
+  readonly hasIcon: boolean
+  versionNotes: string
+  readonly createdAt: string
+  readonly uploadedBy: string | null
+  promotedAt: string | null
+  promotedBy: string | null
+  demotedAt: string | null
+  demotedBy: string | null
+}
+
+export interface LanguageRecord extends Language {
+  readonly createdAt: string
+}
+
+export interface DeliveryRecord {
+  /** Revision the CMS bucket represents; every mutation bumps it. */
+  cmsRevision: number
+  /** Revision the PUBLIC bucket represents. */
+  publicRevision: number
+  lastPublishAt: string | null
+  publishStartedAt: string | null
+  publishingRevision: number | null
+  publishFinishedAt: string | null
+  rebuildStartedAt: string | null
+  rebuildFinishedAt: string | null
+  lastPublishResult: PublishSummary | null
+  lastRebuildResult: RebuildSummary | null
+  /** When set, the next publish fails with this message (for manual QA). */
+  publishFailure: string | null
+  publishError: string | null
+}
+
+export interface MockDb {
+  session: { configured: boolean; user: SessionUser | null }
+  languages: LanguageRecord[]
+  engineSlugs: string[]
+  engines: Engine[]
+  cores: CoreRecord[]
+  items: ItemRecord[]
+  manifests: Manifest[]
+  users: AllowedUser[]
+  tokens: McpToken[]
+  delivery: DeliveryRecord
+  nextId: number
+}
+
+/** A fresh, independent copy of `seed`, so tests and sessions never share state. */
+export function createDb(seed: MockDb): MockDb {
+  return structuredClone(seed)
+}
+
+export function newId(db: MockDb, prefix: string): string {
+  db.nextId += 1
+  return `${prefix}-${db.nextId}`
+}
+
+export function findEngine(db: MockDb, slug: string): Engine | undefined {
+  return db.engines.find((e) => e.slug === slug)
+}
+
+export function findCore(db: MockDb, engineSlug: string, slug: string): CoreRecord | undefined {
+  return db.cores.find((c) => c.engineSlug === engineSlug && c.slug === slug)
+}
+
+export function findLanguage(db: MockDb, code: string): LanguageRecord | undefined {
+  return db.languages.find((l) => l.code === code)
+}
+
+/** Items of one pack lineage (same kind, engine, core and language), newest version first. */
+export function lineage(db: MockDb, ref: Pick<ItemRecord, 'kind' | 'engineSlug' | 'bookSlug' | 'langCode'>): ItemRecord[] {
+  return db.items
+    .filter(
+      (i) =>
+        i.kind === ref.kind &&
+        i.engineSlug === ref.engineSlug &&
+        i.bookSlug === ref.bookSlug &&
+        i.langCode === ref.langCode,
+    )
+    .sort((a, b) => b.version - a.version)
+}
+
+export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
+  const engine = findEngine(db, item.engineSlug)
+  const core = item.bookSlug ? findCore(db, item.engineSlug, item.bookSlug) : undefined
+  const language = item.langCode ? findLanguage(db, item.langCode) : undefined
+  return {
+    id: item.id,
+    kind: item.kind,
+    engineSlug: item.engineSlug,
+    engineTitle: engine?.title ?? item.engineSlug,
+    engineHasCoreLevel: engine?.hasCoreLevel ?? false,
+    bookSlug: item.bookSlug,
+    bookTitle: item.bookSlug ? (core?.title ?? item.bookSlug) : null,
+    langCode: item.langCode,
+    languageDisplayName: item.langCode ? (language?.displayName ?? item.langCode) : null,
+    version: item.version,
+    status: item.status,
+    size: item.size,
+    hasIcon: item.hasIcon,
+    versionNotes: item.versionNotes,
+    createdAt: item.createdAt,
+  }
+}
+
+/** Counts distinct games (engine + core) per language and channel, like the server's Languages table. */
+export function withCounts(db: MockDb, language: Language): LanguageWithCounts {
+  const games = (status: Channel) =>
+    new Set(
+      db.items
+        .filter((i) => i.kind === 'lang' && i.langCode === language.code && i.status === status)
+        .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
+    ).size
+  return {
+    code: language.code,
+    displayName: language.displayName,
+    displayNameNative: language.displayNameNative,
+    description: language.description,
+    gamesInProduction: games('production'),
+    gamesInDevelopment: games('development'),
+  }
+}
