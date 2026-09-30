@@ -4,6 +4,7 @@ import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/f
 import { InventoryPage } from '@/features/inventory'
 import { LanguageForm, LanguagesPage } from '@/features/languages'
 import { ManifestEditorPage, ManifestListPage } from '@/features/manifests'
+import { UploadPage } from '@/features/upload'
 
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -45,7 +46,7 @@ export function createRoutes(): RouteObject[] {
                 { path: ':id', element: <ManifestEditorPage /> },
               ],
             },
-            { path: 'upload', element: <PlaceholderPage title="Upload" /> },
+            { path: 'upload', element: <UploadPage /> },
             { path: 'publish', element: <PlaceholderPage title="Publish" /> },
             { path: 'tokens', element: <PlaceholderPage title="MCP tokens" /> },
             {
