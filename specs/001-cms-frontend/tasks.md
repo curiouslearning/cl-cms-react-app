@@ -32,7 +32,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 [P] Formatting helpers `fmtBytes`, `fmtTime`, `relativeDays` and `shortId` in `src/shared/lib/format.ts`,
+- [X] T002 [P] Formatting helpers `fmtBytes`, `fmtTime`, `relativeDays` and `shortId` in `src/shared/lib/format.ts`,
   with `format.spec.ts`
 - [ ] T003 [P] The API contract: `src/shared/api/types.ts`, `CmsApi.ts` and `errors.ts` (`ApiError`,
   `SessionExpiredError`, `NotImplementedError`, `errorMessage()`), with `errors.spec.ts`
