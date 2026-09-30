@@ -1,0 +1,109 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { renderRoute } from '@/test/render'
+
+import { UploadPage } from './UploadPage'
+
+const zip = (name = 'pack.zip', size = 3000) => new File([new Uint8Array(size)], name, { type: 'application/zip' })
+const card = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
+const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<UploadPage />, { path: '/upload', role })
+
+describe('upload forms (US5)', () => {
+  it('prefills engine metadata from an initialized engine', async () => {
+    render()
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'word-garden')
+    expect(engine.getByLabelText('Title (required on first upload)')).toHaveValue('Word Garden')
+    expect(engine.getByLabelText('URL template (required on first upload)')).toHaveValue('https://wg.example.org/{book}/?cr_lang={lang}')
+    expect(engine.getByLabelText('Has core level?')).toHaveValue('true')
+    expect(engine.getByLabelText('Orientation')).toHaveValue('landscape')
+  })
+
+  it('asks for a ZIP before uploading anything', async () => {
+    const { controls } = render()
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'word-garden')
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(screen.getByText('Choose a ZIP')).toBeInTheDocument()
+    expect(controls.db.items).toHaveLength(19)
+  })
+
+  it('initializes a reserved engine with its first upload into development', async () => {
+    const { controls } = render('contributor')
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'number-hop')
+    await userEvent.type(engine.getByLabelText('Title (required on first upload)'), 'Number Hop')
+    await userEvent.type(engine.getByLabelText('URL template (required on first upload)'), 'https://hop/?cr_lang={{lang}')
+    await userEvent.selectOptions(engine.getByLabelText('Orientation'), 'auto')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(controls.db.engines.find((e) => e.slug === 'number-hop')).toMatchObject({ title: 'Number Hop', orientation: 'auto' })
+    expect(controls.db.items.find((i) => i.engineSlug === 'number-hop')).toMatchObject({ kind: 'engine', status: 'development', version: 1 })
+  })
+
+  it('locks engine settings for contributors uploading a new version', async () => {
+    const { controls } = render('contributor')
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    expect(engine.getByLabelText('Title (required on first upload)')).toBeDisabled()
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(controls.db.items.filter((i) => i.kind === 'engine' && i.engineSlug === 'feed-the-monster')).toHaveLength(3)
+  })
+
+  it('preselects a newly reserved engine slug in the engine upload', async () => {
+    render()
+    const reserve = await card('Create engine slug')
+    await userEvent.type(reserve.getByLabelText('New engine slug'), 'math-race')
+    await userEvent.click(reserve.getByRole('button', { name: 'Create engine slug' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reserve' }))
+    const engine = await card('Upload engine game ZIP')
+    await waitFor(() => expect(engine.getByLabelText('Reserved engine slug')).toHaveValue('math-race'))
+    expect(within(engine.getByLabelText('Reserved engine slug')).getByRole('option', { name: 'math-race — reserved, first upload needed' })).toBeInTheDocument()
+  })
+
+  it('uploads core content for a reserved core', async () => {
+    const { controls } = render()
+    const core = await card('Upload core content ZIP')
+    expect(core.getByLabelText('Reserved core slug')).toBeDisabled()
+    await userEvent.selectOptions(core.getByLabelText('Initialized core-level engine'), 'story-reader')
+    await userEvent.selectOptions(core.getByLabelText('Reserved core slug'), 'moon-song')
+    await userEvent.type(core.getByLabelText('Core title'), 'Moon Song')
+    await userEvent.upload(core.getByLabelText('ZIP file'), zip())
+    await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
+    expect(await screen.findByText('Core content uploaded (development)')).toBeInTheDocument()
+    expect(controls.db.cores.find((c) => c.slug === 'moon-song')?.title).toBe('Moon Song')
+  })
+
+  it('uploads a language pack with an icon, and needs a language', async () => {
+    const { controls } = render()
+    const lang = await card('Upload language pack ZIP')
+    await userEvent.selectOptions(lang.getByLabelText('Initialized engine'), 'feed-the-monster — no core')
+    expect(lang.getByLabelText('Reserved core slug (required for core-level engines)')).toBeDisabled()
+    await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(screen.getByText('Pick a language (add new ones in the Languages tab)')).toBeInTheDocument()
+    expect(lang.getByRole('link', { name: 'Languages tab' })).toHaveAttribute('href', '/languages')
+
+    await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
+    await userEvent.upload(lang.getByLabelText('App icon PNG (optional)'), new File(['png'], 'icon.png', { type: 'image/png' }))
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    expect(controls.db.items.find((i) => i.langCode === 'zu')).toMatchObject({ engineSlug: 'feed-the-monster', hasIcon: true, status: 'development' })
+  })
+
+  it('requires a core for core-level engines', async () => {
+    render()
+    const lang = await card('Upload language pack ZIP')
+    await userEvent.selectOptions(lang.getByLabelText('Initialized engine'), 'word-garden — core required')
+    const coreSelect = lang.getByLabelText('Reserved core slug (required for core-level engines)')
+    expect(coreSelect).toBeEnabled()
+    await userEvent.selectOptions(lang.getByLabelText('Language'), 'hi')
+    await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('Engine "word-garden" requires a core slug')).toBeInTheDocument()
+  })
+})

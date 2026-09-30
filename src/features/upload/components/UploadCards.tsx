@@ -1,0 +1,359 @@
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
+
+import { errorMessage, ORIENTATIONS, useApi, type Language, type Orientation, type ReservedCore, type ReservedEngine } from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { useToast } from '@/shared/ui/toast-context'
+
+import {
+  coreLevelEngines,
+  coreSelectDisabled,
+  coresFor,
+  engineFormFor,
+  engineUploadLabel,
+  engineUploadMeta,
+  initializedEngines,
+  languagePackEngineLabel,
+  type EngineFormValues,
+} from '../model/uploadRules'
+
+const ORIENTATION_LABEL: Record<Orientation, string> = {
+  portrait: 'Portrait',
+  landscape: 'Landscape',
+  auto: 'Auto (rotates with device)',
+}
+
+/** A labelled field; `id` is derived from the card's `useId`. */
+function Field({ id, label, children }: { readonly id: string; readonly label: string; readonly children: (id: string) => ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children(id)}
+    </div>
+  )
+}
+
+function useFile() {
+  const ref = useRef<HTMLInputElement>(null)
+  return {
+    ref,
+    get: (): File | null => ref.current?.files?.[0] ?? null,
+    clear: () => {
+      if (ref.current) ref.current.value = ''
+    },
+  }
+}
+
+interface EngineUploadCardProps {
+  readonly engines: readonly ReservedEngine[]
+  readonly selected: string
+  readonly onSelect: (slug: string) => void
+  readonly canEdit: boolean
+  readonly onUploaded: () => void
+}
+
+/** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
+export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
+  const api = useApi()
+  const toast = useToast()
+  const id = useId()
+  const file = useFile()
+  const reserved = engines.find((e) => e.slug === selected)
+  const [values, setValues] = useState<EngineFormValues>(engineFormFor(reserved))
+  const [notes, setNotes] = useState('')
+  const [shownFor, setShownFor] = useState(selected)
+  if (shownFor !== selected) {
+    // A different engine was picked (here or by reserving a new slug): show its metadata.
+    setShownFor(selected)
+    setValues(engineFormFor(reserved))
+  }
+  const metaLocked = reserved?.initialized === true && !canEdit
+  const set = (patch: Partial<EngineFormValues>) => setValues((v) => ({ ...v, ...patch }))
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const zip = file.get()
+    if (!zip) return toast.show('Choose a ZIP', 'error')
+    if (!selected) return toast.show('Pick a reserved engine', 'error')
+    try {
+      await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      toast.show('Engine uploaded (development)')
+      file.clear()
+      setNotes('')
+      onUploaded()
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    }
+  }
+
+  return (
+    <Card aria-label="Upload engine game ZIP">
+      <CardTitle>Upload engine game ZIP</CardTitle>
+      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id={`${id}-engine`} label="Reserved engine slug">
+            {(fid) => (
+              <NativeSelect id={fid} value={selected} onChange={(e) => onSelect(e.target.value)}>
+                <option value="">— pick a reserved engine —</option>
+                {engines.map((e) => (
+                  <option key={e.slug} value={e.slug}>
+                    {engineUploadLabel(e)}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field id={`${id}-title`} label="Title (required on first upload)">
+            {(fid) => <Input id={fid} value={values.title} disabled={metaLocked} onChange={(e) => set({ title: e.target.value })} placeholder="Feed The Monster" />}
+          </Field>
+          <Field id={`${id}-url`} label="URL template (required on first upload)">
+            {(fid) => (
+              <Input id={fid} value={values.urlTemplate} disabled={metaLocked} onChange={(e) => set({ urlTemplate: e.target.value })} placeholder="https://…/?cr_lang={lang}" />
+            )}
+          </Field>
+          <Field id={`${id}-core`} label="Has core level?">
+            {(fid) => (
+              <NativeSelect id={fid} value={values.hasCoreLevel ? 'true' : 'false'} disabled={metaLocked} onChange={(e) => set({ hasCoreLevel: e.target.value === 'true' })}>
+                <option value="false">No (engine + lang)</option>
+                <option value="true">Yes (engine + core + lang)</option>
+              </NativeSelect>
+            )}
+          </Field>
+          <Field id={`${id}-orientation`} label="Orientation">
+            {(fid) => (
+              <NativeSelect
+                id={fid}
+                value={values.orientation}
+                disabled={metaLocked}
+                onChange={(e) => set({ orientation: ORIENTATIONS.find((o) => o === e.target.value) ?? 'portrait' })}
+              >
+                {ORIENTATIONS.map((o) => (
+                  <option key={o} value={o}>
+                    {ORIENTATION_LABEL[o]}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        </div>
+        {metaLocked ? <p className="text-muted-foreground text-sm">This engine's settings are managed by editors; your upload adds a new version.</p> : null}
+        <Field id={`${id}-notes`} label="Version notes (optional)">
+          {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
+        </Field>
+        <Field id={`${id}-file`} label="ZIP file">
+          {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
+        </Field>
+        <Button type="submit" className="self-start">
+          Upload engine
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+interface CoreUploadCardProps {
+  readonly engines: readonly ReservedEngine[]
+  readonly cores: readonly ReservedCore[]
+  readonly selected: { readonly engineSlug: string; readonly slug: string }
+  readonly onSelect: (selected: { engineSlug: string; slug: string }) => void
+  readonly onUploaded: () => void
+}
+
+/** Upload a core content ZIP for engines with a core level. */
+export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded }: CoreUploadCardProps) {
+  const api = useApi()
+  const toast = useToast()
+  const id = useId()
+  const file = useFile()
+  const [title, setTitle] = useState('')
+  const [notes, setNotes] = useState('')
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const zip = file.get()
+    if (!zip) return toast.show('Choose a ZIP', 'error')
+    try {
+      await api.uploads.uploadCore({ engineSlug: selected.engineSlug, bookSlug: selected.slug, bookTitle: title.trim(), versionNotes: notes.trim(), file: zip })
+      toast.show('Core content uploaded (development)')
+      file.clear()
+      setNotes('')
+      onUploaded()
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    }
+  }
+
+  return (
+    <Card aria-label="Upload core content ZIP">
+      <CardTitle>Upload core content ZIP (engines with a core level)</CardTitle>
+      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id={`${id}-engine`} label="Initialized core-level engine">
+            {(fid) => (
+              <NativeSelect id={fid} value={selected.engineSlug} onChange={(e) => onSelect({ engineSlug: e.target.value, slug: '' })}>
+                <option value="">— pick an engine —</option>
+                {coreLevelEngines(engines).map((e) => (
+                  <option key={e.slug} value={e.slug}>
+                    {e.slug}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field id={`${id}-core`} label="Reserved core slug">
+            {(fid) => (
+              <NativeSelect
+                id={fid}
+                value={selected.slug}
+                disabled={coreSelectDisabled(engines, selected.engineSlug)}
+                onChange={(e) => onSelect({ ...selected, slug: e.target.value })}
+              >
+                <option value="">{selected.engineSlug ? '— pick a reserved core —' : 'Select an engine first'}</option>
+                {coresFor(cores, selected.engineSlug).map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.slug}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        </div>
+        <Field id={`${id}-title`} label="Core title">
+          {(fid) => <Input id={fid} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="The Fox" />}
+        </Field>
+        <Field id={`${id}-notes`} label="Version notes (optional)">
+          {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
+        </Field>
+        <Field id={`${id}-file`} label="ZIP file">
+          {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
+        </Field>
+        <Button type="submit" className="self-start">
+          Upload core content
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+interface LanguagePackCardProps {
+  readonly engines: readonly ReservedEngine[]
+  readonly cores: readonly ReservedCore[]
+  readonly languages: readonly Language[]
+  readonly onUploaded: () => void
+}
+
+/** Upload a language pack ZIP with an optional app icon (US5 scenarios 5–7). */
+export function LanguagePackCard({ engines, cores, languages, onUploaded }: LanguagePackCardProps) {
+  const api = useApi()
+  const toast = useToast()
+  const id = useId()
+  const file = useFile()
+  const icon = useFile()
+  const [engineSlug, setEngineSlug] = useState('')
+  const [langCode, setLangCode] = useState('')
+  const [bookSlug, setBookSlug] = useState('')
+  const [notes, setNotes] = useState('')
+  const coreDisabled = coreSelectDisabled(engines, engineSlug)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const zip = file.get()
+    if (!zip) return toast.show('Choose a ZIP', 'error')
+    if (!langCode) return toast.show('Pick a language (add new ones in the Languages tab)', 'error')
+    try {
+      await api.uploads.uploadLanguagePack({
+        engineSlug,
+        langCode,
+        bookSlug: coreDisabled ? null : bookSlug || null,
+        versionNotes: notes.trim(),
+        file: zip,
+        icon: icon.get(),
+      })
+      toast.show('Language pack uploaded (development)')
+      file.clear()
+      icon.clear()
+      setNotes('')
+      onUploaded()
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    }
+  }
+
+  return (
+    <Card aria-label="Upload language pack ZIP">
+      <CardTitle>Upload language pack ZIP (+ icon)</CardTitle>
+      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id={`${id}-engine`} label="Initialized engine">
+            {(fid) => (
+              <NativeSelect
+                id={fid}
+                value={engineSlug}
+                onChange={(e) => {
+                  setEngineSlug(e.target.value)
+                  setBookSlug('')
+                }}
+              >
+                <option value="">— pick an initialized engine —</option>
+                {initializedEngines(engines).map((e) => (
+                  <option key={e.slug} value={e.slug}>
+                    {languagePackEngineLabel(e)}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field id={`${id}-lang`} label="Language">
+            {(fid) => (
+              <NativeSelect id={fid} value={langCode} onChange={(e) => setLangCode(e.target.value)}>
+                <option value="">— pick a language —</option>
+                {languages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.code} — {l.displayName}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field id={`${id}-core`} label="Reserved core slug (required for core-level engines)">
+            {(fid) => (
+              <NativeSelect id={fid} value={bookSlug} disabled={coreDisabled} onChange={(e) => setBookSlug(e.target.value)}>
+                <option value="">{engineSlug ? (coreDisabled ? '— no core —' : '— pick a reserved core —') : 'Select an engine first'}</option>
+                {coreDisabled
+                  ? null
+                  : coresFor(cores, engineSlug).map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.slug}
+                      </option>
+                    ))}
+              </NativeSelect>
+            )}
+          </Field>
+        </div>
+        <CardDescription>
+          Languages are managed in the{' '}
+          <Link to="/languages" className="text-primary underline underline-offset-4">
+            Languages tab
+          </Link>{' '}
+          — add a language there before uploading content for it.
+        </CardDescription>
+        <Field id={`${id}-notes`} label="Version notes (optional)">
+          {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
+        </Field>
+        <Field id={`${id}-file`} label="ZIP file">
+          {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
+        </Field>
+        <Field id={`${id}-icon`} label="App icon PNG (optional)">
+          {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
+        </Field>
+        <Button type="submit" className="self-start">
+          Upload language pack
+        </Button>
+      </form>
+    </Card>
+  )
+}
