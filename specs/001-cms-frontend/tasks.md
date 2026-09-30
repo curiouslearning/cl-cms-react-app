@@ -112,7 +112,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 7: User Story 5 - Reserve slugs and upload (P3)
 
-- [ ] T026 [P] [US5] Upload rules (`engineUploadMeta`, `coreSelectState`, the option labels) in
+- [X] T026 [P] [US5] Upload rules (`engineUploadMeta`, `coreSelectState`, the option labels) in
   `src/features/upload/model/uploadRules.ts`, with a spec
 - [ ] T027 [US5] Slug reservation cards (engine and core) with the permanent-identity confirmation, with a spec
 - [ ] T028 [US5] Upload cards (engine, core content, language pack + icon) with prefill, validation and result toasts,
