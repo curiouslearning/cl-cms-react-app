@@ -88,7 +88,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   with `InventoryPage.spec.tsx`
 - [X] T019 [US3] Promote and demote via the channel badge: confirmation, a dry-run cascade list with a second
   confirmation, and a result toast. With specs
-- [ ] T020 [US3] `NotesDialog` (edit or clear notes) and the per-engine orientation select, with specs
+- [X] T020 [US3] `NotesDialog` (edit or clear notes) and the per-engine orientation select, with specs
 
 ---
 

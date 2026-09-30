@@ -14,7 +14,7 @@ describe('InventoryPage (US3)', () => {
     const groups = await screen.findAllByRole('group')
     const summaries = groups
       .filter((g) => g.parentElement?.closest('details') === null)
-      .map((g) => g.querySelector('summary')?.textContent)
+      .map((g) => [...(g.querySelector('summary')?.querySelectorAll(':scope > span') ?? [])].map((el) => el.textContent).join(' '))
     expect(summaries).toEqual([
       'Feed The Monster feed-the-monster · 5 lang',
       'Sight Words sight-words · 1 lang',
@@ -26,7 +26,7 @@ describe('InventoryPage (US3)', () => {
   it('lists engine runtimes, then cores with their packs, with version, channel and size', async () => {
     render()
     const wg = within(await screen.findByRole('list', { name: 'Word Garden content' }))
-    const items = wg.getAllByRole('listitem').map((li) => li.textContent?.replace(/\s+/g, ' ').trim())
+    const items = wg.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.replace(/\s+/g, ' ').trim())
     expect(items[0]).toBe('Engine runtime v1 production 9.0 MB')
     const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
     expect(fox.getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)).toEqual(['Core pack', 'English', 'Swahili'])
