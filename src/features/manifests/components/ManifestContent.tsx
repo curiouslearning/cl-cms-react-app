@@ -2,6 +2,7 @@ import type { InventoryItem, ManifestDraft, ManifestEntry, ResolvedEntry } from 
 import { Card } from '@/shared/ui/card'
 
 import type { EntriesChange } from '../model/manifestModel'
+import { LanguageChecklist } from './LanguageChecklist'
 
 export interface ManifestContentProps {
   readonly draft: ManifestDraft
@@ -19,14 +20,17 @@ export interface ManifestContentProps {
 /** The manifest's content: a checklist for language manifests, an ordered entry list otherwise. */
 export function ManifestContent(props: ManifestContentProps) {
   const { draft } = props
-  if (draft.type === 'language' && !draft.langCode) {
-    return (
-      <Card>
-        <p className="text-muted-foreground text-sm">
-          Pick a language code above, then the content checklist for that language appears here.
-        </p>
-      </Card>
-    )
+  if (draft.type === 'language') {
+    if (!draft.langCode) {
+      return (
+        <Card>
+          <p className="text-muted-foreground text-sm">
+            Pick a language code above, then the content checklist for that language appears here.
+          </p>
+        </Card>
+      )
+    }
+    return <LanguageChecklist {...props} />
   }
   return (
     <Card aria-label="Content entries">

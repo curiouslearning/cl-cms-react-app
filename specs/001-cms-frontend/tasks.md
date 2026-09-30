@@ -103,7 +103,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T022 [US4] `ManifestListPage` (table, status badges, protected badge, row → `/manifests/:id`), with a spec
 - [X] T023 [US4] `ManifestEditorPage` header form: type, language pick filling in the names, enabled, description,
   static URL, save, delete, read-only mode and "not found". With a spec
-- [ ] T024 [US4] `LanguageChecklist`: tick/untick saves straight away, a row settings panel, the pinned-version
+- [X] T024 [US4] `LanguageChecklist`: tick/untick saves straight away, a row settings panel, the pinned-version
   options (including "missing"), and a double confirmation for development. With a spec
 - [ ] T025 [US4] `EntryList` for "other" manifests: add (combo + channel), move up/down, remove, a double confirmation
   for development, and per-entry fields. With a spec
