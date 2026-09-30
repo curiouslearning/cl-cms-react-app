@@ -1,0 +1,39 @@
+import { Navigate, type RouteObject } from 'react-router'
+
+import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
+
+import { AppLayout } from './layout/AppLayout'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PlaceholderPage } from './pages/PlaceholderPage'
+
+/** The URL map (specs/001-cms-frontend/contracts/routes.md), shared by the browser router and tests. */
+export function createRoutes(): RouteObject[] {
+  return [
+    {
+      element: <RedirectIfSignedIn />,
+      children: [{ path: 'sign-in', element: <SignInPage /> }],
+    },
+    {
+      element: <RequireSession />,
+      children: [
+        {
+          element: <AppLayout />,
+          children: [
+            { index: true, element: <Navigate to="/languages" replace /> },
+            { path: 'languages', element: <PlaceholderPage title="Languages" /> },
+            { path: 'inventory', element: <PlaceholderPage title="Inventory" /> },
+            { path: 'manifests', element: <PlaceholderPage title="Manifests" /> },
+            { path: 'upload', element: <PlaceholderPage title="Upload" /> },
+            { path: 'publish', element: <PlaceholderPage title="Publish" /> },
+            { path: 'tokens', element: <PlaceholderPage title="MCP tokens" /> },
+            {
+              element: <RequireRole requires="admin" />,
+              children: [{ path: 'users', element: <PlaceholderPage title="User Management" /> }],
+            },
+            { path: '*', element: <NotFoundPage /> },
+          ],
+        },
+      ],
+    },
+  ]
+}

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
 
 import { errorMessage, ROLES, useApi, type Role } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -7,19 +6,9 @@ import { Card } from '@/shared/ui/card'
 
 import { useSession } from '../model/session-context'
 
-/** Where to return after signing in: the page the guard redirected from, if any. */
-function returnPath(state: unknown): string {
-  if (typeof state === 'object' && state !== null && 'from' in state && typeof state.from === 'string') {
-    return state.from
-  }
-  return '/'
-}
-
 export function SignInPage() {
   const api = useApi()
   const { state, accept } = useSession()
-  const navigate = useNavigate()
-  const location = useLocation()
   const [error, setError] = useState<string | null>(null)
   const method = api.session.signIn
   const signedOut = state.status === 'signed-out' ? state : null
@@ -29,8 +18,8 @@ export function SignInPage() {
     if (method.kind !== 'mock') return
     setError(null)
     try {
+      // RedirectIfSignedIn then moves on to the requested page.
       accept(await method.signInAs(role))
-      await navigate(returnPath(location.state), { replace: true })
     } catch (e) {
       setError(errorMessage(e))
     }

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
+import { createMemoryRouter, parsePath, RouterProvider, type RouteObject } from 'react-router'
 
 import { createMockApi, type CmsApi, type MockControls, type Role } from '@/shared/api'
 
@@ -15,6 +15,8 @@ export interface RenderRouteOptions {
   readonly api?: CmsApi
   readonly controls?: MockControls
   readonly routes?: RouteObject[]
+  /** Router location state for the initial URL. */
+  readonly state?: unknown
 }
 
 /**
@@ -29,7 +31,7 @@ export function renderRoute(element: ReactElement, options: RenderRouteOptions =
   const path = options.path ?? '/'
   const router = createMemoryRouter(
     [{ path, element }, ...(options.routes ?? []), { path: '*', element: <LocationProbe /> }],
-    { initialEntries: [options.url ?? path] },
+    { initialEntries: [{ ...parsePath(options.url ?? path), state: options.state }] },
   )
   const view = render(
     <TestProviders api={mock.api}>

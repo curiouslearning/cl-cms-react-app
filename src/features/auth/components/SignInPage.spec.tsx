@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { createMockApi } from '@/shared/api'
@@ -24,12 +24,18 @@ describe('SignInPage', () => {
     expect(screen.queryByRole('link', { name: 'Sign in with Google' })).not.toBeInTheDocument()
   })
 
-  it('lets you sign in as any role in mock mode and returns you to the requested page', async () => {
-    const { router, controls } = renderRoute(<SignInPage />, { path: '/sign-in' })
-    await router.navigate('/sign-in', { state: { from: '/inventory' } })
+  it('lets you sign in as any role in mock mode', async () => {
+    const { controls } = renderRoute(<SignInPage />, { path: '/sign-in' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
-    expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/inventory')
-    expect(controls.db.session.user?.role).toBe('contributor')
+    await waitFor(() => expect(controls.db.session.user?.role).toBe('contributor'))
+  })
+
+  it('shows an error when signing in fails', async () => {
+    const { controls } = renderRoute(<SignInPage />, { path: '/sign-in' })
+    const button = await screen.findByRole('button', { name: 'Sign in as admin' })
+    controls.failNext('Sign-in service unavailable')
+    await userEvent.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-in service unavailable')
   })
 
   it('does not show the session-expired notice on a fresh sign-in', async () => {

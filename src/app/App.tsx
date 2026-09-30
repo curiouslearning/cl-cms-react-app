@@ -1,13 +1,27 @@
-import { Counter } from '@/features/counter'
+import { RouterProvider, type createBrowserRouter } from 'react-router'
 
-export function App() {
+import { SessionProvider } from '@/features/auth'
+import { ApiProvider, type CmsApi } from '@/shared/api'
+import { ConfirmProvider } from '@/shared/ui/confirm'
+import { ToastProvider } from '@/shared/ui/toaster'
+
+type Router = ReturnType<typeof createBrowserRouter>
+
+interface AppProps {
+  readonly api: CmsApi
+  readonly router: Router
+}
+
+export function App({ api, router }: AppProps) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-8 p-8">
-      <header className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Curious Learning</h1>
-        <p className="text-muted-foreground">React · TypeScript · Vite · Tailwind · shadcn/ui</p>
-      </header>
-      <Counter max={10} />
-    </main>
+    <ApiProvider api={api}>
+      <ToastProvider>
+        <ConfirmProvider>
+          <SessionProvider>
+            <RouterProvider router={router} />
+          </SessionProvider>
+        </ConfirmProvider>
+      </ToastProvider>
+    </ApiProvider>
   )
 }

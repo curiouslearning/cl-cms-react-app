@@ -29,11 +29,20 @@ export function RequireSession() {
   }
 }
 
-/** Layout route for `/sign-in`: a signed-in person goes straight to the CMS. */
+/** Where to go after signing in: the page `RequireSession` redirected from, if any. */
+function returnPath(state: unknown): string {
+  if (typeof state === 'object' && state !== null && 'from' in state && typeof state.from === 'string') {
+    return state.from
+  }
+  return '/'
+}
+
+/** Layout route for `/sign-in`: a signed-in person goes on to the page they asked for, or the CMS home. */
 export function RedirectIfSignedIn() {
   const { state } = useSession()
+  const location = useLocation()
   if (state.status === 'loading') return <Loading />
-  if (state.status === 'signed-in') return <Navigate to="/" replace />
+  if (state.status === 'signed-in') return <Navigate to={returnPath(location.state)} replace />
   return <Outlet />
 }
 

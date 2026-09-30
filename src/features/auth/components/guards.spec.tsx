@@ -31,6 +31,11 @@ describe('RedirectIfSignedIn', () => {
     renderRoute(<p>home</p>, { path: '/', role: 'user', routes: [signIn], url: '/sign-in' })
     expect(await screen.findByText('home')).toBeInTheDocument()
   })
+
+  it('sends signed-in people on to the page they asked for', async () => {
+    renderRoute(<p>home</p>, { path: '/', role: 'user', routes: [signIn], url: '/sign-in', state: { from: '/inventory' } })
+    expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/inventory')
+  })
 })
 
 describe('RequireRole', () => {
