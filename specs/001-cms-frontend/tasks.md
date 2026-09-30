@@ -133,7 +133,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 9: User Story 7 - MCP tokens (P3)
 
-- [ ] T032 [US7] `TokensPage` (create form with the inline error, a permission choice gated by role, own tokens, all
+- [X] T032 [US7] `TokensPage` (create form with the inline error, a permission choice gated by role, own tokens, all
   tokens grouped by owner for admins, delete) and `TokenRevealDialog` (show once, copy with a fallback). With specs
 
 ---

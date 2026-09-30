@@ -5,6 +5,7 @@ import { InventoryPage } from '@/features/inventory'
 import { LanguageForm, LanguagesPage } from '@/features/languages'
 import { ManifestEditorPage, ManifestListPage } from '@/features/manifests'
 import { PublishPage } from '@/features/publish'
+import { TokensPage } from '@/features/tokens'
 import { UploadPage } from '@/features/upload'
 
 import { AppLayout } from './layout/AppLayout'
@@ -49,7 +50,7 @@ export function createRoutes(): RouteObject[] {
             },
             { path: 'upload', element: <UploadPage /> },
             { path: 'publish', element: <PublishPage /> },
-            { path: 'tokens', element: <PlaceholderPage title="MCP tokens" /> },
+            { path: 'tokens', element: <TokensPage /> },
             {
               element: <RequireRole requires="admin" />,
               children: [{ path: 'users', element: <PlaceholderPage title="User Management" /> }],
