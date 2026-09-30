@@ -60,7 +60,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `src/features/auth/model/permissions.ts`, with `permissions.spec.ts`
 - [X] T011 [US1] `SessionProvider`/`useSession` and `SignInPage` (redirect vs mock sign-in, the not-configured notice,
   the session-expired notice) in `src/features/auth/`, with specs
-- [ ] T012 [US1] `RequireSession` and `RequireRole` route guards in `src/features/auth/components/`, with specs
+- [X] T012 [US1] `RequireSession` and `RequireRole` route guards in `src/features/auth/components/`, with specs
 - [ ] T013 [US1] App shell and routes:
   - `src/app/routes.tsx`, `App.tsx`, `layout/AppLayout.tsx`, `layout/SideNav.tsx` and `pages/NotFoundPage.tsx`;
   - `src/main.tsx` wiring;

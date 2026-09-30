@@ -1,0 +1,54 @@
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
+
+import { meets, type Requirement } from '../model/permissions'
+import { useSession } from '../model/session-context'
+
+function Loading() {
+  return (
+    <p role="status" className="text-muted-foreground p-6 text-sm">
+      Loading…
+    </p>
+  )
+}
+
+/** Layout route: renders its children only with a session; otherwise sends the person to sign in. */
+export function RequireSession() {
+  const { state } = useSession()
+  const location = useLocation()
+  switch (state.status) {
+    case 'loading':
+      return <Loading />
+    case 'signed-out':
+      return <Navigate to="/sign-in" replace state={{ from: `${location.pathname}${location.search}` }} />
+    case 'signed-in':
+      return <Outlet />
+    default: {
+      const exhaustive: never = state
+      return exhaustive
+    }
+  }
+}
+
+/** Layout route for `/sign-in`: a signed-in person goes straight to the CMS. */
+export function RedirectIfSignedIn() {
+  const { state } = useSession()
+  if (state.status === 'loading') return <Loading />
+  if (state.status === 'signed-in') return <Navigate to="/" replace />
+  return <Outlet />
+}
+
+/** Layout route that refuses people whose role doesn't meet `requires` (FR-004). Never renders the child. */
+export function RequireRole({ requires }: { readonly requires: Requirement }) {
+  const { state } = useSession()
+  if (state.status !== 'signed-in') return null
+  if (meets(state.user.role, requires)) return <Outlet />
+  return (
+    <section className="flex flex-col items-start gap-2 p-2">
+      <h1 className="text-lg font-semibold">Not authorized</h1>
+      <p className="text-muted-foreground text-sm">You are not authorized to view this page.</p>
+      <Link to="/" className="text-primary text-sm underline underline-offset-4">
+        Back to the CMS
+      </Link>
+    </section>
+  )
+}
