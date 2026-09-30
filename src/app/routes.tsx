@@ -6,11 +6,11 @@ import { LanguageForm, LanguagesPage } from '@/features/languages'
 import { ManifestEditorPage, ManifestListPage } from '@/features/manifests'
 import { PublishPage } from '@/features/publish'
 import { TokensPage } from '@/features/tokens'
+import { UsersPage } from '@/features/users'
 import { UploadPage } from '@/features/upload'
 
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 
 /** The URL map (specs/001-cms-frontend/contracts/routes.md), shared by the browser router and tests. */
 export function createRoutes(): RouteObject[] {
@@ -53,7 +53,7 @@ export function createRoutes(): RouteObject[] {
             { path: 'tokens', element: <TokensPage /> },
             {
               element: <RequireRole requires="admin" />,
-              children: [{ path: 'users', element: <PlaceholderPage title="User Management" /> }],
+              children: [{ path: 'users', element: <UsersPage /> }],
             },
             { path: '*', element: <NotFoundPage /> },
           ],

@@ -140,7 +140,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 10: User Story 8 - User management (P3)
 
-- [ ] T033 [US8] `UsersPage`: add, change role or auto-add manifest with revert on failure, and remove with
+- [X] T033 [US8] `UsersPage`: add, change role or auto-add manifest with revert on failure, and remove with
   confirmation. With a spec
 
 ---
