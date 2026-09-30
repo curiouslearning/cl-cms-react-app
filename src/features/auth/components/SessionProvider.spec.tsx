@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import { ApiProvider, createMockApi, useApi, type CmsApi } from '@/shared/api'
 
-import { useSession } from '../model/session-context'
+import { useSession } from './session-context'
 import { SessionProvider } from './SessionProvider'
 
 function Status() {

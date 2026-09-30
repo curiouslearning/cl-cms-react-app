@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
 
 import { normalizeRole } from '../model/permissions'
-import { SessionContext, type SessionContextValue, type SessionState } from '../model/session-context'
+import { SessionContext, type SessionContextValue, type SessionState } from './session-context'
 
 function toState(info: SessionInfo, expired = false): SessionState {
   return info.user

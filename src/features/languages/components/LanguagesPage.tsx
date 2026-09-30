@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/shared/ui/toast-context'
 
 import { deleteBlockReason } from '../model/languageRules'
-import type { LanguagesOutletContext } from '../model/outlet'
+import type { LanguagesOutletContext } from './outlet'
 
 export function LanguagesPage() {
   const api = useApi()

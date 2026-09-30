@@ -4,7 +4,7 @@ import { errorMessage, ROLES, useApi, type Role } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 
-import { useSession } from '../model/session-context'
+import { useSession } from './session-context'
 
 export function SignInPage() {
   const api = useApi()

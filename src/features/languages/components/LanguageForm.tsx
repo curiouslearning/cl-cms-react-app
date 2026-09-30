@@ -9,7 +9,7 @@ import { Label } from '@/shared/ui/label'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { normalizeCode, validateLanguage, type LanguageFormValues } from '../model/languageRules'
-import { useLanguagesOutlet } from '../model/outlet'
+import { useLanguagesOutlet } from './outlet'
 
 const EMPTY: LanguageFormValues = { code: '', displayName: '', displayNameNative: '', description: '' }
 

@@ -1,7 +1,7 @@
 import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 
 import { meets, type Requirement } from '../model/permissions'
-import { useSession } from '../model/session-context'
+import { useSession } from './session-context'
 
 function Loading() {
   return (
