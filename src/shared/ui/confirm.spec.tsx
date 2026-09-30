@@ -1,0 +1,62 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+
+import { ConfirmProvider } from './confirm'
+import { useConfirm } from './confirm-context'
+
+function Asker() {
+  const confirm = useConfirm()
+  const [answer, setAnswer] = useState('none')
+  const ask = async () => {
+    const ok = await confirm({ title: 'Delete language "zu"?', description: 'It has no content.', confirmLabel: 'Delete', destructive: true })
+    setAnswer(ok ? 'yes' : 'no')
+  }
+  return (
+    <>
+      <button type="button" onClick={() => void ask()}>
+        Ask
+      </button>
+      <p>answer: {answer}</p>
+    </>
+  )
+}
+
+const setup = () =>
+  render(
+    <ConfirmProvider>
+      <Asker />
+    </ConfirmProvider>,
+  )
+
+describe('ConfirmProvider', () => {
+  it('resolves true when confirmed', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete language "zu"?' })
+    expect(dialog).toHaveTextContent('It has no content.')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('answer: yes')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('resolves false when cancelled', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('answer: no')).toBeInTheDocument()
+  })
+
+  it('resolves false when dismissed with Escape', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    await userEvent.keyboard('{Escape}')
+    expect(await screen.findByText('answer: no')).toBeInTheDocument()
+  })
+
+  it('focuses Cancel first so Enter does not confirm by accident', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  })
+})

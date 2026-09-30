@@ -45,7 +45,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T007 `createApi` mode switch, the `http/createHttpApi.ts` placeholder, and `ApiProvider` + `useApi` +
   `withSessionGuard` in `src/shared/api/`, with `ApiProvider.spec.tsx` and `createApi.spec.ts`
 - [X] T008 [P] `useAsync` hook in `src/shared/hooks/useAsync.ts`, with `useAsync.spec.tsx`
-- [ ] T009 [P] `ToastProvider`/`useToast` and `ConfirmProvider`/`useConfirm` in `src/shared/ui/toaster.tsx` and
+- [X] T009 [P] `ToastProvider`/`useToast` and `ConfirmProvider`/`useConfirm` in `src/shared/ui/toaster.tsx` and
   `confirm.tsx`, with specs
 
 **Checkpoint**: the data seam, the mock and the UI plumbing are ready.
