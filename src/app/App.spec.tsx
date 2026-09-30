@@ -61,6 +61,15 @@ describe('App shell and routing (US1)', () => {
     expect(router.state.location.pathname).toBe('/sign-in')
   })
 
+  it('returns to sign-in with a notice when the session expires', async () => {
+    const { controls, router } = renderApp({ url: '/inventory', signedInAs: 'admin' })
+    await screen.findByRole('heading', { name: 'Inventory' })
+    controls.expireSession()
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Languages' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Sign in again to continue.')
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+
   it('signs in from the sign-in screen and lands on the requested section', async () => {
     const { router } = renderApp({ url: '/manifests' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
