@@ -21,7 +21,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 1: Setup
 
-- [ ] T001 Add runtime dependencies and UI primitives:
+- [X] T001 Add runtime dependencies and UI primitives:
   - `react-router@7.18.4`, `@radix-ui/react-dialog` and `@radix-ui/react-alert-dialog`;
   - shadcn primitives in `src/shared/ui/` (`input`, `label`, `card`, `badge`, `table`, `textarea`, `native-select`,
     `dialog`, `alert-dialog`);
