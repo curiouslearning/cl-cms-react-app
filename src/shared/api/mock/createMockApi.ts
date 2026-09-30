@@ -1,7 +1,7 @@
 import type { CmsApi } from '../CmsApi'
-import { NotImplementedError } from '../errors'
 import type { Role } from '../types'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
+import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb } from './db'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { defaultSeed } from './seed'
@@ -17,6 +17,8 @@ export interface MockApiOptions extends Partial<MockRuntimeOptions> {
 export interface MockControls {
   /** Makes the next API call fail with this message. */
   failNext(message: string): void
+  /** Makes the next publish to the PUBLIC bucket fail with this message. */
+  failNextPublish(message: string): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
   expireSession(): void
   signInAs(role: Role): void
@@ -34,8 +36,6 @@ const DEFAULTS: MockRuntimeOptions = {
   assetBase: '/',
 }
 
-const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
-
 export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; controls: MockControls } {
   const { seed = defaultSeed(), signedInAs, ...runtimeOptions } = options
   const rt = new MockRuntime(createDb(seed), { ...DEFAULTS, ...runtimeOptions })
@@ -47,38 +47,17 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     content: mockContent(rt),
     slugs: mockSlugs(rt),
     uploads: mockUploads(rt),
-    manifests: {
-      list: pending('manifests.list'),
-      get: pending('manifests.get'),
-      create: pending('manifests.create'),
-      update: pending('manifests.update'),
-      remove: pending('manifests.remove'),
-      validate: pending('manifests.validate'),
-      publicUrl: (id) => `/api/manifests/${encodeURIComponent(id)}`,
-    },
-    publish: {
-      status: pending('publish.status'),
-      changes: pending('publish.changes'),
-      rebuild: pending('publish.rebuild'),
-      publish: pending('publish.publish'),
-    },
-    tokens: {
-      listOwn: pending('tokens.listOwn'),
-      listAll: pending('tokens.listAll'),
-      create: pending('tokens.create'),
-      removeOwn: pending('tokens.removeOwn'),
-      removeAny: pending('tokens.removeAny'),
-    },
-    users: {
-      list: pending('users.list'),
-      add: pending('users.add'),
-      update: pending('users.update'),
-      remove: pending('users.remove'),
-    },
+    manifests: mockManifests(rt),
+    publish: mockPublish(rt),
+    tokens: mockTokens(rt),
+    users: mockUsers(rt),
   }
 
   const controls: MockControls = {
     failNext: (message) => rt.failNext(message),
+    failNextPublish: (message) => {
+      rt.db.delivery.publishFailure = message
+    },
     expireSession: () => rt.expireSession(),
     signInAs: (role) => {
       rt.signInAs(role)
