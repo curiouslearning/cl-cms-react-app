@@ -1,0 +1,343 @@
+/**
+ * DTOs shared by every CMS feature and by both API implementations (mock and HTTP).
+ * Field names follow the server's JSON; see specs/001-cms-frontend/data-model.md.
+ */
+
+export type Role = 'admin' | 'user' | 'contributor'
+export type Channel = 'production' | 'development'
+export type ItemKind = 'engine' | 'core' | 'lang'
+export type Orientation = 'portrait' | 'landscape' | 'auto'
+export type ManifestType = 'language' | 'other'
+export type UserType = 'child' | 'parent' | 'both'
+export type TokenPermission = 'upload' | 'edit'
+
+export const ROLES: readonly Role[] = ['admin', 'user', 'contributor']
+export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape', 'auto']
+export const USER_TYPES: readonly UserType[] = ['child', 'parent', 'both']
+
+// ── Session ──────────────────────────────────────────────────────────────────
+
+export interface SessionUser {
+  readonly email: string
+  readonly name: string | null
+  readonly picture: string | null
+  readonly role: Role
+}
+
+export interface SessionInfo {
+  /** Whether Google sign-in is configured on the server. */
+  readonly configured: boolean
+  /** `null` when signed out. */
+  readonly user: SessionUser | null
+}
+
+/** How the sign-in screen starts a session. */
+export type SignInMethod =
+  | { readonly kind: 'redirect'; readonly url: string }
+  | { readonly kind: 'mock'; readonly signInAs: (role: Role) => Promise<SessionInfo> }
+
+// ── Languages ────────────────────────────────────────────────────────────────
+
+export interface LanguageInput {
+  readonly displayName: string
+  readonly displayNameNative: string
+  readonly description: string
+}
+
+export interface Language extends LanguageInput {
+  readonly code: string
+}
+
+export interface LanguageWithCounts extends Language {
+  readonly gamesInProduction: number
+  readonly gamesInDevelopment: number
+}
+
+// ── Content ──────────────────────────────────────────────────────────────────
+
+export interface Engine {
+  readonly slug: string
+  readonly title: string
+  readonly urlTemplate: string
+  readonly hasCoreLevel: boolean
+  readonly orientation: Orientation
+}
+
+export interface InventoryItem {
+  readonly id: string
+  readonly kind: ItemKind
+  readonly engineSlug: string
+  readonly engineTitle: string
+  readonly engineHasCoreLevel: boolean
+  readonly bookSlug: string | null
+  readonly bookTitle: string | null
+  readonly langCode: string | null
+  readonly languageDisplayName: string | null
+  readonly version: number
+  readonly status: Channel
+  readonly size: number
+  readonly hasIcon: boolean
+  readonly versionNotes: string
+  readonly createdAt: string
+}
+
+/** A reference to a content item, as listed in a demotion cascade. */
+export interface ContentRef {
+  readonly id: string
+  readonly kind: ItemKind
+  readonly engineSlug: string
+  readonly bookSlug: string | null
+  readonly langCode: string | null
+  readonly version: number
+}
+
+export interface PreviewInfo {
+  readonly title: string
+  readonly channel: Channel
+  readonly orientation: Orientation
+  /** URL the preview iframe loads. */
+  readonly entryUrl: string
+}
+
+// ── Slugs and uploads ────────────────────────────────────────────────────────
+
+export interface ReservedEngine {
+  readonly slug: string
+  /** `true` after the engine's first upload. */
+  readonly initialized: boolean
+  readonly engine: Engine | null
+}
+
+export interface ReservedCore {
+  readonly engineSlug: string
+  readonly slug: string
+}
+
+export interface EngineMeta {
+  readonly title: string
+  readonly urlTemplate: string
+  readonly hasCoreLevel: boolean
+  readonly orientation: Orientation
+}
+
+export interface EngineUpload {
+  readonly engineSlug: string
+  readonly file: File
+  readonly versionNotes: string
+  /** `null` when a contributor uploads a new version of an initialized engine. */
+  readonly meta: EngineMeta | null
+}
+
+export interface CoreUpload {
+  readonly engineSlug: string
+  readonly bookSlug: string
+  readonly bookTitle: string
+  readonly versionNotes: string
+  readonly file: File
+}
+
+export interface LanguagePackUpload {
+  readonly engineSlug: string
+  readonly langCode: string
+  readonly bookSlug: string | null
+  readonly versionNotes: string
+  readonly file: File
+  readonly icon: File | null
+}
+
+// ── Manifests ────────────────────────────────────────────────────────────────
+
+export interface ManifestEntry {
+  readonly engineSlug: string
+  readonly bookSlug: string | null
+  readonly langCode: string
+  readonly channel: Channel
+  readonly pinnedVersion: number | null
+  readonly title: string | null
+  readonly userType: UserType | null
+  readonly cacheable: boolean
+}
+
+export interface ManifestDraft {
+  readonly type: ManifestType
+  readonly name: string
+  readonly langCode: string | null
+  readonly displayName: string
+  readonly displayNameNative: string
+  readonly description: string
+  readonly enabled: boolean
+  readonly entries: readonly ManifestEntry[]
+}
+
+export interface Manifest extends ManifestDraft {
+  readonly id: string
+  readonly updatedAt: string
+  readonly updatedBy: string | null
+}
+
+export interface ManifestSummary {
+  readonly id: string
+  readonly type: ManifestType
+  readonly name: string
+  readonly langCode: string | null
+  readonly enabled: boolean
+  readonly devOnly: boolean
+  readonly entryCount: number
+  readonly devEntryCount: number
+  readonly brokenEntryCount: number
+  readonly updatedAt: string
+  readonly updatedBy: string | null
+}
+
+export interface ResolvedPack {
+  readonly name: string
+  readonly itemId: string
+  readonly version: number
+  readonly size: number
+  readonly status: Channel
+}
+
+/** Resolution of one manifest entry; index-aligned with `entries`. */
+export interface ResolvedEntry {
+  readonly valid: boolean
+  readonly development: boolean
+  readonly problems: readonly string[]
+  readonly title: string
+  readonly packs: readonly ResolvedPack[]
+}
+
+export interface ManifestDetail {
+  readonly manifest: Manifest
+  readonly resolved: readonly ResolvedEntry[]
+}
+
+// ── Publishing ───────────────────────────────────────────────────────────────
+
+export interface BucketInfo {
+  readonly backend: string
+  readonly artifacts: number
+}
+
+export interface RebuildSummary {
+  readonly ok: boolean
+  readonly written: number
+  readonly skipped: number
+  readonly deleted: number
+  readonly total: number
+  readonly ms: number
+  readonly errors: readonly string[]
+}
+
+export interface PublishSummary {
+  readonly ok: boolean
+  readonly copied: number
+  readonly upToDate: number
+  readonly deleted: number
+  readonly total: number
+  readonly ms: number
+  readonly error: string | null
+  readonly cdnInvalidated: number | null
+  readonly cdnError: string | null
+}
+
+export type RebuildStateName = 'idle' | 'current' | 'queued' | 'running' | 'failed'
+export type PublishStateName = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
+
+export interface RebuildState {
+  readonly state: RebuildStateName
+  readonly running: boolean
+  readonly scheduled: boolean
+  readonly mode: 'full' | 'targeted' | null
+  readonly phase: string | null
+  readonly currentItem: string | null
+  readonly pendingReasons: readonly string[]
+  /** Latest requested revision. */
+  readonly requestId: number
+  /** Revision the CMS bucket represents. */
+  readonly completionId: number
+  readonly startedAt: string | null
+  readonly finishedAt: string | null
+  readonly error: string | null
+  readonly lastResult: RebuildSummary | null
+}
+
+export interface PublishState {
+  readonly state: PublishStateName
+  readonly running: boolean
+  readonly intendedRevision: number
+  readonly representedRevision: number
+  readonly runningRevision: number | null
+  readonly startedAt: string | null
+  readonly finishedAt: string | null
+  readonly failedAt: string | null
+  readonly error: string | null
+  readonly lastResult: PublishSummary | null
+}
+
+export interface DeliveryStatus {
+  readonly cms: BucketInfo
+  readonly public: BucketInfo
+  readonly baseUrl: string
+  readonly publicBaseUrl: string
+  readonly cdnEnabled: boolean
+  readonly lastPublishAt: string | null
+  readonly daysSincePublish: number | null
+  readonly rebuild: RebuildState
+  readonly publish: PublishState
+}
+
+export interface ChangeSet {
+  readonly uploaded: readonly { label: string; by: string | null; at: string; status: Channel }[]
+  readonly promoted: readonly { label: string; by: string | null; at: string; currentStatus: Channel }[]
+  readonly demoted: readonly { label: string; by: string | null; at: string }[]
+  readonly manifests: readonly {
+    name: string
+    type: ManifestType
+    langCode: string | null
+    updatedAt: string
+    updatedBy: string | null
+  }[]
+  readonly languages: readonly { code: string; displayName: string; createdAt: string }[]
+}
+
+export interface StaticChanges {
+  /** Time of the last publish; `null` when nothing was ever published. */
+  readonly since: string | null
+  readonly changes: ChangeSet | null
+}
+
+// ── Tokens and users ─────────────────────────────────────────────────────────
+
+export interface McpToken {
+  readonly id: string
+  readonly ownerEmail: string
+  readonly name: string
+  readonly permission: TokenPermission
+  readonly last4: string
+  readonly createdAt: string
+}
+
+export interface CreatedToken {
+  /** The full token value. It is only ever available here. */
+  readonly token: string
+  readonly record: McpToken
+}
+
+export interface AllowedUser {
+  readonly email: string
+  readonly role: Role
+  readonly autoAddManifest: string | null
+  readonly note: string | null
+  readonly addedBy: string | null
+}
+
+export interface NewAllowedUser {
+  readonly email: string
+  readonly note: string
+  readonly role: Role
+}
+
+export interface AllowedUserPatch {
+  readonly role?: Role
+  readonly autoAddManifest?: string | null
+}

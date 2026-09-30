@@ -34,7 +34,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T002 [P] Formatting helpers `fmtBytes`, `fmtTime`, `relativeDays` and `shortId` in `src/shared/lib/format.ts`,
   with `format.spec.ts`
-- [ ] T003 [P] The API contract: `src/shared/api/types.ts`, `CmsApi.ts` and `errors.ts` (`ApiError`,
+- [X] T003 [P] The API contract: `src/shared/api/types.ts`, `CmsApi.ts` and `errors.ts` (`ApiError`,
   `SessionExpiredError`, `NotImplementedError`, `errorMessage()`), with `errors.spec.ts`
 - [ ] T004 Mock seed and in-memory database in `src/shared/api/mock/seed.ts` and `db.ts`, with `db.spec.ts` (the seed
   is internally consistent: every item's engine exists, and the counts match)
