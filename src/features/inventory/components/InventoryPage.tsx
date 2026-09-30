@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
+import { PreviewDialog } from '@/features/preview'
 import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { LoadState, PageHeader } from '@/shared/ui/page'
@@ -12,6 +13,7 @@ import { InventoryTree } from './InventoryTree'
 import { ItemLine } from './ItemLine'
 import { NotesDialog } from './NotesDialog'
 import { OrientationControl } from './OrientationControl'
+import { PreviewThumb } from './PreviewThumb'
 import { useChannelActions } from './useChannelActions'
 
 export function InventoryPage() {
@@ -26,6 +28,7 @@ export function InventoryPage() {
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
   const channel = useChannelActions(result.reload)
   const [notesItem, setNotesItem] = useState<InventoryItem | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
 
   const orientationOf = (slug: string): Orientation =>
     (result.status === 'ready' ? result.data.engines.find((e) => e.slug === slug)?.orientation : undefined) ?? 'portrait'
@@ -63,6 +66,13 @@ export function InventoryPage() {
               <ItemLine
                 item={item}
                 label={label}
+                {...(item.kind === 'lang'
+                  ? {
+                      thumbnail: (
+                        <PreviewThumb item={item} label={label} iconUrl={api.content.iconUrl(item.id)} onPreview={(i) => setPreviewId(i.id)} />
+                      ),
+                    }
+                  : {})}
                 {...(staff
                   ? {
                       channel: <ChannelButton item={item} label={label} onToggle={(i) => void channel.toggle(i)} />,
@@ -77,6 +87,7 @@ export function InventoryPage() {
         <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
       )}
       <NotesDialog item={notesItem} onClose={() => setNotesItem(null)} onSaved={notesSaved} />
+      <PreviewDialog itemId={previewId} onClose={() => setPreviewId(null)} />
     </>
   )
 }

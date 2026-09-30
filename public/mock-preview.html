@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo game</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #1b2440;
+        color: #fff;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        text-align: center;
+        padding: 16px;
+        box-sizing: border-box;
+      }
+      .monster {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #6fd08c;
+        margin: 0 auto 16px;
+        animation: bob 1.6s ease-in-out infinite;
+      }
+      @keyframes bob {
+        50% {
+          transform: translateY(-12px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .monster {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <div class="monster" aria-hidden="true"></div>
+        <h1 id="title">Demo game</h1>
+        <p>Mock preview: a stand-in for the real game in mock mode.</p>
+      </div>
+    </main>
+    <script>
+      // Mimics a game in the CMS preview: posts cr-preview-log messages to the parent dialog.
+      const params = new URLSearchParams(location.search)
+      document.getElementById('title').textContent = params.get('title') || 'Demo game'
+      const post = (level, msg) => parent.postMessage({ type: 'cr-preview-log', level, msg }, '*')
+      post('log', 'Loading assets (12 files)…')
+      setTimeout(() => post('warn', 'Audio context suspended until the first tap'), 400)
+      window.addEventListener('load', () => setTimeout(() => post('log', 'window.load — game ready'), 800))
+    </script>
+  </body>
+</html>

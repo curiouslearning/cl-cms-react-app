@@ -29,7 +29,8 @@ describe('InventoryPage (US3)', () => {
     const items = wg.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.replace(/\s+/g, ' ').trim())
     expect(items[0]).toBe('Engine runtime v1 production 9.0 MB')
     const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
-    expect(fox.getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)).toEqual(['Core pack', 'English', 'Swahili'])
+    const labels = fox.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.trim().split(' v')[0])
+    expect(labels).toEqual(['Core pack', 'English', 'Swahili'])
     expect(fox.getByText('1.2 MB')).toBeInTheDocument()
   })
 
@@ -50,6 +51,6 @@ describe('InventoryPage (US3)', () => {
     render('contributor')
     const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
     expect(list.getAllByText('development')[0]?.tagName).toBe('SPAN')
-    expect(list.queryByRole('button')).not.toBeInTheDocument()
+    expect(list.queryByRole('button', { name: /promote|demote|notes/ })).not.toBeInTheDocument()
   })
 })
