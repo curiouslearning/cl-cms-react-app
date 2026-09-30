@@ -1,0 +1,18 @@
+# CLAUDE.md
+
+Read and follow [AGENTS.md](AGENTS.md) and the [constitution](.specify/memory/constitution.md). The constitution is
+authoritative.
+
+## Essentials
+
+- Work spec-first with the `/speckit-*` skills in `.claude/skills`: specify → clarify → plan → tasks → analyze → implement.
+- Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), and run `npm run verify` before each one.
+- When a feature is finished, update `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
+- Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
+- Use strict TypeScript, organize code by feature under `src/features/`, write Gherkin tests with `jest-cucumber`,
+  and build UI from shadcn/ui and Tailwind.
+
+## Notes
+
+- Jest transforms with `babel-jest` (`babel.config.cjs`). Vite does not use Babel. Types are checked separately by
+  `tsc -b`, which includes the tests through `tsconfig.test.json`.
