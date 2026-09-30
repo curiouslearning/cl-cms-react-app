@@ -147,7 +147,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 11: User Story 9 - Preview (P4)
 
-- [ ] T034 [P] [US9] Preview log reducer (Waiting/Booting/Running/Error, ready detection, error count, watchdog) in
+- [X] T034 [P] [US9] Preview log reducer (Waiting/Booting/Running/Error, ready detection, error count, watchdog) in
   `src/features/preview/model/previewLog.ts`, with a spec
 - [ ] T035 [US9] `PreviewDialog` (phone frame by orientation, console, Clear log, Escape to close) and
   `public/mock-preview.html`, opened from the inventory thumbnails. With specs
