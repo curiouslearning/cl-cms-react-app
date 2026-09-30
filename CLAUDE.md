@@ -9,7 +9,7 @@ authoritative.
 - Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), and run `npm run verify` before each one.
 - When a feature is finished, update `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
 - Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
-- Use strict TypeScript, organize code by feature under `src/features/`, write Gherkin tests with `jest-cucumber`,
+- Use strict TypeScript, organize code by feature under `src/features/`, write Jest `*.spec.tsx` tests next to the file they test,
   and build UI from shadcn/ui and Tailwind.
 
 ## Notes

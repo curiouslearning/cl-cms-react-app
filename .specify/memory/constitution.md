@@ -1,16 +1,17 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: new principles and sections)
-- Project renamed: cl-react-app → cl-cms-app
-- Principles added: VIII. Spec-Driven, AI-Assisted Development; IX. Dependency Discipline
-- Sections added: Delivery Artifacts (test-plan.md, one commit per task, CHANGELOG.md)
-- Modified: Development Workflow & Quality Gates (commit and documentation steps); Technology Stack (dependency policy);
-  Governance (AGENTS.md is the agent guidance file)
-- Templates: test-plan-template.md ✅ added · plan-template.md ✅ (gates read from this file) · tasks-template.md ✅
-  (final phase must include the test-plan and changelog tasks, enforced by this constitution)
+- Version change: 1.1.0 → 2.0.0 (MAJOR: Principle III redefined in a backward-incompatible way)
+- Modified principles:
+  - III. Behavior-Driven Testing in Gherkin → III. Behavior-Focused Testing with Colocated Specs
+    (Gherkin `.feature` + `.steps.tsx` in `__tests__/` replaced by `*.spec.ts(x)` files next to their target file)
+  - II. Feature-Driven Architecture: `__tests__/` folder removed from the layout; specs sit beside their target
+- Technology Stack: "BDD: jest-cucumber" row removed; "Routing: React Router v7 (library / data-router mode)" row added
+- Workflow & Delivery Artifacts: acceptance criteria now map to `describe`/`it` cases; the test-plan traceability
+  matrix references spec files and test names
+- Templates: test-plan-template.md ✅ updated · AGENTS.md ✅ · CLAUDE.md ✅ · README.md ✅
 - Deferred TODOs: none
 
-Previous: 1.0.0 (2026-09-30), initial ratification with Principles I–VII
+Previous: 1.1.0 (2026-09-30), added Principles VIII–IX and Delivery Artifacts
 -->
 
 # cl-cms-app Constitution
@@ -42,7 +43,6 @@ src/
 │       ├── components/   # Feature-specific React components
 │       ├── model/        # Domain logic (pure TS), hooks, state
 │       ├── api/          # Data access for this feature (optional)
-│       ├── __tests__/    # *.feature files + *.steps.tsx definitions
 │       └── index.ts      # PUBLIC API: the only entry point other code may import
 ├── shared/
 │   ├── ui/         # Design-system primitives (shadcn/ui)
@@ -50,6 +50,9 @@ src/
 │   └── hooks/      # Generic reusable hooks
 └── test/           # Global test setup and stubs
 ```
+
+Tests are not kept in a separate folder: each `*.spec.ts(x)` file sits next to the file it tests
+(`Counter.tsx` → `Counter.spec.tsx`, `counter.ts` → `counter.spec.ts`).
 
 - A feature MUST expose its public API only through its `index.ts`. Deep imports into another feature
   (`@/features/x/components/...`) are forbidden.
@@ -61,18 +64,24 @@ src/
 
 **Rationale**: collocating by feature keeps change local, lets teams own slices, and makes a feature easy to delete.
 
-### III. Behavior-Driven Testing in Gherkin (NON-NEGOTIABLE)
+### III. Behavior-Focused Testing with Colocated Specs (NON-NEGOTIABLE)
 
-- All tests are written in Gherkin style: a `*.feature` file (Given/When/Then) holds the behavior, and a matching
-  `*.steps.tsx` file binds it through `jest-cucumber` and runs on Jest.
-- Every user story in a spec MUST map to at least one `Scenario` whose wording follows the spec's acceptance criteria.
+- Tests are Jest spec files named `<target>.spec.ts` or `<target>.spec.tsx` and live **next to the file they test**,
+  in the same folder. A spec file tests its target; cross-cutting flows (routing, app shell) are tested next to the
+  component that composes them.
+- Every acceptance criterion in a spec MUST map to at least one `it(...)` case. The `describe`/`it` wording follows the
+  spec's acceptance criteria, so the test names read as behavior (for example
+  `it('disables Increment at the maximum')`).
 - Tests assert user-observable behavior through React Testing Library, preferring queries by role, label and text.
-  Asserting on implementation details (internal state, class names, snapshot dumps of markup) is forbidden.
+  Asserting on implementation details (internal state, class names, snapshot dumps of markup) is forbidden. Pure
+  `model/` functions are tested through their inputs and outputs.
 - User interaction uses `@testing-library/user-event`, not `fireEvent`, unless no alternative exists.
-- Test-first: write the scenario before the implementation, confirm it fails, then implement (Red → Green → Refactor).
-- Network and other external boundaries are mocked at the edge. Domain logic is never mocked.
+- Test-first: write the spec case before the implementation, confirm it fails, then implement (Red → Green → Refactor).
+- Network and other external boundaries are mocked at the edge (for example an in-memory API implementation behind the
+  feature's API interface). Domain logic is never mocked.
 
-**Rationale**: executable specifications keep the spec, the tests and the code aligned, and anyone can read them.
+**Rationale**: colocated specs keep a behavior's test beside its code, so a change and its test move together, and
+test names written from acceptance criteria keep spec, tests and code aligned.
 
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
@@ -80,7 +89,7 @@ A change is complete only when all of these succeed locally and in CI:
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
-3. `npm test`: all scenarios pass, with no skipped or pending scenarios merged
+3. `npm test`: all spec files pass, with no skipped (`.skip`/`.only`/`todo`) tests merged
 4. `npm run build`: production build succeeds
 
 `npm run verify` runs all four gates in order. Merging while a gate is red is forbidden.
@@ -150,8 +159,8 @@ A change is complete only when all of these succeed locally and in CI:
 | Build / dev     | Vite                                                       |
 | Styling         | Tailwind CSS v4 (`@tailwindcss/vite`)                      |
 | Components      | shadcn/ui (Radix UI primitives, `lucide-react` icons)      |
+| Routing         | React Router v7 (`react-router`, library / data-router mode) |
 | Test runner     | Jest + jsdom (via `babel-jest`)                            |
-| BDD             | `jest-cucumber` (Gherkin `.feature` files)                 |
 | Test utilities  | React Testing Library, `user-event`, `jest-dom`            |
 | Lint            | oxlint                                                     |
 
@@ -161,16 +170,16 @@ Principle IX.
 ## Development Workflow & Quality Gates
 
 1. **Specify** (`/speckit-specify`): write user stories with Given/When/Then acceptance criteria. These become the
-   `.feature` scenarios. Optionally run `/speckit-clarify` to resolve ambiguity.
+   `it(...)` cases in the colocated spec files. Optionally run `/speckit-clarify` to resolve ambiguity.
 2. **Plan** (`/speckit-plan`): the plan's Constitution Check MUST confirm Principles I–IX, name the target
    `src/features/<feature>/` folder, and justify every new dependency (Principle IX).
-3. **Tasks** (`/speckit-tasks`): the scenario-writing tasks come before the implementation tasks for each story. The
+3. **Tasks** (`/speckit-tasks`): the spec-writing (test) tasks come before the implementation tasks for each story. The
    final Polish phase MUST include the tasks "Generate `test-plan.md`" and "Update `CHANGELOG.md`". Optionally run
    `/speckit-analyze` to check consistency.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
    Finish with `npm run verify`.
 5. **Review**: reviewers check that feature boundaries are respected, that no strictness was relaxed, that every
-   acceptance criterion has a scenario, that each commit maps to a task, and that `test-plan.md` and `CHANGELOG.md`
+   acceptance criterion has a test case, that each commit maps to a task, and that `test-plan.md` and `CHANGELOG.md`
    are up to date.
 
 ## Delivery Artifacts
@@ -200,12 +209,12 @@ Principle IX.
 
 - When all tasks in a feature are complete, generate `specs/<###-feature>/test-plan.md` from
   `.specify/templates/test-plan-template.md`. This is the feature's last task.
-- It MUST contain: scope and out-of-scope, a traceability matrix (user story → acceptance criterion → `.feature`
-  scenario → steps file), test types and environments, manual and exploratory test checklists for anything automation
+- It MUST contain: scope and out-of-scope, a traceability matrix (user story → acceptance criterion → spec file →
+  test name), test types and environments, manual and exploratory test checklists for anything automation
   doesn't cover (visual, cross-browser, assistive technology), coverage results from `npm run test:coverage`, the
   results of the latest `npm run verify`, known gaps and risks, and a sign-off.
 - Every acceptance criterion in `spec.md` MUST appear in the traceability matrix. Any criterion without an automated
-  scenario must be justified there.
+  test must be justified there.
 
 ### `CHANGELOG.md`
 
@@ -226,4 +235,4 @@ Principle IX.
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 1.1.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-09-30
+**Version**: 2.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-09-30

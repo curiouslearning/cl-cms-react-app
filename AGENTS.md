@@ -27,7 +27,7 @@ human has reviewed them.
    and `tasks.md` (or ask the human) before changing code.
 2. **One task at a time, in order.** Follow the dependency order in `tasks.md`. Tasks marked `[P]` may run in
    parallel, but each one still gets its own commit.
-3. **Test first.** For each user story, write the `.feature` scenario and its `.steps.tsx` file, run them, confirm
+3. **Test first.** For each user story, write the `it(...)` cases in the colocated `*.spec.tsx` file, run them, confirm
    they fail, then implement.
 4. **One commit per task.** A commit holds the task's code, its tests, and the `[X]` for that task in `tasks.md`.
    `npm run verify` must pass before you commit.
@@ -70,7 +70,7 @@ requires a constitution amendment (`/speckit-constitution`).
 
 **Already approved** (no justification needed): react, react-dom, vite, typescript, tailwindcss, shadcn/ui
 (Radix primitives, class-variance-authority, clsx, tailwind-merge, lucide-react, tw-animate-css), jest, babel-jest,
-jest-cucumber, @testing-library/*, oxlint.
+react-router (v7, library mode), @testing-library/*, oxlint.
 
 Adding a new shadcn/ui component (`npx shadcn@latest add <component>`) is not a new library. The Radix primitive it
 pulls in still gets one line of justification in the plan.
@@ -78,9 +78,9 @@ pulls in still gets one line of justification in the plan.
 ## 3. Project Conventions (summary)
 
 - **Types**: strict TypeScript. No `any` and no `@ts-ignore`. Handle discriminated unions exhaustively.
-- **Structure**: `src/app`, `src/features/<feature>/{components,model,api,__tests__,index.ts}` and
+- **Structure**: `src/app`, `src/features/<feature>/{components,model,api,index.ts}` and
   `src/shared/{ui,lib,hooks}`. Import another feature only through its `index.ts`.
-- **Tests**: a Gherkin `.feature` file plus a `.steps.tsx` file (`jest-cucumber`), using React Testing Library and
+- **Tests**: a Jest `<target>.spec.ts(x)` file placed next to the file it tests, using React Testing Library and
   `user-event`. Query by role or label.
 - **UI**: shadcn/ui in `src/shared/ui`, Tailwind utilities, theme tokens from `src/index.css`, and `cn()` to merge
   classes.
@@ -91,7 +91,7 @@ pulls in still gets one line of justification in the plan.
 | Command                 | Use                                          |
 | ----------------------- | -------------------------------------------- |
 | `npm run dev`           | Dev server                                   |
-| `npm test`              | Run the Gherkin scenarios                    |
+| `npm test`              | Run the `*.spec.ts(x)` files                 |
 | `npm run test:coverage` | Coverage (the numbers go into `test-plan.md`) |
 | `npm run verify`        | lint → typecheck → test → build (run before every commit) |
 

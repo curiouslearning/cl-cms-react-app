@@ -38,5 +38,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/**/__tests__/**", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.steps.ts", "src/**/*.steps.tsx", "src/test/**"]
+  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/test/**"]
 }

@@ -20,8 +20,8 @@
 
 | Level                      | Tooling                                         | Location                                         |
 | -------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| Behavior (Gherkin)         | Jest + jest-cucumber + React Testing Library    | `src/features/[feature]/__tests__/*.feature`     |
-| Domain logic               | Jest + jest-cucumber (pure `model/` functions)  | `src/features/[feature]/__tests__/*.feature`     |
+| Behavior (components)      | Jest + React Testing Library + user-event       | `src/features/[feature]/**/*.spec.tsx` (beside target) |
+| Domain logic               | Jest (pure `model/` functions)                  | `src/features/[feature]/model/*.spec.ts` (beside target) |
 | Static analysis            | `tsc -b` (strict), oxlint                       | `npm run typecheck`, `npm run lint`              |
 | Build                      | Vite production build                           | `npm run build`                                  |
 | Manual / exploratory       | Browser + assistive tech (see §5)               | n/a                                              |
@@ -32,16 +32,16 @@
 
 Every acceptance criterion in `spec.md` MUST appear here.
 
-| Story | Acceptance criterion (Given/When/Then)         | Feature file → Scenario                         | Steps file                 | Status |
+| Story | Acceptance criterion (Given/When/Then)         | Spec file → test name                           | Target file                | Status |
 | ----- | ---------------------------------------------- | ----------------------------------------------- | -------------------------- | ------ |
-| US1   | [AC text]                                      | `[name].feature` → "[Scenario name]"            | `[name].steps.tsx`         | ✅ Pass |
+| US1   | [AC text]                                      | `[Name].spec.tsx` → "[it(...) name]"            | `[Name].tsx`               | ✅ Pass |
 | US1   | [AC text]                                      | Manual (§5): [justification for no automation]  | n/a                        | ⏳      |
 
 ## 4. Edge Cases & Negative Tests
 
 | Case                                   | Covered by                         | Status |
 | -------------------------------------- | ---------------------------------- | ------ |
-| [Boundary / error / empty state]       | `[name].feature` → "[Scenario]"    | ✅      |
+| [Boundary / error / empty state]       | `[Name].spec.tsx` → "[it(...)]"    | ✅      |
 
 ## 5. Manual & Exploratory Checklist
 
