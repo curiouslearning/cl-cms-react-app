@@ -225,7 +225,7 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
             </p>
           ) : null}
           {readOnly ? null : (
-            <Button type="submit" className="self-start">
+            <Button type="submit" className="self-start justify-self-start">
               Save manifest
             </Button>
           )}

@@ -14,6 +14,8 @@ export interface MockRuntimeOptions {
   readonly rebuildMs: number
   /** Base URL of static assets (the demo preview page). */
   readonly assetBase: string
+  /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */
+  readonly onSessionChange: (role: Role | null) => void
 }
 
 /** Shared state and plumbing for the mock API namespaces. */
@@ -45,7 +47,12 @@ export class MockRuntime {
   }
 
   expireSession(): void {
+    this.signOut()
+  }
+
+  signOut(): void {
     this.db.session.user = null
+    this.options.onSessionChange(null)
   }
 
   signInAs(role: Role): SessionUser {
@@ -57,6 +64,7 @@ export class MockRuntime {
       role,
     }
     this.db.session.user = user
+    this.options.onSessionChange(role)
     return user
   }
 

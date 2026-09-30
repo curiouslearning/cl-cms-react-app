@@ -131,7 +131,7 @@ function RowSettings({
   return (
     <div className="mt-2 grid gap-2">
       <EntryFields entry={value} versions={versions} defaultTitle={defaultTitle} onChange={setValue} />
-      <Button size="sm" className="self-start" onClick={() => void save()}>
+      <Button size="sm" className="self-start justify-self-start" onClick={() => void save()}>
         Save
       </Button>
     </div>

@@ -147,7 +147,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" className="self-start">
+        <Button type="submit" className="self-start justify-self-start">
           Upload engine
         </Button>
       </form>
@@ -231,7 +231,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" className="self-start">
+        <Button type="submit" className="self-start justify-self-start">
           Upload core content
         </Button>
       </form>
@@ -350,7 +350,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         <Field id={`${id}-icon`} label="App icon PNG (optional)">
           {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
         </Field>
-        <Button type="submit" className="self-start">
+        <Button type="submit" className="self-start justify-self-start">
           Upload language pack
         </Button>
       </form>

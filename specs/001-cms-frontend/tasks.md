@@ -156,7 +156,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T036 [P] Update `README.md` (app overview, mock vs HTTP mode, `window.cmsMock`, routes) and run the
+- [X] T036 [P] Update `README.md` (app overview, mock vs HTTP mode, `window.cmsMock`, routes) and run the
   `quickstart.md` validation in a browser
 - [ ] T037 Run `npm run verify` and `npm run test:coverage`. All gates green, and the numbers are recorded for the
   test plan

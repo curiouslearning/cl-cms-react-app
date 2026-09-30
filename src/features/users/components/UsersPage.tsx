@@ -68,7 +68,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
             </NativeSelect>
           </div>
         </div>
-        <Button type="submit" className="self-start">
+        <Button type="submit" className="self-start justify-self-start">
           Add user
         </Button>
         <CardDescription>Only users listed here can sign in. Roles come solely from this list.</CardDescription>

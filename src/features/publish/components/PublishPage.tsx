@@ -207,7 +207,7 @@ export function PublishPage() {
         <CardTitle>Publish status</CardTitle>
         <DeliveryDetail status={s} />
         <LastPublish status={s} />
-        <Button variant="outline" className="self-start" onClick={() => void loadChanges()}>
+        <Button variant="outline" className="self-start justify-self-start" onClick={() => void loadChanges()}>
           What changed since last publish?
         </Button>
         {changes.status === 'ready' ? <ChangesList changes={changes.data} /> : null}

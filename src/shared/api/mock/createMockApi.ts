@@ -34,6 +34,7 @@ const DEFAULTS: MockRuntimeOptions = {
   publishMs: 3000,
   rebuildMs: 1500,
   assetBase: '/',
+  onSessionChange: () => undefined,
 }
 
 export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; controls: MockControls } {

@@ -10,13 +10,14 @@
 npm run dev
 ```
 
-1. Open the printed URL. You land on **/sign-in**. The mock offers "Sign in as admin / user / contributor".
+1. Open the printed URL. You land on **/sign-in**. The mock offers "Sign in as admin / user / contributor". The
+   chosen role survives reloads (the mock data does not).
 2. Sign in as **admin**. Languages is shown at `/languages`, the nav lists all seven sections, and the delivery banner
    reads "Not yet current on PUBLIC".
 3. Go to **Inventory**, promote a development item and demote a production engine. The cascade list appears before the
    second confirmation.
 4. Go to **Manifests**, open the `sw` language manifest, and tick a row. It saves straight away, and the address is
-   `/manifests/<id>`. Reload, and the same editor opens.
+   `/manifests/<id>`. Reload, and the same editor opens (with the seed data again: mock changes reset on reload).
 5. Go to **Publish**, choose "Publish to PUBLIC bucket", and watch the banner turn "Current on PUBLIC" after about 3 s.
 6. Sign out, then sign in as **contributor**. User Management is gone, `/users` shows "not authorized", and edit
    actions are hidden.

@@ -34,7 +34,7 @@ export function ManifestListPage() {
       <Card aria-labelledby="manifests-title">
         <CardTitle id="manifests-title">All manifests</CardTitle>
         {canEdit(user.role) ? (
-          <Button asChild className="self-start">
+          <Button asChild className="self-start justify-self-start">
             <Link to="/manifests/new">New manifest</Link>
           </Button>
         ) : (

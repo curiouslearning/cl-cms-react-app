@@ -20,10 +20,7 @@ const ALL_DEVELOPMENT = 'all-development'
 export function mockSession(rt: MockRuntime): SessionApi {
   return {
     getSession: () => rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.user })),
-    signOut: () =>
-      rt.call('public', () => {
-        rt.db.session.user = null
-      }),
+    signOut: () => rt.call('public', () => rt.signOut()),
     signIn: {
       kind: 'mock',
       signInAs: (role) =>

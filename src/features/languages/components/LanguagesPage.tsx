@@ -52,7 +52,7 @@ export function LanguagesPage() {
           editing languages is a human-only activity.
         </CardDescription>
         {staff ? (
-          <Button asChild className="self-start">
+          <Button asChild className="self-start justify-self-start">
             <Link to="/languages/new">Add language</Link>
           </Button>
         ) : (

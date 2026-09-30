@@ -1,5 +1,5 @@
 import { NotImplementedError } from './errors'
-import { apiMode, createApi } from './createApi'
+import { apiMode, createApi, mockSessionStore } from './createApi'
 
 const env = { BASE_URL: '/', DEV: false }
 
@@ -23,5 +23,26 @@ describe('createApi', () => {
     expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/admin/auth/login' })
     expect(created.api.content.iconUrl('a b')).toBe('https://cms.example.org/api/content/icon/a%20b')
     await expect(created.api.languages.list()).rejects.toBeInstanceOf(NotImplementedError)
+  })
+
+  it('keeps the mock sign-in across page loads, but not the data', async () => {
+    window.sessionStorage.clear()
+    const first = createApi(env)
+    if (first.api.session.signIn.kind !== 'mock') throw new Error('expected mock sign-in')
+    await first.api.session.signIn.signInAs('user')
+    await first.api.languages.remove('zu')
+    expect(mockSessionStore.load()).toBe('user')
+
+    const reloaded = createApi(env)
+    expect((await reloaded.api.session.getSession()).user?.role).toBe('user')
+    expect((await reloaded.api.languages.list()).map((l) => l.code)).toContain('zu')
+    await reloaded.api.session.signOut()
+    expect(mockSessionStore.load()).toBeNull()
+  })
+
+  it('ignores unknown stored roles', () => {
+    window.sessionStorage.setItem('cms.mock.role', 'superuser')
+    expect(mockSessionStore.load()).toBeNull()
+    window.sessionStorage.clear()
   })
 })
