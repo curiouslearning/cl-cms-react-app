@@ -122,7 +122,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 8: User Story 6 - Delivery status and publish (P3)
 
-- [ ] T029 [P] [US6] `deliveryModel` (CMS, PUBLIC and overall states, labels, poll interval) in
+- [X] T029 [P] [US6] `deliveryModel` (CMS, PUBLIC and overall states, labels, poll interval) in
   `src/features/publish/model/deliveryModel.ts`, with a spec
 - [ ] T030 [US6] `useDeliveryStatus` polling and `DeliveryBanner` (state, meta, error, Retry, Publish detail link),
   mounted in `AppLayout`. With specs
