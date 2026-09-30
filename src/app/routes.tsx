@@ -1,15 +1,19 @@
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
-import { InventoryPage } from '@/features/inventory'
-import { LanguageForm, LanguagesPage } from '@/features/languages'
-import { ManifestEditorPage, ManifestListPage } from '@/features/manifests'
 import { PublishPage } from '@/features/publish'
-import { TokensPage } from '@/features/tokens'
-import { UsersPage } from '@/features/users'
-import { UploadPage } from '@/features/upload'
 
 import { AppLayout } from './layout/AppLayout'
+import {
+  InventoryPage,
+  LanguageForm,
+  LanguagesPage,
+  ManifestEditorPage,
+  ManifestListPage,
+  TokensPage,
+  UploadPage,
+  UsersPage,
+} from './pages/lazyPages'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 /** The URL map (specs/001-cms-frontend/contracts/routes.md), shared by the browser router and tests. */

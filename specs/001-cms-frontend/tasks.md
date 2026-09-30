@@ -158,7 +158,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T036 [P] Update `README.md` (app overview, mock vs HTTP mode, `window.cmsMock`, routes) and run the
   `quickstart.md` validation in a browser
-- [ ] T037 Run `npm run verify` and `npm run test:coverage`. All gates green, and the numbers are recorded for the
+- [X] T037 Run `npm run verify` and `npm run test:coverage`. All gates green, and the numbers are recorded for the
   test plan
 - [ ] T038 Update `CHANGELOG.md` under `[Unreleased]` (the feature, the new dependencies, the counter demo removal)
 - [X] T040 [P] Move the React contexts and hooks that sit in `model/` folders (`features/auth/model/session-context.ts`,

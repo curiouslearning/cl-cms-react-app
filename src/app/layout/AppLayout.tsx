@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
 import { DeliveryBanner, DeliveryStatusProvider } from '@/features/publish'
 import { Button } from '@/shared/ui/button'
+import { LoadState } from '@/shared/ui/page'
 
 import { SideNav } from './SideNav'
 
@@ -28,7 +30,9 @@ export function AppLayout() {
         <main className="min-w-0 flex-1 py-5">
           <DeliveryStatusProvider>
             <DeliveryBanner />
-            <Outlet />
+            <Suspense fallback={<LoadState />}>
+              <Outlet />
+            </Suspense>
           </DeliveryStatusProvider>
         </main>
       </div>
