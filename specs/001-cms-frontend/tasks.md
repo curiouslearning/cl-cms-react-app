@@ -126,7 +126,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `src/features/publish/model/deliveryModel.ts`, with a spec
 - [X] T030 [US6] `useDeliveryStatus` polling and `DeliveryBanner` (state, meta, error, Retry, Publish detail link),
   mounted in `AppLayout`. With specs
-- [ ] T031 [US6] `PublishPage`: last publish, backends table, CDN row, reconciliation and publishing detail, "what
+- [X] T031 [US6] `PublishPage`: last publish, backends table, CDN row, reconciliation and publishing detail, "what
   changed", rebuild and publish actions, the last job result, and a contributor view. With a spec
 
 ---
