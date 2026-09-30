@@ -105,7 +105,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   static URL, save, delete, read-only mode and "not found". With a spec
 - [X] T024 [US4] `LanguageChecklist`: tick/untick saves straight away, a row settings panel, the pinned-version
   options (including "missing"), and a double confirmation for development. With a spec
-- [ ] T025 [US4] `EntryList` for "other" manifests: add (combo + channel), move up/down, remove, a double confirmation
+- [X] T025 [US4] `EntryList` for "other" manifests: add (combo + channel), move up/down, remove, a double confirmation
   for development, and per-entry fields. With a spec
 
 ---

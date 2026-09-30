@@ -74,6 +74,7 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
   const changeEntries = async (entries: readonly ManifestEntry[], mode: EntriesChange) => {
     const next = { ...draft, entries }
     setDraft(next)
+    if (mode === 'local') return
     try {
       if (mode === 'persist' && id) {
         const saved = await api.manifests.update(id, next)

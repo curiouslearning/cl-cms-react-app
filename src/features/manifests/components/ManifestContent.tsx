@@ -2,6 +2,7 @@ import type { InventoryItem, ManifestDraft, ManifestEntry, ResolvedEntry } from 
 import { Card } from '@/shared/ui/card'
 
 import type { EntriesChange } from '../model/manifestModel'
+import { EntryList } from './EntryList'
 import { LanguageChecklist } from './LanguageChecklist'
 
 export interface ManifestContentProps {
@@ -32,9 +33,5 @@ export function ManifestContent(props: ManifestContentProps) {
     }
     return <LanguageChecklist {...props} />
   }
-  return (
-    <Card aria-label="Content entries">
-      <p className="text-muted-foreground text-sm">{draft.entries.length} entries</p>
-    </Card>
-  )
+  return <EntryList {...props} />
 }

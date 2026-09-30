@@ -10,8 +10,11 @@ import type {
 
 export const PROTECTED_MANIFEST_NAME = 'all-development'
 
-/** How an entry change reaches the server: saved at once (checklist) or only re-validated until Save. */
-export type EntriesChange = 'persist' | 'validate'
+/**
+ * How an entry change reaches the server: saved at once (checklist), re-validated until "Save manifest", or kept
+ * local when the change cannot affect resolution (title, user type, cacheable).
+ */
+export type EntriesChange = 'persist' | 'validate' | 'local'
 
 /** The all-development manifest is maintained automatically and can't be edited or deleted. */
 export function isProtected(manifest: Pick<ManifestDraft, 'type' | 'name'>): boolean {
