@@ -56,7 +56,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 **Independent Test**: sign in as each role, navigate by nav and history, open an unknown address.
 
-- [ ] T010 [P] [US1] Permissions model (`canEdit`, `isAdmin`, `normalizeRole`, `navItemsFor`) in
+- [X] T010 [P] [US1] Permissions model (`canEdit`, `isAdmin`, `normalizeRole`, `navItemsFor`) in
   `src/features/auth/model/permissions.ts`, with `permissions.spec.ts`
 - [ ] T011 [US1] `SessionProvider`/`useSession` and `SignInPage` (redirect vs mock sign-in, the not-configured notice,
   the session-expired notice) in `src/features/auth/`, with specs
