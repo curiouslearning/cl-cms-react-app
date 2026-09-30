@@ -3,7 +3,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
 import { InventoryPage } from '@/features/inventory'
 import { LanguageForm, LanguagesPage } from '@/features/languages'
-import { ManifestListPage } from '@/features/manifests'
+import { ManifestEditorPage, ManifestListPage } from '@/features/manifests'
 
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -37,7 +37,14 @@ export function createRoutes(): RouteObject[] {
               ],
             },
             { path: 'inventory', element: <InventoryPage /> },
-            { path: 'manifests', element: <ManifestListPage /> },
+            {
+              path: 'manifests',
+              children: [
+                { index: true, element: <ManifestListPage /> },
+                { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <ManifestEditorPage /> }] },
+                { path: ':id', element: <ManifestEditorPage /> },
+              ],
+            },
             { path: 'upload', element: <PlaceholderPage title="Upload" /> },
             { path: 'publish', element: <PlaceholderPage title="Publish" /> },
             { path: 'tokens', element: <PlaceholderPage title="MCP tokens" /> },

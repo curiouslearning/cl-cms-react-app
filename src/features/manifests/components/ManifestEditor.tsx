@@ -1,0 +1,245 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { canEdit, useCurrentUser } from '@/features/auth'
+import {
+  errorMessage,
+  useApi,
+  type InventoryItem,
+  type Language,
+  type ManifestDetail,
+  type ManifestDraft,
+  type ManifestEntry,
+  type ManifestType,
+  type ResolvedEntry,
+} from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+import { Card, CardTitle } from '@/shared/ui/card'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { PageHeader } from '@/shared/ui/page'
+import { useToast } from '@/shared/ui/toast-context'
+
+import {
+  applyLanguage,
+  emptyDraft,
+  isProtected,
+  isReadOnly,
+  stashKey,
+  toDraft,
+  validateDraft,
+  type EntriesChange,
+} from '../model/manifestModel'
+import { ManifestContent } from './ManifestContent'
+
+export interface ManifestEditorProps {
+  /** `null` for a new manifest. */
+  readonly detail: ManifestDetail | null
+  readonly languages: readonly Language[]
+  readonly items: readonly InventoryItem[]
+}
+
+export function ManifestEditor({ detail, languages, items }: ManifestEditorProps) {
+  const api = useApi()
+  const user = useCurrentUser()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [id, setId] = useState<string | null>(detail?.manifest.id ?? null)
+  const [draft, setDraft] = useState<ManifestDraft>(detail ? toDraft(detail.manifest) : emptyDraft())
+  const [resolved, setResolved] = useState<readonly ResolvedEntry[]>(detail?.resolved ?? [])
+  const [stash, setStash] = useState<ReadonlyMap<string, ManifestEntry>>(new Map())
+  const [error, setError] = useState<string | null>(null)
+  const protectedManifest = isProtected(draft)
+  const readOnly = isReadOnly(canEdit(user.role), draft)
+  const isLanguage = draft.type === 'language'
+
+  const update = (patch: Partial<ManifestDraft>) => setDraft((d) => ({ ...d, ...patch }))
+
+  const pickLanguage = (code: string) => {
+    const langCode = code || null
+    const { draft: next, dropped } = applyLanguage(draft, langCode, languages)
+    if (dropped.length) {
+      // Remember the dropped entries' settings for this editor session, and keep `resolved` index-aligned.
+      setStash((current) => new Map([...current, ...dropped.map((e) => [stashKey(e), e] as const)]))
+      const kept = draft.entries.map((e, i) => (e.langCode === langCode ? i : -1)).filter((i) => i >= 0)
+      setResolved((r) => kept.flatMap((i) => r[i] ?? []))
+    }
+    setDraft(next)
+  }
+
+  /** Applies new entries; saved manifests persist checklist changes immediately (as the old page did). */
+  const changeEntries = async (entries: readonly ManifestEntry[], mode: EntriesChange) => {
+    const next = { ...draft, entries }
+    setDraft(next)
+    try {
+      if (mode === 'persist' && id) {
+        const saved = await api.manifests.update(id, next)
+        setDraft(toDraft(saved.manifest))
+        setResolved(saved.resolved)
+        return
+      }
+      setResolved(await api.manifests.validate(entries))
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+      setResolved([])
+    }
+  }
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    const problem = validateDraft(draft)
+    setError(problem)
+    if (problem) return
+    try {
+      const saved = id ? await api.manifests.update(id, draft) : await api.manifests.create(draft)
+      setDraft(toDraft(saved.manifest))
+      setResolved(saved.resolved)
+      toast.show('Manifest saved')
+      if (!id) {
+        setId(saved.manifest.id)
+        await navigate(`/manifests/${encodeURIComponent(saved.manifest.id)}`, { replace: true })
+      }
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
+  const remove = async () => {
+    if (!id) return
+    const ok = await confirm({
+      title: `Delete manifest "${draft.name}"?`,
+      description: 'Devices pointed at its URL will get a 404. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
+    try {
+      await api.manifests.remove(id)
+      toast.show('Deleted')
+      await navigate('/manifests')
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    }
+  }
+
+  const title = id ? 'Edit manifest' : 'New manifest'
+  return (
+    <>
+      <PageHeader title="Manifests" />
+      <Card aria-label={title}>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>{title}</CardTitle>
+          <div className="ml-auto flex gap-2">
+            {id ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={api.manifests.publicUrl(id)} target="_blank" rel="noreferrer">
+                  View JSON
+                </a>
+              </Button>
+            ) : null}
+            {id && canEdit(user.role) && !protectedManifest ? (
+              <Button variant="destructive" size="sm" onClick={() => void remove()}>
+                Delete
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" size="sm">
+              <Link to="/manifests">Back</Link>
+            </Button>
+          </div>
+        </div>
+        {protectedManifest ? (
+          <p className="text-muted-foreground text-sm">
+            This manifest is protected — entries are added automatically when users upload language content. It cannot be
+            edited or deleted.
+          </p>
+        ) : null}
+        {id ? (
+          <p className="text-muted-foreground text-sm">
+            Static URL: <code className="bg-muted rounded px-1.5 text-xs">{api.manifests.publicUrl(id)}</code>
+          </p>
+        ) : null}
+        <form className="grid gap-3" onSubmit={(e) => void save(e)} noValidate>
+          <fieldset disabled={readOnly} className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="mf-name">Name / title</Label>
+              <Input id="mf-name" value={draft.name} onChange={(e) => update({ name: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="mf-type">Type</Label>
+              <NativeSelect
+                id="mf-type"
+                value={draft.type}
+                onChange={(e) => {
+                  const type: ManifestType = e.target.value === 'language' ? 'language' : 'other'
+                  update({ type, langCode: type === 'language' ? draft.langCode : null })
+                }}
+              >
+                <option value="language">language (one per language)</option>
+                <option value="other">other (tests, studies, pilots — dev-only)</option>
+              </NativeSelect>
+            </div>
+            {isLanguage ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor="mf-lang">Language code</Label>
+                <NativeSelect id="mf-lang" value={draft.langCode ?? ''} onChange={(e) => pickLanguage(e.target.value)}>
+                  <option value="">—</option>
+                  {languages.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.code} — {l.displayName}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            ) : null}
+            <div className="grid gap-1.5">
+              <Label htmlFor="mf-enabled">Enabled</Label>
+              <NativeSelect id="mf-enabled" value={draft.enabled ? 'true' : 'false'} onChange={(e) => update({ enabled: e.target.value === 'true' })}>
+                <option value="true">enabled</option>
+                <option value="false">disabled</option>
+              </NativeSelect>
+            </div>
+            {isLanguage ? (
+              <>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="mf-display">Display name</Label>
+                  <Input id="mf-display" value={draft.displayName} onChange={(e) => update({ displayName: e.target.value })} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="mf-native">Native name</Label>
+                  <Input id="mf-native" value={draft.displayNameNative} onChange={(e) => update({ displayNameNative: e.target.value })} />
+                </div>
+              </>
+            ) : null}
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="mf-desc">Description / notes</Label>
+              <Input id="mf-desc" value={draft.description} onChange={(e) => update({ description: e.target.value })} />
+            </div>
+          </fieldset>
+          {error ? (
+            <p role="alert" className="text-destructive text-sm font-semibold">
+              {error}
+            </p>
+          ) : null}
+          {readOnly ? null : (
+            <Button type="submit" className="self-start">
+              Save manifest
+            </Button>
+          )}
+        </form>
+      </Card>
+      <ManifestContent
+        draft={draft}
+        resolved={resolved}
+        items={items}
+        readOnly={readOnly}
+        saved={id !== null}
+        stash={stash}
+        onStash={setStash}
+        onChange={(entries, mode) => void changeEntries(entries, mode)}
+      />
+    </>
+  )
+}

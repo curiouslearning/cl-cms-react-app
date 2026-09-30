@@ -10,6 +10,9 @@ import type {
 
 export const PROTECTED_MANIFEST_NAME = 'all-development'
 
+/** How an entry change reaches the server: saved at once (checklist) or only re-validated until Save. */
+export type EntriesChange = 'persist' | 'validate'
+
 /** The all-development manifest is maintained automatically and can't be edited or deleted. */
 export function isProtected(manifest: Pick<ManifestDraft, 'type' | 'name'>): boolean {
   return manifest.type === 'other' && manifest.name === PROTECTED_MANIFEST_NAME
@@ -58,6 +61,11 @@ export interface Combo {
 /** Identifies an engine/core pair; a language manifest holds at most one entry per pair. */
 export function comboKey(engineSlug: string, bookSlug: string | null): string {
   return `${engineSlug}|${bookSlug ?? ''}`
+}
+
+/** Key under which the editor remembers an unticked entry's settings: language + engine + core. */
+export function stashKey(entry: Pick<ManifestEntry, 'engineSlug' | 'bookSlug' | 'langCode'>): string {
+  return `${entry.langCode}|${comboKey(entry.engineSlug, entry.bookSlug)}`
 }
 
 export function entryLabel(entry: Pick<ManifestEntry, 'engineSlug' | 'bookSlug' | 'langCode'>): string {

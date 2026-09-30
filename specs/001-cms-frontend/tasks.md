@@ -101,7 +101,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   - `toggleEntry`, `moveEntry`;
   - `validateDraft`.
 - [X] T022 [US4] `ManifestListPage` (table, status badges, protected badge, row → `/manifests/:id`), with a spec
-- [ ] T023 [US4] `ManifestEditorPage` header form: type, language pick filling in the names, enabled, description,
+- [X] T023 [US4] `ManifestEditorPage` header form: type, language pick filling in the names, enabled, description,
   static URL, save, delete, read-only mode and "not found". With a spec
 - [ ] T024 [US4] `LanguageChecklist`: tick/untick saves straight away, a row settings panel, the pinned-version
   options (including "missing"), and a double confirmation for development. With a spec
