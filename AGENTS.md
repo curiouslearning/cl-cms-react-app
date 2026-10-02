@@ -6,8 +6,11 @@ If the two conflict, the constitution wins.
 
 ## 1. Spec-Driven, AI-Assisted Development
 
-All feature work goes through **Spec Kit**. Do not write feature code until the spec, plan and task list exist and a
-human has reviewed them.
+All feature work goes through **Spec Kit**. Do not write feature code until the spec, plan and task list exist. You
+may run the steps straight through to implement without stopping for a routine human review, but you MUST stop and
+ask on a real spec gap, contradiction, or product decision the spec can't settle. Reviewability comes from per-task
+commits, an independent QA verification pass, and human review of the PR or branch before merge (constitution
+Principle VIII).
 
 | Step | Skill                  | Output                                   | Required? |
 | ---- | ---------------------- | ---------------------------------------- | --------- |
@@ -20,17 +23,22 @@ human has reviewed them.
 | 6    | `/speckit-analyze`     | Cross-artifact consistency report        | Recommended before implementing |
 | 7    | `/speckit-implement`   | Code + tests, **one commit per task**    | ✅ |
 | 8    | `/speckit-converge`    | Adds any remaining work to `tasks.md` as new tasks | Optional, after implementing |
+| 9    | QA verification        | Independent QA agent checks every acceptance criterion and re-runs `npm run verify` | ✅ |
+| 10   | Human review           | A human reviews the PR or branch before merge | ✅ (the only required human stop) |
 
 ### Rules for agents
 
-1. **The spec is the source of truth.** If you find a gap or contradiction, stop. Update `spec.md`, then `plan.md`
-   and `tasks.md` (or ask the human) before changing code.
+1. **The spec is the source of truth.** If you find a gap or contradiction you can settle from the spec, update
+   `spec.md`, then `plan.md` and `tasks.md`, before changing code. If settling it needs a product decision, stop and
+   ask the human. Don't invent one.
 2. **One task at a time, in order.** Follow the dependency order in `tasks.md`. Tasks marked `[P]` may run in
    parallel, but each one still gets its own commit.
 3. **Test first.** For each user story, write the `it(...)` cases in the colocated `*.spec.tsx` file, run them, confirm
    they fail, then implement.
-4. **One commit per task.** A commit holds the task's code, its tests, and the `[X]` for that task in `tasks.md`.
-   `npm run verify` must pass before you commit.
+4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
+   task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. `npm run verify` must pass
+   before every commit. Never squash, amend or rewrite task commits before human review; fix a committed task with a
+   new commit that cites the same task ID.
 
    ```text
    <type>(<feature>): <TaskID> <imperative summary>

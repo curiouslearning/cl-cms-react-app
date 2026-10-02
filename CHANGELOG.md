@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Constitution 2.0.0: tests are Jest `*.spec.ts(x)` files placed next to their target file instead of Gherkin
   `.feature` + `.steps.tsx` files in `__tests__/` (Principle III), and React Router v7 is added to the Technology
   Stack.
+- Constitution 3.0.0: agents may run spec → plan → tasks → implement without a routine human review stop (they still
+  stop and ask on a real spec gap or product decision); review now relies on per-task commits, an independent QA
+  verification pass and human review of the PR or branch before merge (Principle VIII). Task commits must each be
+  revertable on their own, keep every gate green, and must not be squashed or rewritten before review.
 - Project renamed from `cl-react-app` to `cl-cms-app`.
 - The Spec Kit tasks template's Polish phase now ends with verify, changelog and test-plan tasks.
 - Jest uses `babel-jest` instead of `@swc/jest`, because SWC's native binding couldn't load on Windows (a

@@ -1,17 +1,25 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 2.0.0 (MAJOR: Principle III redefined in a backward-incompatible way)
+- Version change: 2.0.0 → 3.0.0 (MAJOR: part of NON-NEGOTIABLE Principle VIII removed and redefined)
 - Modified principles:
-  - III. Behavior-Driven Testing in Gherkin → III. Behavior-Focused Testing with Colocated Specs
-    (Gherkin `.feature` + `.steps.tsx` in `__tests__/` replaced by `*.spec.ts(x)` files next to their target file)
-  - II. Feature-Driven Architecture: `__tests__/` folder removed from the layout; specs sit beside their target
-- Technology Stack: "BDD: jest-cucumber" row removed; "Routing: React Router v7 (library / data-router mode)" row added
-- Workflow & Delivery Artifacts: acceptance criteria now map to `describe`/`it` cases; the test-plan traceability
-  matrix references spec files and test names
-- Templates: test-plan-template.md ✅ updated · AGENTS.md ✅ · CLAUDE.md ✅ · README.md ✅
+  - VIII. Spec-Driven, AI-Assisted Development: the human review stop between tasks and implement is removed.
+    Agents run specify → clarify → plan → tasks → analyze → implement without a routine review stop, but MUST still
+    stop and ask on a real spec gap, contradiction or unsettled product decision. Reviewability now comes from
+    per-task commits, a QA verification pass, and human review of the PR/branch before merge.
+- Development Workflow & Quality Gates: step 5 "QA verification" added (independent QA agent); step 6 "Review" is now
+  human review of the PR or branch before merge.
+- Delivery Artifacts → "One commit per spec task": strengthened. Each task commit MUST stand alone and be revertable
+  (`git revert <sha>` undoes exactly one task), every gate stays green at every commit, and task commits MUST NOT be
+  squashed or rewritten before review; post-commit fixes are new commits citing the task ID. Message format unchanged.
+- Added sections: none · Removed sections: none
+- Templates: plan-template.md ✅ no change needed · spec-template.md ✅ no change needed · tasks-template.md ✅ no
+  change needed · checklist-template.md ✅ no change needed (its "reviewer" wording is about checklist items, not the
+  gate) · test-plan-template.md ✅ no change needed
+- Runtime guidance: AGENTS.md ✅ updated (§1 intro, steps table, rules 1 and 4) · CLAUDE.md ✅ updated (Essentials)
+- Not changed on purpose: specs/001-cms-frontend/plan.md (historical record of the v2.0.0 gate)
 - Deferred TODOs: none
 
-Previous: 1.1.0 (2026-09-30), added Principles VIII–IX and Delivery Artifacts
+Previous: 2.0.0 (2026-09-30), Principle III redefined as colocated Jest specs
 -->
 
 # cl-cms-app Constitution
@@ -131,9 +139,19 @@ A change is complete only when all of these succeed locally and in CI:
   then change the code. Do not let the code and the spec drift apart.
 - AI agents (Claude Code and others) MUST follow [AGENTS.md](../../AGENTS.md). They work one task at a time, in the
   order `tasks.md` gives, and mark each task `[X]` when it's done.
-- Humans review the spec and plan before implementation starts, and review every commit during it.
+- Agents MAY run the whole flow (specify → clarify → plan → tasks → analyze → implement) without stopping for a
+  routine human review between steps. The spec stays the source of truth: if an agent finds a real gap, a
+  contradiction, or a product decision it cannot settle from the spec, it MUST stop and ask a human before going on.
+  Agents MUST NOT invent product decisions to avoid stopping.
+- Reviewability comes from three things, and all three are required:
+  1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
+  2. **A QA verification pass** after implementation: an independent QA agent, not the one that wrote the code,
+     checks every acceptance criterion against the code and tests and re-runs the quality gates (Principle IV).
+  3. **Human review of the PR or branch before it merges.** Nothing merges without it.
 
-**Rationale**: specs make AI-generated work reviewable, traceable and reproducible.
+**Rationale**: specs make AI-generated work traceable and reproducible. Small, revertable commits plus an
+independent QA pass keep it reviewable without a stop at every step, and the human merge review keeps a person
+accountable for what ships.
 
 ### IX. Dependency Discipline
 
@@ -177,19 +195,30 @@ Principle IX.
    final Polish phase MUST include the tasks "Generate `test-plan.md`" and "Update `CHANGELOG.md`". Optionally run
    `/speckit-analyze` to check consistency.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
-   Finish with `npm run verify`.
-5. **Review**: reviewers check that feature boundaries are respected, that no strictness was relaxed, that every
-   acceptance criterion has a test case, that each commit maps to a task, and that `test-plan.md` and `CHANGELOG.md`
-   are up to date.
+   Finish with `npm run verify`. Implementation may start as soon as tasks (and analyze, if run) are done; no human
+   review stop is required (Principle VIII).
+5. **QA verification**: an independent QA agent checks that every acceptance criterion in `spec.md` is met and has a
+   test case, re-runs `npm run verify`, and reports any gap. Gaps are fixed as new commits before review.
+6. **Review**: a human reviews the PR or branch before it merges, checking that feature boundaries are respected,
+   that no strictness was relaxed, that every acceptance criterion has a test case, that each commit maps to exactly
+   one task, and that `test-plan.md` and `CHANGELOG.md` are up to date.
 
 ## Delivery Artifacts
 
 ### One commit per spec task
 
+Purpose: any single task can be rolled back cleanly, and a reviewer can read the work one task at a time.
+
 - Each task in `tasks.md` is delivered as **exactly one commit**. Do not bundle several tasks into one commit, and do
-  not spread one task over several (fix-ups are squashed before merging).
-- A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. All quality
-  gates (Principle IV) must pass at that commit.
+  not spread one task's original delivery over several.
+- Each task commit MUST stand on its own and be revertable: `git revert <sha>` undoes exactly that one task and
+  nothing else, and leaves the other tasks intact. Unrelated changes (drive-by refactors, formatting of untouched
+  files, other tasks' work) MUST NOT ride along in a task commit.
+- A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. Every quality
+  gate (Principle IV) MUST be green at **every** commit, not only at the branch tip.
+- Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review. A defect found
+  after a task is committed is fixed in a new commit that cites the same task ID (for example
+  `fix(counter): T014 clamp at maximum on paste`), or in a new task added to `tasks.md`.
 - Commit messages follow Conventional Commits and cite the task ID and feature:
 
   ```text
@@ -235,4 +264,4 @@ Principle IX.
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-09-30
+**Version**: 3.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-02

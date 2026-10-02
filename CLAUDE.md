@@ -6,7 +6,10 @@ authoritative.
 ## Essentials
 
 - Work spec-first with the `/speckit-*` skills in `.claude/skills`: specify → clarify → plan → tasks → analyze → implement.
-- Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), and run `npm run verify` before each one.
+- You may go straight from tasks to implement without a human review stop, but stop and ask on a real spec gap or
+  an unsettled product decision. A QA pass and human PR review happen after implementing.
+- Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), revertable on its own, and run
+  `npm run verify` before each one. Don't squash or rewrite task commits before review.
 - When a feature is finished, update `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
 - Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
 - Use strict TypeScript, organize code by feature under `src/features/`, write Jest `*.spec.tsx` tests next to the file they test,
