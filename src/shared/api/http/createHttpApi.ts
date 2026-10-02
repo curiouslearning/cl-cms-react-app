@@ -1,5 +1,6 @@
 import type { CmsApi } from '../CmsApi'
 import { NotImplementedError } from '../errors'
+import { httpContent } from './content'
 import { httpLanguages } from './languages'
 import { httpSession } from './session'
 import { createTransport, type FetchLike } from './transport'
@@ -25,13 +26,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     session: httpSession(transport, baseUrl),
     languages: httpLanguages(transport),
     content: {
-      inventory: pending('content.inventory'),
-      engines: pending('content.engines'),
-      setOrientation: pending('content.setOrientation'),
-      updateNotes: pending('content.updateNotes'),
-      promote: pending('content.promote'),
-      previewDemote: pending('content.previewDemote'),
-      demote: pending('content.demote'),
+      ...httpContent(transport),
       iconUrl: (id) => `${baseUrl}/api/content/icon/${encodeURIComponent(id)}`,
       previewInfo: pending('content.previewInfo'),
     },
