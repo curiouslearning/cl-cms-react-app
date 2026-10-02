@@ -35,7 +35,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 - [X] T003 [P] Decoders in `src/shared/api/http/decode.ts` (`string`, `number`, `boolean`, `nullable`, `array`,
   `object`, `oneOf`, `optional`), `DecodeError` with the field path, with `decode.spec.ts`
-- [ ] T004 Transport in `src/shared/api/http/transport.ts`: `createTransport({ baseUrl, fetch })` with
+- [X] T004 Transport in `src/shared/api/http/transport.ts`: `createTransport({ baseUrl, fetch })` with
   `credentials: 'include'`, JSON bodies, query strings, `NetworkError` (cause), 401 → `SessionExpiredError` (unless
   allowed), the error envelope, 204, malformed 2xx → "unexpected answer" `ApiError`; the recording `fakeFetch` in
   `src/test/fakeFetch.ts`; with `transport.spec.ts`
