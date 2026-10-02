@@ -86,6 +86,12 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [ ] T016 Update `CHANGELOG.md` under `[Unreleased]`
 - [ ] T017 Generate `specs/002-resilience/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
+### Added during implementation
+
+- [X] T018 Fix the spec 001 tests that time out under `npm run verify` load (001 T016, T023–T025): `findByRole`
+  on large tables exceeds Testing Library's 1 s default wait, so raise `asyncUtilTimeout` to 5 s in
+  `src/test/setup.ts`. Done before T002, because the flake blocked a green gate.
+
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.
 
