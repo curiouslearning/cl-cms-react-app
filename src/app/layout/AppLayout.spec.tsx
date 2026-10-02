@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 
 import { createMockApi, SessionExpiredError, type CmsApi } from '@/shared/api'
+import { defaultSeed } from '@/shared/api/mock/seed'
 
 import { App } from '../App'
 import { createRoutes } from '../routes'
@@ -47,3 +48,22 @@ describe('AppLayout: signing out (US3)', () => {
     expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument()
   })
 })
+
+describe('AppLayout: header', () => {
+  it('shows who is signed in, with their picture when they have one', async () => {
+    const seed = defaultSeed()
+    seed.session.user = { email: 'ada@curiouslearning.org', name: 'Ada', picture: 'https://example.org/ada.png', role: 'admin' }
+    const { container } = renderApp({ url: '/languages', seed })
+    expect(await screen.findByText('ada@curiouslearning.org · admin')).toBeInTheDocument()
+    // The picture is decorative (the email says who it is), so it has no accessible name.
+    expect(container.querySelector('header img')).toHaveAttribute('src', 'https://example.org/ada.png')
+    expect(container.querySelector('header img')).toHaveAttribute('alt', '')
+  })
+
+  it('shows no picture when the person has none', async () => {
+    const { container } = renderApp({ url: '/languages', signedInAs: 'user' })
+    expect(await screen.findByText('editor@curiouslearning.org · user')).toBeInTheDocument()
+    expect(container.querySelector('header img')).toBeNull()
+  })
+})
+
