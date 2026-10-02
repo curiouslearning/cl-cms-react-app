@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The CMS runs against the real CMS API** (`cl-express-api`, contract v0.3.0) with `VITE_API_MODE=http`
+  ([spec](specs/003-http-client/spec.md)):
+  - All 44 data operations over HTTP: REST paths, the session cookie on every request, and every answer checked
+    against the contract before a page sees it. A wrong-shaped answer shows "The CMS server sent an unexpected
+    answer" instead of breaking the page.
+  - Sign-in with the role picker when the API uses mock sign-in, sign-out on the server, and the session-expired
+    notice when the API says the session ended.
+  - Uploads of engines, cores and language packs (with icon) as multipart. Resubmitting the same file after a dropped
+    connection doesn't store it twice (an idempotency key).
+  - Pack icons from the API, and game previews from the API's sandboxed 30-minute preview links, with the console.
+  - Rate limits and uploads still in progress say when to try again. Server errors end with the request id to quote
+    in a bug report.
+  - Settings: an annotated `.env.example`, a guide (`env.README.md`) for mock, local and production use, typed
+    `import.meta.env`, and a development proxy that forwards `/api` and `/health` to the local API
+    (`CMS_API_PROXY_TARGET`, default `http://localhost:3000`).
 - **Resilience** ([spec](specs/002-resilience/spec.md)):
   - When the CMS can't reach the server at start-up, it says so ("Can't reach the CMS server", with the reason and
     Retry) instead of showing the sign-in screen as if you were signed out.
@@ -53,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Both projects now follow the API's contract (`cl-express-api/docs/openapi.yaml`); the POC endpoint table in
+  [001 contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md) is kept for history only.
+
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
   answer "no user" (not an error) when nobody is signed in ([errors contract](specs/002-resilience/contracts/errors.md)).
 - The Spec Kit init and integration settings (`.specify/init-options.json`, `.specify/integration.json`) are now
@@ -72,6 +90,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cache-directory permissions error).
 
 ### Fixed
+
+- A sign-out pressed twice sent two requests; a malformed session answer could leave the CMS stuck loading; a thrown
+  non-error showed raw text on the error page.
 
 - Closing a dialog (confirmations, version notes, the token reveal, the preview) returns focus to the control that
   opened it, instead of dropping it on the page body.
