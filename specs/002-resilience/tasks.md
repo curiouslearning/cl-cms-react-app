@@ -32,9 +32,10 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 2: User Story 1 - Server unavailable vs signed out (P1) 🎯 MVP
 
-- [ ] T003 [US1] `unavailable` session state and `retry()`: `session-context.ts` and `SessionProvider.tsx` classify
+- [X] T003 [US1] `unavailable` session state and `retry()`: `session-context.ts` and `SessionProvider.tsx` classify
   start-up failures (data-model.md), with cases in `SessionProvider.spec.tsx` (no user → signed out; 401 → signed out
-  without the notice; network/5xx/other → unavailable; retry success/failure; retry is ignored while retrying)
+  without the notice; network/5xx/other → unavailable; retry success/failure; retry is ignored while retrying). The
+  guards' exhaustive checks get an interim arm that shows the reason as an alert, replaced by T004
 - [ ] T004 [US1] `ServerUnavailable` screen in `src/features/auth/components/ServerUnavailable.tsx` (heading, reason
   as `role="alert"`, Retry, "Checking again…" status) rendered by `RequireSession` and `RedirectIfSignedIn` in
   `guards.tsx`, with `ServerUnavailable.spec.tsx`, `guards.spec.tsx` cases, and `App.spec.tsx` flows for US1

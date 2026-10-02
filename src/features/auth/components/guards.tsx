@@ -22,11 +22,22 @@ export function RequireSession() {
       return <Navigate to="/sign-in" replace state={{ from: `${location.pathname}${location.search}` }} />
     case 'signed-in':
       return <Outlet />
+    case 'unavailable':
+      return <SessionUnavailable message={state.message} />
     default: {
       const exhaustive: never = state
       return exhaustive
     }
   }
+}
+
+/** Interim view of an unavailable session; T004 replaces it with the full screen. */
+function SessionUnavailable({ message }: { readonly message: string }) {
+  return (
+    <p role="alert" className="text-destructive p-6 text-sm">
+      {message}
+    </p>
+  )
 }
 
 /** Where to go after signing in: the page `RequireSession` redirected from, if any. */
@@ -42,6 +53,7 @@ export function RedirectIfSignedIn() {
   const { state } = useSession()
   const location = useLocation()
   if (state.status === 'loading') return <Loading />
+  if (state.status === 'unavailable') return <SessionUnavailable message={state.message} />
   if (state.status === 'signed-in') return <Navigate to={returnPath(location.state)} replace />
   return <Outlet />
 }

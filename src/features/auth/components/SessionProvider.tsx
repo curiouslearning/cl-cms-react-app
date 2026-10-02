@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
+import { errorMessage, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
 
 import { normalizeRole } from '../model/permissions'
 import { SessionContext, type SessionContextValue, type SessionState } from './session-context'
@@ -11,40 +11,66 @@ function toState(info: SessionInfo, expired = false): SessionState {
     : { status: 'signed-out', configured: info.configured, expired }
 }
 
+/**
+ * Only a definite answer means "signed out": a session without a user, or the server saying the session ended (401).
+ * Anything else (no answer, a server error, an unexpected failure) leaves the session unknown (FR-001).
+ */
+function failureState(error: unknown): SessionState {
+  if (error instanceof SessionExpiredError) return { status: 'signed-out', configured: true, expired: false }
+  return { status: 'unavailable', message: errorMessage(error), retrying: false }
+}
+
+/** Whether sign-in is configured, as last reported; assumed configured when the server hasn't said. */
+function configuredOf(state: SessionState): boolean {
+  return state.status === 'signed-in' || state.status === 'signed-out' ? state.configured : true
+}
+
 export function SessionProvider({ children }: { readonly children: ReactNode }) {
   const api = useApi()
   const [state, setState] = useState<SessionState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const retrying = useRef(false)
 
   useEffect(() => {
     let active = true
     api.session.getSession().then(
-      (info) => active && setState(toState(info)),
-      () => active && setState({ status: 'signed-out', configured: true, expired: false }),
+      (info) => {
+        if (!active) return
+        retrying.current = false
+        setState(toState(info))
+      },
+      (error: unknown) => {
+        if (!active) return
+        retrying.current = false
+        setState(failureState(error))
+      },
     )
     return () => {
       active = false
     }
-  }, [api])
+  }, [api, attempt])
 
   useSessionExpired(() => {
-    setState((current) => ({
-      status: 'signed-out',
-      configured: current.status === 'loading' ? true : current.configured,
-      expired: true,
-    }))
+    setState((current) => ({ status: 'signed-out', configured: configuredOf(current), expired: true }))
   })
 
   const accept = useCallback((info: SessionInfo) => setState(toState(info)), [])
 
   const signOut = useCallback(async () => {
     await api.session.signOut()
-    setState((current) => ({
-      status: 'signed-out',
-      configured: current.status === 'loading' ? true : current.configured,
-      expired: false,
-    }))
+    setState((current) => ({ status: 'signed-out', configured: configuredOf(current), expired: false }))
   }, [api])
 
-  const value = useMemo<SessionContextValue>(() => ({ state, accept, signOut }), [state, accept, signOut])
+  const retry = useCallback(() => {
+    if (retrying.current) return
+    retrying.current = true
+    setState((current) => (current.status === 'unavailable' ? { ...current, retrying: true } : current))
+    setAttempt((n) => n + 1)
+  }, [])
+
+  const value = useMemo<SessionContextValue>(
+    () => ({ state, accept, signOut, retry }),
+    [state, accept, signOut, retry],
+  )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
