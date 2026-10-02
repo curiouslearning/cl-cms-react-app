@@ -381,3 +381,57 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
   })
 })
 
+describe('Against the CMS API over HTTP (spec 003, US4)', () => {
+  const token = 'P'.repeat(43)
+  const previewJson = {
+    token,
+    title: 'Word Garden — sw',
+    engineTitle: 'Word Garden',
+    bookSlug: null,
+    langCode: 'sw',
+    channel: 'development',
+    orientation: 'landscape',
+    entryQuery: '?cr_lang=sw',
+    entryUrl: `/api/previews/${token}/?cr_lang=sw`,
+    expiresAt: fx.T,
+    zips: [],
+  }
+  const server = {
+    'GET /api/me': { json: fx.signedInJson },
+    'GET /api/publishing': { json: fx.deliveryStatusJson },
+    'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/content-items': { json: [fx.contentItemJson] },
+    'GET /api/engines': { json: [fx.engineJson] },
+    'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
+    'GET /api/core-slugs': { json: [] },
+    'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, autoAddedTo: null, deduped: false } },
+    [`POST /api/content-items/${fx.contentItemJson.id}/previews`]: { status: 201, json: previewJson },
+    [`GET /api/previews/${token}/`]: { text: '<!doctype html><title>game</title>' },
+  }
+
+  it('uploads a language pack with its icon to the server', async () => {
+    const { server: api } = renderHttpApp({ url: '/upload', routes: server })
+    const lang = within(await screen.findByRole('region', { name: 'Upload language pack ZIP' }))
+    await userEvent.selectOptions(await lang.findByLabelText('Initialized engine'), 'wordgarden — no core')
+    await userEvent.selectOptions(lang.getByLabelText('Language'), 'sw')
+    await userEvent.upload(lang.getByLabelText('ZIP file'), new File([new Uint8Array(3000)], 'sw.zip', { type: 'application/zip' }))
+    await userEvent.upload(lang.getByLabelText('App icon PNG (optional)'), new File(['png'], 'icon.png', { type: 'image/png' }))
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    const upload = api.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
+    expect(upload?.form?.get('kind')).toBe('lang')
+    expect(upload?.form?.get('langCode')).toBe('sw')
+    expect(upload?.form?.get('icon')).toBeInstanceOf(File)
+    expect(upload?.headers['idempotency-key']).toEqual(expect.any(String))
+  })
+
+  it('shows the pack icon from the server and plays its preview from the address the server gives', async () => {
+    renderHttpApp({ url: '/inventory', routes: server })
+    const thumb = await screen.findByRole('button', { name: 'Preview Swahili v3' })
+    expect(thumb.querySelector('img')).toHaveAttribute('src', `/api/content-items/${fx.contentItemJson.id}/icon`)
+    await userEvent.click(thumb)
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(await dialog.findByTitle(/^Preview: Word Garden — sw/)).toHaveAttribute('src', `/api/previews/${token}/?cr_lang=sw`)
+  })
+})
+
