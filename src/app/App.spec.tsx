@@ -149,8 +149,6 @@ describe('Server unavailable vs signed out (US1)', () => {
 
 // Only key presses after the page has loaded: Tab, Shift+Tab, Enter, Space, Escape and typing (US4, FR-009).
 describe('Keyboard-only main flows (US4)', () => {
-  // Tabbing through a whole page one key at a time takes a second or two in jsdom, more under `npm run verify` load.
-  const KEYBOARD_MS = 15_000
 
   it('signs in with the keyboard', async () => {
     const user = userEvent.setup()
@@ -201,7 +199,7 @@ describe('Keyboard-only main flows (US4)', () => {
     await user.keyboard('Yoruba{Enter}')
     expect(await screen.findByText('Language added — it can now receive content uploads')).toBeInTheDocument()
     expect(controls.db.languages.some((l) => l.code === 'yo' && l.displayName === 'Yoruba')).toBe(true)
-  }, KEYBOARD_MS)
+  })
 
   it('deletes a language through its confirmation dialog with the keyboard', async () => {
     const user = userEvent.setup()
@@ -224,7 +222,7 @@ describe('Keyboard-only main flows (US4)', () => {
     await user.keyboard('{Enter}')
     expect(await screen.findByText('Language "zu" deleted')).toBeInTheDocument()
     expect(controls.db.languages.some((l) => l.code === 'zu')).toBe(false)
-  }, KEYBOARD_MS)
+  })
 
   it('creates an MCP token and dismisses the token dialog with the keyboard', async () => {
     const user = userEvent.setup()
@@ -240,7 +238,7 @@ describe('Keyboard-only main flows (US4)', () => {
     // Focus returns to where the token was created, so the next Tab continues from the form.
     await waitFor(() => expect(screen.getByLabelText('Token name')).toHaveFocus())
     expect(within(screen.getByRole('main')).getByText('ci upload bot')).toBeInTheDocument()
-  }, KEYBOARD_MS)
+  })
 
   it('retries from the server-unavailable screen with the keyboard', async () => {
     const user = userEvent.setup()

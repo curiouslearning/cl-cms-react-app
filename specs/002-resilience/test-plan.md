@@ -18,7 +18,7 @@
 - US4: automated keyboard-only checks of the main flows (FR-009).
 - `NetworkError` and the mock's outage simulation (`failNextNetwork()`, `setOffline()`).
 - Fixes found on the way (T018–T022): flaky spec 001 tests and test timeouts, and focus returning to the opener when
-  a dialog closes.
+  a dialog closes. QA fixes (T023–T026): malformed session answers, thrown non-errors, double sign-out, housekeeping.
 
 ### Out of scope
 
@@ -70,7 +70,7 @@ Spec file paths are relative to `src/`. Every scenario passes.
 | US2 | 4 Choose another section → shown normally | `app/routes.spec.tsx` → "shows another section normally when I choose it in the navigation" | `app/routes.tsx` | ✅ |
 | US2 | 5 Failure outside any section → full-page message, Reload page | `app/routes.spec.tsx` → "shows a full-page message with Reload page for a failure outside any section"; `RouteErrorPage.spec.tsx` → "replaces the whole page for a failure outside any section, offering a reload", "names the whole CMS when its code fails to download outside any section" | `app/routes.tsx`, `RouteErrorPage.tsx` | ✅ |
 | US2 | 6 Announced as an alert; actions keyboard-usable | Every US2 test above queries the message by `role="alert"`; `app/routes.spec.tsx` → "offers its actions to the keyboard (US4 scenario 7)". Screen-reader output itself: manual (§5) | `RouteErrorPage.tsx` | ✅ (automated part) |
-| US3 | 1 Sign-out fails → "Couldn't sign out: <reason>", still signed in on the same page | `app/layout/AppLayout.spec.tsx` → "says signing out failed, with the reason, and keeps me signed in on the same page" | `app/layout/AppLayout.tsx` | ✅ |
+| US3 | 1 Sign-out fails → "Couldn't sign out: <reason>", still signed in on the same page | `app/layout/AppLayout.spec.tsx` → "says signing out failed, with the reason, and keeps me signed in on the same page"; "announces the failure in the polite live region (SC-003)" | `app/layout/AppLayout.tsx` | ✅ |
 | US3 | 2 Sign out again and it works → sign-in | `AppLayout.spec.tsx` → "signs out when I try again and it works" | `AppLayout.tsx` | ✅ |
 | US3 | 3 Session already ended → expired notice, no failure message | `AppLayout.spec.tsx` → "returns to sign-in with the expired notice, and no failure message, when the session already ended" | `AppLayout.tsx` | ✅ |
 | US4 | 1 Sign in with Tab + Enter | `app/App.spec.tsx` → "signs in with the keyboard" | `features/auth/components/SignInPage.tsx` | ✅ |
@@ -101,6 +101,9 @@ Functional requirements without a scenario of their own:
 | Sign-out fails because the server is unreachable → message names the connection | `AppLayout.spec.tsx` → "says signing out failed, with the reason, and keeps me signed in on the same page" | ✅ |
 | A non-error value thrown → "Something went wrong" | `routeError.spec.ts` → "falls back to a generic message for values that are not errors" | ✅ |
 | Dialog opener removed before close (e.g. its row deleted) → no focus error | `dialog.spec.tsx` → "leaves focus alone when the opener has been removed" | ✅ |
+| Malformed session answer (`null`, `{}`), raw `TypeError`, rejection with `undefined` → unavailable (T023) | `SessionProvider.spec.tsx` → "is unavailable, not signed out or stuck loading, when the answer is %s", "is unavailable when the request itself fails with a raw TypeError", "is unavailable when the check rejects with nothing at all"; `sessionInfo.spec.ts` → "rejects %s" | ✅ |
+| A thrown string → "Something went wrong" (T024) | `routeError.spec.ts` → "falls back to a generic message for values that are not errors" | ✅ |
+| Sign out pressed repeatedly → one request (T025) | `AppLayout.spec.tsx` → "sends one sign-out request however many times I press while it is in flight" | ✅ |
 | Polling results arriving after unmount are ignored | `DeliveryStatusProvider.spec.tsx` → "ignores %s that arrives after it is unmounted, and stops polling" | ✅ |
 
 ## 5. Manual & Exploratory Checklist
@@ -122,19 +125,22 @@ Not run for this feature; the automated checks above ran in jsdom only.
 
 ### Latest `npm run verify`
 
+Refreshed after the QA fixes (T023–T026). The figures first recorded at T015 were taken before T022 and the QA fixes:
+327 tests in 46 files, entry chunk 139.9 kB gzip, coverage 93.47% / 85.14% / 96.00% / 95.81%.
+
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, 0 warnings (also with `--deny-warnings`) |
 | typecheck   | ✅      | `tsc -b`, strict, tests included |
-| test        | ✅ 327/327 tests in 46 spec files passed | no skipped or focused tests |
-| build       | ✅ entry chunk 139.9 kB gzip (budget 150 kB, was 138.8 kB); section chunks 1.6–6.4 kB gzip; CSS 7.0 kB gzip | |
+| test        | ✅ 342/342 tests in 47 spec files passed | no skipped or focused tests; about 18 s on an idle machine |
+| build       | ✅ entry chunk 140.2 kB gzip (budget 150 kB, was 138.8 kB before spec 002); section chunks 1.6–6.4 kB gzip; CSS 7.0 kB gzip | |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| `src/app/` | 94.7% | 97.1% (was 50.0%) | 94.3% | 96.3% |
-| `src/features/auth/` | 92.0% | 89.2% | 100.0% | 95.6% |
+| `src/app/` | 95.2% | 97.5% (was 50.0%) | 94.3% | 96.7% |
+| `src/features/auth/` | 93.8% | 91.4% | 100.0% | 96.2% |
 | `src/features/inventory/` | 94.4% | 81.9% | 96.7% | 94.3% |
 | `src/features/languages/` | 97.6% | 96.3% | 100.0% | 98.6% |
 | `src/features/manifests/` | 92.1% | 87.1% | 92.0% | 95.0% |
@@ -148,7 +154,7 @@ Not run for this feature; the automated checks above ran in jsdom only.
 | `src/shared/hooks/` | 100.0% | 85.7% | 100.0% | 100.0% |
 | `src/shared/lib/` | 100.0% | 95.5% | 100.0% | 100.0% |
 | `src/shared/ui/` | 98.1% | 91.3% | 98.2% | 99.0% |
-| **Total** | 93.47% | 85.14% | 96.00% | 95.81% |
+| **Total** | 93.59% | 85.40% | 96.01% | 95.86% |
 
 The remaining `src/app/` gaps are the unreachable `never` branch in `RouteErrorPage.tsx` and lazy page factories that
 the tests replace with mocks. The publish feature's branch figure is held down by `PublishPage.tsx`, which this feature
@@ -168,8 +174,8 @@ did not touch.
   "not on the allowlist", that would need its own screen.
 - **No automatic retry.** The unavailable screen waits for Retry.
 - **Test timing.** Testing Library's wait is now 5 s (T018) and Jest's test timeout 15 s (T022), because role queries
-  over large tables are slow when every worker is busy. The suite takes about 15 s; if it grows, splitting the
-  slowest page specs or limiting workers is the next step.
+  over large tables are slow when every worker is busy. QA measured the suite at 22–24 s, and about 35 s under load
+  (18 s here on an idle machine). If it grows, splitting the slowest page specs or limiting workers is the next step.
 - **Branch is stacked on `001-cms-frontend`**, which is not merged to `main` yet.
 
 ## 8. Sign-off

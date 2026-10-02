@@ -122,6 +122,10 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T025 Fix T008: pressing Sign out twice sent two requests. `AppLayout` ignores presses while sign-out is in
   flight (`aria-disabled`, so keyboard focus stays on the button). `AppLayout.spec.tsx` adds that case and checks that
   the failure toast lands in the polite `role="status"` live region (SC-003)
+- [X] T026 Housekeeping after QA: join the `### Changed` list in `CHANGELOG.md` and add the line for the
+  `.specify` settings chore; drop the per-test 15 s timeouts in `App.spec.tsx` and `routes.spec.tsx` that T022's
+  global `testTimeout` made redundant; in `test-plan.md`, correct the suite time, note that the first §6 figures were
+  taken at T015 (before T022), and refresh §6
 
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.

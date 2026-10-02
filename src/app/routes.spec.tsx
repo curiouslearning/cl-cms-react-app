@@ -115,6 +115,6 @@ describe('Route error boundaries (US2)', () => {
     await tabTo(user, screen.getByRole('button', { name: 'Try again' }), { shift: true })
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
-  }, 15_000)
+  })
 })
 

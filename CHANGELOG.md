@@ -55,7 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
   answer "no user" (not an error) when nobody is signed in ([errors contract](specs/002-resilience/contracts/errors.md)).
-
+- The Spec Kit init and integration settings (`.specify/init-options.json`, `.specify/integration.json`) are now
+  tracked, so every checkout uses the same Spec Kit setup.
 - Constitution 2.0.0: tests are Jest `*.spec.ts(x)` files placed next to their target file instead of Gherkin
   `.feature` + `.steps.tsx` files in `__tests__/` (Principle III), and React Router v7 is added to the Technology
   Stack.
