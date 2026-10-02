@@ -67,8 +67,9 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
   `publish.spec.ts`, wired into `createHttpApi`
 - [X] T013 [P] [US2] `tokens.ts` (5 methods) with `tokens.spec.ts`, wired into `createHttpApi`
 - [X] T014 [P] [US2] `users.ts` (4 methods) with `users.spec.ts`, wired into `createHttpApi`
-- [ ] T015 [US2] Wire every namespace into `createHttpApi` and check the full member count (39 implemented, 5 stubs)
-  and an app-level HTTP flow across sections in `App.spec.tsx` (US2 scenarios 1–5)
+- [X] T015 [US2] Check the full member list in `createHttpApi.spec.ts` (44 members: 37 requests with their method and
+  path, 2 synchronous, 5 stubs; each namespace was wired by its own task) and app-level HTTP flows across sections in
+  `App.spec.tsx` (US2 scenarios 1–5)
 
 ---
 

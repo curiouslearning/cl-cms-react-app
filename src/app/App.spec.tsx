@@ -298,3 +298,86 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
   })
 })
 
+describe('Against the CMS API over HTTP (spec 003, US2)', () => {
+  const adminJson = { ...fx.signedInJson, user: { ...fx.sessionUserJson, email: 'admin@curiouslearning.org', role: 'admin' } }
+  const server = {
+    'GET /api/me': { json: adminJson },
+    'GET /api/publishing': { json: fx.deliveryStatusJson },
+    'GET /api/publishing/changes': { json: fx.changesJson },
+    'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/content-items': { json: [fx.contentItemJson] },
+    'GET /api/engines': { json: [fx.engineJson] },
+    'GET /api/manifests': { json: [fx.manifestSummaryJson] },
+    [`GET /api/manifests/${fx.manifestSummaryJson.id}`]: { json: fx.manifestJson },
+    'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
+    'GET /api/core-slugs': { json: [fx.coreSlugJson] },
+    'GET /api/mcp-tokens': { json: [fx.tokenJson] },
+    'GET /api/users': { json: [fx.userJson] },
+  }
+
+  it('shows every supported section with the server data', async () => {
+    const { server: api, router } = renderHttpApp({ url: '/languages', routes: server })
+    await screen.findByRole('main')
+    const main = () => within(screen.getByRole('main'))
+    expect(await main().findByText('Kiswahili')).toBeInTheDocument()
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Inventory' }))
+    expect(await main().findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await main().findAllByText(/Word Garden/)).not.toHaveLength(0)
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
+    await userEvent.click(await main().findByRole('link', { name: 'Swahili' }))
+    // The public address is the one the server reported.
+    expect(await main().findByText(fx.manifestSummaryJson.publicUrl)).toBeInTheDocument()
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
+    expect(await main().findByRole('heading', { name: 'Publish' })).toBeInTheDocument()
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'MCP tokens' }))
+    expect(await main().findAllByText('ci bot')).not.toHaveLength(0)
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'User Management' }))
+    expect(await main().findByText('contributor@curiouslearning.org')).toBeInTheDocument()
+
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Upload' }))
+    expect(await main().findByRole('heading', { name: 'Upload' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/upload')
+    // Every request carried the session cookie.
+    expect(api.calls.every((c) => c.credentials === 'include')).toBe(true)
+  })
+
+  it('shows the server message when an action fails', async () => {
+    renderHttpApp({
+      url: '/languages',
+      routes: {
+        ...server,
+        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'DELETE /api/languages/zu': { status: 409, json: fx.errorJson('CONFLICT', 'Language "zu" is still in use') },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Language "zu" is still in use')).toBeInTheDocument()
+  })
+
+  it('returns to sign-in with the expired notice when the server says the session ended', async () => {
+    renderHttpApp({
+      url: '/inventory',
+      routes: {
+        ...server,
+        'GET /api/content-items': { status: 401, json: fx.errorJson('UNAUTHENTICATED', 'Session ended') },
+      },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Sign in again to continue.')
+  })
+
+  it('shows an unexpected-answer error in the section when the server sends the wrong shape', async () => {
+    renderHttpApp({ url: '/languages', routes: { ...server, 'GET /api/languages': { json: { languages: [] } } } })
+    expect(
+      await within(await screen.findByRole('main')).findByText(
+        'The CMS server sent an unexpected answer ($: expected an array).',
+      ),
+    ).toBeInTheDocument()
+  })
+})
+
