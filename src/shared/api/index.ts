@@ -1,7 +1,7 @@
 export type * from './CmsApi'
 export type * from './types'
 export { ORIENTATIONS, ROLES, USER_TYPES } from './types'
-export { ApiError, errorMessage, isNotFound, NotImplementedError, SessionExpiredError } from './errors'
+export { ApiError, errorMessage, isNotFound, NetworkError, NotImplementedError, SessionExpiredError } from './errors'
 export { ApiProvider } from './ApiProvider'
 export { useApi, useSessionExpired } from './apiContext'
 export { createApi, type ApiEnv, type ApiMode, type CreatedApi } from './createApi'

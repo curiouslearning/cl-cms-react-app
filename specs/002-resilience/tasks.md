@@ -21,7 +21,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 1: Foundational (blocks US1)
 
-- [ ] T001 [P] `NetworkError` (extends `ApiError`, `status: null`, default message "Can't reach the CMS server. Check
+- [X] T001 [P] `NetworkError` (extends `ApiError`, `status: null`, default message "Can't reach the CMS server. Check
   your connection and try again.", optional `cause`) in `src/shared/api/errors.ts`, exported from
   `src/shared/api/index.ts`, with cases in `errors.spec.ts`
 - [ ] T002 Mock network simulation: `failNextNetwork()` and `setOffline(offline)` in

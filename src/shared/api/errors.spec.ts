@@ -1,4 +1,4 @@
-import { ApiError, errorMessage, isNotFound, NotImplementedError, SessionExpiredError } from './errors'
+import { ApiError, errorMessage, isNotFound, NetworkError, NotImplementedError, SessionExpiredError } from './errors'
 
 describe('API errors', () => {
   it('keeps the server message and status on ApiError', () => {
@@ -16,6 +16,18 @@ describe('API errors', () => {
 
   it('names the operation that is not implemented', () => {
     expect(new NotImplementedError('languages.list').message).toBe('languages.list is not implemented yet')
+  })
+
+  it('reports an unreachable server as a NetworkError without a status (FR-003)', () => {
+    const cause = new TypeError('Failed to fetch')
+    const error = new NetworkError(undefined, { cause })
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).not.toBeInstanceOf(SessionExpiredError)
+    expect(error.name).toBe('NetworkError')
+    expect(error.status).toBeNull()
+    expect(error.message).toBe("Can't reach the CMS server. Check your connection and try again.")
+    expect(error.cause).toBe(cause)
+    expect(new NetworkError('Offline').message).toBe('Offline')
   })
 
   it('derives a user-facing message from anything thrown', () => {

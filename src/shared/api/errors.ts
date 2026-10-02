@@ -2,10 +2,21 @@
 export class ApiError extends Error {
   readonly status: number | null
 
-  constructor(message: string, status: number | null = null) {
-    super(message)
+  constructor(message: string, status: number | null = null, options?: ErrorOptions) {
+    super(message, options)
     this.name = 'ApiError'
     this.status = status
+  }
+}
+
+/**
+ * The server could not be reached: the request got no answer at all (no connection, DNS, CORS, timeout). Distinct
+ * from a server error, which is an answer. Implementations pass the original failure as `cause`.
+ */
+export class NetworkError extends ApiError {
+  constructor(message = "Can't reach the CMS server. Check your connection and try again.", options?: ErrorOptions) {
+    super(message, null, options)
+    this.name = 'NetworkError'
   }
 }
 
