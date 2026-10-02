@@ -7,6 +7,7 @@ import { createClientMemory } from './memory'
 import { httpPublish } from './publish'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
+import { httpTokens } from './tokens'
 import { createTransport, type FetchLike } from './transport'
 
 export interface HttpApiOptions {
@@ -43,13 +44,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     },
     manifests: httpManifests(transport, memory),
     publish: httpPublish(transport, memory),
-    tokens: {
-      listOwn: pending('tokens.listOwn'),
-      listAll: pending('tokens.listAll'),
-      create: pending('tokens.create'),
-      removeOwn: pending('tokens.removeOwn'),
-      removeAny: pending('tokens.removeAny'),
-    },
+    tokens: httpTokens(transport),
     users: {
       list: pending('users.list'),
       add: pending('users.add'),
