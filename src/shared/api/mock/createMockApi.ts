@@ -17,6 +17,10 @@ export interface MockApiOptions extends Partial<MockRuntimeOptions> {
 export interface MockControls {
   /** Makes the next API call fail with this message. */
   failNext(message: string): void
+  /** Makes the next API call fail as if the server could not be reached (`NetworkError`). */
+  failNextNetwork(): void
+  /** While `true`, every API call fails with `NetworkError`, as if the server were down. */
+  setOffline(offline: boolean): void
   /** Makes the next publish to the PUBLIC bucket fail with this message. */
   failNextPublish(message: string): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
@@ -56,6 +60,8 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
 
   const controls: MockControls = {
     failNext: (message) => rt.failNext(message),
+    failNextNetwork: () => rt.failNextNetwork(),
+    setOffline: (offline) => rt.setOffline(offline),
     failNextPublish: (message) => {
       rt.db.delivery.publishFailure = message
     },

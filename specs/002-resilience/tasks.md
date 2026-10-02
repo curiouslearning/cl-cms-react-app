@@ -24,7 +24,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T001 [P] `NetworkError` (extends `ApiError`, `status: null`, default message "Can't reach the CMS server. Check
   your connection and try again.", optional `cause`) in `src/shared/api/errors.ts`, exported from
   `src/shared/api/index.ts`, with cases in `errors.spec.ts`
-- [ ] T002 Mock network simulation: `failNextNetwork()` and `setOffline(offline)` in
+- [X] T002 Mock network simulation: `failNextNetwork()` and `setOffline(offline)` in
   `src/shared/api/mock/runtime.ts`, exposed on `MockControls` in `createMockApi.ts`, with cases in
   `createMockApi.spec.ts` (one-shot, persistent, checked before the session check)
 

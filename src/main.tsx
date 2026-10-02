@@ -14,7 +14,8 @@ if (!rootElement) {
 
 const { api, mockControls } = createApi(import.meta.env)
 if (mockControls && import.meta.env.DEV) {
-  // Manual QA handle: cmsMock.failNext('Boom'), cmsMock.expireSession(), cmsMock.failNextPublish('…')
+  // Manual QA handle: cmsMock.failNext('Boom'), cmsMock.failNextNetwork(), cmsMock.setOffline(true),
+  // cmsMock.expireSession(), cmsMock.failNextPublish('…')
   Object.assign(window, { cmsMock: mockControls })
 }
 

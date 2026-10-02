@@ -1,4 +1,4 @@
-import { ApiError, SessionExpiredError } from '../errors'
+import { ApiError, NetworkError, SessionExpiredError } from '../errors'
 import type { Role, SessionUser } from '../types'
 import type { MockDb } from './db'
 
@@ -22,7 +22,9 @@ export interface MockRuntimeOptions {
 export class MockRuntime {
   db: MockDb
   readonly options: MockRuntimeOptions
-  private pendingFailure: string | null = null
+  private pendingFailure: { readonly kind: 'server'; readonly message: string } | { readonly kind: 'network' } | null =
+    null
+  private offline = false
 
   constructor(db: MockDb, options: MockRuntimeOptions) {
     this.db = db
@@ -43,7 +45,15 @@ export class MockRuntime {
   }
 
   failNext(message: string): void {
-    this.pendingFailure = message
+    this.pendingFailure = { kind: 'server', message }
+  }
+
+  failNextNetwork(): void {
+    this.pendingFailure = { kind: 'network' }
+  }
+
+  setOffline(offline: boolean): void {
+    this.offline = offline
   }
 
   expireSession(): void {
@@ -75,17 +85,27 @@ export class MockRuntime {
   }
 
   /**
-   * Runs one API call: latency, an injected failure, session and role checks, then the handler. The result is
+   * Runs one API call: latency, a simulated outage or injected failure, session and role checks, then the handler. The result is
    * deep-cloned so callers never hold references into the database.
    */
   async call<T>(access: Access, handler: () => T): Promise<T> {
     if (this.options.delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, this.options.delayMs))
     }
-    if (this.pendingFailure !== null) {
-      const message = this.pendingFailure
+    if (this.offline) throw new NetworkError()
+    const failure = this.pendingFailure
+    if (failure !== null) {
       this.pendingFailure = null
-      throw new ApiError(message, 500)
+      switch (failure.kind) {
+        case 'network':
+          throw new NetworkError()
+        case 'server':
+          throw new ApiError(failure.message, 500)
+        default: {
+          const exhaustive: never = failure
+          return exhaustive
+        }
+      }
     }
     if (access !== 'public') {
       const user = this.db.session.user

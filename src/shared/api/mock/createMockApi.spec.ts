@@ -1,4 +1,4 @@
-import { ApiError, SessionExpiredError } from '../errors'
+import { ApiError, NetworkError, SessionExpiredError } from '../errors'
 import { createMockApi } from './createMockApi'
 
 const zip = (size = 2048) => new File([new Uint8Array(size)], 'pack.zip', { type: 'application/zip' })
@@ -25,6 +25,23 @@ describe('mock API: session', () => {
     controls.failNext('Boom')
     await expect(api.languages.list()).rejects.toThrow('Boom')
     await expect(api.languages.list()).resolves.toHaveLength(5)
+  })
+
+  it('simulates one unanswered request (FR-003)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    controls.failNextNetwork()
+    await expect(api.languages.list()).rejects.toBeInstanceOf(NetworkError)
+    await expect(api.languages.list()).resolves.toHaveLength(5)
+  })
+
+  it('simulates an unreachable server until it is back, before any session check (FR-003)', async () => {
+    const { api, controls } = createMockApi()
+    controls.setOffline(true)
+    await expect(api.session.getSession()).rejects.toBeInstanceOf(NetworkError)
+    // Signed out, yet the failure is the network one, not session expiry.
+    await expect(api.languages.list()).rejects.toBeInstanceOf(NetworkError)
+    controls.setOffline(false)
+    await expect(api.session.getSession()).resolves.toEqual({ configured: true, user: null })
   })
 
   it('refuses edits from contributors', async () => {
