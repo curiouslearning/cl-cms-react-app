@@ -92,7 +92,8 @@ specs/002-resilience/
 src/
 ├── app/
 │   ├── routes.tsx                      # + page-level and section-level errorElement
-│   ├── App.spec.tsx                    # + US1/US2/US3 flows, keyboard-only flows (US4)
+│   ├── routes.spec.tsx                 # new: US2 flows (feature modules replaced with jest.mock)
+│   ├── App.spec.tsx                    # + US1 flows, keyboard-only flows (US4)
 │   ├── layout/AppLayout.tsx            # sign-out failure toast
 │   ├── layout/AppLayout.spec.tsx       # new: picture branch, sign-out failure
 │   └── pages/

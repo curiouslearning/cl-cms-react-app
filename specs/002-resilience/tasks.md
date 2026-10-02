@@ -50,9 +50,10 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T006 [US2] `RouteErrorPage` (`variant: 'section' | 'page'`) in `src/app/pages/RouteErrorPage.tsx`: chunk →
   explanation + "Reload page"; render → message + "Try again" (same-location replace navigation) + "Reload page";
   `role="alert"`; with `RouteErrorPage.spec.tsx`
-- [ ] T007 [US2] Wire the page-level and section-level `errorElement`s in `src/app/routes.tsx`, with `App.spec.tsx`
-  flows for US2 scenarios 1–5 (a failed section import, a crashing section, Try again, navigating away, a failure
-  outside any section)
+- [X] T007 [US2] Wire the page-level and section-level `errorElement`s in `src/app/routes.tsx`, with
+  `src/app/routes.spec.tsx` flows for US2 scenarios 1–5 (a failed section import, a crashing section, Try again,
+  navigating away, a failure outside any section). They live in their own spec file because they replace feature
+  modules with `jest.mock`, which would affect every other app flow
 
 ---
 
