@@ -8,12 +8,19 @@ export interface RecordedRequest {
   readonly query: Readonly<Record<string, string>>
   /** Parsed JSON body, or `undefined` without one. */
   readonly body: unknown
+  /** The multipart body, when one was sent. */
+  readonly form: FormData | null
   readonly credentials: RequestCredentials | undefined
   readonly headers: Readonly<Record<string, string>>
 }
 
 export type Reply =
-  | { readonly status?: number; readonly json?: unknown; readonly text?: string }
+  | {
+      readonly status?: number
+      readonly json?: unknown
+      readonly text?: string
+      readonly headers?: Readonly<Record<string, string>>
+    }
   | { readonly reject: unknown }
 
 export type Route = Reply | ((request: RecordedRequest) => Reply)
@@ -26,6 +33,10 @@ function headersOf(init: RequestInit): Record<string, string> {
     out[key] = value
   })
   return out
+}
+
+function formOf(body: RequestInit['body']): FormData | null {
+  return body instanceof FormData ? body : null
 }
 
 function parseBody(body: RequestInit['body']): unknown {
@@ -65,6 +76,7 @@ export function fakeFetch(routes: Readonly<Record<string, Route | readonly Route
       path: url.pathname,
       query,
       body: parseBody(init.body),
+      form: formOf(init.body),
       credentials: init.credentials,
       headers: headersOf(init),
     }
@@ -78,7 +90,12 @@ export function fakeFetch(routes: Readonly<Record<string, Route | readonly Route
     const status = reply.status ?? 200
     const body = reply.text ?? (reply.json === undefined ? null : JSON.stringify(reply.json))
     const noBody = status === 204 || status === 205 || status === 304
-    return Promise.resolve(new Response(noBody ? null : body, { status, headers: { 'Content-Type': 'application/json' } }))
+    return Promise.resolve(
+      new Response(noBody ? null : body, {
+        status,
+        headers: { 'Content-Type': 'application/json', ...reply.headers },
+      }),
+    )
   }
 
   return {

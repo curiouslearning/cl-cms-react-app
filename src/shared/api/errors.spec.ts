@@ -8,6 +8,11 @@ describe('API errors', () => {
     expect(error.status).toBe(404)
   })
 
+  it('keeps the request id of a failure when the server sent one', () => {
+    expect(new ApiError('Boom', 500, { requestId: 'req-1' }).requestId).toBe('req-1')
+    expect(new ApiError('Boom', 500).requestId).toBeNull()
+  })
+
   it('treats a session expiry as a 401 ApiError', () => {
     const error = new SessionExpiredError()
     expect(error).toBeInstanceOf(ApiError)

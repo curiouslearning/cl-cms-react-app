@@ -1,11 +1,18 @@
+export interface ApiErrorOptions extends ErrorOptions {
+  /** The server's `X-Request-Id` for the failed request, to quote in a bug report. */
+  readonly requestId?: string | null
+}
+
 /** A failed API call. `message` is the server's error text, suitable to show to the user. */
 export class ApiError extends Error {
   readonly status: number | null
+  readonly requestId: string | null
 
-  constructor(message: string, status: number | null = null, options?: ErrorOptions) {
+  constructor(message: string, status: number | null = null, options?: ApiErrorOptions) {
     super(message, options)
     this.name = 'ApiError'
     this.status = status
+    this.requestId = options?.requestId ?? null
   }
 }
 

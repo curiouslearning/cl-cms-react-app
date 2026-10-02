@@ -80,7 +80,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004). T016's stubs are replaced:
 
-- [ ] T027 [US4] Transport for v0.3.0: `FormData` bodies, extra request headers, `Retry-After` on 429/409 ("Try again in
+- [X] T027 [US4] Transport for v0.3.0: `FormData` bodies, extra request headers, `Retry-After` on 429/409 ("Try again in
   N s."), `X-Request-Id` on failures (`ApiError.requestId`, appended to 5xx/429/unexpected-answer messages), with cases
   in `transport.spec.ts` and `errors.spec.ts`
 - [ ] T017 [US4] `content.iconUrl(id)` → `/api/content-items/{id}/icon`, with `content.spec.ts`

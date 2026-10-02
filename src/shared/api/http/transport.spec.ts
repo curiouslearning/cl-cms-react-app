@@ -101,6 +101,79 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     await expect(transport.request('GET', '/api/things', thing)).rejects.toBeInstanceOf(NetworkError)
   })
 
+  it('sends multipart bodies without a JSON content type, and extra headers', async () => {
+    const fake = fakeFetch({ 'POST /api/content-items': { status: 201, json: { id: 'c1', size: 1 } } })
+    const form = new FormData()
+    form.append('kind', 'lang')
+    await createTransport({ baseUrl: '', fetch: fake.fetch }).request('POST', '/api/content-items', thing, {
+      form,
+      headers: { 'Idempotency-Key': 'k-1' },
+    })
+    const call = fake.only()
+    expect(call.form?.get('kind')).toBe('lang')
+    expect(call.headers['content-type']).toBeUndefined()
+    expect(call.headers['idempotency-key']).toBe('k-1')
+  })
+
+  it('says when to try again after a rate limit, with the request id, and does not retry', async () => {
+    const fake = fakeFetch({
+      'GET /api/things': {
+        status: 429,
+        headers: { 'Retry-After': '30', 'X-Request-Id': 'req-429' },
+        json: { error: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests, slow down.' } },
+      },
+    })
+    const failure = createTransport({ baseUrl: '', fetch: fake.fetch }).send('GET', '/api/things')
+    await expect(failure).rejects.toEqual(
+      new ApiError('Too many requests, slow down. Try again in 30 s. (request req-429)', 429),
+    )
+    await expect(failure).rejects.toMatchObject({ requestId: 'req-429' })
+    expect(fake.calls).toHaveLength(1)
+  })
+
+  it('falls back to a plain rate-limit message without an envelope', async () => {
+    const fake = fakeFetch({ 'GET /api/things': { status: 429, text: '' } })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('GET', '/api/things')).rejects.toEqual(
+      new ApiError('Too many requests.', 429),
+    )
+  })
+
+  it('says when to try again for an upload still in progress (409 + Retry-After), without the request id', async () => {
+    const fake = fakeFetch({
+      'POST /api/content-items': {
+        status: 409,
+        headers: { 'Retry-After': '2', 'X-Request-Id': 'req-409' },
+        json: { error: { code: 'CONFLICT', message: 'This upload is still in progress.' } },
+      },
+    })
+    const failure = createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/content-items')
+    await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s.', 409))
+    await expect(failure).rejects.toMatchObject({ requestId: 'req-409' })
+  })
+
+  it('ignores a Retry-After that is not a number of seconds', async () => {
+    const fake = fakeFetch({ 'GET /api/things': { status: 429, headers: { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }, text: '' } })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('GET', '/api/things')).rejects.toEqual(
+      new ApiError('Too many requests.', 429),
+    )
+  })
+
+  it('adds the request id to server errors and unexpected answers, not to validation errors', async () => {
+    const fake = fakeFetch({
+      'GET /api/a': { status: 500, headers: { 'X-Request-Id': 'r5' }, json: { error: { code: 'INTERNAL_ERROR', message: 'Internal error' } } },
+      'GET /api/b': { status: 200, headers: { 'X-Request-Id': 'r2' }, json: { id: 1 } },
+      'GET /api/c': { status: 400, headers: { 'X-Request-Id': 'r4' }, json: { error: { code: 'VALIDATION_ERROR', message: 'Name is required' } } },
+    })
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.send('GET', '/api/a')).rejects.toEqual(new ApiError('Internal error (request r5)', 500))
+    await expect(transport.request('GET', '/api/b', thing)).rejects.toEqual(
+      new ApiError('The CMS server sent an unexpected answer ($.id: expected a string). (request r2)', 200),
+    )
+    const validation = transport.send('GET', '/api/c')
+    await expect(validation).rejects.toEqual(new ApiError('Name is required', 400))
+    await expect(validation).rejects.toMatchObject({ requestId: 'r4' })
+  })
+
   it('lets errors that are not decode errors through unchanged', async () => {
     const fake = fakeFetch({ 'GET /api/things': { json: {} } })
     const boom = (): never => {

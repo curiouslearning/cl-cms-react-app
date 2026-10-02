@@ -10,6 +10,10 @@ export interface SendOptions {
   readonly query?: Readonly<Record<string, string>>
   /** Sent as JSON. */
   readonly body?: unknown
+  /** Sent as `multipart/form-data` (the browser sets the boundary). Not combined with `body`. */
+  readonly form?: FormData
+  /** Extra request headers, e.g. `Idempotency-Key`. */
+  readonly headers?: Readonly<Record<string, string>>
 }
 
 export interface Transport {
@@ -27,17 +31,43 @@ export interface TransportOptions {
 
 const UNEXPECTED = 'The CMS server sent an unexpected answer'
 
-/** `{ error: { message } }` (the contract's envelope), else `HTTP <status>`. */
-async function failureMessage(response: Response): Promise<string> {
+/** `{ error: { message } }` (the contract's envelope), else `null`. */
+async function envelopeMessage(response: Response): Promise<string | null> {
   try {
     const body: unknown = JSON.parse(await response.text())
     if (isRecord(body) && isRecord(body['error']) && typeof body['error']['message'] === 'string') {
       return body['error']['message']
     }
   } catch {
-    // Not JSON (a proxy's HTML page, an empty body): fall back to the status.
+    // Not JSON (a proxy's HTML page, an empty body).
   }
-  return `HTTP ${String(response.status)}`
+  return null
+}
+
+/** Whole seconds from a `Retry-After` header (the contract sends seconds), or `null`. */
+function retryAfterSeconds(response: Response): number | null {
+  const value = response.headers.get('Retry-After')
+  if (value === null || !/^\d+$/.test(value.trim())) return null
+  return Number(value.trim())
+}
+
+/** Server errors, rate limits and unexpected answers are worth reporting, so their messages carry the request id. */
+function withRequestId(message: string, requestId: string | null): string {
+  return requestId ? `${message} (request ${requestId})` : message
+}
+
+/**
+ * The message for a non-2xx answer (research §R12): the envelope's message (or a fallback), when to try again for
+ * 429 and an in-progress 409, and the request id for 5xx and 429.
+ */
+async function failure(response: Response): Promise<ApiError> {
+  const status = response.status
+  const requestId = response.headers.get('X-Request-Id')
+  let message = (await envelopeMessage(response)) ?? (status === 429 ? 'Too many requests.' : `HTTP ${String(status)}`)
+  const retryAfter = status === 429 || status === 409 ? retryAfterSeconds(response) : null
+  if (retryAfter !== null) message = `${message} Try again in ${String(retryAfter)} s.`
+  if (status >= 500 || status === 429) message = withRequestId(message, requestId)
+  return new ApiError(message, status, { requestId })
 }
 
 /**
@@ -47,15 +77,11 @@ async function failureMessage(response: Response): Promise<string> {
 export function createTransport({ baseUrl, fetch }: TransportOptions): Transport {
   const exchange = async (method: Method, path: string, options: SendOptions): Promise<Response> => {
     const query = options.query ? `?${new URLSearchParams(options.query).toString()}` : ''
-    const hasBody = options.body !== undefined
-    const init: RequestInit = {
-      method,
-      credentials: 'include',
-      headers: hasBody
-        ? { Accept: 'application/json', 'Content-Type': 'application/json' }
-        : { Accept: 'application/json' },
-      ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
-    }
+    const hasJson = options.body !== undefined
+    const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
+    if (hasJson) headers['Content-Type'] = 'application/json'
+    const body = options.form ?? (hasJson ? JSON.stringify(options.body) : undefined)
+    const init: RequestInit = { method, credentials: 'include', headers, ...(body === undefined ? {} : { body }) }
     let response: Response
     try {
       response = await fetch(`${baseUrl}${path}${query}`, init)
@@ -63,7 +89,7 @@ export function createTransport({ baseUrl, fetch }: TransportOptions): Transport
       throw new NetworkError(undefined, { cause })
     }
     if (response.status === 401) throw new SessionExpiredError()
-    if (!response.ok) throw new ApiError(await failureMessage(response), response.status)
+    if (!response.ok) throw await failure(response)
     return response
   }
 
@@ -76,16 +102,19 @@ export function createTransport({ baseUrl, fetch }: TransportOptions): Transport
       } catch (cause) {
         throw new NetworkError(undefined, { cause })
       }
+      const requestId = response.headers.get('X-Request-Id')
+      const unexpected = (detail: string) =>
+        new ApiError(withRequestId(`${UNEXPECTED} (${detail}).`, requestId), response.status, { requestId })
       let json: unknown
       try {
         json = JSON.parse(text)
       } catch {
-        throw new ApiError(`${UNEXPECTED} (not JSON).`, response.status)
+        throw unexpected('not JSON')
       }
       try {
         return decode(decoder, json)
       } catch (error) {
-        if (error instanceof DecodeError) throw new ApiError(`${UNEXPECTED} (${error.message}).`, response.status)
+        if (error instanceof DecodeError) throw unexpected(error.message)
         throw error
       }
     },
