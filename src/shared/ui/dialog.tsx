@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { useRef, type ComponentProps } from 'react'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -29,7 +29,41 @@ type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }
 
-function DialogContent({ className, children, showCloseButton = true, ...props }: DialogContentProps) {
+/**
+ * The CMS opens its dialogs from code, not from a Radix trigger, so Radix has nowhere to return focus and it falls to
+ * the page body (WCAG 2.4.3). Remember what had focus as the dialog opens and put focus back there when it closes,
+ * unless that element is gone or the caller handles focus itself.
+ */
+function useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus }: Pick<DialogContentProps, 'onOpenAutoFocus' | 'onCloseAutoFocus'>) {
+  const opener = useRef<HTMLElement | null>(null)
+  return {
+    onOpenAutoFocus: (event: Event) => {
+      // Runs before Radix moves focus into the dialog, so this is still the element that opened it.
+      const active = document.activeElement
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null
+      onOpenAutoFocus?.(event)
+    },
+    onCloseAutoFocus: (event: Event) => {
+      onCloseAutoFocus?.(event)
+      const target = opener.current
+      opener.current = null
+      if (!event.defaultPrevented && target?.isConnected) {
+        event.preventDefault()
+        target.focus()
+      }
+    },
+  }
+}
+
+function DialogContent({
+  className,
+  children,
+  showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  ...props
+}: DialogContentProps) {
+  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
   return (
     <DialogPrimitive.Portal data-slot="dialog-portal">
       <DialogOverlay />
@@ -40,6 +74,8 @@ function DialogContent({ className, children, showCloseButton = true, ...props }
           className,
         )}
         {...props}
+        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+        onCloseAutoFocus={returnFocus.onCloseAutoFocus}
       >
         {children}
         {showCloseButton && (

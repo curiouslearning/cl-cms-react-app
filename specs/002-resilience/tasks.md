@@ -100,6 +100,10 @@ then implements until they're green. Test and code ship in the same commit, so e
   body instead of back to the control that opened it, so keyboard users lost their place (WCAG 2.4.3). Found by
   T010's keyboard check. `ConfirmProvider` (`src/shared/ui/confirm.tsx`) remembers the focused element when
   `confirm()` is called and restores it on close, with cases in `confirm.spec.tsx`. Done before T010.
+- [X] T021 Fix spec 001 T020, T032 and T035: the version-notes, token and preview dialogs are opened from code, so on
+  close focus fell to the page body, like T020's confirmations. Found by T011's keyboard check. The shared
+  `DialogContent` (`src/shared/ui/dialog.tsx`) remembers the focused element as it opens and restores it on close
+  (unless it's gone or the caller handles focus), with `dialog.spec.tsx`. Done before T011.
 
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.
