@@ -63,8 +63,8 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 - [X] T010 [P] [US2] `slugs.ts` (4 methods) with `slugs.spec.ts`, wired into `createHttpApi`
 - [X] T011 [P] [US2] `manifests.ts` (7 members, `publicUrl` from remembered answers in `memory.ts`) with
   `manifests.spec.ts`, wired into `createHttpApi`
-- [ ] T012 [P] [US2] `publish.ts` (4 methods, remembers `publicBaseUrl` for the `publicUrl` fallback) with
-  `publish.spec.ts`
+- [X] T012 [P] [US2] `publish.ts` (4 methods, remembers `publicBaseUrl` for the `publicUrl` fallback) with
+  `publish.spec.ts`, wired into `createHttpApi`
 - [ ] T013 [P] [US2] `tokens.ts` (5 methods) with `tokens.spec.ts`
 - [ ] T014 [P] [US2] `users.ts` (4 methods) with `users.spec.ts`
 - [ ] T015 [US2] Wire every namespace into `createHttpApi` and check the full member count (39 implemented, 5 stubs)

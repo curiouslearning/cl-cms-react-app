@@ -4,6 +4,7 @@ import { httpContent } from './content'
 import { httpLanguages } from './languages'
 import { httpManifests } from './manifests'
 import { createClientMemory } from './memory'
+import { httpPublish } from './publish'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { createTransport, type FetchLike } from './transport'
@@ -41,12 +42,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
       uploadLanguagePack: pending('uploads.uploadLanguagePack'),
     },
     manifests: httpManifests(transport, memory),
-    publish: {
-      status: pending('publish.status'),
-      changes: pending('publish.changes'),
-      rebuild: pending('publish.rebuild'),
-      publish: pending('publish.publish'),
-    },
+    publish: httpPublish(transport, memory),
     tokens: {
       listOwn: pending('tokens.listOwn'),
       listAll: pending('tokens.listAll'),
