@@ -47,7 +47,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T005 [P] [US2] `describeRouteError()` / `isChunkLoadError()` in `src/app/pages/routeError.ts` and
   `reloadPage()` in `src/app/pages/reload.ts`, with `routeError.spec.ts` and `reload.spec.ts`
-- [ ] T006 [US2] `RouteErrorPage` (`variant: 'section' | 'page'`) in `src/app/pages/RouteErrorPage.tsx`: chunk →
+- [X] T006 [US2] `RouteErrorPage` (`variant: 'section' | 'page'`) in `src/app/pages/RouteErrorPage.tsx`: chunk →
   explanation + "Reload page"; render → message + "Try again" (same-location replace navigation) + "Reload page";
   `role="alert"`; with `RouteErrorPage.spec.tsx`
 - [ ] T007 [US2] Wire the page-level and section-level `errorElement`s in `src/app/routes.tsx`, with `App.spec.tsx`
