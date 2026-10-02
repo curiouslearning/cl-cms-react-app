@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Resilience** ([spec](specs/002-resilience/spec.md)):
+  - When the CMS can't reach the server at start-up, it says so ("Can't reach the CMS server", with the reason and
+    Retry) instead of showing the sign-in screen as if you were signed out.
+  - A section that crashes, or whose code can't be downloaded (for example after a new release), shows an error inside
+    the page with **Try again** and/or **Reload page**, while the header and navigation keep working. A failure outside
+    any section shows a full-page message instead of a developer error screen.
+  - A failed sign-out shows "Couldn't sign out: <reason>" and keeps you signed in.
+  - Automated keyboard-only checks for signing in, moving between sections, adding and deleting a language, creating
+    an MCP token and dismissing its dialog, signing out, and the actions on the error screens.
+  - `NetworkError` for a request that got no answer, and `cmsMock.failNextNetwork()` / `cmsMock.setOffline()` to
+    simulate an unreachable server.
 - **Curious Reader content CMS** as a React single-page app, replacing the server-rendered admin page
   ([spec](specs/001-cms-frontend/spec.md)):
   - Sign-in (Google on the server; a role picker in mock mode), role-aware navigation, and one address per section and
@@ -42,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
+  answer "no user" (not an error) when nobody is signed in ([errors contract](specs/002-resilience/contracts/errors.md)).
+
 - Constitution 2.0.0: tests are Jest `*.spec.ts(x)` files placed next to their target file instead of Gherkin
   `.feature` + `.steps.tsx` files in `__tests__/` (Principle III), and React Router v7 is added to the Technology
   Stack.
@@ -55,6 +69,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spec Kit tasks template's Polish phase now ends with verify, changelog and test-plan tasks.
 - Jest uses `babel-jest` instead of `@swc/jest`, because SWC's native binding couldn't load on Windows (a
   cache-directory permissions error).
+
+### Fixed
+
+- Closing a dialog (confirmations, version notes, the token reveal, the preview) returns focus to the control that
+  opened it, instead of dropping it on the page body.
+- Spec tests that could time out or race under full-suite load (language form, manifest editor, checklist, entry list).
 
 ### Removed
 
