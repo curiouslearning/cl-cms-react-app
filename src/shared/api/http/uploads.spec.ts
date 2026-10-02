@@ -137,6 +137,19 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
   })
 
+  it('passes a 415 refusal on with its message and starts a new key next time', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [
+        { status: 415, json: fx.errorJson('UNSUPPORTED_MEDIA_TYPE', 'Uploads must be multipart/form-data') },
+        { status: 201, json: result(engineItem) },
+      ],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toEqual(new ApiError('Uploads must be multipart/form-data', 415))
+    await uploads.uploadEngine(u)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
+  })
+
   it('gives different files different keys', async () => {
     const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
     await uploads.uploadEngine({ engineSlug: 'a', file: zip(), versionNotes: '', meta: null })

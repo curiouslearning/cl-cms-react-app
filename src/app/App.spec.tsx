@@ -468,3 +468,84 @@ describe('Against the CMS API over HTTP: unknown user types survive a save (spec
   })
 })
 
+describe('Against the CMS API over HTTP: engine and core uploads, resubmission and refusals (spec 003, T037)', () => {
+  const storybook = {
+    ...fx.reservedEngineJson,
+    slug: 'storybook',
+    engine: { ...fx.engineJson, slug: 'storybook', title: 'Story Book', hasCoreLevel: true },
+  }
+  const base = {
+    'GET /api/me': { json: fx.signedInJson },
+    'GET /api/publishing': { json: fx.deliveryStatusJson },
+    'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/engines': { json: [fx.engineJson, storybook.engine] },
+    'GET /api/engine-slugs': { json: [fx.reservedEngineJson, storybook] },
+    'GET /api/core-slugs': { json: [fx.coreSlugJson] },
+  }
+  const created = (kind: string) => ({ status: 201, json: { item: { ...fx.contentItemJson, kind }, autoAddedTo: null, deduped: false } })
+  const zip = () => new File([new Uint8Array(3000)], 'pack.zip', { type: 'application/zip' })
+  const card = async (name: string) => within(await screen.findByRole('region', { name }))
+
+  it('uploads a new engine version to the server (US4 scenario 1)', async () => {
+    const { server } = renderHttpApp({ url: '/upload', routes: { ...base, 'POST /api/content-items': created('engine') } })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(await engine.findByLabelText('Reserved engine slug'), 'wordgarden')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    const upload = server.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
+    expect(upload?.form?.get('kind')).toBe('engine')
+    expect(upload?.form?.get('engineSlug')).toBe('wordgarden')
+  })
+
+  it('uploads core content to the server (US4 scenario 1)', async () => {
+    const { server } = renderHttpApp({ url: '/upload', routes: { ...base, 'POST /api/content-items': created('core') } })
+    const core = await card('Upload core content ZIP')
+    await userEvent.selectOptions(await core.findByLabelText('Initialized core-level engine'), 'storybook')
+    await userEvent.selectOptions(core.getByLabelText('Reserved core slug'), 'the-lion')
+    await userEvent.type(core.getByLabelText('Core title'), 'The Lion')
+    await userEvent.upload(core.getByLabelText('ZIP file'), zip())
+    await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
+    expect(await screen.findByText('Core content uploaded (development)')).toBeInTheDocument()
+    const upload = server.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
+    expect(upload?.form?.get('kind')).toBe('core')
+    expect(upload?.form?.get('bookSlug')).toBe('the-lion')
+    expect(upload?.form?.get('bookTitle')).toBe('The Lion')
+  })
+
+  it('resubmits with the same key after the connection dropped, so the server can replay it (US4 scenario 2)', async () => {
+    const { server } = renderHttpApp({
+      url: '/upload',
+      routes: {
+        ...base,
+        'POST /api/content-items': [
+          { reject: new TypeError('Failed to fetch') },
+          { status: 200, json: { item: { ...fx.contentItemJson, kind: 'engine' }, autoAddedTo: null, deduped: true } },
+        ],
+      },
+    })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(await engine.findByLabelText('Reserved engine slug'), 'wordgarden')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText("Can't reach the CMS server. Check your connection and try again.")).toBeInTheDocument()
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    const keys = server.calls.filter((c) => c.method === 'POST' && c.path === '/api/content-items').map((c) => c.headers['idempotency-key'])
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBe(keys[1])
+  })
+
+  it.each([
+    ['too large', 413, 'PAYLOAD_TOO_LARGE', 'The file is over 200 MB'],
+    ['not multipart', 415, 'UNSUPPORTED_MEDIA_TYPE', 'Uploads must be multipart/form-data'],
+  ])('shows the refusal of an upload that is %s (US4 scenario 5)', async (_, status, code, message) => {
+    renderHttpApp({ url: '/upload', routes: { ...base, 'POST /api/content-items': { status, json: fx.errorJson(code, message) } } })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(await engine.findByLabelText('Reserved engine slug'), 'wordgarden')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+})
+

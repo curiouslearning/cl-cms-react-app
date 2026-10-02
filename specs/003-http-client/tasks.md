@@ -144,6 +144,10 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   icons (http-mapping.md mismatch 4), and test-plan §7 (user types and the preview console, resolved; the red
   `5759322` for the reviewer)
 
+- [X] T037 Coverage after QA: app-level HTTP flows for engine and core uploads, a resubmission after a dropped
+  connection (same key, US4 scenario 2) and refusals (413, 415; US4 scenario 5) in `App.spec.tsx`; a 415 in
+  `uploads.spec.ts`; `users.update({})` in `users.spec.ts`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

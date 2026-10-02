@@ -44,6 +44,12 @@ describe('HTTP users (US2)', () => {
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
   })
 
+  it('sends an empty PATCH for an empty patch', async () => {
+    const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: fx.userJson } })
+    await users.update(email, {})
+    expect(fake.only().body).toEqual({})
+  })
+
   it('removes a user with DELETE /api/users/{email}', async () => {
     const { fake, users } = setup({ [`DELETE /api/users/${encoded}`]: { status: 204 } })
     await users.remove(email)
