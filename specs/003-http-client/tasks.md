@@ -33,7 +33,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 2: Foundational (blocks US1, US2)
 
-- [ ] T003 [P] Decoders in `src/shared/api/http/decode.ts` (`string`, `number`, `boolean`, `nullable`, `array`,
+- [X] T003 [P] Decoders in `src/shared/api/http/decode.ts` (`string`, `number`, `boolean`, `nullable`, `array`,
   `object`, `oneOf`, `optional`), `DecodeError` with the field path, with `decode.spec.ts`
 - [ ] T004 Transport in `src/shared/api/http/transport.ts`: `createTransport({ baseUrl, fetch })` with
   `credentials: 'include'`, JSON bodies, query strings, `NetworkError` (cause), 401 → `SessionExpiredError` (unless
