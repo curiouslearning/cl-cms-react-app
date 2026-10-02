@@ -61,7 +61,8 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 - [X] T008 [P] [US2] `languages.ts` (5 methods) with `languages.spec.ts`, wired into `createHttpApi`
 - [X] T009 [P] [US2] `content.ts` (7 methods) with `content.spec.ts`, wired into `createHttpApi`
 - [X] T010 [P] [US2] `slugs.ts` (4 methods) with `slugs.spec.ts`, wired into `createHttpApi`
-- [ ] T011 [P] [US2] `manifests.ts` (7 members, `publicUrl` from remembered answers) with `manifests.spec.ts`
+- [X] T011 [P] [US2] `manifests.ts` (7 members, `publicUrl` from remembered answers in `memory.ts`) with
+  `manifests.spec.ts`, wired into `createHttpApi`
 - [ ] T012 [P] [US2] `publish.ts` (4 methods, remembers `publicBaseUrl` for the `publicUrl` fallback) with
   `publish.spec.ts`
 - [ ] T013 [P] [US2] `tokens.ts` (5 methods) with `tokens.spec.ts`

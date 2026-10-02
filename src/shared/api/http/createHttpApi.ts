@@ -2,6 +2,8 @@ import type { CmsApi } from '../CmsApi'
 import { NotImplementedError } from '../errors'
 import { httpContent } from './content'
 import { httpLanguages } from './languages'
+import { httpManifests } from './manifests'
+import { createClientMemory } from './memory'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { createTransport, type FetchLike } from './transport'
@@ -23,6 +25,7 @@ const pending = (operation: string) => () => Promise.reject(new NotImplementedEr
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
+  const memory = createClientMemory()
   return {
     session: httpSession(transport, baseUrl),
     languages: httpLanguages(transport),
@@ -37,15 +40,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
       uploadCore: pending('uploads.uploadCore'),
       uploadLanguagePack: pending('uploads.uploadLanguagePack'),
     },
-    manifests: {
-      list: pending('manifests.list'),
-      get: pending('manifests.get'),
-      create: pending('manifests.create'),
-      update: pending('manifests.update'),
-      remove: pending('manifests.remove'),
-      validate: pending('manifests.validate'),
-      publicUrl: (id) => `${baseUrl}/api/manifests/${encodeURIComponent(id)}`,
-    },
+    manifests: httpManifests(transport, memory),
     publish: {
       status: pending('publish.status'),
       changes: pending('publish.changes'),
