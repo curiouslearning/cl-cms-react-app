@@ -34,6 +34,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['content.promote', 'POST /api/content-items/i1/promotion', (a) => a.content.promote('i1')],
   ['content.previewDemote', 'POST /api/content-items/i1/demotion', (a) => a.content.previewDemote('i1')],
   ['content.demote', 'POST /api/content-items/i1/demotion', (a) => a.content.demote('i1')],
+  ['content.previewInfo', 'POST /api/content-items/i1/previews', (a) => a.content.previewInfo('i1')],
   ['slugs.engines', 'GET /api/engine-slugs', (a) => a.slugs.engines()],
   ['slugs.cores', 'GET /api/core-slugs', (a) => a.slugs.cores()],
   ['slugs.reserveEngine', 'POST /api/engine-slugs', (a) => a.slugs.reserveEngine('wg')],
@@ -63,7 +64,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
 const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
 
 const STUBS = [
-  'content.previewInfo',
   'uploads.uploadEngine',
   'uploads.uploadCore',
   'uploads.uploadLanguagePack',
@@ -76,12 +76,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 44 CmsApi members: 37 requests, 3 synchronous and 4 not yet implemented', () => {
+  it('covers all 44 CmsApi members: 38 requests, 3 synchronous and 3 not yet implemented', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
     expect(names).toHaveLength(44)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(37)
+    expect(REQUESTS).toHaveLength(38)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -105,7 +105,7 @@ describe('createHttpApi (FR-001, SC-001)', () => {
   })
 })
 
-describe('createHttpApi: operations not implemented yet (until T018-T021)', () => {
+describe('createHttpApi: operations not implemented yet (until T019-T021)', () => {
   const file = new File(['zip'], 'pack.zip', { type: 'application/zip' })
 
   it.each<[string, (api: CmsApi) => Promise<unknown>]>([
@@ -115,7 +115,6 @@ describe('createHttpApi: operations not implemented yet (until T018-T021)', () =
       'uploads.uploadLanguagePack',
       (a) => a.uploads.uploadLanguagePack({ engineSlug: 'wg', langCode: 'sw', bookSlug: null, versionNotes: '', file, icon: null }),
     ],
-    ['content.previewInfo', (a) => a.content.previewInfo('i1')],
   ])('%s says it is not implemented yet, without a request', async (operation, call) => {
     const fake = fakeFetch()
     await expect(call(createHttpApi({ baseUrl: '', fetch: fake.fetch }))).rejects.toEqual(new NotImplementedError(operation))

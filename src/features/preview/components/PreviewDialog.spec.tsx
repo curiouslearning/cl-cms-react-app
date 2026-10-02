@@ -15,12 +15,17 @@ async function openPreview(list: string, name: string) {
   return { ...view, dialog }
 }
 
-/** Posts a console message as the previewed game would. */
-function gameSays(level: 'log' | 'warn' | 'error', msg: string) {
+/**
+ * Posts a console message as the previewed game would. The API serves previews in a CSP sandbox, an opaque origin,
+ * so real messages arrive with `origin === 'null'` (spec 003, research §R11).
+ */
+function gameSays(level: 'log' | 'warn' | 'error', msg: string, origin = 'null') {
   const frame = screen.getByTitle(/^Preview:/)
   if (!(frame instanceof HTMLIFrameElement)) throw new Error('no preview frame')
   act(() => {
-    window.dispatchEvent(new MessageEvent('message', { data: { type: 'cr-preview-log', level, msg }, source: frame.contentWindow }))
+    window.dispatchEvent(
+      new MessageEvent('message', { data: { type: 'cr-preview-log', level, msg }, source: frame.contentWindow, origin }),
+    )
   })
 }
 
@@ -53,6 +58,21 @@ describe('PreviewDialog (US9)', () => {
     expect(dialog.getByText('Audio context suspended')).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Running')
     expect(dialog.getByText('3 lines')).toBeInTheDocument()
+  })
+
+  it('accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows', async () => {
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    await dialog.findByRole('heading', { name: /Feed The Monster/ })
+    gameSays('log', 'from the opaque sandbox origin', 'null')
+    gameSays('log', 'from a same-origin frame', window.location.origin)
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'cr-preview-log', level: 'log', msg: 'from elsewhere' }, source: window }),
+      )
+    })
+    expect(dialog.getByText('from the opaque sandbox origin')).toBeInTheDocument()
+    expect(dialog.getByText('from a same-origin frame')).toBeInTheDocument()
+    expect(dialog.queryByText('from elsewhere')).not.toBeInTheDocument()
   })
 
   it('shows Error with a count when the game logs errors before it runs', async () => {

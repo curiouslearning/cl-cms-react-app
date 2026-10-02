@@ -126,6 +126,9 @@ export const contentRef: Decoder<ContentRef> = object({
   version: number,
 })
 
+/** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */
+export const preview = object({ title: string, channel, orientation, entryUrl: string })
+
 /** `DemotionResult` → its cascade. */
 export const demotionCascade: Decoder<ContentRef[]> = map(object({ cascaded: array(contentRef) }), (r) => r.cascaded)
 

@@ -1,16 +1,52 @@
 import type { ContentApi } from '../CmsApi'
-import { array, object, string } from './decode'
-import { demotionCascade, engine, inventoryItem } from './dto'
-import type { Transport } from './transport'
-
-/** The content operations implemented so far; `previewInfo` follows in T018. */
-export type SupportedContentApi = Omit<ContentApi, 'previewInfo'>
+import { ApiError, NetworkError } from '../errors'
+import type { PreviewInfo } from '../types'
+import { array, isRecord, object, string } from './decode'
+import { demotionCascade, engine, inventoryItem, preview } from './dto'
+import type { FetchLike, Transport } from './transport'
 
 const item = (id: string) => `/api/content-items/${encodeURIComponent(id)}`
 
+/** What a failed preview entry said: the contract's error message, else the start of its body. */
+async function entryFailure(response: Response): Promise<string> {
+  const text = await response.text().catch(() => '')
+  try {
+    const body: unknown = JSON.parse(text)
+    if (isRecord(body) && isRecord(body['error']) && typeof body['error']['message'] === 'string') {
+      return body['error']['message']
+    }
+  } catch {
+    // Not JSON: use the text.
+  }
+  return text.trim().slice(0, 200) || response.statusText
+}
+
+/**
+ * Creates a 30-minute preview and checks its entry before the dialog loads it (research §R11). The entry is a public
+ * capability URL served in a CSP sandbox, so the check sends no cookie. Each call makes a new preview, so reopening
+ * the dialog after expiry just works.
+ */
+async function createPreview(transport: Transport, baseUrl: string, fetch: FetchLike, itemId: string): Promise<PreviewInfo> {
+  const answer = await transport.request('POST', `${item(itemId)}/previews`, preview)
+  const entryUrl = `${baseUrl}${answer.entryUrl}`
+  let response: Response
+  try {
+    response = await fetch(entryUrl, { method: 'GET', credentials: 'omit' })
+  } catch (cause) {
+    throw new NetworkError(undefined, { cause })
+  }
+  if (!response.ok) {
+    throw new ApiError(`Preview entry failed (HTTP ${String(response.status)}): ${await entryFailure(response)}`, response.status, {
+      requestId: response.headers.get('X-Request-Id'),
+    })
+  }
+  return { title: answer.title, channel: answer.channel, orientation: answer.orientation, entryUrl }
+}
+
 /** Inventory and lifecycle (contract: `/api/content-items`, `/api/engines`). */
-export function httpContent(transport: Transport, baseUrl: string): SupportedContentApi {
+export function httpContent(transport: Transport, baseUrl: string, fetch: FetchLike): ContentApi {
   return {
+    previewInfo: (itemId) => createPreview(transport, baseUrl, fetch, itemId),
     // Cookie-authenticated, so it loads as a same-origin <img> (http-mapping.md, mismatch 4).
     iconUrl: (itemId) => `${baseUrl}${item(itemId)}/icon`,
     inventory: () => transport.request('GET', '/api/content-items', array(inventoryItem)),

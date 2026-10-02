@@ -20,7 +20,7 @@ export interface HttpApiOptions {
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
-/** Operations not implemented yet (tasks T018–T021, contract v0.3.0). */
+/** Operations not implemented yet (tasks T019–T021, contract v0.3.0). */
 const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
 
 
@@ -34,10 +34,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
   return {
     session: httpSession(transport, baseUrl),
     languages: httpLanguages(transport),
-    content: {
-      ...httpContent(transport, baseUrl),
-      previewInfo: pending('content.previewInfo'),
-    },
+    content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
     uploads: {
       uploadEngine: pending('uploads.uploadEngine'),
