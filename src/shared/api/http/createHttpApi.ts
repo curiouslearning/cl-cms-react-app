@@ -9,6 +9,7 @@ import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { httpTokens } from './tokens'
 import { createTransport, type FetchLike } from './transport'
+import { httpUsers } from './users'
 
 export interface HttpApiOptions {
   /** Origin (and optional path) of the CMS API; `''` means same origin (the dev proxy). No trailing slash. */
@@ -45,11 +46,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     manifests: httpManifests(transport, memory),
     publish: httpPublish(transport, memory),
     tokens: httpTokens(transport),
-    users: {
-      list: pending('users.list'),
-      add: pending('users.add'),
-      update: pending('users.update'),
-      remove: pending('users.remove'),
-    },
+    users: httpUsers(transport),
   }
 }

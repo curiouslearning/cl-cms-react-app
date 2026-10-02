@@ -1,0 +1,52 @@
+import * as fx from '@/test/contractFixtures'
+import { fakeFetch } from '@/test/fakeFetch'
+
+import { ApiError } from '../errors'
+import { createTransport } from './transport'
+import { httpUsers } from './users'
+
+const setup = (routes: Parameters<typeof fakeFetch>[0]) => {
+  const fake = fakeFetch(routes)
+  return { fake, users: httpUsers(createTransport({ baseUrl: '', fetch: fake.fetch })) }
+}
+
+const email = 'contributor@curiouslearning.org'
+const encoded = encodeURIComponent(email)
+
+describe('HTTP users (US2)', () => {
+  it('lists allowed users from GET /api/users', async () => {
+    const { users } = setup({ 'GET /api/users': { json: [fx.userJson] } })
+    await expect(users.list()).resolves.toEqual([
+      { email, role: 'contributor', autoAddManifest: fx.manifestSummaryJson.id, note: null, addedBy: 'admin@curiouslearning.org' },
+    ])
+  })
+
+  it('adds a user with POST /api/users {email, note, role}', async () => {
+    const { fake, users } = setup({ 'POST /api/users': { status: 201, json: fx.userJson } })
+    await users.add({ email: 'new@curiouslearning.org', note: '', role: 'user' })
+    expect(fake.only()).toMatchObject({
+      method: 'POST',
+      path: '/api/users',
+      body: { email: 'new@curiouslearning.org', note: '', role: 'user' },
+    })
+  })
+
+  it('passes a duplicate on with its message', async () => {
+    const { users } = setup({ 'POST /api/users': { status: 409, json: fx.errorJson('CONFLICT', 'Already on the allowlist') } })
+    await expect(users.add({ email, note: '', role: 'user' })).rejects.toEqual(new ApiError('Already on the allowlist', 409))
+  })
+
+  it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
+    const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
+    await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
+    await users.update(email, { autoAddManifest: null })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }, { autoAddManifest: null }])
+    expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
+  })
+
+  it('removes a user with DELETE /api/users/{email}', async () => {
+    const { fake, users } = setup({ [`DELETE /api/users/${encoded}`]: { status: 204 } })
+    await users.remove(email)
+    expect(fake.only()).toMatchObject({ method: 'DELETE', url: `/api/users/${encoded}` })
+  })
+})
