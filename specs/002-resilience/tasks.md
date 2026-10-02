@@ -119,6 +119,9 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T024 Fix T005: a thrown string (`throw 'oops'`) showed "oops", but the spec's edge case says anything that
   isn't an error object shows "Something went wrong". `describeRouteError()` now shows only an `Error`'s message, with
   cases in `routeError.spec.ts`
+- [X] T025 Fix T008: pressing Sign out twice sent two requests. `AppLayout` ignores presses while sign-out is in
+  flight (`aria-disabled`, so keyboard focus stays on the button). `AppLayout.spec.tsx` adds that case and checks that
+  the failure toast lands in the polite `role="status"` live region (SC-003)
 
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.

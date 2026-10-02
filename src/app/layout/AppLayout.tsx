@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
@@ -14,14 +14,22 @@ export function AppLayout() {
   const user = useCurrentUser()
   const { signOut } = useSession()
   const toast = useToast()
+  // One sign-out at a time: a double click must not send two requests. The ref blocks at once; the state shows it.
+  const inFlight = useRef(false)
+  const [signingOut, setSigningOut] = useState(false)
 
   const handleSignOut = async () => {
+    if (inFlight.current) return
+    inFlight.current = true
+    setSigningOut(true)
     try {
       await signOut()
     } catch (error) {
       // An ended session already returns the person to sign-in with its own notice (FR-008).
-      if (error instanceof SessionExpiredError) return
-      toast.show(`Couldn't sign out: ${errorMessage(error)}`, 'error')
+      if (!(error instanceof SessionExpiredError)) toast.show(`Couldn't sign out: ${errorMessage(error)}`, 'error')
+    } finally {
+      inFlight.current = false
+      setSigningOut(false)
     }
   }
   return (
@@ -33,7 +41,8 @@ export function AppLayout() {
           <span>
             {user.email} · {user.role}
           </span>
-          <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
+          {/* aria-disabled, not disabled, so a keyboard user's focus stays on the button while it works. */}
+          <Button variant="outline" size="sm" aria-disabled={signingOut || undefined} onClick={() => void handleSignOut()}>
             Sign out
           </Button>
         </div>

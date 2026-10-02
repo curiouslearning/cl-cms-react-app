@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 
@@ -20,6 +20,40 @@ describe('AppLayout: signing out (US3)', () => {
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
     expect(screen.getByText('editor@curiouslearning.org · user')).toBeInTheDocument()
+  })
+
+  it('announces the failure in the polite live region (SC-003)', async () => {
+    const { controls } = renderApp({ url: '/inventory', signedInAs: 'user' })
+    await screen.findByRole('heading', { name: 'Inventory' })
+    controls.failNext('Internal Server Error')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const message = await screen.findByText("Couldn't sign out: Internal Server Error")
+    expect(message.closest('[role="status"]')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('sends one sign-out request however many times I press while it is in flight', async () => {
+    const { api: mock } = createMockApi({ signedInAs: 'admin' })
+    let finish: () => void = () => undefined
+    const signOut = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            void mock.session.signOut().then(resolve)
+          }
+        }),
+    )
+    const api: CmsApi = { ...mock, session: { ...mock.session, signOut } }
+    const router = createMemoryRouter(createRoutes(), { initialEntries: ['/languages'] })
+    render(<App api={api} router={router} />)
+    await screen.findByRole('heading', { name: 'Languages' })
+    const button = screen.getByRole('button', { name: 'Sign out' })
+    await userEvent.click(button)
+    await userEvent.click(button)
+    await userEvent.dblClick(button)
+    expect(signOut).toHaveBeenCalledTimes(1)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    act(() => finish())
+    expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
   })
 
   it('signs out when I try again and it works', async () => {
