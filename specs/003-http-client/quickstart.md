@@ -11,7 +11,8 @@
 4. Check each section: Languages (add, edit, delete), Inventory (promote, demote, notes, orientation), Manifests
    (open, edit, save, validate), Upload (slug reservation only), Publish (rebuild, publish), MCP tokens, User
    Management (admin).
-5. Expected stubs: uploads and the preview say "not implemented yet"; icons show the play glyph.
+5. Upload an engine, a core and a language pack with an icon; the icon shows in Inventory; open a preview and check
+   the console. Mock sign-in accounts: `admin@`, `editor@` and `contributor@curiouslearning.org` (one per role).
 6. Stop the API and reload: "Can't reach the CMS server" appears; start it and press Retry.
 
 ## Automated

@@ -2,8 +2,10 @@
 
 ## R1. Which contract
 
-- **Decision**: `cl-express-api` `docs/openapi.yaml` v0.2.0 and `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`,
-  read from the `002-cms-api-contract` branch at commit `95e6962` (not its working tree, which moves).
+- **Decision**: `cl-express-api` `docs/openapi.yaml` v0.3.0 and `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`,
+  read from the `004-production-hardening` branch at commit `6317388` (not its working tree, which moves). The first
+  tasks (T001–T016) were built against v0.2.0 from `002-cms-api-contract` (`95e6962`); every v0.2.0 operation the SPA
+  uses is unchanged in v0.3.0.
 - **Rationale**: decision D1 makes the API's contract normative for both projects.
 
 ## R2. Validating responses without a library
@@ -48,7 +50,7 @@
 - **Rationale**: the editor reads the manifest before rendering its address, so the remembered value is always there
   in practice. The fallback is the contract's documented formula.
 
-## R7. Stubs for backend spec 003
+## R7. Stubs for backend spec 003 (superseded by R10–R12)
 
 - `uploads.*` and `content.previewInfo` reject with `NotImplementedError('<operation>')` (the existing placeholder
   behavior; the pages show the message).
@@ -67,3 +69,34 @@
   parsed body) and answers from a route table with status and JSON. Each namespace spec checks, per method: the
   verb, path and query, the body, the decoded result, and one error mapping; the transport spec covers every error
   kind once.
+
+## R10. Uploads (contract v0.3.0)
+
+- **Decision**: one `POST /api/content-items` with `FormData`: `kind`, `engineSlug`, `versionNotes`, `file`, plus the
+  kind's fields (engine: `title`, `urlTemplate`, `hasCoreLevel` `'true'`/`'false'`, `orientation` when `meta` is set;
+  core: `bookSlug`, `bookTitle`; lang: `langCode`, `bookSlug` only when not null, `icon` when present). No
+  `Content-Type` header is set, so the browser adds the multipart boundary. Return `answer.item`.
+- **Idempotency**: a key (`crypto.randomUUID()`) per `File` object, kept in a `WeakMap` while the outcome is uncertain
+  (no answer, 5xx, 409 in progress, 429) and dropped on success or a definite refusal. Resubmitting the same file after
+  a dropped connection therefore replays instead of storing a second version; a new file always gets a new key. No
+  page change: the upload forms keep the `File` they submitted.
+- **Not surfaced**: `autoAddedTo` and `deduped` (http-mapping.md, mismatch 10).
+
+## R11. Icons and previews
+
+- **Icons**: `iconUrl(id)` = `${baseUrl}/api/content-items/${id}/icon`. Same origin (the proxy, or production per M1),
+  so the `<img>` sends the session cookie. Across origins an `<img>` would not send it (mismatch 4).
+- **Previews**: `POST /api/content-items/{id}/previews` (no body: the server's default channel, `development`), then a
+  pre-flight `GET` of `baseUrl + entryUrl` with `credentials: 'omit'` (a capability URL needs no session); a non-2xx
+  is `ApiError('Preview entry failed (HTTP n): …')`. The iframe loads the URL as is; the server serves it in a CSP
+  sandbox (an opaque origin), so the preview log's `postMessage` arrives with `origin === 'null'`. `PreviewDialog`
+  already accepts messages by `event.source === iframe.contentWindow`, not by origin, so it keeps working unchanged.
+- **Expiry**: `PreviewInfo` has no `expiresAt`; each opening of the preview requests a new one (the dialog body
+  re-mounts per item), so reopening always works (mismatch 11).
+
+## R12. Rate limits and request ids
+
+- **Decision**: the transport reads `Retry-After` on 429 and 409 and appends "Try again in N s." to the message, and
+  reads `X-Request-Id` on every failure. `ApiError` gains an optional `requestId`; messages for 5xx, 429 and
+  unexpected answers end with `(request <id>)`, so a toast can be quoted in a bug report. Validation and conflict
+  messages (other 4xx) stay as the server wrote them. Nothing retries automatically.

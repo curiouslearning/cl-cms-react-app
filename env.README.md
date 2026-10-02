@@ -44,10 +44,12 @@ user / contributor". `window.cmsMock` in the browser console simulates failures 
    - `CMS_API_PROXY_TARGET` is the API's address as seen from your machine: `http://localhost:<PORT>` with the API's
      `PORT`.
 3. **Run the CMS.** `npm run dev`, open the printed address (default `http://localhost:5173`). The sign-in screen shows
-   the role picker because the API reports `provider: "mock"`. The roles map to the API's seeded users
-   (`cl-express-api/src/features/users/users.fixtures.ts`).
-4. **Not available yet** (the API's spec 003): uploads and the game preview say "not implemented yet", and pack icons
-   show the play glyph.
+   the role picker because the API reports `provider: "mock"`. Each role signs in as one of the API's seeded test
+   accounts: `admin@curiouslearning.org`, `editor@curiouslearning.org` (role `user`) and
+   `contributor@curiouslearning.org` (`cl-express-api/src/features/users/users.fixtures.ts`).
+4. **Uploads, icons and previews** go through the same proxy: icons are same-origin images that carry the session
+   cookie, and previews are sandboxed capability URLs (`/api/previews/<token>/`) that need no session. The API
+   rate-limits each client (429 with a "try again in N s" message); its limits are in its own `.env.example`.
 
 The same works with the production build: `npm run build && npm run preview` (default `http://localhost:4173`) uses
 the same proxy.

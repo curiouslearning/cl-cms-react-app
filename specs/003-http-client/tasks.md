@@ -78,13 +78,20 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 - [X] T016 [US4] The five stubs in `createHttpApi.ts` (uploads and `previewInfo` → `NotImplementedError`,
   `iconUrl` → unloadable image) with `createHttpApi.spec.ts` (US4 scenarios 1–3)
 
-Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
+Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004). T016's stubs are replaced:
 
-- [ ] T017 [US4] `content.iconUrl(id)`: blocked on cl-express-api 003 (icon serving)
-- [ ] T018 [US4] `content.previewInfo(id)`: blocked on cl-express-api 003 (admin preview info + entry)
-- [ ] T019 [US4] `uploads.uploadEngine(u)`: blocked on cl-express-api 003 (multipart engine upload)
-- [ ] T020 [US4] `uploads.uploadCore(u)`: blocked on cl-express-api 003 (multipart core upload)
-- [ ] T021 [US4] `uploads.uploadLanguagePack(u)`: blocked on cl-express-api 003 (multipart language pack + icon)
+- [ ] T027 [US4] Transport for v0.3.0: `FormData` bodies, extra request headers, `Retry-After` on 429/409 ("Try again in
+  N s."), `X-Request-Id` on failures (`ApiError.requestId`, appended to 5xx/429/unexpected-answer messages), with cases
+  in `transport.spec.ts` and `errors.spec.ts`
+- [ ] T017 [US4] `content.iconUrl(id)` → `/api/content-items/{id}/icon`, with `content.spec.ts`
+- [ ] T018 [US4] `content.previewInfo(id)` → `POST /api/content-items/{id}/previews` + pre-flight `GET entryUrl`, with
+  `content.spec.ts`; check the preview log accepts messages from the sandbox's opaque origin (`PreviewDialog.spec.tsx`)
+- [ ] T019 [US4] `uploads.ts`: `uploadEngine` (multipart, `Idempotency-Key` per `File` until a definite answer), with
+  `uploads.spec.ts`
+- [ ] T020 [US4] `uploads.uploadCore` with `uploads.spec.ts`
+- [ ] T021 [US4] `uploads.uploadLanguagePack` (icon, `bookSlug` only when set) with `uploads.spec.ts`
+- [ ] T028 [US4] Member table for 44 operations in `createHttpApi.spec.ts` (42 requests, 2 synchronous, no stubs) and
+  app-level HTTP flows for an upload, an icon and a preview in `App.spec.tsx` (US4 scenarios 1–5)
 
 ---
 
@@ -93,8 +100,9 @@ Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
 - [X] T022 [P] Docs: point `specs/001-cms-frontend/contracts/cms-api.md` at the API's contract as the one both
   projects follow; update `README.md` (server mode, proxy, settings)
 - [X] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers, check the entry chunk budget
+- [ ] T029 Re-run `npm run verify` and `npm run test:coverage` after the v0.3.0 tasks; record the numbers
 - [ ] T024 Update `CHANGELOG.md` under `[Unreleased]`
-- [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task done in this run; T017–T021 stay open)
+- [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task)
 
 ### Added during implementation
 
@@ -111,8 +119,9 @@ Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
 
 - T001 → T002 (setup). T003 → T004 → T005 (foundation).
 - T006 → T007 (US1). T008–T014 depend on T004/T005 and are independent of each other; T015 wires them.
-- T016 after T015. T017–T021 wait for cl-express-api spec 003.
-- Polish last: T022 → T023 → T024 → T025.
+- T016 after T015. T017–T021 waited for cl-express-api spec 003; contract v0.3.0 unblocked them:
+  T027 → T017 → T018 → T019 → T020 → T021 → T028.
+- Polish last: T022 → T023 (v0.2.0 scope) → T029 → T024 → T025.
 
 ## Implementation Strategy
 

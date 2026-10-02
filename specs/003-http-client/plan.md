@@ -6,7 +6,8 @@
 
 ## Summary
 
-Replace the placeholder `createHttpApi` with a real client for `cl-express-api` contract v0.2.0. It is built in three
+Replace the placeholder `createHttpApi` with a real client for `cl-express-api` contract v0.3.0 (first planned
+against v0.2.0; the update added uploads, icons, previews, rate limits and request ids). It is built in three
 layers under `src/shared/api/http/`:
 
 1. **`decode.ts`**: a few typed decoders (`string`, `number`, `boolean`, `nullable`, `array`, `object`, `oneOf`) that
@@ -17,7 +18,10 @@ layers under `src/shared/api/http/`:
    `ApiError('The CMS server sent an unexpected answer…', status)`, 204 → `undefined`.
 3. **One file per namespace** (`session.ts`, `languages.ts`, `content.ts`, `slugs.ts`, `manifests.ts`, `publish.ts`,
    `tokens.ts`, `users.ts`): the contract's paths and bodies, plus decoders that map contract DTOs onto the existing
-   `CmsApi` types (`dto.ts`). `createHttpApi.ts` composes them; uploads, `iconUrl` and `previewInfo` stay stubs.
+   `CmsApi` types (`dto.ts`). `createHttpApi.ts` composes them. Uploads (`uploads.ts`) send multipart with an
+   idempotency key kept per `File` until a definite answer; `content.iconUrl` and `content.previewInfo` use the icon
+   and preview endpoints. The transport also sends `FormData` and extra headers, and reads `Retry-After` and
+   `X-Request-Id`.
 
 Configuration gets a typed `ImportMetaEnv` (`src/vite-env.d.ts`), a dev and preview proxy in `vite.config.ts`
 (`/api`, `/health` → `CMS_API_PROXY_TARGET`, default `http://localhost:3000`), an annotated `.env.example` and
@@ -45,7 +49,7 @@ gzip.
 
 **Constraints**: no page changes (FR-011); `VITE_*` values are public.
 
-**Scale/Scope**: 39 operations, 5 stubs, about 12 source files.
+**Scale/Scope**: 44 operations, about 13 source files.
 
 ### New dependencies (Constitution IX)
 
@@ -92,7 +96,8 @@ src/shared/api/
     ├── transport.ts (+spec)      # fetch, credentials, error mapping
     ├── dto.ts (+spec)            # contract DTO → CmsApi type decoders
     ├── session.ts languages.ts content.ts slugs.ts manifests.ts publish.ts tokens.ts users.ts (+spec each)
-    └── createHttpApi.ts (+spec)  # composition + the five stubs
+    ├── uploads.ts (+spec)        # multipart uploads with Idempotency-Key
+    └── createHttpApi.ts (+spec)  # composition and the full member table
 ```
 
 **Structure Decision**: unchanged single project; the change is confined to the data seam's HTTP implementation and

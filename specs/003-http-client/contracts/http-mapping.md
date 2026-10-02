@@ -1,6 +1,6 @@
 # Contract: `CmsApi` over HTTP (as implemented)
 
-**Normative contract**: `cl-express-api/docs/openapi.yaml` v0.2.0 (branch `002-cms-api-contract`, commit `95e6962`),
+**Normative contract**: `cl-express-api/docs/openapi.yaml` v0.3.0 (branch `004-production-hardening`, commit `6317388`),
 with its SPA mapping `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Both projects follow it (D1). If
 this file and the API's contract disagree, the API's contract wins and this file is out of date.
 
@@ -15,6 +15,8 @@ this file and the API's contract disagree, the API's contract wins and this file
 | 401 (any path except `GET /api/me`) | `SessionExpiredError` |
 | 401 on `GET /api/me` (never expected) | read as signed out |
 | Other non-2xx | `ApiError(body.error.message, status)`, or `HTTP <status>` without the envelope |
+| 429, or 409 with `Retry-After` | the message plus "Try again in N s." (no automatic retry) |
+| 5xx, 429, unexpected answer | the message ends with `(request <X-Request-Id>)`; `ApiError.requestId` is set on every failure that has one |
 | 204 | success, no value |
 | 2xx that isn't JSON or fails its decoder | `ApiError("The CMS server sent an unexpected answer (<field>: expected <type>).", status)` |
 
@@ -37,13 +39,15 @@ this file and the API's contract disagree, the API's contract wins and this file
 | `content.promote(id)` | `POST /api/content-items/{id}/promotion` | body ignored |
 | `content.previewDemote(id)` | `POST /api/content-items/{id}/demotion?dryRun=true` | `cascaded` → `ContentRef[]` |
 | `content.demote(id)` | `POST /api/content-items/{id}/demotion` | `cascaded` → `ContentRef[]` |
-| `content.iconUrl(id)` | **stub** | `data:image/gif;base64,` (unloadable: the play glyph shows) |
-| `content.previewInfo(id)` | **stub** | `NotImplementedError` |
+| `content.iconUrl(id)` | — | `baseUrl + '/api/content-items/' + id + '/icon'` (same-origin `<img>`, cookie sent) |
+| `content.previewInfo(id)` | `POST /api/content-items/{id}/previews` | `{ title, channel, orientation, entryUrl: baseUrl + entryUrl }`, after a pre-flight `GET entryUrl` (`credentials: 'omit'`); a non-2xx is `ApiError('Preview entry failed (HTTP n): …')` |
 | `slugs.engines()` | `GET /api/engine-slugs` | `ReservedEngine[]` |
 | `slugs.cores()` | `GET /api/core-slugs` | `ReservedCore[]` |
 | `slugs.reserveEngine(slug)` | `POST /api/engine-slugs {slug, confirmed: true}` | 201 |
 | `slugs.reserveCore(engineSlug, slug)` | `POST /api/core-slugs {engineSlug, slug, confirmed: true}` | 201 |
-| `uploads.uploadEngine/uploadCore/uploadLanguagePack` | **stubs** | `NotImplementedError` |
+| `uploads.uploadEngine(u)` | `POST /api/content-items` multipart `kind=engine, engineSlug, versionNotes, file` (+ `title, urlTemplate, hasCoreLevel 'true'/'false', orientation` when `u.meta`) + `Idempotency-Key` | `answer.item` |
+| `uploads.uploadCore(u)` | `POST /api/content-items` multipart `kind=core, engineSlug, bookSlug, bookTitle, versionNotes, file` + `Idempotency-Key` | `answer.item` |
+| `uploads.uploadLanguagePack(u)` | `POST /api/content-items` multipart `kind=lang, engineSlug, langCode, bookSlug` (only when not null), `versionNotes, file, icon?` + `Idempotency-Key` | `answer.item` |
 | `manifests.list()` | `GET /api/manifests` | `ManifestSummary[]`; remembers each `publicUrl` |
 | `manifests.get(id)` | `GET /api/manifests/{id}` | `{ manifest, resolved }` (each resolved entry without `entry`); remembers `publicUrl` |
 | `manifests.create(draft)` | `POST /api/manifests <draft>` | as `get` |
@@ -70,15 +74,16 @@ Path segments are encoded with `encodeURIComponent`.
 
 Each is handled in the client without changing a page; the backend or a later spec may want to settle them.
 
-1. **No Google sign-in endpoint** in v0.2.0. `session.signIn` for `provider: 'google'` points at a placeholder,
+1. **No Google sign-in endpoint** in v0.3.0 either. `session.signIn` for `provider: 'google'` points at a placeholder,
    `/api/session/google` (F-LATER-1 / B-LATER-2 must define it, and a return URL to the SPA).
 2. **`configured` is derived** (`provider === 'google'`). With mock sign-in the sign-in screen shows the "Google
    sign-in is not configured" notice above the role picker. Accurate, but a `configured`/`googleConfigured` flag in
    `Session` would let it say more.
 3. **`manifests.publicUrl` is synchronous**, the contract only reports `publicUrl` inside manifest answers. Handled by
    remembering it (R6).
-4. **`content.iconUrl` is synchronous** and has no endpoint yet (backend spec 003). Whatever path the API picks must be
-   computable from the item id alone, or `CmsApi` must change.
+4. **Icons need the cookie.** `GET /api/content-items/{id}/icon` is cookie-authenticated, which an `<img>` only sends on
+   the same origin. With separate origins (M1) icons would fail (the play glyph shows) unless the icon route allows
+   credentialed cross-origin images or becomes a capability URL like previews.
 5. **`UserType` is free text** in the contract but a closed union in the SPA (`child`/`parent`/`both`). Unknown values
    in manifest entries are read as `null`; saving the manifest then sends `null` back, which would erase an unknown
    value the POC stored.
@@ -87,3 +92,14 @@ Each is handled in the client without changing a page; the backend or a later sp
    all-development manifest) always applies at creation.
 8. **`tokens.removeOwn` and `removeAny` are one endpoint.** The role decides; the SPA keeps both names.
 9. **`ManifestDraft` is sent whole on `PATCH`**, though the contract allows partial updates. Matches the editor.
+10. **Upload results are reduced to the item.** `UploadResult.autoAddedTo` (the manifest the tile joined) and `deduped`
+    have no place in `CmsApi`'s `InventoryItem` result, so the CMS can't say "added to <manifest>" or "already
+    uploaded". Surfacing them needs a `CmsApi` and page change.
+11. **Preview expiry is invisible.** `PreviewInfo` has no `expiresAt`; the client requests a new preview each time the
+    dialog opens, but an open dialog isn't refreshed after 30 minutes. The preview channel is the server's default
+    (`development`); `CmsApi.previewInfo` has no channel argument.
+12. **Preview console depends on the entry page.** The dialog's console shows `postMessage({type: 'cr-preview-log'})`
+    messages from the frame (accepted by source, so the sandbox's `null` origin is fine). The contract doesn't say
+    whether the API's rewritten entry HTML injects that log bridge, as the POC did; without it the console stays empty
+    and the 25 s watchdog reports the game as possibly hung.
+13. **Rate-limit and in-flight retries are manual.** 429 and 409 + `Retry-After` produce a message only.
