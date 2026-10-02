@@ -90,7 +90,7 @@ Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T022 [P] Docs: point `specs/001-cms-frontend/contracts/cms-api.md` at the API's contract as the one both
+- [X] T022 [P] Docs: point `specs/001-cms-frontend/contracts/cms-api.md` at the API's contract as the one both
   projects follow; update `README.md` (server mode, proxy, settings)
 - [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers, check the entry chunk budget
 - [ ] T024 Update `CHANGELOG.md` under `[Unreleased]`

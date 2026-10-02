@@ -6,8 +6,9 @@ management. It replaces the server-rendered admin page (`server/adminUi.ts`) of 
 
 Built with React 19, TypeScript (strict), Vite, React Router 7, Tailwind CSS v4 and shadcn/ui. Tests are Jest spec
 files kept next to the code they test. Development follows [Spec Kit](https://github.com/github/spec-kit)
-spec-driven development. The feature specs are [specs/001-cms-frontend](specs/001-cms-frontend/spec.md) and
-[specs/002-resilience](specs/002-resilience/spec.md) (error screens, unreachable server, keyboard checks).
+spec-driven development. The feature specs are [specs/001-cms-frontend](specs/001-cms-frontend/spec.md),
+[specs/002-resilience](specs/002-resilience/spec.md) (error screens, unreachable server, keyboard checks) and
+[specs/003-http-client](specs/003-http-client/spec.md) (the client for cl-express-api).
 
 ## Running it
 
@@ -30,23 +31,32 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.reset()` | Restores the seed data |
 
-### Against the real server
+### Against the CMS API (cl-express-api)
+
+```bash
+cp .env.example .env.local   # then set VITE_API_MODE=http
+npm run dev                  # with cl-express-api running on http://localhost:3000
+```
 
 | Variable | Values | Default |
 | -------- | ------ | ------- |
 | `VITE_API_MODE` | `mock` · `http` | `mock` |
-| `VITE_API_BASE_URL` | CMS server origin, e.g. `http://localhost:5000` | same origin |
+| `VITE_API_BASE_URL` | the API origin, only when it is on another origin | empty (same origin) |
+| `CMS_API_PROXY_TARGET` | where the dev/preview server forwards `/api` and `/health` | `http://localhost:3000` |
 
-The HTTP client (`src/shared/api/http/createHttpApi.ts`) is a typed placeholder that another agent is filling in. It
-implements the `CmsApi` contract in `src/shared/api/CmsApi.ts`; the endpoint mapping is in
-[contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md). Pages only use `useApi()`, so swapping the
-implementation changes no page.
+Every setting, and where its value comes from (mock, local, production), is in [.env.example](.env.example) and
+[env.README.md](env.README.md). `VITE_*` values end up in the browser bundle: never put a secret in one.
+
+The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-express-api/docs/openapi.yaml`, as mapped in
+[specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
+sign-in, the sign-in screen shows the same role picker as mock mode. Uploads, icons and the game preview wait for the
+API's next spec. Pages only use `useApi()`, so the mock and the HTTP client are interchangeable.
 
 ## When things fail
 
 - **Server unreachable at start-up**: if the session check gets no answer or a server error, the CMS shows "Can't
   reach the CMS server" with Retry instead of the sign-in screen. Only "nobody is signed in" or an ended session (401)
-  leads to sign-in. With `VITE_API_MODE=http` and today's placeholder client you can see this screen straight away.
+  leads to sign-in. To see it, run with `VITE_API_MODE=http` while the API is stopped.
 - **A section fails**: a section that crashes, or whose code can't be downloaded (for example after a new release),
   shows an error inside the page frame with **Try again** and/or **Reload page**; the header and navigation keep
   working. A failure outside any section shows a full-page message.

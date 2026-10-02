@@ -1,5 +1,11 @@
 # Contract: `CmsApi` (data seam between the UI and the server)
 
+> **Superseded for the server side (2026-10-02, decision D1).** Both projects now follow the API's REST contract,
+> `cl-express-api/docs/openapi.yaml` (v0.2.0). The HTTP client implements it as mapped in
+> [003 contracts/http-mapping.md](../../003-http-client/contracts/http-mapping.md). The endpoint table below
+> describes the POC's paths and is kept for history only. The `CmsApi` interface itself, the error kinds and the
+> role gates still apply.
+
 **Audience**: the agent implementing the real HTTP client. **Code**: `src/shared/api/CmsApi.ts` (interface) and
 `src/shared/api/types.ts` (DTOs). The code wins if this document and the code disagree.
 
