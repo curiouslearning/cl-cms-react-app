@@ -160,6 +160,9 @@ coverage 94.41 / 86.67 / 96.58 / 96.40%.
 - **For the PR reviewer: commit `5759322` (T007) is red.** It was committed while `SignInPage.spec.tsx` still failed,
   because its verify ran alongside the commit instead of before it. `86972d3` (T026) fixed it; history is not rewritten
   (constitution v3.1.0). Every other commit was verified green before it was made.
+- **For the PR reviewer: reverting `079dfab` (T031) on its own no longer compiles.** T034 (`8d85c88`) removed `orElse`
+  from `dto.ts`'s import (and T044 removed `orElse` itself), while reverting T031 would bring back a use of it. Revert
+  T044 and T034 with it, or revert newest first. History is not rewritten.
 
 ## 8. Sign-off
 

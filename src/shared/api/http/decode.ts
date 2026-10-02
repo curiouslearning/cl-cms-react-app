@@ -65,18 +65,6 @@ export function knownOr<const T extends string, const F extends T>(values: reado
   }
 }
 
-/** Uses `fallback` instead of failing, for any decode failure. Use sparingly: prefer `knownOr`. */
-export function orElse<T, F>(decoder: Decoder<T>, fallback: F): Decoder<T | F> {
-  return (value, path) => {
-    try {
-      return decoder(value, path)
-    } catch (error) {
-      if (error instanceof DecodeError) return fallback
-      throw error
-    }
-  }
-}
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

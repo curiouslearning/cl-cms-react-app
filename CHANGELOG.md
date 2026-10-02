@@ -90,6 +90,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A manifest entry's user type that the CMS doesn't know is kept, shown as "(unknown: <value>)" and saved back
+  unchanged, instead of being erased on save.
+- A trailing slash on `VITE_API_BASE_URL` is ignored.
+- The game preview keeps its frame after the 25 s "may be hung" warning, so a slow game can still be watched; it
+  counts as running only once the game has really started (not when its page is merely parsed), ignores console
+  messages while it has no frame, and is sandboxed like the API serves it.
+- An upload can't be sent twice by pressing its button again while it runs, and resubmitting after a dropped
+  connection reuses the upload's key even after other fields were tried in between, so the server never stores it
+  twice.
+
 - A sign-out pressed twice sent two requests; a malformed session answer could leave the CMS stuck loading; a thrown
   non-error showed raw text on the error page.
 - Closing a dialog (confirmations, version notes, the token reveal, the preview) returns focus to the control that

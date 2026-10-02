@@ -161,7 +161,7 @@ icons appear in the inventory; and the preview plays the game from the server in
 - The session check never reports 401; if it does anyway, the person is treated as signed out.
 - Unknown values the contract allows (a free-text user type in a manifest entry): kept as they are, shown in the
   entry's user type as "(unknown: <value>)", and sent back unchanged when the manifest is saved, so no save erases
-  them. (The one page change of this feature, authorized by the orchestrator under FR-011 after QA.)
+  them. (A page change authorized by the orchestrator under FR-011 after QA: `EntryParts.tsx`, T031.)
 - Addresses with special characters (an email in the users address): encoded.
 - Two sign-in buttons pressed quickly: each is a separate request; the last answer wins (existing behavior).
 - A preview's console bridge reports `[CR-load] script running` and `[CR-load] DOMContentLoaded` for every page:
@@ -194,8 +194,11 @@ icons appear in the inventory; and the preview plays the game from the server in
   secrets.
 - **FR-010**: The development server MUST forward `/api` and `/health` to a configurable server address (default
   `http://localhost:3000`).
-- **FR-011**: No page or component changes, unless the contract forces one. One was needed: the manifest entry's
-  user type select shows an unknown stored value (`EntryParts.tsx`, T031).
+- **FR-011**: No page or component changes, unless the contract forces one or QA asks for one. The changes, all
+  authorized by the orchestrator after QA: the manifest entry's user type select shows an unknown stored value
+  (`EntryParts.tsx`, T031); the preview keeps its frame after the watchdog, sandboxes it, counts only real start
+  milestones as Running and drops messages while there is no frame (`PreviewDialog.tsx` and `previewLog.ts`, T033,
+  T035, T041, T042); an upload card ignores presses while its upload runs (`UploadCards.tsx`, T040).
 
 ### Key Entities
 

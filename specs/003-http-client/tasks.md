@@ -138,13 +138,13 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   `sandbox="allow-scripts allow-pointer-lock allow-popups"` (the API's CSP). `allow="autoplay; fullscreen; microphone"`
   stays: the POC's frame had exactly that list (`adminUi.ts`, `#preview-frame`). Case in `PreviewDialog.spec.tsx`
 
-- [X] T036 Docs drift after QA: the last `v0.2.0` mentions (`dto.ts`, `session.ts`, `contractFixtures.ts`), T001's
+- [X] T036 Fix T001, T002, T018, T022 and T025 (docs drift after QA): the last `v0.2.0` mentions (`dto.ts`, `session.ts`, `contractFixtures.ts`), T001's
   `VITE_API_MODE` text, quickstart step 4, the split CHANGELOG lists, a trailing slash on `VITE_API_BASE_URL`
   (normalized in `createApi.ts`, with a case in `createApi.spec.ts`), separate origins breaking previews as well as
   icons (http-mapping.md mismatch 4), and test-plan §7 (user types and the preview console, resolved; the red
   `5759322` for the reviewer)
 
-- [X] T037 Coverage after QA: app-level HTTP flows for engine and core uploads, a resubmission after a dropped
+- [X] T037 Fix the coverage gaps of T014, T019–T021 and T028 (after QA): app-level HTTP flows for engine and core uploads, a resubmission after a dropped
   connection (same key, US4 scenario 2) and refusals (413, 415; US4 scenario 5) in `App.spec.tsx`; a 415 in
   `uploads.spec.ts`; `users.update({})` in `users.spec.ts`
 
@@ -175,6 +175,12 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   never offer the unknown option); `PreviewDialog.spec.tsx` (the hung alert goes once Running; close and reopen after
   the watchdog starts clean; closing clears the timer and the message listener; a warn line's style and an info line as
   a log line); `previewLog.spec.ts` (`info` read as `log`)
+
+- [X] T044 Fix T031, T034, T036 and T037 (docs and hygiene after re-QA): FR-011 and the edge case list every page
+  change (`EntryParts.tsx`, `PreviewDialog.tsx`, `UploadCards.tsx`); T036 and T037 name the tasks they fix; the
+  CHANGELOG gains the user-visible fixes; the `decode.spec.ts` case that read an unknown user type as `null`
+  (contradicting T031) and the test-only `orElse` are removed; test-plan §7 notes that reverting `079dfab` alone no
+  longer compiles
 
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.

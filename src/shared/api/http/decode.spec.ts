@@ -1,4 +1,4 @@
-import { array, boolean, decode, DecodeError, knownOr, nullable, number, object, oneOf, orElse, string } from './decode'
+import { array, boolean, decode, DecodeError, knownOr, nullable, number, object, oneOf, string } from './decode'
 
 describe('decoders', () => {
   it('accepts values of the right type', () => {
@@ -47,13 +47,6 @@ describe('decoders', () => {
     expect(() => decode(object({ name: string }), {})).toThrow('$.name: expected a string')
   })
 
-  it('falls back for open-ended values instead of failing', () => {
-    const userType = orElse(nullable(oneOf(['child', 'parent', 'both'])), null)
-    expect(decode(userType, 'parent')).toBe('parent')
-    expect(decode(userType, 'teacher')).toBeNull()
-    expect(decode(userType, 42)).toBeNull()
-  })
-
   it('normalizes unknown strings only: a missing value or another type is a malformed answer (FR-006)', () => {
     const orientation = knownOr(['portrait', 'landscape', 'auto'], 'portrait')
     expect(decode(orientation, 'landscape')).toBe('landscape')
@@ -61,12 +54,5 @@ describe('decoders', () => {
     expect(() => decode(orientation, undefined)).toThrow(new DecodeError('$', 'a string'))
     expect(() => decode(orientation, 7)).toThrow(new DecodeError('$', 'a string'))
     expect(() => decode(orientation, null)).toThrow(new DecodeError('$', 'a string'))
-  })
-
-  it('does not swallow errors other than decode errors in a fallback', () => {
-    const boom = orElse((): string => {
-      throw new TypeError('boom')
-    }, null)
-    expect(() => decode(boom, 'x')).toThrow('boom')
   })
 })
