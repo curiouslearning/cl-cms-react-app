@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { tabTo } from '@/test/keyboard'
@@ -149,6 +149,9 @@ describe('Server unavailable vs signed out (US1)', () => {
 
 // Only key presses after the page has loaded: Tab, Shift+Tab, Enter, Space, Escape and typing (US4, FR-009).
 describe('Keyboard-only main flows (US4)', () => {
+  // Tabbing through a whole page one key at a time takes a second or two in jsdom, more under `npm run verify` load.
+  const KEYBOARD_MS = 15_000
+
   it('signs in with the keyboard', async () => {
     const user = userEvent.setup()
     const { router } = renderApp()
@@ -182,5 +185,45 @@ describe('Keyboard-only main flows (US4)', () => {
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
   })
+
+  it('adds a language with the keyboard', async () => {
+    const user = userEvent.setup()
+    const { controls } = renderApp({ url: '/languages', signedInAs: 'user' })
+    await screen.findByRole('table')
+    await tabTo(user, screen.getByRole('link', { name: 'Add language' }))
+    await user.keyboard('{Enter}')
+    const form = await screen.findByRole('region', { name: 'Add language' })
+    // The form puts focus in its first field.
+    await waitFor(() => expect(within(form).getByLabelText('Lang code')).toHaveFocus())
+    await user.keyboard('yo')
+    await user.tab()
+    expect(within(form).getByLabelText('Display name')).toHaveFocus()
+    await user.keyboard('Yoruba{Enter}')
+    expect(await screen.findByText('Language added — it can now receive content uploads')).toBeInTheDocument()
+    expect(controls.db.languages.some((l) => l.code === 'yo' && l.displayName === 'Yoruba')).toBe(true)
+  }, KEYBOARD_MS)
+
+  it('deletes a language through its confirmation dialog with the keyboard', async () => {
+    const user = userEvent.setup()
+    const { controls } = renderApp({ url: '/languages', signedInAs: 'admin' })
+    await screen.findByRole('table')
+    const deleteZu = screen.getByRole('button', { name: 'Delete zu' })
+    await tabTo(user, deleteZu)
+    await user.keyboard('{Enter}')
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toContainElement(document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    // Escape closes it without deleting, and focus goes back to the Delete button.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(controls.db.languages.some((l) => l.code === 'zu')).toBe(true)
+    await waitFor(() => expect(deleteZu).toHaveFocus())
+    // Open it again and confirm with the keyboard.
+    await user.keyboard('{Enter}')
+    const again = await screen.findByRole('alertdialog')
+    await tabTo(user, within(again).getByRole('button', { name: 'Delete' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Language "zu" deleted')).toBeInTheDocument()
+    expect(controls.db.languages.some((l) => l.code === 'zu')).toBe(false)
+  }, KEYBOARD_MS)
 })
 

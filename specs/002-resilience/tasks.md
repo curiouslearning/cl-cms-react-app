@@ -68,7 +68,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 - [X] T009 [US4] `tabTo()` helper in `src/test/keyboard.ts`, and `App.spec.tsx` keyboard flows for sign-in,
   section navigation and sign-out (US4 scenarios 1, 2, 6)
-- [ ] T010 [US4] `App.spec.tsx` keyboard flows for adding a language and deleting one through its confirmation
+- [X] T010 [US4] `App.spec.tsx` keyboard flows for adding a language and deleting one through its confirmation
   dialog (US4 scenarios 3, 4)
 - [ ] T011 [US4] `App.spec.tsx` keyboard flows for creating an MCP token and dismissing the token dialog, and for
   the actions on the unavailable and section error screens (US4 scenarios 5, 7)
