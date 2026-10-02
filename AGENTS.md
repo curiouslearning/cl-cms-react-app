@@ -37,8 +37,10 @@ Principle VIII).
    they fail, then implement.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
    task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. `npm run verify` must pass
-   before every commit. Never squash, amend or rewrite task commits before human review; fix a committed task with a
-   new commit that cites the same task ID.
+   before every commit. Never squash, amend or rewrite task commits before human review.
+   **Fixing a committed task**: add a new task to `tasks.md` with the next free ID that names the task it fixes (for
+   example `T041 Fix T014: clamp at maximum on paste`), and deliver it as its own commit under the new ID
+   (`fix(<feature>): T041 ...`). Never commit a fix under the original task's ID.
 
    ```text
    <type>(<feature>): <TaskID> <imperative summary>

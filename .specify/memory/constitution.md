@@ -1,5 +1,24 @@
 <!--
 Sync Impact Report
+- Version change: 3.0.0 → 3.1.0 (MINOR: the Delivery Artifacts rule for fixing committed tasks is materially
+  expanded and made a single, stricter path; no principle is removed or redefined)
+- Modified principles: none
+- Delivery Artifacts → "One commit per spec task": a defect found after a task is committed MUST now be fixed as a
+  NEW task appended to `tasks.md` (next free ID, naming the task it fixes) and delivered as its own commit under the
+  new ID. The previous options ("a new commit citing the same task ID, or a new task") are replaced by this one.
+- Added sections: none · Removed sections: none
+- Templates: plan-template.md ✅ no change needed · spec-template.md ✅ no change needed · tasks-template.md ✅ no
+  change needed · checklist-template.md ✅ no change needed · test-plan-template.md ✅ no change needed
+- Runtime guidance: AGENTS.md ✅ updated (§1 rule 4) · CLAUDE.md ✅ no change needed (it does not state the fix rule;
+  "Don't squash or rewrite task commits before review" still holds)
+- Recorded in CHANGELOG.md under [Unreleased] → Changed
+- Deferred TODOs: none
+
+Previous: 3.0.0 (2026-10-02), Principle VIII: human review stop removed; per-task revertable commits
+-->
+
+<!--
+Sync Impact Report (3.0.0, kept for history)
 - Version change: 2.0.0 → 3.0.0 (MAJOR: part of NON-NEGOTIABLE Principle VIII removed and redefined)
 - Modified principles:
   - VIII. Spec-Driven, AI-Assisted Development: the human review stop between tasks and implement is removed.
@@ -216,9 +235,13 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   files, other tasks' work) MUST NOT ride along in a task commit.
 - A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. Every quality
   gate (Principle IV) MUST be green at **every** commit, not only at the branch tip.
-- Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review. A defect found
-  after a task is committed is fixed in a new commit that cites the same task ID (for example
-  `fix(counter): T014 clamp at maximum on paste`), or in a new task added to `tasks.md`.
+- Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review.
+- A defect found after a task is committed MUST be fixed as a **new task**: append it to `tasks.md` with the next
+  free task ID, name the task it fixes in its description (for example
+  `T041 Fix T014: clamp the counter at maximum on paste`), and deliver it as its own commit under the new ID (for
+  example `fix(counter): T041 clamp at maximum on paste`). That commit follows every rule above: it stands alone, it
+  is revertable, and it holds the fix, its tests and the new task's `[X]`. A fix MUST NOT be committed under the
+  original task's ID, and the original task's entry and `[X]` stay as they are.
 - Commit messages follow Conventional Commits and cite the task ID and feature:
 
   ```text
@@ -264,4 +287,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 3.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-02
+**Version**: 3.1.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-02
