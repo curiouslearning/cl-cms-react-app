@@ -21,7 +21,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 1: Setup (US3)
 
-- [ ] T001 [US3] Typed `ImportMetaEnv` in `src/vite-env.d.ts` (`VITE_API_MODE?: 'mock' | 'http'`,
+- [X] T001 [US3] Typed `ImportMetaEnv` in `src/vite-env.d.ts` (`VITE_API_MODE?: 'mock' | 'http'`,
   `VITE_API_BASE_URL?: string`), used by `ApiEnv` in `src/shared/api/createApi.ts`; dev and preview proxy in
   `vite.config.ts` (`/api`, `/health` → `CMS_API_PROXY_TARGET`, default `http://localhost:3000`). `vite.config.ts` is
   outside Jest's `src` root, so the proxy is checked by the type check, the build and the quickstart; the env typing

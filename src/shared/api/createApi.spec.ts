@@ -1,7 +1,8 @@
 import { NotImplementedError } from './errors'
-import { apiMode, createApi, mockSessionStore } from './createApi'
+import { apiMode, createApi, mockSessionStore, type ApiEnv } from './createApi'
 
-const env = { BASE_URL: '/', DEV: false }
+// Typed like import.meta.env (src/vite-env.d.ts), so a renamed or mistyped setting fails the type check.
+const env: ApiEnv = { BASE_URL: '/', DEV: false }
 
 describe('createApi', () => {
   it('uses the mock unless VITE_API_MODE is http', () => {

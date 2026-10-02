@@ -5,16 +5,8 @@ import { createMockApi, type MockControls } from './mock/createMockApi'
 
 export type ApiMode = 'mock' | 'http'
 
-/** The startup configuration, taken from `import.meta.env` in `main.tsx`. */
-export interface ApiEnv {
-  /** `VITE_API_MODE`: `http` for the real server; anything else (or unset) selects the mock. */
-  readonly VITE_API_MODE?: string | undefined
-  /** `VITE_API_BASE_URL`: the CMS server origin in `http` mode; defaults to same origin. */
-  readonly VITE_API_BASE_URL?: string | undefined
-  /** Vite's `BASE_URL`: where static assets are served from. */
-  readonly BASE_URL: string
-  readonly DEV: boolean
-}
+/** The startup configuration: the part of `import.meta.env` (typed in `src/vite-env.d.ts`) that `main.tsx` passes. */
+export type ApiEnv = Pick<ImportMetaEnv, 'VITE_API_MODE' | 'VITE_API_BASE_URL' | 'BASE_URL' | 'DEV'>
 
 export interface CreatedApi {
   readonly mode: ApiMode
