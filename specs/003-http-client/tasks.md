@@ -110,6 +110,8 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T026 Fix T007: `SignInPage.spec.tsx` still expected the POC's Google address (`/admin/auth/login`) from the
   old placeholder client, so T007 was committed with one failing spec (its verify ran alongside the commit instead of
   before it). The spec now expects the HTTP client's placeholder, `/api/session/google`
+- [X] T030 Fix T022: `README.md` still said uploads, icons and the preview wait for the API's next spec, which contract
+  v0.3.0 and T017–T021 made untrue. It now describes them, the idempotent uploads, rate-limit messages and request ids
 
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.

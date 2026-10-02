@@ -49,8 +49,11 @@ Every setting, and where its value comes from (mock, local, production), is in [
 
 The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
-sign-in, the sign-in screen shows the same role picker as mock mode. Uploads, icons and the game preview wait for the
-API's next spec. Pages only use `useApi()`, so the mock and the HTTP client are interchangeable.
+sign-in, the sign-in screen shows the same role picker as mock mode. All 44 `CmsApi` operations work over HTTP:
+uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it
+twice), icons load same-origin, and previews play from the API's sandboxed capability URLs. Rate limits and in-progress
+uploads say when to try again, and server errors end with the request id to quote in a bug report. Pages only use
+`useApi()`, so the mock and the HTTP client are interchangeable.
 
 ## When things fail
 
