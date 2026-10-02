@@ -24,7 +24,6 @@ describe('createApi', () => {
     expect(created.mockControls).toBeNull()
     // Until a session answer names the provider, sign-in is the (Google) redirect.
     expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
-    expect(created.api.content.iconUrl('a b')).toBe('https://cms.example.org/api/content/icon/a%20b')
     await expect(created.api.uploads.uploadCore({ engineSlug: 'e', bookSlug: 'b', bookTitle: 'B', versionNotes: '', file: new File([], 'x.zip') })).rejects.toBeInstanceOf(NotImplementedError)
   })
 

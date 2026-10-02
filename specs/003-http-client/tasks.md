@@ -75,7 +75,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 5: User Story 4 - Pending operations (P3)
 
-- [ ] T016 [US4] The five stubs in `createHttpApi.ts` (uploads and `previewInfo` → `NotImplementedError`,
+- [X] T016 [US4] The five stubs in `createHttpApi.ts` (uploads and `previewInfo` → `NotImplementedError`,
   `iconUrl` → unloadable image) with `createHttpApi.spec.ts` (US4 scenarios 1–3)
 
 Blocked on cl-express-api spec 003 (open until the API adds the endpoints):

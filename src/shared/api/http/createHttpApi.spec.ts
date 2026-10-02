@@ -3,7 +3,8 @@ import { fakeFetch } from '@/test/fakeFetch'
 
 import type { CmsApi } from '../CmsApi'
 import type { ManifestDraft } from '../types'
-import { createHttpApi } from './createHttpApi'
+import { NotImplementedError } from '../errors'
+import { createHttpApi, UNLOADABLE_ICON } from './createHttpApi'
 
 const draft: ManifestDraft = {
   type: 'other',
@@ -103,3 +104,28 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     expect(fake.calls).toHaveLength(1)
   })
 })
+
+describe('createHttpApi: operations the API does not offer yet (US4, FR-008)', () => {
+  const file = new File(['zip'], 'pack.zip', { type: 'application/zip' })
+
+  it.each<[string, (api: CmsApi) => Promise<unknown>]>([
+    ['uploads.uploadEngine', (a) => a.uploads.uploadEngine({ engineSlug: 'wg', file, versionNotes: '', meta: null })],
+    ['uploads.uploadCore', (a) => a.uploads.uploadCore({ engineSlug: 'sb', bookSlug: 'b', bookTitle: 'B', versionNotes: '', file })],
+    [
+      'uploads.uploadLanguagePack',
+      (a) => a.uploads.uploadLanguagePack({ engineSlug: 'wg', langCode: 'sw', bookSlug: null, versionNotes: '', file, icon: null }),
+    ],
+    ['content.previewInfo', (a) => a.content.previewInfo('i1')],
+  ])('%s says it is not implemented yet, without a request', async (operation, call) => {
+    const fake = fakeFetch()
+    await expect(call(createHttpApi({ baseUrl: '', fetch: fake.fetch }))).rejects.toEqual(new NotImplementedError(operation))
+    expect(fake.calls).toHaveLength(0)
+  })
+
+  it('gives icons an address that cannot load, so the play glyph shows', () => {
+    const api = createHttpApi({ baseUrl: 'https://api.test', fetch: fakeFetch().fetch })
+    expect(api.content.iconUrl('i1')).toBe(UNLOADABLE_ICON)
+    expect(UNLOADABLE_ICON).toBe('data:image/gif;base64,')
+  })
+})
+
