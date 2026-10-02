@@ -61,6 +61,14 @@ describe('PreviewDialog (US9)', () => {
     expect(dialog.getByText('3 lines')).toBeInTheDocument()
   })
 
+  it('sandboxes the game frame like the API CSP, keeping the POC permissions (T035)', async () => {
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const frame = await dialog.findByTitle(/^Preview:/)
+    expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups')
+    // The POC's frame allowed these; the microphone is kept for games that listen (adminUi.ts preview-frame).
+    expect(frame).toHaveAttribute('allow', 'autoplay; fullscreen; microphone')
+  })
+
   it('accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows', async () => {
     const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })

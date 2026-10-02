@@ -139,6 +139,9 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
                 ref={frame}
                 title={`Preview: ${load.title}`}
                 src={load.entryUrl}
+                // Defense in depth: the same sandbox the API's CSP applies to preview entries (an opaque origin, no
+                // cookies). The `allow` list matches the POC's preview frame.
+                sandbox="allow-scripts allow-pointer-lock allow-popups"
                 allow="autoplay; fullscreen; microphone"
                 allowFullScreen
                 className="absolute inset-0 size-full border-0 bg-black"

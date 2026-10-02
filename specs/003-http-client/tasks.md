@@ -134,6 +134,10 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   default (`contributor`, `portrait`, `production`), hiding malformed answers (FR-006). A new `knownOr()` decoder
   normalizes unknown **strings** only; anything else fails decoding. Cases in `decode.spec.ts` and `dto.spec.ts`
 
+- [X] T035 Fix T018: the preview iframe relied on the API's CSP alone. It now also carries
+  `sandbox="allow-scripts allow-pointer-lock allow-popups"` (the API's CSP). `allow="autoplay; fullscreen; microphone"`
+  stays: the POC's frame had exactly that list (`adminUi.ts`, `#preview-frame`). Case in `PreviewDialog.spec.tsx`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 
