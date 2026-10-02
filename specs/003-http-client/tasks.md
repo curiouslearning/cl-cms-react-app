@@ -171,6 +171,11 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   `cr-preview-log` messages from any window. They are now dropped until our own frame exists. Cases in
   `PreviewDialog.spec.tsx`
 
+- [X] T043 Coverage after re-QA: `EntryParts.spec.tsx` (a known value replaces an unknown one; new and known entries
+  never offer the unknown option); `PreviewDialog.spec.tsx` (the hung alert goes once Running; close and reopen after
+  the watchdog starts clean; closing clears the timer and the message listener; a warn line's style and an info line as
+  a log line); `previewLog.spec.ts` (`info` read as `log`)
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

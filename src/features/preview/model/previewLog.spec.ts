@@ -84,6 +84,11 @@ describe('preview log', () => {
   it('parses messages posted by the game and ignores others', () => {
     expect(parsePreviewMessage({ type: 'cr-preview-log', level: 'warn', msg: 'slow' })).toEqual({ level: 'warn', msg: 'slow' })
     expect(parsePreviewMessage({ type: 'cr-preview-log', level: 'weird', msg: 5 })).toEqual({ level: 'log', msg: '5' })
+    // The bridge's `info` level (its [CR-load] milestones) reads as a plain log line.
+    expect(parsePreviewMessage({ type: 'cr-preview-log', level: 'info', msg: '[CR-load] window.load' })).toEqual({
+      level: 'log',
+      msg: '[CR-load] window.load',
+    })
     expect(parsePreviewMessage({ type: 'other' })).toBeNull()
     expect(parsePreviewMessage('cr-preview-log')).toBeNull()
   })

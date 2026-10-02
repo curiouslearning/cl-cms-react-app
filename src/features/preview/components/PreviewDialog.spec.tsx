@@ -185,4 +185,66 @@ describe('PreviewDialog (US9)', () => {
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
+
+  describe('after the watchdog, and on close (T043)', () => {
+    async function hungPreview() {
+      jest.useFakeTimers()
+      const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
+      const view = renderApp({ url: '/inventory', signedInAs: 'contributor' })
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      const dialog = within(await screen.findByRole('dialog'))
+      await dialog.findByRole('heading', { name: /Feed The Monster/ })
+      act(() => jest.advanceTimersByTime(WATCHDOG_MS))
+      return { ...view, user, dialog }
+    }
+
+    it('removes the hung alert once the game is Running', async () => {
+      const { dialog } = await hungPreview()
+      expect(dialog.getByRole('alert')).toHaveTextContent('The game loaded no content within 25 seconds.')
+      gameSays('log', 'level 1 started')
+      expect(dialog.getByRole('status')).toHaveTextContent('Running')
+      expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('starts clean when closed and reopened after the watchdog', async () => {
+      const { user, dialog } = await hungPreview()
+      await user.click(dialog.getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      const again = within(await screen.findByRole('dialog'))
+      await again.findByRole('heading', { name: /Feed The Monster/ })
+      expect(again.queryByRole('alert')).not.toBeInTheDocument()
+      expect(again.queryByText(HUNG_MESSAGE)).not.toBeInTheDocument()
+      expect(again.getByRole('status')).toHaveTextContent('Booting')
+      expect(again.getByText('1 line')).toBeInTheDocument()
+    })
+
+    it('clears its watchdog timer and message listener when it closes', async () => {
+      jest.useFakeTimers()
+      const removed = jest.spyOn(window, 'removeEventListener')
+      const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
+      renderApp({ url: '/inventory', signedInAs: 'contributor' })
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      const dialog = within(await screen.findByRole('dialog'))
+      await dialog.findByRole('heading', { name: /Feed The Monster/ })
+      const pending = jest.getTimerCount()
+      await user.click(dialog.getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(removed).toHaveBeenCalledWith('message', expect.any(Function))
+      expect(jest.getTimerCount()).toBeLessThan(pending)
+      removed.mockRestore()
+    })
+  })
+
+  it('shows a warn line in the warning style and an info line as a plain log line', async () => {
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    await dialog.findByRole('heading', { name: /Feed The Monster/ })
+    gameSays('warn', 'Audio context suspended')
+    gameSays('info', '[CR-load] DOMContentLoaded')
+    expect(dialog.getByText('Audio context suspended').closest('li')).toHaveClass('text-warning')
+    const info = dialog.getByText('[CR-load] DOMContentLoaded').closest('li')
+    expect(info).not.toHaveClass('text-warning')
+    expect(info).not.toHaveClass('text-destructive')
+  })
 })
+
