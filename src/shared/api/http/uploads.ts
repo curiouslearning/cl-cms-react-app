@@ -5,8 +5,8 @@ import { object } from './decode'
 import { inventoryItem } from './dto'
 import type { Transport } from './transport'
 
-/** The implemented uploads so far; the core and language pack uploads follow in T020 and T021. */
-export type SupportedUploadsApi = Pick<UploadsApi, 'uploadEngine'>
+/** The implemented uploads so far; the language pack upload follows in T021. */
+export type SupportedUploadsApi = Pick<UploadsApi, 'uploadEngine' | 'uploadCore'>
 
 /** `UploadResult` → its item (`autoAddedTo` and `deduped` have no place in `CmsApi`; http-mapping.md, mismatch 10). */
 const uploadResult = object({ item: inventoryItem })
@@ -67,6 +67,13 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
               orientation: u.meta.orientation,
             }
           : {}),
+      }),
+    uploadCore: (u) =>
+      upload('core', u.file, {
+        engineSlug: u.engineSlug,
+        bookSlug: u.bookSlug,
+        bookTitle: u.bookTitle,
+        versionNotes: u.versionNotes,
       }),
   }
   return api

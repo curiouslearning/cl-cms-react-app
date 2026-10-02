@@ -24,7 +24,7 @@ describe('createApi', () => {
     expect(created.mockControls).toBeNull()
     // Until a session answer names the provider, sign-in is the (Google) redirect.
     expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
-    await expect(created.api.uploads.uploadCore({ engineSlug: 'e', bookSlug: 'b', bookTitle: 'B', versionNotes: '', file: new File([], 'x.zip') })).rejects.toBeInstanceOf(NotImplementedError)
+    await expect(created.api.uploads.uploadLanguagePack({ engineSlug: 'e', langCode: 'sw', bookSlug: null, versionNotes: '', file: new File([], 'x.zip'), icon: null })).rejects.toBeInstanceOf(NotImplementedError)
   })
 
   it('keeps the mock sign-in across page loads, but not the data', async () => {

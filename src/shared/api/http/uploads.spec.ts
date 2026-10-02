@@ -118,3 +118,32 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     expect(fake.only().headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/)
   })
 })
+
+describe('HTTP uploads: cores (US4 scenario 1)', () => {
+  const coreItem = { ...fx.contentItemJson, kind: 'core', bookSlug: 'the-lion', bookTitle: 'The Lion', langCode: null }
+
+  it('uploads a core as multipart with its book slug and title', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(coreItem) } })
+    await expect(
+      uploads.uploadCore({ engineSlug: 'storybook', bookSlug: 'the-lion', bookTitle: 'The Lion', versionNotes: 'v1', file: zip() }),
+    ).resolves.toMatchObject({ kind: 'core', bookSlug: 'the-lion' })
+    const call = fake.only()
+    expect(call.headers['idempotency-key']).toBe('key-1')
+    expect(fields(call.form)).toEqual({
+      kind: 'core',
+      engineSlug: 'storybook',
+      bookSlug: 'the-lion',
+      bookTitle: 'The Lion',
+      versionNotes: 'v1',
+    })
+  })
+
+  it('passes a refusal on with its message (a book slug not reserved)', async () => {
+    const { uploads } = setup({
+      'POST /api/content-items': { status: 400, json: fx.errorJson('BAD_REQUEST', 'Reserve the book slug first') },
+    })
+    await expect(
+      uploads.uploadCore({ engineSlug: 'storybook', bookSlug: 'x', bookTitle: 'X', versionNotes: '', file: zip() }),
+    ).rejects.toEqual(new ApiError('Reserve the book slug first', 400))
+  })
+})
