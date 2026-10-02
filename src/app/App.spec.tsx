@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { tabTo } from '@/test/keyboard'
+
 import { renderApp } from './test/renderApp'
 
 const nav = () => screen.getByRole('navigation', { name: 'Sections' })
@@ -144,3 +146,41 @@ describe('Server unavailable vs signed out (US1)', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 })
+
+// Only key presses after the page has loaded: Tab, Shift+Tab, Enter, Space, Escape and typing (US4, FR-009).
+describe('Keyboard-only main flows (US4)', () => {
+  it('signs in with the keyboard', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp()
+    await tabTo(user, await screen.findByRole('button', { name: 'Sign in as admin' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/languages')
+  })
+
+  it('moves between sections with the keyboard and marks the current one', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
+    await screen.findByRole('heading', { name: 'Languages' })
+    await tabTo(user, within(nav()).getByRole('link', { name: 'Inventory' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/inventory')
+    expect(within(nav()).getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
+    // Shift+Tab walks back to an earlier section.
+    await tabTo(user, within(nav()).getByRole('link', { name: 'Languages' }), { shift: true })
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
+  })
+
+  it('signs out with the keyboard', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp({ url: '/publish', signedInAs: 'contributor' })
+    await screen.findByRole('heading', { name: 'Publish' })
+    await tabTo(user, screen.getByRole('button', { name: 'Sign out' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+})
+
