@@ -161,6 +161,12 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   submit could send several uploads. Each card in `UploadCards.tsx` now ignores presses while its upload runs and marks
   the button `aria-disabled` (focus kept), as Sign out does. Case in `UploadCards.spec.tsx`
 
+- [X] T041 Fix spec 001 T034 (exposed by the console bridge, T033): the READY pattern matched the bridge's first
+  milestone, `[CR-load] script running`, so every game showed Running at once and the watchdog never fired. Running now
+  needs `[CR-load] window.load` or any output of the game's own; `script running` and `DOMContentLoaded` don't count,
+  and the watchdog ignores them. Documented in `previewLog.ts` and spec.md; cases in `previewLog.spec.ts` and
+  `PreviewDialog.spec.tsx`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

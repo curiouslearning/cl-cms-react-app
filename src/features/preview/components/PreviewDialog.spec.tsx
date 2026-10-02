@@ -116,9 +116,22 @@ describe('PreviewDialog (US9)', () => {
     expect(dialog.getByRole('alert')).toHaveTextContent('The game loaded no content within 25 seconds.')
     // ... but, as in the POC, the frame stays, and late output still arrives.
     expect(dialog.getByTitle(/^Preview:/)).toBeInTheDocument()
-    gameSays('info', '[CR-load] DOMContentLoaded')
-    expect(dialog.getByText('[CR-load] DOMContentLoaded')).toBeInTheDocument()
+    gameSays('info', '[CR-load] window.load')
+    expect(dialog.getByText('[CR-load] window.load')).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Running')
+  })
+
+  it('reports a hung game when the bridge only says the script is running (T041)', async () => {
+    jest.useFakeTimers()
+    const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
+    renderApp({ url: '/inventory', signedInAs: 'contributor' })
+    await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('heading', { name: /Feed The Monster/ })
+    gameSays('info', '[CR-load] script running, readyState=loading')
+    expect(dialog.getByRole('status')).toHaveTextContent('Booting')
+    act(() => jest.advanceTimersByTime(WATCHDOG_MS))
+    expect(dialog.getByRole('alert')).toHaveTextContent('The game loaded no content within 25 seconds.')
   })
 
   it('reads every level the console bridge sends (log, info, warn, error), as in the POC', async () => {

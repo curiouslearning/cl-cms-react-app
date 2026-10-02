@@ -164,6 +164,10 @@ icons appear in the inventory; and the preview plays the game from the server in
   them. (The one page change of this feature, authorized by the orchestrator under FR-011 after QA.)
 - Addresses with special characters (an email in the users address): encoded.
 - Two sign-in buttons pressed quickly: each is a separate request; the last answer wins (existing behavior).
+- A preview's console bridge reports `[CR-load] script running` and `[CR-load] DOMContentLoaded` for every page:
+  neither counts as the game running, so a game that never starts is still reported as hung after 25 s. The game
+  counts as Running on `[CR-load] window.load` or on any output of its own. (A deliberate improvement over the POC,
+  whose pattern matched "script running"; T041.)
 
 ## Requirements *(mandatory)*
 
