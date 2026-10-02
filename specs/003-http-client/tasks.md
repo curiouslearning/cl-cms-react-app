@@ -125,6 +125,11 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   reused it. A 409 is now uncertain only with `Retry-After` (`ApiError.retryAfter`), and the key is bound to the file
   plus kind, fields and icon. `uploads.spec.ts` no longer codifies the stuck 409 and covers both scenarios
 
+- [X] T033 Fix spec 001 T035: when the 25 s watchdog fired, `PreviewDialog` removed the game frame, so a slow game (or
+  one whose console bridge speaks late) could never be seen booting. As in the POC (`adminUi.ts` `openPreview`), the
+  frame now stays and the hung message shows above it; the watchdog itself is unchanged. `PreviewDialog.spec.tsx`
+  covers late output after the watchdog and all four bridge levels in the POC shape (`lib/htmlPatch.ts`)
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

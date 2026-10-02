@@ -118,7 +118,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="bg-muted relative flex min-w-0 flex-1 items-center justify-center p-5">
+        <div className="bg-muted relative flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-5">
           {load.status === 'error' || hung ? (
             <p role="alert" className="text-destructive max-w-md text-center text-sm">
               {load.status === 'error'
@@ -126,7 +126,8 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
                 : 'The game loaded no content within 25 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for details.'}
             </p>
           ) : null}
-          {load.status === 'ready' && !hung ? (
+          {/* The frame stays after the watchdog fires, as in the POC: a slow game can still boot (T033). */}
+          {load.status === 'ready' ? (
             <div
               data-orientation={landscape ? 'landscape' : 'portrait'}
               className={cn(

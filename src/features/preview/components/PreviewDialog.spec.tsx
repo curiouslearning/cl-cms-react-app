@@ -16,10 +16,11 @@ async function openPreview(list: string, name: string) {
 }
 
 /**
- * Posts a console message as the previewed game would. The API serves previews in a CSP sandbox, an opaque origin,
- * so real messages arrive with `origin === 'null'` (spec 003, research §R11).
+ * Posts a console message as the previewed game would, in the POC bridge's shape
+ * (`Curious-Learning-Deploy/lib/htmlPatch.ts`: `{ type: 'cr-preview-log', level: 'log' | 'info' | 'warn' | 'error', msg }`).
+ * The API serves previews in a CSP sandbox, an opaque origin, so real messages arrive with `origin === 'null'`.
  */
-function gameSays(level: 'log' | 'warn' | 'error', msg: string, origin = 'null') {
+function gameSays(level: 'log' | 'info' | 'warn' | 'error', msg: string, origin = 'null') {
   const frame = screen.getByTitle(/^Preview:/)
   if (!(frame instanceof HTMLIFrameElement)) throw new Error('no preview frame')
   act(() => {
@@ -93,6 +94,33 @@ describe('PreviewDialog (US9)', () => {
     expect(dialog.getByRole('alert')).toHaveTextContent('The game loaded no content within 25 seconds.')
     expect(dialog.getByText(HUNG_MESSAGE)).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Error (1)')
+  })
+
+  it('keeps the game frame after the watchdog fires, so a slow game can still boot and be watched (T033)', async () => {
+    jest.useFakeTimers()
+    const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
+    renderApp({ url: '/inventory', signedInAs: 'contributor' })
+    await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('heading', { name: /Feed The Monster/ })
+    act(() => jest.advanceTimersByTime(WATCHDOG_MS))
+    // The watchdog's report is unchanged (alert, console line, Error status) ...
+    expect(dialog.getByRole('alert')).toHaveTextContent('The game loaded no content within 25 seconds.')
+    // ... but, as in the POC, the frame stays, and late output still arrives.
+    expect(dialog.getByTitle(/^Preview:/)).toBeInTheDocument()
+    gameSays('info', '[CR-load] DOMContentLoaded')
+    expect(dialog.getByText('[CR-load] DOMContentLoaded')).toBeInTheDocument()
+    expect(dialog.getByRole('status')).toHaveTextContent('Running')
+  })
+
+  it('reads every level the console bridge sends (log, info, warn, error), as in the POC', async () => {
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    await dialog.findByRole('heading', { name: /Feed The Monster/ })
+    gameSays('info', '[CR-load] script running, readyState=loading')
+    gameSays('warn', 'Audio context suspended')
+    gameSays('error', '[window.error] boom')
+    expect(dialog.getByText('[CR-load] script running, readyState=loading')).toBeInTheDocument()
+    expect(dialog.getByText('[window.error] boom')).toBeInTheDocument()
   })
 
   it('says when the preview is unavailable', async () => {
