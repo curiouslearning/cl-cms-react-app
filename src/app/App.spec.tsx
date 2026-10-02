@@ -76,5 +76,71 @@ describe('App shell and routing (US1)', () => {
     expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/manifests')
   })
+})
 
+describe('Server unavailable vs signed out (US1)', () => {
+  const unavailable = () => screen.findByRole('heading', { name: "Can't reach the CMS server" })
+
+  it('shows the unavailable message, not sign-in or any section, when the server cannot be reached', async () => {
+    renderApp({ url: '/inventory', signedInAs: 'admin', beforeRender: (c) => c.setOffline(true) })
+    expect(await unavailable()).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server. Check your connection and try again.")
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+  })
+
+  it('shows the unavailable message when the server answers with an error at start-up', async () => {
+    renderApp({ url: '/languages', beforeRender: (c) => c.failNext('Internal Server Error') })
+    expect(await unavailable()).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Internal Server Error')
+    expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+  })
+
+  it('continues to the requested section on retry when the server is back and I have a session', async () => {
+    const { controls, router } = renderApp({ url: '/manifests', signedInAs: 'user', beforeRender: (c) => c.setOffline(true) })
+    await unavailable()
+    controls.setOffline(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/manifests')
+  })
+
+  it('goes to sign-in on retry when I have no session, then on to the requested section', async () => {
+    const { controls, router } = renderApp({ url: '/inventory', beforeRender: (c) => c.setOffline(true) })
+    await unavailable()
+    controls.setOffline(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/inventory')
+  })
+
+  it('keeps the unavailable message when the retry fails too', async () => {
+    renderApp({ url: '/inventory', beforeRender: (c) => c.setOffline(true) })
+    await unavailable()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await unavailable()).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server.")
+  })
+
+  it('shows sign-in as before when the server says nobody is signed in', async () => {
+    renderApp({ url: '/inventory' })
+    expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: "Can't reach the CMS server" })).not.toBeInTheDocument()
+  })
+
+  it('keeps me signed in and shows the connection problem in the section when the server goes away', async () => {
+    const { controls } = renderApp({ url: '/languages', signedInAs: 'admin' })
+    await screen.findByRole('heading', { name: 'Languages' })
+    controls.setOffline(true)
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Inventory' }))
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(
+      (await within(main).findAllByRole('alert')).some((el) => el.textContent?.includes("Can't reach the CMS server")),
+    ).toBe(true)
+    expect(nav()).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
 })

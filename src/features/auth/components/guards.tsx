@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 
 import { meets, type Requirement } from '../model/permissions'
+import { ServerUnavailable } from './ServerUnavailable'
 import { useSession } from './session-context'
 
 function Loading() {
@@ -23,21 +24,12 @@ export function RequireSession() {
     case 'signed-in':
       return <Outlet />
     case 'unavailable':
-      return <SessionUnavailable message={state.message} />
+      return <ServerUnavailable />
     default: {
       const exhaustive: never = state
       return exhaustive
     }
   }
-}
-
-/** Interim view of an unavailable session; T004 replaces it with the full screen. */
-function SessionUnavailable({ message }: { readonly message: string }) {
-  return (
-    <p role="alert" className="text-destructive p-6 text-sm">
-      {message}
-    </p>
-  )
 }
 
 /** Where to go after signing in: the page `RequireSession` redirected from, if any. */
@@ -53,7 +45,7 @@ export function RedirectIfSignedIn() {
   const { state } = useSession()
   const location = useLocation()
   if (state.status === 'loading') return <Loading />
-  if (state.status === 'unavailable') return <SessionUnavailable message={state.message} />
+  if (state.status === 'unavailable') return <ServerUnavailable />
   if (state.status === 'signed-in') return <Navigate to={returnPath(location.state)} replace />
   return <Outlet />
 }

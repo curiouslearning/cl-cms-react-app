@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 
+import { createMockApi } from '@/shared/api'
 import { renderRoute } from '@/test/render'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession } from './guards'
@@ -17,6 +18,15 @@ describe('RequireSession', () => {
     expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/sign-in')
     expect(router.state.location.state).toEqual({ from: '/secret?tab=1' })
   })
+
+  it('shows the server-unavailable screen, not sign-in, when the session cannot be checked', async () => {
+    const { api, controls } = createMockApi()
+    controls.setOffline(true)
+    const { router } = renderRoute(<RequireSession />, { path: '/', api, controls, routes: [secret], url: '/secret' })
+    expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
+    expect(screen.queryByText('secret page')).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/secret')
+  })
 })
 
 describe('RedirectIfSignedIn', () => {
@@ -25,6 +35,14 @@ describe('RedirectIfSignedIn', () => {
   it('shows the sign-in form when signed out', async () => {
     renderRoute(<p>home</p>, { path: '/', routes: [signIn], url: '/sign-in' })
     expect(await screen.findByText('sign-in form')).toBeInTheDocument()
+  })
+
+  it('shows the server-unavailable screen instead of the form when the session cannot be checked', async () => {
+    const { api, controls } = createMockApi()
+    controls.setOffline(true)
+    renderRoute(<p>home</p>, { path: '/', api, controls, routes: [signIn], url: '/sign-in' })
+    expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
+    expect(screen.queryByText('sign-in form')).not.toBeInTheDocument()
   })
 
   it('sends signed-in people to the CMS home', async () => {
