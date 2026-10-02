@@ -101,7 +101,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T022 [P] Docs: point `specs/001-cms-frontend/contracts/cms-api.md` at the API's contract as the one both
   projects follow; update `README.md` (server mode, proxy, settings)
 - [X] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers, check the entry chunk budget
-- [ ] T029 Re-run `npm run verify` and `npm run test:coverage` after the v0.3.0 tasks; record the numbers
+- [X] T029 Re-run `npm run verify` and `npm run test:coverage` after the v0.3.0 tasks; record the numbers
 - [ ] T024 Update `CHANGELOG.md` under `[Unreleased]`
 - [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task)
 
