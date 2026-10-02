@@ -3,6 +3,7 @@ import { NotImplementedError } from '../errors'
 import { httpContent } from './content'
 import { httpLanguages } from './languages'
 import { httpSession } from './session'
+import { httpSlugs } from './slugs'
 import { createTransport, type FetchLike } from './transport'
 
 export interface HttpApiOptions {
@@ -30,12 +31,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
       iconUrl: (id) => `${baseUrl}/api/content/icon/${encodeURIComponent(id)}`,
       previewInfo: pending('content.previewInfo'),
     },
-    slugs: {
-      engines: pending('slugs.engines'),
-      cores: pending('slugs.cores'),
-      reserveEngine: pending('slugs.reserveEngine'),
-      reserveCore: pending('slugs.reserveCore'),
-    },
+    slugs: httpSlugs(transport),
     uploads: {
       uploadEngine: pending('uploads.uploadEngine'),
       uploadCore: pending('uploads.uploadCore'),
