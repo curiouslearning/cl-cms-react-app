@@ -87,7 +87,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   `contracts/errors.md`)
 - [X] T015 Run `npm run verify` and `npm run test:coverage`; all gates green, numbers recorded for the test plan
 - [X] T016 Update `CHANGELOG.md` under `[Unreleased]`
-- [ ] T017 Generate `specs/002-resilience/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
+- [X] T017 Generate `specs/002-resilience/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
 ### Added during implementation
 
@@ -121,6 +121,8 @@ then implements until they're green. Test and code ship in the same commit, so e
 - T008 (US3) depends only on the existing layout.
 - T009 → T010 → T011 (US4). T011's error-screen checks need T004 and T007.
 - Polish last. T015 → T016 → T017; T017 is the final task.
+- T018–T022 were added during implementation as fixes (constitution v3.1.0) and were done before the task that
+  found them: T018 and T019 before T002/T004, T020 before T010, T021 before T011, T022 before T017.
 
 ## Parallel Opportunities
 
