@@ -3,14 +3,27 @@ import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
 import { DeliveryBanner, DeliveryStatusProvider } from '@/features/publish'
+import { errorMessage, SessionExpiredError } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { LoadState } from '@/shared/ui/page'
+import { useToast } from '@/shared/ui/toast-context'
 
 import { SideNav } from './SideNav'
 
 export function AppLayout() {
   const user = useCurrentUser()
   const { signOut } = useSession()
+  const toast = useToast()
+
+  const handleSignOut = async () => {
+    try {
+      await signOut()
+    } catch (error) {
+      // An ended session already returns the person to sign-in with its own notice (FR-008).
+      if (error instanceof SessionExpiredError) return
+      toast.show(`Couldn't sign out: ${errorMessage(error)}`, 'error')
+    }
+  }
   return (
     <div className="min-h-svh">
       <header className="bg-card flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
@@ -20,7 +33,7 @@ export function AppLayout() {
           <span>
             {user.email} · {user.role}
           </span>
-          <Button variant="outline" size="sm" onClick={() => void signOut()}>
+          <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
             Sign out
           </Button>
         </div>

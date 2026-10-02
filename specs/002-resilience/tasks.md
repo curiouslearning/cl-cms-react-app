@@ -59,7 +59,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 4: User Story 3 - Sign-out failure feedback (P2)
 
-- [ ] T008 [US3] `AppLayout.tsx`: catch a failed sign-out and show the error toast "Couldn't sign out: <reason>"
+- [X] T008 [US3] `AppLayout.tsx`: catch a failed sign-out and show the error toast "Couldn't sign out: <reason>"
   (skipped for `SessionExpiredError`), with `AppLayout.spec.tsx` (US3 scenarios 1–3)
 
 ---
