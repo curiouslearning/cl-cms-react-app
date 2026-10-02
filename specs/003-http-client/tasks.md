@@ -182,6 +182,8 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   (contradicting T031) and the test-only `orElse` are removed; test-plan §7 notes that reverting `079dfab` alone no
   longer compiles
 
+- [X] T045 Re-run `npm run verify` and `npm run test:coverage` after the re-QA fixes; refresh `test-plan.md` §4 and §6
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

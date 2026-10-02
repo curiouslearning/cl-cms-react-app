@@ -96,6 +96,9 @@ Requirements without a scenario of their own:
 | Trailing slash on `VITE_API_BASE_URL` (T036) | `createApi.spec.ts` → "drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //" | ✅ |
 | Engine and core uploads, resubmission, 413/415 in the app (T037) | `app/App.spec.tsx` → "uploads a new engine version to the server (US4 scenario 1)", "uploads core content to the server (US4 scenario 1)", "resubmits with the same key after the connection dropped, so the server can replay it (US4 scenario 2)", "shows the refusal of an upload that is %s (US4 scenario 5)"; `uploads.spec.ts` → "passes a 415 refusal on with its message and starts a new key next time"; `users.spec.ts` → "sends an empty PATCH for an empty patch" | ✅ |
 | Bridge milestones: `script running` / `DOMContentLoaded` stay Booting and the watchdog fires; `window.load` or game output → Running (T041, a deliberate improvement over the POC) | `previewLog.spec.ts` → "stays Booting on %s, which only means the page is parsing, so the watchdog still fires", "switches to Running on [CR-load] window.load, when the game and its resources have loaded", "switches to Running on any output from the game itself", "does not count its own [CR-preview] boot line as game output"; `PreviewDialog.spec.tsx` → "reports a hung game when the bridge only says the script is running (T041)" | ✅ |
+| One key per file and fingerprint; concurrent submits; malformed 2xx and non-ApiErrors keep the key (T039) | `uploads.spec.ts` → "reuses the first key when a field is changed and then changed back", "gives a removed icon and a replaced icon each their own key", "does not let one finished upload delete the key of another one still pending for the same file", "keeps the key after a 2xx whose body is malformed: the server may have stored the upload", "keeps the key after an error that is not an ApiError at all" | ✅ |
+| One upload at a time per card (T040) | `UploadCards.spec.tsx` → "ignores presses while an upload is in flight, keeping focus on the button" | ✅ |
+| No frame, no messages (T042) | `PreviewDialog.spec.tsx` → "drops console messages %s, when there is no game frame (T042)" | ✅ |
 | Opaque-origin preview messages; foreign windows ignored | `PreviewDialog.spec.tsx` → "accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows" | ✅ |
 
 ## 5. Manual & Exploratory Checklist (second pass, against a running cl-express-api)
@@ -114,27 +117,27 @@ Requirements without a scenario of their own:
 
 ## 6. Results
 
-### Latest `npm run verify` (T038, after the QA fixes T031–T037)
+### Latest `npm run verify` (T045, after the re-QA fixes T039–T044)
 
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 warnings (also with `--deny-warnings`) |
 | typecheck | ✅ | `tsc -b`, strict, tests included |
-| test | ✅ 541/541 tests in 60 spec files | about 16–20 s |
+| test | ✅ 561/561 tests in 61 spec files | about 16–20 s |
 | build | ✅ entry chunk 143.3 kB gzip (budget 150 kB; 140.2 kB at the end of 002) | the HTTP client is in the entry chunk |
 
 Earlier records: T023 (v0.2.0 scope) 483 tests in 59 files, entry 142.6 kB gzip; T029 (v0.3.0, before QA) 512 tests,
-coverage 94.41 / 86.67 / 96.58 / 96.40%.
+coverage 94.41 / 86.67 / 96.58 / 96.40%; T038 (after the first QA fixes) 541 tests, 94.43 / 86.69 / 96.60 / 96.46%.
 
-### Coverage (`npm run test:coverage`, T038)
+### Coverage (`npm run test:coverage`, T045)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| `src/shared/api/` (incl. `http/`) | 95.1% | 85.5% | 98.1% | 97.5% |
-| — `http/` modules | 100% except: `content.ts` 92.6 / 66.7 / 92.9 / 96.0; `uploads.ts` 97.1 / 92.9 / 100 / 100; `createHttpApi.ts` 80 / 100 / 50 / 100 | | | |
+| `src/shared/api/` (incl. `http/`) | 95.3% | 86.0% | 98.1% | 97.7% |
+| — `http/` modules | 100% except: `content.ts` 92.6 / 66.7 / 92.9 / 96.0; `uploads.ts` 100 / 93.9 / 100 / 100; `createHttpApi.ts` 80 / 100 / 50 / 100 | | | |
 | `src/app/` | 97.7% | 97.6% | 100.0% | 97.0% |
-| `src/features/*` | unchanged from 002 except `preview` 92.8 / 92.6 / 100 / 94.4, `manifests` 92.2 / 87.3 / 92.1 / 95.0, `upload` 94.7 / 89.1 / 93.9 / 98.9 | | | |
-| **Total** | 94.43% | 86.69% | 96.60% | 96.46% |
+| `src/features/*` | unchanged from 002 except `preview` 93.5 / 93.3 / 100 / 94.7, `manifests` 92.2 / 87.7 / 92.1 / 95.0, `upload` 95.2 / 90.3 / 94.3 / 99.0 | | | |
+| **Total** | 94.61% | 87.04% | 96.62% | 96.56% |
 
 `content.ts`'s branch gap is the fallback text of a failed preview entry (a non-JSON or empty body).
 `createHttpApi.ts`'s gap is the default browser `fetch`, which tests replace.
