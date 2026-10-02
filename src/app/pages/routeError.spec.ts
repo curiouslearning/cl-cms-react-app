@@ -34,5 +34,7 @@ describe('describeRouteError (US2)', () => {
   it('falls back to a generic message for values that are not errors', () => {
     expect(isChunkLoadError('Failed to fetch dynamically imported module')).toBe(false)
     expect(describeRouteError(undefined)).toEqual({ kind: 'render', message: 'Something went wrong' })
+    expect(describeRouteError('oops')).toEqual({ kind: 'render', message: 'Something went wrong' })
+    expect(describeRouteError({ message: 'not an Error' })).toEqual({ kind: 'render', message: 'Something went wrong' })
   })
 })

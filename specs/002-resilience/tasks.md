@@ -116,6 +116,9 @@ then implements until they're green. Test and code ship in the same commit, so e
   (`features/auth/model/sessionInfo.ts`) inside one try/catch, so a malformed answer, a raw `TypeError` and a
   rejection with `undefined` all end as unavailable. Cases in `sessionInfo.spec.ts` and `SessionProvider.spec.tsx`;
   `contracts/errors.md` gains the "malformed 2xx → ApiError" row
+- [X] T024 Fix T005: a thrown string (`throw 'oops'`) showed "oops", but the spec's edge case says anything that
+  isn't an error object shows "Something went wrong". `describeRouteError()` now shows only an `Error`'s message, with
+  cases in `routeError.spec.ts`
 
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.

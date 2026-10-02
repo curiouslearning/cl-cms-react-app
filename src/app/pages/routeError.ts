@@ -18,6 +18,8 @@ const CHUNK_MESSAGES = [
   /loading (css )?chunk [\w-]+ failed/i, // webpack-style chunk errors from libraries
 ]
 
+const GENERIC_MESSAGE = 'Something went wrong'
+
 export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false
   return error.name === 'ChunkLoadError' || CHUNK_MESSAGES.some((pattern) => pattern.test(error.message))
@@ -28,5 +30,6 @@ export function describeRouteError(error: unknown): RouteErrorInfo {
   if (isRouteErrorResponse(error)) {
     return { kind: 'render', message: [error.status, error.statusText].filter(Boolean).join(' ') }
   }
-  return { kind: 'render', message: errorMessage(error) }
+  // Only an Error's message is shown; anything else thrown (a string, an object) gets the generic text (spec, Edge Cases).
+  return { kind: 'render', message: error instanceof Error ? errorMessage(error) : GENERIC_MESSAGE }
 }
