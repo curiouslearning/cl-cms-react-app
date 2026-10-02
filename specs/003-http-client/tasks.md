@@ -94,6 +94,12 @@ Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
 - [ ] T024 Update `CHANGELOG.md` under `[Unreleased]`
 - [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task done in this run; T017–T021 stay open)
 
+### Added during implementation
+
+- [X] T026 Fix T007: `SignInPage.spec.tsx` still expected the POC's Google address (`/admin/auth/login`) from the
+  old placeholder client, so T007 was committed with one failing spec (its verify ran alongside the commit instead of
+  before it). The spec now expects the HTTP client's placeholder, `/api/session/google`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

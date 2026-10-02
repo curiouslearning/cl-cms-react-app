@@ -12,7 +12,8 @@ describe('SignInPage', () => {
     const api = createHttpApi({ baseUrl: '' })
     const { controls } = createMockApi()
     renderRoute(<SignInPage />, { path: '/sign-in', api: { ...api, session: { ...api.session, getSession: () => Promise.resolve({ configured: true, user: null }) } }, controls })
-    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/admin/auth/login')
+    // The HTTP client's Google address is a placeholder until the API contract defines one (spec 003, mismatch 1).
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/api/session/google')
     expect(screen.queryByRole('button', { name: /Sign in as/ })).not.toBeInTheDocument()
   })
 
