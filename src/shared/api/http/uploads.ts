@@ -5,9 +5,6 @@ import { object } from './decode'
 import { inventoryItem } from './dto'
 import type { Transport } from './transport'
 
-/** The implemented uploads so far; the language pack upload follows in T021. */
-export type SupportedUploadsApi = Pick<UploadsApi, 'uploadEngine' | 'uploadCore'>
-
 /** `UploadResult` → its item (`autoAddedTo` and `deduped` have no place in `CmsApi`; http-mapping.md, mismatch 10). */
 const uploadResult = object({ item: inventoryItem })
 
@@ -33,13 +30,19 @@ function outcomeUncertain(error: unknown): boolean {
 export function httpUploads(transport: Transport, { newKey = () => crypto.randomUUID() }: UploadOptions = {}) {
   const keys = new WeakMap<File, string>()
 
-  const upload = async (kind: ItemKind, file: File, fields: Readonly<Record<string, string>>): Promise<InventoryItem> => {
+  const upload = async (
+    kind: ItemKind,
+    file: File,
+    fields: Readonly<Record<string, string>>,
+    icon: File | null = null,
+  ): Promise<InventoryItem> => {
     const key = keys.get(file) ?? newKey()
     keys.set(file, key)
     const form = new FormData()
     form.append('kind', kind)
     for (const [name, value] of Object.entries(fields)) form.append(name, value)
     form.append('file', file, file.name)
+    if (icon) form.append('icon', icon, icon.name)
     try {
       const result = await transport.request('POST', '/api/content-items', uploadResult, {
         form,
@@ -53,7 +56,7 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
     }
   }
 
-  const api: SupportedUploadsApi = {
+  const api: UploadsApi = {
     uploadEngine: (u) =>
       upload('engine', u.file, {
         engineSlug: u.engineSlug,
@@ -75,6 +78,19 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
         bookTitle: u.bookTitle,
         versionNotes: u.versionNotes,
       }),
+    uploadLanguagePack: (u) =>
+      upload(
+        'lang',
+        u.file,
+        {
+          engineSlug: u.engineSlug,
+          langCode: u.langCode,
+          // Only for core-level engines; two-tier engines send no book slug.
+          ...(u.bookSlug === null ? {} : { bookSlug: u.bookSlug }),
+          versionNotes: u.versionNotes,
+        },
+        u.icon,
+      ),
   }
   return api
 }

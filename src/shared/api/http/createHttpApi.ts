@@ -1,5 +1,4 @@
 import type { CmsApi } from '../CmsApi'
-import { NotImplementedError } from '../errors'
 import { httpContent } from './content'
 import { httpLanguages } from './languages'
 import { httpManifests } from './manifests'
@@ -21,13 +20,11 @@ export interface HttpApiOptions {
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
-/** Operations not implemented yet (task T021, contract v0.3.0). */
-const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
 
 
 /**
- * The client for cl-express-api (contract: specs/003-http-client/contracts/http-mapping.md): 39 operations over HTTP
- * and five explicit stubs for what the API doesn't offer yet. No page or component changes.
+ * The client for cl-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md): all 44 `CmsApi`
+ * members. No page or component changes.
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
@@ -37,10 +34,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     languages: httpLanguages(transport),
     content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
-    uploads: {
-      ...httpUploads(transport),
-      uploadLanguagePack: pending('uploads.uploadLanguagePack'),
-    },
+    uploads: httpUploads(transport),
     manifests: httpManifests(transport, memory),
     publish: httpPublish(transport, memory),
     tokens: httpTokens(transport),

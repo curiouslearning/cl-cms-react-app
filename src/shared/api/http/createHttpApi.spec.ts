@@ -3,7 +3,6 @@ import { fakeFetch } from '@/test/fakeFetch'
 
 import type { CmsApi } from '../CmsApi'
 import type { ManifestDraft } from '../types'
-import { NotImplementedError } from '../errors'
 import { createHttpApi } from './createHttpApi'
 
 const draft: ManifestDraft = {
@@ -69,14 +68,24 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
     (a) =>
       a.uploads.uploadCore({ engineSlug: 'sb', bookSlug: 'b', bookTitle: 'B', versionNotes: '', file: new File(['z'], 'c.zip') }),
   ],
+  [
+    'uploads.uploadLanguagePack',
+    'POST /api/content-items',
+    (a) =>
+      a.uploads.uploadLanguagePack({
+        engineSlug: 'wg',
+        langCode: 'sw',
+        bookSlug: null,
+        versionNotes: '',
+        file: new File(['z'], 'l.zip'),
+        icon: null,
+      }),
+  ],
 ]
 
 /** Members that send no request of their own. */
 const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
 
-const STUBS = [
-  'uploads.uploadLanguagePack',
-] as const
 
 function memberNames(api: CmsApi): string[] {
   return Object.entries(api).flatMap(([namespace, members]: [string, object]) =>
@@ -85,12 +94,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 44 CmsApi members: 40 requests, 3 synchronous and 1 not yet implemented', () => {
+  it('covers all 44 CmsApi members: 41 requests and 3 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
     expect(names).toHaveLength(44)
-    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBS])]
+    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(40)
+    expect(REQUESTS).toHaveLength(41)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -113,20 +122,3 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     expect(fake.calls).toHaveLength(1)
   })
 })
-
-describe('createHttpApi: operations not implemented yet (until T021)', () => {
-  const file = new File(['zip'], 'pack.zip', { type: 'application/zip' })
-
-  it.each<[string, (api: CmsApi) => Promise<unknown>]>([
-    [
-      'uploads.uploadLanguagePack',
-      (a) => a.uploads.uploadLanguagePack({ engineSlug: 'wg', langCode: 'sw', bookSlug: null, versionNotes: '', file, icon: null }),
-    ],
-  ])('%s says it is not implemented yet, without a request', async (operation, call) => {
-    const fake = fakeFetch()
-    await expect(call(createHttpApi({ baseUrl: '', fetch: fake.fetch }))).rejects.toEqual(new NotImplementedError(operation))
-    expect(fake.calls).toHaveLength(0)
-  })
-
-})
-

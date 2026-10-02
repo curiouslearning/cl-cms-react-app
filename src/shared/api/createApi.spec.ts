@@ -1,4 +1,3 @@
-import { NotImplementedError } from './errors'
 import { apiMode, createApi, mockSessionStore, type ApiEnv } from './createApi'
 
 // Typed like import.meta.env (src/vite-env.d.ts), so a renamed or mistyped setting fails the type check.
@@ -18,13 +17,12 @@ describe('createApi', () => {
     await expect(created.api.session.getSession()).resolves.toEqual({ configured: true, user: null })
   })
 
-  it('returns the HTTP client for the configured API origin', async () => {
+  it('returns the HTTP client for the configured API origin', () => {
     const created = createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: 'https://cms.example.org' })
     expect(created.mode).toBe('http')
     expect(created.mockControls).toBeNull()
     // Until a session answer names the provider, sign-in is the (Google) redirect.
     expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
-    await expect(created.api.uploads.uploadLanguagePack({ engineSlug: 'e', langCode: 'sw', bookSlug: null, versionNotes: '', file: new File([], 'x.zip'), icon: null })).rejects.toBeInstanceOf(NotImplementedError)
   })
 
   it('keeps the mock sign-in across page loads, but not the data', async () => {

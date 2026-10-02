@@ -147,3 +147,42 @@ describe('HTTP uploads: cores (US4 scenario 1)', () => {
     ).rejects.toEqual(new ApiError('Reserve the book slug first', 400))
   })
 })
+
+describe('HTTP uploads: language packs (US4 scenario 1)', () => {
+  const png = () => new File([new Uint8Array(8)], 'icon.png', { type: 'image/png' })
+
+  it('uploads a language pack with its icon, and no book slug for a two-tier engine', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, autoAddedTo: 'mf-sw', deduped: false } },
+    })
+    await expect(
+      uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: 'v3', file: zip(), icon: png() }),
+    ).resolves.toMatchObject({ kind: 'lang', langCode: 'sw', hasIcon: true })
+    const call = fake.only()
+    expect(fields(call.form)).toEqual({ kind: 'lang', engineSlug: 'wordgarden', langCode: 'sw', versionNotes: 'v3' })
+    const icon = call.form?.get('icon')
+    expect(icon instanceof File ? icon.name : '').toBe('icon.png')
+    expect(call.headers['idempotency-key']).toBe('key-1')
+  })
+
+  it('sends the book slug for a core-level engine, and no icon when there is none', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(fx.contentItemJson) } })
+    await uploads.uploadLanguagePack({ engineSlug: 'storybook', langCode: 'sw', bookSlug: 'the-lion', versionNotes: '', file: zip(), icon: null })
+    const call = fake.only()
+    expect(fields(call.form)).toMatchObject({ bookSlug: 'the-lion' })
+    expect(call.form?.has('icon')).toBe(false)
+  })
+
+  it('says when to try again while the same upload is still in progress (US4 scenario 5)', async () => {
+    const { uploads } = setup({
+      'POST /api/content-items': {
+        status: 409,
+        headers: { 'Retry-After': '3' },
+        json: fx.errorJson('CONFLICT', 'This upload is already in progress.'),
+      },
+    })
+    await expect(
+      uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip(), icon: null }),
+    ).rejects.toEqual(new ApiError('This upload is already in progress. Try again in 3 s.', 409))
+  })
+})

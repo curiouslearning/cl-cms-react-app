@@ -89,7 +89,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T019 [US4] `uploads.ts`: `uploadEngine` (multipart, `Idempotency-Key` per `File` until a definite answer), with
   `uploads.spec.ts`
 - [X] T020 [US4] `uploads.uploadCore` with `uploads.spec.ts`
-- [ ] T021 [US4] `uploads.uploadLanguagePack` (icon, `bookSlug` only when set) with `uploads.spec.ts`
+- [X] T021 [US4] `uploads.uploadLanguagePack` (icon, `bookSlug` only when set) with `uploads.spec.ts`
 - [ ] T028 [US4] Member table for 44 operations in `createHttpApi.spec.ts` (42 requests, 2 synchronous, no stubs) and
   app-level HTTP flows for an upload, an icon and a preview in `App.spec.tsx` (US4 scenarios 1–5)
 
