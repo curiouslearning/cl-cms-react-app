@@ -58,7 +58,7 @@ scope (research §R5).
 | Principle | Status | How this plan complies |
 | --------- | ------ | ---------------------- |
 | I. Strict type safety | ✅ | `SessionState` stays a discriminated union and every `switch` over it keeps its `never` check. `describeRouteError` narrows `unknown` with type guards; no casts. |
-| II. Feature-driven architecture | ✅ | `NetworkError` and the mock controls live in `shared/api` (every feature consumes them). The unavailable screen lives in `features/auth` (it belongs to the session). `RouteErrorPage` and `describeRouteError` live in `src/app/pages` (composition root). `reloadPage()` goes to `shared/lib` because both `app` and `auth` use it. `model/` stays React-free. |
+| II. Feature-driven architecture | ✅ | `NetworkError` and the mock controls live in `shared/api` (every feature consumes them). The unavailable screen lives in `features/auth` (it belongs to the session). `RouteErrorPage` and `describeRouteError` live in `src/app/pages` (composition root). `reloadPage()` stays in `src/app/pages` (its only consumer; Principle II moves code to `shared/` only for a second consumer). `model/` stays React-free. |
 | III. Colocated spec tests | ✅ | Each new file gets `<name>.spec.ts(x)` beside it. Cross-cutting flows (routing, keyboard paths) are tested in `src/app/App.spec.tsx`, next to the component that composes them. Every acceptance scenario maps to an `it(...)`. |
 | IV. Green build | ✅ | `npm run verify` before every commit. |
 | V. Component-driven UI | ✅ | Error screens use `Button`, `Card` and theme tokens; no hex colors. |
@@ -97,7 +97,8 @@ src/
 │   ├── layout/AppLayout.spec.tsx       # new: picture branch, sign-out failure
 │   └── pages/
 │       ├── RouteErrorPage.tsx (+spec)  # new: section/page error UI
-│       └── routeError.ts (+spec)       # new: describeRouteError(), isChunkLoadError()
+│       ├── routeError.ts (+spec)       # new: describeRouteError(), isChunkLoadError()
+│       └── reload.ts (+spec)           # new: reloadPage()
 ├── features/auth/
 │   ├── components/session-context.ts   # + 'unavailable' state, retry()
 │   ├── components/SessionProvider.tsx  # classify start-up failures; retry
@@ -108,7 +109,6 @@ src/
 │   ├── errors.ts                       # + NetworkError
 │   ├── index.ts                        # export it
 │   └── mock/runtime.ts, createMockApi.ts  # + failNextNetwork(), setOffline()
-├── shared/lib/reload.ts                # new: reloadPage()
 └── test/keyboard.ts                    # new: tabTo() helper for keyboard-only specs
 ```
 

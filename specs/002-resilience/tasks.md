@@ -45,8 +45,8 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 3: User Story 2 - Section error boundaries (P1)
 
-- [ ] T005 [P] [US2] `describeRouteError()` / `isChunkLoadError()` in `src/app/pages/routeError.ts` and
-  `reloadPage()` in `src/shared/lib/reload.ts`, with `routeError.spec.ts` and `reload.spec.ts`
+- [X] T005 [P] [US2] `describeRouteError()` / `isChunkLoadError()` in `src/app/pages/routeError.ts` and
+  `reloadPage()` in `src/app/pages/reload.ts`, with `routeError.spec.ts` and `reload.spec.ts`
 - [ ] T006 [US2] `RouteErrorPage` (`variant: 'section' | 'page'`) in `src/app/pages/RouteErrorPage.tsx`: chunk →
   explanation + "Reload page"; render → message + "Try again" (same-location replace navigation) + "Reload page";
   `role="alert"`; with `RouteErrorPage.spec.tsx`
