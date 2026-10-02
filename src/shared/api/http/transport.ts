@@ -64,10 +64,10 @@ async function failure(response: Response): Promise<ApiError> {
   const status = response.status
   const requestId = response.headers.get('X-Request-Id')
   let message = (await envelopeMessage(response)) ?? (status === 429 ? 'Too many requests.' : `HTTP ${String(status)}`)
-  const retryAfter = status === 429 || status === 409 ? retryAfterSeconds(response) : null
-  if (retryAfter !== null) message = `${message} Try again in ${String(retryAfter)} s.`
+  const retryAfter = retryAfterSeconds(response)
+  if (retryAfter !== null && (status === 429 || status === 409)) message = `${message} Try again in ${String(retryAfter)} s.`
   if (status >= 500 || status === 429) message = withRequestId(message, requestId)
-  return new ApiError(message, status, { requestId })
+  return new ApiError(message, status, { requestId, retryAfter })
 }
 
 /**

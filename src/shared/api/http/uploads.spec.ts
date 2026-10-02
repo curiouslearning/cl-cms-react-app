@@ -2,6 +2,7 @@ import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import { ApiError, NetworkError } from '../errors'
+import type { LanguagePackUpload } from '../types'
 import { createTransport } from './transport'
 import { httpUploads } from './uploads'
 
@@ -75,13 +76,16 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
   })
 
-  it.each([
-    ['a server error', 500],
-    ['an upload still in progress', 409],
-    ['a rate limit', 429],
-  ])('keeps the key after %s', async (_, status) => {
+  it.each<[string, number, Record<string, string>]>([
+    ['a server error', 500, {}],
+    ['an upload still in progress (409 with Retry-After)', 409, { 'Retry-After': '2' }],
+    ['a rate limit', 429, { 'Retry-After': '30' }],
+  ])('keeps the key after %s', async (_, status, headers) => {
     const { fake, uploads } = setup({
-      'POST /api/content-items': [{ status, json: fx.errorJson('X', 'Try later') }, { status: 201, json: result(engineItem) }],
+      'POST /api/content-items': [
+        { status, headers, json: fx.errorJson('X', 'Try later') },
+        { status: 201, json: result(engineItem) },
+      ],
     })
     const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
     await expect(uploads.uploadEngine(u)).rejects.toBeInstanceOf(ApiError)
@@ -102,6 +106,35 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     await expect(uploads.uploadEngine(u)).rejects.toEqual(new ApiError('The file is over 200 MB', 413))
     await uploads.uploadEngine(u)
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-3'])
+  })
+
+  it.each([
+    ['the key was already used for a different upload', 'Idempotency-Key already used for a different upload'],
+    ['the earlier upload no longer exists', 'The upload for this Idempotency-Key no longer exists'],
+  ])('starts a new key after a 409 without Retry-After (%s), instead of getting stuck', async (_, message) => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [
+        { status: 409, json: fx.errorJson('CONFLICT', message) },
+        { status: 201, json: result(engineItem) },
+      ],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toEqual(new ApiError(message, 409))
+    await uploads.uploadEngine(u)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
+  })
+
+  it.each<[string, Record<string, unknown>]>([
+    ['the engine slug', { engineSlug: 'other-engine' }],
+    ['the version notes', { versionNotes: 'changed' }],
+  ])('starts a new key when %s changes for the same file after an uncertain failure', async (_, change) => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ reject: new TypeError('Failed to fetch') }, { status: 201, json: result(engineItem) }],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toBeInstanceOf(NetworkError)
+    await uploads.uploadEngine({ ...u, ...change })
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
   })
 
   it('gives different files different keys', async () => {
@@ -184,5 +217,42 @@ describe('HTTP uploads: language packs (US4 scenario 1)', () => {
     await expect(
       uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip(), icon: null }),
     ).rejects.toEqual(new ApiError('This upload is already in progress. Try again in 3 s.', 409))
+  })
+})
+
+describe('HTTP uploads: the key follows the whole upload, not just the file (T032)', () => {
+  const png = () => new File([new Uint8Array(8)], 'icon.png', { type: 'image/png' })
+  const lang = (over: Partial<LanguagePackUpload> = {}): LanguagePackUpload => ({
+    engineSlug: 'wordgarden',
+    langCode: 'sw',
+    bookSlug: null,
+    versionNotes: '',
+    file: zip(),
+    icon: null,
+    ...over,
+  })
+
+  it.each<[string, (base: LanguagePackUpload) => LanguagePackUpload]>([
+    ['the language', (b) => ({ ...b, langCode: 'zu' })],
+    ['the book slug', (b) => ({ ...b, bookSlug: 'the-lion' })],
+    ['the icon', (b) => ({ ...b, icon: png() })],
+  ])('starts a new key when %s changes', async (_, change) => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ reject: new TypeError('Failed to fetch') }, { status: 201, json: result(fx.contentItemJson) }],
+    })
+    const base = lang()
+    await expect(uploads.uploadLanguagePack(base)).rejects.toBeInstanceOf(NetworkError)
+    await uploads.uploadLanguagePack(change(base))
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
+  })
+
+  it('reuses the key for the same file, fields and icon', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ reject: new TypeError('Failed to fetch') }, { status: 200, json: result(fx.contentItemJson, true) }],
+    })
+    const base = lang({ icon: png() })
+    await expect(uploads.uploadLanguagePack(base)).rejects.toBeInstanceOf(NetworkError)
+    await uploads.uploadLanguagePack({ ...base })
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
   })
 })

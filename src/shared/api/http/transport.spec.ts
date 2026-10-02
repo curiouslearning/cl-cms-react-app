@@ -148,7 +148,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     })
     const failure = createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/content-items')
     await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s.', 409))
-    await expect(failure).rejects.toMatchObject({ requestId: 'req-409' })
+    await expect(failure).rejects.toMatchObject({ requestId: 'req-409', retryAfter: 2 })
   })
 
   it('ignores a Retry-After that is not a number of seconds', async () => {

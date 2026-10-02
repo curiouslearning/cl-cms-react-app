@@ -15,20 +15,30 @@ export interface UploadOptions {
 
 /**
  * Whether the server may have stored the upload anyway, so a resubmission must reuse its key: no answer, a server
- * error, "still in progress" (409) or a rate limit (429). Anything else is a definite answer.
+ * error, a rate limit (429), or "still in progress" (a 409 **with** `Retry-After`). A 409 without it ("key already
+ * used for a different upload", "no longer exists") is a definite answer, like every other refusal.
  */
 function outcomeUncertain(error: unknown): boolean {
   if (error instanceof NetworkError) return true
-  return error instanceof ApiError && error.status !== null && (error.status >= 500 || error.status === 409 || error.status === 429)
+  if (!(error instanceof ApiError) || error.status === null) return false
+  if (error.status === 409) return error.retryAfter !== null
+  return error.status >= 500 || error.status === 429
+}
+
+/** A pending upload's key, valid only for the same fields and icon (T032). */
+interface PendingKey {
+  readonly key: string
+  readonly fields: string
+  readonly icon: File | null
 }
 
 /**
- * Multipart uploads (contract: `POST /api/content-items`, research §R10). Each `File` keeps its `Idempotency-Key`
- * until the server gives a definite answer, so resubmitting the same file after a dropped connection replays the
- * first upload instead of storing a second version.
+ * Multipart uploads (contract: `POST /api/content-items`, research §R10). An upload (a `File` with the same kind,
+ * fields and icon) keeps its `Idempotency-Key` until the server gives a definite answer, so resubmitting it after a
+ * dropped connection replays the first upload instead of storing a second version.
  */
 export function httpUploads(transport: Transport, { newKey = () => crypto.randomUUID() }: UploadOptions = {}) {
-  const keys = new WeakMap<File, string>()
+  const keys = new WeakMap<File, PendingKey>()
 
   const upload = async (
     kind: ItemKind,
@@ -36,8 +46,11 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
     fields: Readonly<Record<string, string>>,
     icon: File | null = null,
   ): Promise<InventoryItem> => {
-    const key = keys.get(file) ?? newKey()
-    keys.set(file, key)
+    // The same file with other fields (or another icon) is another upload: it gets its own key.
+    const fingerprint = JSON.stringify([kind, Object.entries(fields)])
+    const pending = keys.get(file)
+    const key = pending && pending.fields === fingerprint && pending.icon === icon ? pending.key : newKey()
+    keys.set(file, { key, fields: fingerprint, icon })
     const form = new FormData()
     form.append('kind', kind)
     for (const [name, value] of Object.entries(fields)) form.append(name, value)

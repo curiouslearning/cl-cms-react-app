@@ -1,18 +1,22 @@
 export interface ApiErrorOptions extends ErrorOptions {
   /** The server's `X-Request-Id` for the failed request, to quote in a bug report. */
   readonly requestId?: string | null
+  /** Seconds from the answer's `Retry-After`: the server says the same request may succeed later. */
+  readonly retryAfter?: number | null
 }
 
 /** A failed API call. `message` is the server's error text, suitable to show to the user. */
 export class ApiError extends Error {
   readonly status: number | null
   readonly requestId: string | null
+  readonly retryAfter: number | null
 
   constructor(message: string, status: number | null = null, options?: ApiErrorOptions) {
     super(message, options)
     this.name = 'ApiError'
     this.status = status
     this.requestId = options?.requestId ?? null
+    this.retryAfter = options?.retryAfter ?? null
   }
 }
 

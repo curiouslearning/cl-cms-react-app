@@ -76,8 +76,9 @@
   kind's fields (engine: `title`, `urlTemplate`, `hasCoreLevel` `'true'`/`'false'`, `orientation` when `meta` is set;
   core: `bookSlug`, `bookTitle`; lang: `langCode`, `bookSlug` only when not null, `icon` when present). No
   `Content-Type` header is set, so the browser adds the multipart boundary. Return `answer.item`.
-- **Idempotency**: a key (`crypto.randomUUID()`) per `File` object, kept in a `WeakMap` while the outcome is uncertain
-  (no answer, 5xx, 409 in progress, 429) and dropped on success or a definite refusal. Resubmitting the same file after
+- **Idempotency**: a key (`crypto.randomUUID()`) per upload (the `File` object plus its kind, fields and icon; T032),
+  kept in a `WeakMap` while the outcome is uncertain (no answer, 5xx, 429, or a 409 that carries `Retry-After`, i.e.
+  "still in progress") and dropped on success or a definite refusal, including a 409 without `Retry-After`. Resubmitting the same file after
   a dropped connection therefore replays instead of storing a second version; a new file always gets a new key. No
   page change: the upload forms keep the `File` they submitted.
 - **Not surfaced**: `autoAddedTo` and `deduped` (http-mapping.md, mismatch 10).

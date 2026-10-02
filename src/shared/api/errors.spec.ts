@@ -11,6 +11,8 @@ describe('API errors', () => {
   it('keeps the request id of a failure when the server sent one', () => {
     expect(new ApiError('Boom', 500, { requestId: 'req-1' }).requestId).toBe('req-1')
     expect(new ApiError('Boom', 500).requestId).toBeNull()
+    expect(new ApiError('Busy', 409, { retryAfter: 2 }).retryAfter).toBe(2)
+    expect(new ApiError('Busy', 409).retryAfter).toBeNull()
   })
 
   it('treats a session expiry as a 401 ApiError', () => {

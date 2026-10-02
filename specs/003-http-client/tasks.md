@@ -120,6 +120,11 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   `EntryParts.tsx` shows it as "(unknown: <value>)" and sends it back (page change authorized under FR-011). Tests:
   `dto.spec.ts` and an app-level round trip (load `teacher`, rename, PATCH still says `teacher`)
 
+- [X] T032 Fix T019: a 409 without `Retry-After` ("key already used for a different upload", "no longer exists")
+  kept the key, so every resubmission failed the same way, and the key followed the `File` only, so changing a field
+  reused it. A 409 is now uncertain only with `Retry-After` (`ApiError.retryAfter`), and the key is bound to the file
+  plus kind, fields and icon. `uploads.spec.ts` no longer codifies the stuck 409 and covers both scenarios
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 
