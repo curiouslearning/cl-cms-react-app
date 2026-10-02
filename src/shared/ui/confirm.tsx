@@ -21,11 +21,15 @@ interface Request {
 export function ConfirmProvider({ children }: { readonly children: ReactNode }) {
   const [request, setRequest] = useState<Request | null>(null)
   const settled = useRef(false)
+  // The dialog is opened from code, not from a Radix trigger, so Radix can't return focus on its own. Remember what
+  // had focus (usually the button that asked) and put focus back there when the dialog closes (WCAG 2.4.3).
+  const opener = useRef<HTMLElement | null>(null)
 
   const confirm = useCallback<Confirm>(
     (options) =>
       new Promise<boolean>((resolve) => {
         settled.current = false
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         setRequest({ options, resolve })
       }),
     [],
@@ -44,7 +48,17 @@ export function ConfirmProvider({ children }: { readonly children: ReactNode }) 
     <ConfirmContext.Provider value={confirm}>
       {children}
       <AlertDialog open={request !== null} onOpenChange={(open) => !open && finish(false)}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            const target = opener.current
+            opener.current = null
+            // If the opener is gone (e.g. its row was deleted), Radix's default applies.
+            if (target?.isConnected) {
+              event.preventDefault()
+              target.focus()
+            }
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{options?.title}</AlertDialogTitle>
             <AlertDialogDescription className={options?.description ? undefined : 'sr-only'}>

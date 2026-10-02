@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
@@ -59,4 +59,28 @@ describe('ConfirmProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
   })
+
+  it.each([
+    ['dismissed with Escape', '{Escape}'],
+    ['cancelled with Enter', '{Enter}'],
+  ])('returns focus to the control that asked when %s', async (_, keys) => {
+    const user = userEvent.setup()
+    setup()
+    const ask = screen.getByRole('button', { name: 'Ask' })
+    await user.click(ask)
+    await user.keyboard(keys)
+    expect(await screen.findByText('answer: no')).toBeInTheDocument()
+    await waitFor(() => expect(ask).toHaveFocus())
+  })
+
+  it('returns focus to the control that asked after confirming', async () => {
+    const user = userEvent.setup()
+    setup()
+    const ask = screen.getByRole('button', { name: 'Ask' })
+    await user.click(ask)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('answer: yes')).toBeInTheDocument()
+    await waitFor(() => expect(ask).toHaveFocus())
+  })
 })
+

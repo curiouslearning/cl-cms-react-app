@@ -96,6 +96,10 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T019 Fix the spec 001 T023 test "creates a language manifest, filling the names from the language": after
   saving, the editor re-mounts at `/manifests/:id`, and `findByRole` could return the old card just before it was
   removed. Re-query inside `waitFor` in `ManifestEditorPage.spec.tsx`. Done before T004, because it failed the gate.
+- [X] T020 Fix spec 001 T009: after a confirmation dialog closes (confirm, Cancel or Escape), focus went to the page
+  body instead of back to the control that opened it, so keyboard users lost their place (WCAG 2.4.3). Found by
+  T010's keyboard check. `ConfirmProvider` (`src/shared/ui/confirm.tsx`) remembers the focused element when
+  `confirm()` is called and restores it on close, with cases in `confirm.spec.tsx`. Done before T010.
 
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.
