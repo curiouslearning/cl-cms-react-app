@@ -1,5 +1,6 @@
 import type { CmsApi } from '../CmsApi'
 import { NotImplementedError } from '../errors'
+import { httpLanguages } from './languages'
 import { httpSession } from './session'
 import { createTransport, type FetchLike } from './transport'
 
@@ -22,13 +23,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
   const transport = createTransport({ baseUrl, fetch })
   return {
     session: httpSession(transport, baseUrl),
-    languages: {
-      list: pending('languages.list'),
-      listWithCounts: pending('languages.listWithCounts'),
-      create: pending('languages.create'),
-      update: pending('languages.update'),
-      remove: pending('languages.remove'),
-    },
+    languages: httpLanguages(transport),
     content: {
       inventory: pending('content.inventory'),
       engines: pending('content.engines'),

@@ -58,7 +58,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 4: User Story 2 - Every supported section (P1)
 
-- [ ] T008 [P] [US2] `languages.ts` (5 methods) with `languages.spec.ts`
+- [X] T008 [P] [US2] `languages.ts` (5 methods) with `languages.spec.ts`, wired into `createHttpApi`
 - [ ] T009 [P] [US2] `content.ts` (7 methods) with `content.spec.ts`
 - [ ] T010 [P] [US2] `slugs.ts` (4 methods) with `slugs.spec.ts`
 - [ ] T011 [P] [US2] `manifests.ts` (7 members, `publicUrl` from remembered answers) with `manifests.spec.ts`
