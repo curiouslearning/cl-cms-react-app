@@ -21,6 +21,10 @@
     `HTTP <status>`.
   - A **401** throws `new SessionExpiredError()` instead. `ApiProvider` catches this centrally and returns the user to
     sign-in with the notice. Don't handle it anywhere else.
+  - When `fetch` itself rejects (no connection, DNS, CORS, a timeout), throw `new NetworkError()` with the original as
+    `cause`. At start-up this shows "Can't reach the CMS server" instead of sign-in, so the session check must answer
+    **200 with no user** when nobody is signed in. Added by spec 002; see
+    [002 contracts/errors.md](../../002-resilience/contracts/errors.md).
 - **Parsing**: treat response JSON as `unknown` and narrow it. `any` and unchecked `as` casts are not allowed
   (Constitution I).
 - **Normalization**: turn the server's `""` into `null` for `bookSlug`, `langCode`, `note` and `autoAddManifest`.

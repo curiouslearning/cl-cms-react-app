@@ -6,7 +6,8 @@ management. It replaces the server-rendered admin page (`server/adminUi.ts`) of 
 
 Built with React 19, TypeScript (strict), Vite, React Router 7, Tailwind CSS v4 and shadcn/ui. Tests are Jest spec
 files kept next to the code they test. Development follows [Spec Kit](https://github.com/github/spec-kit)
-spec-driven development. The feature spec is [specs/001-cms-frontend](specs/001-cms-frontend/spec.md).
+spec-driven development. The feature specs are [specs/001-cms-frontend](specs/001-cms-frontend/spec.md) and
+[specs/002-resilience](specs/002-resilience/spec.md) (error screens, unreachable server, keyboard checks).
 
 ## Running it
 
@@ -22,7 +23,9 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 
 | Call | Effect |
 | ---- | ------ |
-| `cmsMock.failNext('Boom')` | The next API call fails with "Boom" |
+| `cmsMock.failNext('Boom')` | The next API call fails with "Boom" (a server error) |
+| `cmsMock.failNextNetwork()` | The next API call fails as if the server could not be reached |
+| `cmsMock.setOffline(true)` | Every API call fails as if the server were down, until `cmsMock.setOffline(false)` |
 | `cmsMock.failNextPublish('R2 down')` | The next publish to PUBLIC fails |
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.reset()` | Restores the seed data |
@@ -38,6 +41,19 @@ The HTTP client (`src/shared/api/http/createHttpApi.ts`) is a typed placeholder 
 implements the `CmsApi` contract in `src/shared/api/CmsApi.ts`; the endpoint mapping is in
 [contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md). Pages only use `useApi()`, so swapping the
 implementation changes no page.
+
+## When things fail
+
+- **Server unreachable at start-up**: if the session check gets no answer or a server error, the CMS shows "Can't
+  reach the CMS server" with Retry instead of the sign-in screen. Only "nobody is signed in" or an ended session (401)
+  leads to sign-in. With `VITE_API_MODE=http` and today's placeholder client you can see this screen straight away.
+- **A section fails**: a section that crashes, or whose code can't be downloaded (for example after a new release),
+  shows an error inside the page frame with **Try again** and/or **Reload page**; the header and navigation keep
+  working. A failure outside any section shows a full-page message.
+- **Sign-out fails**: an error toast says why, and you stay signed in.
+
+The error kinds an API implementation must report (`ApiError`, `SessionExpiredError`, `NetworkError`) are in
+[specs/002-resilience/contracts/errors.md](specs/002-resilience/contracts/errors.md).
 
 ## Routes
 
@@ -85,7 +101,9 @@ src/
 3. Drive the UI with React Testing Library and `user-event`, querying by role and label.
 
 Jest only picks up `*.spec.ts(x)` files. `renderRoute()` (`src/test/render.tsx`) mounts one page with the providers,
-a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mounts the whole app at a URL.
+a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mounts the whole app at a URL (its
+`beforeRender` option sets up the mock first, e.g. `(c) => c.setOffline(true)`). For keyboard-only checks, `tabTo()`
+(`src/test/keyboard.ts`) presses Tab until an element has focus.
 
 ## Adding UI components
 

@@ -82,7 +82,7 @@ then implements until they're green. Test and code ship in the same commit, so e
   unmount, `refresh()` refetches, `useDelivery` outside the provider throws (coverage, SC-005)
 - [X] T013 [P] `src/app` branch coverage: the header picture in `AppLayout.spec.tsx` and `reloadPage()`'s default
   target in `reload.spec.ts` (`renderApp`'s default address is already exercised by T009) (SC-005)
-- [ ] T014 [P] Docs: `README.md` (new mock controls, error screens) and the "Errors" rules in
+- [X] T014 [P] Docs: `README.md` (new mock controls, error screens) and the "Errors" rules in
   `specs/001-cms-frontend/contracts/cms-api.md` (network failures → `NetworkError`, link to
   `contracts/errors.md`)
 - [ ] T015 Run `npm run verify` and `npm run test:coverage`; all gates green, numbers recorded for the test plan
