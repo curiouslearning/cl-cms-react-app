@@ -76,9 +76,11 @@
   kind's fields (engine: `title`, `urlTemplate`, `hasCoreLevel` `'true'`/`'false'`, `orientation` when `meta` is set;
   core: `bookSlug`, `bookTitle`; lang: `langCode`, `bookSlug` only when not null, `icon` when present). No
   `Content-Type` header is set, so the browser adds the multipart boundary. Return `answer.item`.
-- **Idempotency**: a key (`crypto.randomUUID()`) per upload (the `File` object plus its kind, fields and icon; T032),
-  kept in a `WeakMap` while the outcome is uncertain (no answer, 5xx, 429, or a 409 that carries `Retry-After`, i.e.
-  "still in progress") and dropped on success or a definite refusal, including a 409 without `Retry-After`. Resubmitting the same file after
+- **Idempotency**: a key (`crypto.randomUUID()`) per upload, kept per `File` **and** per fingerprint (kind, fields,
+  icon identity; T032, T039), so changing a field and back reuses the first key and concurrent uploads of one file keep
+  their own keys. A key is dropped only on success or a definite refusal (a 4xx other than 429 and a 409 with
+  `Retry-After`), and only if it is still that upload's key. Anything else (no answer, 5xx, 429, "still in progress",
+  a 2xx with a malformed body, a non-`ApiError`) keeps it. Resubmitting the same file after
   a dropped connection therefore replays instead of storing a second version; a new file always gets a new key. No
   page change: the upload forms keep the `File` they submitted.
 - **Not surfaced**: `autoAddedTo` and `deduped` (http-mapping.md, mismatch 10).

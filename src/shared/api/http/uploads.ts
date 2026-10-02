@@ -1,5 +1,5 @@
 import type { UploadsApi } from '../CmsApi'
-import { ApiError, NetworkError } from '../errors'
+import { ApiError } from '../errors'
 import type { InventoryItem, ItemKind } from '../types'
 import { object } from './decode'
 import { inventoryItem } from './dto'
@@ -14,31 +14,38 @@ export interface UploadOptions {
 }
 
 /**
- * Whether the server may have stored the upload anyway, so a resubmission must reuse its key: no answer, a server
- * error, a rate limit (429), or "still in progress" (a 409 **with** `Retry-After`). A 409 without it ("key already
- * used for a different upload", "no longer exists") is a definite answer, like every other refusal.
+ * Whether the server may have stored the upload anyway, so a resubmission must reuse its key. Only a definite refusal
+ * ends the key: a 4xx, except a rate limit (429) and "still in progress" (a 409 **with** `Retry-After`). Everything
+ * else is uncertain: no answer, a server error, a 2xx whose body we couldn't read (the upload may be stored), or an
+ * error that isn't an `ApiError` at all (T039).
  */
 function outcomeUncertain(error: unknown): boolean {
-  if (error instanceof NetworkError) return true
-  if (!(error instanceof ApiError) || error.status === null) return false
+  if (!(error instanceof ApiError) || error.status === null) return true
   if (error.status === 409) return error.retryAfter !== null
-  return error.status >= 500 || error.status === 429
-}
-
-/** A pending upload's key, valid only for the same fields and icon (T032). */
-interface PendingKey {
-  readonly key: string
-  readonly fields: string
-  readonly icon: File | null
+  if (error.status === 429) return true
+  return error.status < 400 || error.status >= 500
 }
 
 /**
- * Multipart uploads (contract: `POST /api/content-items`, research §R10). An upload (a `File` with the same kind,
- * fields and icon) keeps its `Idempotency-Key` until the server gives a definite answer, so resubmitting it after a
- * dropped connection replays the first upload instead of storing a second version.
+ * Multipart uploads (contract: `POST /api/content-items`, research §R10). Each upload (a `File` with the same kind,
+ * fields and icon) keeps its own `Idempotency-Key` until the server gives a definite answer, so resubmitting it after
+ * a dropped connection replays the first upload instead of storing a second version. Keys are kept per file **and**
+ * per fingerprint, so changing a field and changing it back reuses the first key, and two uploads of one file never
+ * delete each other's keys (T039).
  */
 export function httpUploads(transport: Transport, { newKey = () => crypto.randomUUID() }: UploadOptions = {}) {
-  const keys = new WeakMap<File, PendingKey>()
+  const keys = new WeakMap<File, Map<string, string>>()
+  // Icons are compared by identity: each icon File gets a number for the fingerprint.
+  const iconIds = new WeakMap<File, number>()
+  let lastIconId = 0
+  const iconId = (icon: File | null): number => {
+    if (!icon) return 0
+    const known = iconIds.get(icon)
+    if (known !== undefined) return known
+    lastIconId += 1
+    iconIds.set(icon, lastIconId)
+    return lastIconId
+  }
 
   const upload = async (
     kind: ItemKind,
@@ -46,11 +53,18 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
     fields: Readonly<Record<string, string>>,
     icon: File | null = null,
   ): Promise<InventoryItem> => {
-    // The same file with other fields (or another icon) is another upload: it gets its own key.
-    const fingerprint = JSON.stringify([kind, Object.entries(fields)])
-    const pending = keys.get(file)
-    const key = pending && pending.fields === fingerprint && pending.icon === icon ? pending.key : newKey()
-    keys.set(file, { key, fields: fingerprint, icon })
+    const fingerprint = JSON.stringify([kind, Object.entries(fields), iconId(icon)])
+    let pending = keys.get(file)
+    if (!pending) {
+      pending = new Map()
+      keys.set(file, pending)
+    }
+    const key = pending.get(fingerprint) ?? newKey()
+    pending.set(fingerprint, key)
+    const forget = () => {
+      // Only our own entry: another submit may have replaced it meanwhile.
+      if (pending.get(fingerprint) === key) pending.delete(fingerprint)
+    }
     const form = new FormData()
     form.append('kind', kind)
     for (const [name, value] of Object.entries(fields)) form.append(name, value)
@@ -61,10 +75,10 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
         form,
         headers: { 'Idempotency-Key': key },
       })
-      keys.delete(file)
+      forget()
       return result.item
     } catch (error) {
-      if (!outcomeUncertain(error)) keys.delete(file)
+      if (!outcomeUncertain(error)) forget()
       throw error
     }
   }

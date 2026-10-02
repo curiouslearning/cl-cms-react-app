@@ -150,6 +150,13 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 
 - [X] T038 Re-run `npm run verify` and `npm run test:coverage` after the QA fixes; refresh `test-plan.md` §4 and §6
 
+### Added after re-QA (PASS WITH ISSUES, 2026-10-02)
+
+- [X] T039 Fix T032: each `File` held one pending key, so a field changed and changed back got a new key (a stored
+  upload could be duplicated), and `keys.delete(file)` could delete another concurrent submit's key. Keys are now kept
+  per file **and** per fingerprint, and removed only while still their own; a malformed 2xx or a non-`ApiError` keeps
+  the key (the upload may be stored). Cases in `uploads.spec.ts`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

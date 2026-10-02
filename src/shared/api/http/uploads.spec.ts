@@ -3,7 +3,7 @@ import { fakeFetch } from '@/test/fakeFetch'
 
 import { ApiError, NetworkError } from '../errors'
 import type { LanguagePackUpload } from '../types'
-import { createTransport } from './transport'
+import { createTransport, type FetchLike, type Transport } from './transport'
 import { httpUploads } from './uploads'
 
 const zip = (name = 'pack.zip') => new File([new Uint8Array(16)], name, { type: 'application/zip' })
@@ -267,5 +267,87 @@ describe('HTTP uploads: the key follows the whole upload, not just the file (T03
     await expect(uploads.uploadLanguagePack(base)).rejects.toBeInstanceOf(NetworkError)
     await uploads.uploadLanguagePack({ ...base })
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
+  })
+})
+
+describe('HTTP uploads: one key per file and fingerprint (T039)', () => {
+  const png = (name = 'icon.png') => new File([new Uint8Array(8)], name, { type: 'image/png' })
+  const dropped = { reject: new TypeError('Failed to fetch') }
+
+  it('reuses the first key when a field is changed and then changed back', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': [dropped, dropped, dropped] })
+    const file = zip()
+    const a = { engineSlug: 'wordgarden', file, versionNotes: 'A', meta: null }
+    const b = { ...a, versionNotes: 'B' }
+    await expect(uploads.uploadEngine(a)).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadEngine(b)).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadEngine(a)).rejects.toBeInstanceOf(NetworkError)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-1'])
+  })
+
+  it('gives a removed icon and a replaced icon each their own key', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': [dropped, dropped, dropped, dropped] })
+    const file = zip()
+    const first = png('first.png')
+    const u = { engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file }
+    await expect(uploads.uploadLanguagePack({ ...u, icon: first })).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadLanguagePack({ ...u, icon: null })).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadLanguagePack({ ...u, icon: png('second.png') })).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadLanguagePack({ ...u, icon: first })).rejects.toBeInstanceOf(NetworkError)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-3', 'key-1'])
+  })
+
+  it('does not let one finished upload delete the key of another one still pending for the same file', async () => {
+    // A fetch whose answers the test releases by hand, to run two uploads of one file at the same time.
+    const answers: ((reply: Response | Error) => void)[] = []
+    const sent: string[] = []
+    const fetch: FetchLike = (_input, init) => {
+      sent.push(new Headers(init.headers).get('Idempotency-Key') ?? '')
+      return new Promise((resolve, reject) => {
+        answers.push((reply) => (reply instanceof Error ? reject(reply) : resolve(reply)))
+      })
+    }
+    let n = 0
+    const uploads = httpUploads(createTransport({ baseUrl: '', fetch }), { newKey: () => `key-${String(++n)}` })
+    const file = zip()
+    const a = { engineSlug: 'wordgarden', file, versionNotes: 'A', meta: null }
+    const b = { ...a, versionNotes: 'B' }
+    const first = uploads.uploadEngine(a)
+    const second = uploads.uploadEngine(b)
+    answers[0]?.(new Response(JSON.stringify(result(engineItem)), { status: 201 }))
+    await first
+    answers[1]?.(new TypeError('Failed to fetch'))
+    await expect(second).rejects.toBeInstanceOf(NetworkError)
+    const retry = uploads.uploadEngine(b)
+    answers[2]?.(new Response(JSON.stringify(result(engineItem)), { status: 201 }))
+    await retry
+    expect(sent).toEqual(['key-1', 'key-2', 'key-2'])
+  })
+
+  it('keeps the key after a 2xx whose body is malformed: the server may have stored the upload', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ status: 201, json: { item: { id: 1 } } }, { status: 200, json: result(engineItem, true) }],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toThrow('The CMS server sent an unexpected answer')
+    await uploads.uploadEngine(u)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
+  })
+
+  it('keeps the key after an error that is not an ApiError at all', async () => {
+    const keys: string[] = []
+    const transport: Transport = {
+      request: (_m, _p, _d, options) => {
+        keys.push(options?.headers?.['Idempotency-Key'] ?? '')
+        return Promise.reject(new RangeError('decoder bug'))
+      },
+      send: () => Promise.resolve(),
+    }
+    let n = 0
+    const uploads = httpUploads(transport, { newKey: () => `key-${String(++n)}` })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toThrow('decoder bug')
+    await expect(uploads.uploadEngine(u)).rejects.toThrow('decoder bug')
+    expect(keys).toEqual(['key-1', 'key-1'])
   })
 })
