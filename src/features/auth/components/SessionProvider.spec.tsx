@@ -96,6 +96,29 @@ describe('SessionProvider', () => {
       expect(await screen.findByText('unavailable: Forbidden')).toBeInTheDocument()
     })
 
+    it.each([
+      ['null', null],
+      ['an empty object', {}],
+    ])('is unavailable, not signed out or stuck loading, when the answer is %s', async (_, answer) => {
+      // A server can send anything; the typed signature is bypassed on purpose here.
+      const getSession = jest.fn(() => Promise.resolve(answer)) as unknown as CmsApi['session']['getSession']
+      renderWith(withSession(getSession))
+      expect(
+        await screen.findByText('unavailable: The CMS server sent an unexpected answer to the session check.'),
+      ).toBeInTheDocument()
+    })
+
+    it('is unavailable when the request itself fails with a raw TypeError', async () => {
+      renderWith(withSession(() => Promise.reject(new TypeError('Failed to fetch'))))
+      expect(await screen.findByText('unavailable: Failed to fetch')).toBeInTheDocument()
+    })
+
+    it('is unavailable when the check rejects with nothing at all', async () => {
+      // The point is a rejection without an Error.
+      renderWith(withSession(() => Promise.reject(undefined)))
+      expect(await screen.findByText('unavailable: Something went wrong')).toBeInTheDocument()
+    })
+
     it('is signed out, without the expired notice, when the server says the session ended', async () => {
       renderWith(withSession(() => Promise.reject(new SessionExpiredError())))
       expect(await screen.findByText('signed out')).toBeInTheDocument()

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { errorMessage, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
+import { ApiError, errorMessage, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
 
 import { normalizeRole } from '../model/permissions'
+import { readSessionInfo } from '../model/sessionInfo'
 import { SessionContext, type SessionContextValue, type SessionState } from './session-context'
 
 function toState(info: SessionInfo, expired = false): SessionState {
@@ -33,18 +34,22 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
 
   useEffect(() => {
     let active = true
-    api.session.getSession().then(
-      (info) => {
-        if (!active) return
-        retrying.current = false
-        setState(toState(info))
-      },
-      (error: unknown) => {
-        if (!active) return
-        retrying.current = false
-        setState(failureState(error))
-      },
-    )
+    const check = async (): Promise<SessionState> => {
+      try {
+        // Implementations are typed, but the answer comes from a server: check it rather than trust it.
+        const info: unknown = await api.session.getSession()
+        const valid = readSessionInfo(info)
+        if (!valid) throw new ApiError('The CMS server sent an unexpected answer to the session check.')
+        return toState(valid)
+      } catch (error) {
+        return failureState(error)
+      }
+    }
+    void check().then((next) => {
+      if (!active) return
+      retrying.current = false
+      setState(next)
+    })
     return () => {
       active = false
     }

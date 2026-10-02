@@ -109,6 +109,14 @@ then implements until they're green. Test and code ship in the same commit, so e
   test still timed out before its query could finish (seen in `NotesDialog.spec.tsx` and `LanguageForm.spec.tsx`
   under `npm run verify`). Set `testTimeout: 15000` in `jest.config.js`. Done before T017.
 
+### Added after QA (PASS WITH ISSUES, 2026-10-02)
+
+- [X] T023 Fix T003: a session answer that isn't a valid session (`null`, `{}`) left the state stuck at loading (with
+  an unhandled rejection) or showed sign-in. `SessionProvider` now checks the answer with `readSessionInfo()`
+  (`features/auth/model/sessionInfo.ts`) inside one try/catch, so a malformed answer, a raw `TypeError` and a
+  rejection with `undefined` all end as unavailable. Cases in `sessionInfo.spec.ts` and `SessionProvider.spec.tsx`;
+  `contracts/errors.md` gains the "malformed 2xx → ApiError" row
+
 > Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
 > in a committed task becomes a new task appended here, with its own commit.
 
