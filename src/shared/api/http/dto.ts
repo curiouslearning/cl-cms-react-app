@@ -1,12 +1,11 @@
 /**
  * Decoders for the contract's DTOs (cl-express-api docs/openapi.yaml v0.2.0), mapped onto the `CmsApi` types. Fields
  * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation, channel) fall back like spec 001
- * required; the free-text `userType` reads as `null` when unknown (contracts/http-mapping.md, mismatch 5).
+ * required; the free-text `userType` is kept as it is, known or not (contracts/http-mapping.md, mismatch 5).
  */
 import {
   ORIENTATIONS,
   ROLES,
-  USER_TYPES,
   type AllowedUser,
   type Channel,
   type ContentRef,
@@ -149,7 +148,7 @@ const manifestEntry = object({
   channel,
   pinnedVersion: nullable(number),
   title: optionalString,
-  userType: orElse(nullable(oneOf(USER_TYPES)), null),
+  userType: nullable(string),
   cacheable: boolean,
 })
 

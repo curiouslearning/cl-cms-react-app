@@ -113,6 +113,13 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T030 Fix T022: `README.md` still said uploads, icons and the preview wait for the API's next spec, which contract
   v0.3.0 and T017–T021 made untrue. It now describes them, the idempotent uploads, rate-limit messages and request ids
 
+### Added after QA (PASS WITH ISSUES, 2026-10-02)
+
+- [X] T031 Fix T005/T011: an unknown free-text `userType` was read as `null`, so any manifest save erased it.
+  `ManifestEntry.userType` is now `EntryUserType` (known value or any text), `dto.ts` keeps the string, and
+  `EntryParts.tsx` shows it as "(unknown: <value>)" and sends it back (page change authorized under FR-011). Tests:
+  `dto.spec.ts` and an app-level round trip (load `teacher`, rename, PATCH still says `teacher`)
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

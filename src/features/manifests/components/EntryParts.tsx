@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-import { USER_TYPES, type InventoryItem, type ManifestEntry, type ResolvedEntry, type UserType } from '@/shared/api'
+import { USER_TYPES, type InventoryItem, type ManifestEntry, type ResolvedEntry, type EntryUserType } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Input } from '@/shared/ui/input'
@@ -53,7 +53,10 @@ interface EntryFieldsProps {
   readonly onChange: (entry: ManifestEntry) => void
 }
 
-const userTypeOf = (value: string): UserType | null => USER_TYPES.find((u) => u === value) ?? null
+/** The select's value back to an entry's user type: empty means the engine default; anything else is kept as is. */
+const userTypeOf = (value: string): EntryUserType | null => (value === '' ? null : value)
+
+const isKnownUserType = (value: string): boolean => USER_TYPES.some((u) => u === value)
 
 /** Title override, user type, channel, pinned version and cacheable for one entry. */
 export function EntryFields({ entry, versions, defaultTitle, disabled = false, onChange }: EntryFieldsProps) {
@@ -80,6 +83,10 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
               {u}
             </option>
           ))}
+          {/* A value the server stored that this CMS doesn't know: keep it selectable, so saving sends it back. */}
+          {entry.userType !== null && !isKnownUserType(entry.userType) ? (
+            <option value={entry.userType}>(unknown: {entry.userType})</option>
+          ) : null}
         </NativeSelect>
       </div>
       <div className="grid gap-1">

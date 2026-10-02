@@ -129,9 +129,9 @@ describe('contract DTO decoders', () => {
     )
   })
 
-  it('reads an unknown free-text user type in a manifest entry as none', () => {
+  it('keeps an unknown free-text user type in a manifest entry as it is, so saving does not erase it', () => {
     const json = { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: 'teacher' }] }
-    expect(decode(dto.manifestDetail, json).value.manifest.entries[0]?.userType).toBeNull()
+    expect(decode(dto.manifestDetail, json).value.manifest.entries[0]?.userType).toBe('teacher')
   })
 
   it('reads the delivery status and the changes field for field', () => {

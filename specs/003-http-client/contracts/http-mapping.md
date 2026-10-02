@@ -84,9 +84,9 @@ Each is handled in the client without changing a page; the backend or a later sp
 4. **Icons need the cookie.** `GET /api/content-items/{id}/icon` is cookie-authenticated, which an `<img>` only sends on
    the same origin. With separate origins (M1) icons would fail (the play glyph shows) unless the icon route allows
    credentialed cross-origin images or becomes a capability URL like previews.
-5. **`UserType` is free text** in the contract but a closed union in the SPA (`child`/`parent`/`both`). Unknown values
-   in manifest entries are read as `null`; saving the manifest then sends `null` back, which would erase an unknown
-   value the POC stored.
+5. **`UserType` is free text** in the contract but was a closed union in the SPA (`child`/`parent`/`both`). Resolved
+   (T031): `ManifestEntry.userType` is `EntryUserType` (a known value or any other text); unknown values are kept,
+   shown as "(unknown: <value>)" in the entry's user type select, and sent back unchanged on save.
 6. **`languages.list()` and `listWithCounts()` both read `GET /api/languages`** (no lighter list). Fine, noted.
 7. **`users.add` can't set `autoAddManifest`**: `NewAllowedUser` has no such field, so the server's default (the
    all-development manifest) always applies at creation.

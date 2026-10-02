@@ -435,3 +435,36 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
   })
 })
 
+describe('Against the CMS API over HTTP: unknown user types survive a save (spec 003, T031)', () => {
+  it('shows an unknown user type as such and sends it back unchanged when the manifest is saved', async () => {
+    const id = fx.manifestSummaryJson.id
+    const other = {
+      ...fx.manifestJson,
+      type: 'other',
+      langCode: null,
+      name: 'Pilot',
+      entries: [{ ...fx.manifestEntryJson, userType: 'teacher' }],
+    }
+    const { server } = renderHttpApp({
+      url: `/manifests/${id}`,
+      routes: {
+        'GET /api/me': { json: fx.signedInJson },
+        'GET /api/publishing': { json: fx.deliveryStatusJson },
+        'GET /api/languages': { json: [fx.languageJson] },
+        'GET /api/content-items': { json: [fx.contentItemJson] },
+        [`GET /api/manifests/${id}`]: { json: other },
+        [`PATCH /api/manifests/${id}`]: { json: { ...other, name: 'Pilot renamed' } },
+      },
+    })
+    const userType = await screen.findByLabelText('User type')
+    expect(userType).toHaveDisplayValue('(unknown: teacher)')
+    const name = screen.getByLabelText('Name / title')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Pilot renamed')
+    await userEvent.click(screen.getByRole('button', { name: 'Save manifest' }))
+    expect(await screen.findByText('Manifest saved')).toBeInTheDocument()
+    const patch = server.calls.find((c) => c.method === 'PATCH')
+    expect(patch?.body).toMatchObject({ name: 'Pilot renamed', entries: [{ userType: 'teacher' }] })
+  })
+})
+

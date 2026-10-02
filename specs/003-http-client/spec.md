@@ -159,7 +159,9 @@ icons appear in the inventory; and the preview plays the game from the server in
 - An error answer without the envelope (for example a proxy's HTML page): the message is `HTTP <status>`.
 - A success answer that isn't JSON, or is JSON of the wrong shape: an "unexpected answer" error with the status.
 - The session check never reports 401; if it does anyway, the person is treated as signed out.
-- Unknown values the contract allows (a free-text user type in a manifest entry): read as "none", not as an error.
+- Unknown values the contract allows (a free-text user type in a manifest entry): kept as they are, shown in the
+  entry's user type as "(unknown: <value>)", and sent back unchanged when the manifest is saved, so no save erases
+  them. (The one page change of this feature, authorized by the orchestrator under FR-011 after QA.)
 - Addresses with special characters (an email in the users address): encoded.
 - Two sign-in buttons pressed quickly: each is a separate request; the last answer wins (existing behavior).
 
@@ -188,7 +190,8 @@ icons appear in the inventory; and the preview plays the game from the server in
   secrets.
 - **FR-010**: The development server MUST forward `/api` and `/health` to a configurable server address (default
   `http://localhost:3000`).
-- **FR-011**: No page or component changes, unless the contract forces one (none is expected).
+- **FR-011**: No page or component changes, unless the contract forces one. One was needed: the manifest entry's
+  user type select shows an unknown stored value (`EntryParts.tsx`, T031).
 
 ### Key Entities
 

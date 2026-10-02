@@ -15,6 +15,12 @@ export const ROLES: readonly Role[] = ['admin', 'user', 'contributor']
 export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape', 'auto']
 export const USER_TYPES: readonly UserType[] = ['child', 'parent', 'both']
 
+/**
+ * A manifest entry's user type: one of the known `UserType`s, or any other text the server stored (the contract's
+ * `userType` is free text). Unknown values are kept, shown and sent back unchanged, never erased.
+ */
+export type EntryUserType = UserType | (string & {})
+
 // ── Session ──────────────────────────────────────────────────────────────────
 
 export interface SessionUser {
@@ -154,7 +160,7 @@ export interface ManifestEntry {
   readonly channel: Channel
   readonly pinnedVersion: number | null
   readonly title: string | null
-  readonly userType: UserType | null
+  readonly userType: EntryUserType | null
   readonly cacheable: boolean
 }
 
