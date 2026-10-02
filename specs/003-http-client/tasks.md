@@ -26,7 +26,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
   `vite.config.ts` (`/api`, `/health` → `CMS_API_PROXY_TARGET`, default `http://localhost:3000`). `vite.config.ts` is
   outside Jest's `src` root, so the proxy is checked by the type check, the build and the quickstart; the env typing
   by `createApi.spec.ts`
-- [ ] T002 [US3] Annotated `.env.example` (every variable: purpose, required, default, example; the `VITE_*` = public
+- [X] T002 [US3] Annotated `.env.example` (every variable: purpose, required, default, example; the `VITE_*` = public
   warning) and `env.README.md` (mock mode, local HTTP mode against `cl-express-api`, production per decision M1)
 
 ---
