@@ -37,6 +37,27 @@ function Field({ id, label, children }: { readonly id: string; readonly label: s
   )
 }
 
+/**
+ * One upload at a time per card (T040): presses while one runs are ignored. The button stays focusable
+ * (`aria-disabled`, not `disabled`), as with Sign out.
+ */
+function useInFlight() {
+  const running = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const run = async (task: () => Promise<void>) => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    try {
+      await task()
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+  return { busy, run }
+}
+
 function useFile() {
   const ref = useRef<HTMLInputElement>(null)
   return {
@@ -74,6 +95,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   const metaLocked = reserved?.initialized === true && !canEdit
   const set = (patch: Partial<EngineFormValues>) => setValues((v) => ({ ...v, ...patch }))
 
+  const flight = useInFlight()
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const zip = file.get()
@@ -93,7 +115,10 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   return (
     <Card aria-label="Upload engine game ZIP">
       <CardTitle>Upload engine game ZIP</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+      <form className="grid gap-3" onSubmit={(e) => {
+          e.preventDefault()
+          void flight.run(() => submit(e))
+        }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${id}-engine`} label="Reserved engine slug">
             {(fid) => (
@@ -147,7 +172,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" className="self-start justify-self-start">
+        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
           Upload engine
         </Button>
       </form>
@@ -172,6 +197,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
 
+  const flight = useInFlight()
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const zip = file.get()
@@ -190,7 +216,10 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
   return (
     <Card aria-label="Upload core content ZIP">
       <CardTitle>Upload core content ZIP (engines with a core level)</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+      <form className="grid gap-3" onSubmit={(e) => {
+          e.preventDefault()
+          void flight.run(() => submit(e))
+        }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${id}-engine`} label="Initialized core-level engine">
             {(fid) => (
@@ -231,7 +260,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" className="self-start justify-self-start">
+        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
           Upload core content
         </Button>
       </form>
@@ -259,6 +288,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
   const [notes, setNotes] = useState('')
   const coreDisabled = coreSelectDisabled(engines, engineSlug)
 
+  const flight = useInFlight()
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const zip = file.get()
@@ -286,7 +316,10 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
   return (
     <Card aria-label="Upload language pack ZIP">
       <CardTitle>Upload language pack ZIP (+ icon)</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
+      <form className="grid gap-3" onSubmit={(e) => {
+          e.preventDefault()
+          void flight.run(() => submit(e))
+        }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${id}-engine`} label="Initialized engine">
             {(fid) => (
@@ -350,7 +383,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         <Field id={`${id}-icon`} label="App icon PNG (optional)">
           {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
         </Field>
-        <Button type="submit" className="self-start justify-self-start">
+        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
           Upload language pack
         </Button>
       </form>

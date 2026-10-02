@@ -157,6 +157,10 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   per file **and** per fingerprint, and removed only while still their own; a malformed 2xx or a non-`ApiError` keeps
   the key (the upload may be stored). Cases in `uploads.spec.ts`
 
+- [X] T040 Fix spec 001 T028 (with T039): an upload card accepted more presses while its upload was in flight, so one
+  submit could send several uploads. Each card in `UploadCards.tsx` now ignores presses while its upload runs and marks
+  the button `aria-disabled` (focus kept), as Sign out does. Case in `UploadCards.spec.tsx`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

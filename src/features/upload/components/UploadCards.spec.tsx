@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { createMockApi, type EngineUpload, type InventoryItem } from '@/shared/api'
 import { renderRoute } from '@/test/render'
 
 import { UploadPage } from './UploadPage'
@@ -107,3 +108,36 @@ describe('upload forms (US5)', () => {
     expect(await screen.findByText('Engine "word-garden" requires a core slug')).toBeInTheDocument()
   })
 })
+
+describe('upload forms: one upload at a time per card (T040)', () => {
+  it('ignores presses while an upload is in flight, keeping focus on the button', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    let finish: () => void = () => undefined
+    const uploadEngine = jest.fn(
+      (u: EngineUpload) =>
+        new Promise<InventoryItem>((resolve, reject) => {
+          finish = () => void api.uploads.uploadEngine(u).then(resolve, reject)
+        }),
+    )
+    renderRoute(<UploadPage />, {
+      path: '/upload',
+      role: 'user',
+      api: { ...api, uploads: { ...api.uploads, uploadEngine } },
+      controls,
+    })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    const button = engine.getByRole('button', { name: 'Upload engine' })
+    await userEvent.click(button)
+    await userEvent.click(button)
+    await userEvent.keyboard('{Enter}')
+    expect(uploadEngine).toHaveBeenCalledTimes(1)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+    act(() => finish())
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(button).not.toHaveAttribute('aria-disabled')
+  })
+})
+
