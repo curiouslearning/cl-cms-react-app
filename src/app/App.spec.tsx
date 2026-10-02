@@ -225,5 +225,30 @@ describe('Keyboard-only main flows (US4)', () => {
     expect(await screen.findByText('Language "zu" deleted')).toBeInTheDocument()
     expect(controls.db.languages.some((l) => l.code === 'zu')).toBe(false)
   }, KEYBOARD_MS)
+
+  it('creates an MCP token and dismisses the token dialog with the keyboard', async () => {
+    const user = userEvent.setup()
+    renderApp({ url: '/tokens', signedInAs: 'user' })
+    const nameField = await screen.findByLabelText('Token name')
+    await tabTo(user, nameField)
+    await user.keyboard('ci upload bot{Enter}')
+    const dialog = await screen.findByRole('dialog', { name: 'New MCP token — ci upload bot' })
+    expect(dialog).toContainElement(document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    await tabTo(user, within(dialog).getByRole('button', { name: "I've saved it — close" }))
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // Focus returns to where the token was created, so the next Tab continues from the form.
+    await waitFor(() => expect(screen.getByLabelText('Token name')).toHaveFocus())
+    expect(within(screen.getByRole('main')).getByText('ci upload bot')).toBeInTheDocument()
+  }, KEYBOARD_MS)
+
+  it('retries from the server-unavailable screen with the keyboard', async () => {
+    const user = userEvent.setup()
+    const { controls } = renderApp({ url: '/languages', beforeRender: (c) => c.setOffline(true) })
+    await tabTo(user, await screen.findByRole('button', { name: 'Retry' }))
+    controls.setOffline(false)
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+  })
 })
 

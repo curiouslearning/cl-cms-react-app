@@ -70,8 +70,9 @@ then implements until they're green. Test and code ship in the same commit, so e
   section navigation and sign-out (US4 scenarios 1, 2, 6)
 - [X] T010 [US4] `App.spec.tsx` keyboard flows for adding a language and deleting one through its confirmation
   dialog (US4 scenarios 3, 4)
-- [ ] T011 [US4] `App.spec.tsx` keyboard flows for creating an MCP token and dismissing the token dialog, and for
-  the actions on the unavailable and section error screens (US4 scenarios 5, 7)
+- [X] T011 [US4] `App.spec.tsx` keyboard flows for creating an MCP token and dismissing the token dialog, and for
+  Retry on the unavailable screen; the section error screen's actions are checked in `routes.spec.tsx`, which
+  already replaces a section with a crashing one (US4 scenarios 5, 7)
 
 ---
 

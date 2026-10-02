@@ -2,7 +2,12 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
 
+import { tabTo } from '@/test/keyboard'
+
+import { reloadPage } from './pages/reload'
 import { renderApp } from './test/renderApp'
+
+jest.mock('./pages/reload', () => ({ reloadPage: jest.fn() }))
 
 // The section-level and page-level error boundaries wired in routes.tsx (US2). Three sections are replaced:
 // - MCP tokens: its code "fails to download" (the dynamic import rejects, as a browser does);
@@ -40,6 +45,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Sections' })
 
 describe('Route error boundaries (US2)', () => {
   beforeEach(() => {
+    jest.mocked(reloadPage).mockClear()
     mockInventoryCrash = null
     mockSignInCrash = null
     // React and the router report caught errors on the console; keep the output readable.
@@ -96,4 +102,19 @@ describe('Route error boundaries (US2)', () => {
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
+
+  it('offers its actions to the keyboard (US4 scenario 7)', async () => {
+    const user = userEvent.setup()
+    mockInventoryCrash = new Error('Boom')
+    renderApp({ url: '/inventory', signedInAs: 'admin' })
+    await screen.findByRole('heading', { name: 'Something went wrong while showing this section' })
+    await tabTo(user, screen.getByRole('button', { name: 'Reload page' }))
+    await user.keyboard('{Enter}')
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    mockInventoryCrash = null
+    await tabTo(user, screen.getByRole('button', { name: 'Try again' }), { shift: true })
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+  }, 15_000)
 })
+
