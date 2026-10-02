@@ -26,6 +26,22 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.engine, { ...fx.engineJson, orientation: 'diagonal' }).orientation).toBe('portrait')
   })
 
+  it.each<[string, Decoder<unknown>, unknown, string]>([
+    ['a session user without a role', dto.sessionAnswer, { ...fx.signedInJson, user: { email: 'a@b.org', name: null, picture: null } }, '$.user.role'],
+    ['a role that is not a string', dto.allowedUser, { ...fx.userJson, role: 3 }, '$.role'],
+    ['an engine without an orientation', dto.engine, { ...fx.engineJson, orientation: undefined }, '$.orientation'],
+    ['a content item without a status', dto.inventoryItem, { ...fx.contentItemJson, status: undefined }, '$.status'],
+    ['a channel that is not a string', dto.inventoryItem, { ...fx.contentItemJson, status: true }, '$.status'],
+    ['a manifest entry without a user type field', dto.manifestDetail, { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: undefined }] }, '$.entries[0].userType'],
+  ])('rejects %s instead of guessing a default (FR-006)', (_, decoder, json, path) => {
+    expect(() => decode(decoder, json)).toThrow(DecodeError)
+    expect(() => decode(decoder, json)).toThrow(path)
+  })
+
+  it('still normalizes an unknown channel string to production, as spec 001 does', () => {
+    expect(decode(dto.inventoryItem, { ...fx.contentItemJson, status: 'staging' }).status).toBe('production')
+  })
+
   it('reads languages with and without counts', () => {
     expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({
       code: 'sw',

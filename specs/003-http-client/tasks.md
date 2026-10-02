@@ -130,6 +130,10 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   frame now stays and the hung message shows above it; the watchdog itself is unchanged. `PreviewDialog.spec.tsx`
   covers late output after the watchdog and all four bridge levels in the POC shape (`lib/htmlPatch.ts`)
 
+- [X] T034 Fix T005: the `role`, `orientation` and `channel` decoders turned a missing field or a wrong type into a
+  default (`contributor`, `portrait`, `production`), hiding malformed answers (FR-006). A new `knownOr()` decoder
+  normalizes unknown **strings** only; anything else fails decoding. Cases in `decode.spec.ts` and `dto.spec.ts`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

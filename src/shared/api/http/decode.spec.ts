@@ -1,4 +1,4 @@
-import { array, boolean, decode, DecodeError, nullable, number, object, oneOf, orElse, string } from './decode'
+import { array, boolean, decode, DecodeError, knownOr, nullable, number, object, oneOf, orElse, string } from './decode'
 
 describe('decoders', () => {
   it('accepts values of the right type', () => {
@@ -52,6 +52,15 @@ describe('decoders', () => {
     expect(decode(userType, 'parent')).toBe('parent')
     expect(decode(userType, 'teacher')).toBeNull()
     expect(decode(userType, 42)).toBeNull()
+  })
+
+  it('normalizes unknown strings only: a missing value or another type is a malformed answer (FR-006)', () => {
+    const orientation = knownOr(['portrait', 'landscape', 'auto'], 'portrait')
+    expect(decode(orientation, 'landscape')).toBe('landscape')
+    expect(decode(orientation, 'diagonal')).toBe('portrait')
+    expect(() => decode(orientation, undefined)).toThrow(new DecodeError('$', 'a string'))
+    expect(() => decode(orientation, 7)).toThrow(new DecodeError('$', 'a string'))
+    expect(() => decode(orientation, null)).toThrow(new DecodeError('$', 'a string'))
   })
 
   it('does not swallow errors other than decode errors in a fallback', () => {

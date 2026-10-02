@@ -54,7 +54,18 @@ export function oneOf<const T extends string>(values: readonly T[]): Decoder<T> 
   }
 }
 
-/** Uses `fallback` instead of failing, for values the contract allows to be open-ended (e.g. free-text user types). */
+/**
+ * A string that is one of `values`, with an unknown **string** normalized to `fallback` (spec 001's rule for roles,
+ * orientations and channels). A missing value or another type still fails: that is a malformed answer (FR-006).
+ */
+export function knownOr<const T extends string, const F extends T>(values: readonly T[], fallback: F): Decoder<T> {
+  return (value, path) => {
+    const text = string(value, path)
+    return values.find((v) => v === text) ?? fallback
+  }
+}
+
+/** Uses `fallback` instead of failing, for any decode failure. Use sparingly: prefer `knownOr`. */
 export function orElse<T, F>(decoder: Decoder<T>, fallback: F): Decoder<T | F> {
   return (value, path) => {
     try {

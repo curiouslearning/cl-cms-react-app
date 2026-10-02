@@ -29,7 +29,7 @@ import {
   type StaticChanges,
   type TokenPermission,
 } from '../types'
-import { array, boolean, nullable, number, object, oneOf, orElse, string, type Decoded, type Decoder } from './decode'
+import { array, boolean, knownOr, nullable, number, object, oneOf, string, type Decoded, type Decoder } from './decode'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -37,11 +37,13 @@ const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
 const REBUILD_STATES: readonly RebuildStateName[] = ['idle', 'current', 'queued', 'running', 'failed']
 const PUBLISH_STATES: readonly PublishStateName[] = ['idle', 'pending', 'running', 'succeeded', 'failed']
 
-/** Spec 001's normalization: unknown roles are the least privileged, unknown orientations portrait. */
-const role = orElse(oneOf(ROLES), 'contributor' as const)
-const orientation = orElse(oneOf(ORIENTATIONS), 'portrait' as const)
-/** Anything that isn't `development` is `production` (spec 001). */
-const channel: Decoder<Channel> = (value) => (value === 'development' ? 'development' : 'production')
+/**
+ * Spec 001's normalization, for unknown *strings* only: roles become the least privileged, orientations portrait,
+ * channels production. A missing field or another type is a malformed answer (FR-006, T034).
+ */
+const role = knownOr(ROLES, 'contributor')
+const orientation = knownOr(ORIENTATIONS, 'portrait')
+const channel: Decoder<Channel> = knownOr(['production', 'development'], 'production')
 const optionalString = nullable(string)
 
 /** Maps a decoded value; keeps decoders composable. */
