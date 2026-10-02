@@ -85,7 +85,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 - [X] T014 [P] Docs: `README.md` (new mock controls, error screens) and the "Errors" rules in
   `specs/001-cms-frontend/contracts/cms-api.md` (network failures → `NetworkError`, link to
   `contracts/errors.md`)
-- [ ] T015 Run `npm run verify` and `npm run test:coverage`; all gates green, numbers recorded for the test plan
+- [X] T015 Run `npm run verify` and `npm run test:coverage`; all gates green, numbers recorded for the test plan
 - [ ] T016 Update `CHANGELOG.md` under `[Unreleased]`
 - [ ] T017 Generate `specs/002-resilience/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
