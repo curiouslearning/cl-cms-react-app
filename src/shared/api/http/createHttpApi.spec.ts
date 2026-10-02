@@ -58,13 +58,17 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['users.add', 'POST /api/users', (a) => a.users.add({ email: 'n@x.org', note: '', role: 'user' })],
   ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin' })],
   ['users.remove', 'DELETE /api/users/n%40x.org', (a) => a.users.remove('n@x.org')],
+  [
+    'uploads.uploadEngine',
+    'POST /api/content-items',
+    (a) => a.uploads.uploadEngine({ engineSlug: 'wg', file: new File(['z'], 'e.zip'), versionNotes: '', meta: null }),
+  ],
 ]
 
 /** Members that send no request of their own. */
 const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
 
 const STUBS = [
-  'uploads.uploadEngine',
   'uploads.uploadCore',
   'uploads.uploadLanguagePack',
 ] as const
@@ -76,12 +80,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 44 CmsApi members: 38 requests, 3 synchronous and 3 not yet implemented', () => {
+  it('covers all 44 CmsApi members: 39 requests, 3 synchronous and 2 not yet implemented', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
     expect(names).toHaveLength(44)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(38)
+    expect(REQUESTS).toHaveLength(39)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -105,11 +109,10 @@ describe('createHttpApi (FR-001, SC-001)', () => {
   })
 })
 
-describe('createHttpApi: operations not implemented yet (until T019-T021)', () => {
+describe('createHttpApi: operations not implemented yet (until T020-T021)', () => {
   const file = new File(['zip'], 'pack.zip', { type: 'application/zip' })
 
   it.each<[string, (api: CmsApi) => Promise<unknown>]>([
-    ['uploads.uploadEngine', (a) => a.uploads.uploadEngine({ engineSlug: 'wg', file, versionNotes: '', meta: null })],
     ['uploads.uploadCore', (a) => a.uploads.uploadCore({ engineSlug: 'sb', bookSlug: 'b', bookTitle: 'B', versionNotes: '', file })],
     [
       'uploads.uploadLanguagePack',

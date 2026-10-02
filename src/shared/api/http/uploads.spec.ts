@@ -1,0 +1,120 @@
+import * as fx from '@/test/contractFixtures'
+import { fakeFetch } from '@/test/fakeFetch'
+
+import { ApiError, NetworkError } from '../errors'
+import { createTransport } from './transport'
+import { httpUploads } from './uploads'
+
+const zip = (name = 'pack.zip') => new File([new Uint8Array(16)], name, { type: 'application/zip' })
+const engineItem = { ...fx.contentItemJson, kind: 'engine', langCode: null, languageDisplayName: null, hasIcon: false }
+const result = (item: object, deduped = false) => ({ item, autoAddedTo: null, deduped })
+
+function setup(routes: Parameters<typeof fakeFetch>[0]) {
+  const fake = fakeFetch(routes)
+  let n = 0
+  const uploads = httpUploads(createTransport({ baseUrl: '', fetch: fake.fetch }), {
+    newKey: () => {
+      n += 1
+      return `key-${String(n)}`
+    },
+  })
+  return { fake, uploads }
+}
+
+/** The fields of the recorded multipart body, without the file. */
+function fields(form: FormData | null): Record<string, string> {
+  const out: Record<string, string> = {}
+  form?.forEach((value, name) => {
+    if (typeof value === 'string') out[name] = value
+  })
+  return out
+}
+
+describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
+  const meta = { title: 'Word Garden', urlTemplate: 'https://g.example.org/{lang}', hasCoreLevel: false, orientation: 'landscape' as const }
+
+  it('uploads a first engine version as multipart, with its settings and an idempotency key', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
+    const file = zip('engine.zip')
+    await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file, versionNotes: 'First', meta })).resolves.toMatchObject({
+      id: fx.contentItemJson.id,
+      kind: 'engine',
+    })
+    const call = fake.only()
+    expect(call).toMatchObject({ method: 'POST', path: '/api/content-items', credentials: 'include' })
+    expect(call.headers['idempotency-key']).toBe('key-1')
+    expect(call.headers['content-type']).toBeUndefined()
+    expect(fields(call.form)).toEqual({
+      kind: 'engine',
+      engineSlug: 'wordgarden',
+      versionNotes: 'First',
+      title: 'Word Garden',
+      urlTemplate: 'https://g.example.org/{lang}',
+      hasCoreLevel: 'false',
+      orientation: 'landscape',
+    })
+    const sent = call.form?.get('file')
+    expect(sent).toBeInstanceOf(File)
+    expect(sent instanceof File ? sent.name : '').toBe('engine.zip')
+  })
+
+  it('sends no engine settings for a new version without them', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
+    await uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })
+    expect(fields(fake.only().form)).toEqual({ kind: 'engine', engineSlug: 'wordgarden', versionNotes: '' })
+  })
+
+  it('reuses the key when the same file is resubmitted after no answer, so the server replays it (US4 scenario 2)', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ reject: new TypeError('Failed to fetch') }, { status: 200, json: result(engineItem, true) }],
+    })
+    const file = zip()
+    const u = { engineSlug: 'wordgarden', file, versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toBeInstanceOf(NetworkError)
+    await expect(uploads.uploadEngine(u)).resolves.toMatchObject({ kind: 'engine' })
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
+  })
+
+  it.each([
+    ['a server error', 500],
+    ['an upload still in progress', 409],
+    ['a rate limit', 429],
+  ])('keeps the key after %s', async (_, status) => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [{ status, json: fx.errorJson('X', 'Try later') }, { status: 201, json: result(engineItem) }],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await expect(uploads.uploadEngine(u)).rejects.toBeInstanceOf(ApiError)
+    await uploads.uploadEngine(u)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
+  })
+
+  it('starts a new key after a definite answer: success, or a refusal such as a file too large (US4 scenario 5)', async () => {
+    const { fake, uploads } = setup({
+      'POST /api/content-items': [
+        { status: 201, json: result(engineItem) },
+        { status: 413, json: fx.errorJson('PAYLOAD_TOO_LARGE', 'The file is over 200 MB') },
+        { status: 201, json: result(engineItem) },
+      ],
+    })
+    const u = { engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null }
+    await uploads.uploadEngine(u)
+    await expect(uploads.uploadEngine(u)).rejects.toEqual(new ApiError('The file is over 200 MB', 413))
+    await uploads.uploadEngine(u)
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-3'])
+  })
+
+  it('gives different files different keys', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
+    await uploads.uploadEngine({ engineSlug: 'a', file: zip(), versionNotes: '', meta: null })
+    await uploads.uploadEngine({ engineSlug: 'a', file: zip(), versionNotes: '', meta: null })
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2'])
+  })
+
+  it('makes a random key by default', async () => {
+    const fake = fakeFetch({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
+    const uploads = httpUploads(createTransport({ baseUrl: '', fetch: fake.fetch }))
+    await uploads.uploadEngine({ engineSlug: 'a', file: zip(), versionNotes: '', meta: null })
+    expect(fake.only().headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/)
+  })
+})

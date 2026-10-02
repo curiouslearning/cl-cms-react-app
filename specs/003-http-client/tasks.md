@@ -86,7 +86,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T017 [US4] `content.iconUrl(id)` → `/api/content-items/{id}/icon`, with `content.spec.ts`
 - [X] T018 [US4] `content.previewInfo(id)` → `POST /api/content-items/{id}/previews` + pre-flight `GET entryUrl`, with
   `content.spec.ts`; check the preview log accepts messages from the sandbox's opaque origin (`PreviewDialog.spec.tsx`)
-- [ ] T019 [US4] `uploads.ts`: `uploadEngine` (multipart, `Idempotency-Key` per `File` until a definite answer), with
+- [X] T019 [US4] `uploads.ts`: `uploadEngine` (multipart, `Idempotency-Key` per `File` until a definite answer), with
   `uploads.spec.ts`
 - [ ] T020 [US4] `uploads.uploadCore` with `uploads.spec.ts`
 - [ ] T021 [US4] `uploads.uploadLanguagePack` (icon, `bookSlug` only when set) with `uploads.spec.ts`

@@ -9,6 +9,7 @@ import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { httpTokens } from './tokens'
 import { createTransport, type FetchLike } from './transport'
+import { httpUploads } from './uploads'
 import { httpUsers } from './users'
 
 export interface HttpApiOptions {
@@ -20,7 +21,7 @@ export interface HttpApiOptions {
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
-/** Operations not implemented yet (tasks T019–T021, contract v0.3.0). */
+/** Operations not implemented yet (tasks T020–T021, contract v0.3.0). */
 const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
 
 
@@ -37,7 +38,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
     uploads: {
-      uploadEngine: pending('uploads.uploadEngine'),
+      ...httpUploads(transport),
       uploadCore: pending('uploads.uploadCore'),
       uploadLanguagePack: pending('uploads.uploadLanguagePack'),
     },
