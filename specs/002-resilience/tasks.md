@@ -78,7 +78,7 @@ then implements until they're green. Test and code ship in the same commit, so e
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T012 [P] `DeliveryStatusProvider.spec.tsx`: error then retry after `ERROR_RETRY_MS`, results ignored after
+- [X] T012 [P] `DeliveryStatusProvider.spec.tsx`: error then retry after `ERROR_RETRY_MS`, results ignored after
   unmount, `refresh()` refetches, `useDelivery` outside the provider throws (coverage, SC-005)
 - [ ] T013 [P] `src/app` branch coverage: the header picture in `AppLayout.spec.tsx` and `renderApp`'s default
   address (SC-005)
