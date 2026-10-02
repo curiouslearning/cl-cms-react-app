@@ -1,0 +1,177 @@
+import * as fx from '@/test/contractFixtures'
+
+import { decode, DecodeError, type Decoder } from './decode'
+import * as dto from './dto'
+
+describe('contract DTO decoders', () => {
+  it('reads a session: provider, configured = Google, and the user only when authenticated', () => {
+    expect(decode(dto.sessionAnswer, fx.signedInJson)).toEqual({
+      provider: 'mock',
+      info: {
+        configured: false,
+        user: { email: 'editor@curiouslearning.org', name: 'Ed Itor', picture: null, role: 'user' },
+      },
+    })
+    expect(decode(dto.sessionAnswer, { ...fx.signedOutJson, provider: 'google' })).toEqual({
+      provider: 'google',
+      info: { configured: true, user: null },
+    })
+    // A user present but not authenticated is still signed out.
+    expect(decode(dto.sessionAnswer, { authenticated: false, provider: 'mock', user: fx.sessionUserJson }).info.user).toBeNull()
+  })
+
+  it('normalizes unknown roles and orientations as spec 001 does', () => {
+    const answer = decode(dto.sessionAnswer, { ...fx.signedInJson, user: { ...fx.sessionUserJson, role: 'owner' } })
+    expect(answer.info.user?.role).toBe('contributor')
+    expect(decode(dto.engine, { ...fx.engineJson, orientation: 'diagonal' }).orientation).toBe('portrait')
+  })
+
+  it('reads languages with and without counts', () => {
+    expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({
+      code: 'sw',
+      displayName: 'Swahili',
+      displayNameNative: 'Kiswahili',
+      description: 'East Africa',
+      gamesInProduction: 2,
+      gamesInDevelopment: 1,
+    })
+    expect(decode(dto.language, fx.languageJson)).toEqual({
+      code: 'sw',
+      displayName: 'Swahili',
+      displayNameNative: 'Kiswahili',
+      description: 'East Africa',
+    })
+  })
+
+  it('reads engines, content items, references and demotion cascades', () => {
+    expect(decode(dto.engine, fx.engineJson)).toEqual({
+      slug: 'wordgarden',
+      title: 'Word Garden',
+      urlTemplate: 'https://games.example.org/wordgarden/{lang}',
+      hasCoreLevel: false,
+      orientation: 'landscape',
+    })
+    expect(decode(dto.inventoryItem, fx.contentItemJson)).toEqual({
+      id: fx.contentItemJson.id,
+      kind: 'lang',
+      engineSlug: 'wordgarden',
+      engineTitle: 'Word Garden',
+      engineHasCoreLevel: false,
+      bookSlug: null,
+      bookTitle: null,
+      langCode: 'sw',
+      languageDisplayName: 'Swahili',
+      version: 3,
+      status: 'development',
+      size: 2048,
+      hasIcon: true,
+      versionNotes: 'Fix audio',
+      createdAt: fx.T,
+    })
+    expect(decode(dto.demotionCascade, { dryRun: true, item: fx.contentItemJson, cascaded: [fx.contentItemJson] })).toEqual([
+      { id: fx.contentItemJson.id, kind: 'lang', engineSlug: 'wordgarden', bookSlug: null, langCode: 'sw', version: 3 },
+    ])
+  })
+
+  it('reads slug reservations', () => {
+    expect(decode(dto.reservedEngine, fx.reservedEngineJson)).toEqual({
+      slug: 'wordgarden',
+      initialized: true,
+      engine: decode(dto.engine, fx.engineJson),
+    })
+    expect(decode(dto.reservedEngine, { ...fx.reservedEngineJson, initialized: false, engine: null }).engine).toBeNull()
+    expect(decode(dto.reservedCore, fx.coreSlugJson)).toEqual({ engineSlug: 'storybook', slug: 'the-lion' })
+  })
+
+  it('reads manifest summaries and details, keeping the public URL apart and dropping resolved.entry', () => {
+    expect(decode(dto.manifestSummary, fx.manifestSummaryJson)).toEqual({
+      publicUrl: fx.manifestSummaryJson.publicUrl,
+      value: {
+        id: fx.manifestSummaryJson.id,
+        type: 'language',
+        name: 'Swahili',
+        langCode: 'sw',
+        enabled: true,
+        devOnly: false,
+        entryCount: 1,
+        devEntryCount: 0,
+        brokenEntryCount: 0,
+        updatedAt: fx.T,
+        updatedBy: 'editor@curiouslearning.org',
+      },
+    })
+    const detail = decode(dto.manifestDetail, fx.manifestJson)
+    expect(detail.publicUrl).toBe(fx.manifestSummaryJson.publicUrl)
+    expect(detail.value.manifest).toEqual({
+      id: fx.manifestSummaryJson.id,
+      type: 'language',
+      name: 'Swahili',
+      langCode: 'sw',
+      displayName: 'Swahili',
+      displayNameNative: 'Kiswahili',
+      description: '',
+      enabled: true,
+      entries: [fx.manifestEntryJson],
+      updatedAt: fx.T,
+      updatedBy: 'editor@curiouslearning.org',
+    })
+    expect(detail.value.resolved).toEqual([
+      {
+        valid: true,
+        development: false,
+        problems: [],
+        title: 'Word Garden',
+        packs: [{ name: 'lang-sw', itemId: fx.contentItemJson.id, version: 3, size: 2048, status: 'production' }],
+      },
+    ])
+    expect(decode(dto.validation, { resolved: [fx.resolvedEntryJson], brokenCount: 0, devCount: 0 })).toEqual(
+      detail.value.resolved,
+    )
+  })
+
+  it('reads an unknown free-text user type in a manifest entry as none', () => {
+    const json = { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: 'teacher' }] }
+    expect(decode(dto.manifestDetail, json).value.manifest.entries[0]?.userType).toBeNull()
+  })
+
+  it('reads the delivery status and the changes field for field', () => {
+    expect(decode(dto.deliveryStatus, fx.deliveryStatusJson)).toEqual(fx.deliveryStatusJson)
+    const changes = decode(dto.staticChanges, fx.changesJson)
+    expect(changes.since).toBe(fx.T)
+    // The manifest id the contract adds is dropped.
+    expect(changes.changes?.manifests[0]).toEqual({
+      name: 'Swahili',
+      type: 'language',
+      langCode: 'sw',
+      updatedAt: fx.T,
+      updatedBy: null,
+    })
+    expect(decode(dto.staticChanges, { since: null, changes: null })).toEqual({ since: null, changes: null })
+  })
+
+  it('reads tokens, splitting a created token into its value and record', () => {
+    expect(decode(dto.mcpToken, fx.tokenJson)).toEqual(fx.tokenJson)
+    expect(decode(dto.createdToken, fx.createdTokenJson)).toEqual({ token: fx.createdTokenJson.token, record: fx.tokenJson })
+  })
+
+  it('reads allowed users', () => {
+    expect(decode(dto.allowedUser, fx.userJson)).toEqual({
+      email: 'contributor@curiouslearning.org',
+      role: 'contributor',
+      autoAddManifest: fx.manifestSummaryJson.id,
+      note: null,
+      addedBy: 'admin@curiouslearning.org',
+    })
+  })
+
+  it.each<[string, Decoder<unknown>, unknown, string]>([
+    ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
+    ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
+    ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
+    ['a manifest without entries', dto.manifestDetail, fx.manifestSummaryJson, '$.entries'],
+    ['a status with an unknown rebuild state', dto.deliveryStatus, { ...fx.deliveryStatusJson, rebuild: { ...fx.deliveryStatusJson.rebuild, state: 'sleeping' } }, '$.rebuild.state'],
+  ])('rejects %s', (_, decoder, json, path) => {
+    expect(() => decode(decoder, json)).toThrow(DecodeError)
+    expect(() => decode(decoder, json)).toThrow(path)
+  })
+})

@@ -1,0 +1,333 @@
+/**
+ * Decoders for the contract's DTOs (cl-express-api docs/openapi.yaml v0.2.0), mapped onto the `CmsApi` types. Fields
+ * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation, channel) fall back like spec 001
+ * required; the free-text `userType` reads as `null` when unknown (contracts/http-mapping.md, mismatch 5).
+ */
+import {
+  ORIENTATIONS,
+  ROLES,
+  USER_TYPES,
+  type AllowedUser,
+  type Channel,
+  type ContentRef,
+  type CreatedToken,
+  type DeliveryStatus,
+  type Engine,
+  type InventoryItem,
+  type ItemKind,
+  type Language,
+  type LanguageWithCounts,
+  type ManifestDetail,
+  type ManifestSummary,
+  type ManifestType,
+  type McpToken,
+  type PublishStateName,
+  type RebuildStateName,
+  type ReservedCore,
+  type ReservedEngine,
+  type ResolvedEntry,
+  type SessionInfo,
+  type StaticChanges,
+  type TokenPermission,
+} from '../types'
+import { array, boolean, nullable, number, object, oneOf, orElse, string, type Decoded, type Decoder } from './decode'
+
+const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
+const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
+const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
+const REBUILD_STATES: readonly RebuildStateName[] = ['idle', 'current', 'queued', 'running', 'failed']
+const PUBLISH_STATES: readonly PublishStateName[] = ['idle', 'pending', 'running', 'succeeded', 'failed']
+
+/** Spec 001's normalization: unknown roles are the least privileged, unknown orientations portrait. */
+const role = orElse(oneOf(ROLES), 'contributor' as const)
+const orientation = orElse(oneOf(ORIENTATIONS), 'portrait' as const)
+/** Anything that isn't `development` is `production` (spec 001). */
+const channel: Decoder<Channel> = (value) => (value === 'development' ? 'development' : 'production')
+const optionalString = nullable(string)
+
+/** Maps a decoded value; keeps decoders composable. */
+function map<A, B>(decoder: Decoder<A>, f: (a: A) => B): Decoder<B> {
+  return (value, path) => f(decoder(value, path))
+}
+
+// ── Session ──────────────────────────────────────────────────────────────────
+
+export type Provider = 'mock' | 'google'
+
+const sessionUser = object({ email: string, name: optionalString, picture: optionalString, role })
+
+const session = object({
+  authenticated: boolean,
+  provider: oneOf<Provider>(['mock', 'google']),
+  user: nullable(sessionUser),
+})
+
+export interface SessionAnswer {
+  readonly provider: Provider
+  readonly info: SessionInfo
+}
+
+/** `Session` → the provider plus `SessionInfo` (`configured` = the server uses Google sign-in). */
+export const sessionAnswer: Decoder<SessionAnswer> = map(session, (s) => ({
+  provider: s.provider,
+  info: { configured: s.provider === 'google', user: s.authenticated ? s.user : null },
+}))
+
+// ── Languages and content ────────────────────────────────────────────────────
+
+export const languageWithCounts: Decoder<LanguageWithCounts> = object({
+  code: string,
+  displayName: string,
+  displayNameNative: string,
+  description: string,
+  gamesInProduction: number,
+  gamesInDevelopment: number,
+})
+
+export const language: Decoder<Language> = map(languageWithCounts, (l) => ({
+  code: l.code,
+  displayName: l.displayName,
+  displayNameNative: l.displayNameNative,
+  description: l.description,
+}))
+
+export const engine: Decoder<Engine> = object({
+  slug: string,
+  title: string,
+  urlTemplate: string,
+  hasCoreLevel: boolean,
+  orientation,
+})
+
+export const inventoryItem: Decoder<InventoryItem> = object({
+  id: string,
+  kind: oneOf(ITEM_KINDS),
+  engineSlug: string,
+  engineTitle: string,
+  engineHasCoreLevel: boolean,
+  bookSlug: optionalString,
+  bookTitle: optionalString,
+  langCode: optionalString,
+  languageDisplayName: optionalString,
+  version: number,
+  status: channel,
+  size: number,
+  hasIcon: boolean,
+  versionNotes: string,
+  createdAt: string,
+})
+
+export const contentRef: Decoder<ContentRef> = object({
+  id: string,
+  kind: oneOf(ITEM_KINDS),
+  engineSlug: string,
+  bookSlug: optionalString,
+  langCode: optionalString,
+  version: number,
+})
+
+/** `DemotionResult` → its cascade. */
+export const demotionCascade: Decoder<ContentRef[]> = map(object({ cascaded: array(contentRef) }), (r) => r.cascaded)
+
+export const reservedEngine: Decoder<ReservedEngine> = object({
+  slug: string,
+  initialized: boolean,
+  engine: nullable(engine),
+})
+
+export const reservedCore: Decoder<ReservedCore> = object({ engineSlug: string, slug: string })
+
+// ── Manifests ────────────────────────────────────────────────────────────────
+
+const manifestEntry = object({
+  engineSlug: string,
+  bookSlug: optionalString,
+  langCode: string,
+  channel,
+  pinnedVersion: nullable(number),
+  title: optionalString,
+  userType: orElse(nullable(oneOf(USER_TYPES)), null),
+  cacheable: boolean,
+})
+
+export const resolvedEntry: Decoder<ResolvedEntry> = object({
+  valid: boolean,
+  development: boolean,
+  problems: array(string),
+  title: string,
+  packs: array(object({ name: string, itemId: string, version: number, size: number, status: channel })),
+})
+
+const summaryFields = {
+  id: string,
+  type: oneOf(MANIFEST_TYPES),
+  name: string,
+  langCode: optionalString,
+  enabled: boolean,
+  devOnly: boolean,
+  entryCount: number,
+  devEntryCount: number,
+  brokenEntryCount: number,
+  updatedAt: string,
+  updatedBy: optionalString,
+}
+
+/** A summary plus the `publicUrl` the client remembers for `manifests.publicUrl` (research §R6). */
+export interface WithPublicUrl<T> {
+  readonly value: T
+  readonly publicUrl: string
+}
+
+export const manifestSummary: Decoder<WithPublicUrl<ManifestSummary>> = map(
+  object({ ...summaryFields, publicUrl: string }),
+  ({ publicUrl, ...value }) => ({ value, publicUrl }),
+)
+
+const manifestDocument = object({
+  ...summaryFields,
+  displayName: string,
+  displayNameNative: string,
+  description: string,
+  entries: array(manifestEntry),
+  resolved: array(resolvedEntry),
+  publicUrl: string,
+})
+
+/** `Manifest` → `ManifestDetail` (the manifest without counts, and its resolutions). */
+export const manifestDetail: Decoder<WithPublicUrl<ManifestDetail>> = map(
+  manifestDocument,
+  (m: Decoded<typeof manifestDocument>) => ({
+    publicUrl: m.publicUrl,
+    value: {
+      manifest: {
+        id: m.id,
+        type: m.type,
+        name: m.name,
+        langCode: m.langCode,
+        displayName: m.displayName,
+        displayNameNative: m.displayNameNative,
+        description: m.description,
+        enabled: m.enabled,
+        entries: m.entries,
+        updatedAt: m.updatedAt,
+        updatedBy: m.updatedBy,
+      },
+      resolved: m.resolved,
+    },
+  }),
+)
+
+/** `ManifestValidation` → its resolutions. */
+export const validation: Decoder<ResolvedEntry[]> = map(object({ resolved: array(resolvedEntry) }), (v) => v.resolved)
+
+// ── Publishing ───────────────────────────────────────────────────────────────
+
+const bucket = object({ backend: string, artifacts: number })
+const optionalNumber = nullable(number)
+
+export const deliveryStatus: Decoder<DeliveryStatus> = object({
+  cms: bucket,
+  public: bucket,
+  baseUrl: string,
+  publicBaseUrl: string,
+  cdnEnabled: boolean,
+  lastPublishAt: optionalString,
+  daysSincePublish: optionalNumber,
+  rebuild: object({
+    state: oneOf(REBUILD_STATES),
+    running: boolean,
+    scheduled: boolean,
+    mode: nullable(oneOf(['full', 'targeted'])),
+    phase: optionalString,
+    currentItem: optionalString,
+    pendingReasons: array(string),
+    requestId: number,
+    completionId: number,
+    startedAt: optionalString,
+    finishedAt: optionalString,
+    error: optionalString,
+    lastResult: nullable(
+      object({
+        ok: boolean,
+        written: number,
+        skipped: number,
+        deleted: number,
+        total: number,
+        ms: number,
+        errors: array(string),
+      }),
+    ),
+  }),
+  publish: object({
+    state: oneOf(PUBLISH_STATES),
+    running: boolean,
+    intendedRevision: number,
+    representedRevision: number,
+    runningRevision: optionalNumber,
+    startedAt: optionalString,
+    finishedAt: optionalString,
+    failedAt: optionalString,
+    error: optionalString,
+    lastResult: nullable(
+      object({
+        ok: boolean,
+        copied: number,
+        upToDate: number,
+        deleted: number,
+        total: number,
+        ms: number,
+        error: optionalString,
+        cdnInvalidated: optionalNumber,
+        cdnError: optionalString,
+      }),
+    ),
+  }),
+})
+
+export const staticChanges: Decoder<StaticChanges> = object({
+  since: optionalString,
+  changes: nullable(
+    object({
+      uploaded: array(object({ label: string, by: optionalString, at: string, status: channel })),
+      promoted: array(object({ label: string, by: optionalString, at: string, currentStatus: channel })),
+      demoted: array(object({ label: string, by: optionalString, at: string })),
+      manifests: array(
+        object({
+          name: string,
+          type: oneOf(MANIFEST_TYPES),
+          langCode: optionalString,
+          updatedAt: string,
+          updatedBy: optionalString,
+        }),
+      ),
+      languages: array(object({ code: string, displayName: string, createdAt: string })),
+    }),
+  ),
+})
+
+// ── Tokens and users ─────────────────────────────────────────────────────────
+
+const tokenFields = {
+  id: string,
+  ownerEmail: string,
+  name: string,
+  permission: oneOf(TOKEN_PERMISSIONS),
+  last4: string,
+  createdAt: string,
+}
+
+export const mcpToken: Decoder<McpToken> = object(tokenFields)
+
+/** The flat `CreatedMcpToken` (`{ ...record, token }`) → `{ token, record }`. */
+export const createdToken: Decoder<CreatedToken> = map(object({ ...tokenFields, token: string }), ({ token, ...record }) => ({
+  token,
+  record,
+}))
+
+export const allowedUser: Decoder<AllowedUser> = object({
+  email: string,
+  role,
+  autoAddManifest: optionalString,
+  note: optionalString,
+  addedBy: optionalString,
+})

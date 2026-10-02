@@ -1,0 +1,205 @@
+/**
+ * Answers shaped exactly like cl-express-api's contract (docs/openapi.yaml v0.2.0), including the fields the SPA
+ * ignores, for the HTTP client's contract specs.
+ */
+
+export const T = '2026-10-01T09:00:00.000Z'
+
+export const sessionUserJson = {
+  email: 'editor@curiouslearning.org',
+  name: 'Ed Itor',
+  picture: null,
+  role: 'user',
+  permissions: { canUpload: true, canEdit: true, canManageUsers: false },
+}
+
+export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
+export const signedInJson = { authenticated: true, provider: 'mock', user: sessionUserJson }
+
+export const languageJson = {
+  code: 'sw',
+  tagId: 'Swahili',
+  displayName: 'Swahili',
+  displayNameNative: 'Kiswahili',
+  languageInEnglishName: 'Swahili',
+  description: 'East Africa',
+  createdAt: T,
+  gamesInProduction: 2,
+  gamesInDevelopment: 1,
+}
+
+export const engineJson = {
+  slug: 'wordgarden',
+  title: 'Word Garden',
+  urlTemplate: 'https://games.example.org/wordgarden/{lang}',
+  userType: 'child',
+  hasCoreLevel: false,
+  orientation: 'landscape',
+  createdAt: T,
+}
+
+export const contentItemJson = {
+  id: '6f1c2a10-0000-4000-8000-000000000001',
+  kind: 'lang',
+  engineSlug: 'wordgarden',
+  engineTitle: 'Word Garden',
+  engineHasCoreLevel: false,
+  bookSlug: null,
+  bookTitle: null,
+  langCode: 'sw',
+  languageDisplayName: 'Swahili',
+  version: 3,
+  versionNotes: 'Fix audio',
+  status: 'development',
+  size: 2048,
+  filename: 'pack.zip',
+  hasIcon: true,
+  uploadedBy: 'contributor@curiouslearning.org',
+  promotedBy: null,
+  promotedAt: null,
+  createdAt: T,
+}
+
+export const reservedEngineJson = {
+  slug: 'wordgarden',
+  initialized: true,
+  createdBy: 'admin@curiouslearning.org',
+  createdAt: T,
+  engine: engineJson,
+}
+
+export const coreSlugJson = { engineSlug: 'storybook', slug: 'the-lion', createdBy: null, createdAt: T }
+
+export const manifestEntryJson = {
+  engineSlug: 'wordgarden',
+  bookSlug: null,
+  langCode: 'sw',
+  channel: 'production',
+  pinnedVersion: null,
+  title: null,
+  userType: null,
+  cacheable: true,
+}
+
+export const resolvedEntryJson = {
+  entry: manifestEntryJson,
+  valid: true,
+  development: false,
+  problems: [],
+  title: 'Word Garden',
+  packs: [{ name: 'lang-sw', itemId: contentItemJson.id, version: 3, size: 2048, status: 'production' }],
+}
+
+export const manifestSummaryJson = {
+  id: '7a2b3c40-0000-4000-8000-000000000002',
+  type: 'language',
+  name: 'Swahili',
+  langCode: 'sw',
+  displayName: 'Swahili',
+  displayNameNative: 'Kiswahili',
+  description: '',
+  enabled: true,
+  devOnly: false,
+  protected: false,
+  entryCount: 1,
+  devEntryCount: 0,
+  brokenEntryCount: 0,
+  publicUrl: 'https://public.example.org/static/manifests/7a2b3c40-0000-4000-8000-000000000002.json',
+  updatedBy: 'editor@curiouslearning.org',
+  updatedAt: T,
+  createdAt: T,
+}
+
+export const manifestJson = { ...manifestSummaryJson, entries: [manifestEntryJson], resolved: [resolvedEntryJson] }
+
+const rebuildStateJson = {
+  state: 'current',
+  running: false,
+  scheduled: false,
+  mode: 'full',
+  phase: null,
+  currentItem: null,
+  pendingReasons: [],
+  requestId: 12,
+  completionId: 12,
+  startedAt: T,
+  finishedAt: T,
+  error: null,
+  lastResult: { ok: true, written: 4, skipped: 10, deleted: 0, total: 14, ms: 120, errors: [] },
+}
+
+const publishStateJson = {
+  state: 'pending',
+  running: false,
+  intendedRevision: 12,
+  representedRevision: 10,
+  runningRevision: null,
+  startedAt: null,
+  finishedAt: T,
+  failedAt: null,
+  error: null,
+  lastResult: {
+    ok: true,
+    copied: 3,
+    upToDate: 11,
+    deleted: 0,
+    total: 14,
+    ms: 300,
+    error: null,
+    cdnInvalidated: null,
+    cdnError: null,
+  },
+}
+
+export const deliveryStatusJson = {
+  cms: { backend: 'mock', artifacts: 14 },
+  public: { backend: 'mock', artifacts: 14 },
+  baseUrl: 'https://cms-bucket.example.org',
+  publicBaseUrl: 'https://public.example.org',
+  cdnEnabled: false,
+  lastPublishAt: T,
+  daysSincePublish: 1,
+  rebuild: rebuildStateJson,
+  publish: publishStateJson,
+}
+
+export const rebuildAcceptedJson = rebuildStateJson
+export const publishAcceptedJson = publishStateJson
+
+export const changesJson = {
+  since: T,
+  changes: {
+    uploaded: [{ label: 'wordgarden / sw v3', by: 'contributor@curiouslearning.org', at: T, status: 'development' }],
+    promoted: [{ label: 'wordgarden / sw v2', by: null, at: T, currentStatus: 'production' }],
+    demoted: [],
+    manifests: [
+      { id: manifestSummaryJson.id, name: 'Swahili', type: 'language', langCode: 'sw', updatedAt: T, updatedBy: null },
+    ],
+    languages: [{ code: 'sw', displayName: 'Swahili', createdAt: T }],
+  },
+}
+
+export const tokenJson = {
+  id: '8b3c4d50-0000-4000-8000-000000000003',
+  ownerEmail: 'editor@curiouslearning.org',
+  name: 'ci bot',
+  permission: 'upload',
+  last4: 'a1b2',
+  createdAt: T,
+}
+
+export const createdTokenJson = { ...tokenJson, token: `crmcp_${'0'.repeat(44)}a1b2` }
+
+export const userJson = {
+  email: 'contributor@curiouslearning.org',
+  role: 'contributor',
+  note: null,
+  addedBy: 'admin@curiouslearning.org',
+  autoAddManifest: manifestSummaryJson.id,
+  createdAt: T,
+}
+
+/** The contract's error envelope. */
+export function errorJson(code: string, message: string) {
+  return { error: { code, message } }
+}

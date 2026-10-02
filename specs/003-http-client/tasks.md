@@ -39,7 +39,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
   `credentials: 'include'`, JSON bodies, query strings, `NetworkError` (cause), 401 → `SessionExpiredError` (unless
   allowed), the error envelope, 204, malformed 2xx → "unexpected answer" `ApiError`; the recording `fakeFetch` in
   `src/test/fakeFetch.ts`; with `transport.spec.ts`
-- [ ] T005 [P] Contract DTO decoders in `src/shared/api/http/dto.ts` (session, language, engine, content item,
+- [X] T005 [P] Contract DTO decoders in `src/shared/api/http/dto.ts` (session, language, engine, content item,
   content ref, reserved engine/core, manifest summary/detail/resolved entry, delivery status, changes, token,
   created token, user), mapping onto `CmsApi` types, with `dto.spec.ts`
 
