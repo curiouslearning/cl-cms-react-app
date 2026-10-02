@@ -50,8 +50,8 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 - [X] T006 [US1] `src/shared/api/http/session.ts`: `getSession` (`GET /api/me`, provider remembered, `configured`
   derived), `signOut` (`DELETE /api/session`), `signIn` getter (mock → `POST /api/session {role}`; Google →
   placeholder redirect), with `session.spec.ts`
-- [ ] T007 [US1] Compose `createHttpApi` from the namespaces (the rest still pending), pass `fetch` from
-  `createApi`, and an app-level flow in `src/app/App.spec.tsx`: HTTP mode against a fake server shows the role
+- [X] T007 [US1] Compose `createHttpApi` from the namespaces (the rest still pending; `fetch` defaults to the
+  browser's and is injectable), a `renderHttpApp()` test helper, and an app-level flow in `src/app/App.spec.tsx`: HTTP mode against a fake server shows the role
   picker, signs in, shows Languages, signs out (US1 scenarios 1–5)
 
 ---

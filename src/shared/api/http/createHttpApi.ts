@@ -1,24 +1,27 @@
 import type { CmsApi } from '../CmsApi'
 import { NotImplementedError } from '../errors'
+import { httpSession } from './session'
+import { createTransport, type FetchLike } from './transport'
 
 export interface HttpApiOptions {
-  /** Origin (and optional path) of the CMS server; `''` means same origin. */
+  /** Origin (and optional path) of the CMS API; `''` means same origin (the dev proxy). No trailing slash. */
   readonly baseUrl: string
+  /** Defaults to the browser's `fetch`; injectable for tests. */
+  readonly fetch?: FetchLike
 }
+
+const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
 const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
 
 /**
- * The real HTTP client is being written separately (specs/001-cms-frontend/contracts/cms-api.md).
- * Replace these placeholders with calls to the server; no page or component needs to change.
+ * The client for cl-express-api (contract: specs/003-http-client/contracts/http-mapping.md). Namespaces are added one
+ * task at a time; the rest still reject with `NotImplementedError`. No page or component changes.
  */
-export function createHttpApi({ baseUrl }: HttpApiOptions): CmsApi {
+export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
+  const transport = createTransport({ baseUrl, fetch })
   return {
-    session: {
-      getSession: pending('session.getSession'),
-      signOut: pending('session.signOut'),
-      signIn: { kind: 'redirect', url: `${baseUrl}/admin/auth/login` },
-    },
+    session: httpSession(transport, baseUrl),
     languages: {
       list: pending('languages.list'),
       listWithCounts: pending('languages.listWithCounts'),

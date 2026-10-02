@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 
 import { tabTo } from '@/test/keyboard'
 
-import { renderApp } from './test/renderApp'
+import * as fx from '@/test/contractFixtures'
+
+import { renderApp, renderHttpApp } from './test/renderApp'
 
 const nav = () => screen.getByRole('navigation', { name: 'Sections' })
 
@@ -247,6 +249,52 @@ describe('Keyboard-only main flows (US4)', () => {
     controls.setOffline(false)
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+  })
+})
+
+describe('Against the CMS API over HTTP (spec 003, US1)', () => {
+  it('offers the role picker when the server uses mock sign-in, signs in on the server and opens the section', async () => {
+    const { server, router } = renderHttpApp({
+      url: '/manifests',
+      routes: {
+        'GET /api/me': { json: fx.signedOutJson },
+        'POST /api/session': { status: 201, json: fx.signedInJson },
+        'GET /api/manifests': { json: [] },
+        'GET /api/publishing': { json: fx.deliveryStatusJson },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
+    expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/manifests')
+    expect(screen.getByText('editor@curiouslearning.org · user')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST' && c.path === '/api/session')?.body).toEqual({ role: 'user' })
+  })
+
+  it('signs out on the server and returns to the sign-in screen', async () => {
+    const { server } = renderHttpApp({
+      url: '/manifests',
+      routes: {
+        'GET /api/me': { json: fx.signedInJson },
+        'DELETE /api/session': { status: 204 },
+        'GET /api/manifests': { json: [] },
+        'GET /api/publishing': { json: fx.deliveryStatusJson },
+      },
+    })
+    await screen.findByRole('heading', { name: 'Manifests' })
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+    expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/session')).toBe(true)
+  })
+
+  it("shows Can't reach the CMS server when the API does not answer", async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { reject: new TypeError('Failed to fetch') } } })
+    expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
+  })
+
+  it('offers Sign in with Google, and no role picker, when the server uses Google', async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { json: { ...fx.signedOutJson, provider: 'google' } } } })
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
   })
 })
 

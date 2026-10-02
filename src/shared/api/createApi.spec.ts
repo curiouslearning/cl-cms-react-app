@@ -18,10 +18,12 @@ describe('createApi', () => {
     await expect(created.api.session.getSession()).resolves.toEqual({ configured: true, user: null })
   })
 
-  it('returns the HTTP client, which redirects to Google sign-in on the server', async () => {
+  it('returns the HTTP client for the configured API origin', async () => {
     const created = createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: 'https://cms.example.org' })
+    expect(created.mode).toBe('http')
     expect(created.mockControls).toBeNull()
-    expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/admin/auth/login' })
+    // Until a session answer names the provider, sign-in is the (Google) redirect.
+    expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
     expect(created.api.content.iconUrl('a b')).toBe('https://cms.example.org/api/content/icon/a%20b')
     await expect(created.api.languages.list()).rejects.toBeInstanceOf(NotImplementedError)
   })
