@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp } from '@/app/test/renderApp'
@@ -39,7 +39,8 @@ describe('ManifestEditorPage (US4)', () => {
     const created = controls.db.manifests.find((m) => m.name === 'Hindi')
     expect(created).toMatchObject({ type: 'language', langCode: 'hi', displayNameNative: 'हिन्दी' })
     expect(router.state.location.pathname).toBe(`/manifests/${created?.id ?? ''}`)
-    expect(await screen.findByRole('region', { name: 'Edit manifest' })).toBeInTheDocument()
+    // Saving re-mounts the editor at its new address, so query afresh instead of holding the first match.
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Edit manifest' })).toBeInTheDocument())
   })
 
   it('refuses to save without a name or a language', async () => {
