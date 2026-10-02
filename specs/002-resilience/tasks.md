@@ -1,0 +1,109 @@
+---
+description: "Task list for CMS resilience"
+---
+
+# Tasks: CMS Resilience
+
+**Input**: Design documents from `specs/002-resilience/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
+[data-model.md](./data-model.md), [contracts/errors.md](./contracts/errors.md)
+
+**Tests**: required by Constitution III. Each task writes its colocated `*.spec.ts(x)` cases **first**, runs them red,
+then implements until they're green. Test and code ship in the same commit, so every commit passes `npm run verify`.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: the user story the task serves (US1–US4)
+
+---
+
+## Phase 1: Foundational (blocks US1)
+
+- [ ] T001 [P] `NetworkError` (extends `ApiError`, `status: null`, default message "Can't reach the CMS server. Check
+  your connection and try again.", optional `cause`) in `src/shared/api/errors.ts`, exported from
+  `src/shared/api/index.ts`, with cases in `errors.spec.ts`
+- [ ] T002 Mock network simulation: `failNextNetwork()` and `setOffline(offline)` in
+  `src/shared/api/mock/runtime.ts`, exposed on `MockControls` in `createMockApi.ts`, with cases in
+  `createMockApi.spec.ts` (one-shot, persistent, checked before the session check)
+
+---
+
+## Phase 2: User Story 1 - Server unavailable vs signed out (P1) 🎯 MVP
+
+- [ ] T003 [US1] `unavailable` session state and `retry()`: `session-context.ts` and `SessionProvider.tsx` classify
+  start-up failures (data-model.md), with cases in `SessionProvider.spec.tsx` (no user → signed out; 401 → signed out
+  without the notice; network/5xx/other → unavailable; retry success/failure; retry is ignored while retrying)
+- [ ] T004 [US1] `ServerUnavailable` screen in `src/features/auth/components/ServerUnavailable.tsx` (heading, reason
+  as `role="alert"`, Retry, "Checking again…" status) rendered by `RequireSession` and `RedirectIfSignedIn` in
+  `guards.tsx`, with `ServerUnavailable.spec.tsx`, `guards.spec.tsx` cases, and `App.spec.tsx` flows for US1
+  scenarios 1–7
+
+---
+
+## Phase 3: User Story 2 - Section error boundaries (P1)
+
+- [ ] T005 [P] [US2] `describeRouteError()` / `isChunkLoadError()` in `src/app/pages/routeError.ts` and
+  `reloadPage()` in `src/shared/lib/reload.ts`, with `routeError.spec.ts` and `reload.spec.ts`
+- [ ] T006 [US2] `RouteErrorPage` (`variant: 'section' | 'page'`) in `src/app/pages/RouteErrorPage.tsx`: chunk →
+  explanation + "Reload page"; render → message + "Try again" (same-location replace navigation) + "Reload page";
+  `role="alert"`; with `RouteErrorPage.spec.tsx`
+- [ ] T007 [US2] Wire the page-level and section-level `errorElement`s in `src/app/routes.tsx`, with `App.spec.tsx`
+  flows for US2 scenarios 1–5 (a failed section import, a crashing section, Try again, navigating away, a failure
+  outside any section)
+
+---
+
+## Phase 4: User Story 3 - Sign-out failure feedback (P2)
+
+- [ ] T008 [US3] `AppLayout.tsx`: catch a failed sign-out and show the error toast "Couldn't sign out: <reason>"
+  (skipped for `SessionExpiredError`), with `AppLayout.spec.tsx` (US3 scenarios 1–3)
+
+---
+
+## Phase 5: User Story 4 - Keyboard-only main flows (P2)
+
+- [ ] T009 [US4] `tabTo()` helper in `src/test/keyboard.ts`, and `App.spec.tsx` keyboard flows for sign-in,
+  section navigation and sign-out (US4 scenarios 1, 2, 6)
+- [ ] T010 [US4] `App.spec.tsx` keyboard flows for adding a language and deleting one through its confirmation
+  dialog (US4 scenarios 3, 4)
+- [ ] T011 [US4] `App.spec.tsx` keyboard flows for creating an MCP token and dismissing the token dialog, and for
+  the actions on the unavailable and section error screens (US4 scenarios 5, 7)
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+- [ ] T012 [P] `DeliveryStatusProvider.spec.tsx`: error then retry after `ERROR_RETRY_MS`, results ignored after
+  unmount, `refresh()` refetches, `useDelivery` outside the provider throws (coverage, SC-005)
+- [ ] T013 [P] `src/app` branch coverage: the header picture in `AppLayout.spec.tsx` and `renderApp`'s default
+  address (SC-005)
+- [ ] T014 [P] Docs: `README.md` (new mock controls, error screens) and the "Errors" rules in
+  `specs/001-cms-frontend/contracts/cms-api.md` (network failures → `NetworkError`, link to
+  `contracts/errors.md`)
+- [ ] T015 Run `npm run verify` and `npm run test:coverage`; all gates green, numbers recorded for the test plan
+- [ ] T016 Update `CHANGELOG.md` under `[Unreleased]`
+- [ ] T017 Generate `specs/002-resilience/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
+
+> Constitution v3.1.0: each task is exactly **one commit** (`<type>(resilience): <TaskID> <summary>`). A defect found
+> in a committed task becomes a new task appended here, with its own commit.
+
+---
+
+## Dependencies & Execution Order
+
+- T001 → T002 → T003 → T004 (US1).
+- T005 → T006 → T007 (US2). US2 does not depend on US1.
+- T008 (US3) depends only on the existing layout.
+- T009 → T010 → T011 (US4). T011's error-screen checks need T004 and T007.
+- Polish last. T015 → T016 → T017; T017 is the final task.
+
+## Parallel Opportunities
+
+- T001 and T005 touch separate files; T012, T013 and T014 are independent.
+
+## Implementation Strategy
+
+MVP = Phases 1–2 (no more misleading sign-in screen). Then US2, US3, US4, then polish. The suite stays green at every
+commit.
