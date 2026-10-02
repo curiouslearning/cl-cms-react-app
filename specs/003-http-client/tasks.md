@@ -1,0 +1,111 @@
+---
+description: "Task list for the HTTP client"
+---
+
+# Tasks: HTTP Client for the CMS API
+
+**Input**: Design documents from `specs/003-http-client/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
+[contracts/http-mapping.md](./contracts/http-mapping.md)
+
+**Tests**: required by Constitution III. Each task writes its colocated `*.spec.ts(x)` cases first, then implements.
+Test and code ship in the same commit, so every commit passes `npm run verify`.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: the user story the task serves (US1–US4)
+
+---
+
+## Phase 1: Setup (US3)
+
+- [ ] T001 [US3] Typed `ImportMetaEnv` in `src/vite-env.d.ts` (`VITE_API_MODE?: 'mock' | 'http'`,
+  `VITE_API_BASE_URL?: string`), used by `ApiEnv` in `src/shared/api/createApi.ts`; dev and preview proxy in
+  `vite.config.ts` (`/api`, `/health` → `CMS_API_PROXY_TARGET`, default `http://localhost:3000`). `vite.config.ts` is
+  outside Jest's `src` root, so the proxy is checked by the type check, the build and the quickstart; the env typing
+  by `createApi.spec.ts`
+- [ ] T002 [US3] Annotated `.env.example` (every variable: purpose, required, default, example; the `VITE_*` = public
+  warning) and `env.README.md` (mock mode, local HTTP mode against `cl-express-api`, production per decision M1)
+
+---
+
+## Phase 2: Foundational (blocks US1, US2)
+
+- [ ] T003 [P] Decoders in `src/shared/api/http/decode.ts` (`string`, `number`, `boolean`, `nullable`, `array`,
+  `object`, `oneOf`, `optional`), `DecodeError` with the field path, with `decode.spec.ts`
+- [ ] T004 Transport in `src/shared/api/http/transport.ts`: `createTransport({ baseUrl, fetch })` with
+  `credentials: 'include'`, JSON bodies, query strings, `NetworkError` (cause), 401 → `SessionExpiredError` (unless
+  allowed), the error envelope, 204, malformed 2xx → "unexpected answer" `ApiError`; the recording `fakeFetch` in
+  `src/test/fakeFetch.ts`; with `transport.spec.ts`
+- [ ] T005 [P] Contract DTO decoders in `src/shared/api/http/dto.ts` (session, language, engine, content item,
+  content ref, reserved engine/core, manifest summary/detail/resolved entry, delivery status, changes, token,
+  created token, user), mapping onto `CmsApi` types, with `dto.spec.ts`
+
+---
+
+## Phase 3: User Story 1 - Sign in against the server (P1) 🎯 MVP
+
+- [ ] T006 [US1] `src/shared/api/http/session.ts`: `getSession` (`GET /api/me`, provider remembered, `configured`
+  derived), `signOut` (`DELETE /api/session`), `signIn` getter (mock → `POST /api/session {role}`; Google →
+  placeholder redirect), with `session.spec.ts`
+- [ ] T007 [US1] Compose `createHttpApi` from the namespaces (the rest still pending), pass `fetch` from
+  `createApi`, and an app-level flow in `src/app/App.spec.tsx`: HTTP mode against a fake server shows the role
+  picker, signs in, shows Languages, signs out (US1 scenarios 1–5)
+
+---
+
+## Phase 4: User Story 2 - Every supported section (P1)
+
+- [ ] T008 [P] [US2] `languages.ts` (5 methods) with `languages.spec.ts`
+- [ ] T009 [P] [US2] `content.ts` (7 methods) with `content.spec.ts`
+- [ ] T010 [P] [US2] `slugs.ts` (4 methods) with `slugs.spec.ts`
+- [ ] T011 [P] [US2] `manifests.ts` (7 members, `publicUrl` from remembered answers) with `manifests.spec.ts`
+- [ ] T012 [P] [US2] `publish.ts` (4 methods, remembers `publicBaseUrl` for the `publicUrl` fallback) with
+  `publish.spec.ts`
+- [ ] T013 [P] [US2] `tokens.ts` (5 methods) with `tokens.spec.ts`
+- [ ] T014 [P] [US2] `users.ts` (4 methods) with `users.spec.ts`
+- [ ] T015 [US2] Wire every namespace into `createHttpApi` and check the full member count (39 implemented, 5 stubs)
+  and an app-level HTTP flow across sections in `App.spec.tsx` (US2 scenarios 1–5)
+
+---
+
+## Phase 5: User Story 4 - Pending operations (P3)
+
+- [ ] T016 [US4] The five stubs in `createHttpApi.ts` (uploads and `previewInfo` → `NotImplementedError`,
+  `iconUrl` → unloadable image) with `createHttpApi.spec.ts` (US4 scenarios 1–3)
+
+Blocked on cl-express-api spec 003 (open until the API adds the endpoints):
+
+- [ ] T017 [US4] `content.iconUrl(id)`: blocked on cl-express-api 003 (icon serving)
+- [ ] T018 [US4] `content.previewInfo(id)`: blocked on cl-express-api 003 (admin preview info + entry)
+- [ ] T019 [US4] `uploads.uploadEngine(u)`: blocked on cl-express-api 003 (multipart engine upload)
+- [ ] T020 [US4] `uploads.uploadCore(u)`: blocked on cl-express-api 003 (multipart core upload)
+- [ ] T021 [US4] `uploads.uploadLanguagePack(u)`: blocked on cl-express-api 003 (multipart language pack + icon)
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+- [ ] T022 [P] Docs: point `specs/001-cms-frontend/contracts/cms-api.md` at the API's contract as the one both
+  projects follow; update `README.md` (server mode, proxy, settings)
+- [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers, check the entry chunk budget
+- [ ] T024 Update `CHANGELOG.md` under `[Unreleased]`
+- [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task done in this run; T017–T021 stay open)
+
+> Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
+> committed task becomes a new task appended here.
+
+---
+
+## Dependencies & Execution Order
+
+- T001 → T002 (setup). T003 → T004 → T005 (foundation).
+- T006 → T007 (US1). T008–T014 depend on T004/T005 and are independent of each other; T015 wires them.
+- T016 after T015. T017–T021 wait for cl-express-api spec 003.
+- Polish last: T022 → T023 → T024 → T025.
+
+## Implementation Strategy
+
+MVP = setup, foundation and US1 (sign in against the server). Then the namespaces, the stubs, and polish.

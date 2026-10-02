@@ -1,0 +1,192 @@
+# Feature Specification: HTTP Client for the CMS API
+
+**Feature Branch**: `003-http-client` (stacked on `002-resilience`)
+
+**Created**: 2026-10-02
+
+**Status**: Draft
+
+**Input**: Orchestrator brief (MIGRATION.md §4, decisions D1, D3, D4): "Implement `createHttpApi` against
+`cl-express-api/docs/openapi.yaml` (branch `002-cms-api-contract`), with the mapping in
+`specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Adopt REST paths, bare-array collections, `null`
+instead of `""`, the `{error:{code,message,details?}}` envelope, PATCH updates, flat `/api/core-slugs`, publishing
+`rebuild-requests`/`publish-requests` (202), flat created tokens, `/api/me` with `provider`, mock sign-in
+`POST /api/session` and sign-out `DELETE /api/session`. Map onto the existing `CmsApi`; pages must not change unless
+the contract forces it. Implement the 39 mapped methods; the 5 that wait for backend spec 003 (`iconUrl`,
+`previewInfo`, 3 uploads) stay explicit pending stubs. Include `NetworkError` on a rejected fetch, 401 →
+`SessionExpiredError`, malformed 2xx → `ApiError`, `credentials: 'include'`, typed `ImportMetaEnv`, a Vite dev proxy
+(`/api`, `/health` → `http://localhost:3000`, configurable), HTTP-mode sign-in with the role picker when the provider
+is mock, contract tests against a mocked fetch, an annotated `.env.example` and `env.README.md`."
+
+## Context
+
+Specs 001 and 002 built the CMS single-page app against an in-memory mock behind one data seam (`CmsApi`). The
+real server, `cl-express-api`, now publishes the REST contract both projects follow (decision D1). This feature
+connects the app to it, so staff can run the CMS against a real server, still with the server's own mock data and
+mock sign-in (decision D3), through one local address (decision D4).
+
+## Clarifications
+
+### Session 2026-10-02 (autonomous run; defaults chosen by the agent, open to review in the PR)
+
+- Q: With the server in mock sign-in mode, the session reports that Google sign-in isn't configured. Does the sign-in
+  screen still show the "Google sign-in is not configured" notice? → A: Yes. The contract maps "configured" to "the
+  server uses Google" and the notice is accurate; the role picker appears below it. No page change.
+- Q: Where does "Sign in with Google" point while the contract has no Google sign-in endpoint? → A: The button is only
+  shown when the server reports Google. Until the contract defines the endpoint (F-LATER-1), it points at a
+  placeholder address and the gap is listed as a contract mismatch.
+- Q: A manifest's public address is shown synchronously, but the server only reports it inside manifest answers. →
+  A: The client remembers each manifest's public address from the last list, read, create or update. Pages always
+  read a manifest before showing its address, so the remembered value is there when needed.
+- Q: What do the five operations the server doesn't offer yet do? → A: Uploads and the preview fail with a clear "not
+  implemented yet" message. A language pack's icon address is deliberately unloadable, so the existing play-glyph
+  fallback appears instead of a broken image.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Sign in against the real server (Priority: P1)
+
+A developer or staff member starts the CMS in server mode. When the server uses mock sign-in, the sign-in screen
+offers the three roles, as in mock mode; choosing one signs in on the server and opens the requested section. Signing
+out ends the server session. When the server can't be reached, the "Can't reach the CMS server" screen from spec 002
+appears.
+
+**Why this priority**: nothing else works without a server session.
+
+**Independent Test**: Against a server double, open the CMS signed out, choose a role, then sign out.
+
+**Acceptance Scenarios**:
+
+1. **Given** the server uses mock sign-in and I'm signed out, **When** I open the CMS, **Then** I see the sign-in screen
+   with "Sign in as admin / user / contributor".
+2. **Given** that screen, **When** I choose a role, **Then** the server signs me in as that role and I land on the
+   section I asked for.
+3. **Given** I'm signed in, **When** I press Sign out, **Then** the server session ends and I see the sign-in screen.
+4. **Given** the server can't be reached, **When** I open the CMS, **Then** I see "Can't reach the CMS server".
+5. **Given** the server uses Google sign-in, **When** I'm signed out, **Then** I see "Sign in with Google" and no role
+   picker.
+
+---
+
+### User Story 2 - Every section works against the server (Priority: P1)
+
+Signed in against the server, every section that the server supports today behaves as it does against the mock:
+Languages, Inventory (except icons and preview), Manifests, slug reservation on Upload, Publish and the delivery
+banner, MCP tokens and User Management. Each action sends the request the contract defines, and the server's answer
+is shown the same way the mock's is.
+
+**Why this priority**: it is the point of the feature.
+
+**Independent Test**: For each data operation, check the request the client sends and how it reads the answer and
+the server's errors, against a server double.
+
+**Acceptance Scenarios**:
+
+1. **Given** each of the 39 operations the server supports, **When** a section calls it, **Then** the client sends the
+   contract's method, address and body, and returns the answer in the shape the sections already use.
+2. **Given** the server answers an operation with an error, **When** the section shows it, **Then** the person sees
+   the server's message.
+3. **Given** my session has ended on the server, **When** any operation reports it, **Then** I return to sign-in with
+   the session-expired notice.
+4. **Given** the server sends an answer that isn't what the contract says, **When** a section loads it, **Then** the
+   section shows an error saying the server sent an unexpected answer, instead of breaking.
+5. **Given** I open a manifest, **When** its public address is shown, **Then** it is the address the server reported.
+
+---
+
+### User Story 3 - Configure and run the CMS locally against the API (Priority: P2)
+
+A developer can tell from one example file which settings exist, what each is for, which are required, their
+defaults and an example, and from one guide where each value comes from in mock mode, local server mode and
+(later) production. In local development, the CMS and the server share one address, so the server's session cookie
+works without cross-site setup.
+
+**Why this priority**: the second testing pass (a human against a real local server) depends on it.
+
+**Independent Test**: Follow the guide from a fresh checkout to a signed-in session against a local server.
+
+**Acceptance Scenarios**:
+
+1. **Given** the example settings file, **When** I read it, **Then** every setting the app reads is listed with its
+   purpose, whether it's required, its default and an example, plus a warning that these values end up in the
+   browser and must never hold a secret.
+2. **Given** the guide, **When** I follow the local-server section, **Then** I know which server address to use, how
+   requests reach it in development, and which settings to set.
+3. **Given** the development server is running in server mode, **When** the CMS calls the API, **Then** the calls go
+   through the CMS's own address to the configured server.
+
+---
+
+### User Story 4 - Operations the server doesn't support yet fail clearly (Priority: P3)
+
+Until the server adds uploads, icons and the preview (its spec 003), the CMS in server mode says plainly that these
+aren't implemented yet, and an icon shows the play glyph instead of a broken image.
+
+**Independent Test**: In server mode, try an upload and a preview, and look at a language pack that has an icon.
+
+**Acceptance Scenarios**:
+
+1. **Given** server mode, **When** I upload anything, **Then** I see an error saying the upload isn't implemented yet.
+2. **Given** server mode, **When** I open a preview, **Then** the preview says it isn't implemented yet.
+3. **Given** server mode and a language pack with an icon, **When** the inventory is shown, **Then** the play glyph
+   appears.
+
+---
+
+### Edge Cases
+
+- The server answers 204 with no body: treated as success.
+- An error answer without the envelope (for example a proxy's HTML page): the message is `HTTP <status>`.
+- A success answer that isn't JSON, or is JSON of the wrong shape: an "unexpected answer" error with the status.
+- The session check never reports 401; if it does anyway, the person is treated as signed out.
+- Unknown values the contract allows (a free-text user type in a manifest entry): read as "none", not as an error.
+- Addresses with special characters (an email in the users address): encoded.
+- Two sign-in buttons pressed quickly: each is a separate request; the last answer wins (existing behavior).
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The server-mode client MUST implement every `CmsApi` operation the contract supports (39), with the
+  contract's method, path, query and body, and MUST return results in the existing `CmsApi` shapes.
+- **FR-002**: The client MUST send the session cookie on every request (`credentials: 'include'`).
+- **FR-003**: A request that gets no answer MUST fail with `NetworkError`, keeping the original failure as its cause.
+- **FR-004**: A 401 MUST fail with `SessionExpiredError`, except for the session check, which reports signed out.
+- **FR-005**: Any other error answer MUST fail with `ApiError(message, status)`, the message taken from the error
+  envelope, else `HTTP <status>`.
+- **FR-006**: A success answer that is not the contract's shape MUST fail with `ApiError` saying the server sent an
+  unexpected answer. Response JSON is validated, never trusted.
+- **FR-007**: In server mode, the sign-in screen MUST offer the role picker when the server reports mock sign-in,
+  signing in with `POST /api/session {role}`; sign-out MUST use `DELETE /api/session`.
+- **FR-008**: The five operations the server doesn't support yet MUST stay explicit stubs: uploads and preview fail
+  with `NotImplementedError`; the icon address can't load.
+- **FR-009**: The app's settings MUST be typed, documented in an annotated example file and a guide, and MUST NOT hold
+  secrets.
+- **FR-010**: The development server MUST forward `/api` and `/health` to a configurable server address (default
+  `http://localhost:3000`).
+- **FR-011**: No page or component changes, unless the contract forces one (none is expected).
+
+### Key Entities
+
+- **Contract**: `cl-express-api/docs/openapi.yaml` v0.2.0, the one both projects follow.
+- **Session answer**: whether someone is signed in, the sign-in provider (mock or Google) and the user.
+- **Error envelope**: a code, a message and optional details.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 39 of 39 supported operations have automated checks of their request and their answer handling.
+- **SC-002**: Every error kind (no answer, 401, other errors, malformed success) has an automated check.
+- **SC-003**: 0 page or component files change.
+- **SC-004**: A developer can go from a fresh checkout to a signed-in session against a local server using only the
+  example file and the guide.
+- **SC-005**: Lint, type checking, tests and the production build pass; the entry bundle stays within its budget.
+
+## Assumptions
+
+- The contract is taken from the `002-cms-api-contract` branch of `cl-express-api` (commit `95e6962`); later changes
+  there need a follow-up here.
+- Local development uses one address through the development proxy (D4); production layout is decision M1.
+- Google sign-in, uploads, icons and the preview come later (F-LATER-1, backend spec 003).
+- Out of scope: request timeouts and retries, caching beyond the manifest public address, and the device-facing API.

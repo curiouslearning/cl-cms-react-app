@@ -1,0 +1,89 @@
+# Contract: `CmsApi` over HTTP (as implemented)
+
+**Normative contract**: `cl-express-api/docs/openapi.yaml` v0.2.0 (branch `002-cms-api-contract`, commit `95e6962`),
+with its SPA mapping `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Both projects follow it (D1). If
+this file and the API's contract disagree, the API's contract wins and this file is out of date.
+
+**Code**: `src/shared/api/http/` (`createHttpApi.ts` composes one file per namespace).
+
+## Transport rules
+
+| Situation | Result |
+| --------- | ------ |
+| Every request | `credentials: 'include'`, `Accept: application/json`; a JSON body adds `Content-Type: application/json` |
+| `fetch` rejects | `NetworkError`, original failure as `cause` |
+| 401 (any path except `GET /api/me`) | `SessionExpiredError` |
+| 401 on `GET /api/me` (never expected) | read as signed out |
+| Other non-2xx | `ApiError(body.error.message, status)`, or `HTTP <status>` without the envelope |
+| 204 | success, no value |
+| 2xx that isn't JSON or fails its decoder | `ApiError("The CMS server sent an unexpected answer (<field>: expected <type>).", status)` |
+
+## Operations
+
+| `CmsApi` | Request | Answer → result |
+| -------- | ------- | --------------- |
+| `session.getSession()` | `GET /api/me` | `{ configured: provider === 'google', user }`; remembers `provider` |
+| `session.signOut()` | `DELETE /api/session` | 204 |
+| `session.signIn` | — | provider `mock` → `{ kind: 'mock', signInAs(role) }` = `POST /api/session {role}` → session; otherwise `{ kind: 'redirect', url: baseUrl + '/api/session/google' }` (placeholder, see mismatches) |
+| `languages.list()` | `GET /api/languages` | `Language[]` (code, names, description) |
+| `languages.listWithCounts()` | `GET /api/languages` | `LanguageWithCounts[]` |
+| `languages.create(input)` | `POST /api/languages {code, displayName, displayNameNative, description}` | 201 |
+| `languages.update(code, input)` | `PATCH /api/languages/{code} {displayName, displayNameNative, description}` | 200 |
+| `languages.remove(code)` | `DELETE /api/languages/{code}` | 204 |
+| `content.inventory()` | `GET /api/content-items` | `InventoryItem[]` |
+| `content.engines()` | `GET /api/engines` | `Engine[]` |
+| `content.setOrientation(slug, o)` | `PATCH /api/engines/{slug} {orientation}` | `engine.orientation` |
+| `content.updateNotes(id, notes)` | `PATCH /api/content-items/{id} {versionNotes}` | `item.versionNotes` |
+| `content.promote(id)` | `POST /api/content-items/{id}/promotion` | body ignored |
+| `content.previewDemote(id)` | `POST /api/content-items/{id}/demotion?dryRun=true` | `cascaded` → `ContentRef[]` |
+| `content.demote(id)` | `POST /api/content-items/{id}/demotion` | `cascaded` → `ContentRef[]` |
+| `content.iconUrl(id)` | **stub** | `data:image/gif;base64,` (unloadable: the play glyph shows) |
+| `content.previewInfo(id)` | **stub** | `NotImplementedError` |
+| `slugs.engines()` | `GET /api/engine-slugs` | `ReservedEngine[]` |
+| `slugs.cores()` | `GET /api/core-slugs` | `ReservedCore[]` |
+| `slugs.reserveEngine(slug)` | `POST /api/engine-slugs {slug, confirmed: true}` | 201 |
+| `slugs.reserveCore(engineSlug, slug)` | `POST /api/core-slugs {engineSlug, slug, confirmed: true}` | 201 |
+| `uploads.uploadEngine/uploadCore/uploadLanguagePack` | **stubs** | `NotImplementedError` |
+| `manifests.list()` | `GET /api/manifests` | `ManifestSummary[]`; remembers each `publicUrl` |
+| `manifests.get(id)` | `GET /api/manifests/{id}` | `{ manifest, resolved }` (each resolved entry without `entry`); remembers `publicUrl` |
+| `manifests.create(draft)` | `POST /api/manifests <draft>` | as `get` |
+| `manifests.update(id, draft)` | `PATCH /api/manifests/{id} <draft>` | as `get` |
+| `manifests.remove(id)` | `DELETE /api/manifests/{id}` | 204 |
+| `manifests.validate(entries)` | `POST /api/manifests/validation {entries}` | `resolved` (without `entry`) |
+| `manifests.publicUrl(id)` | — | remembered `publicUrl`; else `publicBaseUrl + '/static/manifests/' + id + '.json'` once the delivery status is known; else `''` |
+| `publish.status()` | `GET /api/publishing` | `DeliveryStatus` (remembers `publicBaseUrl`) |
+| `publish.changes()` | `GET /api/publishing/changes` | `StaticChanges` |
+| `publish.rebuild()` | `POST /api/publishing/rebuild-requests {mode: 'full', fresh: true}` | 202 |
+| `publish.publish()` | `POST /api/publishing/publish-requests` | 202 |
+| `tokens.listOwn()` | `GET /api/mcp-tokens` | `McpToken[]` |
+| `tokens.listAll()` | `GET /api/mcp-tokens?scope=all` | `McpToken[]` |
+| `tokens.create(input)` | `POST /api/mcp-tokens {name, permission}` | `{ token, record }` from the flat answer |
+| `tokens.removeOwn(id)` / `removeAny(id)` | `DELETE /api/mcp-tokens/{id}` | 204 |
+| `users.list()` | `GET /api/users` | `AllowedUser[]` |
+| `users.add(input)` | `POST /api/users {email, note, role}` | 201 (`note: ''` is stored as null by the server) |
+| `users.update(email, patch)` | `PATCH /api/users/{email} {role?, autoAddManifest?}` | `AllowedUser` |
+| `users.remove(email)` | `DELETE /api/users/{email}` | 204 |
+
+Path segments are encoded with `encodeURIComponent`.
+
+## Mismatches between the contract and `CmsApi`
+
+Each is handled in the client without changing a page; the backend or a later spec may want to settle them.
+
+1. **No Google sign-in endpoint** in v0.2.0. `session.signIn` for `provider: 'google'` points at a placeholder,
+   `/api/session/google` (F-LATER-1 / B-LATER-2 must define it, and a return URL to the SPA).
+2. **`configured` is derived** (`provider === 'google'`). With mock sign-in the sign-in screen shows the "Google
+   sign-in is not configured" notice above the role picker. Accurate, but a `configured`/`googleConfigured` flag in
+   `Session` would let it say more.
+3. **`manifests.publicUrl` is synchronous**, the contract only reports `publicUrl` inside manifest answers. Handled by
+   remembering it (R6).
+4. **`content.iconUrl` is synchronous** and has no endpoint yet (backend spec 003). Whatever path the API picks must be
+   computable from the item id alone, or `CmsApi` must change.
+5. **`UserType` is free text** in the contract but a closed union in the SPA (`child`/`parent`/`both`). Unknown values
+   in manifest entries are read as `null`; saving the manifest then sends `null` back, which would erase an unknown
+   value the POC stored.
+6. **`languages.list()` and `listWithCounts()` both read `GET /api/languages`** (no lighter list). Fine, noted.
+7. **`users.add` can't set `autoAddManifest`**: `NewAllowedUser` has no such field, so the server's default (the
+   all-development manifest) always applies at creation.
+8. **`tokens.removeOwn` and `removeAny` are one endpoint.** The role decides; the SPA keeps both names.
+9. **`ManifestDraft` is sent whole on `PATCH`**, though the contract allows partial updates. Matches the editor.
