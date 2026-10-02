@@ -88,6 +88,13 @@ Requirements without a scenario of their own:
 | Unknown role / orientation | `dto.spec.ts` → "normalizes unknown roles and orientations as spec 001 does" | ✅ |
 | Special characters in paths (email, slash) | `users.spec.ts` → "changes only what the patch names, with PATCH /api/users/{email}"; `content.spec.ts` → "encodes path segments" | ✅ |
 | Repeated publish while one runs | `publish.spec.ts` → "requests a publish with POST /api/publishing/publish-requests (202), also while one is running" | ✅ |
+| Unknown `userType` survives a save (T031) | `app/App.spec.tsx` → "shows an unknown user type as such and sends it back unchanged when the manifest is saved"; `dto.spec.ts` → "keeps an unknown free-text user type in a manifest entry as it is, so saving does not erase it" | ✅ |
+| 409 without `Retry-After` does not keep the key; the key follows the fields (T032) | `uploads.spec.ts` → "starts a new key after a 409 without Retry-After (%s), instead of getting stuck", "starts a new key when %s changes for the same file after an uncertain failure", "starts a new key when %s changes", "reuses the key for the same file, fields and icon" | ✅ |
+| Watchdog keeps the frame; late output still arrives (T033) | `PreviewDialog.spec.tsx` → "keeps the game frame after the watchdog fires, so a slow game can still boot and be watched (T033)", "reads every level the console bridge sends (log, info, warn, error), as in the POC" | ✅ |
+| Missing or mistyped enum fields are malformed answers (T034) | `dto.spec.ts` → "rejects %s instead of guessing a default (FR-006)"; `decode.spec.ts` → "normalizes unknown strings only: a missing value or another type is a malformed answer (FR-006)" | ✅ |
+| Preview iframe sandbox (T035) | `PreviewDialog.spec.tsx` → "sandboxes the game frame like the API CSP, keeping the POC permissions (T035)" | ✅ |
+| Trailing slash on `VITE_API_BASE_URL` (T036) | `createApi.spec.ts` → "drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //" | ✅ |
+| Engine and core uploads, resubmission, 413/415 in the app (T037) | `app/App.spec.tsx` → "uploads a new engine version to the server (US4 scenario 1)", "uploads core content to the server (US4 scenario 1)", "resubmits with the same key after the connection dropped, so the server can replay it (US4 scenario 2)", "shows the refusal of an upload that is %s (US4 scenario 5)"; `uploads.spec.ts` → "passes a 415 refusal on with its message and starts a new key next time"; `users.spec.ts` → "sends an empty PATCH for an empty patch" | ✅ |
 | Opaque-origin preview messages; foreign windows ignored | `PreviewDialog.spec.tsx` → "accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows" | ✅ |
 
 ## 5. Manual & Exploratory Checklist (second pass, against a running cl-express-api)
@@ -106,26 +113,27 @@ Requirements without a scenario of their own:
 
 ## 6. Results
 
-### Latest `npm run verify` (T029, after contract v0.3.0)
+### Latest `npm run verify` (T038, after the QA fixes T031–T037)
 
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 warnings (also with `--deny-warnings`) |
 | typecheck | ✅ | `tsc -b`, strict, tests included |
-| test | ✅ 512/512 tests in 60 spec files | about 20 s |
+| test | ✅ 541/541 tests in 60 spec files | about 16–20 s |
 | build | ✅ entry chunk 143.3 kB gzip (budget 150 kB; 140.2 kB at the end of 002) | the HTTP client is in the entry chunk |
 
-T023 recorded the gates for the v0.2.0 scope: 483 tests in 59 files, entry 142.6 kB gzip.
+Earlier records: T023 (v0.2.0 scope) 483 tests in 59 files, entry 142.6 kB gzip; T029 (v0.3.0, before QA) 512 tests,
+coverage 94.41 / 86.67 / 96.58 / 96.40%.
 
-### Coverage (`npm run test:coverage`, T029)
+### Coverage (`npm run test:coverage`, T038)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
 | `src/shared/api/` (incl. `http/`) | 95.1% | 85.5% | 98.1% | 97.5% |
-| — `http/` modules | 100% except: `content.ts` 92.6 / 66.7 / 92.9 / 96.0; `uploads.ts` 100 / 95.5 / 100 / 100; `createHttpApi.ts` 80 / 100 / 50 / 100 | | | |
+| — `http/` modules | 100% except: `content.ts` 92.6 / 66.7 / 92.9 / 96.0; `uploads.ts` 97.1 / 92.9 / 100 / 100; `createHttpApi.ts` 80 / 100 / 50 / 100 | | | |
 | `src/app/` | 97.7% | 97.6% | 100.0% | 97.0% |
-| `src/features/*` | unchanged from 002 except `preview` 92.8 / 92.8 / 100 / 94.4 | | | |
-| **Total** | 94.41% | 86.67% | 96.58% | 96.40% |
+| `src/features/*` | unchanged from 002 except `preview` 92.8 / 92.6 / 100 / 94.4, `manifests` 92.2 / 87.3 / 92.1 / 95.0, `upload` 94.7 / 89.1 / 93.9 / 98.9 | | | |
+| **Total** | 94.43% | 86.69% | 96.60% | 96.46% |
 
 `content.ts`'s branch gap is the fallback text of a failed preview entry (a non-JSON or empty body).
 `createHttpApi.ts`'s gap is the default browser `fetch`, which tests replace.
