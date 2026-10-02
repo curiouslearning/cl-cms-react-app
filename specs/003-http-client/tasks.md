@@ -167,6 +167,10 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
   and the watchdog ignores them. Documented in `previewLog.ts` and spec.md; cases in `previewLog.spec.ts` and
   `PreviewDialog.spec.tsx`
 
+- [X] T042 Fix spec 001 T035: while the preview had no frame (loading or failed), `PreviewDialog` accepted
+  `cr-preview-log` messages from any window. They are now dropped until our own frame exists. Cases in
+  `PreviewDialog.spec.tsx`
+
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.
 

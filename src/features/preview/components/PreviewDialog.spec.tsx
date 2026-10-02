@@ -153,6 +153,25 @@ describe('PreviewDialog (US9)', () => {
     expect(dialog.getByRole('alert')).toHaveTextContent('No engine runtime available')
   })
 
+  it.each<[string, () => Promise<unknown>]>([
+    ['while the preview is still loading', () => new Promise(() => undefined)],
+    ['when the preview failed', () => Promise.reject(new ApiError('No engine runtime available'))],
+  ])('drops console messages %s, when there is no game frame (T042)', async (_, answer) => {
+    const view = renderApp({ url: '/inventory', signedInAs: 'contributor' })
+    // Justified cast: the stand-in never resolves or only rejects, so its Promise<unknown> never yields a value.
+    jest.spyOn(view.api.content, 'previewInfo').mockImplementationOnce(answer as typeof view.api.content.previewInfo)
+    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('heading', { name: /Loading preview…|Preview unavailable/ })
+    expect(dialog.queryByTitle(/^Preview:/)).not.toBeInTheDocument()
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'cr-preview-log', level: 'log', msg: 'from some window' }, source: window }),
+      )
+    })
+    expect(dialog.queryByText('from some window')).not.toBeInTheDocument()
+  })
+
   it('clears the log and closes with Escape or Close', async () => {
     const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })

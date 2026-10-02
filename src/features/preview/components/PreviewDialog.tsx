@@ -74,8 +74,8 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      // Only listen to our own preview frame.
-      if (frame.current && event.source !== frame.current.contentWindow) return
+      // Only listen to our own preview frame; with no frame yet (loading, failed), nothing is ours (T042).
+      if (!frame.current || event.source !== frame.current.contentWindow) return
       const message = parsePreviewMessage(event.data)
       if (message) dispatch({ type: 'line', ...message, at: new Date() })
     }
