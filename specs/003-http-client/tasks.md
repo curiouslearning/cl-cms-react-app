@@ -47,7 +47,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 3: User Story 1 - Sign in against the server (P1) 🎯 MVP
 
-- [ ] T006 [US1] `src/shared/api/http/session.ts`: `getSession` (`GET /api/me`, provider remembered, `configured`
+- [X] T006 [US1] `src/shared/api/http/session.ts`: `getSession` (`GET /api/me`, provider remembered, `configured`
   derived), `signOut` (`DELETE /api/session`), `signIn` getter (mock → `POST /api/session {role}`; Google →
   placeholder redirect), with `session.spec.ts`
 - [ ] T007 [US1] Compose `createHttpApi` from the namespaces (the rest still pending), pass `fetch` from
