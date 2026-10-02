@@ -103,7 +103,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers, check the entry chunk budget
 - [X] T029 Re-run `npm run verify` and `npm run test:coverage` after the v0.3.0 tasks; record the numbers
 - [X] T024 Update `CHANGELOG.md` under `[Unreleased]`
-- [ ] T025 Generate `specs/003-http-client/test-plan.md` (final task)
+- [X] T025 Generate `specs/003-http-client/test-plan.md` (final task)
 
 ### Added during implementation
 
