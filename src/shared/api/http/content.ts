@@ -3,14 +3,16 @@ import { array, object, string } from './decode'
 import { demotionCascade, engine, inventoryItem } from './dto'
 import type { Transport } from './transport'
 
-/** The content operations the contract supports; `iconUrl` and `previewInfo` wait for the API's spec 003. */
-export type SupportedContentApi = Omit<ContentApi, 'iconUrl' | 'previewInfo'>
+/** The content operations implemented so far; `previewInfo` follows in T018. */
+export type SupportedContentApi = Omit<ContentApi, 'previewInfo'>
 
 const item = (id: string) => `/api/content-items/${encodeURIComponent(id)}`
 
 /** Inventory and lifecycle (contract: `/api/content-items`, `/api/engines`). */
-export function httpContent(transport: Transport): SupportedContentApi {
+export function httpContent(transport: Transport, baseUrl: string): SupportedContentApi {
   return {
+    // Cookie-authenticated, so it loads as a same-origin <img> (http-mapping.md, mismatch 4).
+    iconUrl: (itemId) => `${baseUrl}${item(itemId)}/icon`,
     inventory: () => transport.request('GET', '/api/content-items', array(inventoryItem)),
     engines: () => transport.request('GET', '/api/engines', array(engine)),
     setOrientation: async (engineSlug, orientation) =>

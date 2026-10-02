@@ -4,7 +4,7 @@ import { fakeFetch } from '@/test/fakeFetch'
 import type { CmsApi } from '../CmsApi'
 import type { ManifestDraft } from '../types'
 import { NotImplementedError } from '../errors'
-import { createHttpApi, UNLOADABLE_ICON } from './createHttpApi'
+import { createHttpApi } from './createHttpApi'
 
 const draft: ManifestDraft = {
   type: 'other',
@@ -60,10 +60,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
 ]
 
 /** Members that send no request of their own. */
-const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl'] as const
+const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
 
 const STUBS = [
-  'content.iconUrl',
   'content.previewInfo',
   'uploads.uploadEngine',
   'uploads.uploadCore',
@@ -77,7 +76,7 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 44 CmsApi members: 39 supported (37 requests + 2 synchronous) and 5 stubs', () => {
+  it('covers all 44 CmsApi members: 37 requests, 3 synchronous and 4 not yet implemented', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
     expect(names).toHaveLength(44)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBS])]
@@ -101,11 +100,12 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     expect(api.session.signIn.kind).toBe('redirect')
     await api.manifests.list()
     expect(api.manifests.publicUrl(fx.manifestSummaryJson.id)).toBe(fx.manifestSummaryJson.publicUrl)
+    expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')
     expect(fake.calls).toHaveLength(1)
   })
 })
 
-describe('createHttpApi: operations the API does not offer yet (US4, FR-008)', () => {
+describe('createHttpApi: operations not implemented yet (until T018-T021)', () => {
   const file = new File(['zip'], 'pack.zip', { type: 'application/zip' })
 
   it.each<[string, (api: CmsApi) => Promise<unknown>]>([
@@ -122,10 +122,5 @@ describe('createHttpApi: operations the API does not offer yet (US4, FR-008)', (
     expect(fake.calls).toHaveLength(0)
   })
 
-  it('gives icons an address that cannot load, so the play glyph shows', () => {
-    const api = createHttpApi({ baseUrl: 'https://api.test', fetch: fakeFetch().fetch })
-    expect(api.content.iconUrl('i1')).toBe(UNLOADABLE_ICON)
-    expect(UNLOADABLE_ICON).toBe('data:image/gif;base64,')
-  })
 })
 

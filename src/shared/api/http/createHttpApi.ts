@@ -20,11 +20,9 @@ export interface HttpApiOptions {
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
-/** Operations the API doesn't offer yet (its spec 003; tasks T017–T021 here). */
+/** Operations not implemented yet (tasks T018–T021, contract v0.3.0). */
 const pending = (operation: string) => () => Promise.reject(new NotImplementedError(operation))
 
-/** An image URL that can never load (research §R7). */
-export const UNLOADABLE_ICON = 'data:image/gif;base64,'
 
 /**
  * The client for cl-express-api (contract: specs/003-http-client/contracts/http-mapping.md): 39 operations over HTTP
@@ -37,9 +35,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     session: httpSession(transport, baseUrl),
     languages: httpLanguages(transport),
     content: {
-      ...httpContent(transport),
-      // Stub until the API serves icons (its spec 003): an empty image fails to load, so the play glyph shows.
-      iconUrl: () => UNLOADABLE_ICON,
+      ...httpContent(transport, baseUrl),
       previewInfo: pending('content.previewInfo'),
     },
     slugs: httpSlugs(transport),

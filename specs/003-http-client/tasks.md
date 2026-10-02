@@ -83,7 +83,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T027 [US4] Transport for v0.3.0: `FormData` bodies, extra request headers, `Retry-After` on 429/409 ("Try again in
   N s."), `X-Request-Id` on failures (`ApiError.requestId`, appended to 5xx/429/unexpected-answer messages), with cases
   in `transport.spec.ts` and `errors.spec.ts`
-- [ ] T017 [US4] `content.iconUrl(id)` → `/api/content-items/{id}/icon`, with `content.spec.ts`
+- [X] T017 [US4] `content.iconUrl(id)` → `/api/content-items/{id}/icon`, with `content.spec.ts`
 - [ ] T018 [US4] `content.previewInfo(id)` → `POST /api/content-items/{id}/previews` + pre-flight `GET entryUrl`, with
   `content.spec.ts`; check the preview log accepts messages from the sandbox's opaque origin (`PreviewDialog.spec.tsx`)
 - [ ] T019 [US4] `uploads.ts`: `uploadEngine` (multipart, `Idempotency-Key` per `File` until a definite answer), with

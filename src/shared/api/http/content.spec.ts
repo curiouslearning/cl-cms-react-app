@@ -7,7 +7,7 @@ import { createTransport } from './transport'
 
 const setup = (routes: Parameters<typeof fakeFetch>[0]) => {
   const fake = fakeFetch(routes)
-  return { fake, content: httpContent(createTransport({ baseUrl: '', fetch: fake.fetch })) }
+  return { fake, content: httpContent(createTransport({ baseUrl: '', fetch: fake.fetch }), '') }
 }
 
 const id = fx.contentItemJson.id
@@ -58,6 +58,14 @@ describe('HTTP content (US2)', () => {
       [`POST /api/content-items/${id}/demotion`]: { status: 409, json: fx.errorJson('CONFLICT', 'Item is not in production') },
     })
     await expect(content.demote(id)).rejects.toEqual(new ApiError('Item is not in production', 409))
+  })
+
+  it('gives the icon address of an item, under the API base URL (US4 scenario 3)', () => {
+    const fake = fakeFetch()
+    const content = httpContent(createTransport({ baseUrl: 'https://api.test', fetch: fake.fetch }), 'https://api.test')
+    expect(content.iconUrl(id)).toBe(`https://api.test/api/content-items/${id}/icon`)
+    expect(content.iconUrl('a/b')).toBe('https://api.test/api/content-items/a%2Fb/icon')
+    expect(fake.calls).toHaveLength(0)
   })
 
   it('encodes path segments', async () => {
