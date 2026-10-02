@@ -6,6 +6,9 @@ export default {
   // Spec files live next to the file they test: `Foo.tsx` → `Foo.spec.tsx`.
   testMatch: ['**/*.spec.ts', '**/*.spec.tsx'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  // Above Testing Library's 5 s wait (src/test/setup.ts), so a slow query fails with its own message, not a timeout.
+  // Role queries over large tables can take seconds when every worker is busy under `npm run verify`.
+  testTimeout: 15_000,
   transform: {
     '^.+\\.(t|j)sx?$': 'babel-jest',
   },
