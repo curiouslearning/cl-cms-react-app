@@ -25,6 +25,15 @@ describe('createApi', () => {
     expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
   })
 
+  it.each(['https://cms.example.org/', 'https://cms.example.org//'])(
+    'drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //',
+    (base) => {
+      const created = createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: base })
+      expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
+      expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
+    },
+  )
+
   it('keeps the mock sign-in across page loads, but not the data', async () => {
     window.sessionStorage.clear()
     const first = createApi(env)

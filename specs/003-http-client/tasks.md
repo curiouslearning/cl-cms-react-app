@@ -21,8 +21,8 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
 
 ## Phase 1: Setup (US3)
 
-- [X] T001 [US3] Typed `ImportMetaEnv` in `src/vite-env.d.ts` (`VITE_API_MODE?: 'mock' | 'http'`,
-  `VITE_API_BASE_URL?: string`), used by `ApiEnv` in `src/shared/api/createApi.ts`; dev and preview proxy in
+- [X] T001 [US3] Typed `ImportMetaEnv` in `src/vite-env.d.ts` (`VITE_API_MODE?: string`, validated to `'mock' | 'http'`
+  by `apiMode()`; `VITE_API_BASE_URL?: string`), used by `ApiEnv` in `src/shared/api/createApi.ts`; dev and preview proxy in
   `vite.config.ts` (`/api`, `/health` → `CMS_API_PROXY_TARGET`, default `http://localhost:3000`). `vite.config.ts` is
   outside Jest's `src` root, so the proxy is checked by the type check, the build and the quickstart; the env typing
   by `createApi.spec.ts`
@@ -137,6 +137,12 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 - [X] T035 Fix T018: the preview iframe relied on the API's CSP alone. It now also carries
   `sandbox="allow-scripts allow-pointer-lock allow-popups"` (the API's CSP). `allow="autoplay; fullscreen; microphone"`
   stays: the POC's frame had exactly that list (`adminUi.ts`, `#preview-frame`). Case in `PreviewDialog.spec.tsx`
+
+- [X] T036 Docs drift after QA: the last `v0.2.0` mentions (`dto.ts`, `session.ts`, `contractFixtures.ts`), T001's
+  `VITE_API_MODE` text, quickstart step 4, the split CHANGELOG lists, a trailing slash on `VITE_API_BASE_URL`
+  (normalized in `createApi.ts`, with a case in `createApi.spec.ts`), separate origins breaking previews as well as
+  icons (http-mapping.md mismatch 4), and test-plan §7 (user types and the preview console, resolved; the red
+  `5759322` for the reviewer)
 
 > Constitution v3.1.0: each task is exactly one commit (`<type>(http-client): <TaskID> <summary>`); a defect in a
 > committed task becomes a new task appended here.

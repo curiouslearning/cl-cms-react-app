@@ -8,9 +8,9 @@
    proxy forwards `/api` and `/health` to `CMS_API_PROXY_TARGET`, default `http://localhost:3000`).
 3. `npm run dev`, open the printed address. The sign-in screen shows the role picker (the API reports
    `provider: 'mock'`). Choose a role.
-4. Check each section: Languages (add, edit, delete), Inventory (promote, demote, notes, orientation), Manifests
-   (open, edit, save, validate), Upload (slug reservation only), Publish (rebuild, publish), MCP tokens, User
-   Management (admin).
+4. Check each section: Languages (add, edit, delete), Inventory (promote, demote, notes, orientation, icons,
+   preview), Manifests (open, edit, save, validate), Upload (slug reservation and all three uploads), Publish (rebuild,
+   publish), MCP tokens, User Management (admin).
 5. Upload an engine, a core and a language pack with an icon; the icon shows in Inventory; open a preview and check
    the console. Mock sign-in accounts: `admin@`, `editor@` and `contributor@curiouslearning.org` (one per role).
 6. Stop the API and reload: "Can't reach the CMS server" appears; start it and press Retry.

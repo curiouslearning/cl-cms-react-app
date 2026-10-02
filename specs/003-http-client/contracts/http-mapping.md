@@ -81,9 +81,11 @@ Each is handled in the client without changing a page; the backend or a later sp
    `Session` would let it say more.
 3. **`manifests.publicUrl` is synchronous**, the contract only reports `publicUrl` inside manifest answers. Handled by
    remembering it (R6).
-4. **Icons need the cookie.** `GET /api/content-items/{id}/icon` is cookie-authenticated, which an `<img>` only sends on
-   the same origin. With separate origins (M1) icons would fail (the play glyph shows) unless the icon route allows
-   credentialed cross-origin images or becomes a capability URL like previews.
+4. **Separate origins (M1) break icons and previews.** `GET /api/content-items/{id}/icon` is cookie-authenticated,
+   which an `<img>` only sends on the same origin, so icons would fall back to the play glyph. Previews would fail too:
+   the API serves the entry with a `frame-ancestors` CSP (the SPA's origin would have to be allowed) and without CORS,
+   so the client's pre-flight `GET` of the entry could not read the answer. Same origin (the dev proxy, or M1 =
+   same origin) avoids both; separate origins need API changes.
 5. **`UserType` is free text** in the contract but was a closed union in the SPA (`child`/`parent`/`both`). Resolved
    (T031): `ManifestEntry.userType` is `EntryUserType` (a known value or any other text); unknown values are kept,
    shown as "(unknown: <value>)" in the entry's user type select, and sent back unchanged on save.
@@ -98,8 +100,9 @@ Each is handled in the client without changing a page; the backend or a later sp
 11. **Preview expiry is invisible.** `PreviewInfo` has no `expiresAt`; the client requests a new preview each time the
     dialog opens, but an open dialog isn't refreshed after 30 minutes. The preview channel is the server's default
     (`development`); `CmsApi.previewInfo` has no channel argument.
-12. **Preview console depends on the entry page.** The dialog's console shows `postMessage({type: 'cr-preview-log'})`
-    messages from the frame (accepted by source, so the sandbox's `null` origin is fine). The contract doesn't say
-    whether the API's rewritten entry HTML injects that log bridge, as the POC did; without it the console stays empty
-    and the 25 s watchdog reports the game as possibly hung.
+12. **Preview console depends on the entry page.** The dialog's console shows `postMessage({type: 'cr-preview-log',
+    level, msg})` messages from the frame (accepted by source, so the sandbox's `null` origin is fine). Resolved on the
+    API side: the backend is adding the POC's inline bridge (`console.*`, `error`, `unhandledrejection`, in the
+    `lib/htmlPatch.ts` shape). On the SPA side, T033 keeps the frame after the 25 s watchdog, so a late bridge or a
+    slow game is still visible.
 13. **Rate-limit and in-flight retries are manual.** 429 and 409 + `Retry-After` produce a message only.

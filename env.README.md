@@ -62,7 +62,7 @@ Decision M1 (open) chooses between:
   the API by the reverse proxy or path routing. Set `VITE_API_MODE=http` and leave `VITE_API_BASE_URL` **empty**. The
   API's cookie can stay `SameSite=Lax`.
 - **Separate origins**: the CMS at, say, `https://cms.example.org` and the API at `https://cms-api.example.org`. Set
-  `VITE_API_BASE_URL=https://cms-api.example.org` (the API's public origin, no trailing slash). The API must then
+  `VITE_API_BASE_URL=https://cms-api.example.org` (the API's public origin; a trailing slash is ignored). The API must then
   list the CMS origin in its `CORS_ORIGINS`, allow credentials, and send its cookie with `SameSite=None; Secure`.
 
 Either way, the values come from the deployment (whoever owns the hosting: the CMS's public URL and the API's public

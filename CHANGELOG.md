@@ -70,7 +70,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Both projects now follow the API's contract (`cl-express-api/docs/openapi.yaml`); the POC endpoint table in
   [001 contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md) is kept for history only.
-
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
   answer "no user" (not an error) when nobody is signed in ([errors contract](specs/002-resilience/contracts/errors.md)).
 - The Spec Kit init and integration settings (`.specify/init-options.json`, `.specify/integration.json`) are now
@@ -93,7 +92,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A sign-out pressed twice sent two requests; a malformed session answer could leave the CMS stuck loading; a thrown
   non-error showed raw text on the error page.
-
 - Closing a dialog (confirmations, version notes, the token reveal, the preview) returns focus to the control that
   opened it, instead of dropping it on the page body.
 - Spec tests that could time out or race under full-suite load (language form, manifest editor, checklist, entry list).

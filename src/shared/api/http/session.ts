@@ -35,7 +35,7 @@ export function httpSession(transport: Transport, baseUrl: string): SessionApi {
     signOut: () => transport.send('DELETE', '/api/session'),
     get signIn(): SignInMethod {
       if (provider === 'mock') return { kind: 'mock', signInAs }
-      // No Google sign-in endpoint in contract v0.2.0 yet (F-LATER-1): a placeholder (http-mapping.md, mismatch 1).
+      // No Google sign-in endpoint in contract v0.3.0 yet (F-LATER-1): a placeholder (http-mapping.md, mismatch 1).
       return { kind: 'redirect', url: `${baseUrl}/api/session/google` }
     },
   }

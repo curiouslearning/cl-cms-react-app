@@ -12,7 +12,7 @@ import { httpUploads } from './uploads'
 import { httpUsers } from './users'
 
 export interface HttpApiOptions {
-  /** Origin (and optional path) of the CMS API; `''` means same origin (the dev proxy). No trailing slash. */
+  /** Origin (and optional path) of the CMS API; `''` means same origin (the dev proxy). `createApi` strips a trailing slash. */
   readonly baseUrl: string
   /** Defaults to the browser's `fetch`; injectable for tests. */
   readonly fetch?: FetchLike

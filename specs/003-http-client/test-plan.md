@@ -139,13 +139,18 @@ T023 recorded the gates for the v0.2.0 scope: 483 tests in 59 files, entry 142.6
   - icons need same-origin cookies, so they would break with separate origins (M1);
   - `autoAddedTo` and `deduped` aren't surfaced;
   - preview expiry isn't visible, and the preview console depends on the API's entry HTML injecting the log bridge;
-  - free-text user types are read as `null`.
+  - free-text user types: the first pass read unknown values as `null`, so any manifest save erased them. Resolved
+    by T031 (kept, shown as "(unknown: <value>)", sent back unchanged).
+  - the preview console: the dialog depends on the API's entry HTML posting `cr-preview-log` messages, and the first
+    pass removed the frame when the watchdog fired. Resolved by T033 (the frame stays) and the backend's console
+    bridge (in progress on the API side).
 - **The contract was read from a branch** (`004-production-hardening`, `6317388`); if the API changes it before
   merging, this client needs a follow-up.
-- **The idempotency key lives per `File` object in memory**: a page reload, or picking the same file again from disk
-  (a new `File` object), starts a new key.
-- **One gate slip**: T007 was committed while one spec still failed, because its verify ran alongside the commit;
-  T026 fixed it. Every other commit was verified first.
+- **The idempotency key lives in memory, per `File` object and fields** (T032): a page reload, or picking the same
+  file again from disk (a new `File` object), starts a new key.
+- **For the PR reviewer: commit `5759322` (T007) is red.** It was committed while `SignInPage.spec.tsx` still failed,
+  because its verify ran alongside the commit instead of before it. `86972d3` (T026) fixed it; history is not rewritten
+  (constitution v3.1.0). Every other commit was verified green before it was made.
 
 ## 8. Sign-off
 

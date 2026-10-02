@@ -1,5 +1,5 @@
 /**
- * Decoders for the contract's DTOs (cl-express-api docs/openapi.yaml v0.2.0), mapped onto the `CmsApi` types. Fields
+ * Decoders for the contract's DTOs (cl-express-api docs/openapi.yaml v0.3.0), mapped onto the `CmsApi` types. Fields
  * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation, channel) fall back like spec 001
  * required; the free-text `userType` is kept as it is, known or not (contracts/http-mapping.md, mismatch 5).
  */

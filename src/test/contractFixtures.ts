@@ -1,5 +1,5 @@
 /**
- * Answers shaped exactly like cl-express-api's contract (docs/openapi.yaml v0.2.0), including the fields the SPA
+ * Answers shaped exactly like cl-express-api's contract (docs/openapi.yaml v0.3.0), including the fields the SPA
  * ignores, for the HTTP client's contract specs.
  */
 

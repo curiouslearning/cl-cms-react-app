@@ -49,7 +49,8 @@ export function createApi(env: ApiEnv): CreatedApi {
   const mode = apiMode(env)
   switch (mode) {
     case 'http':
-      return { mode, api: createHttpApi({ baseUrl: env.VITE_API_BASE_URL ?? '' }), mockControls: null }
+      // `https://api.example.org/` and `https://api.example.org` mean the same; paths are appended with their own `/`.
+      return { mode, api: createHttpApi({ baseUrl: (env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '') }), mockControls: null }
     case 'mock': {
       const role = mockSessionStore.load()
       const { api, controls } = createMockApi({
