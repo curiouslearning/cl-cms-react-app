@@ -13,7 +13,7 @@ authoritative.
 - When a feature is finished, update `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
 - Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
 - Use strict TypeScript, organize code by feature under `src/features/`, write Jest `*.spec.tsx` tests next to the file they test,
-  and build UI from shadcn/ui and Tailwind.
+  and build UI from MUI with the theme in `src/app/theme.ts` (accessibility checked with `jest-axe`).
 
 ## Notes
 

@@ -78,12 +78,12 @@ Then **record the justification** in the feature's `plan.md` using this table:
 Also add the change to `CHANGELOG.md`. A dependency that changes the Technology Stack table in the constitution
 requires a constitution amendment (`/speckit-constitution`).
 
-**Already approved** (no justification needed): react, react-dom, vite, typescript, tailwindcss, shadcn/ui
-(Radix primitives, class-variance-authority, clsx, tailwind-merge, lucide-react, tw-animate-css), jest, babel-jest,
-react-router (v7, library mode), @testing-library/*, oxlint.
+**Already approved** (no justification needed): react, react-dom, vite, typescript, MUI (`@mui/material`,
+`@mui/icons-material`, and their Emotion engine `@emotion/react` + `@emotion/styled`), jest, babel-jest, react-router
+(v7, library mode), @testing-library/*, jest-axe, oxlint.
 
-Adding a new shadcn/ui component (`npx shadcn@latest add <component>`) is not a new library. The Radix primitive it
-pulls in still gets one line of justification in the plan.
+Using another component or icon from an approved MUI package is not a new library. Other MUI packages (for example
+`@mui/x-*` or `@mui/lab`) are new libraries and need the checklist above.
 
 ## 3. Project Conventions (summary)
 
@@ -92,9 +92,10 @@ pulls in still gets one line of justification in the plan.
   `src/shared/{ui,lib,hooks}`. Import another feature only through its `index.ts`.
 - **Tests**: a Jest `<target>.spec.ts(x)` file placed next to the file it tests, using React Testing Library and
   `user-event`. Query by role or label.
-- **UI**: shadcn/ui in `src/shared/ui`, Tailwind utilities, theme tokens from `src/index.css`, and `cn()` to merge
-  classes.
-- **Accessibility**: semantic HTML, accessible names, keyboard support, WCAG 2.2 AA.
+- **UI**: MUI components (per-component imports), thin shared wrappers in `src/shared/ui`, and every color, size
+  and font from the theme in `src/app/theme.ts` via `sx`/`styled`. No utility-class CSS.
+- **Accessibility**: semantic HTML, accessible names, keyboard support, visible focus, WCAG 2.2 AA (contrast checked
+  by `src/app/theme.spec.ts`), and a `jest-axe` check with zero violations for every page and dialog.
 
 ## 4. Commands
 
