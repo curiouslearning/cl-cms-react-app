@@ -32,22 +32,21 @@ function TableRow({ children }: { readonly children: ReactNode }) {
 
 interface CellProps {
   readonly children?: ReactNode
-  readonly className?: string | undefined
   readonly colSpan?: number | undefined
 }
 
 /** A header cell (`<th>`), inside `TableHeader`. */
-function TableHead({ children, className }: CellProps) {
+function TableHead({ children }: Pick<CellProps, 'children'>) {
   return (
-    <MuiTableCell className={className} sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap' }}>
+    <MuiTableCell sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap' }}>
       {children}
     </MuiTableCell>
   )
 }
 
-function TableCell({ children, className, colSpan }: CellProps) {
+function TableCell({ children, colSpan }: CellProps) {
   return (
-    <MuiTableCell className={className} colSpan={colSpan}>
+    <MuiTableCell colSpan={colSpan}>
       {children}
     </MuiTableCell>
   )

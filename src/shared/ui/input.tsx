@@ -10,12 +10,11 @@ function isInputChange(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement
  * (it calls only its own `onChange` prop); every other native attribute (id, type, ARIA, …) goes to the `<input>`
  * itself, and `ref` reaches it, so labels, focus and tests work as before.
  */
-function Input({ className, ref, disabled, value, onChange, ...inputProps }: ComponentProps<'input'>) {
+function Input({ ref, disabled, value, onChange, ...inputProps }: Omit<ComponentProps<'input'>, 'className' | 'style'>) {
   return (
     <OutlinedInput
       size="small"
       fullWidth
-      className={className}
       inputRef={ref}
       value={value}
       disabled={disabled ?? false}

@@ -15,7 +15,6 @@ interface BadgeProps {
   readonly variant?: Variant | null | undefined
   readonly children: ReactNode
   readonly title?: string | undefined
-  readonly className?: string | undefined
   /** Makes the badge a native button (for example the inventory's channel toggle). */
   readonly onClick?: MouseEventHandler<HTMLButtonElement> | undefined
   readonly 'aria-label'?: string | undefined

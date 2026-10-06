@@ -5,7 +5,6 @@ import { createBrowserRouter } from 'react-router'
 import { App } from '@/app/App'
 import { createRoutes } from '@/app/routes'
 import { createApi } from '@/shared/api'
-import './index.css'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {

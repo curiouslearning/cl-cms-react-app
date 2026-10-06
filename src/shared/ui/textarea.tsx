@@ -6,14 +6,13 @@ function isTextareaChange(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElem
 }
 
 /** A multi-line field on MUI `OutlinedInput` (spec 004); attributes go to the `<textarea>`. */
-function Textarea({ className, ref, disabled, value, onChange, id, rows, ...rest }: ComponentProps<'textarea'>) {
+function Textarea({ ref, disabled, value, onChange, id, rows, ...rest }: Omit<ComponentProps<'textarea'>, 'className' | 'style'>) {
   return (
     <OutlinedInput
       multiline
       minRows={rows ?? 3}
       fullWidth
       size="small"
-      className={className}
       inputRef={ref}
       id={id}
       value={value}

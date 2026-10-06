@@ -7,7 +7,6 @@ import type { ComponentProps } from 'react'
  * platform, the look from the theme. Attributes go to the `<select>` itself.
  */
 function NativeSelect({
-  className,
   ref,
   children,
   value,
@@ -15,7 +14,7 @@ function NativeSelect({
   disabled,
   compact = false,
   ...selectProps
-}: ComponentProps<'select'> & {
+}: Omit<ComponentProps<'select'>, 'className' | 'style'> & {
   /** A small inline select (for example in a summary line) instead of a full-width form field. */
   readonly compact?: boolean
 }) {
@@ -23,7 +22,6 @@ function NativeSelect({
     <MuiNativeSelect
       input={<OutlinedInput size="small" sx={compact ? { fontSize: '0.75rem', '& select': { py: 0.5 } } : undefined} />}
       fullWidth={!compact}
-      className={className}
       inputRef={ref}
       value={value}
       disabled={disabled ?? false}

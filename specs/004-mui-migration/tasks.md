@@ -64,7 +64,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 6: Removal and polish
 
-- [ ] T020 [US1] Remove Tailwind (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`),
+- [X] T020 [US1] Remove Tailwind (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`),
   `components.json`, `cn()` (`clsx`, `tailwind-merge`), `class-variance-authority`, `lucide-react` and every
   `@radix-ui/*`; check that nothing still references them
 - [ ] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)

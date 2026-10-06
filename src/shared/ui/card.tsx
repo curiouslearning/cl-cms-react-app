@@ -16,17 +16,17 @@ function Card({ children, ...props }: Omit<ComponentProps<'section'>, 'color' | 
   )
 }
 
-function CardTitle({ children, id, className }: Pick<ComponentProps<'h2'>, 'children' | 'id' | 'className'>) {
+function CardTitle({ children, id }: Pick<ComponentProps<'h2'>, 'children' | 'id'>) {
   return (
-    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }} id={id} className={className}>
+    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }} id={id}>
       {children}
     </Typography>
   )
 }
 
-function CardDescription({ children, className }: Pick<ComponentProps<'p'>, 'children' | 'className'>) {
+function CardDescription({ children }: Pick<ComponentProps<'p'>, 'children'>) {
   return (
-    <Typography variant="body2" color="text.secondary" className={className}>
+    <Typography variant="body2" color="text.secondary">
       {children}
     </Typography>
   )

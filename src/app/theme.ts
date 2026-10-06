@@ -2,7 +2,7 @@ import { createTheme } from '@mui/material/styles'
 
 /**
  * The CMS theme (Constitution V): every color, font and radius the UI uses. Palettes carry the former design tokens
- * (`src/index.css`, OKLCH converted to sRGB; specs/004-mui-migration/research.md §R4) and switch with the operating
+ * (the former `src/index.css`, OKLCH converted to sRGB; specs/004-mui-migration/research.md §R4) and switch with the operating
  * system's `prefers-color-scheme` through CSS variables, so there is no flash on load. Text colors are checked for
  * WCAG AA in `theme.spec.ts`.
  */
