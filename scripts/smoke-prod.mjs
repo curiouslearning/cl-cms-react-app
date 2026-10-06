@@ -1,8 +1,8 @@
 // Production smoke check (optional, not a `verify` gate; spec 004 T048). Builds the app in mock mode, serves it with
 // `vite preview`, and drives the system browser (Microsoft Edge, else Google Chrome) through playwright-core:
-// `/sign-in` must render its heading, signing in must load the signed-in shell and the Languages section, and the
-// page must report no uncaught errors. It catches what jsdom can't: a production bundle that fails at run time (a chunk
-// cycle once crashed on first render with every gate green, T040).
+// `/sign-in` must render its heading, signing in must load the signed-in shell and the Languages section, the shell
+// must add prefetch hints while idle, and the page must report no uncaught errors. It catches what jsdom can't: a
+// production bundle that fails at run time (a chunk cycle once crashed on first render with every gate green, T040).
 // Usage: npm run smoke:prod. Needs Edge or Chrome installed; downloads no browser.
 import { spawn, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -62,6 +62,9 @@ try {
   await page.getByRole('heading', { level: 1, name: 'Languages' }).waitFor({ timeout: 15_000 })
   await page.getByRole('navigation', { name: 'Sections' }).waitFor()
   console.log('✓ signing in loads the signed-in shell and the Languages section')
+
+  await page.waitForFunction(() => document.querySelectorAll('link[rel="prefetch"]').length > 0, null, { timeout: 15_000 })
+  console.log('✓ the shell hints likely-next code with <link rel="prefetch"> while idle')
 
   if (errors.length > 0) throw new Error(`Uncaught errors in the page:\n${errors.join('\n')}`)
   console.log('✓ no uncaught errors')

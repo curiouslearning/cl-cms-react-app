@@ -1,36 +1,86 @@
-import { SECTION_LOADERS } from './pages/sectionLoaders'
-import { likelyNext, loadConfirmDialog, prefetch } from './prefetch'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-describe('prefetching likely-next code while idle (spec 004, T041)', () => {
-  it('waits for idle time, then starts every loader once', async () => {
-    let idle: (() => void) | undefined
-    const a = jest.fn(() => Promise.resolve('a'))
-    const b = jest.fn(() => Promise.resolve('b'))
-    prefetch([a, b], (task) => {
-      idle = task
-    })
-    expect(a).not.toHaveBeenCalled()
-    idle?.()
-    await Promise.resolve()
-    expect(a).toHaveBeenCalledTimes(1)
-    expect(b).toHaveBeenCalledTimes(1)
+import * as loaders from './pages/sectionLoaders'
+import { likelyNext, prefetch, type PrefetchDeps } from './prefetch'
+
+jest.mock('./pages/sectionLoaders', () => ({
+  loadLanguages: jest.fn(),
+  loadInventory: jest.fn(),
+  loadManifests: jest.fn(),
+  loadUpload: jest.fn(),
+  loadPublish: jest.fn(),
+  loadTokens: jest.fn(),
+  loadUsers: jest.fn(),
+}))
+
+const MANIFEST = {
+  confirm: ['assets/confirm-dialog-1.js', 'assets/Dialog-2.js'],
+  '/languages': ['assets/languages-3.js', 'assets/Dialog-2.js'],
+}
+
+function env(overrides: Partial<PrefetchDeps> = {}) {
+  let idle: (() => void) | undefined
+  const head = document.createElement('div')
+  return {
+    head,
+    runIdle: async () => {
+      idle?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    },
+    deps: {
+      schedule: (task: () => void) => {
+        idle = task
+      },
+      assetBase: () => '/cms/',
+      loadManifest: (url: string) => (url === '/cms/prefetch.json' ? Promise.resolve(MANIFEST) : Promise.reject(new Error(url))),
+      head,
+      ...overrides,
+    } satisfies PrefetchDeps,
+  }
+}
+
+const hrefs = (head: Element) => [...head.querySelectorAll('link')].map((l) => `${l.getAttribute('rel') ?? ''} ${l.getAttribute('href') ?? ''}`)
+
+describe('prefetching likely-next code while idle (spec 004, T041, T049)', () => {
+  it('waits for idle time, then hints the browser with <link rel="prefetch"> for each chunk, once', async () => {
+    const e = env()
+    prefetch(['confirm', '/languages', '/missing'], e.deps)
+    expect(hrefs(e.head)).toEqual([])
+    await e.runIdle()
+    expect(hrefs(e.head)).toEqual([
+      'prefetch /cms/assets/confirm-dialog-1.js',
+      'prefetch /cms/assets/Dialog-2.js',
+      'prefetch /cms/assets/languages-3.js',
+    ])
   })
 
-  it('ignores a loader that fails: the real load later shows its own error screen', async () => {
-    const failing = jest.fn(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')))
-    const ok = jest.fn(() => Promise.resolve('ok'))
-    prefetch([failing, ok], (task) => task())
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(failing).toHaveBeenCalledTimes(1)
-    expect(ok).toHaveBeenCalledTimes(1)
+  it('never imports code: a failed import() would stay failed until a reload (QA)', async () => {
+    const e = env()
+    prefetch(['confirm', '/languages', '/inventory', '/users'], e.deps)
+    await e.runIdle()
+    const sectionLoaders = Object.values(loaders).filter((value) => jest.isMockFunction(value))
+    expect(sectionLoaders).toHaveLength(7)
+    for (const load of sectionLoaders) expect(load).not.toHaveBeenCalled()
+    const source = readFileSync(join(process.cwd(), 'src/app/prefetch.ts'), 'utf8')
+    expect(source).not.toMatch(/\bimport\(\s*['"`]/) // no dynamic import of any module
+    expect(source).not.toMatch(/sectionLoaders/)
+  })
+
+  it('does nothing when there is no manifest (development, tests) or no built entry script', async () => {
+    const missing = env({ loadManifest: () => Promise.reject(new Error('404')) })
+    prefetch(['confirm'], missing.deps)
+    await missing.runIdle()
+    expect(hrefs(missing.head)).toEqual([])
+
+    const unbuilt = env({ assetBase: () => null })
+    prefetch(['confirm'], unbuilt.deps)
+    await unbuilt.runIdle()
+    expect(hrefs(unbuilt.head)).toEqual([])
   })
 
   it('picks the confirmation dialog and the sections in the person’s navigation', () => {
-    const forContributor = likelyNext('contributor')
-    expect(forContributor[0]).toBe(loadConfirmDialog)
-    expect(forContributor).toContain(SECTION_LOADERS['/languages'])
-    expect(forContributor).toContain(SECTION_LOADERS['/tokens'])
-    expect(forContributor).not.toContain(SECTION_LOADERS['/users'])
-    expect(likelyNext('admin')).toContain(SECTION_LOADERS['/users'])
+    expect(likelyNext('contributor')).toEqual(['confirm', '/languages', '/inventory', '/manifests', '/upload', '/publish', '/tokens'])
+    expect(likelyNext('admin')).toContain('/users')
   })
 })

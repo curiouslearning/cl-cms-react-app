@@ -167,6 +167,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T048 `npm run smoke:prod` (optional): build in mock mode, `vite preview`, and the installed Edge/Chrome via
   `playwright-core` (dev, justified in `plan.md`) loads `/sign-in`, signs in and reaches Languages with no uncaught
   errors. It fails on T040's build (sign-in heading never appears). Documented in README and AGENTS.md
+- [X] T049 Fix T041: prefetching called `import()`, and browsers keep a failed dynamic import failed for that URL, so
+  one failed idle prefetch broke that section until a reload. The build now writes `prefetch.json` (target → built
+  files, `src/build/prefetchManifest.ts`) and the shell adds `<link rel="prefetch">` hints from it, never importing
+  code (`prefetch.spec` asserts the section loaders are never called; `npm run smoke:prod` checks the hints appear)
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
