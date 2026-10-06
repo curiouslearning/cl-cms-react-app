@@ -67,7 +67,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T020 [US1] Remove Tailwind (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`),
   `components.json`, `cn()` (`clsx`, `tailwind-merge`), `class-variance-authority`, `lucide-react` and every
   `@radix-ui/*`; check that nothing still references them
-- [ ] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)
+- [X] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)
 - [ ] T022 [P] Docs: README (stack, structure, adding components), quickstart
 - [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers
 - [ ] T024 Update `CHANGELOG.md`
@@ -80,10 +80,14 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   chunk statically. React and the other CommonJS packages now share a `react` chunk (`vite.config.ts`), the barrel no
   longer re-exports the mock (tests import it from `@/shared/api/mock/createMockApi`), and budgets are measured as
   **initial JS**: the entry plus every chunk it imports statically
+- [ ] T027 Fix T021: initial JS measured 157.0 kB gzip, over the 150 kB budget. Build the start-up shell (app bar,
+  sign-in and server-unavailable notices, in-app links) from the MUI core already in the initial chunks (`Box`,
+  `Paper`, `Typography`) instead of `AppBar`, `Avatar`, `Alert` and `Link`; a `startup.spec.ts` guard keeps those out
+  of the start-up files; measure again
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
 
 T001 → T002 → (T003, T004) → T005 … T010 (in order; later primitives use `Button`) → T011 … T018 → T019 → T020 →
-T021 → T022 → T023 → T024 → T025.
+T021 → T027 → T022 → T023 → T024 → T025.
