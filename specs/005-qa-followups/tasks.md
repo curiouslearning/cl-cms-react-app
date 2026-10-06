@@ -54,6 +54,9 @@ description: "Task list for the QA follow-ups"
   answered. Each reason has its own heading ("The CMS server is busy", "… refused the session check", "… couldn't
   check your session"); the sentences don't repeat it (`ServerUnavailable.spec`, `outage.spec`)
 - [X] T014 Records: test plan (T011–T013, gates with 134.48 kB as the gate prints it, coverage), CHANGELOG
+- [X] T015 Fix T011: the focusable `<time>` had an empty accessible name in Edge (the `time` role takes no name from
+  its content). It is named by the visible time with `aria-label`, and described by the full time once
+  (`local-time.spec` asserts the name and description)
 
 ## Dependencies
 

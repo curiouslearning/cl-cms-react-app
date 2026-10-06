@@ -36,8 +36,9 @@ describe('LocalTime (spec 005, D-2, T008, T011)', () => {
   it('is named by the visible time once, and described by the full time once (QA: it was announced three times)', () => {
     renderThemed(<LocalTime value="2026-10-06T04:41:00.000Z" />)
     const time = screen.getByText('2026-10-06 04:41')
-    // What is read for the element: its own text, the visible time only (no hidden copy, no generated ::after text).
-    expect(time.textContent).toBe('2026-10-06 04:41')
+    // Named by the visible time (a focusable <time> takes no name from its content in Edge, QA T015), described by the
+    // full time once.
+    expect(time).toHaveAccessibleName('2026-10-06 04:41')
     expect(time).not.toHaveAttribute('data-full')
     expect(time).toHaveAccessibleDescription(expect.stringMatching(/^[^\n]*October 6, 2026.*4:41:00.*UTC$/))
     expect(time).not.toHaveAttribute('title')
