@@ -57,6 +57,9 @@ description: "Task list for the QA follow-ups"
 - [X] T015 Fix T011: the focusable `<time>` had an empty accessible name in Edge (the `time` role takes no name from
   its content). It is named by the visible time with `aria-label`, and described by the full time once
   (`local-time.spec` asserts the name and description)
+- [X] T016 Fix T013: the alert is announced on its own, but some sentences began "It…" and the 403 one never said what
+  happened. Every alert sentence names the server and says what happened; the three "answered, but the check failed"
+  reasons share the heading "The CMS can't check your session" (`outage.spec`, `ServerUnavailable.spec`)
 
 ## Dependencies
 

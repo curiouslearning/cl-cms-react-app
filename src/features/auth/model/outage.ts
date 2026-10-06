@@ -11,22 +11,23 @@ export const OUTAGE_HEADING: Readonly<Record<OutageReason, string>> = {
   'no-answer': "Can't reach the CMS server",
   'not-responding': "Can't reach the CMS server",
   'rate-limited': 'The CMS server is busy',
-  refused: 'The CMS server refused the session check',
-  'server-error': "The CMS server couldn't check your session",
-  unexpected: "The CMS server couldn't check your session",
+  refused: "The CMS can't check your session",
+  'server-error': "The CMS can't check your session",
+  unexpected: "The CMS can't check your session",
 }
 
 /**
- * The plain-language sentence for each reason, under its heading; the technical detail goes in the small print.
- * Neither repeats the heading (T009, T013).
+ * The plain-language sentence for each reason, under its heading; the technical detail goes in the small print. It is
+ * announced on its own (`role="alert"`), so it names the server and says what happened (T016), without repeating the
+ * heading (T009, T013).
  */
 export const OUTAGE_TEXT: Readonly<Record<OutageReason, string>> = {
   'no-answer': "The CMS server didn't answer. Check your connection.",
   'not-responding': "The CMS server isn't responding right now. It may be restarting or busy; try again in a moment.",
-  'rate-limited': 'It is handling too many requests right now. Try again shortly.',
-  refused: 'If this keeps happening, contact the CMS administrator.',
-  'server-error': 'It ran into a problem on its side.',
-  unexpected: "It sent an answer the CMS doesn't understand.",
+  'rate-limited': 'The CMS server is handling too many requests right now. Try again shortly.',
+  refused: 'The CMS server refused the session check. If this keeps happening, contact the CMS administrator.',
+  'server-error': 'The CMS server ran into a problem on its side.',
+  unexpected: "The CMS server sent an answer the CMS doesn't understand.",
 }
 
 /** Gateways answer these when the server behind them is down, restarting or overloaded. */

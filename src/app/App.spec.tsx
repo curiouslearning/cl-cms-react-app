@@ -98,9 +98,9 @@ describe('Server unavailable vs signed out (US1)', () => {
   it('shows the unavailable message when the server answers with an error at start-up', async () => {
     renderApp({ url: '/languages', beforeRender: (c) => c.failNext('Internal Server Error') })
     // The server answered, so the heading doesn't claim it was unreachable (spec 005, T013).
-    expect(await screen.findByRole('heading', { name: "The CMS server couldn't check your session" })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: "The CMS can't check your session" })).toBeInTheDocument()
     // A plain reason in the alert, the server's own text as detail (spec 005, US4).
-    expect(screen.getByRole('alert')).toHaveTextContent('It ran into a problem on its side.')
+    expect(screen.getByRole('alert')).toHaveTextContent('The CMS server ran into a problem on its side.')
     expect(screen.getByText('Details: Internal Server Error')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
   })

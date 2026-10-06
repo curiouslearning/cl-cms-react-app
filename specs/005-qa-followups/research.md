@@ -29,10 +29,10 @@ shows, so nothing changes there.
 | ----- | ----------- | -------- |
 | `NetworkError` (no answer) | `no-answer` | The CMS server didn't answer. Check your connection. (no detail line) |
 | `ApiError` 502, 503, 504 | `not-responding` | The CMS server isn't responding right now. It may be restarting or busy; try again in a moment. |
-| `ApiError` 429 | `rate-limited` | (heading: The CMS server is busy) It is handling too many requests right now. Try again shortly. |
-| `ApiError` 403 | `refused` | (heading: The CMS server refused the session check) If this keeps happening, contact the CMS administrator. |
-| other `ApiError` with a 4xx/5xx status | `server-error` | (heading: The CMS server couldn't check your session) It ran into a problem on its side. |
-| anything else (malformed answer) | `unexpected` | (heading: The CMS server couldn't check your session) It sent an answer the CMS doesn't understand. |
+| `ApiError` 429 | `rate-limited` | (heading: The CMS server is busy) The CMS server is handling too many requests right now. Try again shortly. |
+| `ApiError` 403 | `refused` | (heading: The CMS can't check your session) The CMS server refused the session check. If this keeps happening, contact the CMS administrator. |
+| other `ApiError` with a 4xx/5xx status | `server-error` | (heading: The CMS can't check your session) The CMS server ran into a problem on its side. |
+| anything else (malformed answer) | `unexpected` | (heading: The CMS can't check your session) The CMS server sent an answer the CMS doesn't understand. |
 
 The heading fits the reason (T013): "Can't reach the CMS server" only for no answer and 502/503/504. The body explains why it matters; the sentences don't repeat either
 (T009). The detail line ("Details: …") is the error's own message, for example "HTTP 502 (request …)".
