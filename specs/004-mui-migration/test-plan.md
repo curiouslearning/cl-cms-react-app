@@ -2,7 +2,7 @@
 
 **Feature**: `specs/004-mui-migration/` | **Branch**: `004-mui-migration` | **Date**: 2026-10-06
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Draft — waiting on the user's budget decision (FR-007, §7) and a browser re-run by QA
+**Status**: Ready for QA — budget met (133.17 kB, gate 5 of `verify`); a browser re-run by QA is pending
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`). Updated
 > after the browser QA run (`docs/qa/mui-migration-2026-10-06/report.md`) and its fixes T031–T037.
@@ -63,7 +63,8 @@ on the old code; a browser re-run confirms them.
 | US3 | 4. A visible focus indicator on any focused control | `focus.spec.tsx` → "visible focus on every keyboard stop › %s as %s" (Languages, Inventory, a manifest, MCP tokens, User Management: every Tab stop's computed outline is the 2px primary ring); `theme.spec.tsx` → "%s: focus ring on %s reaches 3:1" | `theme.ts` | ✅ Pass in jsdom (was ❌ in the browser before T031); browser re-run pending |
 | US4 | 1. Dark palette when the OS prefers dark, light otherwise | `theme.spec.tsx` → "defines both color schemes and switches them with the OS preference"; `App.spec.tsx` → "styles the app with the CMS theme, switching palettes with the OS color-scheme preference" | `theme.ts`, `App.tsx` | ✅ Pass (browser: ✅) |
 | US4 | 2. Every theme text color ≥ 4.5:1 in light and dark | `theme.spec.tsx` → "%s: %s (%s on %s) reaches %d:1": text, secondary, primary, error, success, warning on page, paper, `action.hover` and `action.selected` over each; text on filled primary, error, success, warning; both schemes. "draws raised Paper (elevation %d) on the plain paper color, with no overlay" (6, 24). Computed colors: `layout.spec`, `card.spec`, `notice.spec`, `toaster.spec`, `TokensPage.spec` | `theme.ts` | ✅ Pass in jsdom (browser found 4.34:1 before T033); browser re-run pending |
-| FR-007 | Initial JS ≤ 150 kB gzip | `npm run size`: **151.31 kB** (Vite's sizes); `startup.spec.ts` → "follows the real start-up import graph", "%s imports no screen-specific MUI component" | start-up graph | ❌ 1.31 kB over: user decision (§7) |
+| FR-007 | Initial JS ≤ 150 kB gzip (user target ≤ 145) | `npm run size` (gate 5 of `verify`, constitution 4.1.0): **133.17 kB**; `gates.spec.ts`; `startup.spec.ts` → "follows the real start-up import graph" (shell, prefetch and lazy pages absent), "%s imports no screen-specific MUI component", "%s uses React Router in declarative mode, without the data router (T039)"; `chunkGroups.spec.ts` | start-up graph | ✅ Pass |
+| FR-007 | Lazy boundaries show a loading state and recover from a failed download | `shell.spec.tsx` → "explains a shell that cannot be downloaded and offers a reload, keyboard first"; `DeliveryBannerSlot.spec.tsx`; `confirm.spec` (T034); `routes.spec` (sections); `prefetch.spec.ts` | `routes.tsx`, `SignedInShell.tsx`, `DeliveryBannerSlot.tsx`, `confirm.tsx` | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
 
@@ -97,36 +98,48 @@ on the old code; a browser re-run confirms them.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1164/1164 | 78 files: 38 axe checks, 5 focus walks, 96 contrast pairs |
-| build | ✅ | `npm run size`: 151.31 kB initial JS, over the 150 kB budget (not a `verify` gate) |
+| test | ✅ 1265/1265 | 83 files: 38 axe checks, 5 focus walks, 96 contrast pairs |
+| build | ✅ | Vite production build |
+| size | ✅ | 133.17 kB initial JS (Vite's sizes), budget 150 kB |
 
 ### Bundle (gzip, Vite's build report for every figure)
 
 | Chunk | Before (main, 5a1804d) | After |
 | ----- | ---------------------- | ----- |
-| Initial JS (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **151.31** JS: react 69.37, MUI core 37.44, entry 41.68, api 1.69, errors 0.43, format 0.34, runtime 0.36; no CSS |
-| languages | 2.43 | 2.43 |
-| inventory | 5.99 | 7.62 |
-| manifests | 6.40 | 8.02 |
-| upload | 3.39 | 3.56 |
-| tokens | 2.96 | 5.86 |
-| users | 1.63 | 1.71 |
-| Publish page | in entry | 3.09 |
-| sign-in page / delivery banner / confirmation | in entry | 1.00 / 0.93 / 0.68 |
-| Shared lazy MUI chunks | lucide 1.48, dialog 1.05 | Dialog 7.41, OutlinedInput 5.97, Chip 2.86, NativeSelect 2.51, Table 2.30, dialog 2.22 |
-| Mock API | in entry | 7.94 (mock mode only) |
+| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **133.17**: react 69.37, MUI core (theme, Emotion, Typography) 27.36, react-router (declarative) 13.34, entry 9.86, MUI Button 9.85, api 1.13, preload helper 0.69, errors 0.43, Box 0.42, permissions 0.36, runtime 0.36; no CSS |
+| signed-in shell | in entry | 3.20 |
+| languages | 2.43 | 2.48 |
+| inventory | 5.99 | 6.17 |
+| manifests | 6.40 | 6.78 |
+| upload | 3.39 | 3.63 |
+| tokens | 2.96 | 3.30 |
+| users | 1.63 | 1.69 |
+| Publish page | in entry | 3.14 |
+| sign-in page / delivery banner / confirmation / not found / role guard | in entry | 1.04 / 1.02 / 0.72 / 0.35 / 0.49 |
+| Shared lazy chunks | lucide 1.48, dialog 1.05 | mui-forms 9.97, mui-layout 6.85, mui-dialog 6.18, ui 2.23, mui-table 2.18, Transition 1.69 |
+| API clients | in entry | mock 7.94 (mock mode only), HTTP 4.42 (HTTP mode only) |
+
+The history of initial JS through this spec: 157.0 (T021, zlib) → 151.31 (Vite's numbers, after T031–T037) →
+150.45 (T038 lazy shell) → 133.78 (T039 declarative routing) → 133.07 (T040 chunk groups) → 133.17 (T041 prefetch).
 
 ### Coverage (`npm run test:coverage`)
 
-Recorded at T023 (before the QA fixes): 94.73% statements, 87.02% branches, 96.99% functions, 96.74% lines. The QA
-fixes add tests only around changed code.
+After T043: 94.66% statements, 86.74% branches, 96.83% functions, 96.85% lines (T023: 94.73 / 87.02 / 96.99 /
+96.74). Per folder: `src/app` 96.4 / 85.0 / 98.7 / 98.3 (the idle-callback branch of `prefetch.ts` can't run in
+jsdom, which has no `requestIdleCallback`); `src/shared/ui` 97.2 / 91.3 / 100 / 100; `src/shared/api` 95.3 / 86.0 /
+98.1 / 97.7; features unchanged from T023 except `publish` 90.9 / 79.7 / 92.2 / 91.4.
 
 ## 7. Known Gaps & Risks
 
-- **Budget (FR-007): 151.31 kB, 1.31 kB over.** The earlier "149.61 kB" came from Node's zlib, which reads about 1%
-  lower than Vite's report; Vite's numbers are the measure now. The QA fixes added about 0.4 kB (the confirmation
-  error boundary, the focus and contrast theme rules). Changing the budget, or making `npm run size` a `verify`
-  gate, is the user's decision; the options are in the delivery report.
+- **Budget (FR-007): met at 133.17 kB** after the user's decision (keep 150 kB, load on demand, size as a gate,
+  constitution 4.1.0). The earlier "149.61 kB" came from Node's zlib, about 1% lower than Vite's report; Vite's
+  numbers are the measure. Most of the saving is declarative routing (T039, −16.6 kB): React Router's data router is
+  no longer used, and the app's `RouteErrorBoundary` replaces `errorElement`.
+- **UX of the lazy shell and declarative routing:** after the session check (and after signing in), the shell's code
+  downloads first: a brief "Loading…" line where the page will be. Navigation runs in a transition: the previous
+  section stays on screen until the next one's code has loaded (the address bar changes at once); prefetching makes
+  this short after the first idle moment. The delivery banner shows "Loading delivery status…" until its code
+  arrives.
 - **The browser run must be repeated** to confirm T031 (focus), T033 (contrast), T035 (chevron) in Edge.
 - **Process notes for the reviewer**
   - The T017 commit's `Spec:` trailer reads `specs/004-mui-migration` instead of `…/tasks.md#T017`; left as is

@@ -86,8 +86,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     notices are outlined boxes;
   - an editor's engine orientation selector moved from the engine's title row to the top of its content (a control
     inside the title row's disclosure button was an accessibility violation);
-  - the sign-in page and the delivery banner load on demand like the sections, so the banner appears a moment after
-    the page frame;
+  - only what the first screen needs loads at start-up (133 kB gzip, within the 150 kB budget): the signed-in
+    shell, the sign-in page, sections, dialogs and the delivery banner load on demand, each with a loading line and,
+    if its code can't be downloaded, an error with Reload page; likely-next code is fetched while the browser is
+    idle. After signing in a brief "Loading…" shows while the shell arrives, and moving to another section keeps the
+    current one on screen until the next is ready;
+  - routing is declarative (React Router `BrowserRouter`), with the CMS's own error boundaries;
   - inventory engine and book rows lead with a chevron that turns down when the row is open;
   - light secondary text is slightly darker (`#6d6d6d`) and light error red slightly deeper (`#dd000a`), and hover
     and selected tints are lighter, so text stays AA on tinted areas; raised dark surfaces (dialogs, toasts) use

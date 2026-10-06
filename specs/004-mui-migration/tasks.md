@@ -150,6 +150,8 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T043 Constitution 4.1.0 (`/speckit-constitution`, MINOR): `npm run size` becomes gate 5 of `npm run verify`,
   and Principle VII states the 150 kB start-up budget and how it is kept. Synced to AGENTS.md, CLAUDE.md, README and
   CHANGELOG; `gates.spec` checks the scripts
+- [X] T044 Coverage after T031–T043 (94.66 / 86.74 / 96.83 / 96.85) and the delivery records: test plan (bundle
+  table in Vite's numbers, FR-007 met, lazy-shell UX), README (start-up budget, declarative routing), CHANGELOG
 
 > Constitution v4.1.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

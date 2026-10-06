@@ -134,9 +134,14 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 - `src/shared/ui` holds thin wrappers the pages share (`Button` variants, `Card`, `Badge`, `Dialog`, form fields,
   `Table`, layout pieces such as `Field`, `Row`, `Muted`, `ErrorText`). Use them first; add a wrapper there when
   several screens need the same MUI setup, with its `*.spec.tsx`.
-- Start-up budget: the code every first visit loads (the entry chunk and its static imports) must stay within 150 kB
-  gzip. Sections, the sign-in page and the delivery banner are lazy; `src/app/startup.spec.ts` keeps screen-specific
-  MUI components out of the start-up import graph. Check with `npm run size` (Vite's gzip sizes).
+- Start-up budget (gate 5 of `npm run verify`): the code every first visit loads (the entry chunk and its static
+  imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`). Only the providers, the session check,
+  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections,
+  dialogs and the delivery banner load on demand, each behind a loading state and an error boundary, and the shell
+  prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.
+  `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
+- Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
+  `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).
 
 ## Spec-driven development
 
