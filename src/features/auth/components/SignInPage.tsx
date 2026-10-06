@@ -1,3 +1,6 @@
+import Alert from '@mui/material/Alert'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { errorMessage, ROLES, useApi, type Role } from '@/shared/api'
@@ -26,43 +29,51 @@ export function SignInPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16 text-center">
-      <h1 className="text-xl font-semibold">Curious Reader · Content CMS</h1>
+    <Stack component="main" sx={{ mx: 'auto', maxWidth: 448, gap: 2, px: 3, py: 8, textAlign: 'center' }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
+        Curious Reader · Content CMS
+      </Typography>
       {signedOut?.expired ? (
-        <p role="alert" className="border-primary/40 bg-primary/5 rounded-md border px-4 py-3 text-sm">
+        <Alert severity="info" variant="outlined" sx={{ textAlign: 'left' }}>
           Your session has expired. Sign in again to continue.
-        </p>
+        </Alert>
       ) : null}
       {!configured ? (
-        <p role="note" className="border-primary/40 bg-primary/5 rounded-md border px-4 py-3 text-left text-sm">
+        <Alert severity="info" variant="outlined" role="note" sx={{ textAlign: 'left' }}>
           Google sign-in is not configured. Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> (and
           redirect URI <code>/admin/auth/callback</code>) to enable the admin login.
-        </p>
+        </Alert>
       ) : null}
-      <p className="text-muted-foreground text-sm">Sign in with your Curious Learning Google account to manage content.</p>
+      <Typography variant="body2" color="text.secondary">
+        Sign in with your Curious Learning Google account to manage content.
+      </Typography>
       {method.kind === 'redirect' ? (
         configured ? (
-          <Button asChild className="self-center">
-            <a href={method.url}>Sign in with Google</a>
-          </Button>
+          <Stack sx={{ alignItems: 'center' }}>
+            <Button asChild>
+              <a href={method.url}>Sign in with Google</a>
+            </Button>
+          </Stack>
         ) : null
       ) : (
-        <Card className="text-left">
-          <p className="text-muted-foreground text-sm">Mock mode: choose a role to explore the CMS with sample data.</p>
-          <div className="flex flex-wrap gap-2">
+        <Card>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'left' }}>
+            Mock mode: choose a role to explore the CMS with sample data.
+          </Typography>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
             {ROLES.map((role) => (
               <Button key={role} variant="outline" onClick={() => void signInAs(role)}>
                 Sign in as {role}
               </Button>
             ))}
-          </div>
+          </Stack>
         </Card>
       )}
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <Typography role="alert" variant="body2" color="error">
           {error}
-        </p>
+        </Typography>
       ) : null}
-    </main>
+    </Stack>
   )
 }

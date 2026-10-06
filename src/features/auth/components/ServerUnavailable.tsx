@@ -1,3 +1,7 @@
+import Alert from '@mui/material/Alert'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+
 import { Button } from '@/shared/ui/button'
 
 import { useSession } from './session-context'
@@ -10,20 +14,23 @@ export function ServerUnavailable() {
   const { state, retry } = useSession()
   if (state.status !== 'unavailable') return null
   return (
-    <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-16 text-center">
-      <h1 className="text-xl font-semibold">Can't reach the CMS server</h1>
-      <p role="alert" className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border px-4 py-3 text-sm">
+    <Stack component="main" sx={{ mx: 'auto', maxWidth: 448, alignItems: 'center', gap: 2, px: 3, py: 8, textAlign: 'center' }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
+        Can't reach the CMS server
+      </Typography>
+      {/* MUI's Alert has role="alert": the reason is announced at once. */}
+      <Alert severity="error" variant="outlined" sx={{ textAlign: 'left' }}>
         {state.message}
-      </p>
-      <p className="text-muted-foreground text-sm">
+      </Alert>
+      <Typography variant="body2" color="text.secondary">
         The CMS can't tell whether you're signed in until it reaches the server. Check your connection, then try again.
-      </p>
+      </Typography>
       <Button onClick={retry} aria-disabled={state.retrying || undefined}>
         Retry
       </Button>
-      <p role="status" className="text-muted-foreground min-h-5 text-sm">
+      <Typography role="status" variant="body2" color="text.secondary" sx={{ minHeight: 20 }}>
         {state.retrying ? 'Checking again…' : ''}
-      </p>
-    </main>
+      </Typography>
+    </Stack>
   )
 }

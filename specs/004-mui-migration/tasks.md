@@ -43,7 +43,8 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 4: Pages (Tailwind classes → MUI, lucide → MUI icons)
 
-- [ ] T011 [US1] App shell: `AppLayout`, `SideNav` (visible focus on links), `NotFoundPage`, `RouteErrorPage`,
+- [X] T011 [US1] App shell (with `src/app/styling.spec.ts`, which checks each migrated file for Tailwind classes,
+  `cn()` and lucide icons, and the shared `RouterLink` in `src/shared/ui/link.tsx`): `AppLayout`, `SideNav` (visible focus on links), `NotFoundPage`, `RouteErrorPage`,
   `guards`, `ServerUnavailable`, `SignInPage`
 - [ ] T012 [US1] Languages
 - [ ] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,

@@ -1,3 +1,8 @@
+import AppBar from '@mui/material/AppBar'
+import Avatar from '@mui/material/Avatar'
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { Suspense, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 
@@ -33,31 +38,37 @@ export function AppLayout() {
     }
   }
   return (
-    <div className="min-h-svh">
-      <header className="bg-card flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-        <p className="text-lg font-semibold">Curious Reader · Content CMS</p>
-        <div className="text-muted-foreground flex items-center gap-3 text-sm">
-          {user.picture ? <img src={user.picture} alt="" className="size-7 rounded-full" /> : null}
-          <span>
-            {user.email} · {user.role}
-          </span>
+    <Box sx={{ minHeight: '100svh' }}>
+      <AppBar position="static" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 3, py: 2 }}>
+          <Typography sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Curious Reader · Content CMS</Typography>
+          <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, color: 'text.secondary', typography: 'body2' }}>
+            {/* Decorative: the email next to it says who it is. */}
+            {user.picture ? <Avatar src={user.picture} alt="" sx={{ width: 28, height: 28 }} /> : null}
+            <span>
+              {user.email} · {user.role}
+            </span>
           {/* aria-disabled, not disabled, so a keyboard user's focus stays on the button while it works. */}
-          <Button variant="outline" size="sm" aria-disabled={signingOut || undefined} onClick={() => void handleSignOut()}>
-            Sign out
-          </Button>
-        </div>
-      </header>
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:flex-row md:items-start md:gap-6">
+            <Button variant="outline" size="sm" aria-disabled={signingOut || undefined} onClick={() => void handleSignOut()}>
+              Sign out
+            </Button>
+          </Stack>
+        </Stack>
+      </AppBar>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        sx={{ mx: 'auto', maxWidth: 1280, px: 2, gap: { xs: 2, md: 3 }, alignItems: { md: 'flex-start' } }}
+      >
         <SideNav />
-        <main className="min-w-0 flex-1 py-5">
+        <Box component="main" sx={{ minWidth: 0, flex: 1, py: 2.5 }}>
           <DeliveryStatusProvider>
             <DeliveryBanner />
             <Suspense fallback={<LoadState />}>
               <Outlet />
             </Suspense>
           </DeliveryStatusProvider>
-        </main>
-      </div>
-    </div>
+        </Box>
+      </Stack>
+    </Box>
   )
 }

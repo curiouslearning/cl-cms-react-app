@@ -1,3 +1,5 @@
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useLocation, useNavigate, useRouteError } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
@@ -37,14 +39,14 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
   const canTryAgain = variant === 'section' && info.kind === 'render'
 
   const body = (
-    <section aria-labelledby="route-error-title" className="flex flex-col items-start gap-3">
-      <h1 id="route-error-title" className="text-lg font-semibold">
+    <Stack component="section" aria-labelledby="route-error-title" sx={{ alignItems: 'flex-start', gap: 1.5 }}>
+      <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
         {heading(info, variant)}
-      </h1>
-      <p role="alert" className="text-muted-foreground text-sm">
+      </Typography>
+      <Typography role="alert" variant="body2" color="text.secondary">
         {info.kind === 'chunk' ? CHUNK_TEXT : info.message}
-      </p>
-      <div className="flex flex-wrap gap-2">
+      </Typography>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
         {canTryAgain ? (
           <Button
             onClick={() => void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true })}
@@ -55,15 +57,17 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
         <Button variant={canTryAgain ? 'outline' : 'default'} onClick={() => reloadPage()}>
           Reload page
         </Button>
-      </div>
-    </section>
+      </Stack>
+    </Stack>
   )
 
   if (variant === 'section') return body
   return (
-    <main className="mx-auto flex max-w-lg flex-col gap-4 px-6 py-16">
-      <p className="text-muted-foreground text-sm font-semibold">Curious Reader · Content CMS</p>
+    <Stack component="main" sx={{ mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+        Curious Reader · Content CMS
+      </Typography>
       {body}
-    </main>
+    </Stack>
   )
 }

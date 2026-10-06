@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * Constitution V (v4.0.0): screens are styled with MUI and the theme only. Each file the MUI migration (spec 004) has
+ * reached is checked for leftovers of the former stack: Tailwind class strings, `cn()`, and `lucide-react` icons.
+ * T020 widens this to every source file once the migration is complete.
+ */
+const MIGRATED = [
+  'src/app/layout/AppLayout.tsx',
+  'src/app/layout/SideNav.tsx',
+  'src/app/pages/NotFoundPage.tsx',
+  'src/app/pages/RouteErrorPage.tsx',
+  'src/features/auth/components/guards.tsx',
+  'src/features/auth/components/ServerUnavailable.tsx',
+  'src/features/auth/components/SignInPage.tsx',
+]
+
+describe('styling uses MUI only (spec 004)', () => {
+  it.each(MIGRATED)('%s has no Tailwind classes, cn() or lucide icons', (file) => {
+    const source = readFileSync(join(process.cwd(), file), 'utf8')
+    expect(source).not.toMatch(/className=/)
+    expect(source).not.toMatch(/\bcn\(/)
+    expect(source).not.toMatch(/lucide-react/)
+  })
+})

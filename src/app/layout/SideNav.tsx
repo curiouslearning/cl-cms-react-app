@@ -1,27 +1,36 @@
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
 import { NavLink } from 'react-router'
 
 import { navItemsFor, useCurrentUser } from '@/features/auth'
-import { cn } from '@/shared/lib/utils'
 
 export function SideNav() {
   const user = useCurrentUser()
   return (
-    <nav aria-label="Sections" className="flex flex-row flex-wrap gap-1.5 md:sticky md:top-0 md:w-52 md:shrink-0 md:flex-col md:py-5">
+    <Stack
+      component="nav"
+      aria-label="Sections"
+      direction={{ xs: 'row', md: 'column' }}
+      sx={{ flexWrap: 'wrap', gap: 0.75, py: { md: 2.5 }, width: { md: 208 }, flexShrink: 0, position: { md: 'sticky' }, top: 0 }}
+    >
       {navItemsFor(user.role).map((item) => (
-        <NavLink
+        <Button
           key={item.path}
+          component={NavLink}
           to={item.path}
-          className={({ isActive }) =>
-            cn(
-              'rounded-md border border-transparent px-3 py-2 text-sm transition-colors',
-              'hover:bg-accent focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-              isActive && 'border-primary/40 bg-accent font-semibold',
-            )
-          }
+          color="inherit"
+          sx={{
+            justifyContent: 'flex-start',
+            px: 1.5,
+            border: 1,
+            borderColor: 'transparent',
+            // NavLink marks the current section with aria-current="page" and the "active" class.
+            '&.active': { borderColor: 'divider', bgcolor: 'action.selected', fontWeight: 600 },
+          }}
         >
           {item.label}
-        </NavLink>
+        </Button>
       ))}
-    </nav>
+    </Stack>
   )
 }

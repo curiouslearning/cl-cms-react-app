@@ -1,4 +1,8 @@
-import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
+
+import { RouterLink } from '@/shared/ui/link'
 
 import { meets, type Requirement } from '../model/permissions'
 import { ServerUnavailable } from './ServerUnavailable'
@@ -6,9 +10,9 @@ import { useSession } from './session-context'
 
 function Loading() {
   return (
-    <p role="status" className="text-muted-foreground p-6 text-sm">
+    <Typography role="status" variant="body2" color="text.secondary" sx={{ p: 3 }}>
       Loading…
-    </p>
+    </Typography>
   )
 }
 
@@ -58,12 +62,14 @@ export function RequireRole({ requires }: { readonly requires: Requirement }) {
   if (state.status !== 'signed-in') return null
   if (meets(state.user.role, requires)) return <Outlet context={context} />
   return (
-    <section className="flex flex-col items-start gap-2 p-2">
-      <h1 className="text-lg font-semibold">Not authorized</h1>
-      <p className="text-muted-foreground text-sm">You are not authorized to view this page.</p>
-      <Link to="/" className="text-primary text-sm underline underline-offset-4">
-        Back to the CMS
-      </Link>
-    </section>
+    <Stack component="section" sx={{ alignItems: 'flex-start', gap: 1, p: 1 }}>
+      <Typography component="h1" variant="h6" sx={{ fontWeight: 600 }}>
+        Not authorized
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        You are not authorized to view this page.
+      </Typography>
+      <RouterLink to="/">Back to the CMS</RouterLink>
+    </Stack>
   )
 }
