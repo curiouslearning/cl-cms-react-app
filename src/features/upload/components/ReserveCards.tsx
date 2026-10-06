@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import { useId, useState, type FormEvent } from 'react'
 
 import { errorMessage, useApi, type ReservedEngine } from '@/shared/api'
@@ -43,13 +45,13 @@ export function ReserveEngineCard({ onReserved }: { readonly onReserved: (slug: 
     <Card aria-label="Create engine slug">
       <CardTitle>Create engine slug</CardTitle>
       <CardDescription>Reserve the permanent game identity before its first upload. It can never be renamed, deleted, or reused.</CardDescription>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void submit(e)}>
-        <div className="grid min-w-60 flex-1 gap-1.5">
+      <Stack component="form" direction="row" onSubmit={(e) => void submit(e)} sx={{ flexWrap: 'wrap', alignItems: 'flex-end', gap: 1.5 }}>
+        <Stack sx={{ gap: 0.75, minWidth: 240, flex: 1 }}>
           <Label htmlFor={id}>New engine slug</Label>
           <Input id={id} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="word-garden" />
-        </div>
+        </Stack>
         <Button type="submit">Create engine slug</Button>
-      </form>
+      </Stack>
     </Card>
   )
 }
@@ -93,8 +95,8 @@ export function ReserveCoreCard({ engines, onReserved }: ReserveCoreCardProps) {
         For an initialized engine + core + language game, reserve each permanent content-unit identity before its first core
         upload.
       </CardDescription>
-      <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => void submit(e)}>
-        <div className="grid gap-1.5">
+      <Box component="form" onSubmit={(e) => void submit(e)} sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr auto' }, alignItems: { sm: 'end' } }}>
+        <Stack sx={{ gap: 0.75, minWidth: 0 }}>
           <Label htmlFor={`${id}-engine`}>Initialized core-level engine</Label>
           <NativeSelect id={`${id}-engine`} value={engineSlug} onChange={(e) => setEngineSlug(e.target.value)}>
             <option value="">— pick an initialized core-level engine —</option>
@@ -104,13 +106,13 @@ export function ReserveCoreCard({ engines, onReserved }: ReserveCoreCardProps) {
               </option>
             ))}
           </NativeSelect>
-        </div>
-        <div className="grid gap-1.5">
+        </Stack>
+        <Stack sx={{ gap: 0.75, minWidth: 0 }}>
           <Label htmlFor={`${id}-slug`}>New core slug</Label>
           <Input id={`${id}-slug`} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="the-fox" />
-        </div>
+        </Stack>
         <Button type="submit">Create core slug</Button>
-      </form>
+      </Box>
     </Card>
   )
 }

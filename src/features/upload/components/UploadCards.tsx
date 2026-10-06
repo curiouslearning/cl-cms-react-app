@@ -1,11 +1,14 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { errorMessage, ORIENTATIONS, useApi, type Language, type Orientation, type ReservedCore, type ReservedEngine } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { RouterLink } from '@/shared/ui/link'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -30,10 +33,10 @@ const ORIENTATION_LABEL: Record<Orientation, string> = {
 /** A labelled field; `id` is derived from the card's `useId`. */
 function Field({ id, label, children }: { readonly id: string; readonly label: string; readonly children: (id: string) => ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <Stack sx={{ gap: 0.75, minWidth: 0 }}>
       <Label htmlFor={id}>{label}</Label>
       {children(id)}
-    </div>
+    </Stack>
   )
 }
 
@@ -115,11 +118,11 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   return (
     <Card aria-label="Upload engine game ZIP">
       <CardTitle>Upload engine game ZIP</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => {
+      <Stack component="form" onSubmit={(e) => {
           e.preventDefault()
           void flight.run(() => submit(e))
-        }}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        }} sx={{ gap: 1.5 }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
           <Field id={`${id}-engine`} label="Reserved engine slug">
             {(fid) => (
               <NativeSelect id={fid} value={selected} onChange={(e) => onSelect(e.target.value)}>
@@ -164,18 +167,20 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
               </NativeSelect>
             )}
           </Field>
-        </div>
-        {metaLocked ? <p className="text-muted-foreground text-sm">This engine's settings are managed by editors; your upload adds a new version.</p> : null}
+        </Box>
+        {metaLocked ? <Typography variant="body2" color="text.secondary">This engine's settings are managed by editors; your upload adds a new version.</Typography> : null}
         <Field id={`${id}-notes`} label="Version notes (optional)">
           {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
         </Field>
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
-          Upload engine
-        </Button>
-      </form>
+        <Box>
+          <Button type="submit" aria-disabled={flight.busy || undefined}>
+            Upload engine
+          </Button>
+        </Box>
+      </Stack>
     </Card>
   )
 }
@@ -216,11 +221,11 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
   return (
     <Card aria-label="Upload core content ZIP">
       <CardTitle>Upload core content ZIP (engines with a core level)</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => {
+      <Stack component="form" onSubmit={(e) => {
           e.preventDefault()
           void flight.run(() => submit(e))
-        }}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        }} sx={{ gap: 1.5 }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
           <Field id={`${id}-engine`} label="Initialized core-level engine">
             {(fid) => (
               <NativeSelect id={fid} value={selected.engineSlug} onChange={(e) => onSelect({ engineSlug: e.target.value, slug: '' })}>
@@ -250,7 +255,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
               </NativeSelect>
             )}
           </Field>
-        </div>
+        </Box>
         <Field id={`${id}-title`} label="Core title">
           {(fid) => <Input id={fid} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="The Fox" />}
         </Field>
@@ -260,10 +265,12 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
-          Upload core content
-        </Button>
-      </form>
+        <Box>
+          <Button type="submit" aria-disabled={flight.busy || undefined}>
+            Upload core content
+          </Button>
+        </Box>
+      </Stack>
     </Card>
   )
 }
@@ -316,11 +323,11 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
   return (
     <Card aria-label="Upload language pack ZIP">
       <CardTitle>Upload language pack ZIP (+ icon)</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => {
+      <Stack component="form" onSubmit={(e) => {
           e.preventDefault()
           void flight.run(() => submit(e))
-        }}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        }} sx={{ gap: 1.5 }}>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
           <Field id={`${id}-engine`} label="Initialized engine">
             {(fid) => (
               <NativeSelect
@@ -366,12 +373,10 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
               </NativeSelect>
             )}
           </Field>
-        </div>
+        </Box>
         <CardDescription>
           Languages are managed in the{' '}
-          <Link to="/languages" className="text-primary underline underline-offset-4">
-            Languages tab
-          </Link>{' '}
+          <RouterLink to="/languages">Languages tab</RouterLink>{' '}
           — add a language there before uploading content for it.
         </CardDescription>
         <Field id={`${id}-notes`} label="Version notes (optional)">
@@ -383,10 +388,12 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         <Field id={`${id}-icon`} label="App icon PNG (optional)">
           {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
         </Field>
-        <Button type="submit" aria-disabled={flight.busy || undefined} className="self-start justify-self-start">
-          Upload language pack
-        </Button>
-      </form>
+        <Box>
+          <Button type="submit" aria-disabled={flight.busy || undefined}>
+            Upload language pack
+          </Button>
+        </Box>
+      </Stack>
     </Card>
   )
 }

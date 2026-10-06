@@ -30,6 +30,9 @@ const MIGRATED = [
   'src/features/manifests/components/ManifestEditor.tsx',
   'src/features/manifests/components/ManifestEditorPage.tsx',
   'src/features/manifests/components/ManifestListPage.tsx',
+  'src/features/upload/components/UploadPage.tsx',
+  'src/features/upload/components/ReserveCards.tsx',
+  'src/features/upload/components/UploadCards.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {
