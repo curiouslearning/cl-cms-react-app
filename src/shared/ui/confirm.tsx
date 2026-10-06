@@ -74,10 +74,11 @@ function LoadFailedNotice({ onReload, onDismiss }: { readonly onReload: () => vo
         your connection dropped. Reload the page to continue.
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <Button size="sm" onClick={onReload}>
+        {/* Called without arguments: a handler passed directly would receive the click event (QA, T054). */}
+        <Button size="sm" onClick={() => onReload()}>
           Reload page
         </Button>
-        <Button size="sm" variant="ghost" onClick={onDismiss}>
+        <Button size="sm" variant="ghost" onClick={() => onDismiss()}>
           Dismiss
         </Button>
       </Box>

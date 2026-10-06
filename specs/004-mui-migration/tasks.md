@@ -188,6 +188,13 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   table (134.30 kB), the production check, and the process notes (the size-gate breach at T036–T038, the T040 revert);
   `InventoryPage.spec`'s `HTMLDetailsElement` casts become `instanceof` narrowing
 
+### Final QA round (fixes on `005-qa-followups`)
+
+- [X] T054 Fix T050: "Reload page" in the confirmation-failure notice passed the click event to `reloadPage` as its
+  optional target, so it threw instead of reloading. The notice calls its handlers without arguments, and
+  `reloadPage` takes no parameters. Every other `onClick={handler}` site was checked: none passes an event to an
+  optional parameter. `confirmReload.spec` drives the app and checks the real `reloadPage` reaches `location.reload`
+
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies

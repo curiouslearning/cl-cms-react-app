@@ -1,22 +1,16 @@
 import { reloadPage } from './reload'
 
 describe('reloadPage', () => {
-  it('asks the browser to reload the page', () => {
-    const reload = jest.fn()
-    reloadPage({ reload })
-    expect(reload).toHaveBeenCalledTimes(1)
+  afterEach(() => jest.restoreAllMocks())
+
+  it('reloads the current page (jsdom reports the navigation it cannot perform)', () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    reloadPage()
+    const messages = errors.mock.calls.map((args: unknown[]) => args.map((a) => (a instanceof Error ? a.message : String(a))).join(' '))
+    expect(messages.some((m) => m.includes('Not implemented: navigation'))).toBe(true)
   })
 
-  it('reloads the current window by default', () => {
-    // jsdom has no navigation: it reports "Not implemented" on the console instead of reloading, which proves the
-    // call reached window.location.reload.
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    try {
-      reloadPage()
-      expect(consoleError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Not implemented') }))
-    } finally {
-      consoleError.mockRestore()
-    }
+  it('takes no parameters, so it is safe to pass straight to an event handler', () => {
+    expect(reloadPage).toHaveLength(0)
   })
 })
-
