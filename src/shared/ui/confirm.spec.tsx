@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { ConfirmProvider } from './confirm'
 import { useConfirm } from './confirm-context'
+import { ToastProvider } from './toaster'
 
 function Asker() {
   const confirm = useConfirm()
@@ -96,5 +97,27 @@ describe('ConfirmProvider', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     expect(screen.getByText('answer: none')).toBeInTheDocument()
   })
-})
 
+  it('keeps the app, answers no and says why when the confirmation code cannot load, then loads it on the next try (QA MUI-6, T034)', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    let offline = true
+    const loadDialog = () =>
+      offline ? Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/confirm-dialog.js')) : import('./confirm-dialog')
+    render(
+      <ToastProvider>
+        <ConfirmProvider loadDialog={loadDialog}>
+          <Asker />
+        </ConfirmProvider>
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('answer: no')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent("Couldn't open the confirmation, so nothing was changed.")
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeInTheDocument()
+
+    offline = false
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByRole('alertdialog', { name: 'Delete language "zu"?' })).toBeInTheDocument()
+    jest.restoreAllMocks()
+  })
+})

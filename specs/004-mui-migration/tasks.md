@@ -108,6 +108,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `#dd000a`, lighter action tints in both schemes, and no Paper elevation overlay. `theme.spec.tsx` checks every text
   color on every surface used (page, paper, `action.hover` and `action.selected` over each) and the raised Paper's
   computed background
+- [X] T034 Fix T010 (MUI-6): if the lazy confirmation dialog failed to download, the whole app unmounted (the
+  provider sits above the router). An error boundary now answers "no" (nothing changes), shows an error toast, and
+  the next confirmation retries the download; `confirm.spec` simulates the failed load
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
