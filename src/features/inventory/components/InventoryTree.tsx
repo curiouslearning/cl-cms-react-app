@@ -1,3 +1,7 @@
+import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { Fragment, type ReactNode } from 'react'
 
 import type { InventoryItem } from '@/shared/api'
@@ -31,49 +35,76 @@ function Lines({ items, label, renderItem }: LinesProps) {
   )
 }
 
-/** Engine → core → language pack tree (spec US3 scenario 1). */
+/** A `<summary>` row: keyboard-operable by the platform, styled by the theme. */
+const summarySx = { cursor: 'pointer', userSelect: 'none', py: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 } as const
+
+/** A plain list for the item lines (no bullets, no indent). */
+const listSx = { listStyle: 'none', m: 0, p: 0 } as const
+
+function Title({ children }: { readonly children: ReactNode }) {
+  return (
+    <Typography component="span" sx={{ fontWeight: 600 }}>
+      {children}
+    </Typography>
+  )
+}
+
+function Meta({ children }: { readonly children: ReactNode }) {
+  return (
+    <Typography component="span" variant="caption" color="text.secondary">
+      {children}
+    </Typography>
+  )
+}
+
+/** Engine → core → language pack tree (spec US3 scenario 1). Native `<details>` keep their disclosure semantics. */
 export function InventoryTree({ engines, renderOrientation, renderItem }: InventoryTreeProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <Stack sx={{ gap: 1.5 }}>
       {engines.map((engine) => {
         const empty = engine.engineItems.length === 0 && engine.cores.length === 0 && engine.langs.length === 0
         return (
-          <details key={engine.slug} open className="bg-card rounded-xl border px-4 py-1">
-            <summary className="flex cursor-pointer flex-wrap items-center gap-2 py-2 select-none">
-              <span className="font-semibold">{engine.title}</span>{' '}
-              <span className="text-muted-foreground text-xs">
+          <Paper key={engine.slug} component="details" open variant="outlined" sx={{ borderRadius: 3, px: 2, py: 0.5 }}>
+            <Box component="summary" sx={summarySx}>
+              <Title>{engine.title}</Title>{' '}
+              <Meta>
                 {engine.slug} · {engine.countLabel}
-              </span>
+              </Meta>
               {renderOrientation?.(engine)}
-            </summary>
-            <div className="pb-2">
-              {empty ? <p className="text-muted-foreground pl-4 text-xs">No content yet.</p> : null}
-              <ul aria-label={`${engine.title} content`}>
+            </Box>
+            <Box sx={{ pb: 1 }}>
+              {empty ? (
+                <Typography variant="caption" color="text.secondary" component="p" sx={{ pl: 2 }}>
+                  No content yet.
+                </Typography>
+              ) : null}
+              <Box component="ul" aria-label={`${engine.title} content`} sx={listSx}>
                 <Lines items={engine.engineItems} label={() => 'Engine runtime'} renderItem={renderItem} />
                 {engine.cores.map((core) => (
-                  <li key={core.slug} className="list-none">
-                    <details className="bg-muted/40 my-2 ml-4 rounded-lg border px-3">
-                      <summary className="cursor-pointer py-2 select-none">
-                        <span className="font-semibold">{core.title}</span>{' '}
-                        <span className="text-muted-foreground text-xs">core · {core.langs.length} lang</span>
-                      </summary>
+                  <Box component="li" key={core.slug} sx={{ listStyle: 'none' }}>
+                    <Paper component="details" variant="outlined" sx={{ my: 1, ml: 2, px: 1.5, bgcolor: 'action.hover' }}>
+                      <Box component="summary" sx={summarySx}>
+                        <Title>{core.title}</Title> <Meta>core · {core.langs.length} lang</Meta>
+                      </Box>
                       {core.coreItems.length === 0 && core.langs.length === 0 ? (
-                        <p className="text-muted-foreground pb-2 pl-4 text-xs">Empty</p>
+                        <Typography variant="caption" color="text.secondary" component="p" sx={{ pb: 1, pl: 2 }}>
+                          Empty
+                        </Typography>
                       ) : (
-                        <ul aria-label={`${core.title} content`} className="pb-2">
+                        <Box component="ul" aria-label={`${core.title} content`} sx={{ ...listSx, pb: 1 }}>
                           <Lines items={core.coreItems} label={() => 'Core pack'} renderItem={renderItem} />
                           <Lines items={core.langs} label={languageName} renderItem={renderItem} />
-                        </ul>
+                        </Box>
                       )}
-                    </details>
-                  </li>
+                    </Paper>
+                  </Box>
                 ))}
                 <Lines items={engine.langs} label={languageName} renderItem={renderItem} />
-              </ul>
-            </div>
-          </details>
+              </Box>
+            </Box>
+          </Paper>
         )
       })}
-    </div>
+    </Stack>
   )
 }

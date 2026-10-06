@@ -48,7 +48,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `guards`, `ServerUnavailable`, `SignInPage`
 - [X] T012 [US1] Languages (with the shared layout pieces in `src/shared/ui/layout.tsx`: Field, FieldGrid, Row,
   Muted, ErrorText, Code, VisuallyHidden)
-- [ ] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,
+- [X] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,
   `NotesDialog`)
 - [ ] T014 [US1] Manifests
 - [ ] T015 [US1] Upload

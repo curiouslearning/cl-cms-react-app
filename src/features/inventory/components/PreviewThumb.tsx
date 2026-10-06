@@ -1,4 +1,6 @@
-import { Play } from 'lucide-react'
+import PlayArrowIcon from '@mui/icons-material/PlayArrow'
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
 import { useState } from 'react'
 
 import type { InventoryItem } from '@/shared/api'
@@ -10,24 +12,25 @@ interface PreviewThumbProps {
   readonly onPreview: (item: InventoryItem) => void
 }
 
+const tile = { width: 32, height: 32, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'action.hover' } as const
+
 /** A language pack's icon (or a play glyph) that opens its preview. */
 export function PreviewThumb({ item, label, iconUrl, onPreview }: PreviewThumbProps) {
   const [broken, setBroken] = useState(false)
   return (
-    <button
-      type="button"
+    <ButtonBase
       title="Preview game"
       aria-label={`Preview ${label} v${item.version}`}
-      className="focus-visible:ring-ring/50 shrink-0 rounded-lg outline-none focus-visible:ring-[3px]"
       onClick={() => onPreview(item)}
+      sx={{ flexShrink: 0, borderRadius: 2 }}
     >
       {item.hasIcon && !broken ? (
-        <img src={iconUrl} alt="" className="bg-muted size-8 rounded-lg border object-cover" onError={() => setBroken(true)} />
+        <Box component="img" src={iconUrl} alt="" onError={() => setBroken(true)} sx={{ ...tile, objectFit: 'cover' }} />
       ) : (
-        <span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg border">
-          <Play aria-hidden="true" className="size-3.5" />
-        </span>
+        <Box component="span" sx={{ ...tile, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+          <PlayArrowIcon aria-hidden="true" sx={{ fontSize: 16 }} />
+        </Box>
       )}
-    </button>
+    </ButtonBase>
   )
 }

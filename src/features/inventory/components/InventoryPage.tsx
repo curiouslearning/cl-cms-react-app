@@ -4,6 +4,7 @@ import { canEdit, useCurrentUser } from '@/features/auth'
 import { PreviewDialog } from '@/features/preview'
 import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { Muted } from '@/shared/ui/layout'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -51,7 +52,7 @@ export function InventoryPage() {
       <PageHeader title="Inventory" />
       {result.status === 'ready' ? (
         tree.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No content yet.</p>
+          <Muted>No content yet.</Muted>
         ) : (
           <InventoryTree
             engines={tree}

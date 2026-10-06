@@ -16,6 +16,13 @@ const MIGRATED = [
   'src/features/auth/components/SignInPage.tsx',
   'src/features/languages/components/LanguagesPage.tsx',
   'src/features/languages/components/LanguageForm.tsx',
+  'src/features/inventory/components/InventoryPage.tsx',
+  'src/features/inventory/components/InventoryTree.tsx',
+  'src/features/inventory/components/ItemLine.tsx',
+  'src/features/inventory/components/PreviewThumb.tsx',
+  'src/features/inventory/components/OrientationControl.tsx',
+  'src/features/inventory/components/NotesDialog.tsx',
+  'src/features/inventory/components/ChannelButton.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {
