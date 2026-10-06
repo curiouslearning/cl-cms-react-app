@@ -17,7 +17,8 @@ describe('RequireSession', () => {
   it('sends signed-out people to sign in, remembering where they were going', async () => {
     const { router } = renderRoute(<RequireSession />, { path: '/', routes: [secret], url: '/secret?tab=1' })
     expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/sign-in')
-    expect(router.state.location.state).toEqual({ from: '/secret?tab=1' })
+    // No expired session behind this visit, so the page is remembered for whoever signs in (spec 005, D-1).
+    expect(router.state.location.state).toEqual({ from: '/secret?tab=1', for: null })
   })
 
   it('shows the server-unavailable screen, not sign-in, when the session cannot be checked', async () => {

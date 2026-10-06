@@ -4,7 +4,16 @@ import type { SessionInfo, SessionUser } from '@/shared/api'
 
 export type SessionState =
   | { readonly status: 'loading' }
-  | { readonly status: 'signed-out'; readonly configured: boolean; readonly expired: boolean }
+  | {
+      readonly status: 'signed-out'
+      readonly configured: boolean
+      /** The server ended the session (shows the "session expired" notice). */
+      readonly expired: boolean
+      /** The person signed out on purpose: the next sign-in starts on the default page (spec 005, D-1). */
+      readonly endedOnPurpose: boolean
+      /** Whose session expired, so only they return to the page they were on (spec 005, D-1). */
+      readonly expiredUser: string | null
+    }
   | { readonly status: 'signed-in'; readonly configured: boolean; readonly user: SessionUser }
   /** The session could not be checked (server unreachable or failing), so it is unknown whether anyone is signed in. */
   | { readonly status: 'unavailable'; readonly message: string; readonly retrying: boolean }

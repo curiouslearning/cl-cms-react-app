@@ -6,10 +6,15 @@ import { normalizeRole } from '../model/permissions'
 import { readSessionInfo } from '../model/sessionInfo'
 import { SessionContext, type SessionContextValue, type SessionState } from './session-context'
 
-function toState(info: SessionInfo, expired = false): SessionState {
+/** Signed out with nothing to remember: the first visit, or an unknown earlier session. */
+function signedOut(configured: boolean): SessionState {
+  return { status: 'signed-out', configured, expired: false, endedOnPurpose: false, expiredUser: null }
+}
+
+function toState(info: SessionInfo): SessionState {
   return info.user
     ? { status: 'signed-in', configured: info.configured, user: { ...info.user, role: normalizeRole(info.user.role) } }
-    : { status: 'signed-out', configured: info.configured, expired }
+    : signedOut(info.configured)
 }
 
 /**
@@ -17,7 +22,7 @@ function toState(info: SessionInfo, expired = false): SessionState {
  * Anything else (no answer, a server error, an unexpected failure) leaves the session unknown (FR-001).
  */
 function failureState(error: unknown): SessionState {
-  if (error instanceof SessionExpiredError) return { status: 'signed-out', configured: true, expired: false }
+  if (error instanceof SessionExpiredError) return signedOut(true)
   return { status: 'unavailable', message: errorMessage(error), retrying: false }
 }
 
@@ -56,14 +61,26 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   }, [api, attempt])
 
   useSessionExpired(() => {
-    setState((current) => ({ status: 'signed-out', configured: configuredOf(current), expired: true }))
+    setState((current) => ({
+      status: 'signed-out',
+      configured: configuredOf(current),
+      expired: true,
+      endedOnPurpose: false,
+      expiredUser: current.status === 'signed-in' ? current.user.email : null,
+    }))
   })
 
   const accept = useCallback((info: SessionInfo) => setState(toState(info)), [])
 
   const signOut = useCallback(async () => {
     await api.session.signOut()
-    setState((current) => ({ status: 'signed-out', configured: configuredOf(current), expired: false }))
+    setState((current) => ({
+      status: 'signed-out',
+      configured: configuredOf(current),
+      expired: false,
+      endedOnPurpose: true,
+      expiredUser: null,
+    }))
   }, [api])
 
   const retry = useCallback(() => {

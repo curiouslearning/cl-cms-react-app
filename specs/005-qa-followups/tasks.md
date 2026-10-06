@@ -12,7 +12,7 @@ description: "Task list for the QA follow-ups"
 
 ## Phase 1: Fixes
 
-- [ ] T001 [US1] D-1: the signed-out state records how the session ended; a deliberate sign-out forgets the page; an
+- [X] T001 [US1] D-1: the signed-out state records how the session ended; a deliberate sign-out forgets the page; an
   expiry remembers it for the same person only (`SessionProvider`, `session-context`, `guards`; App-level tests for
   the four acceptance scenarios)
 - [ ] T002 [US2] D-2: `fmtShortTime` in local time; `LocalTime` with the full local date, time and zone as tooltip;
