@@ -13,7 +13,7 @@ import { renderApp } from './test/renderApp'
  * screens shown outside the sections, and every dialog while open. Each check runs axe on the whole document, so
  * dialogs (rendered in a portal) are included. jest-axe turns off axe's two color rules (`color-contrast` and
  * `link-in-text-block`) because jsdom does not lay out or paint: the theme's text, focus and link colors are checked
- * by `theme.spec.ts`, and in-text links are underlined. No other rule is turned off.
+ * by `theme.spec.tsx`, and in-text links are underlined. No other rule is turned off.
  */
 
 jest.setTimeout(30_000)

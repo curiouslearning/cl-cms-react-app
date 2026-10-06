@@ -122,7 +122,7 @@ a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mount
 
 Accessibility: `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on every page for each role, the start-up and error
 screens, and every dialog while open; it must find zero violations. jsdom can't paint, so jest-axe skips axe's color
-rules; `src/app/theme.spec.ts` checks the theme's colors for WCAG AA contrast in light and dark instead.
+rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast in light and dark instead.
 
 ## Styling and UI components
 

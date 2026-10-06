@@ -13,7 +13,7 @@ import { renderApp } from './test/renderApp'
  *   order, which jsdom reproduces; a fix that relies on higher specificity alone would need a browser check;
  * - it caches computed styles until the DOM changes, and a focus change alone doesn't invalidate the cache, so the
  *   test touches an attribute before reading styles;
- * - it does not paint, so the ring's color contrast (≥ 3:1) is checked on the theme in `theme.spec.ts`.
+ * - it does not paint, so the ring's color contrast (≥ 3:1) is checked on the theme in `theme.spec.tsx`.
  */
 
 const RING = /^2px solid var\(--mui-palette-primary-main\)/

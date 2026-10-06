@@ -14,6 +14,6 @@
 ## Automated
 
 - `npm run verify`: lint, typecheck, tests (including `src/app/a11y.spec.tsx`, the axe checks, and
-  `src/app/theme.spec.ts`, the contrast checks) and build.
+  `src/app/theme.spec.tsx`, the contrast checks) and build.
 - `npm run size` after the build: initial JS (entry plus static imports) must be at most 150 kB gzip.
 - `npm run test:coverage` for the coverage figures in `test-plan.md`.

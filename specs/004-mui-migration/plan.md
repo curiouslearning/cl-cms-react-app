@@ -61,7 +61,7 @@ Tailwind path goes away with Tailwind.
 | --------- | ------ | --- |
 | I. Strict types | ✅ | MUI is typed; wrapper props stay typed; no `any`. |
 | II. Feature-driven | ✅ | Theme in `src/app`, primitives in `shared/ui`, pages stay in their features. |
-| III. Colocated specs | ✅ | `theme.spec.ts` next to the theme; `a11y.spec.tsx` next to `App` (cross-cutting); existing specs kept. |
+| III. Colocated specs | ✅ | `theme.spec.tsx` next to the theme; `a11y.spec.tsx` next to `App` (cross-cutting); existing specs kept. |
 | IV. Green build | ✅ | `npm run verify` before every commit. |
 | V. Component-driven UI (MUI) | ✅ | MUI + theme only; Tailwind removed at the end; per-component imports. |
 | VI. Accessibility | ✅ | axe for every route and dialog; theme contrast test; focus style in the theme. |
@@ -73,7 +73,7 @@ Tailwind path goes away with Tailwind.
 
 ```text
 specs/004-mui-migration/  plan.md research.md spec.md tasks.md test-plan.md checklists/requirements.md
-src/app/theme.ts (+ theme.spec.ts)          # palette light/dark, focus style, component defaults
+src/app/theme.ts (+ theme.spec.tsx)          # palette light/dark, focus style, component defaults
 src/app/App.tsx                             # ThemeProvider + CssBaseline
 src/app/a11y.spec.tsx                       # axe per route, role and dialog
 src/main.tsx                                # boots with a lazily loaded data layer

@@ -60,8 +60,13 @@ final figure is over 150, the work stops and reports the sizes and options (FR-0
 | focus ring | `#a1a1a1` | `#737373` |
 
 Some do not reach 4.5:1 as text (light secondary text `#737373` on white is 4.74 — passes; light error `#e7000b` on
-white ≈ 4.6). Each pair is checked by `theme.spec.ts` with the WCAG formula; any color that fails is darkened (light)
+white ≈ 4.6). Each pair is checked by `theme.spec.tsx` with the WCAG formula; any color that fails is darkened (light)
 or lightened (dark) minimally until it passes, and the change is recorded in the theme with its ratio.
+
+**Update (T033, after the browser QA run):** the check now covers every surface text sits on, not only page and
+paper: `action.hover` and `action.selected` over each, and raised Paper (its elevation overlay is turned off). To
+pass, light secondary text became `#6d6d6d` and light error `#dd000a`; the action tints are 0.04 / 0.06 (light) and
+0.05 / 0.10 (dark) instead of MUI's 0.04 / 0.08 and 0.08 / 0.16.
 
 ## R5. Accessibility checks
 

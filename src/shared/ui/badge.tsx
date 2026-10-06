@@ -22,7 +22,7 @@ interface BadgeProps {
 
 /**
  * A small status label on MUI `Chip` (spec 004, research §R6). Semantic colors are outlined, so their text is the
- * palette's main color on the surface, which `theme.spec.ts` checks for AA contrast.
+ * palette's main color on the surface, which `theme.spec.tsx` checks for AA contrast.
  */
 function Badge({ variant, children, onClick, ...props }: BadgeProps) {
   const look = LOOK[variant ?? 'default']

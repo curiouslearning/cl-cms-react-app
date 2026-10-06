@@ -22,7 +22,7 @@
 
 - New product behavior (none in this spec).
 - Color contrast measured in a real browser: jsdom can't paint, so contrast is checked on the theme's colors
-  (`theme.spec.ts`) and in the manual checklist (§5).
+  (`theme.spec.tsx`) and in the manual checklist (§5).
 
 ## 2. Test Approach
 
@@ -30,7 +30,7 @@
 | ----- | ------- | -------- |
 | Behavior (components, pages, flows) | Jest + React Testing Library + user-event | `src/**/*.spec.tsx` beside each target |
 | Accessibility | `jest-axe` 11 (axe-core 4.12) on the whole document | `src/app/a11y.spec.tsx` |
-| Theme contrast | MUI `getContrastRatio` on the theme palettes | `src/app/theme.spec.ts` |
+| Theme contrast | MUI `getContrastRatio` on the theme palettes | `src/app/theme.spec.tsx` |
 | Stack and budget guards | Source scans | `src/app/styling.spec.ts`, `src/app/startup.spec.ts` |
 | Shared primitives | Jest + RTL | `src/shared/ui/*.spec.tsx` |
 | Static analysis | `tsc -b` (strict), oxlint | `npm run typecheck`, `npm run lint` |
@@ -48,13 +48,13 @@
 | US1 | 2. No shadcn/ui, Radix, Tailwind, cva, clsx, tailwind-merge, tw-animate-css or unused icon set remains | `styling.spec.ts` → "depends on none of the former styling packages", "%s is gone" (`components.json`, `src/index.css`, `src/shared/lib/utils.ts`), "builds without the Tailwind plugin and tests without a CSS stub" | `package.json`, config | ✅ Pass |
 | US2 | 1. Each route per role, plus sign-in, unavailable, not-found, not-authorized and error screens: zero violations | `a11y.spec.tsx` → "signed in as %s › %s" (7 routes × contributor, user, admin), "the editor form at %s" (3), "User Management (admin)", "the not-authorized screen at %s for %s" (2), "the not-found screen", "the sign-in screen", "the server-unavailable screen", "the error screens › %s variant, %s" (4) | pages | ✅ Pass |
 | US2 | 2. Each dialog open: zero violations | `a11y.spec.tsx` → "dialogs while open › version notes", "› a confirmation", "› the token reveal", "› the game preview" | dialogs | ✅ Pass |
-| US2 | 3. A disabled rule has its reason written next to it | `a11y.spec.tsx` header comment: only jest-axe's default `color-contrast` and `link-in-text-block` are off (jsdom can't paint), replaced by `theme.spec.ts`; no other rule is disabled | `a11y.spec.tsx` | ✅ Pass |
+| US2 | 3. A disabled rule has its reason written next to it | `a11y.spec.tsx` header comment: only jest-axe's default `color-contrast` and `link-in-text-block` are off (jsdom can't paint), replaced by `theme.spec.tsx`; no other rule is disabled | `a11y.spec.tsx` | ✅ Pass |
 | US3 | 1. Focus returns to the opener when a dialog closes | `dialog.spec.tsx` → "returns focus to the control that opened it when closed with %s"; `confirm.spec.tsx` → "returns focus to the control that asked when %s", "… after confirming"; `App.spec.tsx` → "Keyboard-only main flows (US4)" | `dialog.tsx`, `confirm-dialog.tsx` | ✅ Pass |
 | US3 | 2. Sign out / upload in flight: nothing happens, focus stays (`aria-disabled`) | `AppLayout.spec.tsx` → "sends one sign-out request however many times I press while it is in flight"; `UploadCards.spec.tsx` → "ignores presses while an upload is in flight, keeping focus on the button"; `button.spec.tsx` → "stays focusable when aria-disabled, unlike disabled" | `AppLayout.tsx`, `UploadCards.tsx`, `button.tsx` | ✅ Pass |
 | US3 | 3. A toast is in a `role="status"` polite live region | `toaster.spec.tsx` → "announces messages in a polite status region", "shows each toast as an MUI surface inside the polite region, errors in the error color, never as an alert (T009)" | `toaster.tsx` | ✅ Pass |
-| US3 | 4. A visible focus indicator on any focused control | `App.spec.tsx` → "draws a visible focus outline in the primary color on whatever has keyboard focus (US3 scenario 4, T030)"; `theme.spec.ts` → "%s: focus ring on %s … reaches 3:1" | `theme.ts` | ✅ Pass |
-| US4 | 1. Dark palette when the OS prefers dark, light otherwise | `theme.spec.ts` → "defines both color schemes and switches them with the OS preference"; `App.spec.tsx` → "styles the app with the CMS theme, switching palettes with the OS color-scheme preference" | `theme.ts`, `App.tsx` | ✅ Pass |
-| US4 | 2. Every theme text color ≥ 4.5:1 in light and dark | `theme.spec.ts` → "%s: %s (%s on %s) reaches %d:1" (text, secondary, primary, error, success, warning on background and paper; text on filled primary, error, success, warning; both schemes) | `theme.ts` | ✅ Pass |
+| US3 | 4. A visible focus indicator on any focused control | `App.spec.tsx` → "draws a visible focus outline in the primary color on whatever has keyboard focus (US3 scenario 4, T030)"; `theme.spec.tsx` → "%s: focus ring on %s … reaches 3:1" | `theme.ts` | ✅ Pass |
+| US4 | 1. Dark palette when the OS prefers dark, light otherwise | `theme.spec.tsx` → "defines both color schemes and switches them with the OS preference"; `App.spec.tsx` → "styles the app with the CMS theme, switching palettes with the OS color-scheme preference" | `theme.ts`, `App.tsx` | ✅ Pass |
+| US4 | 2. Every theme text color ≥ 4.5:1 in light and dark | `theme.spec.tsx` → "%s: %s (%s on %s) reaches %d:1" (text, secondary, primary, error, success, warning on background and paper; text on filled primary, error, success, warning; both schemes) | `theme.ts` | ✅ Pass |
 | FR-007 | Initial JS ≤ 150 kB gzip | `npm run size` (149.61 kB); `startup.spec.ts` → "%s imports no screen-specific MUI component"; `features/auth/index.spec.ts`, `features/publish/index.spec.ts` (lazy sign-in, banner, Publish page) | start-up files | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
@@ -63,7 +63,7 @@
 | ---- | ---------- | ------ |
 | A test broke only because the DOM changed: fix the query, not the assertion | Badge `title` read with `.closest('[title]')` (`ManifestListPage.spec`, `LanguageChecklist.spec`); confirmations are lazy, so `findByRole('alertdialog')` replaces `getByRole` (inventory, languages, manifests, tokens, upload, users specs); console line level read from `data-level` instead of Tailwind classes (`PreviewDialog.spec`) | ✅ |
 | A Radix-only primitive API removed with its test | `dialog.spec` "lets the caller take over focus on close" (`onCloseAutoFocus`): its only user was `confirm.tsx`; the confirmation dialog now returns focus itself, covered by `confirm.spec` "returns focus to the control that asked…" | ✅ |
-| axe can't check color in jsdom | `theme.spec.ts` contrast pairs; manual check §5 | ✅ |
+| axe can't check color in jsdom | `theme.spec.tsx` contrast pairs; manual check §5 | ✅ |
 | A violation found by axe | `nested-interactive`: the editor's orientation select inside `<summary>`; moved to the engine's content (T019); `a11y.spec` "signed in as user/admin › /inventory" | ✅ |
 | Budget over after the migration | T021 measured 157.0 kB; T027 brought it to 149.61 kB; `startup.spec.ts` guards the start-up files | ✅ |
 | The mock API loaded at start-up | `createApi.spec.ts` (async, dynamic import); `npm run size` lists no `createMockApi` chunk | ✅ |

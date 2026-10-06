@@ -103,6 +103,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `Typography`, so muted text showed in the body color and OK marks lost their green. Use `textSecondary` and
   `success`; computed-color tests (`layout.spec`, `TokensPage.spec`) and a `styling.spec` guard against palette paths
   in `color` props
+- [X] T033 Fix T001 (MUI-2, MUI-3): light secondary text was 4.34:1 on `action.hover` (Inventory), and dark dialogs
+  sat on MUI's elevation overlay (secondary 4.19:1, error 3.75:1). Light secondary `#6d6d6d`, light error
+  `#dd000a`, lighter action tints in both schemes, and no Paper elevation overlay. `theme.spec.tsx` checks every text
+  color on every surface used (page, paper, `action.hover` and `action.selected` over each) and the raised Paper's
+  computed background
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
