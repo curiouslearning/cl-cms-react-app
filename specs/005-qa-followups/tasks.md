@@ -26,6 +26,12 @@ description: "Task list for the QA follow-ups"
 
 - [X] T006 `npm run verify` (size gate included), coverage; CHANGELOG; `test-plan.md`
 
+## Phase 3: Second browser QA run
+
+- [X] T007 Fix T001: when a page's requests answer 401 together (User Management sends 2, Upload 3), the second 401
+  overwrote the expired user with nobody, so anyone signing in next got the previous person's page. Once signed out,
+  later 401s leave the state as it is (`signInLanding.spec`, 2 and 3 concurrent 401s, same and different person)
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 → T006 (independent fixes, done in order for one-commit-per-task clarity).

@@ -63,13 +63,19 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   }, [api, attempt])
 
   useSessionExpired(() => {
-    setState((current) => ({
-      status: 'signed-out',
-      configured: configuredOf(current),
-      expired: true,
-      endedOnPurpose: false,
-      expiredUser: current.status === 'signed-in' ? current.user.email : null,
-    }))
+    setState((current) =>
+      // A page's requests often fail together: only the first 401 ends the session. Later ones must not overwrite
+      // whose session it was, nor turn a deliberate sign-out into an expiry (spec 005, T007).
+      current.status === 'signed-out'
+        ? current
+        : {
+            status: 'signed-out',
+            configured: configuredOf(current),
+            expired: true,
+            endedOnPurpose: false,
+            expiredUser: current.status === 'signed-in' ? current.user.email : null,
+          },
+    )
   })
 
   const accept = useCallback((info: SessionInfo) => setState(toState(info)), [])
