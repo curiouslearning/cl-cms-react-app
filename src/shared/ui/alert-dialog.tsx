@@ -1,7 +1,7 @@
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 import type { ComponentProps } from 'react'
 
-import { buttonVariants } from '@/shared/ui/button'
+import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
 function AlertDialog(props: ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -63,17 +63,20 @@ function AlertDialogDescription({ className, ...props }: ComponentProps<typeof A
 
 type AlertDialogActionProps = ComponentProps<typeof AlertDialogPrimitive.Action> & { destructive?: boolean }
 
-function AlertDialogAction({ className, destructive = false, ...props }: AlertDialogActionProps) {
+function AlertDialogAction({ destructive = false, children, ...props }: AlertDialogActionProps) {
   return (
-    <AlertDialogPrimitive.Action
-      className={cn(buttonVariants({ variant: destructive ? 'destructive' : 'default' }), className)}
-      {...props}
-    />
+    <AlertDialogPrimitive.Action asChild {...props}>
+      <Button variant={destructive ? 'destructive' : 'default'}>{children}</Button>
+    </AlertDialogPrimitive.Action>
   )
 }
 
-function AlertDialogCancel({ className, ...props }: ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
-  return <AlertDialogPrimitive.Cancel className={cn(buttonVariants({ variant: 'outline' }), className)} {...props} />
+function AlertDialogCancel({ children, ...props }: ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+  return (
+    <AlertDialogPrimitive.Cancel asChild {...props}>
+      <Button variant="outline">{children}</Button>
+    </AlertDialogPrimitive.Cancel>
+  )
 }
 
 export {

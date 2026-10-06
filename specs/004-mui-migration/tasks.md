@@ -32,7 +32,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 3: Shared primitives (same exports)
 
-- [ ] T005 [US1] `Button` on MUI `Button` (variants, sizes, `asChild` via `component`), with `button.spec.tsx`
+- [X] T005 [US1] `Button` on MUI `Button` (variants, sizes, `asChild` via `component`), with `button.spec.tsx`
 - [ ] T006 [US1] `Badge` (Chip), `Card`/`CardTitle`/`CardDescription`, `PageHeader`/`LoadState` on MUI
 - [ ] T007 [US1] `Input`, `Textarea`, `NativeSelect`, `Label` on MUI form controls (ids and refs reach the native
   element)

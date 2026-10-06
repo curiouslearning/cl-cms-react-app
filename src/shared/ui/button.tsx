@@ -1,46 +1,60 @@
-import { Slot } from '@radix-ui/react-slot'
-import { cva, type VariantProps } from 'class-variance-authority'
-import type { ComponentProps } from 'react'
+import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button'
+import { Children, isValidElement, type ComponentProps, type ElementType, type ReactNode } from 'react'
 
-import { cn } from '@/shared/lib/utils'
+type Variant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
+type Size = 'default' | 'sm' | 'lg' | 'icon'
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-  {
-    variants: {
-      variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
-        destructive: 'bg-destructive text-white shadow-xs hover:bg-destructive/90',
-        outline: 'border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-      },
-      size: {
-        default: 'h-9 px-4 py-2 has-[>svg]:px-3',
-        sm: 'h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5',
-        lg: 'h-10 rounded-md px-6 has-[>svg]:px-4',
-        icon: 'size-9',
-      },
-    },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
-  },
-)
-
-type ButtonProps = ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }
-
-function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
-  const Comp = asChild ? Slot : 'button'
-
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />
+type ButtonProps = Omit<ComponentProps<'button'>, 'color'> & {
+  readonly variant?: Variant | null | undefined
+  readonly size?: Size | null | undefined
+  /** Render the single child element (for example a router `Link`) as the button. */
+  readonly asChild?: boolean
 }
 
-// eslint-disable-next-line react/only-export-components -- shadcn/ui convention: export variants alongside the component
-export { Button, buttonVariants }
+const VARIANTS: Record<Variant, Pick<MuiButtonProps, 'variant' | 'color'>> = {
+  default: { variant: 'contained', color: 'primary' },
+  destructive: { variant: 'contained', color: 'error' },
+  outline: { variant: 'outlined', color: 'primary' },
+  secondary: { variant: 'contained', color: 'secondary' },
+  ghost: { variant: 'text', color: 'primary' },
+  link: { variant: 'text', color: 'primary' },
+}
+
+const SIZES: Record<Size, Pick<MuiButtonProps, 'size' | 'sx'>> = {
+  default: { size: 'medium' },
+  sm: { size: 'small' },
+  lg: { size: 'large' },
+  icon: { size: 'small', sx: { minWidth: 0, px: 1 } },
+}
+
+/** The CMS button: MUI `Button` behind the variants the pages use (spec 004, research §R6). */
+function Button({ variant, size, asChild = false, children, ...props }: ButtonProps) {
+  const look = VARIANTS[variant ?? 'default']
+  const { sx, ...scale } = SIZES[size ?? 'default']
+  const linkLook = variant === 'link' ? { minWidth: 0, p: 0, textDecoration: 'underline', textUnderlineOffset: 4 } : {}
+  const common = { ...look, ...scale, sx: { ...sx, ...linkLook } }
+
+  if (asChild) {
+    const child = Children.only(children)
+    if (!isValidElement<Record<string, unknown>>(child)) throw new Error('Button asChild needs exactly one element')
+    const { children: inner, ...childProps } = child.props
+    // Justified cast: a valid element's type is always a renderable element type (an intrinsic tag or a component).
+    const component = child.type as ElementType
+    // Justified cast: the child's children are React children by construction.
+    const label = inner as ReactNode
+    return (
+      <MuiButton component={component} {...common} {...props} {...childProps}>
+        {label}
+      </MuiButton>
+    )
+  }
+
+  return (
+    <MuiButton {...common} {...props}>
+      {children}
+    </MuiButton>
+  )
+}
+
+export { Button }
 export type { ButtonProps }
