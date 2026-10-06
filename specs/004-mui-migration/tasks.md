@@ -135,7 +135,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `RouteErrorBoundary` (reset by any navigation, so "Try again" still works) replaces `errorElement`; router error
   responses no longer exist, so that branch of `describeRouteError` is gone. Tests render through `MemoryRouter`
   (`renderApp`, `RouterSpy`); `startup.spec` guards against data-router APIs at start-up
-- [X] T040 Shared lazy chunks: `src/app/chunkGroups.ts` (used by `vite.config.ts`) puts MUI pieces only signed-in
+- [X] T040 (**reverted by T045**: its chunk groups made a chunk cycle that crashed the production build) Shared lazy chunks: `src/app/chunkGroups.ts` (used by `vite.config.ts`) puts MUI pieces only signed-in
   screens use into `mui-layout`, `mui-forms`, `mui-dialog`, `mui-table`, and the lazily used shared wrappers into
   `ui` (groups hold only the modules they name). `LoadState` gets its own module, so start-up code no longer pulls in
   `PageHeader`'s Stack; `startup.spec` now also forbids Stack and Paper at start-up; `chunkGroups.spec` checks the
@@ -152,6 +152,12 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   CHANGELOG; `gates.spec` checks the scripts
 - [X] T044 Coverage after T031–T043 (94.66 / 86.74 / 96.83 / 96.85) and the delivery records: test plan (bundle
   table in Vite's numbers, FR-007 met, lazy-shell UX), README (start-up budget, declarative routing), CHANGELOG
+
+### Second browser QA run (fixes on `005-qa-followups`)
+
+- [X] T045 Revert T040 (`git revert 3e4915a`): its chunk groups created a chunk cycle (`mui-forms` ↔ `Input`, and
+  `mui-forms` statically importing feature chunks), and the production build crashed on first render
+  (`__emotion_styles` of undefined). The revert restores `LoadState` in `page.tsx` and the Stack/Paper start-up rules
 
 > Constitution v4.1.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
