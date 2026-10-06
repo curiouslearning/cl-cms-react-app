@@ -51,7 +51,7 @@ const STARTUP_FILES = [...graph.keys()].map(name).sort()
 
 describe('start-up files stay within the bundle budget (spec 004, T027, T036)', () => {
   it('follows the real start-up import graph', () => {
-    expect(STARTUP_FILES).toEqual(expect.arrayContaining(['src/main.tsx', 'src/app/App.tsx', 'src/app/layout/AppLayout.tsx', 'src/app/theme.ts']))
+    expect(STARTUP_FILES).toEqual(expect.arrayContaining(['src/main.tsx', 'src/app/App.tsx', 'src/app/routes.tsx', 'src/app/theme.ts', 'src/app/pages/RouteErrorPage.tsx']))
     // Lazy on purpose: these must not be reachable through static imports.
     for (const lazyFile of [
       'src/features/auth/components/SignInPage.tsx',
@@ -60,6 +60,16 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
       'src/shared/ui/confirm-dialog.tsx',
       'src/shared/ui/dialog.tsx',
       'src/shared/api/mock/createMockApi.ts',
+      // The signed-in shell and what only it uses (T038): loaded after the session check.
+      'src/app/layout/AppLayout.tsx',
+      'src/app/layout/SideNav.tsx',
+      'src/app/pages/NotFoundPage.tsx',
+      'src/features/auth/components/RequireRole.tsx',
+      'src/features/publish/components/DeliveryStatusProvider.tsx',
+      'src/features/publish/model/deliveryModel.ts',
+      'src/shared/ui/confirm.tsx',
+      'src/shared/ui/toaster.tsx',
+      'src/shared/ui/link.tsx',
     ]) {
       expect(STARTUP_FILES).not.toContain(lazyFile)
     }

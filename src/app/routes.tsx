@@ -1,22 +1,23 @@
 import { Suspense } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
-import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
-import { PublishPage } from '@/features/publish'
+import { RedirectIfSignedIn, RequireSession, SignInPage } from '@/features/auth'
 import { LoadState } from '@/shared/ui/page'
 
-import { AppLayout } from './layout/AppLayout'
 import {
   InventoryPage,
   LanguageForm,
   LanguagesPage,
   ManifestEditorPage,
   ManifestListPage,
+  NotFoundPage,
+  PublishPage,
+  RequireRole,
+  SignedInShell,
   TokensPage,
   UploadPage,
   UsersPage,
 } from './pages/lazyPages'
-import { NotFoundPage } from './pages/NotFoundPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 
 /** The sections, shown inside the signed-in layout. */
@@ -80,7 +81,11 @@ export function createRoutes(): RouteObject[] {
           element: <RequireSession />,
           children: [
             {
-              element: <AppLayout />,
+              element: (
+                <Suspense fallback={<LoadState />}>
+                  <SignedInShell />
+                </Suspense>
+              ),
               children: [
                 {
                   // A section that crashes or whose code can't be downloaded keeps the header and nav usable

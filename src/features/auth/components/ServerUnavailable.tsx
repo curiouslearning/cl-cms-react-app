@@ -1,4 +1,4 @@
-import Stack from '@mui/material/Stack'
+import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 
 import { Button } from '@/shared/ui/button'
@@ -14,7 +14,7 @@ export function ServerUnavailable() {
   const { state, retry } = useSession()
   if (state.status !== 'unavailable') return null
   return (
-    <Stack component="main" sx={{ mx: 'auto', maxWidth: 448, alignItems: 'center', gap: 2, px: 3, py: 8, textAlign: 'center' }}>
+    <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 448, alignItems: 'center', gap: 2, px: 3, py: 8, textAlign: 'center' }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
         Can't reach the CMS server
       </Typography>
@@ -31,6 +31,6 @@ export function ServerUnavailable() {
       <Typography role="status" variant="body2" color="textSecondary" sx={{ minHeight: 20 }}>
         {state.retrying ? 'Checking again…' : ''}
       </Typography>
-    </Stack>
+    </Box>
   )
 }

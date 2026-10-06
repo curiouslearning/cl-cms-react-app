@@ -4,8 +4,6 @@ import { RouterProvider, type createBrowserRouter } from 'react-router'
 
 import { SessionProvider } from '@/features/auth'
 import { ApiProvider, type CmsApi } from '@/shared/api'
-import { ConfirmProvider } from '@/shared/ui/confirm'
-import { ToastProvider } from '@/shared/ui/toaster'
 
 import { theme } from './theme'
 
@@ -22,13 +20,10 @@ export function App({ api, router }: AppProps) {
       {/* enableColorScheme: native controls and scrollbars follow the light or dark scheme too. */}
       <CssBaseline enableColorScheme />
       <ApiProvider api={api}>
-        <ToastProvider>
-          <ConfirmProvider>
-            <SessionProvider>
-              <RouterProvider router={router} />
-            </SessionProvider>
-          </ConfirmProvider>
-        </ToastProvider>
+        {/* Toasts and confirmations are signed-in only: they live in the lazily loaded shell (T038). */}
+        <SessionProvider>
+          <RouterProvider router={router} />
+        </SessionProvider>
       </ApiProvider>
     </ThemeProvider>
   )

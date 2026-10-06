@@ -1,4 +1,4 @@
-import Stack from '@mui/material/Stack'
+import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useLocation, useNavigate, useRouteError } from 'react-router'
 
@@ -39,14 +39,14 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
   const canTryAgain = variant === 'section' && info.kind === 'render'
 
   const body = (
-    <Stack component="section" aria-labelledby="route-error-title" sx={{ alignItems: 'flex-start', gap: 1.5 }}>
+    <Box component="section" aria-labelledby="route-error-title" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
       <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
         {heading(info, variant)}
       </Typography>
       <Typography role="alert" variant="body2" color="textSecondary">
         {info.kind === 'chunk' ? CHUNK_TEXT : info.message}
       </Typography>
-      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {canTryAgain ? (
           <Button
             onClick={() => void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true })}
@@ -57,17 +57,17 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
         <Button variant={canTryAgain ? 'outline' : 'default'} onClick={() => reloadPage()}>
           Reload page
         </Button>
-      </Stack>
-    </Stack>
+      </Box>
+    </Box>
   )
 
   if (variant === 'section') return body
   return (
-    <Stack component="main" sx={{ mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
+    <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
       <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
         Curious Reader · Content CMS
       </Typography>
       {body}
-    </Stack>
+    </Box>
   )
 }

@@ -3,7 +3,8 @@ import { screen } from '@testing-library/react'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
-import { RedirectIfSignedIn, RequireRole, RequireSession } from './guards'
+import { RedirectIfSignedIn, RequireSession } from './guards'
+import { RequireRole } from './RequireRole'
 
 const secret = { path: '/secret', element: <RequireSession />, children: [{ index: true, element: <p>secret page</p> }] }
 

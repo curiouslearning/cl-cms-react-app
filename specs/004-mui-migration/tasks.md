@@ -124,6 +124,13 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   Vite's sizes throughout, CHANGELOG and test plan no longer overstate the checks, and test-plan §7 records the T017
   trailer slip and the shared primitives that page tasks changed
 
+### Budget: load on demand (user decision: keep 150 kB, aim for ≤ 145 kB, make `size` a gate)
+
+- [X] T038 Lazy-load the signed-in shell: `SignedInShell` (toasts, confirmations, header, side navigation, delivery
+  status) loads after the session check behind `LoadState`; `RequireRole`, the not-found page and the Publish page
+  load with the sections; start-up screens use `Box` instead of `Stack`/`Paper`. `startup.spec` asserts the shell is
+  out of the start-up graph; `shell.spec` covers a shell that fails to download
+
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
