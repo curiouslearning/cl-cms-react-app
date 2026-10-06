@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 
-import { createMockApi, type MockApiOptions, type MockControls } from '@/shared/api'
+import { createMockApi, type MockApiOptions, type MockControls } from '@/shared/api/mock/createMockApi'
 import { createHttpApi } from '@/shared/api/http/createHttpApi'
 import { fakeFetch } from '@/test/fakeFetch'
 

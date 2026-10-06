@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { ApiError, createMockApi } from '@/shared/api'
+import { ApiError } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { LanguagesPage } from './LanguagesPage'

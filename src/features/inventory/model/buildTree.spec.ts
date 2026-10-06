@@ -1,4 +1,5 @@
-import { createMockApi, type InventoryItem } from '@/shared/api'
+import { type InventoryItem } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { buildTree, describeItem, languageName } from './buildTree'
 

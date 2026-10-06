@@ -71,6 +71,14 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [ ] T024 Update `CHANGELOG.md`
 - [ ] T025 Generate `specs/004-mui-migration/test-plan.md` (final task)
 
+### Added during implementation
+
+- [X] T026 Fix T003: the mock still loaded at start-up. Rolldown placed its CommonJS helpers in the mock chunk, and
+  the `@/shared/api` barrel's re-export of `createMockApi` became a side-effect import, so the entry imported the mock
+  chunk statically. React and the other CommonJS packages now share a `react` chunk (`vite.config.ts`), the barrel no
+  longer re-exports the mock (tests import it from `@/shared/api/mock/createMockApi`), and budgets are measured as
+  **initial JS**: the entry plus every chunk it imports statically
+
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies

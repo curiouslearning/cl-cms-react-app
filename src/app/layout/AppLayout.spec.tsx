@@ -2,7 +2,8 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 
-import { createMockApi, SessionExpiredError, type CmsApi } from '@/shared/api'
+import { SessionExpiredError, type CmsApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
 import { App } from '../App'

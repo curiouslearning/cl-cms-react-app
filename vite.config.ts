@@ -24,5 +24,22 @@ export default defineConfig(({ mode }) => {
     },
     server: { proxy },
     preview: { proxy },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // React and the other CommonJS packages every page needs share one chunk. Left alone, Rolldown put its
+            // CommonJS helpers into the first lazy chunk that needed them (the mock data layer), and the entry then
+            // imported that chunk statically, defeating its lazy loading (spec 004, T026).
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules\/(react|react-dom|scheduler|react-is|hoist-non-react-statics|prop-types|use-sync-external-store)\//,
+              },
+            ],
+          },
+        },
+      },
+    },
   }
 })

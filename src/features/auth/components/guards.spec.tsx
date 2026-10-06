@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 
-import { createMockApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession } from './guards'

@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 
-import { createMockApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 

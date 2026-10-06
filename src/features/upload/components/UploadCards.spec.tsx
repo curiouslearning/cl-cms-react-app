@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { createMockApi, type EngineUpload, type InventoryItem } from '@/shared/api'
+import { type EngineUpload, type InventoryItem } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { UploadPage } from './UploadPage'
