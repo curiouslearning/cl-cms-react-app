@@ -58,7 +58,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 5: Accessibility checks
 
-- [ ] T019 [US2] `src/app/a11y.spec.tsx`: axe on every route per role where it differs, the sign-in, unavailable,
+- [X] T019 [US2] `src/app/a11y.spec.tsx`: axe on every route per role where it differs, the sign-in, unavailable,
   not-found, not-authorized and error screens, and each dialog open (notes, confirmation, token reveal, preview);
   fix any violation found
 

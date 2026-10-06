@@ -11,7 +11,7 @@ import { ItemLine } from './ItemLine'
 
 export interface InventoryTreeProps {
   readonly engines: readonly EngineNode[]
-  /** Renders the orientation control (or tag) in an engine's summary. */
+  /** Renders the orientation control (or tag) at the top of an engine's expanded content. */
   readonly renderOrientation?: (engine: EngineNode) => ReactNode
   /** Customizes each item line (channel actions, notes, preview). */
   readonly renderItem?: (item: InventoryItem, label: string) => ReactNode
@@ -70,9 +70,10 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
               <Meta>
                 {engine.slug} · {engine.countLabel}
               </Meta>
-              {renderOrientation?.(engine)}
             </Box>
             <Box sx={{ pb: 1 }}>
+              {/* Not inside <summary>: a control there would be nested in the disclosure button (axe nested-interactive). */}
+              {renderOrientation ? <Box sx={{ pl: 2, pb: 0.5 }}>{renderOrientation(engine)}</Box> : null}
               {empty ? (
                 <Typography variant="caption" color="text.secondary" component="p" sx={{ pl: 2 }}>
                   No content yet.

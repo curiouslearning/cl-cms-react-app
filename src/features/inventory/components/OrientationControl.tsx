@@ -9,7 +9,7 @@ interface OrientationControlProps {
   readonly onChange?: (orientation: Orientation) => void
 }
 
-/** The per-engine screen orientation, shown in the engine's summary line (US3 scenario 8). */
+/** The per-engine screen orientation, shown at the top of the engine's content (US3 scenario 8). */
 export function OrientationControl({ engineTitle, value, onChange }: OrientationControlProps) {
   if (!onChange) {
     return <Badge variant="outline">{value}</Badge>

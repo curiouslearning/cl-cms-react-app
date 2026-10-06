@@ -1,0 +1,161 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+
+import type { Role } from '@/shared/api'
+
+import { RouteErrorPage, type RouteErrorVariant } from './pages/RouteErrorPage'
+import { renderApp } from './test/renderApp'
+
+/**
+ * Automated accessibility checks (spec 004, FR-007 / SC-003): every route for each role whose screen differs, the
+ * screens shown outside the sections, and every dialog while open. Each check runs axe on the whole document, so
+ * dialogs (rendered in a portal) are included. jest-axe turns off axe's two color rules (`color-contrast` and
+ * `link-in-text-block`) because jsdom does not lay out or paint: the theme's text, focus and link colors are checked
+ * by `theme.spec.ts`, and in-text links are underlined. No other rule is turned off.
+ */
+
+jest.setTimeout(30_000)
+
+async function expectNoViolations() {
+  expect(await axe(document.body)).toHaveNoViolations()
+}
+
+/** Waits for a section's heading and for its data and the delivery banner to finish loading. */
+async function sectionReady(title: string) {
+  await screen.findByRole('heading', { level: 1, name: title })
+  await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
+}
+
+const SECTIONS: readonly (readonly [url: string, title: string])[] = [
+  ['/languages', 'Languages'],
+  ['/inventory', 'Inventory'],
+  ['/manifests', 'Manifests'],
+  ['/manifests/mf-hindi-pilot', 'Manifests'],
+  ['/upload', 'Upload'],
+  ['/publish', 'Publish'],
+  ['/tokens', 'MCP tokens'],
+]
+
+const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
+
+describe('accessibility: axe finds no violations (spec 004)', () => {
+  describe.each(ROLES)('signed in as %s', (role) => {
+    it.each(SECTIONS)('%s', async (url, title) => {
+      renderApp({ url, signedInAs: role })
+      await sectionReady(title)
+      await expectNoViolations()
+    })
+  })
+
+  it.each([
+    ['/languages/new', 'user'],
+    ['/languages/sw/edit', 'user'],
+    ['/manifests/new', 'user'],
+  ] as const)('the editor form at %s', async (url, role) => {
+    renderApp({ url, signedInAs: role })
+    await screen.findAllByRole('heading', { level: 2 })
+    await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
+    await expectNoViolations()
+  })
+
+  it('User Management (admin)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await sectionReady('User Management')
+    await expectNoViolations()
+  })
+
+  it.each([
+    ['/users', 'user'],
+    ['/languages/new', 'contributor'],
+  ] as const)('the not-authorized screen at %s for %s', async (url, role) => {
+    renderApp({ url, signedInAs: role })
+    await screen.findByRole('heading', { name: /not authorized|permission/i })
+    await expectNoViolations()
+  })
+
+  it('the not-found screen', async () => {
+    renderApp({ url: '/no-such-page', signedInAs: 'user' })
+    await screen.findByRole('heading', { name: /not found/i })
+    await expectNoViolations()
+  })
+
+  it('the sign-in screen', async () => {
+    renderApp({ url: '/sign-in' })
+    await screen.findByRole('heading', { level: 1 })
+    await expectNoViolations()
+  })
+
+  it('the server-unavailable screen', async () => {
+    renderApp({ url: '/languages', signedInAs: 'user', beforeRender: (controls) => controls.setOffline(true) })
+    await screen.findByRole('heading', { name: "Can't reach the CMS server" })
+    await expectNoViolations()
+  })
+
+  describe('the error screens', () => {
+    beforeEach(() => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    })
+    afterEach(() => jest.restoreAllMocks())
+
+    const crash = new Error('Boom')
+    const chunk = new TypeError('Failed to fetch dynamically imported module: /assets/inventory-a3Z.js')
+
+    it.each([
+      ['section', crash],
+      ['section', chunk],
+      ['page', crash],
+      ['page', chunk],
+    ] as const)('%s variant, %s', async (variant: RouteErrorVariant, error) => {
+      function Failing(): never {
+        throw error
+      }
+      const router = createMemoryRouter([{ path: '/x', element: <Failing />, errorElement: <RouteErrorPage variant={variant} /> }], {
+        initialEntries: ['/x'],
+      })
+      render(<RouterProvider router={router} />)
+      await screen.findByRole('heading')
+      await expectNoViolations()
+    })
+  })
+
+  describe('dialogs while open', () => {
+    it('version notes', async () => {
+      renderApp({ url: '/inventory', signedInAs: 'user' })
+      await sectionReady('Inventory')
+      await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
+      await screen.findByRole('dialog', { name: 'Version notes' })
+      await expectNoViolations()
+    })
+
+    it('a confirmation', async () => {
+      renderApp({ url: '/inventory', signedInAs: 'user' })
+      await sectionReady('Inventory')
+      await userEvent.click(screen.getByRole('button', { name: 'development: promote to production — Engine runtime v2' }))
+      await screen.findByRole('alertdialog', { name: 'Promote to production?' })
+      await expectNoViolations()
+    })
+
+    it('the token reveal', async () => {
+      renderApp({ url: '/tokens', signedInAs: 'user' })
+      await sectionReady('MCP tokens')
+      const create = within(screen.getByRole('region', { name: 'Create MCP token' }))
+      await userEvent.type(create.getByLabelText('Token name'), 'ci bot')
+      await userEvent.click(create.getByRole('button', { name: 'Create token' }))
+      await screen.findByRole('dialog')
+      await screen.findByLabelText('Token value')
+      await expectNoViolations()
+    })
+
+    it('the game preview', async () => {
+      renderApp({ url: '/inventory', signedInAs: 'contributor' })
+      await sectionReady('Inventory')
+      await userEvent.click(within(screen.getByRole('list', { name: 'Feed The Monster content' })).getByRole('button', { name: 'Preview English v1' }))
+      const dialog = await screen.findByRole('dialog')
+      await within(dialog).findByTitle(/^Preview:/)
+      await expectNoViolations()
+    })
+  })
+})
