@@ -33,6 +33,8 @@ const MIGRATED = [
   'src/features/upload/components/UploadPage.tsx',
   'src/features/upload/components/ReserveCards.tsx',
   'src/features/upload/components/UploadCards.tsx',
+  'src/features/publish/components/DeliveryBanner.tsx',
+  'src/features/publish/components/PublishPage.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {

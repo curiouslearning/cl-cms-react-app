@@ -52,7 +52,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `NotesDialog`)
 - [X] T014 [US1] Manifests (the checklist's checkboxes become MUI Checkbox in FormControlLabel)
 - [X] T015 [US1] Upload
-- [ ] T016 [US1] Publish (`DeliveryBanner`, `PublishPage`)
+- [X] T016 [US1] Publish (`DeliveryBanner`, `PublishPage`)
 - [ ] T017 [US1] Tokens and Users
 - [ ] T018 [US1] Preview dialog
 
