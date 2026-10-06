@@ -46,7 +46,8 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T011 [US1] App shell (with `src/app/styling.spec.ts`, which checks each migrated file for Tailwind classes,
   `cn()` and lucide icons, and the shared `RouterLink` in `src/shared/ui/link.tsx`): `AppLayout`, `SideNav` (visible focus on links), `NotFoundPage`, `RouteErrorPage`,
   `guards`, `ServerUnavailable`, `SignInPage`
-- [ ] T012 [US1] Languages
+- [X] T012 [US1] Languages (with the shared layout pieces in `src/shared/ui/layout.tsx`: Field, FieldGrid, Row,
+  Muted, ErrorText, Code, VisuallyHidden)
 - [ ] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,
   `NotesDialog`)
 - [ ] T014 [US1] Manifests

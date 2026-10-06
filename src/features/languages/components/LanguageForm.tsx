@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -6,6 +7,8 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { ErrorText, Field, FieldGrid, Muted, Row } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { normalizeCode, validateLanguage, type LanguageFormValues } from '../model/languageRules'
@@ -23,10 +26,8 @@ export function LanguageForm() {
     return (
       <Card>
         <CardTitle>Language not found</CardTitle>
-        <p className="text-muted-foreground text-sm">There is no language with the code "{code}".</p>
-        <Link to="/languages" className="text-primary text-sm underline underline-offset-4">
-          Back to languages
-        </Link>
+        <Muted>There is no language with the code "{code}".</Muted>
+        <RouterLink to="/languages">Back to languages</RouterLink>
       </Card>
     )
   }
@@ -82,9 +83,9 @@ function LanguageFormCard({ existing }: { readonly existing: LanguageWithCounts 
   return (
     <Card aria-label={title}>
       <CardTitle>{title}</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)} noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
+      <Stack component="form" onSubmit={(e) => void submit(e)} noValidate sx={{ gap: 1.5 }}>
+        <FieldGrid>
+          <Field>
             <Label htmlFor="lf-code">Lang code{isNew ? '' : ' (not editable)'}</Label>
             <Input
               id="lf-code"
@@ -94,8 +95,8 @@ function LanguageFormCard({ existing }: { readonly existing: LanguageWithCounts 
               disabled={!isNew}
               placeholder="haitian-creole"
             />
-          </div>
-          <div className="grid gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor="lf-display">Display name</Label>
             <Input
               id="lf-display"
@@ -104,36 +105,36 @@ function LanguageFormCard({ existing }: { readonly existing: LanguageWithCounts 
               onChange={set('displayName')}
               placeholder="Haitian Creole"
             />
-          </div>
-          <div className="grid gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor="lf-native">Native name</Label>
             <Input id="lf-native" value={values.displayNameNative} onChange={set('displayNameNative')} placeholder="Kreyòl Ayisyen" />
-          </div>
-          <div className="grid gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor="lf-desc">Description</Label>
             <Input id="lf-desc" value={values.description} onChange={set('description')} />
-          </div>
-        </div>
+          </Field>
+        </FieldGrid>
         {isNew ? (
-          <p className="text-muted-foreground text-sm">
+          <Muted>
             <strong>Note:</strong> the lang code can NOT be changed in the future — pick it carefully. Once saved, content
             can be uploaded for this language.
-          </p>
+          </Muted>
         ) : null}
         {error ? (
-          <p role="alert" className="text-destructive text-sm font-semibold">
+          <ErrorText>
             {error}
-          </p>
+          </ErrorText>
         ) : null}
-        <div className="flex gap-2">
+        <Row>
           <Button type="submit" disabled={saving}>
             {isNew ? 'Add language' : 'Save changes'}
           </Button>
           <Button asChild variant="outline">
             <Link to="/languages">Cancel</Link>
           </Button>
-        </div>
-      </form>
+        </Row>
+      </Stack>
     </Card>
   )
 }

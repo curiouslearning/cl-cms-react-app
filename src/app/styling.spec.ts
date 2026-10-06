@@ -14,6 +14,8 @@ const MIGRATED = [
   'src/features/auth/components/guards.tsx',
   'src/features/auth/components/ServerUnavailable.tsx',
   'src/features/auth/components/SignInPage.tsx',
+  'src/features/languages/components/LanguagesPage.tsx',
+  'src/features/languages/components/LanguageForm.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {
