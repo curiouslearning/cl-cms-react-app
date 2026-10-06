@@ -47,6 +47,9 @@ description: "Task list for the QA follow-ups"
   generated text), and the CSS tooltip was clipped by the table's scrolling container. The time's text is the visible
   time only; the full time is its description once (a `hidden` element); MUI's `Tooltip` shows it on hover and focus
   from a portal (`local-time.spec`)
+- [X] T012 A request sent before a sign-out that answers 401 after someone else signed in signed that person out. The
+  API layer tags each call with the session generation it was made in (a new one at every sign-in and sign-out) and
+  only a 401 from the current generation ends the session (`signInLanding.spec`)
 
 ## Dependencies
 

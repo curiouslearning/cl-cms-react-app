@@ -3,7 +3,7 @@ export type * from './types'
 export { ORIENTATIONS, ROLES, USER_TYPES } from './types'
 export { ApiError, errorMessage, isNotFound, NetworkError, NotImplementedError, SessionExpiredError } from './errors'
 export { ApiProvider } from './ApiProvider'
-export { useApi, useSessionExpired } from './apiContext'
+export { useApi, useNewSession, useSessionExpired } from './apiContext'
 export { createApi, type ApiEnv, type ApiMode, type CreatedApi } from './createApi'
 // The mock is not re-exported here: it is loaded on demand by createApi(), and tests import it from
 // './mock/createMockApi' directly, so it never becomes a static dependency of the entry chunk (spec 004, T026).

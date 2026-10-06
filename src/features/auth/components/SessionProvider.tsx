@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { ApiError, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
+import { ApiError, SessionExpiredError, useApi, useNewSession, useSessionExpired, type SessionInfo } from '@/shared/api'
 
 import { outageOf } from '../model/outage'
 import { normalizeRole } from '../model/permissions'
@@ -35,6 +35,7 @@ function configuredOf(state: SessionState): boolean {
 
 export function SessionProvider({ children }: { readonly children: ReactNode }) {
   const api = useApi()
+  const newSession = useNewSession()
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const retrying = useRef(false)
@@ -78,10 +79,18 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
     )
   })
 
-  const accept = useCallback((info: SessionInfo) => setState(toState(info)), [])
+  // A new session starts: 401s from requests made before it (the previous person's) no longer end it (T012).
+  const accept = useCallback(
+    (info: SessionInfo) => {
+      newSession()
+      setState(toState(info))
+    },
+    [newSession],
+  )
 
   const signOut = useCallback(async () => {
     await api.session.signOut()
+    newSession()
     setState((current) => ({
       status: 'signed-out',
       configured: configuredOf(current),
@@ -89,7 +98,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
       endedOnPurpose: true,
       expiredUser: null,
     }))
-  }, [api])
+  }, [api, newSession])
 
   const retry = useCallback(() => {
     if (retrying.current) return

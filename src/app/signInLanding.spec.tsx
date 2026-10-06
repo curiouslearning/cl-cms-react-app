@@ -1,7 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { renderApp } from './test/renderApp'
+import { SessionExpiredError, type CmsApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+
+import { renderApp, renderAppWithApi } from './test/renderApp'
 
 const nav = () => screen.getByRole('navigation', { name: 'Sections' })
 
@@ -71,5 +74,34 @@ describe('landing after sign-in (spec 005, T001)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
     expect(screen.queryByRole('heading', { name: 'Not authorized' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the next person signed in when a request from the previous session fails late with a 401 (T012)', async () => {
+    const { api: mock } = createMockApi({ signedInAs: 'admin' })
+    // The first languages request (the previous person's) hangs, then answers 401 after the next person signed in.
+    const late: { fail?: (error: Error) => void } = {}
+    let first = true
+    const listWithCounts: CmsApi['languages']['listWithCounts'] = () => {
+      if (!first) return mock.languages.listWithCounts()
+      first = false
+      return new Promise((_, reject) => {
+        late.fail = reject
+      })
+    }
+    const api: CmsApi = { ...mock, languages: { ...mock.languages, listWithCounts } }
+    const { router } = renderAppWithApi(api, { url: '/languages' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+
+    const fail = late.fail
+    if (!fail) throw new Error('the previous session never sent its languages request')
+    await act(async () => {
+      fail(new SessionExpiredError())
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/languages')
   })
 })

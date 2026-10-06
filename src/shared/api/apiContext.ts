@@ -6,6 +6,8 @@ export interface ApiContextValue {
   readonly api: CmsApi
   /** Subscribes to session expiry; returns the unsubscribe function. */
   readonly onSessionExpired: (listener: () => void) => () => void
+  /** Marks the start of a new session (sign-in, sign-out): 401s from requests made before it are ignored. */
+  readonly newSession: () => void
 }
 
 export const ApiContext = createContext<ApiContextValue | null>(null)
@@ -21,7 +23,12 @@ export function useApi(): CmsApi {
   return useApiContext().api
 }
 
-/** Calls `listener` whenever any API call reports that the session expired. */
+/** Marks the start of a new session (spec 005, T012): from then on, older requests' 401s don't end it. */
+export function useNewSession(): () => void {
+  return useApiContext().newSession
+}
+
+/** Calls `listener` whenever an API call made in the current session reports that the session expired. */
 export function useSessionExpired(listener: () => void): void {
   const { onSessionExpired } = useApiContext()
   const latest = useRef(listener)
