@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 
-// Sections load on first visit, keeping the entry chunk small (Constitution VII). The publish feature is already in
-// the entry chunk because the layout's delivery banner uses it.
+// Sections load on first visit, keeping the start-up bundle small (Constitution VII). The Publish page, the delivery
+// banner and the sign-in page are lazy in their own feature entries (`@/features/publish`, `@/features/auth`).
 export const LanguagesPage = lazy(() => import('@/features/languages').then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => import('@/features/languages').then((m) => ({ default: m.LanguageForm })))
 export const InventoryPage = lazy(() => import('@/features/inventory').then((m) => ({ default: m.InventoryPage })))

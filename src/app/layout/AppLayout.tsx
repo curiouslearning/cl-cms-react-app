@@ -1,5 +1,3 @@
-import AppBar from '@mui/material/AppBar'
-import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -39,12 +37,12 @@ export function AppLayout() {
   }
   return (
     <Box sx={{ minHeight: '100svh' }}>
-      <AppBar position="static" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 3, py: 2 }}>
           <Typography sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Curious Reader · Content CMS</Typography>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, color: 'text.secondary', typography: 'body2' }}>
             {/* Decorative: the email next to it says who it is. */}
-            {user.picture ? <Avatar src={user.picture} alt="" sx={{ width: 28, height: 28 }} /> : null}
+            {user.picture ? <Box component="img" src={user.picture} alt="" sx={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} /> : null}
             <span>
               {user.email} · {user.role}
             </span>
@@ -54,7 +52,7 @@ export function AppLayout() {
             </Button>
           </Stack>
         </Stack>
-      </AppBar>
+      </Box>
       <Stack
         direction={{ xs: 'column', md: 'row' }}
         sx={{ mx: 'auto', maxWidth: 1280, px: 2, gap: { xs: 2, md: 3 }, alignItems: { md: 'flex-start' } }}
@@ -62,7 +60,9 @@ export function AppLayout() {
         <SideNav />
         <Box component="main" sx={{ minWidth: 0, flex: 1, py: 2.5 }}>
           <DeliveryStatusProvider>
-            <DeliveryBanner />
+            <Suspense fallback={null}>
+              <DeliveryBanner />
+            </Suspense>
             <Suspense fallback={<LoadState />}>
               <Outlet />
             </Suspense>

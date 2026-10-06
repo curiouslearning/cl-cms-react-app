@@ -1,8 +1,8 @@
-import Alert from '@mui/material/Alert'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 import { Button } from '@/shared/ui/button'
+import { Notice } from '@/shared/ui/notice'
 
 import { useSession } from './session-context'
 
@@ -18,10 +18,10 @@ export function ServerUnavailable() {
       <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
         Can't reach the CMS server
       </Typography>
-      {/* MUI's Alert has role="alert": the reason is announced at once. */}
-      <Alert severity="error" variant="outlined" sx={{ textAlign: 'left' }}>
+      {/* role="alert": the reason is announced at once. */}
+      <Notice tone="error" role="alert">
         {state.message}
-      </Alert>
+      </Notice>
       <Typography variant="body2" color="text.secondary">
         The CMS can't tell whether you're signed in until it reaches the server. Check your connection, then try again.
       </Typography>

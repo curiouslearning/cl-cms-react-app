@@ -80,7 +80,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   chunk statically. React and the other CommonJS packages now share a `react` chunk (`vite.config.ts`), the barrel no
   longer re-exports the mock (tests import it from `@/shared/api/mock/createMockApi`), and budgets are measured as
   **initial JS**: the entry plus every chunk it imports statically
-- [ ] T027 Fix T021: initial JS measured 157.0 kB gzip, over the 150 kB budget. Build the start-up shell (app bar,
+- [X] T027 Fix T021: initial JS measured 157.0 kB gzip, over the 150 kB budget. Build the start-up shell (app bar,
   sign-in and server-unavailable notices, in-app links) from the MUI core already in the initial chunks (`Box`,
   `Paper`, `Typography`) instead of `AppBar`, `Avatar`, `Alert` and `Link`; a `startup.spec.ts` guard keeps those out
   of the start-up files; measure again

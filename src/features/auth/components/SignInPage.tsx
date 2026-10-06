@@ -1,4 +1,3 @@
-import Alert from '@mui/material/Alert'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
@@ -6,6 +5,7 @@ import { useState } from 'react'
 import { errorMessage, ROLES, useApi, type Role } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { Notice } from '@/shared/ui/notice'
 
 import { useSession } from './session-context'
 
@@ -34,15 +34,15 @@ export function SignInPage() {
         Curious Reader · Content CMS
       </Typography>
       {signedOut?.expired ? (
-        <Alert severity="info" variant="outlined" sx={{ textAlign: 'left' }}>
+        <Notice tone="info" role="alert">
           Your session has expired. Sign in again to continue.
-        </Alert>
+        </Notice>
       ) : null}
       {!configured ? (
-        <Alert severity="info" variant="outlined" role="note" sx={{ textAlign: 'left' }}>
+        <Notice tone="info" role="note">
           Google sign-in is not configured. Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> (and
           redirect URI <code>/admin/auth/callback</code>) to enable the admin login.
-        </Alert>
+        </Notice>
       ) : null}
       <Typography variant="body2" color="text.secondary">
         Sign in with your Curious Learning Google account to manage content.

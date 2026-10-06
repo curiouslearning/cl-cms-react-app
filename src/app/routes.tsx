@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
 import { PublishPage } from '@/features/publish'
+import { LoadState } from '@/shared/ui/page'
 
 import { AppLayout } from './layout/AppLayout'
 import {
@@ -63,7 +65,16 @@ export function createRoutes(): RouteObject[] {
       children: [
         {
           element: <RedirectIfSignedIn />,
-          children: [{ path: 'sign-in', element: <SignInPage /> }],
+          children: [
+            {
+              path: 'sign-in',
+              element: (
+                <Suspense fallback={<LoadState />}>
+                  <SignInPage />
+                </Suspense>
+              ),
+            },
+          ],
         },
         {
           element: <RequireSession />,
