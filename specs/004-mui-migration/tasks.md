@@ -111,6 +111,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T034 Fix T010 (MUI-6): if the lazy confirmation dialog failed to download, the whole app unmounted (the
   provider sits above the router). An error boundary now answers "no" (nothing changes), shows an error toast, and
   the next confirmation retries the download; `confirm.spec` simulates the failed load
+- [X] T035 Fix T013 (MUI-4): the inventory `<summary>` rows lost their disclosure triangle (`display: flex`). A
+  chevron now leads each row and turns down when its `<details>` is open; the native semantics stay
+  (`InventoryPage.spec`)
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

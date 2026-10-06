@@ -1,3 +1,4 @@
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -35,8 +36,33 @@ function Lines({ items, label, renderItem }: LinesProps) {
   )
 }
 
-/** A `<summary>` row: keyboard-operable by the platform, styled by the theme. */
-const summarySx = { cursor: 'pointer', userSelect: 'none', py: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 } as const
+/**
+ * A `<summary>` row: keyboard-operable by the platform, styled by the theme. As a flex row it loses the native
+ * disclosure triangle (QA MUI-4), so a chevron takes its place: right when closed, down when open.
+ */
+const summarySx = {
+  cursor: 'pointer',
+  userSelect: 'none',
+  py: 1,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 1,
+  listStyle: 'none',
+  '&::-webkit-details-marker': { display: 'none' },
+  '& > svg': { color: 'text.secondary', transition: 'transform 150ms' },
+  'details[open] > & > svg': { transform: 'rotate(90deg)' },
+  '@media (prefers-reduced-motion: reduce)': { '& > svg': { transition: 'none' } },
+} as const
+
+function Summary({ children }: { readonly children: ReactNode }) {
+  return (
+    <Box component="summary" sx={summarySx}>
+      <ChevronRightIcon aria-hidden="true" fontSize="small" />
+      {children}
+    </Box>
+  )
+}
 
 /** A plain list for the item lines (no bullets, no indent). */
 const listSx = { listStyle: 'none', m: 0, p: 0 } as const
@@ -65,12 +91,12 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
         const empty = engine.engineItems.length === 0 && engine.cores.length === 0 && engine.langs.length === 0
         return (
           <Paper key={engine.slug} component="details" open variant="outlined" sx={{ borderRadius: 3, px: 2, py: 0.5 }}>
-            <Box component="summary" sx={summarySx}>
+            <Summary>
               <Title>{engine.title}</Title>{' '}
               <Meta>
                 {engine.slug} · {engine.countLabel}
               </Meta>
-            </Box>
+            </Summary>
             <Box sx={{ pb: 1 }}>
               {/* Not inside <summary>: a control there would be nested in the disclosure button (axe nested-interactive). */}
               {renderOrientation ? <Box sx={{ pl: 2, pb: 0.5 }}>{renderOrientation(engine)}</Box> : null}
@@ -84,9 +110,9 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
                 {engine.cores.map((core) => (
                   <Box component="li" key={core.slug} sx={{ listStyle: 'none' }}>
                     <Paper component="details" variant="outlined" sx={{ my: 1, ml: 2, px: 1.5, bgcolor: 'action.hover' }}>
-                      <Box component="summary" sx={summarySx}>
+                      <Summary>
                         <Title>{core.title}</Title> <Meta>core · {core.langs.length} lang</Meta>
-                      </Box>
+                      </Summary>
                       {core.coreItems.length === 0 && core.langs.length === 0 ? (
                         <Typography variant="caption" color="textSecondary" component="p" sx={{ pb: 1, pl: 2 }}>
                           Empty
