@@ -1,12 +1,16 @@
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
 /** Page heading used by every section. */
 export function PageHeader({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+    <Stack direction="row" sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
+        {title}
+      </Typography>
       {children}
-    </div>
+    </Stack>
   )
 }
 
@@ -14,14 +18,14 @@ export function PageHeader({ title, children }: { readonly title: string; readon
 export function LoadState({ error }: { readonly error?: string | undefined }) {
   if (error !== undefined) {
     return (
-      <p role="alert" className="text-destructive text-sm">
+      <Typography role="alert" variant="body2" color="error">
         {error}
-      </p>
+      </Typography>
     )
   }
   return (
-    <p role="status" className="text-muted-foreground text-sm">
+    <Typography role="status" variant="body2" color="text.secondary">
       Loading…
-    </p>
+    </Typography>
   )
 }

@@ -30,7 +30,8 @@ describe('ManifestListPage (US4)', () => {
   it('marks the protected manifest', async () => {
     renderRoute(<ManifestListPage />, { path: '/manifests', role: 'user' })
     await screen.findByRole('table')
-    expect(rowOf('all-development').getByText('protected')).toHaveAttribute('title', 'Protected: cannot be edited or deleted')
+    // The title sits on the badge (an MUI chip), around its text label.
+    expect(rowOf('all-development').getByText('protected').closest('[title]')).toHaveAttribute('title', 'Protected: cannot be edited or deleted')
   })
 
   it('opens a manifest from its row', async () => {

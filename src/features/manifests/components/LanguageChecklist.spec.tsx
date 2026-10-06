@@ -118,7 +118,7 @@ describe('LanguageChecklist (US4)', () => {
     await checklist('sw')
     const orphan = itemFor('retired-game (not in inventory)')
     expect(orphan.getByRole('checkbox')).toBeChecked()
-    expect(orphan.getByText('broken')).toHaveAttribute('title', expect.stringContaining('Unknown engine "retired-game"'))
+    expect(orphan.getByText('broken').closest('[title]')).toHaveAttribute('title', expect.stringContaining('Unknown engine "retired-game"'))
 
     const ftm = itemFor('Feed The Monster')
     expect(ftm.getByText('Pinned version v7 of lang-sw is not stored')).toBeInTheDocument()
