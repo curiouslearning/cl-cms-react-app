@@ -72,6 +72,8 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
       'src/shared/ui/confirm.tsx',
       'src/shared/ui/toaster.tsx',
       'src/shared/ui/link.tsx',
+      // Idle prefetching starts from the signed-in shell (T041).
+      'src/app/prefetch.ts',
     ]) {
       expect(STARTUP_FILES).not.toContain(lazyFile)
     }

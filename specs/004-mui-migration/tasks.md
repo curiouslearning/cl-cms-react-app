@@ -140,6 +140,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `ui` (groups hold only the modules they name). `LoadState` gets its own module, so start-up code no longer pulls in
   `PageHeader`'s Stack; `startup.spec` now also forbids Stack and Paper at start-up; `chunkGroups.spec` checks the
   grouping
+- [X] T041 Prefetch while idle: once the signed-in shell renders, `prefetch(likelyNext(role))` fetches the
+  confirmation dialog and the sections in the person's navigation during idle time; failures are ignored (the real
+  load shows its own error). Section loaders live in `pages/sectionLoaders.ts`, shared with the lazy pages
+  (`prefetch.spec`; `startup.spec` keeps `prefetch.ts` out of the start-up graph)
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
