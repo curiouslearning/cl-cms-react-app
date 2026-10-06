@@ -60,6 +60,8 @@ description: "Task list for the QA follow-ups"
 - [X] T016 Fix T013: the alert is announced on its own, but some sentences began "It…" and the 403 one never said what
   happened. Every alert sentence names the server and says what happened; the three "answered, but the check failed"
   reasons share the heading "The CMS can't check your session" (`outage.spec`, `ServerUnavailable.spec`)
+- [X] T017 Records: size figures from a clean checkout, the Tooltip chunk's prefetching, and the note that T014's
+  CHANGELOG lines landed in spec 004's T058 commit
 
 ## Dependencies
 

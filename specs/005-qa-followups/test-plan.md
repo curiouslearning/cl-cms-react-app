@@ -78,12 +78,12 @@ formatters explicitly.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1454/1454 | 90 files (with spec 004's fixes T045–T058) |
+| test | ✅ 1460/1460 | 90 files (with spec 004's fixes T045–T059) |
 | build | ✅ | |
-| size | ✅ | chunk graph sound (47 chunks); 134.48 kB initial JS, as the gate prints it (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound (47 chunks); 134.45 kB initial JS as the gate prints it, measured on a clean checkout (no `.env.local`; 134.47 with a `.env.local` in HTTP mode, whose `VITE_*` values end up in the entry); budget 150 kB |
 | production check | ✅ | `npm run smoke:prod` in Edge: sign-in, shell, Languages, prefetch hints, no errors |
 
-Coverage after T013 (with spec 004's T045–T058): 94.80% statements, 86.79% branches, 96.53% functions, 96.81%
+Coverage after T016 (with spec 004's T045–T059): 94.80% statements, 86.79% branches, 96.53% functions, 96.81%
 lines. `features/auth` 94.8 / 93.2 / 100 / 96.6; `shared/lib` 100 / 93.3 / 100 / 100.
 
 Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outage text), upload 3.69 (3.63), tokens
@@ -93,11 +93,17 @@ Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outa
 
 - The mock API sends no request ids, so ids show only over HTTP; covered by the HTTP specs.
 - Changing a spec 003 rule (request ids for 4xx) is recorded in `specs/003-http-client/contracts/http-mapping.md`.
+- The table times' tooltip adds a 13.90 kB lazy chunk (MUI Tooltip and Popper): prefetched while the browser is idle
+  after sign-in, run only on the MCP tokens and Manifests pages.
 - **Process notes for the reviewer**
   - T001 can't be reverted on its own: T004 changed the same session state and provider, so `git revert` of T001
     conflicts. Revert T004 (and T007, T009 on top) first, or revert them together.
   - The second browser run found a D-1 race (T007): the first fix handled one 401, not several at once.
-  - Spec 004's fixes T045–T053 were committed on this branch (004's history is included here), as agreed.
+  - Spec 004's fixes T045–T059 were committed on this branch (004's history is included here), as agreed.
+  - T014's CHANGELOG lines (the final-round fixes of this spec) landed in spec 004's T058 commit, which edited the
+    same CHANGELOG section; T014's commit holds only this spec's test plan and tasks.
+  - Size figures before T017 were measured with a `.env.local` in HTTP mode (about 0.02 kB more); from T017 they are
+    from a clean checkout.
 
 ## 8. Sign-off
 
