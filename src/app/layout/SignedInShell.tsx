@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/features/auth'
 import { ConfirmProvider } from '@/shared/ui/confirm'
 import { ToastProvider } from '@/shared/ui/toaster'
 
+import { reloadPage } from '../pages/reload'
 import { likelyNext, prefetch } from '../prefetch'
 import { AppLayout } from './AppLayout'
 
@@ -19,7 +20,7 @@ export default function SignedInShell() {
   useEffect(() => prefetch(likelyNext(role)), [role])
   return (
     <ToastProvider>
-      <ConfirmProvider>
+      <ConfirmProvider onReload={reloadPage}>
         <AppLayout />
       </ConfirmProvider>
     </ToastProvider>

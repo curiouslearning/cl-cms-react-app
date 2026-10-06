@@ -171,6 +171,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   one failed idle prefetch broke that section until a reload. The build now writes `prefetch.json` (target → built
   files, `src/build/prefetchManifest.ts`) and the shell adds `<link rel="prefetch">` hints from it, never importing
   code (`prefetch.spec` asserts the section loaders are never called; `npm run smoke:prod` checks the hints appear)
+- [X] T050 Fix T034: the confirmation's "retry" couldn't work (a new `lazy()` around the same URL reuses the failed
+  import). After a failed load, a persistent alert says nothing was changed and the page needs a reload, with "Reload
+  page" and "Dismiss"; later confirmations answer no at once and show it again (`confirm.spec`). The other lazy
+  boundaries already offer only a reload after a chunk failure (sections, shell, delivery banner)
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

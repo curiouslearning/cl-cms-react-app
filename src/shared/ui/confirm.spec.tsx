@@ -1,10 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { ConfirmProvider } from './confirm'
 import { useConfirm } from './confirm-context'
-import { ToastProvider } from './toaster'
 
 function Asker() {
   const confirm = useConfirm()
@@ -100,26 +99,32 @@ describe('ConfirmProvider', () => {
     expect(screen.getByText('answer: none')).toBeInTheDocument()
   })
 
-  it('keeps the app, answers no and says why when the confirmation code cannot load, then loads it on the next try (QA MUI-6, T034)', async () => {
+  it('keeps the app, answers no, and asks for a reload when the confirmation code cannot load (QA MUI-6, T034, T050)', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    let offline = true
-    const loadDialog = () =>
-      offline ? Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/confirm-dialog.js')) : import('./confirm-dialog')
+    // A failed dynamic import stays failed for that URL until the page reloads, so a retry in place can't work.
+    const loadDialog = jest.fn(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/confirm-dialog.js')))
+    const onReload = jest.fn()
     render(
-      <ToastProvider>
-        <ConfirmProvider loadDialog={loadDialog}>
-          <Asker />
-        </ConfirmProvider>
-      </ToastProvider>,
+      <ConfirmProvider loadDialog={loadDialog} onReload={onReload}>
+        <Asker />
+      </ConfirmProvider>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('answer: no')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent("Couldn't open the confirmation, so nothing was changed.")
-    expect(screen.getByRole('button', { name: 'Ask' })).toBeInTheDocument()
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent("Part of the CMS couldn't be downloaded, so nothing was changed.")
+    expect(alert).toHaveTextContent('Reload the page to continue.')
+    expect(alert).not.toHaveTextContent(/try again/i)
 
-    offline = false
+    // Asking again answers no at once and keeps the message: nothing is retried.
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
-    expect(await screen.findByRole('alertdialog', { name: 'Delete language "zu"?' })).toBeInTheDocument()
+    expect(screen.getByText('answer: no')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(loadDialog).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Reload page' }))
+    expect(onReload).toHaveBeenCalledTimes(1)
     jest.restoreAllMocks()
   })
 })

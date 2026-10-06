@@ -1,7 +1,9 @@
-import { Component, lazy, Suspense, useCallback, useContext, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { Component, lazy, Suspense, useCallback, useRef, useState, type ComponentType, type ReactNode } from 'react'
 
+import { Button } from './button'
 import { ConfirmContext, type Confirm, type ConfirmOptions } from './confirm-context'
-import { ToastContext } from './toast-context'
 
 interface ConfirmDialogProps {
   readonly options: ConfirmOptions
@@ -12,10 +14,7 @@ type LoadDialog = () => Promise<{ readonly default: ComponentType<ConfirmDialogP
 
 // The dialog loads on the first confirmation, keeping MUI's modal code out of the start-up bundle (spec 004, T010).
 const loadConfirmDialog: LoadDialog = () => import('./confirm-dialog')
-/** Shared while it works, so the dialog downloads once per page load. */
-let sharedDialog = lazy(loadConfirmDialog)
-
-const LOAD_FAILED = "Couldn't open the confirmation, so nothing was changed. Check your connection and try again."
+const sharedDialog = lazy(loadConfirmDialog)
 
 interface Request {
   readonly options: ConfirmOptions
@@ -42,21 +41,79 @@ class DialogLoadBoundary extends Component<{ readonly onError: () => void; reado
   }
 }
 
+/**
+ * Shown once the dialog's code couldn't be downloaded (T050). A failed dynamic import stays failed for that URL until
+ * the page is reloaded, so the message asks for a reload rather than offering a retry that can't work. It stays until
+ * dismissed: no time limit to read or act on it.
+ */
+function LoadFailedNotice({ onReload, onDismiss }: { readonly onReload: () => void; readonly onDismiss: () => void }) {
+  return (
+    <Box
+      role="alert"
+      sx={{
+        position: 'fixed',
+        bottom: 16,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 'snackbar',
+        maxWidth: 'min(560px, calc(100vw - 32px))',
+        bgcolor: 'background.paper',
+        border: 1,
+        borderColor: 'error.main',
+        borderRadius: 1,
+        boxShadow: 6,
+        px: 2,
+        py: 1.5,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+      }}
+    >
+      <Typography variant="body2" color="error">
+        Part of the CMS couldn&apos;t be downloaded, so nothing was changed. A newer version may have been released, or
+        your connection dropped. Reload the page to continue.
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        <Button size="sm" onClick={onReload}>
+          Reload page
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      </Box>
+    </Box>
+  )
+}
+
+interface ConfirmProviderProps {
+  readonly children: ReactNode
+  /** Reloads the page (the app passes its `reloadPage`). */
+  readonly onReload?: () => void
+  /** For tests: how the dialog's code is loaded. */
+  readonly loadDialog?: LoadDialog
+}
+
 /** Promise-based confirmation dialogs that replace `window.confirm` (FR-009). */
-export function ConfirmProvider({ children, loadDialog = loadConfirmDialog }: { readonly children: ReactNode; readonly loadDialog?: LoadDialog }) {
-  const toast = useContext(ToastContext)
+export function ConfirmProvider({ children, onReload = () => window.location.reload(), loadDialog }: ConfirmProviderProps) {
   const [request, setRequest] = useState<Request | null>(null)
-  // A rejected lazy component stays rejected, so a failed load gets a fresh one: the next confirmation retries.
-  const [ConfirmDialog, setConfirmDialog] = useState(() => (loadDialog === loadConfirmDialog ? sharedDialog : lazy(loadDialog)))
+  const [ConfirmDialog] = useState(() => (loadDialog ? lazy(loadDialog) : sharedDialog))
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
   const settled = useRef(false)
 
   const confirm = useCallback<Confirm>(
-    (options) =>
-      new Promise<boolean>((resolve) => {
+    (options) => {
+      // The dialog can't load until the page is reloaded: answer no at once (nothing changes) and say so again.
+      if (loadFailed) {
+        setNoticeOpen(true)
+        return Promise.resolve(false)
+      }
+      return new Promise<boolean>((resolve) => {
         settled.current = false
         setRequest({ options, resolve })
-      }),
-    [],
+      })
+    },
+    [loadFailed],
   )
 
   const answer = (confirmed: boolean) => {
@@ -67,24 +124,23 @@ export function ConfirmProvider({ children, loadDialog = loadConfirmDialog }: { 
     setRequest(null)
   }
 
-  const loadFailed = () => {
+  const failed = () => {
     answer(false)
-    const fresh = lazy(loadDialog)
-    if (loadDialog === loadConfirmDialog) sharedDialog = fresh
-    setConfirmDialog(() => fresh)
-    toast?.show(LOAD_FAILED, 'error')
+    setLoadFailed(true)
+    setNoticeOpen(true)
   }
 
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
       {request ? (
-        <DialogLoadBoundary onError={loadFailed}>
+        <DialogLoadBoundary onError={failed}>
           <Suspense fallback={null}>
             <ConfirmDialog options={request.options} onAnswer={answer} />
           </Suspense>
         </DialogLoadBoundary>
       ) : null}
+      {noticeOpen ? <LoadFailedNotice onReload={onReload} onDismiss={() => setNoticeOpen(false)} /> : null}
     </ConfirmContext.Provider>
   )
 }
