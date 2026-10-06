@@ -13,11 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   role, the sign-in, server-unavailable, not-found, not-authorized and error screens, and the notes, confirmation,
   token and preview dialogs. In jsdom it finds no violations; jsdom can't paint, so axe's color rules are off there
   and every theme text color is instead tested for WCAG AA on every surface it sits on, in light and dark. A test
-  tabs through five pages and checks that every stop shows the focus ring. A browser run with all axe rules is
-  pending after the fixes below.
+  tabs through five pages and checks that every stop shows the focus ring. In Edge, axe with all rules (color
+  contrast included) finds no violations, light and dark.
 - **Dark mode**: the CMS follows the operating system's light or dark setting.
 - `npm run size` (gate 5 of `npm run verify`): builds, checks the chunk graph, and sums Vite's gzip sizes of the code
-  every first visit downloads (initial JS) against the 150 kB budget: 134.48 kB.
+  every first visit downloads (initial JS) against the 150 kB budget: 134.45 kB on a clean checkout.
 - `npm run smoke:prod`: an optional check of the production build in the installed Edge or Chrome (dev dependency
   `playwright-core` 1.63, justified in [plan.md](specs/004-mui-migration/plan.md)).
 - Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;

@@ -206,6 +206,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   colour on its outlined/text hover tint over page and paper, in both schemes
 - [X] T058 Records after the final QA round: test plan (134.48 kB as the gate prints it, the final round's fixes,
   coverage 94.80 / 86.79 / 96.53 / 96.81, the production check), CHANGELOG (the size line, the fixes)
+- [X] T059 Records: size figures reproducible from a clean checkout (134.45 kB; 134.47 with a `.env.local` in HTTP
+  mode), the Tooltip chunk described as prefetched while idle and run only on its pages, the CHANGELOG's stale "browser
+  run pending" line replaced by the result (0 axe violations in Edge)
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

@@ -100,13 +100,13 @@ on the old code; a browser re-run confirms them.
 | typecheck | ✅ | `tsc -b` |
 | test | ✅ 1454/1454 | 90 files: 38 axe checks, 5 focus walks, 120 contrast pairs (button states included), architecture and chunk-graph checks |
 | build | ✅ | Vite production build |
-| size | ✅ | chunk graph sound (47 chunks); 134.48 kB initial JS, as the gate prints it (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound (47 chunks); 134.45 kB initial JS as the gate prints it, measured on a clean checkout (no `.env.local`; 134.47 with a `.env.local` in HTTP mode, whose `VITE_*` values end up in the entry); budget 150 kB |
 
 ### Bundle (gzip, Vite's build report for every figure)
 
 | Chunk | Before (main, 5a1804d) | After (T053) |
 | ----- | ---------------------- | ----- |
-| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **134.48**: react 69.37, MUI core (theme, Emotion, Typography, Stack) 28.01, react-router (declarative) 13.34, entry 10.81, MUI Button 9.86, api 1.19, preload helper 0.69, errors 0.43, Box 0.42, runtime 0.36; no CSS |
+| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **134.45** (clean checkout): react 69.37, MUI core (theme, Emotion, Typography, Stack) 28.01, react-router (declarative) 13.34, entry 10.78, MUI Button 9.86, api 1.19, preload helper 0.69, errors 0.43, Box 0.42, runtime 0.36; no CSS |
 | signed-in shell | in entry | 3.12 |
 | languages | 2.43 | 2.51 |
 | inventory | 5.99 | 7.69 |
@@ -123,9 +123,12 @@ Chunk graph (gate 5): 46 chunks, no cycles, lazy chunks only loaded lazily.
 
 The history of initial JS through this spec: 157.0 (T021, zlib) → 151.31 (Vite's numbers, after T031–T037) →
 150.45 (T038 lazy shell) → 133.78 (T039 declarative routing) → 133.07 (T040 chunk groups) → 133.17 (T041 prefetch)
-→ 134.14 (T045, T040 reverted) → 134.30 (T046–T053) → 134.48 (T054–T057, with spec 005's T011–T013). Every
-figure is the total the gate prints. The table times' tooltip (005 T011) adds a 13.89 kB lazy chunk (MUI Tooltip
-and Popper), loaded only with the MCP tokens and Manifests pages.
+→ 134.14 (T045, T040 reverted) → 134.30 (T046–T053) → 134.45 (T054–T059, with spec 005's T011–T016). Every
+figure is the total the gate prints; the earlier ones were measured with a `.env.local` in HTTP mode, which adds
+about 0.02 kB to the entry. The final figure is from a clean checkout (no `.env.local`), so anyone can reproduce it.
+The table times' tooltip (005 T011) adds a 13.90 kB lazy chunk (MUI Tooltip and Popper). It is not part of the
+start-up set: the shell prefetches it while the browser is idle after sign-in (with the sections it belongs to), and
+it runs only on the MCP tokens and Manifests pages.
 
 ### Production check (`npm run smoke:prod`, Edge, T048)
 
@@ -180,6 +183,6 @@ manifest) is covered by its own specs.
 
 | Role | Name | Date | Decision |
 | ---- | ---- | ---- | -------- |
-| Developer | cms-app-dev agent | 2026-10-06 | Fixes T031–T058 done; budget met (134.48 kB) |
+| Developer | cms-app-dev agent | 2026-10-06 | Fixes T031–T059 done; budget met (134.45 kB, clean checkout) |
 | QA | | | |
 | Reviewer | | | |
