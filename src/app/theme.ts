@@ -31,11 +31,13 @@ export const palettes = {
     action: { hover: 'rgba(0, 0, 0, 0.04)', hoverOpacity: 0.04, selected: 'rgba(0, 0, 0, 0.06)', selectedOpacity: 0.06 },
   },
   dark: {
-    primary: { main: '#e5e5e5', contrastText: '#171717' },
+    // `dark` is the hovered/pressed shade of a filled button. On a dark page it is lighter than `main`, so the button's
+    // dark text keeps AA contrast (MUI's default, a darker shade, gave 3.64:1 on error, QA T057).
+    primary: { main: '#e5e5e5', dark: '#f5f5f5', contrastText: '#171717' },
     secondary: { main: '#262626', contrastText: '#fafafa' },
-    error: { main: '#ff6467', contrastText: '#0a0a0a' },
-    success: { main: '#43c07a', contrastText: '#0a0a0a' },
-    warning: { main: '#edb345', contrastText: '#0a0a0a' },
+    error: { main: '#ff6467', dark: '#ff8a8c', contrastText: '#0a0a0a' },
+    success: { main: '#43c07a', dark: '#6dd298', contrastText: '#0a0a0a' },
+    warning: { main: '#edb345', dark: '#f3c66e', contrastText: '#0a0a0a' },
     text: { primary: '#fafafa', secondary: '#a1a1a1' },
     background: { default: '#0a0a0a', paper: '#171717' },
     divider: 'rgba(255, 255, 255, 0.1)',

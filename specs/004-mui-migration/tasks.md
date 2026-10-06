@@ -200,6 +200,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T056 Fix T048: `smoke:prod` printed only "Timeout exceeded" when a page crashed. It now collects uncaught page
   errors and console errors and prints them on every failure path; on T040's build it shows the
   `__emotion_styles` TypeError
+- [X] T057 Fix T033 (button states): in dark mode a hovered or pressed filled error button was 3.64:1 (success
+  4.40:1): MUI darkens `main` for hover, under dark text. The dark scheme sets a lighter `dark` shade for primary,
+  error, success and warning. `theme.spec` checks text on every filled button's hovered/pressed shade, and each
+  colour on its outlined/text hover tint over page and paper, in both schemes
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

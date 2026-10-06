@@ -1,5 +1,5 @@
 import Paper from '@mui/material/Paper'
-import { decomposeColor, getContrastRatio, recomposeColor, ThemeProvider } from '@mui/material/styles'
+import { alpha, decomposeColor, getContrastRatio, recomposeColor, ThemeProvider } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
 
 import { palettes, theme } from './theme'
@@ -55,8 +55,20 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
   const filled = (['primary', 'error', 'success', 'warning'] as const).map(
     (name): [string, string, string, number] => [`text on filled ${name}`, p[name].contrastText, p[name].main, AA_TEXT],
   )
+  // Button states (T057): a filled button hovered or pressed takes the colour's `dark` shade; an outlined or text button
+  // hovered or pressed gets a tint of its colour (`action.hoverOpacity`) over the page or paper.
+  const built = theme.colorSchemes[scheme]?.palette
+  if (!built) throw new Error(`no ${scheme} scheme`)
+  const states = (['primary', 'error', 'success', 'warning'] as const).flatMap((name): [string, string, string, number][] => {
+    const tint = alpha(built[name].main, built.action.hoverOpacity)
+    return [
+      [`text on hovered/pressed filled ${name}`, built[name].contrastText, built[name].dark, AA_TEXT],
+      [`${name} on hovered/pressed outlined button on page`, built[name].main, over(tint, built.background.default), AA_TEXT],
+      [`${name} on hovered/pressed outlined button on paper`, built[name].main, over(tint, built.background.paper), AA_TEXT],
+    ]
+  })
   const focus = surfaces(scheme).map(([on, bg]): [string, string, string, number] => [`focus ring on ${on}`, p.primary.main, bg, AA_UI])
-  return [...onSurfaces, ...filled, ...focus]
+  return [...onSurfaces, ...filled, ...states, ...focus]
 }
 
 describe('theme (US4, FR-003, FR-004)', () => {
