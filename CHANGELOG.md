@@ -105,6 +105,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stop and ask on a real spec gap or product decision); review now relies on per-task commits, an independent QA
   verification pass and human review of the PR or branch before merge (Principle VIII). Task commits must each be
   revertable on their own, keep every gate green, and must not be squashed or rewritten before review.
+- Constitution 4.1.0: `npm run verify` adds a fifth gate, `npm run size` (at most 150 kB gzip of start-up JavaScript,
+  as Vite's build report measures it), and Principle VII says how the budget is kept: load on demand, shared lazy
+  chunks, idle prefetching, a loading state and error boundary at every lazy boundary.
 - Constitution 4.0.0: MUI (Material UI) with one typed theme replaces shadcn/ui, Radix and Tailwind (Principle V),
   and every page and dialog needs a zero-violation `jest-axe` check plus theme contrast tests (Principle VI).
 - Constitution 3.1.0: a defect in an already-committed task is now fixed as a new task appended to `tasks.md`, with

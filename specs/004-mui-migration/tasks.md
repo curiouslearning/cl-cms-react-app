@@ -147,8 +147,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T042 Lazy boundaries: the delivery banner showed nothing while its code loaded, and a failed download replaced
   the whole page. `DeliveryBannerSlot` shows the banner's loading line, and on failure a message with "Reload page" in
   the banner's place while the section and navigation keep working (`DeliveryBannerSlot.spec`)
+- [X] T043 Constitution 4.1.0 (`/speckit-constitution`, MINOR): `npm run size` becomes gate 5 of `npm run verify`,
+  and Principle VII states the 150 kB start-up budget and how it is kept. Synced to AGENTS.md, CLAUDE.md, README and
+  CHANGELOG; `gates.spec` checks the scripts
 
-> Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
+> Constitution v4.1.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
 

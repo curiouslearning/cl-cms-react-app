@@ -86,7 +86,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run test:coverage` | Run tests with a coverage report                  |
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
-| `npm run verify`        | lint → typecheck → test → build (all gates)       |
+| `npm run verify`        | lint → typecheck → test → build → size (all gates) |
 | `npm run size`          | Build, then initial JS (Vite's gzip sizes) against the 150 kB budget |
 
 ## Project structure (feature-driven)

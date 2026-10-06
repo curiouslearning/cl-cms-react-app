@@ -1,5 +1,29 @@
 <!--
 Sync Impact Report
+- Version change: 4.0.0 → 4.1.0 (MINOR: a new required quality gate and materially expanded performance guidance; no
+  principle removed or redefined)
+- Modified principles:
+  - IV. Green Build & Tests: a fifth gate, `npm run size` (initial JS within the 150 kB gzip budget, as Vite's build
+    report measures it); `npm run verify` now runs all five.
+  - VII. Simplicity & Performance: the start-up budget is stated (≤ 150 kB gzip initial JS: the entry chunk plus
+    every chunk it imports statically) with how it is kept: load on demand everything the first screen doesn't need,
+    shared lazy chunks, idle prefetching.
+- Added sections: none · Removed sections: none
+- Templates: plan-template.md ✅ no change needed (its Performance Goals field covers the budget) · spec-template.md ✅
+  no change needed · tasks-template.md ✅ no change needed (its Polish phase ends with `npm run verify`) ·
+  checklist-template.md ✅ no change needed · test-plan-template.md ✅ no change needed (its build row records the
+  bundle size)
+- Runtime guidance: AGENTS.md ✅ updated (§4 commands) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated
+  (Scripts)
+- Reason: the user's decision (spec 004 QA follow-up): keep the 150 kB budget, load modules when they are needed, and
+  make the size check a required gate.
+- Deferred TODOs: none
+
+Previous: 4.0.0 (2026-10-06), Principle V: MUI with one theme; Principle VI: automated axe checks
+-->
+
+<!--
+Sync Impact Report (4.0.0, kept for history)
 - Version change: 3.1.0 → 4.0.0 (MAJOR: Principle V is redefined in a backward-incompatible way: the component
   library and styling system change from shadcn/ui + Radix + Tailwind to MUI; code following the old rules no longer
   complies)
@@ -144,8 +168,10 @@ A change is complete only when all of these succeed locally and in CI:
 2. `npm run typecheck`: zero errors
 3. `npm test`: all spec files pass, with no skipped (`.skip`/`.only`/`todo`) tests merged
 4. `npm run build`: production build succeeds
+5. `npm run size`: initial JS (the entry chunk plus every chunk it imports statically) is at most 150 kB gzip, as
+   Vite's build report measures it
 
-`npm run verify` runs all four gates in order. Merging while a gate is red is forbidden.
+`npm run verify` runs all five gates in order. Merging while a gate is red is forbidden.
 
 ### V. Component-Driven UI
 
@@ -174,8 +200,11 @@ A change is complete only when all of these succeed locally and in CI:
 
 - YAGNI: don't add a global state library, router or data-fetching layer until a spec needs one, and justify the
   addition in the plan's Complexity Tracking.
-- Split code per route or feature with `React.lazy` once the bundle grows. Watch the gzip size that `vite build`
-  reports.
+- Start-up budget: at most 150 kB gzip of initial JS (gate 5). Changing the budget is a constitution amendment.
+- Load on demand everything the first screen doesn't need: sections, the signed-in shell, dialogs and anything
+  only they use go behind `React.lazy` or `import()`; shared lazy code goes into a few cacheable chunks rather than
+  into the start-up set; likely-next code may be prefetched while the browser is idle, never statically.
+- Every lazy boundary shows the accessible loading state and sits inside an error boundary that offers a retry.
 - Avoid premature memoization. Add `useMemo`/`useCallback`/`memo` only when profiling shows a need.
 
 ### VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE)
@@ -319,4 +348,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-06
+**Version**: 4.1.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-06
