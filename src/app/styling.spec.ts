@@ -23,6 +23,13 @@ const MIGRATED = [
   'src/features/inventory/components/OrientationControl.tsx',
   'src/features/inventory/components/NotesDialog.tsx',
   'src/features/inventory/components/ChannelButton.tsx',
+  'src/features/manifests/components/EntryParts.tsx',
+  'src/features/manifests/components/EntryList.tsx',
+  'src/features/manifests/components/LanguageChecklist.tsx',
+  'src/features/manifests/components/ManifestContent.tsx',
+  'src/features/manifests/components/ManifestEditor.tsx',
+  'src/features/manifests/components/ManifestEditorPage.tsx',
+  'src/features/manifests/components/ManifestListPage.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {

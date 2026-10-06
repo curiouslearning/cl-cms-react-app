@@ -1,16 +1,21 @@
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useId, useState } from 'react'
 
 import type { Channel, ManifestEntry } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Label } from '@/shared/ui/label'
+import { Field, Muted, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { allCombos, entryLabel, langVersions, moveItem, newEntry, removeAt, replaceAt } from '../model/manifestModel'
-import type { ManifestContentProps } from './ManifestContent'
 import { EntryBadges, EntryFields, PackSummary } from './EntryParts'
+import type { ManifestContentProps } from './ManifestContent'
 import { useConfirmDevelopment } from './useConfirmDevelopment'
 
 /** "Other" manifests: an ordered list of entries, saved with "Save manifest" (US4 scenario 7). */
@@ -31,39 +36,38 @@ export function EntryList({ draft, resolved, items, readOnly, onChange }: Manife
       <Card aria-label="Content entries">
         <CardTitle>Content entries ({entries.length})</CardTitle>
         {entries.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No entries yet{readOnly ? '.' : ' — add content below.'}</p>
+          <Muted>No entries yet{readOnly ? '.' : ' — add content below.'}</Muted>
         ) : null}
-        <ol className="flex flex-col gap-2">
+        <Stack component="ol" sx={{ gap: 1, listStyle: 'none', m: 0, p: 0 }}>
           {entries.map((entry, i) => {
             const label = entryLabel(entry)
             return (
-              <li key={`${label}#${i}`} aria-label={`${i + 1}. ${label}`} className="grid gap-2 rounded-lg border px-3 py-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-sm">
+              <Stack component="li" key={`${label}#${i}`} aria-label={`${i + 1}. ${label}`} sx={{ gap: 1, border: 1, borderColor: 'divider', borderRadius: 2, px: 1.5, py: 1 }}>
+                <Row>
+                  <Typography component="strong" variant="body2" sx={{ fontWeight: 600 }}>
                     {i + 1}. {label}
-                  </strong>
+                  </Typography>
                   <EntryBadges entry={entry} resolved={resolved[i]} />
                   {readOnly ? null : (
-                    <span className="ml-auto flex gap-1">
-                      <Button variant="outline" size="icon" className="size-8" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => onChange(moveItem(entries, i, -1), 'validate')}>
-                        <ArrowUp aria-hidden="true" />
+                    <Box component="span" sx={{ ml: 'auto' }}><Row gap={0.5}>
+                      <Button variant="outline" size="icon" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => onChange(moveItem(entries, i, -1), 'validate')}>
+                        <ArrowUpwardIcon aria-hidden="true" fontSize="small" />
                       </Button>
                       <Button
                         variant="outline"
                         size="icon"
-                        className="size-8"
                         aria-label={`Move ${label} down`}
                         disabled={i === entries.length - 1}
                         onClick={() => onChange(moveItem(entries, i, 1), 'validate')}
                       >
-                        <ArrowDown aria-hidden="true" />
+                        <ArrowDownwardIcon aria-hidden="true" fontSize="small" />
                       </Button>
                       <Button variant="destructive" size="sm" aria-label={`Remove ${label}`} onClick={() => onChange(removeAt(entries, i), 'validate')}>
                         Remove
                       </Button>
-                    </span>
+                    </Row></Box>
                   )}
-                </div>
+                </Row>
                 <EntryFields
                   entry={entry}
                   versions={langVersions(items, entry)}
@@ -72,10 +76,10 @@ export function EntryList({ draft, resolved, items, readOnly, onChange }: Manife
                   onChange={(next) => void edit(i, next)}
                 />
                 <PackSummary resolved={resolved[i]} />
-              </li>
+              </Stack>
             )
           })}
-        </ol>
+        </Stack>
       </Card>
       {readOnly ? null : <AddEntry draft={draft} items={items} onAdd={(entry) => onChange([...entries, entry], 'validate')} />}
     </>
@@ -106,8 +110,8 @@ function AddEntry({
   return (
     <Card aria-label="Add content entry">
       <CardTitle>Add content entry</CardTitle>
-      <div className="grid gap-3 sm:grid-cols-[3fr_1fr]">
-        <div className="grid gap-1">
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '3fr 1fr' } }}>
+        <Field>
           <Label htmlFor={`${id}-combo`}>Content (engine / core / language pack)</Label>
           <NativeSelect id={`${id}-combo`} value={comboKey} onChange={(e) => setComboKey(e.target.value)}>
             {combos.length ? (
@@ -120,8 +124,8 @@ function AddEntry({
               <option value="">No content in inventory</option>
             )}
           </NativeSelect>
-        </div>
-        <div className="grid gap-1">
+        </Field>
+        <Field>
           <Label htmlFor={`${id}-channel`}>Channel</Label>
           <NativeSelect
             id={`${id}-channel`}
@@ -131,12 +135,12 @@ function AddEntry({
             <option value="production">production</option>
             <option value="development">development</option>
           </NativeSelect>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
+        </Field>
+      </Box>
+      <Row gap={1.5}>
         <Button onClick={() => void add()}>Add entry</Button>
-        <span className="text-muted-foreground text-sm">Development entries require a double confirmation and are badged.</span>
-      </div>
+        <Muted>Development entries require a double confirmation and are badged.</Muted>
+      </Row>
     </Card>
   )
 }

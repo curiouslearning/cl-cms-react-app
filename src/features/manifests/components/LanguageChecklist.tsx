@@ -1,8 +1,14 @@
+import Box from '@mui/material/Box'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import type { ManifestEntry } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
+import { Muted, Row } from '@/shared/ui/layout'
 
 import {
   checklistRows,
@@ -14,8 +20,8 @@ import {
   stashKey,
   type ChecklistRow,
 } from '../model/manifestModel'
-import type { ManifestContentProps } from './ManifestContent'
 import { EntryBadges, EntryFields, PackSummary } from './EntryParts'
+import type { ManifestContentProps } from './ManifestContent'
 import { useConfirmDevelopment } from './useConfirmDevelopment'
 
 /** Language manifests: tick the content of that language to include it (US4 scenarios 3–6). */
@@ -44,8 +50,8 @@ export function LanguageChecklist({ draft, resolved, items, readOnly, stash, onS
       <CardDescription>
         Tick a box to include that app in this manifest. Settings of unticked rows are remembered while this editor is open.
       </CardDescription>
-      {rows.length === 0 ? <p className="text-muted-foreground text-sm">No language packs uploaded for {langCode} yet.</p> : null}
-      <ul className="flex flex-col gap-2">
+      {rows.length === 0 ? <Muted>No language packs uploaded for {langCode} yet.</Muted> : null}
+      <Stack component="ul" sx={{ gap: 1, listStyle: 'none', m: 0, p: 0 }}>
         {rows.map((row) => (
           <ChecklistItem
             key={row.key}
@@ -63,7 +69,7 @@ export function LanguageChecklist({ draft, resolved, items, readOnly, stash, onS
             }}
           />
         ))}
-      </ul>
+      </Stack>
     </Card>
   )
 }
@@ -83,28 +89,33 @@ interface ChecklistItemProps {
 function ChecklistItem({ row, entry, resolved, readOnly, editing, versions, onToggle, onEdit, onSave }: ChecklistItemProps) {
   const included = entry !== undefined
   return (
-    <li className="rounded-lg border px-3 py-2">
-      <div className="flex items-center gap-3">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" className="size-4" checked={included} disabled={readOnly} onChange={(e) => onToggle(e.target.checked)} />
-          <span className="truncate">{row.label}</span>
-        </label>
+    <Box component="li" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, px: 1.5, py: 1 }}>
+      <Row gap={1.5}>
+        <FormControlLabel
+          sx={{ flex: 1, minWidth: 0, m: 0, gap: 0.5 }}
+          control={<Checkbox size="small" checked={included} disabled={readOnly} onChange={(e) => onToggle(e.target.checked)} />}
+          label={
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+              {row.label}
+            </Typography>
+          }
+        />
         {entry ? (
-          <span className="flex items-center gap-2">
+          <Row>
             <EntryBadges entry={entry} resolved={resolved} />
             {readOnly ? null : (
               <Button variant="outline" size="sm" aria-label={`${editing ? 'Close' : 'Edit'} settings for ${row.label}`} onClick={onEdit}>
                 {editing ? 'Close' : 'Edit'}
               </Button>
             )}
-          </span>
+          </Row>
         ) : null}
-      </div>
+      </Row>
       {included ? <PackSummary resolved={resolved} /> : null}
       {entry && editing && !readOnly ? (
         <RowSettings key={JSON.stringify(entry)} entry={entry} defaultTitle={resolved?.title ?? ''} versions={versions} onSave={onSave} />
       ) : null}
-    </li>
+    </Box>
   )
 }
 
@@ -129,11 +140,11 @@ function RowSettings({
     onSave({ ...value, title: value.title?.trim() || null })
   }
   return (
-    <div className="mt-2 grid gap-2">
+    <Stack sx={{ mt: 1, gap: 1, alignItems: 'flex-start' }}>
       <EntryFields entry={value} versions={versions} defaultTitle={defaultTitle} onChange={setValue} />
-      <Button size="sm" className="self-start justify-self-start" onClick={() => void save()}>
+      <Button size="sm" onClick={() => void save()}>
         Save
       </Button>
-    </div>
+    </Stack>
   )
 }

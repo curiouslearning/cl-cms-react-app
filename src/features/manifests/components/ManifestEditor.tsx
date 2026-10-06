@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -18,6 +20,7 @@ import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Code, ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
@@ -131,9 +134,9 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
     <>
       <PageHeader title="Manifests" />
       <Card aria-label={title}>
-        <div className="flex flex-wrap items-center gap-2">
+        <Row>
           <CardTitle>{title}</CardTitle>
-          <div className="ml-auto flex gap-2">
+          <Box sx={{ ml: 'auto' }}><Row>
             {id ? (
               <Button asChild variant="outline" size="sm">
                 <a href={api.manifests.publicUrl(id)} target="_blank" rel="noreferrer">
@@ -149,26 +152,26 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
             <Button asChild variant="outline" size="sm">
               <Link to="/manifests">Back</Link>
             </Button>
-          </div>
-        </div>
+          </Row></Box>
+        </Row>
         {protectedManifest ? (
-          <p className="text-muted-foreground text-sm">
+          <Muted>
             This manifest is protected — entries are added automatically when users upload language content. It cannot be
             edited or deleted.
-          </p>
+          </Muted>
         ) : null}
         {id ? (
-          <p className="text-muted-foreground text-sm">
-            Static URL: <code className="bg-muted rounded px-1.5 text-xs">{api.manifests.publicUrl(id)}</code>
-          </p>
+          <Muted>
+            Static URL: <Code>{api.manifests.publicUrl(id)}</Code>
+          </Muted>
         ) : null}
-        <form className="grid gap-3" onSubmit={(e) => void save(e)} noValidate>
-          <fieldset disabled={readOnly} className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
+        <Stack component="form" onSubmit={(e) => void save(e)} noValidate sx={{ gap: 1.5 }}>
+          <Box component="fieldset" disabled={readOnly} sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, border: 0, m: 0, p: 0, minWidth: 0 }}>
+            <Field>
               <Label htmlFor="mf-name">Name / title</Label>
               <Input id="mf-name" value={draft.name} onChange={(e) => update({ name: e.target.value })} />
-            </div>
-            <div className="grid gap-1.5">
+            </Field>
+            <Field>
               <Label htmlFor="mf-type">Type</Label>
               <NativeSelect
                 id="mf-type"
@@ -181,9 +184,9 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
                 <option value="language">language (one per language)</option>
                 <option value="other">other (tests, studies, pilots — dev-only)</option>
               </NativeSelect>
-            </div>
+            </Field>
             {isLanguage ? (
-              <div className="grid gap-1.5">
+              <Field>
                 <Label htmlFor="mf-lang">Language code</Label>
                 <NativeSelect id="mf-lang" value={draft.langCode ?? ''} onChange={(e) => pickLanguage(e.target.value)}>
                   <option value="">—</option>
@@ -193,43 +196,43 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
                     </option>
                   ))}
                 </NativeSelect>
-              </div>
+              </Field>
             ) : null}
-            <div className="grid gap-1.5">
+            <Field>
               <Label htmlFor="mf-enabled">Enabled</Label>
               <NativeSelect id="mf-enabled" value={draft.enabled ? 'true' : 'false'} onChange={(e) => update({ enabled: e.target.value === 'true' })}>
                 <option value="true">enabled</option>
                 <option value="false">disabled</option>
               </NativeSelect>
-            </div>
+            </Field>
             {isLanguage ? (
               <>
-                <div className="grid gap-1.5">
+                <Field>
                   <Label htmlFor="mf-display">Display name</Label>
                   <Input id="mf-display" value={draft.displayName} onChange={(e) => update({ displayName: e.target.value })} />
-                </div>
-                <div className="grid gap-1.5">
+                </Field>
+                <Field>
                   <Label htmlFor="mf-native">Native name</Label>
                   <Input id="mf-native" value={draft.displayNameNative} onChange={(e) => update({ displayNameNative: e.target.value })} />
-                </div>
+                </Field>
               </>
             ) : null}
-            <div className="grid gap-1.5 sm:col-span-2">
+            <Box sx={{ display: 'grid', gap: 0.75, gridColumn: { sm: 'span 2' } }}>
               <Label htmlFor="mf-desc">Description / notes</Label>
               <Input id="mf-desc" value={draft.description} onChange={(e) => update({ description: e.target.value })} />
-            </div>
-          </fieldset>
+            </Box>
+          </Box>
           {error ? (
-            <p role="alert" className="text-destructive text-sm font-semibold">
+            <ErrorText>
               {error}
-            </p>
+            </ErrorText>
           ) : null}
           {readOnly ? null : (
-            <Button type="submit" className="self-start justify-self-start">
-              Save manifest
-            </Button>
+            <Row>
+              <Button type="submit">Save manifest</Button>
+            </Row>
           )}
-        </form>
+        </Stack>
       </Card>
       <ManifestContent
         draft={draft}

@@ -1,5 +1,6 @@
 import type { InventoryItem, ManifestDraft, ManifestEntry, ResolvedEntry } from '@/shared/api'
 import { Card } from '@/shared/ui/card'
+import { Muted } from '@/shared/ui/layout'
 
 import type { EntriesChange } from '../model/manifestModel'
 import { EntryList } from './EntryList'
@@ -25,9 +26,9 @@ export function ManifestContent(props: ManifestContentProps) {
     if (!draft.langCode) {
       return (
         <Card>
-          <p className="text-muted-foreground text-sm">
+          <Muted>
             Pick a language code above, then the content checklist for that language appears here.
-          </p>
+          </Muted>
         </Card>
       )
     }

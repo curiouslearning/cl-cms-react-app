@@ -50,7 +50,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   Muted, ErrorText, Code, VisuallyHidden)
 - [X] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,
   `NotesDialog`)
-- [ ] T014 [US1] Manifests
+- [X] T014 [US1] Manifests (the checklist's checkboxes become MUI Checkbox in FormControlLabel)
 - [ ] T015 [US1] Upload
 - [ ] T016 [US1] Publish (`DeliveryBanner`, `PublishPage`)
 - [ ] T017 [US1] Tokens and Users
