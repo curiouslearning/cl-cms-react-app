@@ -93,6 +93,13 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T030 Fix T002: US3 scenario 4 (visible focus indicator) had no test of its own, only the focus color's
   contrast. `App.spec.tsx` now checks the rendered `*:focus-visible` outline in the primary color
 
+### QA fixes (browser run `docs/qa/mui-migration-2026-10-06`)
+
+- [X] T031 Fix T002/T030 (MUI-1): no visible focus ring on MUI buttons and links (`outline: 0` on ButtonBase beat
+  the global `*:focus-visible`). The theme sets the ring on ButtonBase and Link focus-visible and on focused outlined
+  fields. `src/app/focus.spec.tsx` tabs through five pages and checks the computed outline of every stop, replacing
+  the T030 test that only checked the CSS text
+
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies

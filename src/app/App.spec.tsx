@@ -561,15 +561,5 @@ describe('Theme (spec 004, US4)', () => {
     // Both palettes are emitted as CSS variables: the dark success color is there for the media query to switch to.
     expect(css.toLowerCase()).toContain('#43c07a')
   })
-
-  it('draws a visible focus outline in the primary color on whatever has keyboard focus (US3 scenario 4, T030)', async () => {
-    renderApp({ url: '/languages', signedInAs: 'admin' })
-    await screen.findByRole('heading', { name: 'Languages' })
-    const focusRules = Array.from(document.styleSheets)
-      .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
-      .filter((rule) => rule.includes(':focus-visible'))
-      .join(' ')
-    expect(focusRules).toMatch(/\*:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--mui-palette-primary-main\)/)
-  })
 })
 

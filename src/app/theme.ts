@@ -32,6 +32,13 @@ export const palettes = {
   },
 } as const
 
+/**
+ * The keyboard focus ring (WCAG 2.4.7; 1.4.11, checked in `theme.spec.ts`): 2px in the primary color, offset from the
+ * control. MUI resets `outline: 0` on ButtonBase and Link, which beats a global `:focus-visible` rule, so the ring is
+ * also set on their own focus-visible state (QA finding MUI-1).
+ */
+const focusRing = { outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 } as const
+
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'media' },
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
@@ -43,15 +50,17 @@ export const theme = createTheme({
   },
   components: {
     MuiCssBaseline: {
-      styleOverrides: (t) => ({
-        // A visible, high-contrast focus indicator on everything focusable by keyboard (WCAG 2.4.7, 1.4.11).
-        '*:focus-visible': {
-          outline: `2px solid ${t.vars ? t.vars.palette.primary.main : t.palette.primary.main}`,
-          outlineOffset: 2,
-        },
-      }),
+      // Everything else focusable by keyboard (native links, <summary>, …).
+      styleOverrides: { '*:focus-visible': focusRing },
     },
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    // No ripple: the focus ring is the focus cue.
+    MuiButtonBase: {
+      defaultProps: { disableRipple: true },
+      styleOverrides: { root: { '&.Mui-focusVisible, &:focus-visible': focusRing } },
+    },
+    MuiLink: { styleOverrides: { root: { '&.Mui-focusVisible, &:focus-visible': focusRing } } },
+    // Text fields and selects: the same ring around the field, on top of MUI's thicker focused border.
+    MuiOutlinedInput: { styleOverrides: { root: { '&.Mui-focused': focusRing } } },
     MuiButton: { defaultProps: { disableElevation: true } },
   },
 })
