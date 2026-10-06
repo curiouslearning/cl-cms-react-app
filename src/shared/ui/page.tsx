@@ -14,18 +14,5 @@ export function PageHeader({ title, children }: { readonly title: string; readon
   )
 }
 
-/** "Loading…" / error placeholder for a section's data. */
-export function LoadState({ error }: { readonly error?: string | undefined }) {
-  if (error !== undefined) {
-    return (
-      <Typography role="alert" variant="body2" color="error">
-        {error}
-      </Typography>
-    )
-  }
-  return (
-    <Typography role="status" variant="body2" color="textSecondary">
-      Loading…
-    </Typography>
-  )
-}
+// Its own module, so start-up code can show it without loading PageHeader's Stack (T040).
+export { LoadState } from './load-state'

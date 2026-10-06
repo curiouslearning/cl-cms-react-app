@@ -135,6 +135,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `RouteErrorBoundary` (reset by any navigation, so "Try again" still works) replaces `errorElement`; router error
   responses no longer exist, so that branch of `describeRouteError` is gone. Tests render through `MemoryRouter`
   (`renderApp`, `RouterSpy`); `startup.spec` guards against data-router APIs at start-up
+- [X] T040 Shared lazy chunks: `src/app/chunkGroups.ts` (used by `vite.config.ts`) puts MUI pieces only signed-in
+  screens use into `mui-layout`, `mui-forms`, `mui-dialog`, `mui-table`, and the lazily used shared wrappers into
+  `ui` (groups hold only the modules they name). `LoadState` gets its own module, so start-up code no longer pulls in
+  `PageHeader`'s Stack; `startup.spec` now also forbids Stack and Paper at start-up; `chunkGroups.spec` checks the
+  grouping
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

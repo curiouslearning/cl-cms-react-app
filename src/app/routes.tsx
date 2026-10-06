@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { Navigate, Outlet, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireSession, SignInPage } from '@/features/auth'
-import { LoadState } from '@/shared/ui/page'
+import { LoadState } from '@/shared/ui/load-state'
 
 import {
   InventoryPage,

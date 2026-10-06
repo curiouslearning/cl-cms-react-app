@@ -11,7 +11,9 @@ import { dirname, join, normalize, relative } from 'node:path'
 const root = process.cwd()
 const src = join(root, 'src')
 
-const HEAVY = /@mui\/material\/(Alert|AppBar|Avatar|Link|IconButton|Dialog|Chip|Table|OutlinedInput|NativeSelect|Checkbox|Radio)\b|@mui\/icons-material/
+// Start-up may use only Box, Typography, Button, CssBaseline and the theme; the rest sits in the lazy `mui-*` chunks
+// (src/app/chunkGroups.ts), and one static use pulls a whole group into the start-up set (T040).
+const HEAVY = /@mui\/material\/(Alert|AppBar|Avatar|Link|IconButton|Dialog|Chip|Table|OutlinedInput|NativeSelect|Checkbox|Radio|Stack|Paper)\b|@mui\/icons-material/
 
 /** Static import and re-export specifiers of a module; type-only imports and `import()` are left out. */
 function staticImports(source: string): string[] {
