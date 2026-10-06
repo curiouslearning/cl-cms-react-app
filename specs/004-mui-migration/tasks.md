@@ -86,10 +86,12 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   of the start-up files; measure again
 - [X] T028 Make the budget check reproducible: `scripts/initial-js.mjs` (`npm run size`) measures initial JS from
   `dist/` and fails over 150 kB gzip; `npm run verify` runs it after the build
+- [X] T029 Fix T028: `npm run verify` is the constitution's four gates (Principle IV); adding the size check to it
+  is a governance change for the human to decide. `npm run size` stays a separate check, run after the build
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
 
 T001 → T002 → (T003, T004) → T005 … T010 (in order; later primitives use `Button`) → T011 … T018 → T019 → T020 →
-T021 → T027 → T028 → T022 → T023 → T024 → T025.
+T021 → T027 → T028 → T029 → T022 → T023 → T024 → T025.
