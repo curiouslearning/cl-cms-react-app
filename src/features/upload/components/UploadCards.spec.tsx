@@ -136,9 +136,15 @@ describe('upload forms: one upload at a time per card (T040)', () => {
     expect(uploadEngine).toHaveBeenCalledTimes(1)
     expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveFocus()
+    // Visibly busy (spec 005, US5): a spinner in the button, whose name stays, and a polite "Uploading…" status.
+    expect(button.querySelector('[role="progressbar"]')).not.toBeNull()
+    expect(button).toHaveAccessibleName('Upload engine')
+    expect(engine.getByRole('status')).toHaveTextContent('Uploading…')
     act(() => finish())
     expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
     expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button.querySelector('[role="progressbar"]')).toBeNull()
+    expect(engine.getByRole('status')).toHaveTextContent('')
   })
 })
 

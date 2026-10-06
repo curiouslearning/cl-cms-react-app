@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -59,6 +60,25 @@ function useInFlight() {
     }
   }
   return { busy, run }
+}
+
+/**
+ * The submit button of an upload card. While the upload runs it stays focusable and refuses presses (`aria-disabled`),
+ * shows a spinner (hidden from assistive technology, so its name stays) and a polite "Uploading…" status beside it
+ * (spec 005, US5). MUI's `loading` is not used: it disables the button, which would drop keyboard focus.
+ */
+function UploadButton({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+      <Button type="submit" aria-disabled={busy || undefined}>
+        {busy ? <CircularProgress aria-hidden="true" size={16} color="inherit" sx={{ mr: 1 }} /> : null}
+        {children}
+      </Button>
+      <Typography role="status" variant="body2" color="textSecondary">
+        {busy ? 'Uploading…' : ''}
+      </Typography>
+    </Box>
+  )
 }
 
 function useFile() {
@@ -175,11 +195,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Box>
-          <Button type="submit" aria-disabled={flight.busy || undefined}>
-            Upload engine
-          </Button>
-        </Box>
+        <UploadButton busy={flight.busy}>Upload engine</UploadButton>
       </Stack>
     </Card>
   )
@@ -265,11 +281,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Box>
-          <Button type="submit" aria-disabled={flight.busy || undefined}>
-            Upload core content
-          </Button>
-        </Box>
+        <UploadButton busy={flight.busy}>Upload core content</UploadButton>
       </Stack>
     </Card>
   )
@@ -388,11 +400,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         <Field id={`${id}-icon`} label="App icon PNG (optional)">
           {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
         </Field>
-        <Box>
-          <Button type="submit" aria-disabled={flight.busy || undefined}>
-            Upload language pack
-          </Button>
-        </Box>
+        <UploadButton busy={flight.busy}>Upload language pack</UploadButton>
       </Stack>
     </Card>
   )

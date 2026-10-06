@@ -20,7 +20,7 @@ description: "Task list for the QA follow-ups"
 - [X] T003 [US3] Request ids on every error answer that has one (`transport.ts`); update spec 003's mapping row
 - [X] T004 [US4] Plain-language outage screen: reason kind + detail (`model/outage.ts`, `SessionProvider`,
   `ServerUnavailable`)
-- [ ] T005 [US5] Upload busy state: spinner in the in-flight button and a polite "Uploading…" status
+- [X] T005 [US5] Upload busy state: spinner in the in-flight button and a polite "Uploading…" status
 
 ## Phase 2: Delivery
 
