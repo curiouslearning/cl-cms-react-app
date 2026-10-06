@@ -194,6 +194,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   optional target, so it threw instead of reloading. The notice calls its handlers without arguments, and
   `reloadPage` takes no parameters. Every other `onClick={handler}` site was checked: none passes an event to an
   optional parameter. `confirmReload.spec` drives the app and checks the real `reloadPage` reaches `location.reload`
+- [X] T055 Fix T051: `architecture.spec` only checked `@/features/…` specifiers, so relative deep imports
+  (`../../auth/model/…` from another feature, `../features/auth/…` from `src/app`) passed. It now resolves every
+  specifier to a project path and allows only the target feature's folder or index; table rows cover each pattern
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
