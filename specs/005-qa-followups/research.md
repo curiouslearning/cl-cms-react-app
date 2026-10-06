@@ -4,17 +4,18 @@
 
 `RequireSession` redirects any signed-out state to `/sign-in` with `state.from` = the current address, and
 `RedirectIfSignedIn` sends whoever signs in next there. A deliberate sign-out also goes through that redirect, so the
-next person inherits the page. **Decision**: the `signed-out` state says how it ended (`ended: 'none' | 'sign-out' |
-'expiry'`, plus `expiredUser` on expiry). The redirect carries `from` (and `for`, the expired user's email) unless
+next person inherits the page. **Decision**: the `signed-out` state says how it ended (`endedOnPurpose` for a deliberate
+sign-out, `expiredUser` with the email on expiry). The redirect carries `from` (and `for`, the expired user's email) unless
 the session was ended on purpose. Deep links (no earlier session) keep spec 001's behavior.
 
 ## R2. Local time in tables (D-2)
 
 `fmtShortTime` sliced the ISO string (UTC); `fmtTime` uses `toLocaleString()`. **Decision**: build `YYYY-MM-DD HH:mm`
-from the local `Date` getters; the tooltip uses `toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' })`,
-which includes the zone. Jest sets `process.env.TZ = 'UTC'` in `jest.config.js` (inherited by workers) so table specs
-stay deterministic; the format spec changes `process.env.TZ` at run time (Node applies it to `Date` and ICU) to check
-a non-UTC zone.
+from the local date parts; the tooltip uses `toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' })`,
+which includes the zone. Both take an optional `timeZone` (default: the browser's), formatted with
+`Intl.DateTimeFormat`. Jest sets `process.env.TZ = 'UTC'` in `jest.config.js` (inherited by workers) so table specs
+stay deterministic; the format spec passes other zones explicitly (a test can't change the zone at run time: Jest's
+`process.env` is a sandboxed copy).
 
 ## R3. Request ids (FR-004)
 

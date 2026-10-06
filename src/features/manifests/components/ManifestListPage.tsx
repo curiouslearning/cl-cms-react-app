@@ -3,11 +3,11 @@ import { Link } from 'react-router'
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type ManifestSummary } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtShortTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Muted, Row } from '@/shared/ui/layout'
+import { LocalTime } from '@/shared/ui/local-time'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -89,7 +89,7 @@ export function ManifestListPage() {
                     <TableCell>{m.enabled ? 'yes' : <Muted>no</Muted>}</TableCell>
                     <TableCell>
                       <Muted>
-                        {fmtShortTime(m.updatedAt)}
+                        <LocalTime value={m.updatedAt} />
                         {m.updatedBy ? ` · ${m.updatedBy}` : ''}
                       </Muted>
                     </TableCell>

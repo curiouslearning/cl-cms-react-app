@@ -21,6 +21,8 @@ describe('ManifestListPage (US4)', () => {
       .getAllByRole('cell')
       .map((c) => c.textContent)
     expect(cells).toEqual(['English', 'language', 'en', '3', 'ok', 'yes', '2026-09-28 10:00 · editor@curiouslearning.org'])
+    // Local time (Jest runs in UTC), with the full local time and zone on hover (spec 005, D-2).
+    expect(rowOf('English').getByText('2026-09-28 10:00')).toHaveAttribute('title', expect.stringMatching(/September 28, 2026.*UTC/))
     expect(rowOf('hindi-pilot').getByText('1 broken')).toBeInTheDocument()
     expect(rowOf('hindi-pilot').getByText('1 dev')).toBeInTheDocument()
     expect(rowOf('hindi-pilot').getByText('dev-only')).toBeInTheDocument()

@@ -1,3 +1,6 @@
+// Tests format times in UTC, whatever the machine's zone; the format spec passes other zones explicitly.
+process.env.TZ = 'UTC'
+
 /** @type {import('jest').Config} */
 export default {
   // jsdom plus the Fetch, Encoding and structuredClone globals browsers have (see the file for why).

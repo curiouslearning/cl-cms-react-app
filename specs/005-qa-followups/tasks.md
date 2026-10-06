@@ -15,7 +15,7 @@ description: "Task list for the QA follow-ups"
 - [X] T001 [US1] D-1: the signed-out state records how the session ended; a deliberate sign-out forgets the page; an
   expiry remembers it for the same person only (`SessionProvider`, `session-context`, `guards`; App-level tests for
   the four acceptance scenarios)
-- [ ] T002 [US2] D-2: `fmtShortTime` in local time; `LocalTime` with the full local date, time and zone as tooltip;
+- [X] T002 [US2] D-2: `fmtShortTime` in local time; `LocalTime` with the full local date, time and zone as tooltip;
   used for token "Created" and manifest "Last edited"; Jest pins `TZ=UTC`
 - [ ] T003 [US3] Request ids on every error answer that has one (`transport.ts`); update spec 003's mapping row
 - [ ] T004 [US4] Plain-language outage screen: reason kind + detail (`model/outage.ts`, `SessionProvider`,

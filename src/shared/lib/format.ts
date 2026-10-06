@@ -18,9 +18,33 @@ export function fmtTime(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
 }
 
-/** `"2026-09-30T12:34:56Z"` → `"2026-09-30 12:34"` (the compact form used in tables). */
-export function fmtShortTime(value: string | null | undefined): string {
-  return (value ?? '').slice(0, 16).replace('T', ' ')
+/**
+ * The compact form used in tables, in local time like the rest of the CMS (spec 005, D-2): `"2026-10-06T04:41:00Z"`
+ * → `"2026-10-06 12:41"` in UTC+8. Empty when absent; the raw value when unparseable. `timeZone` defaults to the
+ * browser's.
+ */
+export function fmtShortTime(value: string | null | undefined, timeZone?: string): string {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return value
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(d)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}`
+}
+
+/** The full local date and time with the time zone, for a tooltip; empty when absent or unparseable. */
+export function fmtFullTime(value: string | null | undefined, timeZone?: string): string {
+  if (!value) return ''
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long', timeZone })
 }
 
 /** `0` → `"today"`, `1` → `"1 day ago"`, `n` → `"n days ago"`. */

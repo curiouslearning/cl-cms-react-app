@@ -10,7 +10,6 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import { canEdit, isAdmin, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type CreatedToken, type McpToken, type TokenPermission } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtShortTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -18,6 +17,7 @@ import { useConfirm } from '@/shared/ui/confirm-context'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Code, ErrorText, Field, FieldGrid, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
+import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
@@ -61,7 +61,9 @@ function TokenTable({ tokens, onDelete }: { readonly tokens: readonly McpToken[]
               <Code>crmcp_…{t.last4}</Code>
             </TableCell>
             <TableCell>
-              <Muted>{fmtShortTime(t.createdAt)}</Muted>
+              <Muted>
+                <LocalTime value={t.createdAt} />
+              </Muted>
             </TableCell>
             <TableCell>
               <Button variant="destructive" size="sm" aria-label={`Delete token ${t.name}`} onClick={() => onDelete(t)}>
