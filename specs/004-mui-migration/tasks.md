@@ -69,7 +69,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `@radix-ui/*`; check that nothing still references them
 - [X] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)
 - [X] T022 [P] Docs: README (stack, structure, adding components), quickstart
-- [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers
+- [X] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers. Verify green (77 suites, 894
+  tests); coverage 94.73% statements, 87.02% branches, 96.99% functions, 96.74% lines (003: 94.61 / 87.04 / 96.62 /
+  96.56); per folder in `test-plan.md`
 - [ ] T024 Update `CHANGELOG.md`
 - [ ] T025 Generate `specs/004-mui-migration/test-plan.md` (final task)
 
