@@ -49,6 +49,9 @@ formatters explicitly.
 | US3 | 2–3. 5xx/429/unexpected unchanged; no header → no id | `transport.spec` → rate-limit and server-error cases, "shows no request id when the answer has none" | `transport.ts` | ✅ |
 | US4 | 1–4. Plain reason, detail in small print | `outage.spec` (all four reasons); `ServerUnavailable.spec` → "explains that the server cannot be reached, with a plain reason as an alert and the detail below"; `App.spec` → "explains a gateway error in plain words…", "shows the unavailable message when the server answers with an error at start-up" | `outage.ts`, `ServerUnavailable.tsx` | ✅ |
 | US4 | No repeated text; 429 and 403 explained | `outage.spec` (rate-limited, refused); `ServerUnavailable.spec` → "says each thing once when the server did not answer" | `outage.ts`, `ServerUnavailable.tsx` (T009) | ✅ |
+| US1 | A late 401 from the previous session | `signInLanding.spec` → "keeps the next person signed in when a request from the previous session fails late with a 401 (T012)" | `sessionGuard.ts`, `ApiProvider.tsx`, `SessionProvider.tsx` (T012) | ✅ (failed before T012) |
+| US2 | The time is read once; the tooltip isn't clipped | `local-time.spec` → "is named by the visible time once, and described by the full time once", "shows the full time in a tooltip on keyboard focus, outside the scrolling table…" | `local-time.tsx` (T011) | ✅ |
+| US4 | A heading that fits each reason | `ServerUnavailable.spec` → "titles a %s outage …" (six reasons) | `outage.ts`, `ServerUnavailable.tsx` (T013) | ✅ |
 | US5 | 1–2. Spinner and "Uploading…", name, focus and `aria-disabled` kept | `UploadCards.spec` → "ignores presses while an upload is in flight, keeping focus on the button" | `UploadCards.tsx` | ✅ |
 | FR-007 | Size gate | `npm run size`: 133.40 kB (Vite) | start-up graph | ✅ |
 
@@ -75,12 +78,12 @@ formatters explicitly.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1407/1407 | 89 files (with spec 004's fixes T045–T053) |
+| test | ✅ 1454/1454 | 90 files (with spec 004's fixes T045–T058) |
 | build | ✅ | |
-| size | ✅ | chunk graph sound; 134.30 kB initial JS (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound (47 chunks); 134.48 kB initial JS, as the gate prints it (Vite's sizes), budget 150 kB |
 | production check | ✅ | `npm run smoke:prod` in Edge: sign-in, shell, Languages, prefetch hints, no errors |
 
-Coverage after T009 (with spec 004's T045–T053): 94.81% statements, 86.73% branches, 96.61% functions, 96.84%
+Coverage after T013 (with spec 004's T045–T058): 94.80% statements, 86.79% branches, 96.53% functions, 96.81%
 lines. `features/auth` 94.8 / 93.2 / 100 / 96.6; `shared/lib` 100 / 93.3 / 100 / 100.
 
 Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outage text), upload 3.69 (3.63), tokens

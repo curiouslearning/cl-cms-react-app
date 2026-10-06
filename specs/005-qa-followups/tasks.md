@@ -53,6 +53,7 @@ description: "Task list for the QA follow-ups"
 - [X] T013 Fix T009: the outage heading said "Can't reach the CMS server" for a 429 or 403, though the server had
   answered. Each reason has its own heading ("The CMS server is busy", "… refused the session check", "… couldn't
   check your session"); the sentences don't repeat it (`ServerUnavailable.spec`, `outage.spec`)
+- [X] T014 Records: test plan (T011–T013, gates with 134.48 kB as the gate prints it, coverage), CHANGELOG
 
 ## Dependencies
 
