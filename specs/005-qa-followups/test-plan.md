@@ -1,0 +1,96 @@
+# Test Plan: QA Follow-ups
+
+**Feature**: `specs/005-qa-followups/` | **Branch**: `005-qa-followups` | **Date**: 2026-10-06
+**Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
+**Status**: Ready for QA
+
+> Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`).
+
+## 1. Scope
+
+### In scope
+
+- US1 (D-1): where the next person lands after signing in.
+- US2 (D-2): table times in local time with a full-time tooltip.
+- US3: request ids on every error message that has one.
+- US4: a plain-language outage screen.
+- US5: a visible upload busy state.
+
+### Out of scope
+
+- Byte-level upload progress (`fetch` reports none).
+- The other observations of the first QA run (banner wording, demote dialogs, self-protection), not requested.
+
+## 2. Test Approach
+
+| Level | Tooling | Location |
+| ----- | ------- | -------- |
+| App flows | Jest + RTL + user-event, `renderApp` (mock) and `renderHttpApp` (HTTP client + fake server) | `src/app/signInLanding.spec.tsx`, `src/app/App.spec.tsx` |
+| Components | Jest + RTL | `ServerUnavailable.spec`, `UploadCards.spec`, `local-time.spec`, page specs |
+| Domain logic | Jest | `outage.spec`, `format.spec`, `guards.spec` |
+| HTTP contract | `fakeFetch` | `transport.spec` |
+| Gates | `npm run verify` (lint, typecheck, test, build, size) | |
+
+**Environments**: Node 22.23, jsdom; Jest runs with `TZ=UTC` (set in `jest.config.js`); other zones are passed to the
+formatters explicitly.
+
+## 3. Traceability Matrix
+
+| Story | Acceptance criterion | Spec file → test name | Target file | Status |
+| ----- | -------------------- | --------------------- | ----------- | ------ |
+| US1 | 1. Sign-out on `/users`, user signs in → `/languages` | `signInLanding.spec` → "starts the next person on the default page after a deliberate sign-out (QA D-1)" | `guards.tsx`, `SessionProvider.tsx` | ✅ (failed before the fix) |
+| US1 | 2. Expiry, same person → back to the page | `signInLanding.spec` → "returns the same person to their page after their session expired" | same | ✅ |
+| US1 | 3. Expiry, someone else → `/languages` | `signInLanding.spec` → "starts someone else on the default page after another person’s session expired" | same | ✅ (failed before the fix) |
+| US1 | 4. Bookmark while signed out → that page | `signInLanding.spec` → "still opens a bookmarked address after signing in (spec 001)"; `guards.spec` → "sends signed-out people to sign in, remembering where they were going" | same | ✅ |
+| US2 | 1–2. Local time, full time and zone as tooltip | `format.spec` → "shows date and minutes in local time…" (UTC+8, UTC−4, a date change), "gives the full local date and time with the time zone"; `local-time.spec`; `TokensPage.spec` (Created), `ManifestListPage.spec` (Last edited) | `format.ts`, `local-time.tsx` | ✅ |
+| US3 | 1. 4xx with id → "(request id)" | `transport.spec` → "adds the request id to every error answer that has one, refusals included"; `App.spec` → "ends a refusal toast with the request id…" | `transport.ts` | ✅ (failed before the fix) |
+| US3 | 2–3. 5xx/429/unexpected unchanged; no header → no id | `transport.spec` → rate-limit and server-error cases, "shows no request id when the answer has none" | `transport.ts` | ✅ |
+| US4 | 1–4. Plain reason, detail in small print | `outage.spec` (all four reasons); `ServerUnavailable.spec` → "explains that the server cannot be reached, with a plain reason as an alert and the detail below"; `App.spec` → "explains a gateway error in plain words…", "shows the unavailable message when the server answers with an error at start-up" | `outage.ts`, `ServerUnavailable.tsx` | ✅ |
+| US5 | 1–2. Spinner and "Uploading…", name, focus and `aria-disabled` kept | `UploadCards.spec` → "ignores presses while an upload is in flight, keeping focus on the button" | `UploadCards.tsx` | ✅ |
+| FR-007 | Size gate | `npm run size`: 133.40 kB (Vite) | start-up graph | ✅ |
+
+## 4. Edge Cases & Negative Tests
+
+| Case | Covered by | Status |
+| ---- | ---------- | ------ |
+| Unparseable timestamp | `format.spec`, `local-time.spec` (shown as is, no tooltip) | ✅ |
+| 401 still ends the session without a toast | `App.spec` → "returns to sign-in with the expired notice when the server says the session ended" | ✅ |
+| No-answer outage keeps its sentence, without a duplicate detail line | `App.spec` → "shows the unavailable message, not sign-in…" | ✅ |
+| Expired session ending through a sign-out attempt | `AppLayout.spec` → "returns to sign-in with the expired notice…" | ✅ |
+
+## 5. Manual & Exploratory Checklist
+
+- [ ] Repeat the first browser run's D-1 steps (admin on User Management → sign out → sign in as user)
+- [ ] In a non-UTC zone, compare token Created and manifest Last edited with the banner; hover shows the zone
+- [ ] Refuse a slug reservation over HTTP: the toast ends with the request id
+- [ ] Stop the API: the outage screen reads plainly, "Details: HTTP 502 …" below
+- [ ] Upload a large file: spinner and "Uploading…" while it runs; screen reader announces it
+
+## 6. Results
+
+| Gate | Result | Notes |
+| ---- | ------ | ----- |
+| lint | ✅ | oxlint, 0 errors, 0 warnings |
+| typecheck | ✅ | `tsc -b` |
+| test | ✅ 1296/1296 | 86 files |
+| build | ✅ | |
+| size | ✅ | 133.40 kB initial JS (Vite's sizes), budget 150 kB |
+
+Coverage: 94.72% statements, 86.84% branches, 96.85% functions, 96.88% lines (spec 004 end: 94.66 / 86.74 / 96.83
+/ 96.85). `features/auth` 94.5 / 92.9 / 100 / 96.5; `shared/lib` 100 / 93.3 / 100 / 100.
+
+Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outage text), upload 3.69 (3.63), tokens
+3.29, manifests 6.78.
+
+## 7. Known Gaps & Risks
+
+- The mock API sends no request ids, so ids show only over HTTP; covered by the HTTP specs.
+- Changing a spec 003 rule (request ids for 4xx) is recorded in `specs/003-http-client/contracts/http-mapping.md`.
+
+## 8. Sign-off
+
+| Role | Name | Date | Decision |
+| ---- | ---- | ---- | -------- |
+| Developer | cms-app-dev agent | 2026-10-06 | Ready for QA |
+| QA | | | |
+| Reviewer | | | |

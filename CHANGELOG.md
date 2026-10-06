@@ -123,6 +123,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- From the first browser QA run ([spec 005](specs/005-qa-followups/spec.md)):
+  - After someone signs out, the next person to sign in starts on Languages instead of the previous person's last
+    page (which could be "Not authorized"). After a session expires, only the same person returns to their page.
+  - MCP token "Created" and manifest "Last edited" show local time, like the rest of the CMS, with the full date,
+    time and time zone on hover.
+  - Every error message from the server that carries a request id shows it, refusals (4xx) included.
+  - "Can't reach the CMS server" explains what happened in plain words (for example "The CMS server isn't responding
+    right now"), with the technical detail in small print.
+  - An upload in progress shows a spinner and "Uploading…".
 - Found by the browser QA run of the MUI build, before release: buttons, navigation links, badges and text links
   showed no keyboard focus ring; muted text showed in the full text color and OK marks lost their green; some text
   on tinted areas (Inventory, light) and in dark dialogs was below AA contrast; collapsed inventory books had no

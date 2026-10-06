@@ -24,7 +24,7 @@ description: "Task list for the QA follow-ups"
 
 ## Phase 2: Delivery
 
-- [ ] T006 `npm run verify` (size gate included), coverage; CHANGELOG; `test-plan.md`
+- [X] T006 `npm run verify` (size gate included), coverage; CHANGELOG; `test-plan.md`
 
 ## Dependencies
 
