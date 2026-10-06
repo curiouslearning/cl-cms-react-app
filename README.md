@@ -87,7 +87,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test → build → size (all gates) |
-| `npm run size`          | Build, then initial JS (Vite's gzip sizes) against the 150 kB budget |
+| `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
 
 ## Project structure (feature-driven)
 
@@ -135,7 +135,8 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
   `Table`, layout pieces such as `Field`, `Row`, `Muted`, `ErrorText`). Use them first; add a wrapper there when
   several screens need the same MUI setup, with its `*.spec.tsx`.
 - Start-up budget (gate 5 of `npm run verify`): the code every first visit loads (the entry chunk and its static
-  imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`). Only the providers, the session check,
+  imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`), and the built chunk graph must be sound:
+  no import cycle between chunks, no chunk statically importing a lazy one (`src/build/chunkGraph.ts`). Only the providers, the session check,
   the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections,
   dialogs and the delivery banner load on demand, each behind a loading state and an error boundary, and the shell
   prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.

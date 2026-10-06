@@ -109,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stop and ask on a real spec gap or product decision); review now relies on per-task commits, an independent QA
   verification pass and human review of the PR or branch before merge (Principle VIII). Task commits must each be
   revertable on their own, keep every gate green, and must not be squashed or rewritten before review.
+- Constitution 4.2.0: gate 5 (`npm run size`) also fails on an import cycle between built chunks or a chunk that
+  statically imports a lazy one; prefetching may only hint the browser, never import code.
 - Constitution 4.1.0: `npm run verify` adds a fifth gate, `npm run size` (at most 150 kB gzip of start-up JavaScript,
   as Vite's build report measures it), and Principle VII says how the budget is kept: load on demand, shared lazy
   chunks, idle prefetching, a loading state and error boundary at every lazy boundary.

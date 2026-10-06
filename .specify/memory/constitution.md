@@ -1,5 +1,25 @@
 <!--
 Sync Impact Report
+- Version change: 4.1.0 → 4.2.0 (MINOR: gate 5 is materially expanded; no principle removed or redefined)
+- Modified principles:
+  - IV. Green Build & Tests: gate 5 (`npm run size`) also requires a sound chunk graph in the production build: no
+    import cycle between chunks, and no chunk statically importing a lazily loaded one.
+  - VII. Simplicity & Performance: the lazy-loading rules add that a chunk-splitting configuration must keep the chunk
+    graph sound, and that prefetching must never import code (it only hints the browser).
+- Added sections: none · Removed sections: none
+- Templates: plan-template.md ✅ no change needed · spec-template.md ✅ no change needed · tasks-template.md ✅ no change
+  needed · checklist-template.md ✅ no change needed · test-plan-template.md ✅ no change needed
+- Runtime guidance: AGENTS.md ✅ updated (§4 commands) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated
+  (Scripts, start-up budget)
+- Reason: QA found a chunk cycle (spec 004, T040) that crashed the production build on first render while all five
+  gates passed (spec 004, T045/T046).
+- Deferred TODOs: none
+
+Previous: 4.1.0 (2026-10-06), Principle IV gate 5 (size); Principle VII start-up budget
+-->
+
+<!--
+Sync Impact Report (4.1.0, kept for history)
 - Version change: 4.0.0 → 4.1.0 (MINOR: a new required quality gate and materially expanded performance guidance; no
   principle removed or redefined)
 - Modified principles:
@@ -168,8 +188,9 @@ A change is complete only when all of these succeed locally and in CI:
 2. `npm run typecheck`: zero errors
 3. `npm test`: all spec files pass, with no skipped (`.skip`/`.only`/`todo`) tests merged
 4. `npm run build`: production build succeeds
-5. `npm run size`: initial JS (the entry chunk plus every chunk it imports statically) is at most 150 kB gzip, as
-   Vite's build report measures it
+5. `npm run size`: the production build's chunk graph is sound (no import cycle between chunks, no chunk statically
+   importing a lazily loaded one), and initial JS (the entry chunk plus every chunk it imports statically) is at most
+   150 kB gzip, as Vite's build report measures it
 
 `npm run verify` runs all five gates in order. Merging while a gate is red is forbidden.
 
@@ -203,7 +224,9 @@ A change is complete only when all of these succeed locally and in CI:
 - Start-up budget: at most 150 kB gzip of initial JS (gate 5). Changing the budget is a constitution amendment.
 - Load on demand everything the first screen doesn't need: sections, the signed-in shell, dialogs and anything
   only they use go behind `React.lazy` or `import()`; shared lazy code goes into a few cacheable chunks rather than
-  into the start-up set; likely-next code may be prefetched while the browser is idle, never statically.
+  into the start-up set; likely-next code may be prefetched while the browser is idle, never statically, and only
+  as a browser hint (`<link rel="prefetch">`), never by importing it. Chunk-splitting settings must keep the chunk
+  graph sound (gate 5).
 - Every lazy boundary shows the accessible loading state and sits inside an error boundary that offers a retry.
 - Avoid premature memoization. Add `useMemo`/`useCallback`/`memo` only when profiling shows a need.
 
@@ -348,4 +371,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.1.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-06
+**Version**: 4.2.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-06

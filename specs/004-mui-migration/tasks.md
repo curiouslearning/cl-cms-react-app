@@ -162,8 +162,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   cycle between chunks and any chunk that statically imports a lazily loaded one; `npm run size` (gate 5) runs it
   before measuring. On T040's build it reports the `mui-forms` ↔ `Input` cycle and the manifests/tokens imports
   (`chunkGraph.spec`). `package.json` `engines` requires Node 22.18+ (the script runs the TypeScript checker directly)
+- [X] T047 Constitution 4.2.0 (`/speckit-constitution`, MINOR): gate 5 includes the sound chunk graph; Principle VII
+  says prefetching only hints the browser. Synced to AGENTS.md, CLAUDE.md, README and CHANGELOG
 
-> Constitution v4.1.0: one commit per task; a defect in a committed task becomes a new task appended here.
+> Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
 

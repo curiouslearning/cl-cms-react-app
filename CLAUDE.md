@@ -9,8 +9,8 @@ authoritative.
 - You may go straight from tasks to implement without a human review stop, but stop and ask on a real spec gap or
   an unsettled product decision. A QA pass and human PR review happen after implementing.
 - Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), revertable on its own, and run
-  `npm run verify` before each one (lint, typecheck, test, build and the size gate: at most 150 kB gzip of start-up
-  JS). Don't squash or rewrite task commits before review.
+  `npm run verify` before each one (lint, typecheck, test, build and the size gate: a sound chunk graph and at most
+  150 kB gzip of start-up JS). Don't squash or rewrite task commits before review.
 - Load on demand anything the first screen doesn't need (`React.lazy` / `import()`), with a loading state and an error
   boundary at every lazy boundary; `src/app/startup.spec.ts` and `npm run size` guard the start-up bundle.
 - When a feature is finished, update `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
