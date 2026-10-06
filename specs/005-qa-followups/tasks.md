@@ -41,6 +41,13 @@ description: "Task list for the QA follow-ups"
 - [X] T010 Records: test plan (traceability for T007–T009, gates, the production check, coverage) and the process
   note that T001 can't be reverted alone (T004 touches the same files)
 
+## Phase 4: Final QA round
+
+- [X] T011 Fix T008: the time was announced three times (its text, a hidden copy inside it, and the tooltip's
+  generated text), and the CSS tooltip was clipped by the table's scrolling container. The time's text is the visible
+  time only; the full time is its description once (a `hidden` element); MUI's `Tooltip` shows it on hover and focus
+  from a portal (`local-time.spec`)
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 → T006 (independent fixes, done in order for one-commit-per-task clarity).

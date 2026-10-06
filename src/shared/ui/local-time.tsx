@@ -1,26 +1,18 @@
 import Box from '@mui/material/Box'
+import Tooltip from '@mui/material/Tooltip'
 import { useId } from 'react'
 
 import { fmtFullTime, fmtShortTime } from '@/shared/lib/format'
 
-/** Visually hidden, still read by assistive technology. */
-const HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  p: 0,
-  m: -0.125,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const
-
 /**
- * A table time (spec 005, D-2, T008): compact and local, with the original value as the `<time>` element's
- * machine-readable `dateTime`. The full local date, time and zone is available to everyone: it is the element's
- * accessible description (screen readers), and a tooltip shows it on hover and on keyboard focus (the element is
- * focusable; a `title` would serve mouse users only).
+ * A table time (spec 005, D-2, T008, T011): compact and local, with the original value as the `<time>` element's
+ * machine-readable `dateTime`.
+ *
+ * - Its accessible name is the visible time; the full local date, time and zone is its description, once (a `hidden`
+ *   element, so it isn't read again in the reading order).
+ * - A tooltip shows the full time on hover and on keyboard focus (the element is focusable). It renders in a portal,
+ *   so the table's scrolling container can't clip it. `describeChild` keeps MUI from turning the tooltip text into
+ *   the name, and our own `aria-describedby` and empty `title` take precedence over the tooltip's.
  */
 export function LocalTime({ value }: { readonly value: string | null | undefined }) {
   const id = useId()
@@ -33,36 +25,22 @@ export function LocalTime({ value }: { readonly value: string | null | undefined
     )
   }
   return (
-    <Box
-      component="time"
-      dateTime={value ?? undefined}
-      tabIndex={0}
-      aria-describedby={id}
-      data-full={full}
-      sx={{
-        position: 'relative',
-        textDecoration: 'underline dotted',
-        textUnderlineOffset: 3,
-        '&:hover::after, &:focus-visible::after': {
-          content: 'attr(data-full)',
-          position: 'absolute',
-          left: 0,
-          top: 'calc(100% + 4px)',
-          zIndex: 'tooltip',
-          whiteSpace: 'nowrap',
-          px: 1,
-          py: 0.5,
-          borderRadius: 1,
-          typography: 'caption',
-          bgcolor: 'text.primary',
-          color: 'background.paper',
-        },
-      }}
-    >
-      {fmtShortTime(value)}
-      <Box component="span" id={id} sx={HIDDEN}>
+    <>
+      <Tooltip title={full} describeChild placement="top" arrow>
+        <Box
+          component="time"
+          dateTime={value ?? undefined}
+          tabIndex={0}
+          aria-describedby={id}
+          title={undefined}
+          sx={{ textDecoration: 'underline dotted', textUnderlineOffset: 3 }}
+        >
+          {fmtShortTime(value)}
+        </Box>
+      </Tooltip>
+      <span id={id} hidden>
         {full}
-      </Box>
-    </Box>
+      </span>
+    </>
   )
 }
