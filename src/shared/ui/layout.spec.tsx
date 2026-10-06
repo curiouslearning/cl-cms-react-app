@@ -19,7 +19,7 @@ describe('layout pieces (spec 004, T012)', () => {
         </Row>
       </FieldGrid>,
     )
-    expect(screen.getByText('secondary')).toHaveClass('MuiTypography-body2')
+    expect(screen.getByText('secondary')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Pick a language')
     expect(screen.getByText('sw').tagName).toBe('CODE')
     // Still in the accessibility tree, only clipped visually.

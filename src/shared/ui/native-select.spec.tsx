@@ -19,11 +19,12 @@ function Pick() {
 }
 
 describe('NativeSelect (spec 004, T007)', () => {
-  it('is a native select inside an MUI outlined control, labelled and controlled', async () => {
+  it('is a native select inside an outlined control, labelled and controlled', async () => {
     render(<Pick />)
     const select = screen.getByLabelText('Orientation')
     expect(select.tagName).toBe('SELECT')
-    expect(select.closest('.MuiOutlinedInput-root')).not.toBeNull()
+    // Drawn as an outlined field: MUI's outline frame sits beside the native control.
+    expect(select.parentElement?.querySelector('fieldset')).not.toBeNull()
     await userEvent.selectOptions(select, 'landscape')
     expect(select).toHaveValue('landscape')
   })

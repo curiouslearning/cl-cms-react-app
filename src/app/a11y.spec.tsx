@@ -9,7 +9,7 @@ import { RouteErrorPage, type RouteErrorVariant } from './pages/RouteErrorPage'
 import { renderApp } from './test/renderApp'
 
 /**
- * Automated accessibility checks (spec 004, FR-007 / SC-003): every route for each role whose screen differs, the
+ * Automated accessibility checks (spec 004, FR-005 / SC-002): every route for each role whose screen differs, the
  * screens shown outside the sections, and every dialog while open. Each check runs axe on the whole document, so
  * dialogs (rendered in a portal) are included. jest-axe turns off axe's two color rules (`color-contrast` and
  * `link-in-text-block`) because jsdom does not lay out or paint: the theme's text, focus and link colors are checked

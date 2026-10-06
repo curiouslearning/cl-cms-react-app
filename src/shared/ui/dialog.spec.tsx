@@ -64,13 +64,14 @@ describe('DialogContent: focus', () => {
     expect(screen.queryByRole('button', { name: 'Open notes' })).not.toBeInTheDocument()
   })
 
-  it('is an MUI dialog named by its title and described by its description, with a Close button (spec 004, T010)', async () => {
+  it('is a modal dialog named by its title and described by its description, with a Close button (spec 004, T010)', async () => {
     const user = userEvent.setup()
     render(<Opener />)
     await user.click(screen.getByRole('button', { name: 'Open notes' }))
     const dialog = await screen.findByRole('dialog', { name: 'Notes' })
-    expect(dialog).toHaveClass('MuiDialog-paper')
     expect(dialog).toHaveAccessibleDescription('Edit the notes.')
+    // Modal: the page behind it is hidden from assistive technology.
+    expect(screen.queryByRole('button', { name: 'Elsewhere' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -86,17 +87,21 @@ describe('DialogContent: focus', () => {
     )
     const dialog = await screen.findByRole('dialog', { name: 'Feed The Monster · production' })
     expect(dialog).toHaveAccessibleDescription('Game preview with its console output')
-    expect(screen.getByRole('heading', { name: 'Feed The Monster · production' })).toHaveClass('MuiTypography-noWrap')
+    // Compact: one line, cut with an ellipsis rather than wrapping.
+    const title = getComputedStyle(screen.getByRole('heading', { name: 'Feed The Monster · production' }))
+    expect(title.whiteSpace).toBe('nowrap')
+    expect(title.textOverflow).toBe('ellipsis')
   })
 
   it('can refuse to close on a click outside it', async () => {
     const user = userEvent.setup()
     render(<Opener dismissOnBackdrop={false} />)
     await user.click(screen.getByRole('button', { name: 'Open notes' }))
-    await screen.findByRole('dialog', { name: 'Notes' })
-    const backdrop = document.querySelector('.MuiBackdrop-root')
-    if (!(backdrop instanceof HTMLElement)) throw new Error('no backdrop')
-    await user.click(backdrop)
+    const dialog = await screen.findByRole('dialog', { name: 'Notes' })
+    // The area around the dialog, where a click outside it lands.
+    const outside = dialog.parentElement
+    if (!outside) throw new Error('no area around the dialog')
+    await user.click(outside)
     expect(screen.getByRole('dialog', { name: 'Notes' })).toBeInTheDocument()
   })
 })

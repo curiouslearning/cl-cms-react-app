@@ -17,16 +17,17 @@ function Named() {
 }
 
 describe('Input and Label (spec 004, T007)', () => {
-  it('is an MUI outlined input, labelled, controlled, with ARIA on the native element', async () => {
+  it('is an outlined input, labelled, controlled, with ARIA on the native element', async () => {
     render(<Named />)
     const input = screen.getByLabelText('Token name')
     expect(input.tagName).toBe('INPUT')
-    expect(input.closest('.MuiOutlinedInput-root')).not.toBeNull()
+    // Drawn as an outlined field: MUI's outline frame sits beside the native control.
+    expect(input.parentElement?.querySelector('fieldset')).not.toBeNull()
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAccessibleDescription('Give the token a name')
     await userEvent.type(input, 'ci bot')
     expect(input).toHaveValue('ci bot')
-    expect(screen.getByText('Token name')).toHaveClass('MuiFormLabel-root')
+    expect(screen.getByText('Token name').tagName).toBe('LABEL')
   })
 
   it('forwards its ref to the native input, so pages can focus it', () => {

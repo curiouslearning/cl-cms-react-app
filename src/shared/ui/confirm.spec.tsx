@@ -84,16 +84,18 @@ describe('ConfirmProvider', () => {
     await waitFor(() => expect(ask).toHaveFocus())
   })
 
-  it('is an MUI alert dialog that a click outside does not dismiss (spec 004, T010)', async () => {
+  it('is a modal alert dialog that a click outside does not dismiss (spec 004, T010)', async () => {
     const user = userEvent.setup()
     setup()
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu"?' })
-    expect(dialog).toHaveClass('MuiDialog-paper')
     expect(dialog).toHaveAccessibleDescription('It has no content.')
-    const backdrop = document.querySelector('.MuiBackdrop-root')
-    if (!(backdrop instanceof HTMLElement)) throw new Error('no backdrop')
-    await user.click(backdrop)
+    // Modal: the page behind it is hidden from assistive technology.
+    expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument()
+    // The area around the dialog, where a click outside it lands.
+    const outside = dialog.parentElement
+    if (!outside) throw new Error('no area around the dialog')
+    await user.click(outside)
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     expect(screen.getByText('answer: none')).toBeInTheDocument()
   })

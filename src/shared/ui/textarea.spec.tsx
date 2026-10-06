@@ -10,11 +10,12 @@ function Notes() {
 }
 
 describe('Textarea (spec 004, T007)', () => {
-  it('is a multi-line MUI outlined input, controlled', async () => {
+  it('is a multi-line outlined input, controlled', async () => {
     render(<Notes />)
     const area = screen.getByRole('textbox', { name: 'Version notes' })
     expect(area.tagName).toBe('TEXTAREA')
-    expect(area.closest('.MuiOutlinedInput-root')).not.toBeNull()
+    // Drawn as an outlined field: MUI's outline frame sits beside the native control.
+    expect(area.parentElement?.querySelector('fieldset')).not.toBeNull()
     await userEvent.type(area, 'Fix audio')
     expect(area).toHaveValue('Fix audio')
   })

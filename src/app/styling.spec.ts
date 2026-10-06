@@ -54,6 +54,13 @@ describe('styling uses MUI only (spec 004)', () => {
     },
   )
 
+  it.each(FILES.filter((file) => file !== 'src/app/theme.ts' && !/\.spec\.tsx?$/.test(file)))(
+    '%s takes its colors from the theme, not hex literals (T037)',
+    (file) => {
+      expect(readFileSync(join(root, file), 'utf8')).not.toMatch(/['" ]#[0-9a-fA-F]{3,8}\b/)
+    },
+  )
+
   it('depends on none of the former styling packages', () => {
     const manifest: { dependencies: Record<string, string>; devDependencies: Record<string, string> } = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf8'),

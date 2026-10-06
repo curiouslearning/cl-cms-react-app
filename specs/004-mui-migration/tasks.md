@@ -118,6 +118,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `@/shared/ui/dialog` in `AppLayout`) slipped past it; it now follows the static import graph from `src/main.tsx`.
   `npm run size` measured with Node's zlib (149.61 kB) while Vite reports 150.94 kB for the same chunks; it now runs
   the build and sums Vite's own gzip sizes
+- [X] T037 Fix T005–T025 hygiene (QA §6 item 7): specs asserted MUI class names (Principle III); they now assert
+  roles, attributes and computed styles (`src/test/style.tsx`). `PreviewDialog` used hex colors; it uses theme
+  tokens, and `styling.spec` guards against hex literals. The a11y spec cites FR-005 / SC-002. The test plan uses
+  Vite's sizes throughout, CHANGELOG and test plan no longer overstate the checks, and test-plan §7 records the T017
+  trailer slip and the shared primitives that page tasks changed
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

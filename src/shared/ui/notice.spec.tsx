@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+
+import { renderThemed } from '@/test/style'
 
 import { Notice } from './notice'
 
 describe('Notice (spec 004, T027)', () => {
-  it('shows a notice in an outlined box in the tone color, with the role it is given', () => {
-    render(
+  it('shows a notice on the paper surface in the tone color, with the role it is given', () => {
+    renderThemed(
       <>
         <Notice tone="error" role="alert">
           Network down
@@ -15,7 +17,9 @@ describe('Notice (spec 004, T027)', () => {
       </>,
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Network down')
-    expect(screen.getByRole('alert')).toHaveClass('MuiPaper-outlined')
+    expect(getComputedStyle(screen.getByRole('alert')).color).toBe('var(--mui-palette-error-main)')
+    expect(getComputedStyle(screen.getByRole('alert')).backgroundColor).toBe('var(--mui-palette-background-paper)')
+    expect(getComputedStyle(screen.getByRole('note')).color).toBe('var(--mui-palette-text-primary)')
     expect(screen.getByRole('note')).toHaveTextContent('Not configured')
   })
 })

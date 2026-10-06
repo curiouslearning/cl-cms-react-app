@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Accessibility checks** ([spec](specs/004-mui-migration/spec.md)): axe (`jest-axe`) runs on every page for each
   role, the sign-in, server-unavailable, not-found, not-authorized and error screens, and the notes, confirmation,
-  token and preview dialogs, with zero violations. The theme's colors are tested for WCAG AA contrast in light and
-  dark.
+  token and preview dialogs. In jsdom it finds no violations; jsdom can't paint, so axe's color rules are off there
+  and every theme text color is instead tested for WCAG AA on every surface it sits on, in light and dark. A test
+  tabs through five pages and checks that every stop shows the focus ring. A browser run with all axe rules is
+  pending after the fixes below.
 - **Dark mode**: the CMS follows the operating system's light or dark setting.
-- `npm run size`: after a build, checks the code every first visit downloads (initial JS) against the 150 kB gzip
-  budget.
+- `npm run size`: builds, then sums Vite's gzip sizes of the code every first visit downloads (initial JS) and
+  checks it against the 150 kB budget. It currently reports 151.31 kB, over the budget (decision pending).
 - Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;
   dev: `jest-axe` 11 and `@types/jest-axe` 3.5 (justified in [plan.md](specs/004-mui-migration/plan.md)).
 - **The CMS runs against the real CMS API** (`cl-express-api`, contract v0.3.0) with `VITE_API_MODE=http`
@@ -85,7 +87,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - an editor's engine orientation selector moved from the engine's title row to the top of its content (a control
     inside the title row's disclosure button was an accessibility violation);
   - the sign-in page and the delivery banner load on demand like the sections, so the banner appears a moment after
-    the page frame.
+    the page frame;
+  - inventory engine and book rows lead with a chevron that turns down when the row is open;
+  - light secondary text is slightly darker (`#6d6d6d`) and light error red slightly deeper (`#dd000a`), and hover
+    and selected tints are lighter, so text stays AA on tinted areas; raised dark surfaces (dialogs, toasts) use
+    the plain paper color.
 - Both projects now follow the API's contract (`cl-express-api/docs/openapi.yaml`); the POC endpoint table in
   [001 contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md) is kept for history only.
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
@@ -110,6 +116,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Found by the browser QA run of the MUI build, before release: buttons, navigation links, badges and text links
+  showed no keyboard focus ring; muted text showed in the full text color and OK marks lost their green; some text
+  on tinted areas (Inventory, light) and in dark dialogs was below AA contrast; collapsed inventory books had no
+  expand marker; and the whole app went blank if the confirmation dialog's code failed to download (it now says so,
+  changes nothing, and retries next time).
 - A manifest entry's user type that the CMS doesn't know is kept, shown as "(unknown: <value>)" and saved back
   unchanged, instead of being erased on save.
 - A trailing slash on `VITE_API_BASE_URL` is ignored.

@@ -164,8 +164,9 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
                   maxHeight: '100%',
                   overflow: 'hidden',
                   borderRadius: '38px',
-                  border: '12px solid #334155',
-                  bgcolor: '#000',
+                  border: '12px solid',
+                  borderColor: 'grey.800',
+                  bgcolor: 'common.black',
                   boxShadow: 24,
                   ...(landscape ? { aspectRatio: '19.5 / 9', width: '100%' } : { aspectRatio: '9 / 19.5', height: '100%' }),
                 }}
@@ -180,7 +181,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
                   sandbox="allow-scripts allow-pointer-lock allow-popups"
                   allow="autoplay; fullscreen; microphone"
                   allowFullScreen
-                  sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, bgcolor: '#000' }}
+                  sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, bgcolor: 'common.black' }}
                 />
               </Box>
             ) : null}

@@ -1,10 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+
+import { renderThemed } from '@/test/style'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
 describe('Table (spec 004, T008)', () => {
-  it('is an MUI table with column headers and cells, scrolling inside its container', () => {
-    render(
+  it('is a table with column headers and cells, scrolling sideways inside its container', () => {
+    renderThemed(
       <Table>
         <TableHeader>
           <TableRow>
@@ -24,10 +26,10 @@ describe('Table (spec 004, T008)', () => {
       </Table>,
     )
     const table = screen.getByRole('table')
-    expect(table).toHaveClass('MuiTable-root')
-    expect(table.parentElement).toHaveClass('MuiTableContainer-root')
+    expect(table.tagName).toBe('TABLE')
+    expect(table.parentElement && getComputedStyle(table.parentElement).overflowX).toBe('auto')
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Lang code', 'Display name'])
-    expect(within(table).getByRole('cell', { name: 'Swahili' })).toHaveClass('MuiTableCell-body')
+    expect(within(table).getByRole('cell', { name: 'Swahili' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: 'No more' })).toHaveAttribute('colspan', '2')
   })
 })

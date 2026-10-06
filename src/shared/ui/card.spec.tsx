@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+
+import { renderThemed } from '@/test/style'
 
 import { Card, CardDescription, CardTitle } from './card'
 
 describe('Card (spec 004, T006)', () => {
-  it('is an outlined MUI surface named as a region, with a level-2 title and a description', () => {
-    render(
+  it('is a paper surface named as a region, with a level-2 title and a secondary description', () => {
+    renderThemed(
       <Card aria-label="Add user">
         <CardTitle>Add user</CardTitle>
         <CardDescription>Only listed users can sign in.</CardDescription>
@@ -12,8 +14,8 @@ describe('Card (spec 004, T006)', () => {
     )
     const region = screen.getByRole('region', { name: 'Add user' })
     expect(region.tagName).toBe('SECTION')
-    expect(region).toHaveClass('MuiPaper-outlined')
-    expect(screen.getByRole('heading', { level: 2, name: 'Add user' })).toHaveClass('MuiTypography-root')
-    expect(screen.getByText('Only listed users can sign in.')).toHaveClass('MuiTypography-body2')
+    expect(getComputedStyle(region).backgroundColor).toBe('var(--mui-palette-background-paper)')
+    expect(screen.getByRole('heading', { level: 2, name: 'Add user' })).toBeInTheDocument()
+    expect(getComputedStyle(screen.getByText('Only listed users can sign in.')).color).toBe('var(--mui-palette-text-secondary)')
   })
 })
