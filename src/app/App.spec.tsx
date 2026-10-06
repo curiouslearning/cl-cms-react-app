@@ -549,3 +549,17 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
   })
 })
 
+describe('Theme (spec 004, US4)', () => {
+  it('styles the app with the CMS theme, switching palettes with the OS color-scheme preference', async () => {
+    renderApp({ url: '/languages', signedInAs: 'admin' })
+    await screen.findByRole('heading', { name: 'Languages' })
+    // Emotion inserts rules through the CSSOM, so read the style sheets' rules rather than the elements' text.
+    const css = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+      .join(' ')
+    expect(css).toContain('@media (prefers-color-scheme: dark)')
+    // Both palettes are emitted as CSS variables: the dark success color is there for the media query to switch to.
+    expect(css.toLowerCase()).toContain('#43c07a')
+  })
+})
+

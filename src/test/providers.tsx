@@ -1,6 +1,8 @@
+import { ThemeProvider } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
+import { theme } from '@/app/theme'
 import { SessionProvider } from '@/features/auth'
 import { ApiProvider, type CmsApi } from '@/shared/api'
 import { ConfirmProvider } from '@/shared/ui/confirm'
@@ -14,12 +16,14 @@ export function LocationProbe() {
 
 export function TestProviders({ api, children }: { readonly api: CmsApi; readonly children: ReactNode }) {
   return (
-    <ApiProvider api={api}>
-      <ToastProvider>
-        <ConfirmProvider>
-          <SessionProvider>{children}</SessionProvider>
-        </ConfirmProvider>
-      </ToastProvider>
-    </ApiProvider>
+    <ThemeProvider theme={theme}>
+      <ApiProvider api={api}>
+        <ToastProvider>
+          <ConfirmProvider>
+            <SessionProvider>{children}</SessionProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </ApiProvider>
+    </ThemeProvider>
   )
 }

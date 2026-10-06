@@ -21,7 +21,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `jest-axe`, `@types/jest-axe` (dev); `src/app/theme.ts` with light/dark color schemes (CSS variables, media
   selector), success/warning, a visible focus style; `src/app/theme.spec.ts` checks every text color ≥ 4.5:1 and the
   focus color ≥ 3:1 in both schemes
-- [ ] T002 [US3] Wire `ThemeProvider` + `CssBaseline` into `App.tsx` and `src/test/providers.tsx`; register
+- [X] T002 [US3] Wire `ThemeProvider` + `CssBaseline` into `App.tsx` and `src/test/providers.tsx`; register
   `toHaveNoViolations` in `src/test/setup.ts`; a test that the app follows `prefers-color-scheme`
 
 ## Phase 2: Entry budget
