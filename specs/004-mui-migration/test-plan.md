@@ -2,7 +2,7 @@
 
 **Feature**: `specs/004-mui-migration/` | **Branch**: `004-mui-migration` | **Date**: 2026-10-06
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Ready for QA — budget met (133.17 kB, gate 5 of `verify`); a browser re-run by QA is pending
+**Status**: Ready for QA — second browser run's defects fixed (T045–T053); production build checked in Edge
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`). Updated
 > after the browser QA run (`docs/qa/mui-migration-2026-10-06/report.md`) and its fixes T031–T037.
@@ -98,36 +98,45 @@ on the old code; a browser re-run confirms them.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1265/1265 | 83 files: 38 axe checks, 5 focus walks, 96 contrast pairs |
+| test | ✅ 1407/1407 | 89 files: 38 axe checks, 5 focus walks, 96 contrast pairs, architecture and chunk-graph checks |
 | build | ✅ | Vite production build |
-| size | ✅ | 133.17 kB initial JS (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound; 134.30 kB initial JS (Vite's sizes), budget 150 kB |
 
 ### Bundle (gzip, Vite's build report for every figure)
 
-| Chunk | Before (main, 5a1804d) | After |
+| Chunk | Before (main, 5a1804d) | After (T053) |
 | ----- | ---------------------- | ----- |
-| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **133.17**: react 69.37, MUI core (theme, Emotion, Typography) 27.36, react-router (declarative) 13.34, entry 9.86, MUI Button 9.85, api 1.13, preload helper 0.69, errors 0.43, Box 0.42, permissions 0.36, runtime 0.36; no CSS |
-| signed-in shell | in entry | 3.20 |
-| languages | 2.43 | 2.48 |
-| inventory | 5.99 | 6.17 |
-| manifests | 6.40 | 6.78 |
-| upload | 3.39 | 3.63 |
-| tokens | 2.96 | 3.30 |
-| users | 1.63 | 1.69 |
+| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **134.30**: react 69.37, MUI core (theme, Emotion, Typography, Stack) 28.01, react-router (declarative) 13.34, entry 10.70, MUI Button 9.85, api 1.13, preload helper 0.69, errors 0.43, Box 0.42, runtime 0.36; no CSS |
+| signed-in shell | in entry | 3.12 |
+| languages | 2.43 | 2.51 |
+| inventory | 5.99 | 7.69 |
+| manifests | 6.40 | 8.11 |
+| upload | 3.39 | 3.72 |
+| tokens | 2.96 | 5.90 |
+| users | 1.63 | 1.75 |
 | Publish page | in entry | 3.14 |
-| sign-in page / delivery banner / confirmation / not found / role guard | in entry | 1.04 / 1.02 / 0.72 / 0.35 / 0.49 |
-| Shared lazy chunks | lucide 1.48, dialog 1.05 | mui-forms 9.97, mui-layout 6.85, mui-dialog 6.18, ui 2.23, mui-table 2.18, Transition 1.69 |
-| API clients | in entry | mock 7.94 (mock mode only), HTTP 4.42 (HTTP mode only) |
+| sign-in page / delivery banner / delivery status / confirmation / not found / role guard | in entry | 1.02 / 1.01 / 0.49 / 0.70 / 0.33 / 0.45 |
+| Shared lazy chunks (Rolldown's own, T040 reverted) | lucide 1.48, dialog 1.05 | Dialog 7.44, OutlinedInput 5.98, badge (Chip) 2.87, native-select 2.53, table 2.30, Paper 0.91, … |
+| API clients | in entry | mock 7.94 (mock mode only), HTTP 4.41 (HTTP mode only) |
+
+Chunk graph (gate 5): 46 chunks, no cycles, lazy chunks only loaded lazily.
 
 The history of initial JS through this spec: 157.0 (T021, zlib) → 151.31 (Vite's numbers, after T031–T037) →
-150.45 (T038 lazy shell) → 133.78 (T039 declarative routing) → 133.07 (T040 chunk groups) → 133.17 (T041 prefetch).
+150.45 (T038 lazy shell) → 133.78 (T039 declarative routing) → 133.07 (T040 chunk groups) → 133.17 (T041 prefetch)
+→ 134.14 (T045, T040 reverted) → 134.30 (T046–T053).
+
+### Production check (`npm run smoke:prod`, Edge, T048)
+
+`vite build` (mock mode) + `vite preview`: `/sign-in` renders its heading; signing in loads the shell and Languages;
+the shell adds `<link rel="prefetch">` hints; no uncaught errors. Passing at T053. On T040's build it fails (the
+sign-in heading never appears).
 
 ### Coverage (`npm run test:coverage`)
 
-After T043: 94.66% statements, 86.74% branches, 96.83% functions, 96.85% lines (T023: 94.73 / 87.02 / 96.99 /
-96.74). Per folder: `src/app` 96.4 / 85.0 / 98.7 / 98.3 (the idle-callback branch of `prefetch.ts` can't run in
-jsdom, which has no `requestIdleCallback`); `src/shared/ui` 97.2 / 91.3 / 100 / 100; `src/shared/api` 95.3 / 86.0 /
-98.1 / 97.7; features unchanged from T023 except `publish` 90.9 / 79.7 / 92.2 / 91.4.
+After T053: 94.81% statements, 86.73% branches, 96.61% functions, 96.84% lines (T023: 94.73 / 87.02 / 96.99 /
+96.74). `src/app` 94.9 / 83.6 / 94.8 / 97.7 (the browser-only paths of `prefetch.ts`, `requestIdleCallback` and
+`fetch`, don't run in jsdom); `src/shared/ui` 96.7 / 91.0 / 97.1 / 98.5. `src/build` (chunk graph, prefetch
+manifest) is covered by its own specs.
 
 ## 7. Known Gaps & Risks
 
@@ -141,6 +150,11 @@ jsdom, which has no `requestIdleCallback`); `src/shared/ui` 97.2 / 91.3 / 100 / 
   this short after the first idle moment. The delivery banner shows "Loading delivery status…" until its code
   arrives.
 - **The browser run must be repeated** to confirm T031 (focus), T033 (contrast), T035 (chevron) in Edge.
+- **Second browser run (QA, T045–T053):** T040's chunk groups crashed the production build (reverted, T045; the
+  chunk-graph check in gate 5 and `npm run smoke:prod` now catch it); idle prefetch used `import()`, which poisons a
+  URL after a failure (now `<link rel="prefetch">`, T049); the confirmation's "retry" couldn't work (now a reload
+  message, T050); two lazy loaders deep-imported other features (T051, plus an architecture check); page-level
+  loading states (T052).
 - **Process notes for the reviewer**
   - The T017 commit's `Spec:` trailer reads `specs/004-mui-migration` instead of `…/tasks.md#T017`; left as is
     (commits are not rewritten).
@@ -148,6 +162,12 @@ jsdom, which has no `requestIdleCallback`); `src/shared/ui` 97.2 / 91.3 / 100 / 
     `DialogTitle` and `visuallyHidden` to `DialogDescription`; T027 added `Notice`; T031–T033 changed the theme;
     T034 changed `ConfirmProvider`. Each change has its own tests in `src/shared/ui` or `src/app`.
   - The T030 test passed while focus was invisible in the browser; it was replaced in T031.
+  - The size gate was breached between T036 and T038: T036 switched to Vite's numbers (151.31 kB) and the budget was
+    only met again at T039 (133.78 kB). T036–T038 were committed with `npm run size` failing; it was not yet a
+    `verify` gate (it became one in T043).
+  - T040 is reverted (T045) rather than patched; its commit stays in history.
+  - `InventoryPage.spec` cast `HTMLDetailsElement` without a reason; T053 replaces the casts with `instanceof`
+    narrowing.
 - Dev-only `npm audit` advisories remain: `source-map-js` (via Vite's `postcss`) and `sprintf-js` (via `babel-jest`).
 
 ## 8. Sign-off

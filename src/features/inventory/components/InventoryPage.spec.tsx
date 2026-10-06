@@ -36,7 +36,7 @@ describe('InventoryPage (US3)', () => {
     for (const group of groups) expect(chevron(group)).not.toBeNull()
 
     const engine = groups.find((g) => g.parentElement?.closest('details') === null && g.textContent?.startsWith('Word Garden'))
-    const book = groups.find((g) => g.parentElement?.closest('details') !== null && !(g as HTMLDetailsElement).open)
+    const book = groups.find((g): g is HTMLDetailsElement => g instanceof HTMLDetailsElement && g.parentElement?.closest('details') !== null && !g.open)
     if (!engine || !book) throw new Error('expected an open engine and a closed book')
     expect(turn(engine)).toBe('rotate(90deg)')
     expect(turn(book)).toBe('none')
@@ -44,7 +44,7 @@ describe('InventoryPage (US3)', () => {
     const summary = book.querySelector(':scope > summary')
     if (!(summary instanceof HTMLElement)) throw new Error('no summary')
     await userEvent.click(summary)
-    expect((book as HTMLDetailsElement).open).toBe(true)
+    expect(book.open).toBe(true)
     expect(turn(book)).toBe('rotate(90deg)')
   })
 

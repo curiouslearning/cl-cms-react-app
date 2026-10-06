@@ -136,6 +136,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Can't reach the CMS server" explains what happened in plain words (for example "The CMS server isn't responding
     right now"), with the technical detail in small print.
   - An upload in progress shows a spinner and "Uploading…".
+- Found by the second browser QA run, before release: the production build crashed on first render (a chunk
+  cycle from chunk grouping, now reverted and checked by gate 5); a failed background prefetch could break a section
+  until a reload (prefetching now only hints the browser); the confirmation's retry after a failed download couldn't
+  work (it now asks for a reload); page-level loading showed a bare "Loading…" (now centred, with a placeholder
+  before the app starts).
 - Found by the browser QA run of the MUI build, before release: buttons, navigation links, badges and text links
   showed no keyboard focus ring; muted text showed in the full text color and OK marks lost their green; some text
   on tinted areas (Inventory, light) and in dark dialogs was below AA contrast; collapsed inventory books had no

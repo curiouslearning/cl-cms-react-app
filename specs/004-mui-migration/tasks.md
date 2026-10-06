@@ -184,6 +184,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   the top left of a blank page (about 3 s on Slow 3G after sign-in). `PageLoadState` centres the loading state in a
   page frame; `index.html` carries an inline-styled placeholder ("Loading the CMS…", `role="status"`, light and dark)
   for the cold load (about 8 s blank on Slow 3G) that React replaces (`page.spec`, `indexHtml.spec`)
+- [X] T053 Records after the second browser run: coverage (94.81 / 86.73 / 96.61 / 96.84), the test plan's bundle
+  table (134.30 kB), the production check, and the process notes (the size-gate breach at T036–T038, the T040 revert);
+  `InventoryPage.spec`'s `HTMLDetailsElement` casts become `instanceof` narrowing
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
