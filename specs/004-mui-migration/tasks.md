@@ -17,7 +17,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 1: Foundation
 
-- [ ] T001 [US4] Add `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled` (runtime) and
+- [X] T001 [US4] Add `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled` (runtime) and
   `jest-axe`, `@types/jest-axe` (dev); `src/app/theme.ts` with light/dark color schemes (CSS variables, media
   selector), success/warning, a visible focus style; `src/app/theme.spec.ts` checks every text color ≥ 4.5:1 and the
   focus color ≥ 3:1 in both schemes
