@@ -26,7 +26,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 
 ## Phase 2: Entry budget
 
-- [ ] T003 Load the data layer lazily: `createApi()` becomes async and imports the mock or the HTTP client on demand;
+- [X] T003 Load the data layer lazily: `createApi()` becomes async and imports the mock or the HTTP client on demand;
   `main.tsx` boots after it; `createApi.spec.ts` updated
 - [ ] T004 Make the Publish page lazy (the delivery banner stays in the shell)
 

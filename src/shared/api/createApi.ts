@@ -1,7 +1,6 @@
 import type { CmsApi } from './CmsApi'
 import { ROLES, type Role } from './types'
-import { createHttpApi } from './http/createHttpApi'
-import { createMockApi, type MockControls } from './mock/createMockApi'
+import type { MockControls } from './mock/createMockApi'
 
 export type ApiMode = 'mock' | 'http'
 
@@ -44,14 +43,20 @@ export const mockSessionStore = {
   },
 }
 
-/** The single switch between the mock and the real server (FR-007). */
-export function createApi(env: ApiEnv): CreatedApi {
+/**
+ * The single switch between the mock and the real server (FR-007). Each implementation is imported on demand, so
+ * neither sits in the entry chunk (spec 004, research §R2): the browser downloads only the one in use.
+ */
+export async function createApi(env: ApiEnv): Promise<CreatedApi> {
   const mode = apiMode(env)
   switch (mode) {
-    case 'http':
+    case 'http': {
+      const { createHttpApi } = await import('./http/createHttpApi')
       // `https://api.example.org/` and `https://api.example.org` mean the same; paths are appended with their own `/`.
       return { mode, api: createHttpApi({ baseUrl: (env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '') }), mockControls: null }
+    }
     case 'mock': {
+      const { createMockApi } = await import('./mock/createMockApi')
       const role = mockSessionStore.load()
       const { api, controls } = createMockApi({
         delayMs: env.DEV ? 250 : 0,
