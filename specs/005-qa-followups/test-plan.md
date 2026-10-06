@@ -2,7 +2,7 @@
 
 **Feature**: `specs/005-qa-followups/` | **Branch**: `005-qa-followups` | **Date**: 2026-10-06
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Ready for QA
+**Status**: Ready for QA (after the second browser run's fixes T007–T009)
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`).
 
@@ -41,11 +41,14 @@ formatters explicitly.
 | US1 | 1. Sign-out on `/users`, user signs in → `/languages` | `signInLanding.spec` → "starts the next person on the default page after a deliberate sign-out (QA D-1)" | `guards.tsx`, `SessionProvider.tsx` | ✅ (failed before the fix) |
 | US1 | 2. Expiry, same person → back to the page | `signInLanding.spec` → "returns the same person to their page after their session expired" | same | ✅ |
 | US1 | 3. Expiry, someone else → `/languages` | `signInLanding.spec` → "starts someone else on the default page after another person’s session expired" | same | ✅ (failed before the fix) |
+| US1 | 3 (race). Several requests answer 401 together (User Management 2, Upload 3) | `signInLanding.spec` → "keeps the expired person through the concurrent 401s of %s: the same person returns", "…: someone else starts afresh" | `SessionProvider.tsx` (T007) | ✅ (failed before T007) |
 | US1 | 4. Bookmark while signed out → that page | `signInLanding.spec` → "still opens a bookmarked address after signing in (spec 001)"; `guards.spec` → "sends signed-out people to sign in, remembering where they were going" | same | ✅ |
+| US2 | Full time reachable by keyboard and screen reader | `local-time.spec` → "gives keyboard and screen-reader users the full local time and zone, not only mouse users" | `local-time.tsx` (T008) | ✅ |
 | US2 | 1–2. Local time, full time and zone as tooltip | `format.spec` → "shows date and minutes in local time…" (UTC+8, UTC−4, a date change), "gives the full local date and time with the time zone"; `local-time.spec`; `TokensPage.spec` (Created), `ManifestListPage.spec` (Last edited) | `format.ts`, `local-time.tsx` | ✅ |
 | US3 | 1. 4xx with id → "(request id)" | `transport.spec` → "adds the request id to every error answer that has one, refusals included"; `App.spec` → "ends a refusal toast with the request id…" | `transport.ts` | ✅ (failed before the fix) |
 | US3 | 2–3. 5xx/429/unexpected unchanged; no header → no id | `transport.spec` → rate-limit and server-error cases, "shows no request id when the answer has none" | `transport.ts` | ✅ |
 | US4 | 1–4. Plain reason, detail in small print | `outage.spec` (all four reasons); `ServerUnavailable.spec` → "explains that the server cannot be reached, with a plain reason as an alert and the detail below"; `App.spec` → "explains a gateway error in plain words…", "shows the unavailable message when the server answers with an error at start-up" | `outage.ts`, `ServerUnavailable.tsx` | ✅ |
+| US4 | No repeated text; 429 and 403 explained | `outage.spec` (rate-limited, refused); `ServerUnavailable.spec` → "says each thing once when the server did not answer" | `outage.ts`, `ServerUnavailable.tsx` (T009) | ✅ |
 | US5 | 1–2. Spinner and "Uploading…", name, focus and `aria-disabled` kept | `UploadCards.spec` → "ignores presses while an upload is in flight, keeping focus on the button" | `UploadCards.tsx` | ✅ |
 | FR-007 | Size gate | `npm run size`: 133.40 kB (Vite) | start-up graph | ✅ |
 
@@ -72,12 +75,13 @@ formatters explicitly.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1296/1296 | 86 files |
+| test | ✅ 1407/1407 | 89 files (with spec 004's fixes T045–T053) |
 | build | ✅ | |
-| size | ✅ | 133.40 kB initial JS (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound; 134.30 kB initial JS (Vite's sizes), budget 150 kB |
+| production check | ✅ | `npm run smoke:prod` in Edge: sign-in, shell, Languages, prefetch hints, no errors |
 
-Coverage: 94.72% statements, 86.84% branches, 96.85% functions, 96.88% lines (spec 004 end: 94.66 / 86.74 / 96.83
-/ 96.85). `features/auth` 94.5 / 92.9 / 100 / 96.5; `shared/lib` 100 / 93.3 / 100 / 100.
+Coverage after T009 (with spec 004's T045–T053): 94.81% statements, 86.73% branches, 96.61% functions, 96.84%
+lines. `features/auth` 94.8 / 93.2 / 100 / 96.6; `shared/lib` 100 / 93.3 / 100 / 100.
 
 Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outage text), upload 3.69 (3.63), tokens
 3.29, manifests 6.78.
@@ -86,6 +90,11 @@ Chunks touched (gzip, Vite): entry 10.45 (was 9.86: the session reasons and outa
 
 - The mock API sends no request ids, so ids show only over HTTP; covered by the HTTP specs.
 - Changing a spec 003 rule (request ids for 4xx) is recorded in `specs/003-http-client/contracts/http-mapping.md`.
+- **Process notes for the reviewer**
+  - T001 can't be reverted on its own: T004 changed the same session state and provider, so `git revert` of T001
+    conflicts. Revert T004 (and T007, T009 on top) first, or revert them together.
+  - The second browser run found a D-1 race (T007): the first fix handled one 401, not several at once.
+  - Spec 004's fixes T045–T053 were committed on this branch (004's history is included here), as agreed.
 
 ## 8. Sign-off
 

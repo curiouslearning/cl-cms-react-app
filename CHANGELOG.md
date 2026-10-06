@@ -136,6 +136,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Can't reach the CMS server" explains what happened in plain words (for example "The CMS server isn't responding
     right now"), with the technical detail in small print.
   - An upload in progress shows a spinner and "Uploading…".
+  - After the second browser run: the right landing page also when a page's requests fail together after a session
+    ends; the full time in tables is reachable by keyboard and screen reader; the outage screen no longer repeats
+    itself and explains 429 (too many requests) and 403 (refused).
 - Found by the second browser QA run, before release: the production build crashed on first render (a chunk
   cycle from chunk grouping, now reverted and checked by gate 5); a failed background prefetch could break a section
   until a reload (prefetching now only hints the browser); the confirmation's retry after a failed download couldn't

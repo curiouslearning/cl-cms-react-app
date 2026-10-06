@@ -38,6 +38,8 @@ description: "Task list for the QA follow-ups"
   any 4xx (429, 403) read "ran into a problem". The sentences no longer repeat the heading or the body, no-answer has
   no detail line, 429 says to try again shortly, and 403 says the server refused (`outage.spec`,
   `ServerUnavailable.spec`)
+- [X] T010 Records: test plan (traceability for T007–T009, gates, the production check, coverage) and the process
+  note that T001 can't be reverted alone (T004 touches the same files)
 
 ## Dependencies
 
