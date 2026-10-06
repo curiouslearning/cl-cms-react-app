@@ -1,0 +1,79 @@
+---
+description: "Task list for the MUI migration"
+---
+
+# Tasks: MUI Migration with Verified Accessibility
+
+**Input**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md)
+
+**Tests**: Constitution III. New checks (theme contrast, axe, focus, live region) are written first and seen to fail
+where they can fail. Existing specs keep their assertions; a query changes only if the DOM structure did.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[Story]**: US1 (works as before), US2 (axe), US3 (keyboard and screen reader), US4 (themes)
+
+---
+
+## Phase 1: Foundation
+
+- [ ] T001 [US4] Add `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled` (runtime) and
+  `jest-axe`, `@types/jest-axe` (dev); `src/app/theme.ts` with light/dark color schemes (CSS variables, media
+  selector), success/warning, a visible focus style; `src/app/theme.spec.ts` checks every text color ≥ 4.5:1 and the
+  focus color ≥ 3:1 in both schemes
+- [ ] T002 [US3] Wire `ThemeProvider` + `CssBaseline` into `App.tsx` and `src/test/providers.tsx`; register
+  `toHaveNoViolations` in `src/test/setup.ts`; a test that the app follows `prefers-color-scheme`
+
+## Phase 2: Entry budget
+
+- [ ] T003 Load the data layer lazily: `createApi()` becomes async and imports the mock or the HTTP client on demand;
+  `main.tsx` boots after it; `createApi.spec.ts` updated
+- [ ] T004 Make the Publish page lazy (the delivery banner stays in the shell)
+
+## Phase 3: Shared primitives (same exports)
+
+- [ ] T005 [US1] `Button` on MUI `Button` (variants, sizes, `asChild` via `component`), with `button.spec.tsx`
+- [ ] T006 [US1] `Badge` (Chip), `Card`/`CardTitle`/`CardDescription`, `PageHeader`/`LoadState` on MUI
+- [ ] T007 [US1] `Input`, `Textarea`, `NativeSelect`, `Label` on MUI form controls (ids and refs reach the native
+  element)
+- [ ] T008 [US1] `Table…` on MUI `Table…`
+- [ ] T009 [US3] Toasts: MUI `Paper` items in the polite `role="status"` region (test that a toast lands in it)
+- [ ] T010 [US3] `Dialog…` and the confirmation (`AlertDialog…`, `ConfirmProvider`) on MUI `Dialog`, focus return and
+  `alertdialog` semantics kept; the confirmation dialog loads on demand; Radix imports gone
+
+## Phase 4: Pages (Tailwind classes → MUI, lucide → MUI icons)
+
+- [ ] T011 [US1] App shell: `AppLayout`, `SideNav` (visible focus on links), `NotFoundPage`, `RouteErrorPage`,
+  `guards`, `ServerUnavailable`, `SignInPage`
+- [ ] T012 [US1] Languages
+- [ ] T013 [US1] Inventory (`InventoryTree`, `ItemLine`, `PreviewThumb`, `ChannelButton`, `OrientationControl`,
+  `NotesDialog`)
+- [ ] T014 [US1] Manifests
+- [ ] T015 [US1] Upload
+- [ ] T016 [US1] Publish (`DeliveryBanner`, `PublishPage`)
+- [ ] T017 [US1] Tokens and Users
+- [ ] T018 [US1] Preview dialog
+
+## Phase 5: Accessibility checks
+
+- [ ] T019 [US2] `src/app/a11y.spec.tsx`: axe on every route per role where it differs, the sign-in, unavailable,
+  not-found, not-authorized and error screens, and each dialog open (notes, confirmation, token reveal, preview);
+  fix any violation found
+
+## Phase 6: Removal and polish
+
+- [ ] T020 [US1] Remove Tailwind (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`),
+  `components.json`, `cn()` (`clsx`, `tailwind-merge`), `class-variance-authority`, `lucide-react` and every
+  `@radix-ui/*`; check that nothing still references them
+- [ ] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)
+- [ ] T022 [P] Docs: README (stack, structure, adding components), quickstart
+- [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers
+- [ ] T024 Update `CHANGELOG.md`
+- [ ] T025 Generate `specs/004-mui-migration/test-plan.md` (final task)
+
+> Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
+
+## Dependencies
+
+T001 → T002 → (T003, T004) → T005 … T010 (in order; later primitives use `Button`) → T011 … T018 → T019 → T020 →
+T021 → T022 → T023 → T024 → T025.
