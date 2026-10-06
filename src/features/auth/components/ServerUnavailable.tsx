@@ -23,13 +23,14 @@ export function ServerUnavailable() {
       <Notice tone="error" role="alert">
         {OUTAGE_TEXT[state.reason]}
       </Notice>
-      {state.message !== OUTAGE_TEXT[state.reason] ? (
+      {/* No answer means there is no detail beyond the sentence. */}
+      {state.reason !== 'no-answer' ? (
         <Typography variant="caption" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
           Details: {state.message}
         </Typography>
       ) : null}
       <Typography variant="body2" color="textSecondary">
-        The CMS can't tell whether you're signed in until it reaches the server. Check your connection, then try again.
+        The CMS can't tell whether you're signed in until it reaches the server.
       </Typography>
       <Button onClick={retry} aria-disabled={state.retrying || undefined}>
         Retry

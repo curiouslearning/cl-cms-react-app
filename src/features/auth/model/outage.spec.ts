@@ -9,7 +9,9 @@ describe('outageOf: why the session check failed, in plain words (spec 005, US4)
     ['a 503', new ApiError('Service Unavailable', 503), 'not-responding'],
     ['a 504', new ApiError('HTTP 504', 504), 'not-responding'],
     ['a 500', new ApiError('Internal error (request r5)', 500), 'server-error'],
-    ['a 403', new ApiError('Forbidden', 403), 'server-error'],
+    ['a 429', new ApiError('Too many requests. Try again in 30 s.', 429), 'rate-limited'],
+    ['a 403', new ApiError('Forbidden', 403), 'refused'],
+    ['another 4xx', new ApiError('Bad request', 400), 'server-error'],
     ['a malformed answer', new ApiError('The CMS server sent an unexpected answer to the session check.'), 'unexpected'],
     ['something else thrown', new TypeError('boom'), 'unexpected'],
   ] as const)('reads %s as %s', (_, error, reason) => {
@@ -23,5 +25,9 @@ describe('outageOf: why the session check failed, in plain words (spec 005, US4)
   it('has a plain sentence for every reason, with no status codes in it', () => {
     for (const text of Object.values(OUTAGE_TEXT)) expect(text).not.toMatch(/HTTP|\d{3}/)
     expect(OUTAGE_TEXT['not-responding']).toBe("The CMS server isn't responding right now. It may be restarting or busy; try again in a moment.")
+    expect(OUTAGE_TEXT['rate-limited']).toBe('The CMS server is handling too many requests right now. Try again shortly.')
+    expect(OUTAGE_TEXT.refused).toMatch(/refused/)
+    // The screen's heading already says "Can't reach the CMS server" (QA: the no-answer screen said it twice).
+    expect(OUTAGE_TEXT['no-answer']).toBe("The CMS server didn't answer. Check your connection.")
   })
 })

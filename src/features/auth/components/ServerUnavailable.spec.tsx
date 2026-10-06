@@ -47,4 +47,12 @@ describe('ServerUnavailable (US1)', () => {
     )
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('says each thing once when the server did not answer (QA, T009)', () => {
+    renderWith({ status: 'unavailable', reason: 'no-answer', message: "Can't reach the CMS server. Check your connection and try again.", retrying: false })
+    const text = document.body.textContent ?? ''
+    expect(text.match(/Can't reach the CMS server/g)).toHaveLength(1)
+    expect(text.match(/Check your connection/g)).toHaveLength(1)
+    expect(screen.queryByText(/^Details:/)).not.toBeInTheDocument()
+  })
 })

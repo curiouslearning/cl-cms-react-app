@@ -34,6 +34,10 @@ description: "Task list for the QA follow-ups"
 - [X] T008 Fix T002: the full time sat in a `title`, which only mouse users can reach. `LocalTime` is focusable (with
   the theme's focus ring), described by the full local time for screen readers, and shows it in a tooltip on hover and
   on keyboard focus (`local-time.spec`)
+- [X] T009 Fix T004: the no-answer screen said "Can't reach the CMS server" and "Check your connection" twice, and
+  any 4xx (429, 403) read "ran into a problem". The sentences no longer repeat the heading or the body, no-answer has
+  no detail line, 429 says to try again shortly, and 403 says the server refused (`outage.spec`,
+  `ServerUnavailable.spec`)
 
 ## Dependencies
 

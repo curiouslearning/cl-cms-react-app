@@ -89,7 +89,7 @@ describe('Server unavailable vs signed out (US1)', () => {
   it('shows the unavailable message, not sign-in or any section, when the server cannot be reached', async () => {
     renderApp({ url: '/inventory', signedInAs: 'admin', beforeRender: (c) => c.setOffline(true) })
     expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server. Check your connection and try again.")
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server didn't answer. Check your connection.")
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
@@ -128,7 +128,7 @@ describe('Server unavailable vs signed out (US1)', () => {
     await unavailable()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server.")
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server didn't answer.")
   })
 
   it('shows sign-in as before when the server says nobody is signed in', async () => {
