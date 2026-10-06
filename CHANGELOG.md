@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tabs through five pages and checks that every stop shows the focus ring. A browser run with all axe rules is
   pending after the fixes below.
 - **Dark mode**: the CMS follows the operating system's light or dark setting.
-- `npm run size`: builds, then sums Vite's gzip sizes of the code every first visit downloads (initial JS) and
-  checks it against the 150 kB budget. It currently reports 151.31 kB, over the budget (decision pending).
+- `npm run size` (gate 5 of `npm run verify`): builds, checks the chunk graph, and sums Vite's gzip sizes of the code
+  every first visit downloads (initial JS) against the 150 kB budget: 134.48 kB.
 - `npm run smoke:prod`: an optional check of the production build in the installed Edge or Chrome (dev dependency
   `playwright-core` 1.63, justified in [plan.md](specs/004-mui-migration/plan.md)).
 - Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;
@@ -136,9 +136,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Can't reach the CMS server" explains what happened in plain words (for example "The CMS server isn't responding
     right now"), with the technical detail in small print.
   - An upload in progress shows a spinner and "Uploading…".
+  - After the final QA round: a request from the previous session that fails late no longer signs the next person
+    out; table times are read once and their tooltip isn't cut off; the outage heading fits the reason (a busy or
+    refusing server isn't "unreachable").
   - After the second browser run: the right landing page also when a page's requests fail together after a session
     ends; the full time in tables is reachable by keyboard and screen reader; the outage screen no longer repeats
     itself and explains 429 (too many requests) and 403 (refused).
+- Found by the final QA round, before release: "Reload page" after a failed confirmation threw instead of
+  reloading; hovered or pressed filled buttons in dark mode (error, success) were below AA contrast.
 - Found by the second browser QA run, before release: the production build crashed on first render (a chunk
   cycle from chunk grouping, now reverted and checked by gate 5); a failed background prefetch could break a section
   until a reload (prefetching now only hints the browser); the confirmation's retry after a failed download couldn't

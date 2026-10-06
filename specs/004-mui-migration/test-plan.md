@@ -98,15 +98,15 @@ on the old code; a browser re-run confirms them.
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint, 0 errors, 0 warnings |
 | typecheck | ✅ | `tsc -b` |
-| test | ✅ 1407/1407 | 89 files: 38 axe checks, 5 focus walks, 96 contrast pairs, architecture and chunk-graph checks |
+| test | ✅ 1454/1454 | 90 files: 38 axe checks, 5 focus walks, 120 contrast pairs (button states included), architecture and chunk-graph checks |
 | build | ✅ | Vite production build |
-| size | ✅ | chunk graph sound; 134.30 kB initial JS (Vite's sizes), budget 150 kB |
+| size | ✅ | chunk graph sound (47 chunks); 134.48 kB initial JS, as the gate prints it (Vite's sizes), budget 150 kB |
 
 ### Bundle (gzip, Vite's build report for every figure)
 
 | Chunk | Before (main, 5a1804d) | After (T053) |
 | ----- | ---------------------- | ----- |
-| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **134.30**: react 69.37, MUI core (theme, Emotion, Typography, Stack) 28.01, react-router (declarative) 13.34, entry 10.70, MUI Button 9.85, api 1.13, preload helper 0.69, errors 0.43, Box 0.42, runtime 0.36; no CSS |
+| **Initial JS** (entry + static imports) | 143.41 JS (one entry chunk) + 6.95 CSS | **134.48**: react 69.37, MUI core (theme, Emotion, Typography, Stack) 28.01, react-router (declarative) 13.34, entry 10.81, MUI Button 9.86, api 1.19, preload helper 0.69, errors 0.43, Box 0.42, runtime 0.36; no CSS |
 | signed-in shell | in entry | 3.12 |
 | languages | 2.43 | 2.51 |
 | inventory | 5.99 | 7.69 |
@@ -123,17 +123,20 @@ Chunk graph (gate 5): 46 chunks, no cycles, lazy chunks only loaded lazily.
 
 The history of initial JS through this spec: 157.0 (T021, zlib) → 151.31 (Vite's numbers, after T031–T037) →
 150.45 (T038 lazy shell) → 133.78 (T039 declarative routing) → 133.07 (T040 chunk groups) → 133.17 (T041 prefetch)
-→ 134.14 (T045, T040 reverted) → 134.30 (T046–T053).
+→ 134.14 (T045, T040 reverted) → 134.30 (T046–T053) → 134.48 (T054–T057, with spec 005's T011–T013). Every
+figure is the total the gate prints. The table times' tooltip (005 T011) adds a 13.89 kB lazy chunk (MUI Tooltip
+and Popper), loaded only with the MCP tokens and Manifests pages.
 
 ### Production check (`npm run smoke:prod`, Edge, T048)
 
 `vite build` (mock mode) + `vite preview`: `/sign-in` renders its heading; signing in loads the shell and Languages;
-the shell adds `<link rel="prefetch">` hints; no uncaught errors. Passing at T053. On T040's build it fails (the
+the shell adds `<link rel="prefetch">` hints; no uncaught errors. Passing at T058 (it also prints the page and console errors on any failure, T056). On T040's build it fails (the
 sign-in heading never appears).
 
 ### Coverage (`npm run test:coverage`)
 
-After T053: 94.81% statements, 86.73% branches, 96.61% functions, 96.84% lines (T023: 94.73 / 87.02 / 96.99 /
+After T058: 94.80% statements, 86.79% branches, 96.53% functions, 96.81% lines (T053: 94.81 / 86.73 / 96.61 /
+96.84; T023: 94.73 / 87.02 / 96.99 /
 96.74). `src/app` 94.9 / 83.6 / 94.8 / 97.7 (the browser-only paths of `prefetch.ts`, `requestIdleCallback` and
 `fetch`, don't run in jsdom); `src/shared/ui` 96.7 / 91.0 / 97.1 / 98.5. `src/build` (chunk graph, prefetch
 manifest) is covered by its own specs.
@@ -155,6 +158,9 @@ manifest) is covered by its own specs.
   URL after a failure (now `<link rel="prefetch">`, T049); the confirmation's "retry" couldn't work (now a reload
   message, T050); two lazy loaders deep-imported other features (T051, plus an architecture check); page-level
   loading states (T052).
+- **Final QA round (T054–T058):** "Reload page" in the confirmation notice threw instead of reloading (T054, and
+  `reloadPage` no longer takes a parameter a click event could fill); the architecture check now resolves relative
+  imports (T055); `smoke:prod` prints the real error (T056); dark-mode button hover/pressed states meet AA (T057).
 - **Process notes for the reviewer**
   - The T017 commit's `Spec:` trailer reads `specs/004-mui-migration` instead of `…/tasks.md#T017`; left as is
     (commits are not rewritten).
@@ -174,6 +180,6 @@ manifest) is covered by its own specs.
 
 | Role | Name | Date | Decision |
 | ---- | ---- | ---- | -------- |
-| Developer | cms-app-dev agent | 2026-10-06 | Fixes T031–T037 done; budget decision pending |
+| Developer | cms-app-dev agent | 2026-10-06 | Fixes T031–T058 done; budget met (134.48 kB) |
 | QA | | | |
 | Reviewer | | | |

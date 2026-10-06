@@ -204,6 +204,8 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   4.40:1): MUI darkens `main` for hover, under dark text. The dark scheme sets a lighter `dark` shade for primary,
   error, success and warning. `theme.spec` checks text on every filled button's hovered/pressed shade, and each
   colour on its outlined/text hover tint over page and paper, in both schemes
+- [X] T058 Records after the final QA round: test plan (134.48 kB as the gate prints it, the final round's fixes,
+  coverage 94.80 / 86.79 / 96.53 / 96.81, the production check), CHANGELOG (the size line, the fixes)
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
