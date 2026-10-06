@@ -158,6 +158,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T045 Revert T040 (`git revert 3e4915a`): its chunk groups created a chunk cycle (`mui-forms` ↔ `Input`, and
   `mui-forms` statically importing feature chunks), and the production build crashed on first render
   (`__emotion_styles` of undefined). The revert restores `LoadState` in `page.tsx` and the Stack/Paper start-up rules
+- [X] T046 Guard the built output: `src/build/chunkGraph.ts` reads the chunk graph of `dist/` and reports any import
+  cycle between chunks and any chunk that statically imports a lazily loaded one; `npm run size` (gate 5) runs it
+  before measuring. On T040's build it reports the `mui-forms` ↔ `Input` cycle and the manifests/tokens imports
+  (`chunkGraph.spec`). `package.json` `engines` requires Node 22.18+ (the script runs the TypeScript checker directly)
 
 > Constitution v4.1.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
