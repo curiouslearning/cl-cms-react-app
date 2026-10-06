@@ -1,35 +1,71 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, normalize, relative } from 'node:path'
 
 /**
- * The start-up bundle budget (constitution, 150 kB gzip of initial JS; spec 004 T027). The files every first page
- * load runs build on the MUI core already in the start-up chunks (`Box`, `Stack`, `Paper`, `Typography`, `Button`,
- * `CssBaseline`). Components only some screens need stay in lazily loaded chunks: the sections, the sign-in page
- * and the delivery banner.
+ * The start-up bundle budget (constitution Principle VII; spec 004 T027, T036). Starting at `src/main.tsx`, the test
+ * follows every static import (not `import()`, not `import type`) through the app's own files — the code a first
+ * visit downloads — and checks that none of it imports a screen-specific MUI component. Those stay in lazily loaded
+ * chunks: the sections, the sign-in page, the delivery banner, the dialogs. The size itself is measured by
+ * `npm run size` from Vite's build report.
  */
-const STARTUP_FILES = [
-  'src/app/App.tsx',
-  'src/app/routes.tsx',
-  'src/app/layout/AppLayout.tsx',
-  'src/app/layout/SideNav.tsx',
-  'src/app/pages/NotFoundPage.tsx',
-  'src/app/pages/RouteErrorPage.tsx',
-  'src/features/auth/components/guards.tsx',
-  'src/features/auth/components/ServerUnavailable.tsx',
-  'src/features/publish/components/DeliveryStatusProvider.tsx',
-  'src/shared/ui/button.tsx',
-  'src/shared/ui/card.tsx',
-  'src/shared/ui/confirm.tsx',
-  'src/shared/ui/link.tsx',
-  'src/shared/ui/notice.tsx',
-  'src/shared/ui/page.tsx',
-  'src/shared/ui/toaster.tsx',
-]
+const root = process.cwd()
+const src = join(root, 'src')
 
-const HEAVY = /@mui\/material\/(Alert|AppBar|Avatar|Link|IconButton|Dialog|Chip|Table|OutlinedInput|NativeSelect)\b|@mui\/icons-material/
+const HEAVY = /@mui\/material\/(Alert|AppBar|Avatar|Link|IconButton|Dialog|Chip|Table|OutlinedInput|NativeSelect|Checkbox|Radio)\b|@mui\/icons-material/
 
-describe('start-up files stay within the bundle budget (spec 004, T027)', () => {
+/** Static import and re-export specifiers of a module; type-only imports and `import()` are left out. */
+function staticImports(source: string): string[] {
+  const specifiers: string[] = []
+  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/gm)) {
+    if (!match[1] && match[2]) specifiers.push(match[2])
+  }
+  return specifiers
+}
+
+function resolveLocal(from: string, specifier: string): string | null {
+  const base = specifier.startsWith('@/') ? join(src, specifier.slice(2)) : specifier.startsWith('.') ? join(dirname(from), specifier) : null
+  if (!base) return null
+  const candidates = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((suffix) => normalize(base + suffix))
+  return candidates.find((path) => /\.(ts|tsx)$/.test(path) && existsSync(path)) ?? null
+}
+
+function startupGraph(): Map<string, string> {
+  const files = new Map<string, string>()
+  const pending = [join(src, 'main.tsx')]
+  while (pending.length > 0) {
+    const file = pending.pop()
+    if (!file || files.has(file)) continue
+    const source = readFileSync(file, 'utf8')
+    files.set(file, source)
+    for (const specifier of staticImports(source)) {
+      const next = resolveLocal(file, specifier)
+      if (next) pending.push(next)
+    }
+  }
+  return files
+}
+
+const graph = startupGraph()
+const name = (file: string) => relative(root, file).replaceAll('\\', '/')
+const STARTUP_FILES = [...graph.keys()].map(name).sort()
+
+describe('start-up files stay within the bundle budget (spec 004, T027, T036)', () => {
+  it('follows the real start-up import graph', () => {
+    expect(STARTUP_FILES).toEqual(expect.arrayContaining(['src/main.tsx', 'src/app/App.tsx', 'src/app/layout/AppLayout.tsx', 'src/app/theme.ts']))
+    // Lazy on purpose: these must not be reachable through static imports.
+    for (const lazyFile of [
+      'src/features/auth/components/SignInPage.tsx',
+      'src/features/publish/components/DeliveryBanner.tsx',
+      'src/features/publish/components/PublishPage.tsx',
+      'src/shared/ui/confirm-dialog.tsx',
+      'src/shared/ui/dialog.tsx',
+      'src/shared/api/mock/createMockApi.ts',
+    ]) {
+      expect(STARTUP_FILES).not.toContain(lazyFile)
+    }
+  })
+
   it.each(STARTUP_FILES)('%s imports no screen-specific MUI component', (file) => {
-    expect(readFileSync(join(process.cwd(), file), 'utf8')).not.toMatch(HEAVY)
+    expect(graph.get(join(root, file))).not.toMatch(HEAVY)
   })
 })

@@ -87,7 +87,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test → build (all gates)       |
-| `npm run size`          | After a build: initial JS against the 150 kB gzip budget |
+| `npm run size`          | Build, then initial JS (Vite's gzip sizes) against the 150 kB budget |
 
 ## Project structure (feature-driven)
 
@@ -136,7 +136,7 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
   several screens need the same MUI setup, with its `*.spec.tsx`.
 - Start-up budget: the code every first visit loads (the entry chunk and its static imports) must stay within 150 kB
   gzip. Sections, the sign-in page and the delivery banner are lazy; `src/app/startup.spec.ts` keeps screen-specific
-  MUI components out of the start-up files. Check with `npm run build && npm run size`.
+  MUI components out of the start-up import graph. Check with `npm run size` (Vite's gzip sizes).
 
 ## Spec-driven development
 

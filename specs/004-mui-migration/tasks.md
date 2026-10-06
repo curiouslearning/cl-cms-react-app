@@ -114,6 +114,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T035 Fix T013 (MUI-4): the inventory `<summary>` rows lost their disclosure triangle (`display: flex`). A
   chevron now leads each row and turns down when its `<details>` is open; the native semantics stay
   (`InventoryPage.spec`)
+- [X] T036 Fix T027/T028: `startup.spec.ts` checked a hand-kept file list, so a new static import (for example
+  `@/shared/ui/dialog` in `AppLayout`) slipped past it; it now follows the static import graph from `src/main.tsx`.
+  `npm run size` measured with Node's zlib (149.61 kB) while Vite reports 150.94 kB for the same chunks; it now runs
+  the build and sums Vite's own gzip sizes
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

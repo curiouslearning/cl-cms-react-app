@@ -105,7 +105,7 @@ Using another component or icon from an approved MUI package is not a new librar
 | `npm test`              | Run the `*.spec.ts(x)` files                 |
 | `npm run test:coverage` | Coverage (the numbers go into `test-plan.md`) |
 | `npm run verify`        | lint → typecheck → test → build (run before every commit) |
-| `npm run size`          | After a build: initial JS against the 150 kB gzip budget |
+| `npm run size`          | Build, then initial JS (Vite's gzip sizes) against the 150 kB budget |
 
 ## 5. Key Paths
 

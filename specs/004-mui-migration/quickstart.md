@@ -15,5 +15,5 @@
 
 - `npm run verify`: lint, typecheck, tests (including `src/app/a11y.spec.tsx`, the axe checks, and
   `src/app/theme.spec.tsx`, the contrast checks) and build.
-- `npm run size` after the build: initial JS (entry plus static imports) must be at most 150 kB gzip.
+- `npm run size` builds and sums Vite's gzip sizes of the entry and its static imports: at most 150 kB.
 - `npm run test:coverage` for the coverage figures in `test-plan.md`.
