@@ -130,6 +130,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   status) loads after the session check behind `LoadState`; `RequireRole`, the not-found page and the Publish page
   load with the sections; start-up screens use `Box` instead of `Stack`/`Paper`. `startup.spec` asserts the shell is
   out of the start-up graph; `shell.spec` covers a shell that fails to download
+- [X] T039 Route declaratively: React Router's data router (`createBrowserRouter`, `RouterProvider`,
+  `errorElement`) is about 16.6 kB gzip more than declarative routing (`BrowserRouter` + `useRoutes`). The app's own
+  `RouteErrorBoundary` (reset by any navigation, so "Try again" still works) replaces `errorElement`; router error
+  responses no longer exist, so that branch of `describeRouteError` is gone. Tests render through `MemoryRouter`
+  (`renderApp`, `RouterSpy`); `startup.spec` guards against data-router APIs at start-up
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

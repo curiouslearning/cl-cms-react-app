@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Navigate, type RouteObject } from 'react-router'
+import { Navigate, Outlet, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireSession, SignInPage } from '@/features/auth'
 import { LoadState } from '@/shared/ui/page'
@@ -18,7 +18,7 @@ import {
   UploadPage,
   UsersPage,
 } from './pages/lazyPages'
-import { RouteErrorPage } from './pages/RouteErrorPage'
+import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
 function sectionRoutes(): RouteObject[] {
@@ -57,12 +57,16 @@ function sectionRoutes(): RouteObject[] {
   ]
 }
 
-/** The URL map (specs/001-cms-frontend/contracts/routes.md), shared by the browser router and tests. */
+/** The URL map (specs/001-cms-frontend/contracts/routes.md), rendered by `AppRoutes` with `useRoutes`. */
 export function createRoutes(): RouteObject[] {
   return [
     {
       // Last resort for failures outside any section (layout, guards, sign-in): a full-page message (FR-006).
-      errorElement: <RouteErrorPage variant="page" />,
+      element: (
+        <RouteErrorBoundary variant="page">
+          <Outlet />
+        </RouteErrorBoundary>
+      ),
       children: [
         {
           element: <RedirectIfSignedIn />,
@@ -90,7 +94,11 @@ export function createRoutes(): RouteObject[] {
                 {
                   // A section that crashes or whose code can't be downloaded keeps the header and nav usable
                   // (FR-004, FR-005). Choosing another section is a navigation, which clears the error.
-                  errorElement: <RouteErrorPage variant="section" />,
+                  element: (
+                    <RouteErrorBoundary variant="section">
+                      <Outlet />
+                    </RouteErrorBoundary>
+                  ),
                   children: sectionRoutes(),
                 },
               ],

@@ -1,14 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
 
 import { SessionExpiredError, type CmsApi } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
-import { App } from '../App'
-import { createRoutes } from '../routes'
-import { renderApp } from '../test/renderApp'
+import { renderApp, renderAppWithApi } from '../test/renderApp'
 
 describe('AppLayout: signing out (US3)', () => {
   it("says signing out failed, with the reason, and keeps me signed in on the same page", async () => {
@@ -44,8 +41,7 @@ describe('AppLayout: signing out (US3)', () => {
         }),
     )
     const api: CmsApi = { ...mock, session: { ...mock.session, signOut } }
-    const router = createMemoryRouter(createRoutes(), { initialEntries: ['/languages'] })
-    render(<App api={api} router={router} />)
+    renderAppWithApi(api, { url: '/languages' })
     await screen.findByRole('heading', { name: 'Languages' })
     const button = screen.getByRole('button', { name: 'Sign out' })
     await userEvent.click(button)
@@ -74,8 +70,7 @@ describe('AppLayout: signing out (US3)', () => {
       ...mock,
       session: { ...mock.session, signOut: () => Promise.reject(new SessionExpiredError()) },
     }
-    const router = createMemoryRouter(createRoutes(), { initialEntries: ['/languages'] })
-    render(<App api={api} router={router} />)
+    const { router } = renderAppWithApi(api, { url: '/languages' })
     await screen.findByRole('heading', { name: 'Languages' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Sign in again to continue.')

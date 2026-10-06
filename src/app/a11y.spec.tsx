@@ -1,11 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { MemoryRouter } from 'react-router'
 
 import type { Role } from '@/shared/api'
 
-import { RouteErrorPage, type RouteErrorVariant } from './pages/RouteErrorPage'
+import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
+import type { RouteErrorVariant } from './pages/RouteErrorPage'
 import { renderApp } from './test/renderApp'
 
 /**
@@ -112,10 +113,13 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
       function Failing(): never {
         throw error
       }
-      const router = createMemoryRouter([{ path: '/x', element: <Failing />, errorElement: <RouteErrorPage variant={variant} /> }], {
-        initialEntries: ['/x'],
-      })
-      render(<RouterProvider router={router} />)
+      render(
+        <MemoryRouter>
+          <RouteErrorBoundary variant={variant}>
+            <Failing />
+          </RouteErrorBoundary>
+        </MemoryRouter>,
+      )
       await screen.findByRole('heading')
       await expectNoViolations()
     })

@@ -1,9 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter } from 'react-router'
+import { BrowserRouter } from 'react-router'
 
 import { App } from '@/app/App'
-import { createRoutes } from '@/app/routes'
+import { AppRoutes } from '@/app/AppRoutes'
 import { createApi } from '@/shared/api'
 
 const rootElement = document.getElementById('root')
@@ -12,7 +12,7 @@ if (!rootElement) {
 }
 const root = createRoot(rootElement)
 
-const router = createBrowserRouter(createRoutes(), { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' })
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 
 // The data layer (mock or HTTP client) is imported on demand before the first render (spec 004, T003).
 void createApi(import.meta.env).then(({ api, mockControls }) => {
@@ -23,7 +23,11 @@ void createApi(import.meta.env).then(({ api, mockControls }) => {
   }
   root.render(
     <StrictMode>
-      <App api={api} router={router} />
+      <App api={api}>
+        <BrowserRouter basename={basename}>
+          <AppRoutes />
+        </BrowserRouter>
+      </App>
     </StrictMode>,
   )
 })

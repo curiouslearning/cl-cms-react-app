@@ -1,12 +1,10 @@
-import { isRouteErrorResponse } from 'react-router'
-
 import { errorMessage } from '@/shared/api'
 
 /** What a route error boundary caught, reduced to what the person can do about it (research §R2). */
 export type RouteErrorInfo =
   /** The section's code could not be downloaded: only a page reload can fix it. */
   | { readonly kind: 'chunk' }
-  /** The section failed while rendering (or the router reported an error response). */
+  /** The section failed while rendering. */
   | { readonly kind: 'render'; readonly message: string }
 
 // Messages engines and Vite use for a failed dynamic import; there is no standard error type for it.
@@ -27,9 +25,6 @@ export function isChunkLoadError(error: unknown): boolean {
 
 export function describeRouteError(error: unknown): RouteErrorInfo {
   if (isChunkLoadError(error)) return { kind: 'chunk' }
-  if (isRouteErrorResponse(error)) {
-    return { kind: 'render', message: [error.status, error.statusText].filter(Boolean).join(' ') }
-  }
   // Only an Error's message is shown; anything else thrown (a string, an object) gets the generic text (spec, Edge Cases).
   return { kind: 'render', message: error instanceof Error ? errorMessage(error) : GENERIC_MESSAGE }
 }

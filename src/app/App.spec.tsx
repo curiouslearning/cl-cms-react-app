@@ -25,8 +25,9 @@ describe('App shell and routing (US1)', () => {
   it('navigates by address and marks the current section', async () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Inventory' }))
-    expect(router.state.location.pathname).toBe('/inventory')
+    // Declarative routing navigates in a transition (T039): the location commits once the section's code is loaded.
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/inventory')
     expect(within(nav()).getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav()).getByRole('link', { name: 'Languages' })).not.toHaveAttribute('aria-current')
   })

@@ -75,6 +75,12 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
     }
   })
 
+  it.each(STARTUP_FILES)('%s uses React Router in declarative mode, without the data router (T039)', (file) => {
+    // The data router (createBrowserRouter, RouterProvider, errorElement, useRouteError) is about 16.6 kB gzip more
+    // than declarative routing; the app's error boundaries are its own (RouteErrorBoundary).
+    expect(graph.get(join(root, file))).not.toMatch(/\b(createBrowserRouter|createMemoryRouter|RouterProvider|useRouteError|isRouteErrorResponse|errorElement)\b/)
+  })
+
   it.each(STARTUP_FILES)('%s imports no screen-specific MUI component', (file) => {
     expect(graph.get(join(root, file))).not.toMatch(HEAVY)
   })

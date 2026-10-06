@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useLocation, useNavigate, useRouteError } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
 
@@ -29,12 +29,12 @@ function heading(info: RouteErrorInfo, variant: RouteErrorVariant): string {
   }
 }
 
-/** The router's `errorElement` (FR-004 to FR-007): explains the failure and offers a way out. */
-export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVariant }) {
-  const info = describeRouteError(useRouteError())
+/** Shown by `RouteErrorBoundary` (FR-004 to FR-007): explains the failure and offers a way out. */
+export function RouteErrorPage({ variant, error }: { readonly variant: RouteErrorVariant; readonly error: unknown }) {
+  const info = describeRouteError(error)
   const navigate = useNavigate()
   const location = useLocation()
-  // A same-address navigation clears the router's error and renders the section again without a reload (research
+  // A same-address navigation clears the boundary's error and renders the section again without a reload (research
   // §R3). A failed chunk can't be retried in place, because React.lazy keeps the rejected import.
   const canTryAgain = variant === 'section' && info.kind === 'render'
 
