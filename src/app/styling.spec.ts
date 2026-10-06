@@ -35,6 +35,9 @@ const MIGRATED = [
   'src/features/upload/components/UploadCards.tsx',
   'src/features/publish/components/DeliveryBanner.tsx',
   'src/features/publish/components/PublishPage.tsx',
+  'src/features/tokens/components/TokensPage.tsx',
+  'src/features/tokens/components/TokenRevealDialog.tsx',
+  'src/features/users/components/UsersPage.tsx',
 ]
 
 describe('styling uses MUI only (spec 004)', () => {

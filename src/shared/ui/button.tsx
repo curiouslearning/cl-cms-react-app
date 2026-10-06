@@ -1,7 +1,7 @@
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button'
 import { Children, isValidElement, type ComponentProps, type ElementType, type ReactNode } from 'react'
 
-type Variant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
+type Variant = 'default' | 'destructive' | 'success' | 'outline' | 'secondary' | 'ghost' | 'link'
 type Size = 'default' | 'sm' | 'lg' | 'icon'
 
 type ButtonProps = Omit<ComponentProps<'button'>, 'color'> & {
@@ -14,6 +14,7 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'color'> & {
 const VARIANTS: Record<Variant, Pick<MuiButtonProps, 'variant' | 'color'>> = {
   default: { variant: 'contained', color: 'primary' },
   destructive: { variant: 'contained', color: 'error' },
+  success: { variant: 'contained', color: 'success' },
   outline: { variant: 'outlined', color: 'primary' },
   secondary: { variant: 'contained', color: 'secondary' },
   ghost: { variant: 'text', color: 'primary' },

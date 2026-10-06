@@ -16,6 +16,7 @@ describe('Button (spec 004, T005)', () => {
 
   it.each([
     ['destructive', 'MuiButton-colorError'],
+    ['success', 'MuiButton-colorSuccess'],
     ['outline', 'MuiButton-outlined'],
     ['ghost', 'MuiButton-text'],
     ['link', 'MuiButton-text'],
