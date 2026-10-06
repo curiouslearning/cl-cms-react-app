@@ -5,12 +5,13 @@ import { Suspense, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
-import { DeliveryBanner, DeliveryStatusProvider } from '@/features/publish'
+import { DeliveryStatusProvider } from '@/features/publish'
 import { errorMessage, SessionExpiredError } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { LoadState } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
+import { DeliveryBannerSlot } from './DeliveryBannerSlot'
 import { SideNav } from './SideNav'
 
 export function AppLayout() {
@@ -60,9 +61,7 @@ export function AppLayout() {
         <SideNav />
         <Box component="main" sx={{ minWidth: 0, flex: 1, py: 2.5 }}>
           <DeliveryStatusProvider>
-            <Suspense fallback={null}>
-              <DeliveryBanner />
-            </Suspense>
+            <DeliveryBannerSlot />
             <Suspense fallback={<LoadState />}>
               <Outlet />
             </Suspense>

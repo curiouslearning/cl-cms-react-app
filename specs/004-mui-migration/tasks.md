@@ -144,6 +144,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   confirmation dialog and the sections in the person's navigation during idle time; failures are ignored (the real
   load shows its own error). Section loaders live in `pages/sectionLoaders.ts`, shared with the lazy pages
   (`prefetch.spec`; `startup.spec` keeps `prefetch.ts` out of the start-up graph)
+- [X] T042 Lazy boundaries: the delivery banner showed nothing while its code loaded, and a failed download replaced
+  the whole page. `DeliveryBannerSlot` shows the banner's loading line, and on failure a message with "Reload page" in
+  the banner's place while the section and navigation keep working (`DeliveryBannerSlot.spec`)
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
