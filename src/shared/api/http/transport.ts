@@ -51,14 +51,14 @@ function retryAfterSeconds(response: Response): number | null {
   return Number(value.trim())
 }
 
-/** Server errors, rate limits and unexpected answers are worth reporting, so their messages carry the request id. */
+/** Every error answer that has a request id shows it, so the person can quote it in a report (spec 005, FR-004). */
 function withRequestId(message: string, requestId: string | null): string {
   return requestId ? `${message} (request ${requestId})` : message
 }
 
 /**
  * The message for a non-2xx answer (research §R12): the envelope's message (or a fallback), when to try again for
- * 429 and an in-progress 409, and the request id for 5xx and 429.
+ * 429 and an in-progress 409, and the request id when the answer has one (spec 005 widened this from 5xx and 429).
  */
 async function failure(response: Response): Promise<ApiError> {
   const status = response.status
@@ -66,7 +66,7 @@ async function failure(response: Response): Promise<ApiError> {
   let message = (await envelopeMessage(response)) ?? (status === 429 ? 'Too many requests.' : `HTTP ${String(status)}`)
   const retryAfter = retryAfterSeconds(response)
   if (retryAfter !== null && (status === 429 || status === 409)) message = `${message} Try again in ${String(retryAfter)} s.`
-  if (status >= 500 || status === 429) message = withRequestId(message, requestId)
+  message = withRequestId(message, requestId)
   return new ApiError(message, status, { requestId, retryAfter })
 }
 

@@ -361,6 +361,24 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     expect(await screen.findByText('Language "zu" is still in use')).toBeInTheDocument()
   })
 
+  it('ends a refusal toast with the request id, so it can be quoted in a report (spec 005, US3)', async () => {
+    renderHttpApp({
+      url: '/languages',
+      routes: {
+        ...server,
+        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'DELETE /api/languages/zu': {
+          status: 409,
+          headers: { 'X-Request-Id': 'fd142c5e' },
+          json: fx.errorJson('CONFLICT', 'Language "zu" is still in use'),
+        },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Language "zu" is still in use (request fd142c5e)')).toBeInTheDocument()
+  })
+
   it('returns to sign-in with the expired notice when the server says the session ended', async () => {
     renderHttpApp({
       url: '/inventory',

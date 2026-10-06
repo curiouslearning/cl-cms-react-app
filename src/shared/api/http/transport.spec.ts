@@ -138,7 +138,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     )
   })
 
-  it('says when to try again for an upload still in progress (409 + Retry-After), without the request id', async () => {
+  it('says when to try again for an upload still in progress (409 + Retry-After), with the request id (spec 005)', async () => {
     const fake = fakeFetch({
       'POST /api/content-items': {
         status: 409,
@@ -147,7 +147,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
       },
     })
     const failure = createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/content-items')
-    await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s.', 409))
+    await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s. (request req-409)', 409))
     await expect(failure).rejects.toMatchObject({ requestId: 'req-409', retryAfter: 2 })
   })
 
@@ -158,7 +158,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     )
   })
 
-  it('adds the request id to server errors and unexpected answers, not to validation errors', async () => {
+  it('adds the request id to every error answer that has one, refusals included (spec 005, FR-004)', async () => {
     const fake = fakeFetch({
       'GET /api/a': { status: 500, headers: { 'X-Request-Id': 'r5' }, json: { error: { code: 'INTERNAL_ERROR', message: 'Internal error' } } },
       'GET /api/b': { status: 200, headers: { 'X-Request-Id': 'r2' }, json: { id: 1 } },
@@ -170,8 +170,15 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
       new ApiError('The CMS server sent an unexpected answer ($.id: expected a string). (request r2)', 200),
     )
     const validation = transport.send('GET', '/api/c')
-    await expect(validation).rejects.toEqual(new ApiError('Name is required', 400))
+    await expect(validation).rejects.toEqual(new ApiError('Name is required (request r4)', 400))
     await expect(validation).rejects.toMatchObject({ requestId: 'r4' })
+  })
+
+  it('shows no request id when the answer has none', async () => {
+    const fake = fakeFetch({ 'GET /api/c': { status: 409, json: { error: { code: 'CONFLICT', message: 'Already reserved' } } } })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('GET', '/api/c')).rejects.toEqual(
+      new ApiError('Already reserved', 409),
+    )
   })
 
   it('lets errors that are not decode errors through unchanged', async () => {
