@@ -84,10 +84,12 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   sign-in and server-unavailable notices, in-app links) from the MUI core already in the initial chunks (`Box`,
   `Paper`, `Typography`) instead of `AppBar`, `Avatar`, `Alert` and `Link`; a `startup.spec.ts` guard keeps those out
   of the start-up files; measure again
+- [X] T028 Make the budget check reproducible: `scripts/initial-js.mjs` (`npm run size`) measures initial JS from
+  `dist/` and fails over 150 kB gzip; `npm run verify` runs it after the build
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
 ## Dependencies
 
 T001 → T002 → (T003, T004) → T005 … T010 (in order; later primitives use `Button`) → T011 … T018 → T019 → T020 →
-T021 → T027 → T022 → T023 → T024 → T025.
+T021 → T027 → T028 → T022 → T023 → T024 → T025.

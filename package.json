@@ -11,7 +11,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
+    "size": "node scripts/initial-js.mjs dist 150",
     "typecheck": "tsc -b"
   },
   "dependencies": {
