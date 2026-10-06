@@ -31,6 +31,9 @@ description: "Task list for the QA follow-ups"
 - [X] T007 Fix T001: when a page's requests answer 401 together (User Management sends 2, Upload 3), the second 401
   overwrote the expired user with nobody, so anyone signing in next got the previous person's page. Once signed out,
   later 401s leave the state as it is (`signInLanding.spec`, 2 and 3 concurrent 401s, same and different person)
+- [X] T008 Fix T002: the full time sat in a `title`, which only mouse users can reach. `LocalTime` is focusable (with
+  the theme's focus ring), described by the full local time for screen readers, and shows it in a tooltip on hover and
+  on keyboard focus (`local-time.spec`)
 
 ## Dependencies
 

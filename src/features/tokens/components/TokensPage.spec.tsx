@@ -47,7 +47,7 @@ describe('TokensPage (US7)', () => {
     expect(row.getByText(`crmcp_…${value.slice(-4)}`)).toBeInTheDocument()
     expect(row.getByText('edit')).toBeInTheDocument()
     // "Created" in local time, with the full local time and zone on hover (spec 005, D-2).
-    expect(row.getByText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toHaveAttribute('title', expect.stringMatching(/\d{4}.*UTC/))
+    expect(row.getByText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toHaveAccessibleDescription(expect.stringMatching(/\d{4}.*UTC/))
     expect(screen.queryByText(value)).not.toBeInTheDocument()
   })
 
