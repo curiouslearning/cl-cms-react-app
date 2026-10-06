@@ -1,17 +1,17 @@
+import FormLabel from '@mui/material/FormLabel'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/shared/lib/utils'
-
-function Label({ className, ...props }: ComponentProps<'label'>) {
+/** A field label (MUI `FormLabel` rendered as `<label>`), linked to its control by `htmlFor`. */
+function Label({ className, htmlFor, children, id }: Pick<ComponentProps<'label'>, 'className' | 'htmlFor' | 'children' | 'id'>) {
   return (
-    <label
-      data-slot="label"
-      className={cn(
-        'text-muted-foreground flex items-center gap-2 text-xs font-medium select-none peer-disabled:opacity-50',
-        className,
-      )}
-      {...props}
-    />
+    <FormLabel
+      htmlFor={htmlFor}
+      id={id}
+      className={className}
+      sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}
+    >
+      {children}
+    </FormLabel>
   )
 }
 
