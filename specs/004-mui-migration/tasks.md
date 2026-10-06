@@ -37,7 +37,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T007 [US1] `Input`, `Textarea`, `NativeSelect`, `Label` on MUI form controls (ids and refs reach the native
   element)
 - [X] T008 [US1] `Table…` on MUI `Table…`
-- [ ] T009 [US3] Toasts: MUI `Paper` items in the polite `role="status"` region (test that a toast lands in it)
+- [X] T009 [US3] Toasts: MUI `Paper` items in the polite `role="status"` region (test that a toast lands in it)
 - [ ] T010 [US3] `Dialog…` and the confirmation (`AlertDialog…`, `ConfirmProvider`) on MUI `Dialog`, focus return and
   `alertdialog` semantics kept; the confirmation dialog loads on demand; Radix imports gone
 

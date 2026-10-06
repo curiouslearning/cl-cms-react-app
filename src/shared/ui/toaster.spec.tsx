@@ -32,6 +32,22 @@ describe('ToastProvider', () => {
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite')
   })
 
+  it('shows each toast as an MUI surface inside the polite region, errors in the error color, never as an alert (T009)', async () => {
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Fail' }))
+    const region = screen.getByRole('status')
+    expect(screen.getByText('Language updated').closest('.MuiPaper-root')).not.toBeNull()
+    expect(screen.getByText('Boom').closest('[data-tone="error"]')).not.toBeNull()
+    // MUI's Snackbar would announce assertively (role="alert"); toasts stay polite (spec 004, clarifications).
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(region).toContainElement(screen.getByText('Boom'))
+  })
+
   it('removes a message after the toast duration', async () => {
     jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
