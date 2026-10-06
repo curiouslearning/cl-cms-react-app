@@ -106,6 +106,7 @@ Using another component or icon from an approved MUI package is not a new librar
 | `npm run test:coverage` | Coverage (the numbers go into `test-plan.md`) |
 | `npm run verify`        | lint → typecheck → test → build → size (run before every commit) |
 | `npm run size`          | Build; check the chunk graph (no cycles, lazy chunks stay lazy) and initial JS (Vite's gzip sizes) against the 150 kB budget |
+| `npm run smoke:prod`    | Optional: production build in a real browser (Edge/Chrome via playwright-core); run before handing over a build |
 
 ## 5. Key Paths
 

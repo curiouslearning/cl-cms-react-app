@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dark mode**: the CMS follows the operating system's light or dark setting.
 - `npm run size`: builds, then sums Vite's gzip sizes of the code every first visit downloads (initial JS) and
   checks it against the 150 kB budget. It currently reports 151.31 kB, over the budget (decision pending).
+- `npm run smoke:prod`: an optional check of the production build in the installed Edge or Chrome (dev dependency
+  `playwright-core` 1.63, justified in [plan.md](specs/004-mui-migration/plan.md)).
 - Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;
   dev: `jest-axe` 11 and `@types/jest-axe` 3.5 (justified in [plan.md](specs/004-mui-migration/plan.md)).
 - **The CMS runs against the real CMS API** (`cl-express-api`, contract v0.3.0) with `VITE_API_MODE=http`

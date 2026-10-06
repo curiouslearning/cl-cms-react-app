@@ -88,6 +88,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
+| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
 
 ## Project structure (feature-driven)
 
@@ -143,6 +144,14 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
   `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
 - Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
   `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).
+
+## Production smoke check
+
+`npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
+Microsoft Edge (or Google Chrome) headless through `playwright-core`: `/sign-in` must show its heading, signing in as
+admin must load the signed-in shell and Languages, and the page must report no uncaught errors. It is not part of
+`npm run verify` (it needs a desktop browser); run it before handing over a build. It catches failures only a real
+browser running the built files shows, such as the chunk cycle that once crashed the production build.
 
 ## Spec-driven development
 

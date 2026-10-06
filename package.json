@@ -16,6 +16,7 @@
     "test:coverage": "jest --coverage",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
     "size": "node scripts/initial-js.mjs 150",
+    "smoke:prod": "node scripts/smoke-prod.mjs",
     "typecheck": "tsc -b"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "jest-axe": "^11.0.0",
     "jest-environment-jsdom": "^30.5.2",
     "oxlint": "^1.81.0",
+    "playwright-core": "^1.63.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   }

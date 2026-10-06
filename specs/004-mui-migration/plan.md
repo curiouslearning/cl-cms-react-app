@@ -88,3 +88,13 @@ src/features/**/components/*.tsx            # Tailwind classes → MUI + sx
 | Risk | Mitigation |
 | ---- | ---------- |
 | Entry budget (Principle VII) | Budget tasks first; measure; stop and report if over 150 kB. |
+
+## Dependency added after the browser QA runs (T048)
+
+**`playwright-core` 1.63 (dev only, Apache-2.0)** for `npm run smoke:prod`. The production bundle once crashed on first
+render (a chunk cycle, T040) while lint, typecheck, 1296 jsdom tests, the build and the size gate all passed: only a
+real browser running the built files shows that class of failure. `playwright-core` drives the browser already
+installed (Edge or Chrome) and downloads none, unlike `playwright` / `@playwright/test`; it adds no runtime code.
+Alternatives: a hand-written Chrome DevTools Protocol client (more code to own), or Puppeteer (also downloads a
+browser by default). The check is optional, not a `verify` gate, because it needs a desktop browser; the QA agent and
+developers run it before handing a build over.
