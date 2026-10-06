@@ -54,7 +54,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T015 [US1] Upload
 - [X] T016 [US1] Publish (`DeliveryBanner`, `PublishPage`)
 - [X] T017 [US1] Tokens and Users
-- [ ] T018 [US1] Preview dialog
+- [X] T018 [US1] Preview dialog
 
 ## Phase 5: Accessibility checks
 

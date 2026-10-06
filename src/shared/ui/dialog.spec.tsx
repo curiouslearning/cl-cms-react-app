@@ -75,6 +75,20 @@ describe('DialogContent: focus', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('keeps a compact title and a visually hidden description in the accessible name and description (spec 004, T018)', async () => {
+    render(
+      <Dialog open onOpenChange={() => undefined}>
+        <DialogContent showCloseButton={false} wide>
+          <DialogTitle compact>Feed The Monster · production</DialogTitle>
+          <DialogDescription visuallyHidden>Game preview with its console output</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Feed The Monster · production' })
+    expect(dialog).toHaveAccessibleDescription('Game preview with its console output')
+    expect(screen.getByRole('heading', { name: 'Feed The Monster · production' })).toHaveClass('MuiTypography-noWrap')
+  })
+
   it('can refuse to close on a click outside it', async () => {
     const user = userEvent.setup()
     render(<Opener dismissOnBackdrop={false} />)

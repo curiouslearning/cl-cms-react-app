@@ -34,6 +34,19 @@ function Dialog({ open, onOpenChange, children }: Pick<DialogState, 'open' | 'on
   )
 }
 
+/** Hides an element visually while keeping it in the accessibility tree. */
+const HIDDEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  p: 0,
+  m: -0.125,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const
+
 interface DialogContentProps {
   readonly children?: ReactNode
   /** Show the Close (×) button in the corner. */
@@ -83,19 +96,42 @@ function DialogFooter({ children }: { readonly children?: ReactNode }) {
   return <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ gap: 1, justifyContent: 'flex-end' }}>{children}</Stack>
 }
 
-function DialogTitle({ children, className }: { readonly children?: ReactNode; readonly className?: string | undefined }) {
+interface DialogTitleProps {
+  readonly children?: ReactNode
+  /** A smaller, single-line title that truncates (the game preview's toolbar). */
+  readonly compact?: boolean
+}
+
+function DialogTitle({ children, compact = false }: DialogTitleProps) {
   const { titleId } = useDialog()
   return (
-    <Typography component="h2" variant="h6" id={titleId} className={className} sx={{ fontWeight: 600, lineHeight: 1.4 }}>
+    <Typography
+      component="h2"
+      variant={compact ? 'subtitle2' : 'h6'}
+      noWrap={compact}
+      id={titleId}
+      sx={{ fontWeight: 600, lineHeight: 1.4, minWidth: 0 }}
+    >
       {children}
     </Typography>
   )
 }
 
-function DialogDescription({ children, className }: { readonly children?: ReactNode; readonly className?: string | undefined }) {
+interface DialogDescriptionProps {
+  readonly children?: ReactNode
+  /** Keep the description for assistive technology only. */
+  readonly visuallyHidden?: boolean
+}
+
+function DialogDescription({ children, visuallyHidden = false }: DialogDescriptionProps) {
   const { descriptionId } = useDialog()
   return (
-    <Typography variant="body2" color="text.secondary" id={descriptionId} className={className} sx={{ whiteSpace: 'pre-line' }}>
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      id={descriptionId}
+      sx={{ whiteSpace: 'pre-line', ...(visuallyHidden ? HIDDEN : {}) }}
+    >
       {children}
     </Typography>
   )
