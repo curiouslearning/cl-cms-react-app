@@ -50,6 +50,9 @@ description: "Task list for the QA follow-ups"
 - [X] T012 A request sent before a sign-out that answers 401 after someone else signed in signed that person out. The
   API layer tags each call with the session generation it was made in (a new one at every sign-in and sign-out) and
   only a 401 from the current generation ends the session (`signInLanding.spec`)
+- [X] T013 Fix T009: the outage heading said "Can't reach the CMS server" for a 429 or 403, though the server had
+  answered. Each reason has its own heading ("The CMS server is busy", "… refused the session check", "… couldn't
+  check your session"); the sentences don't repeat it (`ServerUnavailable.spec`, `outage.spec`)
 
 ## Dependencies
 

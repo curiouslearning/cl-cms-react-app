@@ -55,4 +55,19 @@ describe('ServerUnavailable (US1)', () => {
     expect(text.match(/Check your connection/g)).toHaveLength(1)
     expect(screen.queryByText(/^Details:/)).not.toBeInTheDocument()
   })
+
+  it.each([
+    ['no-answer', "Can't reach the CMS server"],
+    ['not-responding', "Can't reach the CMS server"],
+    ['rate-limited', 'The CMS server is busy'],
+    ['refused', 'The CMS server refused the session check'],
+    ['server-error', "The CMS server couldn't check your session"],
+    ['unexpected', "The CMS server couldn't check your session"],
+  ] as const)('titles a %s outage "%s": it only says the server was unreachable when it was (QA, T013)', (reason, heading) => {
+    renderWith({ status: 'unavailable', reason, message: 'detail', retrying: false })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heading)
+    // The heading, the reason and the explanation never say the same thing twice.
+    const text = document.body.textContent ?? ''
+    expect(text.split(heading)).toHaveLength(2)
+  })
 })

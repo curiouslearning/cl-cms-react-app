@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
 
-import { OUTAGE_TEXT } from '../model/outage'
+import { OUTAGE_HEADING, OUTAGE_TEXT } from '../model/outage'
 import { useSession } from './session-context'
 
 /**
@@ -17,7 +17,7 @@ export function ServerUnavailable() {
   return (
     <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 448, alignItems: 'center', gap: 2, px: 3, py: 8, textAlign: 'center' }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
-        Can't reach the CMS server
+        {OUTAGE_HEADING[state.reason]}
       </Typography>
       {/* role="alert": the reason is announced at once, in plain words; the technical detail follows in small print. */}
       <Notice tone="error" role="alert">
@@ -30,7 +30,7 @@ export function ServerUnavailable() {
         </Typography>
       ) : null}
       <Typography variant="body2" color="textSecondary">
-        The CMS can't tell whether you're signed in until it reaches the server.
+        The CMS can't tell whether you're signed in until the server answers this check.
       </Typography>
       <Button onClick={retry} aria-disabled={state.retrying || undefined}>
         Retry

@@ -25,8 +25,8 @@ describe('outageOf: why the session check failed, in plain words (spec 005, US4)
   it('has a plain sentence for every reason, with no status codes in it', () => {
     for (const text of Object.values(OUTAGE_TEXT)) expect(text).not.toMatch(/HTTP|\d{3}/)
     expect(OUTAGE_TEXT['not-responding']).toBe("The CMS server isn't responding right now. It may be restarting or busy; try again in a moment.")
-    expect(OUTAGE_TEXT['rate-limited']).toBe('The CMS server is handling too many requests right now. Try again shortly.')
-    expect(OUTAGE_TEXT.refused).toMatch(/refused/)
+    expect(OUTAGE_TEXT['rate-limited']).toBe('It is handling too many requests right now. Try again shortly.')
+    expect(OUTAGE_TEXT.refused).toMatch(/contact the CMS administrator/)
     // The screen's heading already says "Can't reach the CMS server" (QA: the no-answer screen said it twice).
     expect(OUTAGE_TEXT['no-answer']).toBe("The CMS server didn't answer. Check your connection.")
   })
