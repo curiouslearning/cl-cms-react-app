@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { ApiError, errorMessage, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
+import { ApiError, SessionExpiredError, useApi, useSessionExpired, type SessionInfo } from '@/shared/api'
 
+import { outageOf } from '../model/outage'
 import { normalizeRole } from '../model/permissions'
 import { readSessionInfo } from '../model/sessionInfo'
 import { SessionContext, type SessionContextValue, type SessionState } from './session-context'
@@ -23,7 +24,8 @@ function toState(info: SessionInfo): SessionState {
  */
 function failureState(error: unknown): SessionState {
   if (error instanceof SessionExpiredError) return signedOut(true)
-  return { status: 'unavailable', message: errorMessage(error), retrying: false }
+  const { reason, detail } = outageOf(error)
+  return { status: 'unavailable', reason, message: detail, retrying: false }
 }
 
 /** Whether sign-in is configured, as last reported; assumed configured when the server hasn't said. */

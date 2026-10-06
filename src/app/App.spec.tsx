@@ -98,7 +98,9 @@ describe('Server unavailable vs signed out (US1)', () => {
   it('shows the unavailable message when the server answers with an error at start-up', async () => {
     renderApp({ url: '/languages', beforeRender: (c) => c.failNext('Internal Server Error') })
     expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Internal Server Error')
+    // A plain reason in the alert, the server's own text as detail (spec 005, US4).
+    expect(screen.getByRole('alert')).toHaveTextContent('The CMS server ran into a problem while checking your session.')
+    expect(screen.getByText('Details: Internal Server Error')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
   })
 
@@ -285,6 +287,13 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/session')).toBe(true)
+  })
+
+  it('explains a gateway error in plain words, with the status and request id as detail (spec 005, US4)', async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { status: 502, headers: { 'X-Request-Id': 'gw-1' }, text: 'Bad Gateway' } } })
+    expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server isn't responding right now.")
+    expect(screen.getByText('Details: HTTP 502 (request gw-1)')).toBeInTheDocument()
   })
 
   it("shows Can't reach the CMS server when the API does not answer", async () => {

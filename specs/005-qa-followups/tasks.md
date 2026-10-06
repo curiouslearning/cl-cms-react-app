@@ -18,7 +18,7 @@ description: "Task list for the QA follow-ups"
 - [X] T002 [US2] D-2: `fmtShortTime` in local time; `LocalTime` with the full local date, time and zone as tooltip;
   used for token "Created" and manifest "Last edited"; Jest pins `TZ=UTC`
 - [X] T003 [US3] Request ids on every error answer that has one (`transport.ts`); update spec 003's mapping row
-- [ ] T004 [US4] Plain-language outage screen: reason kind + detail (`model/outage.ts`, `SessionProvider`,
+- [X] T004 [US4] Plain-language outage screen: reason kind + detail (`model/outage.ts`, `SessionProvider`,
   `ServerUnavailable`)
 - [ ] T005 [US5] Upload busy state: spinner in the in-flight button and a polite "Uploading…" status
 

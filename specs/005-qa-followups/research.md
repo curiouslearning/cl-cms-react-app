@@ -27,12 +27,13 @@ shows, so nothing changes there.
 
 | Cause | Reason kind | Sentence |
 | ----- | ----------- | -------- |
-| `NetworkError` (no answer) | `no-answer` | The CMS server didn't answer. Check your connection, then try again. |
-| `ApiError` 502, 503, 504 | `not-responding` | The CMS server isn't responding right now. It may be restarting or overloaded. |
-| other `ApiError` with a status | `server-error` | The CMS server reported an error. |
-| anything else (malformed answer) | `unexpected` | The CMS server sent an unexpected answer. |
+| `NetworkError` (no answer) | `no-answer` | Can't reach the CMS server. Check your connection and try again. (unchanged: already plain) |
+| `ApiError` 502, 503, 504 | `not-responding` | The CMS server isn't responding right now. It may be restarting or busy; try again in a moment. |
+| other `ApiError` with a 4xx/5xx status | `server-error` | The CMS server ran into a problem while checking your session. |
+| anything else (malformed answer) | `unexpected` | The CMS server sent an answer the CMS doesn't understand. |
 
-The detail line is the error's own message (for example "HTTP 502 (request …)").
+The detail line ("Details: …") is the error's own message, for example "HTTP 502 (request …)"; it is left out when it
+is the same as the sentence (no answer).
 
 ## R5. Upload busy state (FR-006)
 

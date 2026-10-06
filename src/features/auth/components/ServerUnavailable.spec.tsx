@@ -15,21 +15,24 @@ const renderWith = (state: SessionState, retry = jest.fn()) => {
 }
 
 describe('ServerUnavailable (US1)', () => {
-  it('explains that the server cannot be reached, with the reason as an alert', () => {
-    renderWith({ status: 'unavailable', message: 'Bad Gateway', retrying: false })
+  it('explains that the server cannot be reached, with a plain reason as an alert and the detail below', () => {
+    renderWith({ status: 'unavailable', reason: 'not-responding', message: 'HTTP 502 (request r1)', retrying: false })
     expect(screen.getByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Bad Gateway')
+    // A plain reason, announced at once; the technical detail in the small print (spec 005, US4).
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server isn't responding right now.")
+    expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP 502')
+    expect(screen.getByText('Details: HTTP 502 (request r1)')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('')
   })
 
   it('retries on request', async () => {
-    const retry = renderWith({ status: 'unavailable', message: 'Bad Gateway', retrying: false })
+    const retry = renderWith({ status: 'unavailable', reason: 'not-responding', message: 'HTTP 502 (request r1)', retrying: false })
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(retry).toHaveBeenCalledTimes(1)
   })
 
   it('says it is checking again while a retry runs', () => {
-    renderWith({ status: 'unavailable', message: 'Bad Gateway', retrying: true })
+    renderWith({ status: 'unavailable', reason: 'not-responding', message: 'HTTP 502 (request r1)', retrying: true })
     expect(screen.getByRole('status')).toHaveTextContent('Checking again…')
     expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('aria-disabled', 'true')
   })

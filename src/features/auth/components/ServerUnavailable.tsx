@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
 
+import { OUTAGE_TEXT } from '../model/outage'
 import { useSession } from './session-context'
 
 /**
@@ -18,10 +19,15 @@ export function ServerUnavailable() {
       <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
         Can't reach the CMS server
       </Typography>
-      {/* role="alert": the reason is announced at once. */}
+      {/* role="alert": the reason is announced at once, in plain words; the technical detail follows in small print. */}
       <Notice tone="error" role="alert">
-        {state.message}
+        {OUTAGE_TEXT[state.reason]}
       </Notice>
+      {state.message !== OUTAGE_TEXT[state.reason] ? (
+        <Typography variant="caption" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
+          Details: {state.message}
+        </Typography>
+      ) : null}
       <Typography variant="body2" color="textSecondary">
         The CMS can't tell whether you're signed in until it reaches the server. Check your connection, then try again.
       </Typography>
