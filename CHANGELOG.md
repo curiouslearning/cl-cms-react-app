@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Accessibility checks** ([spec](specs/004-mui-migration/spec.md)): axe (`jest-axe`) runs on every page for each
+  role, the sign-in, server-unavailable, not-found, not-authorized and error screens, and the notes, confirmation,
+  token and preview dialogs, with zero violations. The theme's colors are tested for WCAG AA contrast in light and
+  dark.
+- **Dark mode**: the CMS follows the operating system's light or dark setting.
+- `npm run size`: after a build, checks the code every first visit downloads (initial JS) against the 150 kB gzip
+  budget.
+- Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;
+  dev: `jest-axe` 11 and `@types/jest-axe` 3.5 (justified in [plan.md](specs/004-mui-migration/plan.md)).
 - **The CMS runs against the real CMS API** (`cl-express-api`, contract v0.3.0) with `VITE_API_MODE=http`
   ([spec](specs/003-http-client/spec.md)):
   - All 44 data operations over HTTP: REST paths, the session cookie on every request, and every answer checked
@@ -68,6 +77,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The CMS is built with MUI (Material UI)** instead of shadcn/ui, Radix and Tailwind
+  ([spec](specs/004-mui-migration/spec.md)). Screens, texts, routes and behavior are unchanged; the look is Material:
+  - one theme (`src/app/theme.ts`) carries the former color tokens, light and dark;
+  - toasts are small cards in the corner, still announced politely; the sign-in and "Can't reach the CMS server"
+    notices are outlined boxes;
+  - an editor's engine orientation selector moved from the engine's title row to the top of its content (a control
+    inside the title row's disclosure button was an accessibility violation);
+  - the sign-in page and the delivery banner load on demand like the sections, so the banner appears a moment after
+    the page frame.
 - Both projects now follow the API's contract (`cl-express-api/docs/openapi.yaml`); the POC endpoint table in
   [001 contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md) is kept for history only.
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
@@ -110,5 +128,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),
+  `cn()` with `clsx` and `tailwind-merge`, `class-variance-authority`, `lucide-react`, `@radix-ui/react-dialog`,
+  `@radix-ui/react-alert-dialog`, `@radix-ui/react-slot`, and the Jest CSS stub `identity-obj-proxy`.
 - `jest-cucumber` dev dependency, replaced by plain Jest spec files.
 - The example `counter` feature, replaced by the CMS.
