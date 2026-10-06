@@ -1,7 +1,9 @@
 import { Suspense } from 'react'
 import { Navigate, Outlet, type RouteObject } from 'react-router'
 
-import { RedirectIfSignedIn, RequireSession, SignInPage } from '@/features/auth'
+import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
+// The publish feature's index exports its page lazily (T051), so this import adds no publish code at start-up.
+import { PublishPage } from '@/features/publish'
 import { LoadState } from '@/shared/ui/page'
 
 import {
@@ -11,8 +13,6 @@ import {
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
-  PublishPage,
-  RequireRole,
   SignedInShell,
   TokensPage,
   UploadPage,

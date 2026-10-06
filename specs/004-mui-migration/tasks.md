@@ -175,6 +175,11 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   import). After a failed load, a persistent alert says nothing was changed and the page needs a reload, with "Reload
   page" and "Dismiss"; later confirmations answer no at once and show it again (`confirm.spec`). The other lazy
   boundaries already offer only a reload after a chunk failure (sections, shell, delivery banner)
+- [X] T051 Fix T038/T041 (constitution II): the lazy loaders reached into `@/features/auth/components/RequireRole`
+  and `@/features/publish/components/PublishPage`. `RequireRole` is now a lazy export of the auth index; the publish
+  index exports only lazy entries (`PublishPage`, `DeliveryBanner`, `DeliveryStatusProvider`), so importing it at
+  start-up adds no publish code (a static re-export pulled `delivery-context` and `format` in, +1.5 kB).
+  `architecture.spec` fails on any deep feature import, static, re-exported or dynamic
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

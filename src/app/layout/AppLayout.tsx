@@ -60,12 +60,14 @@ export function AppLayout() {
       >
         <SideNav />
         <Box component="main" sx={{ minWidth: 0, flex: 1, py: 2.5 }}>
-          <DeliveryStatusProvider>
-            <DeliveryBannerSlot />
-            <Suspense fallback={<LoadState />}>
-              <Outlet />
-            </Suspense>
-          </DeliveryStatusProvider>
+          <Suspense fallback={<LoadState />}>
+            <DeliveryStatusProvider>
+              <DeliveryBannerSlot />
+              <Suspense fallback={<LoadState />}>
+                <Outlet />
+              </Suspense>
+            </DeliveryStatusProvider>
+          </Suspense>
         </Box>
       </Stack>
     </Box>
