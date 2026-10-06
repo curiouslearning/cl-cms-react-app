@@ -1,16 +1,10 @@
-import Typography from '@mui/material/Typography'
 import { Navigate, Outlet, useLocation } from 'react-router'
+
+import { PageLoadState } from '@/shared/ui/page'
 
 import { ServerUnavailable } from './ServerUnavailable'
 import { useSession } from './session-context'
 
-function Loading() {
-  return (
-    <Typography role="status" variant="body2" color="textSecondary" sx={{ p: 3 }}>
-      Loading…
-    </Typography>
-  )
-}
 
 /** Layout route: renders its children only with a session; otherwise sends the person to sign in. */
 export function RequireSession() {
@@ -18,7 +12,7 @@ export function RequireSession() {
   const location = useLocation()
   switch (state.status) {
     case 'loading':
-      return <Loading />
+      return <PageLoadState />
     case 'signed-out':
       // After a deliberate sign-out the next person starts afresh; otherwise remember the page, and whose it was
       // when a session expired (spec 005, D-1).
@@ -55,7 +49,7 @@ function returnPath(state: unknown, email: string): string {
 export function RedirectIfSignedIn() {
   const { state } = useSession()
   const location = useLocation()
-  if (state.status === 'loading') return <Loading />
+  if (state.status === 'loading') return <PageLoadState />
   if (state.status === 'unavailable') return <ServerUnavailable />
   if (state.status === 'signed-in') return <Navigate to={returnPath(location.state, state.user.email)} replace />
   return <Outlet />

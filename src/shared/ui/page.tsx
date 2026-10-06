@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
@@ -27,5 +28,17 @@ export function LoadState({ error }: { readonly error?: string | undefined }) {
     <Typography role="status" variant="body2" color="textSecondary">
       Loading…
     </Typography>
+  )
+}
+
+/**
+ * A whole page that is still loading (the session check, the signed-in shell, the sign-in page): the loading state
+ * centred in a page-height frame, not a bare line at the top left (spec 004, T052).
+ */
+export function PageLoadState() {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100svh', p: 3 }}>
+      <LoadState />
+    </Box>
   )
 }

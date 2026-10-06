@@ -4,7 +4,7 @@ import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
 // The publish feature's index exports its page lazily (T051), so this import adds no publish code at start-up.
 import { PublishPage } from '@/features/publish'
-import { LoadState } from '@/shared/ui/page'
+import { PageLoadState } from '@/shared/ui/page'
 
 import {
   InventoryPage,
@@ -74,7 +74,7 @@ export function createRoutes(): RouteObject[] {
             {
               path: 'sign-in',
               element: (
-                <Suspense fallback={<LoadState />}>
+                <Suspense fallback={<PageLoadState />}>
                   <SignInPage />
                 </Suspense>
               ),
@@ -86,7 +86,7 @@ export function createRoutes(): RouteObject[] {
           children: [
             {
               element: (
-                <Suspense fallback={<LoadState />}>
+                <Suspense fallback={<PageLoadState />}>
                   <SignedInShell />
                 </Suspense>
               ),

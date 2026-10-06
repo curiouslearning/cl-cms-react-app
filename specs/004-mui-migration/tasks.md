@@ -180,6 +180,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   index exports only lazy entries (`PublishPage`, `DeliveryBanner`, `DeliveryStatusProvider`), so importing it at
   start-up adds no publish code (a static re-export pulled `delivery-context` and `format` in, +1.5 kB).
   `architecture.spec` fails on any deep feature import, static, re-exported or dynamic
+- [X] T052 Fix T038 (loading states): the session check, the shell and the sign-in page showed a bare "Loading…" at
+  the top left of a blank page (about 3 s on Slow 3G after sign-in). `PageLoadState` centres the loading state in a
+  page frame; `index.html` carries an inline-styled placeholder ("Loading the CMS…", `role="status"`, light and dark)
+  for the cold load (about 8 s blank on Slow 3G) that React replaces (`page.spec`, `indexHtml.spec`)
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 
