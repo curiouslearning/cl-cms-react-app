@@ -197,6 +197,9 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T055 Fix T051: `architecture.spec` only checked `@/features/…` specifiers, so relative deep imports
   (`../../auth/model/…` from another feature, `../features/auth/…` from `src/app`) passed. It now resolves every
   specifier to a project path and allows only the target feature's folder or index; table rows cover each pattern
+- [X] T056 Fix T048: `smoke:prod` printed only "Timeout exceeded" when a page crashed. It now collects uncaught page
+  errors and console errors and prints them on every failure path; on T040's build it shows the
+  `__emotion_styles` TypeError
 
 > Constitution v4.2.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

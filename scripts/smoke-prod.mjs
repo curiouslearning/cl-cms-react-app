@@ -47,12 +47,17 @@ async function launch() {
 }
 
 let failed = false
+/** Uncaught page errors and console errors, printed on every failure so the real cause shows (QA, T056). */
+const pageErrors = []
+const consoleErrors = []
 try {
   await waitForServer()
   const browser = await launch()
   const page = await browser.newPage()
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text())
+  })
 
   await page.goto(`${BASE}/sign-in`)
   await page.getByRole('heading', { level: 1, name: 'Curious Reader · Content CMS' }).waitFor({ timeout: 15_000 })
@@ -66,12 +71,15 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('link[rel="prefetch"]').length > 0, null, { timeout: 15_000 })
   console.log('✓ the shell hints likely-next code with <link rel="prefetch"> while idle')
 
-  if (errors.length > 0) throw new Error(`Uncaught errors in the page:\n${errors.join('\n')}`)
+  if (pageErrors.length > 0) throw new Error('uncaught errors in the page')
   console.log('✓ no uncaught errors')
   await browser.close()
 } catch (error) {
   failed = true
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`)
+  for (const message of pageErrors) console.error(`  page error: ${message}`)
+  for (const message of consoleErrors) console.error(`  console error: ${message}`)
+  if (pageErrors.length === 0 && consoleErrors.length === 0) console.error('  (no page or console errors were reported)')
 } finally {
   server.kill()
 }
