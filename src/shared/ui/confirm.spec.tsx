@@ -33,7 +33,7 @@ describe('ConfirmProvider', () => {
   it('resolves true when confirmed', async () => {
     setup()
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete language "zu"?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu"?' })
     expect(dialog).toHaveTextContent('It has no content.')
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('answer: yes')).toBeInTheDocument()
@@ -81,6 +81,20 @@ describe('ConfirmProvider', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('answer: yes')).toBeInTheDocument()
     await waitFor(() => expect(ask).toHaveFocus())
+  })
+
+  it('is an MUI alert dialog that a click outside does not dismiss (spec 004, T010)', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu"?' })
+    expect(dialog).toHaveClass('MuiDialog-paper')
+    expect(dialog).toHaveAccessibleDescription('It has no content.')
+    const backdrop = document.querySelector('.MuiBackdrop-root')
+    if (!(backdrop instanceof HTMLElement)) throw new Error('no backdrop')
+    await user.click(backdrop)
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(screen.getByText('answer: none')).toBeInTheDocument()
   })
 })
 

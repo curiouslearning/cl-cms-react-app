@@ -71,7 +71,7 @@ describe('TokensPage (US7)', () => {
     const { controls } = render('user')
     const own = await region('Your tokens')
     await userEvent.click(await own.findByRole('button', { name: 'Delete token laptop' }))
-    const confirm = screen.getByRole('alertdialog', { name: 'Delete token "laptop" (…b2e4)?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete token "laptop" (…b2e4)?' })
     expect(confirm).toHaveTextContent('Any MCP client using it loses access immediately.')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
     expect(await own.findByText('No tokens yet — create one above.')).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('TokensPage (US7)', () => {
     ])
     const contributor = within(all.getByRole('region', { name: 'Tokens of contributor@curiouslearning.org' }))
     await userEvent.click(contributor.getByRole('button', { name: 'Delete token wordgarden upload bot' }))
-    await userEvent.click(within(screen.getByRole('alertdialog', { name: /owned by contributor@curiouslearning.org/ })).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: /owned by contributor@curiouslearning.org/ })).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(controls.db.tokens.some((t) => t.id === 'tok-4')).toBe(false))
   })
 

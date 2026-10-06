@@ -38,7 +38,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   element)
 - [X] T008 [US1] `Table…` on MUI `Table…`
 - [X] T009 [US3] Toasts: MUI `Paper` items in the polite `role="status"` region (test that a toast lands in it)
-- [ ] T010 [US3] `Dialog…` and the confirmation (`AlertDialog…`, `ConfirmProvider`) on MUI `Dialog`, focus return and
+- [X] T010 [US3] `Dialog…` and the confirmation (`AlertDialog…`, `ConfirmProvider`) on MUI `Dialog`, focus return and
   `alertdialog` semantics kept; the confirmation dialog loads on demand; Radix imports gone
 
 ## Phase 4: Pages (Tailwind classes → MUI, lucide → MUI icons)

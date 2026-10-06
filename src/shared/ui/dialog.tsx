@@ -1,120 +1,104 @@
-import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { XIcon } from 'lucide-react'
-import { useRef, type ComponentProps } from 'react'
-
-import { cn } from '@/shared/lib/utils'
-
-function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
-}
-
-function DialogClose(props: ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
-}
-
-function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return (
-    <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
-      className={cn(
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
-type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean
-}
+import CloseIcon from '@mui/icons-material/Close'
+import IconButton from '@mui/material/IconButton'
+import MuiDialog from '@mui/material/Dialog'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { createContext, useContext, useId, type ReactNode } from 'react'
 
 /**
- * The CMS opens its dialogs from code, not from a Radix trigger, so Radix has nowhere to return focus and it falls to
- * the page body (WCAG 2.4.3). Remember what had focus as the dialog opens and put focus back there when it closes,
- * unless that element is gone or the caller handles focus itself.
+ * Modal dialogs on MUI `Dialog` (spec 004, research §R6): focus moves into the dialog, is trapped there, and returns
+ * to the element that had it when the dialog opened (WCAG 2.4.3). Escape and the Close button close it.
  */
-function useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus }: Pick<DialogContentProps, 'onOpenAutoFocus' | 'onCloseAutoFocus'>) {
-  const opener = useRef<HTMLElement | null>(null)
-  return {
-    onOpenAutoFocus: (event: Event) => {
-      // Runs before Radix moves focus into the dialog, so this is still the element that opened it.
-      const active = document.activeElement
-      opener.current = active instanceof HTMLElement && active !== document.body ? active : null
-      onOpenAutoFocus?.(event)
-    },
-    onCloseAutoFocus: (event: Event) => {
-      onCloseAutoFocus?.(event)
-      const target = opener.current
-      opener.current = null
-      if (!event.defaultPrevented && target?.isConnected) {
-        event.preventDefault()
-        target.focus()
-      }
-    },
-  }
+
+interface DialogState {
+  readonly open: boolean
+  readonly onOpenChange: (open: boolean) => void
+  readonly titleId: string
+  readonly descriptionId: string
 }
 
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  onOpenAutoFocus,
-  onCloseAutoFocus,
-  ...props
-}: DialogContentProps) {
-  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
+const DialogContext = createContext<DialogState | null>(null)
+
+function useDialog(): DialogState {
+  const value = useContext(DialogContext)
+  if (!value) throw new Error('Dialog parts must be used inside <Dialog>')
+  return value
+}
+
+function Dialog({ open, onOpenChange, children }: Pick<DialogState, 'open' | 'onOpenChange'> & { readonly children?: ReactNode }) {
+  const id = useId()
   return (
-    <DialogPrimitive.Portal data-slot="dialog-portal">
-      <DialogOverlay />
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg',
-          className,
-        )}
-        {...props}
-        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
-        onCloseAutoFocus={returnFocus.onCloseAutoFocus}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden [&_svg]:size-4">
-            <XIcon aria-hidden="true" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
+    <DialogContext.Provider value={{ open, onOpenChange, titleId: `${id}-title`, descriptionId: `${id}-description` }}>
+      {children}
+    </DialogContext.Provider>
   )
 }
 
-function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('flex flex-col gap-2 text-left', className)} {...props} />
+interface DialogContentProps {
+  readonly children?: ReactNode
+  /** Show the Close (×) button in the corner. */
+  readonly showCloseButton?: boolean
+  /** Whether a click on the backdrop closes the dialog. */
+  readonly dismissOnBackdrop?: boolean
+  /** A large dialog that fills most of the screen (the game preview). */
+  readonly wide?: boolean
 }
 
-function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
+function DialogContent({ children, showCloseButton = true, dismissOnBackdrop = true, wide = false }: DialogContentProps) {
+  const { open, onOpenChange, titleId, descriptionId } = useDialog()
   return (
-    <div
-      data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
-    />
+    <MuiDialog
+      open={open}
+      onClose={(_event, reason) => {
+        if (reason === 'backdropClick' && !dismissOnBackdrop) return
+        onOpenChange(false)
+      }}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      maxWidth={wide ? false : 'sm'}
+      fullWidth
+      slotProps={{
+        paper: {
+          sx: wide
+            ? { width: 'min(1240px, 97vw)', height: 'min(840px, 94vh)', maxWidth: 'none', m: 1, overflow: 'hidden' }
+            : { p: 3, gap: 2, position: 'relative' },
+        },
+      }}
+    >
+      {children}
+      {showCloseButton ? (
+        <IconButton aria-label="Close" onClick={() => onOpenChange(false)} size="small" sx={{ position: 'absolute', top: 12, right: 12 }}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      ) : null}
+    </MuiDialog>
   )
 }
 
-function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('text-lg font-semibold', className)} {...props} />
+function DialogHeader({ children }: { readonly children?: ReactNode }) {
+  return <Stack sx={{ gap: 1, pr: 4 }}>{children}</Stack>
 }
 
-function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogFooter({ children }: { readonly children?: ReactNode }) {
+  return <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ gap: 1, justifyContent: 'flex-end' }}>{children}</Stack>
+}
+
+function DialogTitle({ children, className }: { readonly children?: ReactNode; readonly className?: string | undefined }) {
+  const { titleId } = useDialog()
   return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn('text-muted-foreground text-sm', className)}
-      {...props}
-    />
+    <Typography component="h2" variant="h6" id={titleId} className={className} sx={{ fontWeight: 600, lineHeight: 1.4 }}>
+      {children}
+    </Typography>
   )
 }
 
-export { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle }
+function DialogDescription({ children, className }: { readonly children?: ReactNode; readonly className?: string | undefined }) {
+  const { descriptionId } = useDialog()
+  return (
+    <Typography variant="body2" color="text.secondary" id={descriptionId} className={className} sx={{ whiteSpace: 'pre-line' }}>
+      {children}
+    </Typography>
+  )
+}
+
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle }

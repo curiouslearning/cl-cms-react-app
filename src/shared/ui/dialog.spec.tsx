@@ -4,8 +4,8 @@ import { useState } from 'react'
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 
-/** A dialog opened from code, as the CMS does (no Radix trigger). */
-function Opener({ onCloseAutoFocus }: { readonly onCloseAutoFocus?: (event: Event) => void }) {
+/** A dialog opened from code, as the CMS does. */
+function Opener({ dismissOnBackdrop = true }: { readonly dismissOnBackdrop?: boolean }) {
   const [open, setOpen] = useState(false)
   const [removed, setRemoved] = useState(false)
   return (
@@ -16,7 +16,7 @@ function Opener({ onCloseAutoFocus }: { readonly onCloseAutoFocus?: (event: Even
         </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
+        <DialogContent dismissOnBackdrop={dismissOnBackdrop}>
           <DialogTitle>Notes</DialogTitle>
           <DialogDescription>Edit the notes.</DialogDescription>
           <button type="button" onClick={() => setOpen(false)}>
@@ -64,18 +64,25 @@ describe('DialogContent: focus', () => {
     expect(screen.queryByRole('button', { name: 'Open notes' })).not.toBeInTheDocument()
   })
 
-  it('lets the caller take over focus on close', async () => {
+  it('is an MUI dialog named by its title and described by its description, with a Close button (spec 004, T010)', async () => {
     const user = userEvent.setup()
-    render(
-      <Opener
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          screen.getByRole('button', { name: 'Elsewhere' }).focus()
-        }}
-      />,
-    )
+    render(<Opener />)
     await user.click(screen.getByRole('button', { name: 'Open notes' }))
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus())
+    const dialog = await screen.findByRole('dialog', { name: 'Notes' })
+    expect(dialog).toHaveClass('MuiDialog-paper')
+    expect(dialog).toHaveAccessibleDescription('Edit the notes.')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('can refuse to close on a click outside it', async () => {
+    const user = userEvent.setup()
+    render(<Opener dismissOnBackdrop={false} />)
+    await user.click(screen.getByRole('button', { name: 'Open notes' }))
+    await screen.findByRole('dialog', { name: 'Notes' })
+    const backdrop = document.querySelector('.MuiBackdrop-root')
+    if (!(backdrop instanceof HTMLElement)) throw new Error('no backdrop')
+    await user.click(backdrop)
+    expect(screen.getByRole('dialog', { name: 'Notes' })).toBeInTheDocument()
   })
 })

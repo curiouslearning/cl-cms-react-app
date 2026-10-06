@@ -87,14 +87,14 @@ describe('LanguageChecklist (US4)', () => {
 
     await userEvent.selectOptions(row.getByLabelText('Channel'), 'development')
     await userEvent.click(row.getByRole('button', { name: 'Save' }))
-    await userEvent.click(within(screen.getByRole('alertdialog', { name: 'Add development content?' })).getByRole('button', { name: 'Continue' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Add development content?' })).getByRole('button', { name: 'Continue' }))
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Second confirmation required' })).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(row.getByLabelText('Channel')).toHaveValue('production'))
     expect(channelOf()).toBe('production')
 
     await userEvent.selectOptions(row.getByLabelText('Channel'), 'development')
     await userEvent.click(row.getByRole('button', { name: 'Save' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Include development content' }))
     await waitFor(() => expect(channelOf()).toBe('development'))
   })

@@ -60,7 +60,7 @@ describe('UsersPage (US8)', () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('Allowed users')).findByRole('table')
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Remove reviewer@partner.org' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Remove user "reviewer@partner.org"?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove user "reviewer@partner.org"?' })
     expect(dialog).toHaveTextContent('They will no longer be able to sign in.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())

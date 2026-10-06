@@ -61,7 +61,7 @@ describe('upload forms (US5)', () => {
     const reserve = await card('Create engine slug')
     await userEvent.type(reserve.getByLabelText('New engine slug'), 'math-race')
     await userEvent.click(reserve.getByRole('button', { name: 'Create engine slug' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Reserve' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reserve' }))
     const engine = await card('Upload engine game ZIP')
     await waitFor(() => expect(engine.getByLabelText('Reserved engine slug')).toHaveValue('math-race'))
     expect(within(engine.getByLabelText('Reserved engine slug')).getByRole('option', { name: 'math-race — reserved, first upload needed' })).toBeInTheDocument()

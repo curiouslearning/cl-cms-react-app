@@ -68,7 +68,7 @@ export function TokenRevealDialog({ created, onClose }: { readonly created: Crea
   return (
     <Dialog open={created !== null} onOpenChange={(open) => !open && close()}>
       {created ? (
-        <DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogContent showCloseButton={false} dismissOnBackdrop={false}>
           <DialogHeader>
             <DialogTitle>New MCP token — {created.record.name}</DialogTitle>
             <DialogDescription>

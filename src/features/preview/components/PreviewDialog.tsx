@@ -92,7 +92,8 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
   const title = load.status === 'ready' ? load.title : load.status === 'error' ? 'Preview unavailable' : 'Loading preview…'
 
   return (
-    <DialogContent showCloseButton={false} className="flex h-[min(840px,94vh)] w-[min(1240px,97vw)] max-w-none flex-col gap-0 p-0 sm:max-w-none">
+    <DialogContent showCloseButton={false} wide>
+      <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <DialogTitle className="truncate text-sm">{title}</DialogTitle>
         <DialogDescription className="sr-only">Game preview with its console output</DialogDescription>
@@ -170,6 +171,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
             <li ref={consoleEnd} aria-hidden="true" />
           </ol>
         </section>
+      </div>
       </div>
     </DialogContent>
   )

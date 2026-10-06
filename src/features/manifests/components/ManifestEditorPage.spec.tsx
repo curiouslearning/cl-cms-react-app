@@ -76,7 +76,7 @@ describe('ManifestEditorPage (US4)', () => {
   it('deletes a manifest after confirmation', async () => {
     const { router, controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     await userEvent.click(within(await editor()).getByRole('button', { name: 'Delete' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete manifest "hindi-pilot"?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete manifest "hindi-pilot"?' })
     expect(dialog).toHaveTextContent('Devices pointed at its URL will get a 404.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('region', { name: 'All manifests' })).toBeInTheDocument()

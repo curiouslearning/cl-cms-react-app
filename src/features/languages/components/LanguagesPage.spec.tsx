@@ -43,7 +43,7 @@ describe('LanguagesPage (US2)', () => {
     render('user')
     await screen.findByRole('table')
     await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
     expect(screen.getByText('Language "zu" deleted')).toBeInTheDocument()
