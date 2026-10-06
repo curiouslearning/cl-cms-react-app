@@ -43,7 +43,7 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
       <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
         {heading(info, variant)}
       </Typography>
-      <Typography role="alert" variant="body2" color="text.secondary">
+      <Typography role="alert" variant="body2" color="textSecondary">
         {info.kind === 'chunk' ? CHUNK_TEXT : info.message}
       </Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
@@ -64,7 +64,7 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
   if (variant === 'section') return body
   return (
     <Stack component="main" sx={{ mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
         Curious Reader · Content CMS
       </Typography>
       {body}

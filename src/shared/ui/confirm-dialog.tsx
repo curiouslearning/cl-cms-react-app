@@ -37,7 +37,7 @@ export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps)
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           id={`${id}-description`}
           sx={options.description ? { whiteSpace: 'pre-line' } : visuallyHidden}
         >

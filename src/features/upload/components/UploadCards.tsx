@@ -168,7 +168,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
             )}
           </Field>
         </Box>
-        {metaLocked ? <Typography variant="body2" color="text.secondary">This engine's settings are managed by editors; your upload adds a new version.</Typography> : null}
+        {metaLocked ? <Typography variant="body2" color="textSecondary">This engine's settings are managed by editors; your upload adds a new version.</Typography> : null}
         <Field id={`${id}-notes`} label="Version notes (optional)">
           {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
         </Field>

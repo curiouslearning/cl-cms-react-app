@@ -73,7 +73,7 @@ export function DeliveryBanner() {
     case 'loading':
       return frame(
         'loading',
-        <Typography component="span" variant="caption" color="text.secondary">
+        <Typography component="span" variant="caption" color="textSecondary">
           Loading delivery status…
         </Typography>,
       )
@@ -107,7 +107,7 @@ export function DeliveryBanner() {
         overall,
         <>
           <Label>{OVERALL_LABEL[overall]}</Label>
-          <Typography component="span" variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          <Typography component="span" variant="caption" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
             {bannerMeta(state.data)}
           </Typography>
           {error ? (

@@ -85,7 +85,7 @@ export function TokenRevealDialog({ created, onClose }: { readonly created: Crea
           >
             {created.token}
           </Box>
-          <Typography role="status" aria-live="polite" variant="body2" color={copy === 'failed' ? 'error' : 'success.main'} sx={{ minHeight: 20 }}>
+          <Typography role="status" aria-live="polite" variant="body2" color={copy === 'failed' ? 'error' : 'success'} sx={{ minHeight: 20 }}>
             {copy === 'copied' ? 'Token copied to clipboard' : copy === 'failed' ? 'Copy failed — the token is selected, press Ctrl+C / ⌘C to copy it' : ''}
           </Typography>
           <DialogFooter>

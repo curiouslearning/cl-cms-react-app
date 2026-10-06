@@ -32,7 +32,7 @@ export function EntryBadges({ entry, resolved }: { readonly entry: ManifestEntry
 /** The packs an entry resolves to, and its problems. */
 export function PackSummary({ resolved }: { readonly resolved: ResolvedEntry | undefined }) {
   return (
-    <Typography component="div" variant="caption" color="text.secondary">
+    <Typography component="div" variant="caption" color="textSecondary">
       {resolved && resolved.packs.length > 0 ? (
         <p>
           {resolved.packs

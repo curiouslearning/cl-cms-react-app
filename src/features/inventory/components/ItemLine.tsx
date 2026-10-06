@@ -31,7 +31,7 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
       component="button"
       type="button"
       variant="caption"
-      color="text.secondary"
+      color="textSecondary"
       aria-label={label}
       onClick={onClick}
       sx={{ textDecorationStyle: 'dotted', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
@@ -58,7 +58,7 @@ export function ItemLine({ item, label, thumbnail, channel, onEditNotes }: ItemL
       {item.versionNotes ? (
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           component="p"
           title="Version notes"
           sx={{ mt: 0.25, pl: 5.5, display: 'flex', alignItems: 'center', gap: 0.5 }}

@@ -26,7 +26,7 @@ function CardTitle({ children, id }: Pick<ComponentProps<'h2'>, 'children' | 'id
 
 function CardDescription({ children }: Pick<ComponentProps<'p'>, 'children'>) {
   return (
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" color="textSecondary">
       {children}
     </Typography>
   )

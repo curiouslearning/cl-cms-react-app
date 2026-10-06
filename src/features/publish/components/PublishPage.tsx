@@ -100,7 +100,7 @@ function ChangeSection({ title, rows }: { readonly title: string; readonly rows:
 function ChangesList({ changes }: { readonly changes: StaticChanges }) {
   if (!changes.since || !changes.changes) return <Muted>No publish recorded yet — everything is unpublished.</Muted>
   const c = changes.changes
-  const meta = (text: string) => <Typography component="span" variant="body2" color="text.secondary"> {text}</Typography>
+  const meta = (text: string) => <Typography component="span" variant="body2" color="textSecondary"> {text}</Typography>
   const sections = [
     ['Uploaded content', c.uploaded.map((u) => <li key={`${u.label}${u.at}`}>{u.label}{meta(`by ${u.by ?? '?'} · ${fmtTime(u.at)} · ${u.status}`)}</li>)],
     [
@@ -167,7 +167,7 @@ function JobResult({ job }: { readonly job: LastJob }) {
   return (
     <Card aria-label="Last job result">
       <CardTitle>
-        {title} {r.ok ? <Typography component="span" variant="body2" color="success.main">✓ OK</Typography> : <Typography component="span" variant="body2" color="error">✗ FAILED</Typography>}
+        {title} {r.ok ? <Typography component="span" variant="body2" color="success">✓ OK</Typography> : <Typography component="span" variant="body2" color="error">✗ FAILED</Typography>}
       </CardTitle>
       <Rows rows={[...rows, ['Total artifacts', r.total], ['Duration', `${(r.ms / 1000).toFixed(1)}s`], error ? ['Error', <Typography component="span" variant="body2" color="error" key="e">{error}</Typography>] : null]} />
     </Card>
@@ -260,10 +260,10 @@ export function PublishPage() {
               <TableCell colSpan={2}>
                 {s.cdnEnabled ? (
                   <>
-                    Cloudflare Zone API <Typography component="span" variant="body2" color="success.main">✓ configured</Typography>
+                    Cloudflare Zone API <Typography component="span" variant="body2" color="success">✓ configured</Typography>
                   </>
                 ) : (
-                  <Typography component="span" variant="caption" color="text.secondary">
+                  <Typography component="span" variant="caption" color="textSecondary">
                     not configured — requires a custom domain + Cloudflare zone. Until then, manifest/icon TTLs expire naturally
                     (60 s for manifests, 24 h for icons).
                   </Typography>
@@ -273,11 +273,11 @@ export function PublishPage() {
           </TableBody>
         </Table>
         {s.publicBaseUrl ? (
-          <Typography variant="caption" color="text.secondary" component="p">
+          <Typography variant="caption" color="textSecondary" component="p">
             PUBLIC URL: <code>{s.publicBaseUrl}</code>
           </Typography>
         ) : null}
-        <Typography variant="caption" color="text.secondary" component="p">CMS static URL base: {s.baseUrl || '(relative)'}</Typography>
+        <Typography variant="caption" color="textSecondary" component="p">CMS static URL base: {s.baseUrl || '(relative)'}</Typography>
         {canEdit(user.role) ? (
           <Row>
             <Button

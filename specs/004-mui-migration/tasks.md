@@ -99,6 +99,10 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   the global `*:focus-visible`). The theme sets the ring on ButtonBase and Link focus-visible and on focused outlined
   fields. `src/app/focus.spec.tsx` tabs through five pages and checks the computed outline of every stop, replacing
   the T030 test that only checked the CSS text
+- [X] T032 Fix T006–T018 (MUI-5): `color="text.secondary"` and `"success.main"` are ignored by MUI 9's
+  `Typography`, so muted text showed in the body color and OK marks lost their green. Use `textSecondary` and
+  `success`; computed-color tests (`layout.spec`, `TokensPage.spec`) and a `styling.spec` guard against palette paths
+  in `color` props
 
 > Constitution v4.0.0: one commit per task; a defect in a committed task becomes a new task appended here.
 

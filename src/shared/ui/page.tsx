@@ -24,7 +24,7 @@ export function LoadState({ error }: { readonly error?: string | undefined }) {
     )
   }
   return (
-    <Typography role="status" variant="body2" color="text.secondary">
+    <Typography role="status" variant="body2" color="textSecondary">
       Loading…
     </Typography>
   )

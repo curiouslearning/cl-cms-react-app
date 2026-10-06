@@ -10,7 +10,7 @@ import { useSession } from './session-context'
 
 function Loading() {
   return (
-    <Typography role="status" variant="body2" color="text.secondary" sx={{ p: 3 }}>
+    <Typography role="status" variant="body2" color="textSecondary" sx={{ p: 3 }}>
       Loading…
     </Typography>
   )
@@ -66,7 +66,7 @@ export function RequireRole({ requires }: { readonly requires: Requirement }) {
       <Typography component="h1" variant="h6" sx={{ fontWeight: 600 }}>
         Not authorized
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         You are not authorized to view this page.
       </Typography>
       <RouterLink to="/">Back to the CMS</RouterLink>

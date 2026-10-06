@@ -1,4 +1,7 @@
+import { ThemeProvider } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
+
+import { theme } from '@/app/theme'
 
 import { Code, ErrorText, Field, FieldGrid, Muted, Row, VisuallyHidden } from './layout'
 
@@ -21,5 +24,16 @@ describe('layout pieces (spec 004, T012)', () => {
     expect(screen.getByText('sw').tagName).toBe('CODE')
     // Still in the accessibility tree, only clipped visually.
     expect(screen.getByText('Actions')).toBeInTheDocument()
+  })
+
+  it('draws secondary text and errors in the theme colors (computed style; QA MUI-5, T032)', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Muted>secondary</Muted>
+        <ErrorText>Pick a language</ErrorText>
+      </ThemeProvider>,
+    )
+    expect(getComputedStyle(screen.getByText('secondary')).color).toBe('var(--mui-palette-text-secondary)')
+    expect(getComputedStyle(screen.getByRole('alert')).color).toBe('var(--mui-palette-error-main)')
   })
 })

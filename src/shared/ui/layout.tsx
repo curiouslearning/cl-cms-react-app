@@ -34,7 +34,7 @@ export function Row({ children, gap = 1 }: { readonly children: ReactNode; reado
 /** Secondary text. */
 export function Muted({ children, id }: { readonly children: ReactNode; readonly id?: string | undefined }) {
   return (
-    <Typography variant="body2" color="text.secondary" id={id}>
+    <Typography variant="body2" color="textSecondary" id={id}>
       {children}
     </Typography>
   )

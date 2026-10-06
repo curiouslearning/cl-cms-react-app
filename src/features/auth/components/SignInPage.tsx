@@ -44,7 +44,7 @@ export function SignInPage() {
           redirect URI <code>/admin/auth/callback</code>) to enable the admin login.
         </Notice>
       ) : null}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Sign in with your Curious Learning Google account to manage content.
       </Typography>
       {method.kind === 'redirect' ? (
@@ -57,7 +57,7 @@ export function SignInPage() {
         ) : null
       ) : (
         <Card>
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'left' }}>
+          <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'left' }}>
             Mock mode: choose a role to explore the CMS with sample data.
           </Typography>
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>

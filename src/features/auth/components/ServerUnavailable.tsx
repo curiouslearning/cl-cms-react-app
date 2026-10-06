@@ -22,13 +22,13 @@ export function ServerUnavailable() {
       <Notice tone="error" role="alert">
         {state.message}
       </Notice>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         The CMS can't tell whether you're signed in until it reaches the server. Check your connection, then try again.
       </Typography>
       <Button onClick={retry} aria-disabled={state.retrying || undefined}>
         Retry
       </Button>
-      <Typography role="status" variant="body2" color="text.secondary" sx={{ minHeight: 20 }}>
+      <Typography role="status" variant="body2" color="textSecondary" sx={{ minHeight: 20 }}>
         {state.retrying ? 'Checking again…' : ''}
       </Typography>
     </Stack>

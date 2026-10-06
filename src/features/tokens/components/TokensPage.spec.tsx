@@ -37,6 +37,8 @@ describe('TokensPage (US7)', () => {
     expect(await navigator.clipboard.readText()).toBe(value)
     expect(dialog.getByRole('button', { name: '✓ Copied!' })).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Token copied to clipboard')
+    // In the success color, not the body text color (QA MUI-5, T032).
+    expect(getComputedStyle(dialog.getByRole('status')).color).toBe('var(--mui-palette-success-main)')
 
     await user.click(dialog.getByRole('button', { name: "I've saved it — close" }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

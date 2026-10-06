@@ -9,7 +9,7 @@ export function NotFoundPage() {
       <Typography component="h1" variant="h6" sx={{ fontWeight: 600 }}>
         Page not found
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         There is no CMS page at this address.
       </Typography>
       <RouterLink to="/">Go to the CMS home</RouterLink>

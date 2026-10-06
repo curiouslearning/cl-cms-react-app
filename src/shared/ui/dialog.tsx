@@ -128,7 +128,7 @@ function DialogDescription({ children, visuallyHidden = false }: DialogDescripti
   return (
     <Typography
       variant="body2"
-      color="text.secondary"
+      color="textSecondary"
       id={descriptionId}
       sx={{ whiteSpace: 'pre-line', ...(visuallyHidden ? HIDDEN : {}) }}
     >

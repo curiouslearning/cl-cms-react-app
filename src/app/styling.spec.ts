@@ -43,6 +43,17 @@ describe('styling uses MUI only (spec 004)', () => {
     expect(source).not.toMatch(/lucide-react|@radix-ui\/|tailwind|class-variance-authority|['"]clsx['"]/)
   })
 
+  it.each(FILES.filter((file) => file.endsWith('.tsx') && !file.endsWith('.spec.tsx')))(
+    '%s passes MUI 9 color values to color props (T032)',
+    (file) => {
+      // MUI 9 components ignore a palette path such as color="text.secondary" (QA MUI-5): use the component's own
+      // values (textSecondary, success, error) or sx={{ color: 'text.secondary' }}.
+      const source = readFileSync(join(root, file), 'utf8')
+      expect(source).not.toMatch(/\bcolor="[a-zA-Z]+\.[a-zA-Z]+"/)
+      expect(source).not.toMatch(/\bcolor=\{[^}]*'[a-zA-Z]+\.[a-zA-Z]+'/)
+    },
+  )
+
   it('depends on none of the former styling packages', () => {
     const manifest: { dependencies: Record<string, string>; devDependencies: Record<string, string> } = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf8'),

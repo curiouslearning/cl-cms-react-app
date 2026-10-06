@@ -51,7 +51,7 @@ function Title({ children }: { readonly children: ReactNode }) {
 
 function Meta({ children }: { readonly children: ReactNode }) {
   return (
-    <Typography component="span" variant="caption" color="text.secondary">
+    <Typography component="span" variant="caption" color="textSecondary">
       {children}
     </Typography>
   )
@@ -75,7 +75,7 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
               {/* Not inside <summary>: a control there would be nested in the disclosure button (axe nested-interactive). */}
               {renderOrientation ? <Box sx={{ pl: 2, pb: 0.5 }}>{renderOrientation(engine)}</Box> : null}
               {empty ? (
-                <Typography variant="caption" color="text.secondary" component="p" sx={{ pl: 2 }}>
+                <Typography variant="caption" color="textSecondary" component="p" sx={{ pl: 2 }}>
                   No content yet.
                 </Typography>
               ) : null}
@@ -88,7 +88,7 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
                         <Title>{core.title}</Title> <Meta>core · {core.langs.length} lang</Meta>
                       </Box>
                       {core.coreItems.length === 0 && core.langs.length === 0 ? (
-                        <Typography variant="caption" color="text.secondary" component="p" sx={{ pb: 1, pl: 2 }}>
+                        <Typography variant="caption" color="textSecondary" component="p" sx={{ pb: 1, pl: 2 }}>
                           Empty
                         </Typography>
                       ) : (

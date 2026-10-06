@@ -79,7 +79,7 @@ function PermissionLabel({ name, detail }: { readonly name: string; readonly det
   return (
     <Typography variant="body2">
       {name}{' '}
-      <Typography component="span" variant="body2" color="text.secondary">
+      <Typography component="span" variant="body2" color="textSecondary">
         {detail}
       </Typography>
     </Typography>
@@ -234,7 +234,7 @@ export function TokensPage() {
             .map(([owner, tokens]) => (
               <section key={owner} aria-label={`Tokens of ${owner}`}>
                 <Typography component="h3" variant="body2" sx={{ fontWeight: 600, mt: 1 }}>
-                  {owner} <Typography component="span" variant="body2" color="text.secondary">({tokens.length})</Typography>
+                  {owner} <Typography component="span" variant="body2" color="textSecondary">({tokens.length})</Typography>
                 </Typography>
                 <TokenTable tokens={tokens} onDelete={(t) => void remove(t, true)} />
               </section>
