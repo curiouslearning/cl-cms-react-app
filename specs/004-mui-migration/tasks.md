@@ -68,7 +68,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
   `components.json`, `cn()` (`clsx`, `tailwind-merge`), `class-variance-authority`, `lucide-react` and every
   `@radix-ui/*`; check that nothing still references them
 - [X] T021 Measure the entry and section chunks; if the entry is over 150 kB gzip, stop and report (FR-007)
-- [ ] T022 [P] Docs: README (stack, structure, adding components), quickstart
+- [X] T022 [P] Docs: README (stack, structure, adding components), quickstart
 - [ ] T023 Run `npm run verify` and `npm run test:coverage`; record the numbers
 - [ ] T024 Update `CHANGELOG.md`
 - [ ] T025 Generate `specs/004-mui-migration/test-plan.md` (final task)

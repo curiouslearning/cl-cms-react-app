@@ -4,11 +4,12 @@ The Curious Reader **content CMS** as a single-page app: languages, the content 
 notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
-Built with React 19, TypeScript (strict), Vite, React Router 7, Tailwind CSS v4 and shadcn/ui. Tests are Jest spec
-files kept next to the code they test. Development follows [Spec Kit](https://github.com/github/spec-kit)
-spec-driven development. The feature specs are [specs/001-cms-frontend](specs/001-cms-frontend/spec.md),
-[specs/002-resilience](specs/002-resilience/spec.md) (error screens, unreachable server, keyboard checks) and
-[specs/003-http-client](specs/003-http-client/spec.md) (the client for cl-express-api).
+Built with React 19, TypeScript (strict), Vite, React Router 7 and MUI (Material UI) with Emotion. Tests are Jest
+spec files kept next to the code they test, with `jest-axe` accessibility checks. Development follows
+[Spec Kit](https://github.com/github/spec-kit) spec-driven development. The feature specs are
+[specs/001-cms-frontend](specs/001-cms-frontend/spec.md), [specs/002-resilience](specs/002-resilience/spec.md) (error
+screens, unreachable server, keyboard checks), [specs/003-http-client](specs/003-http-client/spec.md) (the client for
+cl-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
 
 ## Running it
 
@@ -86,6 +87,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test → build (all gates)       |
+| `npm run size`          | After a build: initial JS against the 150 kB gzip budget |
 
 ## Project structure (feature-driven)
 
@@ -102,8 +104,8 @@ src/
 ├── shared/
 │   ├── api/             # CmsApi contract, DTOs, errors, ApiProvider, mock/ and http/
 │   ├── hooks/           # useAsync
-│   ├── lib/             # cn(), formatting helpers
-│   └── ui/              # shadcn/ui primitives, toasts, confirm dialogs
+│   ├── lib/             # Formatting helpers
+│   └── ui/              # Thin MUI-based primitives, layout pieces, toasts, confirm dialogs
 └── test/                # Jest environment, setup and render helpers
 ```
 
@@ -118,13 +120,23 @@ a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mount
 `beforeRender` option sets up the mock first, e.g. `(c) => c.setOffline(true)`). For keyboard-only checks, `tabTo()`
 (`src/test/keyboard.ts`) presses Tab until an element has focus.
 
-## Adding UI components
+Accessibility: `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on every page for each role, the start-up and error
+screens, and every dialog while open; it must find zero violations. jsdom can't paint, so jest-axe skips axe's color
+rules; `src/app/theme.spec.ts` checks the theme's colors for WCAG AA contrast in light and dark instead.
 
-```bash
-npx shadcn@latest add dialog
-```
+## Styling and UI components
 
-`components.json` puts new components in `src/shared/ui`.
+- Screens use MUI components, imported one per path (`import Button from '@mui/material/Button'`), never from the
+  `@mui/material` barrel; icons likewise (`@mui/icons-material/Close`).
+- The theme is `src/app/theme.ts`: palette (light and dark, following the operating system's setting through CSS
+  variables), shape, typography and focus ring. Colors come only from the theme (`'error.main'`, `'text.secondary'`),
+  through `sx` or `styled`; there are no utility classes or `className` strings.
+- `src/shared/ui` holds thin wrappers the pages share (`Button` variants, `Card`, `Badge`, `Dialog`, form fields,
+  `Table`, layout pieces such as `Field`, `Row`, `Muted`, `ErrorText`). Use them first; add a wrapper there when
+  several screens need the same MUI setup, with its `*.spec.tsx`.
+- Start-up budget: the code every first visit loads (the entry chunk and its static imports) must stay within 150 kB
+  gzip. Sections, the sign-in page and the delivery banner are lazy; `src/app/startup.spec.ts` keeps screen-specific
+  MUI components out of the start-up files. Check with `npm run build && npm run size`.
 
 ## Spec-driven development
 
