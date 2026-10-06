@@ -1,39 +1,56 @@
-import type { ComponentProps } from 'react'
+import MuiTable from '@mui/material/Table'
+import MuiTableBody from '@mui/material/TableBody'
+import MuiTableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import MuiTableHead from '@mui/material/TableHead'
+import MuiTableRow from '@mui/material/TableRow'
+import type { ReactNode } from 'react'
 
-import { cn } from '@/shared/lib/utils'
-
-function Table({ className, ...props }: ComponentProps<'table'>) {
+/**
+ * Data tables on MUI `Table` (spec 004). The names follow the former primitives: `TableHeader` is the `<thead>`,
+ * `TableHead` a header cell. Wide tables scroll inside their container.
+ */
+function Table({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="relative w-full overflow-x-auto">
-      <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
+    <TableContainer>
+      <MuiTable size="small">{children}</MuiTable>
+    </TableContainer>
   )
 }
 
-function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
+function TableHeader({ children }: { readonly children: ReactNode }) {
+  return <MuiTableHead>{children}</MuiTableHead>
 }
 
-function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return <tbody data-slot="table-body" className={cn('[&_tr:last-child]:border-0', className)} {...props} />
+function TableBody({ children }: { readonly children: ReactNode }) {
+  return <MuiTableBody>{children}</MuiTableBody>
 }
 
-function TableRow({ className, ...props }: ComponentProps<'tr'>) {
-  return <tr data-slot="table-row" className={cn('hover:bg-muted/50 border-b transition-colors', className)} {...props} />
+function TableRow({ children }: { readonly children: ReactNode }) {
+  return <MuiTableRow hover>{children}</MuiTableRow>
 }
 
-function TableHead({ className, ...props }: ComponentProps<'th'>) {
+interface CellProps {
+  readonly children?: ReactNode
+  readonly className?: string | undefined
+  readonly colSpan?: number | undefined
+}
+
+/** A header cell (`<th>`), inside `TableHeader`. */
+function TableHead({ children, className }: CellProps) {
   return (
-    <th
-      data-slot="table-head"
-      className={cn('text-muted-foreground h-9 px-2 text-left align-middle font-medium whitespace-nowrap', className)}
-      {...props}
-    />
+    <MuiTableCell className={className} sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap' }}>
+      {children}
+    </MuiTableCell>
   )
 }
 
-function TableCell({ className, ...props }: ComponentProps<'td'>) {
-  return <td data-slot="table-cell" className={cn('p-2 align-middle', className)} {...props} />
+function TableCell({ children, className, colSpan }: CellProps) {
+  return (
+    <MuiTableCell className={className} colSpan={colSpan}>
+      {children}
+    </MuiTableCell>
+  )
 }
 
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow }

@@ -36,7 +36,7 @@ where they can fail. Existing specs keep their assertions; a query changes only 
 - [X] T006 [US1] `Badge` (Chip; the inventory's channel toggle becomes a button Badge), `Card`/`CardTitle`/`CardDescription`, `PageHeader`/`LoadState` on MUI
 - [X] T007 [US1] `Input`, `Textarea`, `NativeSelect`, `Label` on MUI form controls (ids and refs reach the native
   element)
-- [ ] T008 [US1] `Table…` on MUI `Table…`
+- [X] T008 [US1] `Table…` on MUI `Table…`
 - [ ] T009 [US3] Toasts: MUI `Paper` items in the polite `role="status"` region (test that a toast lands in it)
 - [ ] T010 [US3] `Dialog…` and the confirmation (`AlertDialog…`, `ConfirmProvider`) on MUI `Dialog`, focus return and
   `alertdialog` semantics kept; the confirmation dialog loads on demand; Radix imports gone
