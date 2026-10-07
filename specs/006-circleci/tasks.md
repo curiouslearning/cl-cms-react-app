@@ -13,7 +13,7 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 
 ## Phase 1: Build settings
 
-- [ ] T001 [US3][US5] Committed per-environment settings `.env.cms-test` (mock, test API URL) and `.env.cms-prod`
+- [X] T001 [US3][US5] Committed per-environment settings `.env.cms-test` (mock, test API URL) and `.env.cms-prod`
   (http, prod API URL); `scripts/ci/lib.sh` (strict mode, `die`, required-variable check, entry-chunk and baked-in
   setting readers) and `scripts/ci/build.sh <test|prod>` (unset `VITE_*`, refuse `.env.cms-*.local`, refuse a non-`http`
   prod setting, `npm run build -- --mode cms-<env>`, check the baked-in mode and URL); `.gitattributes` (`*.sh` LF);

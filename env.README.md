@@ -13,11 +13,11 @@ cp .env.example .env.local
 
 Values are read when `npm run dev` starts or when `npm run build` runs. Restart or rebuild after changing them.
 
-| Setting | Used by | Mock mode | Local HTTP mode | Production (later) |
-| ------- | ------- | --------- | --------------- | ------------------ |
-| `VITE_API_MODE` | app | `mock` (or unset) | `http` | `http` |
-| `VITE_API_BASE_URL` | app | ignored | empty | empty (same origin) or the API origin (separate origins), per decision M1 |
-| `CMS_API_PROXY_TARGET` | dev/preview server | ignored | the local API, default `http://localhost:3000` | not used |
+| Setting | Used by | Mock mode | Local HTTP mode | Test site (`.env.cms-test`) | Prod site (`.env.cms-prod`) |
+| ------- | ------- | --------- | --------------- | --------------------------- | --------------------------- |
+| `VITE_API_MODE` | app | `mock` (or unset) | `http` | `mock` during the mock phase, then `http` | `http` (enforced) |
+| `VITE_API_BASE_URL` | app | ignored | empty | `https://cms-api-test.curiouslearning.net` | `https://cms-api-next.curiouslearning.net` |
+| `CMS_API_PROXY_TARGET` | dev/preview server | ignored | the local API, default `http://localhost:3000` | not used | not used |
 
 ## 1. Mock mode (no server)
 
@@ -54,20 +54,30 @@ user / contributor". `window.cmsMock` in the browser console simulates failures 
 The same works with the production build: `npm run build && npm run preview` (default `http://localhost:4173`) uses
 the same proxy.
 
-## 3. Production (later; depends on decision M1)
+## 3. Deployed builds: the test and prod sites
 
-Decision M1 (open) chooses between:
+The CircleCI pipeline builds the deployed sites from two **committed** settings files, one per environment. They are
+in the repo on purpose: none of the values is secret (they all end up in the public bundle), and a change to them is
+reviewed like code. CircleCI holds no build settings. The pipeline itself is described in [docs/deploy.md](docs/deploy.md).
 
-- **Same origin** (recommended): the CMS's static files and the API are served under one origin, with `/api` routed to
-  the API by the reverse proxy or path routing. Set `VITE_API_MODE=http` and leave `VITE_API_BASE_URL` **empty**. The
-  API's cookie can stay `SameSite=Lax`.
-- **Separate origins**: the CMS at, say, `https://cms.example.org` and the API at `https://cms-api.example.org`. Set
-  `VITE_API_BASE_URL=https://cms-api.example.org` (the API's public origin; a trailing slash is ignored). The API must then
-  list the CMS origin in its `CORS_ORIGINS`, allow credentials, and send its cookie with `SameSite=None; Secure`.
+| File | Built by | Site | Values |
+| ---- | -------- | ---- | ------ |
+| [.env.cms-test](.env.cms-test) | `bash scripts/ci/build.sh test` (`vite build --mode cms-test`) | `https://cms-test.curiouslearning.net`, on every merge to `main` | `VITE_API_MODE=mock` for now (the site runs on the built-in sample data and needs no backend); `VITE_API_BASE_URL=https://cms-api-test.curiouslearning.net`, ready for `http` |
+| [.env.cms-prod](.env.cms-prod) | `bash scripts/ci/build.sh prod` (`vite build --mode cms-prod`) | `https://cms-next.curiouslearning.net` (later `cms`), from a `vX.Y.Z` tag after approval | `VITE_API_MODE=http`; `VITE_API_BASE_URL=https://cms-api-next.curiouslearning.net` |
 
-Either way, the values come from the deployment (whoever owns the hosting: the CMS's public URL and the API's public
-URL). They are baked in at build time, so build once per environment (`VITE_API_MODE=http npm run build`), or pass
-them in the CI job's environment. `CMS_API_PROXY_TARGET` is not used in production.
+- **Separate origins.** The app and the API are sibling subdomains of `curiouslearning.net`, so browsers treat them as
+  the same *site*: the API's `SameSite=Lax` session cookie is sent on the app's `fetch(..., { credentials: 'include' })`
+  calls. The API must list the app's origin in its `CORS_ORIGINS` (with credentials). Never use the `*.web.app`
+  address for real work: it is a different site, and browsers block the cookie there.
+- **To switch the test site to the real API** (phase B), change `VITE_API_MODE=mock` to `http` in `.env.cms-test` and
+  merge; the next deploy from `main` uses it.
+- **What the build script guarantees.** It clears every `VITE_*` shell variable (they would beat the files), refuses
+  to build when a `.env.cms-test.local` / `.env.cms-prod.local` override exists, and after building reads the
+  values baked into the entry script and fails unless they match the committed file. For prod it also fails, before
+  and after building, unless the mode is `http`: a mock build can't be deployed to prod. Your own `.env.local` does
+  not affect these builds (a mode file wins over it).
+- **Trying a deploy build locally**: `bash scripts/ci/build.sh test`, then `npm run preview -- --mode cms-test`. The
+  ordinary `npm run build` and `npm run dev` don't read these files.
 
 If the CMS is served under a sub-path (for example `/cms/`), build with Vite's base option:
 `npm run build -- --base=/cms/`. Routing follows it automatically (`import.meta.env.BASE_URL`).
