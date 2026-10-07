@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Checks the live site after a deploy (spec 006 US2/US4, research R6).
+#
+#   bash scripts/ci/smoke.sh       # uses dist/index.html from the build just deployed
+#
+# Tries APP_URL first. If it can't be reached or doesn't answer 200 (custom domain not connected yet), falls back to
+# https://$FIREBASE_SITE.web.app (SMOKE_FALLBACK_URL overrides it, for local runs). A site that answers but serves
+# another release fails; it is retried a few times first (SMOKE_ATTEMPTS, SMOKE_DELAY_SECONDS).
+#
+# Passes when: / answers 200 with no-cache and nosniff and references the entry script just built; that script answers
+# 200 as JavaScript with an immutable cache header; a deep link (/languages) answers 200 with the same index.html.
+
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# shellcheck source=scripts/ci/lib.sh
+source scripts/ci/lib.sh
+
+entry=$(entry_chunk dist)
+attempts=${SMOKE_ATTEMPTS:-6}
+delay=${SMOKE_DELAY_SECONDS:-10}
+
+candidates=()
+if [ -n "${APP_URL:-}" ]; then candidates+=("${APP_URL%/}"); fi
+fallback=${SMOKE_FALLBACK_URL:-${FIREBASE_SITE:+https://${FIREBASE_SITE}.web.app}}
+if [ -n "$fallback" ]; then candidates+=("${fallback%/}"); fi
+[ "${#candidates[@]}" -gt 0 ] || die 'set APP_URL or FIREBASE_SITE'
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+status=''
+problems=()
+
+# GET URL into $tmp/body and $tmp/headers; sets $status (000 when there was no answer).
+fetch() {
+  status=$(curl -sS --max-time 20 -o "$tmp/body" -D "$tmp/headers" -w '%{http_code}' "$1" 2> "$tmp/error" || true)
+  if [ -z "$status" ] || [ "$status" = '000' ]; then
+    status='000'
+    : > "$tmp/headers"
+    : > "$tmp/body"
+  fi
+}
+
+# The last value of a response header, lower-cased name, without CR.
+header() {
+  grep -i "^$1:" "$tmp/headers" | tail -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//' || true
+}
+
+# Runs every check against BASE; collects failures in $problems. Returns 2 when / doesn't answer 200.
+check_site() {
+  local base=$1
+  problems=()
+
+  fetch "$base/"
+  if [ "$status" != '200' ]; then
+    problems+=("GET / answered ${status} $(head -c 200 "$tmp/error" 2> /dev/null || true)")
+    return 2
+  fi
+  grep -qF "/assets/${entry}" "$tmp/body" || problems+=("GET / does not reference /assets/${entry} (another release is live)")
+  [[ "$(header cache-control)" == *no-cache* ]] || problems+=("GET / Cache-Control is '$(header cache-control)', expected no-cache")
+  [ "$(header x-content-type-options)" = 'nosniff' ] || problems+=('GET / lacks X-Content-Type-Options: nosniff')
+
+  fetch "$base/assets/${entry}"
+  [ "$status" = '200' ] || problems+=("GET /assets/${entry} answered ${status}")
+  [[ "$(header content-type)" == *javascript* ]] || problems+=("GET /assets/${entry} Content-Type is '$(header content-type)'")
+  [[ "$(header cache-control)" == *immutable* ]] || problems+=("GET /assets/${entry} Cache-Control is '$(header cache-control)', expected immutable")
+
+  fetch "$base/languages"
+  [ "$status" = '200' ] || problems+=("GET /languages (SPA fallback) answered ${status}")
+  grep -qF "/assets/${entry}" "$tmp/body" || problems+=('GET /languages does not serve the new index.html')
+
+  [ "${#problems[@]}" -eq 0 ]
+}
+
+for index in "${!candidates[@]}"; do
+  base=${candidates[$index]}
+  is_last=$([ "$index" -eq $((${#candidates[@]} - 1)) ] && echo yes || echo no)
+  for attempt in $(seq 1 "$attempts"); do
+    printf 'Smoke test %s (attempt %s/%s), expecting entry %s\n' "$base" "$attempt" "$attempts" "$entry"
+    result=0
+    check_site "$base" || result=$?
+    if [ "$result" -eq 0 ]; then
+      printf 'Smoke test passed: %s\n' "$base"
+      exit 0
+    fi
+    printf '  %s\n' "${problems[@]}"
+    if [ "$result" -eq 2 ] && [ "$is_last" = 'no' ]; then
+      printf 'WARNING: %s is not answering 200 (custom domain not connected yet?); checking the next address instead.\n' "$base"
+      continue 2
+    fi
+    if [ "$attempt" -lt "$attempts" ]; then sleep "$delay"; fi
+  done
+  die "smoke test failed for $base"
+done

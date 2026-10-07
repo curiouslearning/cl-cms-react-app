@@ -29,7 +29,7 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 
 ## Phase 3: Deploy
 
-- [ ] T003 [US2][US3] `scripts/ci/deploy.sh <test|prod>` (required context variables, OIDC token → temp dir,
+- [X] T003 [US2][US3] `scripts/ci/deploy.sh <test|prod>` (required context variables, OIDC token → temp dir,
   external-account credential file, `GOOGLE_APPLICATION_CREDENTIALS`, bundle re-check, `target:apply`, `firebase deploy
   --only hosting:app --non-interactive --message` with the SHA) and `scripts/ci/smoke.sh` (entry from `dist`, `$APP_URL`
   then `web.app` fallback, `/`, entry asset, deep link, headers, retries). Verify: `bash -n`; smoke against the emulator
