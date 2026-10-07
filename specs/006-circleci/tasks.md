@@ -56,7 +56,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 
 ## Phase 6: QA round 1 (defects D1–D5 and doc fixes; TL decisions in spec Clarifications)
 
-- [ ] T007 Fix T001/T003 (D1): shellcheck 0.11.0 exits 0 on `scripts/ci/*.sh` (SC2034 at `lib.sh`, SC2016 at
+- [X] T007 Fix T001/T003 (D1): shellcheck 0.11.0 exits 0 on `scripts/ci/*.sh` (SC2034 at `lib.sh`, SC2016 at
   `deploy.sh`, each disabled with a reason); `gates` installs shellcheck 0.11.0 (SHA-256 checked) and runs it
   (research R11)
 - [ ] T008 Fix T001 (D3): read the settings files with Vite's `loadEnv` (copy of the committed file, `VITE_*` shell

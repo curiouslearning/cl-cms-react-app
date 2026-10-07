@@ -46,6 +46,7 @@ printf '%s' "$CIRCLE_OIDC_TOKEN" > "$token_file"
 # Git Bash on Windows (a local dry run) hands Node a Windows path; on CircleCI this is a no-op.
 if command -v cygpath > /dev/null 2>&1; then token_file=$(cygpath -m "$token_file"); fi
 
+# shellcheck disable=SC2016 # the ${…} below are JavaScript template literals, not shell expansions
 TOKEN_FILE="$token_file" node -e '
   const e = process.env
   const provider = `projects/${e.GOOGLE_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${e.OIDC_WIP_ID}/providers/${e.OIDC_WIP_PROVIDER_ID}`

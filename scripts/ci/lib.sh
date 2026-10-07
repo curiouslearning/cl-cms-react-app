@@ -5,6 +5,7 @@
 set -euo pipefail
 
 # The one place the deploy tool's version is pinned (research R3). Run as `npx --yes firebase-tools@<version>`.
+# shellcheck disable=SC2034 # used by the scripts that source this file (deploy.sh)
 readonly FIREBASE_TOOLS_VERSION='15.32.1'
 
 die() {
