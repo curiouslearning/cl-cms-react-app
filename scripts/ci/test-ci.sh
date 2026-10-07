@@ -82,6 +82,32 @@ expect_check 'test mock' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cm
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
 
+# scrub_debug_log field names (research R12): every value marked LEAKED must go; the plain line must stay.
+scrub_case() {
+  local name=$1 line=$2 out
+  cases=$((cases + 1))
+  printf '%s\n' "$line" 'plain line: deploying to site demo-cms' > "$tmp/scrub-in"
+  if ! scrub_debug_log "$tmp/scrub-in" "$tmp/scrub-out"; then fail "$name: scrub failed"; return; fi
+  out=$(cat "$tmp/scrub-out")
+  if [[ "$out" == *LEAKED* ]]; then fail "$name: left $(grep LEAKED "$tmp/scrub-out")"
+  elif [[ "$out" != *'plain line: deploying to site demo-cms'* ]]; then fail "$name: changed an ordinary line"
+  else pass "$name"; fi
+}
+scrub_case 'scrub: accessToken' '{"accessToken":"LEAKED1-abc"}'
+scrub_case 'scrub: idToken' '{"idToken": "LEAKED2-abc"}'
+scrub_case 'scrub: refreshToken' '{"refreshToken" : "LEAKED3-abc"}'
+scrub_case 'scrub: token' '{"token":"LEAKED4-abc","other":1}'
+scrub_case 'scrub: subjectToken (form)' 'subjectToken=LEAKED5-abc&grant_type=x'
+scrub_case 'scrub: subject_token (form)' 'grant_type=x&subject_token=LEAKED6-abc'
+scrub_case 'scrub: client_secret' '{"client_secret":"LEAKED7-abc"}'
+scrub_case 'scrub: CLIENT_SECRET upper case' 'CLIENT_SECRET=LEAKED8-abc'
+scrub_case 'scrub: AccessToken mixed case' '{"AccessToken":"LEAKED9-abc"}'
+scrub_case 'scrub: header-style name' 'x-goog-iam-authorization-token: LEAKED10-abc'
+scrub_case 'scrub: password' '{"password":"LEAKED11-abc"}'
+scrub_case 'scrub: access_token' '{"access_token":"LEAKED12-abc","expires_in":3599}'
+scrub_case 'scrub: Bearer value' 'authorization: Bearer LEAKED13-abc'
+scrub_case 'scrub: ya29 token in text' 'got ya29.LEAKED14-abc from sts'
+
 # deploy_cleanup (research R12): after it, no token, no credentials and no unscrubbed log may remain, even when the
 # scrub fails. Each case runs in its own directory and subshell (deploy_cleanup switches errexit off).
 oidc='eyJhbGciOiJub25lIn0.eyJzdWIiOiJjaXJjbGUifQ.cleanup-test-sig'

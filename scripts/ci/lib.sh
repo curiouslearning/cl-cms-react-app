@@ -137,7 +137,8 @@ node_path() {
 }
 
 # Writes SOURCE to DEST with every token removed (research R10, R12): the literal $CIRCLE_OIDC_TOKEN, Bearer values,
-# token-ish fields, anything shaped like a JWT and Google access tokens. Fails (non-zero) if it can't.
+# the value of any JSON or form field whose name contains token, secret or password (case-insensitive), anything shaped
+# like a JWT and Google access tokens. Fails (non-zero) if it can't.
 scrub_debug_log() {
   # shellcheck disable=SC2016 # JavaScript, not shell
   SCRUB_SOURCE=$(node_path "$1") SCRUB_DEST=$(node_path "$2") OIDC_TOKEN="${CIRCLE_OIDC_TOKEN:-}" node -e '
@@ -147,7 +148,8 @@ scrub_debug_log() {
     if (token) log = log.split(token).join("[REDACTED-OIDC-TOKEN]")
     log = log
       .replace(/(Bearer\s+)[^\s"'"'"',}\]]+/gi, "$1[REDACTED]")
-      .replace(/("?(?:access_token|id_token|refresh_token|subject_token)"?\s*[:=]\s*"?)[^"&\s,}]+/gi, "$1[REDACTED]")
+      // Any field whose name contains token, secret or password, any case: accessToken, id_token, token, client_secret…
+      .replace(/("?[A-Za-z0-9_.-]*(?:token|secret|password)[A-Za-z0-9_.-]*"?\s*[:=]\s*"?)[^"&\s,}]+/gi, "$1[REDACTED]")
       .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "[REDACTED-JWT]")
       .replace(/ya29\.[A-Za-z0-9._-]+/g, "[REDACTED-ACCESS-TOKEN]")
     fs.writeFileSync(process.env.SCRUB_DEST, log)

@@ -80,7 +80,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
   credentials and the original `firebase-debug.log` are removed first, unconditionally, before any scrubbing; the
   cleanup lives in `lib.sh` (`deploy_cleanup`) and `test-ci.sh` shows that a failing scrub (artifact path pre-created
   as a directory) leaves no token, no credentials and no unscrubbed log
-- [ ] T016 Fix T012 (N2): the scrubber redacts any JSON or form field whose name contains `token`, `secret` or
+- [X] T016 Fix T012 (N2): the scrubber redacts any JSON or form field whose name contains `token`, `secret` or
   `password` (camelCase included, case-insensitive: `accessToken`, `idToken`, `refreshToken`, `token`,
   `subjectToken`, `client_secret`, …); `test-ci.sh` cases
 - [ ] T017 Fix T008 (N4): `check_settings` refuses `$` (Vite's `${…}` / `$VAR` expansion) in the lines that set
