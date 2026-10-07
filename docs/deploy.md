@@ -48,7 +48,7 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 | --- | --- |
 | [build.sh](../scripts/ci/build.sh) `test\|prod` | Clears `VITE_*` shell variables, refuses a `.env.cms-<env>.local` override, refuses a prod settings file that isn't `http`, runs `npm run build -- --mode cms-<env>`, then reads the values baked into the entry script and fails unless they match the committed file (prod: `http` only) |
 | [deploy.sh](../scripts/ci/deploy.sh) `test\|prod` | Checks the context variables and `CIRCLE_OIDC_TOKEN`; re-checks the bundle (a mock build can never be deployed to prod); maps hosting target `app` to `$FIREBASE_SITE`; writes the OIDC token and an external-account credential file to a private temporary directory (removed on exit) and points `GOOGLE_APPLICATION_CREDENTIALS` at it; runs `firebase deploy --only hosting:app --project $GOOGLE_PROJECT_ID --non-interactive --message "cl-cms-app <sha> …"` |
-| [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript with `immutable`; `/languages` (a deep link) answers 200 with the same `index.html`. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 6 times, 10 s apart |
+| [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript, cached for at most 10 minutes; `/languages` (a deep link) answers 200 with the same `index.html`; a missing `/assets/` file answers 404. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 6 times, 10 s apart |
 
 ### Hosting configuration
 
@@ -56,10 +56,17 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 project's default site and the prod project's additional site (`firebase target:apply hosting app $FIREBASE_SITE` runs
 in CI; `.firebaserc` isn't committed).
 
-- Every path without a file falls back to `/index.html` (client-side routes).
+- Every path **outside `/assets/`** without a file falls back to `/index.html` (client-side routes). A missing file
+  under `/assets/` answers 404 (Hosting's 404 page), never `index.html` with 200: a browser that asked an older or
+  newer release for a chunk gets a clear failure, and the app's error screen offers **Reload page**.
 - `index.html`, `prefetch.json`, deep links and the other unhashed files: `Cache-Control: no-cache` (revalidated on
-  every load, so a new release is picked up at once). Hashed files under `/assets/`: `public, max-age=31536000,
-  immutable`.
+  every load, so a new release is picked up at once).
+- Hashed files under `/assets/`: `public, max-age=600` (10 minutes; then a cheap `304` revalidation). Not a year and
+  not `immutable`, on purpose: Hosting matches header rules on the request path, so the same rule can attach to a 404
+  for a missing asset, and a browser would keep that 404. A rollback brings back exactly the old file names, so a
+  year-long 404 would break the rolled-back release for that browser. Ten minutes bounds that (the same time Hosting's
+  CDN keeps a 404). The `404.html` rule (`no-cache`) covers the case where Hosting applies that rule to 404s instead.
+  Details and evidence: research R5.
 - Everywhere: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `X-Frame-Options: SAMEORIGIN` (the mock build frames its own `mock-preview.html`), and a `Permissions-Policy` that
   turns off camera, microphone, geolocation, payment and USB. HSTS is left to Firebase Hosting, which serves HTTPS only. There is no
@@ -139,9 +146,17 @@ and custom domain (§7.8.2), the context variables (§7.8.4), and the prod equiv
 5. `deploy-prod` rebuilds that commit with `.env.cms-prod`, deploys to `cl-cms-prod`, and smoke-tests
    `https://cms-next.curiouslearning.net`.
 
-**Rolling back**: Firebase console → **Hosting** → the site → **Release history** → the previous release → **Roll
-back** (instant; no rebuild). Or re-run the earlier tag's workflow in CircleCI ("Rerun workflow from start"), which
-rebuilds and redeploys that tag after a new approval.
+**Rolling back** goes through the pipeline only, so every live release is one the pipeline built, checked and
+smoke-tested:
+
+- **Prod**: in CircleCI, open the earlier tag's pipeline and choose **Rerun workflow from start**. It rebuilds that tag
+  with the prod settings and redeploys it after a new approval (the tag is already on `main`, so the `main` check
+  passes).
+- **Test**: revert the change on `main` (`git revert`, PR, merge); `deploy-test` deploys the result.
+
+Don't use **Roll back** in the Firebase console's release history: it skips the build checks and the smoke test,
+isn't recorded in git, and the next pipeline deploy silently replaces it. Browsers that met a 404 for a missing chunk
+during the bad release recover within 10 minutes, or at once with a hard reload (research R5).
 
 ## 6. Common changes and troubleshooting
 

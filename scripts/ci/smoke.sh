@@ -8,7 +8,9 @@
 # another release fails; it is retried a few times first (SMOKE_ATTEMPTS, SMOKE_DELAY_SECONDS).
 #
 # Passes when: / answers 200 with no-cache and nosniff and references the entry script just built; that script answers
-# 200 as JavaScript with an immutable cache header; a deep link (/languages) answers 200 with the same index.html.
+# 200 as JavaScript, cached for at most MAX_ASSET_AGE seconds and not `immutable`; a deep link (/languages) answers 200
+# with the same index.html; a missing file under /assets/ answers 404 (never index.html), cached for at most
+# MAX_ASSET_AGE seconds. Research R5: a long lifetime on /assets/ could pin a 404 in browsers past a rollback.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -28,6 +30,10 @@ if [ -n "$fallback" ]; then candidates+=("${fallback%/}"); fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# The longest browser cache allowed under /assets/ (firebase.json: public, max-age=600).
+readonly MAX_ASSET_AGE=600
+missing_asset="/assets/__smoke-missing-${CIRCLE_SHA1:-local}.js"
+
 status=''
 problems=()
 
@@ -44,6 +50,19 @@ fetch() {
 # The last value of a response header, lower-cased name, without CR.
 header() {
   grep -i "^$1:" "$tmp/headers" | tail -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//' || true
+}
+
+# Fails (adds a problem) unless the last answer's Cache-Control is short-lived enough for /assets/ (research R5).
+check_asset_cache() {
+  local what=$1 cache age
+  cache=$(header cache-control)
+  if [[ "$cache" == *immutable* ]]; then problems+=("${what} Cache-Control '${cache}' must not be immutable"); fi
+  if [[ "$cache" =~ max-age=([0-9]+) ]]; then
+    age=${BASH_REMATCH[1]}
+    if [ "$age" -gt "$MAX_ASSET_AGE" ]; then
+      problems+=("${what} Cache-Control '${cache}' exceeds max-age=${MAX_ASSET_AGE}")
+    fi
+  fi
 }
 
 # Runs every check against BASE; collects failures in $problems. Returns 2 when / doesn't answer 200.
@@ -63,7 +82,12 @@ check_site() {
   fetch "$base/assets/${entry}"
   [ "$status" = '200' ] || problems+=("GET /assets/${entry} answered ${status}")
   [[ "$(header content-type)" == *javascript* ]] || problems+=("GET /assets/${entry} Content-Type is '$(header content-type)'")
-  [[ "$(header cache-control)" == *immutable* ]] || problems+=("GET /assets/${entry} Cache-Control is '$(header cache-control)', expected immutable")
+  [[ "$(header cache-control)" == *max-age=* ]] || problems+=("GET /assets/${entry} Cache-Control is '$(header cache-control)', expected a max-age")
+  check_asset_cache "GET /assets/${entry}"
+
+  fetch "$base${missing_asset}"
+  [ "$status" = '404' ] || problems+=("GET ${missing_asset} answered ${status}, expected 404 (a missing asset must never get index.html)")
+  check_asset_cache "GET ${missing_asset}"
 
   fetch "$base/languages"
   [ "$status" = '200' ] || problems+=("GET /languages (SPA fallback) answered ${status}")

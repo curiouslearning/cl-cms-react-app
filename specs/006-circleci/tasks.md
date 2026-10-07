@@ -62,7 +62,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T008 Fix T001 (D3): read the settings files with Vite's `loadEnv` (copy of the committed file, `VITE_*` shell
   variables ignored); both keys required; `scripts/ci/test-ci.sh` covers `KEY = value`, `export`, quotes, trailing
   comments and repeated keys, and the prod guard; `gates` runs it (research R2)
-- [ ] T009 Fix T002/T003 (D2): rewrite `!/assets/**` (not `**`); `/assets/**` `public, max-age=600`; `404.html`
+- [X] T009 Fix T002/T003 (D2): rewrite `!/assets/**` (not `**`); `/assets/**` `public, max-age=600`; `404.html`
   `no-cache`; `smoke.sh` requires 404 for a missing `/assets/` file and the new asset lifetime; docs: the caching
   trade-off, rollback through the pipeline only (research R5)
 - [ ] T010 Fix T004/T003 (D4): `deploy-test` and `deploy-prod` in serial groups; the smoke test's stale-release
