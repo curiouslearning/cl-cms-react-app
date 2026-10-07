@@ -73,6 +73,9 @@ jobs:
             for script in scripts/ci/*.sh; do bash -n "$script"; done
             shellcheck -x scripts/ci/*.sh
       - run:
+          name: Self-test the CI scripts (settings reader, prod guard)
+          command: bash scripts/ci/test-ci.sh
+      - run:
           name: npm run verify (lint, typecheck, test, build, size)
           command: npm run verify
       - run:

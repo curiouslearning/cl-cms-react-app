@@ -18,11 +18,8 @@ settings=".env.$mode"
 
 [ -f "$settings" ] || die "$settings not found"
 [ ! -e "$settings.local" ] || die "$settings.local would override the committed settings; remove it to build for $env_name"
-[ -n "$(setting_from_file "$settings" VITE_API_MODE)" ] || die "$settings must set VITE_API_MODE"
-
-if [ "$env_name" = 'prod' ] && [ "$(setting_from_file "$settings" VITE_API_MODE)" != 'http' ]; then
-  die "$settings sets VITE_API_MODE='$(setting_from_file "$settings" VITE_API_MODE)'; prod only takes http builds"
-fi
+# Read as Vite reads it; fails on a missing key or, for prod, a mode other than http.
+check_settings "$env_name" "$settings"
 
 # Shell variables beat every .env file in Vite; drop them so the committed file decides.
 while IFS= read -r name; do

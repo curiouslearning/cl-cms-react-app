@@ -31,15 +31,45 @@ mode_for() {
   esac
 }
 
-# The value of KEY in a dotenv file (last assignment wins, as in Vite), without surrounding quotes or a CR.
-setting_from_file() {
-  local file=$1 key=$2 line value
-  line=$(grep -E "^${key}=" "$file" | tail -n 1 || true)
-  value=${line#*=}
-  value=${value%$'\r'}
-  value=${value#[\"\']}
-  value=${value%[\"\']}
+# The value of KEY in the dotenv FILE, read exactly as Vite reads it for MODE (its loadEnv: `KEY = value`, `export`,
+# quotes, trailing comments, the last assignment wins; research R2). Only that file counts: it is copied into an empty
+# directory, and VITE_* shell variables (which loadEnv would prefer) are dropped. Prints nothing when KEY is unset.
+vite_setting() {
+  local file=$1 mode=$2 key=$3 dir dir_for_node value
+  [ -f "$file" ] || die "$file not found"
+  dir=$(mktemp -d)
+  cp "$file" "$dir/.env.$mode"
+  dir_for_node=$dir
+  # Git Bash on Windows (local runs) hands Node a Windows path; on CircleCI this is a no-op.
+  if command -v cygpath > /dev/null 2>&1; then dir_for_node=$(cygpath -m "$dir"); fi
+  # shellcheck disable=SC2016 # JavaScript, not shell
+  if ! value=$(SETTINGS_DIR="$dir_for_node" SETTINGS_MODE="$mode" SETTINGS_KEY="$key" node --input-type=module -e '
+      for (const name of Object.keys(process.env)) if (name.startsWith("VITE_")) delete process.env[name]
+      const { loadEnv } = await import("vite")
+      const env = loadEnv(process.env.SETTINGS_MODE, process.env.SETTINGS_DIR, "VITE_")
+      process.stdout.write(env[process.env.SETTINGS_KEY] ?? "")
+    '); then
+    rm -rf "$dir"
+    die "could not read $key from $file with Vite's loadEnv (run npm ci first)"
+  fi
+  rm -rf "$dir"
   printf '%s' "$value"
+}
+
+# Fails unless the settings FILE for ENV sets VITE_API_MODE and VITE_API_BASE_URL (so no other .env file can supply
+# them) and, for prod, VITE_API_MODE is http. FILE defaults to the committed .env.cms-<env>.
+check_settings() {
+  local env_name=$1 mode file api_mode api_url
+  mode=$(mode_for "$env_name")
+  file=${2:-.env.$mode}
+  api_mode=$(vite_setting "$file" "$mode" VITE_API_MODE)
+  api_url=$(vite_setting "$file" "$mode" VITE_API_BASE_URL)
+  [ -n "$api_mode" ] || die "$file must set VITE_API_MODE"
+  [ -n "$api_url" ] || die "$file must set VITE_API_BASE_URL"
+  if [ "$env_name" = 'prod' ] && [ "$api_mode" != 'http' ]; then
+    die "$file sets VITE_API_MODE='${api_mode}'; prod only takes http builds"
+  fi
+  printf 'Settings (%s, %s): VITE_API_MODE=%s VITE_API_BASE_URL=%s\n' "$env_name" "$file" "$api_mode" "$api_url"
 }
 
 # The entry script's file name under dist/assets, read from dist/index.html.
@@ -72,8 +102,8 @@ check_bundle() {
   local env_name=$1 dist=${2:-dist} mode settings want_mode want_url got_mode got_url
   mode=$(mode_for "$env_name")
   settings=".env.$mode"
-  want_mode=$(setting_from_file "$settings" VITE_API_MODE)
-  want_url=$(setting_from_file "$settings" VITE_API_BASE_URL)
+  want_mode=$(vite_setting "$settings" "$mode" VITE_API_MODE)
+  want_url=$(vite_setting "$settings" "$mode" VITE_API_BASE_URL)
   got_mode=$(baked_setting "$dist" VITE_API_MODE)
   got_url=$(baked_setting "$dist" VITE_API_BASE_URL)
   if [ "$env_name" = 'prod' ] && [ "$got_mode" != 'http' ]; then

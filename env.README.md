@@ -72,7 +72,9 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
 - **To switch the test site to the real API** (phase B), change `VITE_API_MODE=mock` to `http` in `.env.cms-test` and
   merge; the next deploy from `main` uses it.
 - **What the build script guarantees.** It clears every `VITE_*` shell variable (they would beat the files), refuses
-  to build when a `.env.cms-test.local` / `.env.cms-prod.local` override exists, and after building reads the
+  to build when a `.env.cms-test.local` / `.env.cms-prod.local` override exists, reads the file with Vite's own
+  parser (so `KEY = value`, `export`, quotes and comments mean what they mean to Vite) and requires both keys in it,
+  and after building reads the
   values baked into the entry script and fails unless they match the committed file. For prod it also fails, before
   and after building, unless the mode is `http`: a mock build can't be deployed to prod. Your own `.env.local` does
   not affect these builds (a mode file wins over it).

@@ -59,7 +59,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T007 Fix T001/T003 (D1): shellcheck 0.11.0 exits 0 on `scripts/ci/*.sh` (SC2034 at `lib.sh`, SC2016 at
   `deploy.sh`, each disabled with a reason); `gates` installs shellcheck 0.11.0 (SHA-256 checked) and runs it
   (research R11)
-- [ ] T008 Fix T001 (D3): read the settings files with Vite's `loadEnv` (copy of the committed file, `VITE_*` shell
+- [X] T008 Fix T001 (D3): read the settings files with Vite's `loadEnv` (copy of the committed file, `VITE_*` shell
   variables ignored); both keys required; `scripts/ci/test-ci.sh` covers `KEY = value`, `export`, quotes, trailing
   comments and repeated keys, and the prod guard; `gates` runs it (research R2)
 - [ ] T009 Fix T002/T003 (D2): rewrite `!/assets/**` (not `**`); `/assets/**` `public, max-age=600`; `404.html`
