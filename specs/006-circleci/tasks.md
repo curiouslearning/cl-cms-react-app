@@ -48,7 +48,7 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 
 - [X] T005 [US5] `docs/deploy.md` (pipeline, jobs, context variables, deployer roles, outside-the-repo setup, releasing
   to prod, rollback) and a README link
-- [ ] T006 Delivery: `npm run verify`; CHANGELOG; `test-plan.md`
+- [X] T006 Delivery: `npm run verify`; CHANGELOG; `test-plan.md`
 
 ## Dependencies
 
