@@ -25,6 +25,9 @@ require_vars GOOGLE_PROJECT_ID GOOGLE_PROJECT_NUMBER OIDC_WIP_ID OIDC_WIP_PROVID
   FIREBASE_SITE CIRCLE_SHA1
 [ -n "${CIRCLE_OIDC_TOKEN:-}" ] || die 'CIRCLE_OIDC_TOKEN is not set: the job must use a context (cl-cms-test or cl-cms-prod)'
 
+# prod: only a commit that is on main (research R9).
+if [ "$env_name" = 'prod' ]; then require_on_main; fi
+
 # What is about to go live must be the build for this environment (for prod: never a mock build).
 check_bundle "$env_name" dist
 

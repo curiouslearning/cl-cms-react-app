@@ -31,7 +31,7 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 | `gates` | every branch and PR, and `vX.Y.Z` tags | none | `npm ci`; `bash -n` on `scripts/ci/*.sh` (plus `shellcheck` when the image has it); `npm run verify` (lint, typecheck, test, build, size); then both deploy builds (`build.sh test`, `build.sh prod`) with their bundle checks, so a change that would break a deploy fails on the PR. Not `smoke:prod` (it needs a desktop browser) |
 | `deploy-test` | `main` only | `cl-cms-test` | `build.sh test` → `deploy.sh test` → `smoke.sh` |
 | `hold-prod` | `vX.Y.Z` tags only | — | `type: approval`: waits for someone to click **Approve** |
-| `deploy-prod` | `vX.Y.Z` tags only, after `hold-prod` | `cl-cms-prod` | `build.sh prod` → `deploy.sh prod` → `smoke.sh`, from the tagged commit |
+| `deploy-prod` | `vX.Y.Z` tags only, after `hold-prod` | `cl-cms-prod` | `build.sh prod` → `deploy.sh prod` → `smoke.sh`, from the tagged commit, which must be on `main` |
 
 - Tags must match `^v\d+\.\d+\.\d+$` exactly: `v1.4.0` deploys; `v1.4`, `v1.4.0-rc1` and `release-1` don't.
 - The real prod gate is the **restricted context**: CircleCI runs `deploy-prod` only if the person who approves
@@ -50,7 +50,7 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 | Script | Purpose |
 | --- | --- |
 | [build.sh](../scripts/ci/build.sh) `test\|prod` | Clears `VITE_*` shell variables, refuses a `.env.cms-<env>.local` override, refuses a prod settings file that isn't `http`, runs `npm run build -- --mode cms-<env>`, then reads the values baked into the entry script and fails unless they match the committed file (prod: `http` only) |
-| [deploy.sh](../scripts/ci/deploy.sh) `test\|prod` | Checks the context variables and `CIRCLE_OIDC_TOKEN`; re-checks the bundle (a mock build can never be deployed to prod); maps hosting target `app` to `$FIREBASE_SITE`; writes the OIDC token and an external-account credential file to a private temporary directory (removed on exit) and points `GOOGLE_APPLICATION_CREDENTIALS` at it; runs `firebase deploy --only hosting:app --project $GOOGLE_PROJECT_ID --non-interactive --message "cl-cms-app <sha> …"` |
+| [deploy.sh](../scripts/ci/deploy.sh) `test\|prod` | Checks the context variables and `CIRCLE_OIDC_TOKEN`; for prod, fetches `main` and refuses a commit that isn't on it (an ancestor of `origin/main`); re-checks the bundle (a mock build can never be deployed to prod); maps hosting target `app` to `$FIREBASE_SITE`; writes the OIDC token and an external-account credential file to a private temporary directory (removed on exit) and points `GOOGLE_APPLICATION_CREDENTIALS` at it; runs `firebase deploy --only hosting:app --project $GOOGLE_PROJECT_ID --non-interactive --message "cl-cms-app <sha> …"` |
 | [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript, cached for at most 10 minutes; `/languages` (a deep link) answers 200 with the same `index.html`; a missing `/assets/` file answers 404. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 3 times, 10 s apart, for CDN propagation only: deploys are serialized, so another release being live is a real failure |
 
 ### Hosting configuration
@@ -135,7 +135,8 @@ and custom domain (§7.8.2), the context variables (§7.8.4), and the prod equiv
 
 ## 5. Releasing to prod
 
-1. Make sure the commit is on `main`, `deploy-test` passed for it, and it was checked on the test site.
+1. Make sure the commit is on `main`, `deploy-test` passed for it, and it was checked on the test site. `deploy-prod`
+   refuses a tagged commit that isn't on `main`, so a hotfix also goes through a PR to `main` first.
 2. Record the release: move `## [Unreleased]` in `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, set `version` in
    `package.json` to `x.y.z` (constitution, Delivery Artifacts), and merge that to `main`.
 3. Tag that commit and push the tag:
@@ -177,6 +178,7 @@ during the bad release recover within 10 minutes, or at once with a hard reload 
 | `missing required environment variable(s): …` | A context variable is empty or the job isn't using the context |
 | `CIRCLE_OIDC_TOKEN is not set` | The job has no context, so CircleCI issued no OIDC token |
 | `… prod only takes http builds` | `.env.cms-prod` (or the built bundle) says mock: fix the file; nothing was deployed |
+| `commit … is not on main; prod only deploys commits on main` | The tag points at a commit that was never merged to `main`. Merge it, then tag a commit on `main` (delete the wrong tag) |
 | `could not read one VITE_API_MODE value …` | The bundle's shape changed (for example `main.tsx` no longer passes `import.meta.env` whole); update `baked_setting` in `scripts/ci/lib.sh` |
 | `Failed to authenticate, have you run firebase login?` | The token exchange failed: check the pool/provider IDs and project number, the provider's attribute condition (CircleCI project and context IDs), and the `workloadIdentityUser` binding |
 | `HTTP Error: 403 … firebasehosting` | The deployer lacks `roles/firebasehosting.admin` in that project |

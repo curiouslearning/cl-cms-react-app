@@ -115,3 +115,18 @@ check_bundle() {
   printf 'Bundle check (%s): VITE_API_MODE=%s VITE_API_BASE_URL=%s, entry %s\n' \
     "$env_name" "$got_mode" "$got_url" "$(entry_chunk "$dist")"
 }
+
+# Fails unless the checked-out commit is on main: an ancestor of (or equal to) origin/main, fetched fresh (research R9).
+# prod only deploys commits that went through main (and so through deploy-test). Unshallows a shallow checkout first.
+require_on_main() {
+  local head
+  head=$(git rev-parse HEAD)
+  if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then
+    git fetch --quiet --unshallow origin || die 'could not unshallow the checkout'
+  fi
+  git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' || die 'could not fetch main from origin'
+  if ! git merge-base --is-ancestor "$head" refs/remotes/origin/main; then
+    die "commit ${head}${CIRCLE_TAG:+ (tag ${CIRCLE_TAG})} is not on main; prod only deploys commits on main: merge first, then tag a commit on main"
+  fi
+  printf 'Commit %s is on origin/main\n' "$head"
+}
