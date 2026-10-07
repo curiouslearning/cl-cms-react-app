@@ -53,3 +53,23 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 ## Dependencies
 
 T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scripts) → T005 → T006.
+
+## Phase 6: QA round 1 (defects D1–D5 and doc fixes; TL decisions in spec Clarifications)
+
+- [ ] T007 Fix T001/T003 (D1): shellcheck 0.11.0 exits 0 on `scripts/ci/*.sh` (SC2034 at `lib.sh`, SC2016 at
+  `deploy.sh`, each disabled with a reason); `gates` installs shellcheck 0.11.0 (SHA-256 checked) and runs it
+  (research R11)
+- [ ] T008 Fix T001 (D3): read the settings files with Vite's `loadEnv` (copy of the committed file, `VITE_*` shell
+  variables ignored); both keys required; `scripts/ci/test-ci.sh` covers `KEY = value`, `export`, quotes, trailing
+  comments and repeated keys, and the prod guard; `gates` runs it (research R2)
+- [ ] T009 Fix T002/T003 (D2): rewrite `!/assets/**` (not `**`); `/assets/**` `public, max-age=600`; `404.html`
+  `no-cache`; `smoke.sh` requires 404 for a missing `/assets/` file and the new asset lifetime; docs: the caching
+  trade-off, rollback through the pipeline only (research R5)
+- [ ] T010 Fix T004/T003 (D4): `deploy-test` and `deploy-prod` in serial groups; the smoke test's stale-release
+  handling (3 attempts, explanation) (research R6, R8)
+- [ ] T011 Fix T003 (D5): `deploy.sh prod` refuses a commit that isn't an ancestor of `origin/main` (research R9)
+- [ ] T012 Fix T003/T004: on a failed deploy, a token-scrubbed `firebase-debug.log` is stored as an artifact
+  (research R10)
+- [ ] T013 Fix T005: `docs/deploy.md`: who can approve `hold-prod` (anyone; the prod jobs fail for approvers outside
+  the context's security group), `SOURCE_AR_REPO` is API-only
+- [ ] T014 Records: test plan (QA round 1), CHANGELOG

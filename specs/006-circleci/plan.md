@@ -58,7 +58,15 @@ scripts/ci/deploy.sh           # WIF credential file + firebase deploy (T003)
 scripts/ci/smoke.sh            # live checks (T003)
 jest.config.js                 # CI worker cap (T004)
 docs/deploy.md, env.README.md, .env.example, README.md   # docs (T001, T005)
+scripts/ci/test-ci.sh          # self-tests of the settings reader and prod guard (T008)
+.gitignore                     # ci-artifacts/ (T012)
 ```
+
+## QA round 1
+
+Defects D1–D5 and doc fixes become tasks T007–T014 (spec Clarifications, QA round 1; research R2, R5, R6, R8–R11).
+No new dependency: Vite's `loadEnv` is already a dev dependency; shellcheck is a pinned CI tool, not a project
+dependency.
 
 ## Complexity Tracking
 

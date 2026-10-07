@@ -32,6 +32,18 @@ All answers come from the task's shared pipeline contract and cms.md; none neede
 - Q: What does the smoke test accept as "deployed"? → A: `$APP_URL` (or `https://$FIREBASE_SITE.web.app` while the
   custom domain isn't connected) answers 200 and its `index.html` references the entry script just built.
 
+### Session 2026-10-07 (QA round 1; TL decisions)
+
+- Q: What may a request for a missing file under `/assets/` return? → A: Never `index.html` with 200, and nothing
+  cached long-term that could break a later rollback (a rollback brings back the same hashed names). Only paths
+  outside `/assets/` get the SPA fallback.
+- Q: May a tag on a commit that isn't on `main` reach prod? → A: No. `deploy-prod` refuses a tagged commit that isn't
+  an ancestor of `origin/main`.
+- Q: May two deploys to one site overlap? → A: No: the deploy jobs run in a CircleCI serial group per site.
+- Q: How is prod rolled back? → A: Only through the pipeline (re-run an earlier tag's workflow), so every live release
+  is one the pipeline built and checked.
+- Q: A Content-Security-Policy? → A: A later, separate spec.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Every change is checked (Priority: P1)
@@ -69,8 +81,9 @@ the test settings and deployed, then checked.
    `$GOOGLE_PROJECT_ID`, with a release message that contains the commit SHA.
 2. **Given** the deploy finished, **When** the smoke test runs, **Then** it passes only if `$APP_URL` (or
    `https://$FIREBASE_SITE.web.app` when `$APP_URL` can't be reached or doesn't answer 200) answers 200 with an
-   `index.html` that references the entry script just built, that entry script answers 200, and a deep link (an app
-   route with no file behind it) answers 200 with the same `index.html`.
+   `index.html` that references the entry script just built, that entry script answers 200, a deep link (an app
+   route with no file behind it) answers 200 with the same `index.html`, and a missing file under `/assets/` answers
+   404.
 3. **Given** a push to any other branch, or a tag, **Then** `deploy-test` does not run.
 4. **Given** any deploy job, **Then** it authenticates without a stored secret (OIDC → Workload Identity Federation →
    the deployer service account), keeps the token and credential files in a temporary directory that is removed when
@@ -99,6 +112,10 @@ the prod settings, deploys and smoke-tests.
    committed file), **When** the build check or the deploy step runs, **Then** the job fails before deploying.
 4. **Given** a tag that doesn't match (for example `v1.2`, `release-1`, `v1.2.3-rc1`), **Then** no prod job runs.
 5. **Given** a commit on `main` (no tag), **Then** no prod job runs.
+6. **Given** a `vX.Y.Z` tag on a commit that isn't an ancestor of `origin/main`, **When** `deploy-prod` runs,
+   **Then** it fails before deploying.
+7. **Given** two deploy jobs for the same site (two merges in quick succession, or a re-run), **Then** they run one
+   after the other, never at the same time.
 
 ---
 
@@ -115,15 +132,17 @@ a deep link and an entry asset.
 
 **Acceptance Scenarios**:
 
-1. **Given** a path with no file behind it (for example `/languages`), **When** it is requested, **Then** Hosting
-   answers 200 with `index.html`.
+1. **Given** a path outside `/assets/` with no file behind it (for example `/languages`), **When** it is requested,
+   **Then** Hosting answers 200 with `index.html`.
 2. **Given** `index.html`, `prefetch.json` or a deep link, **Then** the answer carries `Cache-Control: no-cache`.
-3. **Given** a hashed file under `/assets/`, **Then** the answer carries
-   `Cache-Control: public, max-age=31536000, immutable`.
+3. **Given** a hashed file under `/assets/`, **Then** the answer carries `Cache-Control: public, max-age=600`
+   (research R5: the same rule would also attach to a 404 there, so the lifetime is kept short).
 4. **Given** any answer, **Then** it carries `X-Content-Type-Options: nosniff`, `Referrer-Policy:
    strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` (the mock build frames its own `mock-preview.html`)
    and a `Permissions-Policy` that turns off device features the CMS doesn't use. No Content-Security-Policy is added
    (see research R5).
+5. **Given** a missing file under `/assets/` (for example after a newer release removed it), **Then** Hosting answers
+   404, never `index.html` with 200, and nothing about it is cached for longer than the asset lifetime in scenario 3.
 
 ---
 
@@ -150,6 +169,8 @@ variables and GCP roles it needs, and how to release to prod.
 - A local `.env.cms-test.local` / `.env.cms-prod.local` exists: the build script refuses to build (it would override
   the committed settings).
 - The bundle format changes so the baked-in settings can't be found: the check fails closed (no deploy) and says so.
+- A settings file written with spaces around `=`, `export`, quotes or a trailing comment: read exactly as Vite reads it.
+- A deploy fails: firebase-tools' `firebase-debug.log`, with every token removed, is kept as a job artifact.
 
 ## Requirements *(mandatory)*
 
@@ -163,8 +184,8 @@ variables and GCP roles it needs, and how to release to prod.
   context variables.
 - **FR-004**: GCP auth MUST be keyless (CircleCI OIDC → WIF → `$OIDC_SERVICE_ACCOUNT_EMAIL`), through an
   external-account credential file named by `GOOGLE_APPLICATION_CREDENTIALS`, with the token in a temporary directory.
-- **FR-005**: Per-environment build settings MUST be committed files; the prod build MUST fail when they, or the
-  built bundle, say anything but `http`.
+- **FR-005**: Per-environment build settings MUST be committed files, read the way Vite reads them; the prod build
+  MUST fail when they, or the built bundle, say anything but `http`.
 - **FR-006**: `firebase.json` MUST serve `dist` through hosting target `app` with the SPA fallback, the cache headers
   and the security headers of US4.
 - **FR-007**: Deploys MUST use a pinned `firebase-tools` version (via `npx`), `--only hosting:app`,
@@ -173,13 +194,18 @@ variables and GCP roles it needs, and how to release to prod.
 - **FR-009**: Images and tools MUST be pinned to exact versions; the npm cache MUST be keyed on `package-lock.json`.
 - **FR-010**: Non-trivial shell MUST live in `scripts/ci/*.sh`, never use `set -x`, and pass `bash -n`.
 - **FR-011**: `docs/deploy.md` and `env.README.md` MUST document the pipeline and settings (US5).
+- **FR-012**: `deploy-test` and `deploy-prod` MUST each run in a serial group; `deploy-prod` MUST refuse a commit that
+  isn't on `origin/main`.
+- **FR-013**: The CI scripts MUST pass `shellcheck` (pinned version, run by `gates`).
+- **FR-014**: On a failed deploy, `firebase-debug.log` MUST be stored as an artifact only after every token in it is
+  redacted.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: The config parses and matches the CircleCI schema (or, where schema validation isn't available, parses as
-  YAML and is reviewed against FR-001 to FR-009).
+  YAML and is reviewed against FR-001 to FR-014).
 - **SC-002**: The `firebase.json` behavior of US4 is shown locally with the pinned `firebase-tools`' Hosting engine
   (its emulator, or superstatic, which the emulator runs), using the same smoke script the pipeline runs, and on every
   deploy by that smoke script against the live site.
