@@ -12,15 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CircleCI pipeline and Firebase Hosting deploys** ([spec](specs/006-circleci/spec.md), [docs/deploy.md](docs/deploy.md)):
   every branch and PR runs the quality gates (`npm run verify`) and both deploy builds; every merge to `main` deploys
   the test site (`cms-test.curiouslearning.net`), then checks it live; a `vX.Y.Z` tag deploys the prod site after a
-  manual approval, with the restricted `cl-cms-prod` context. Google Cloud access is keyless (CircleCI OIDC through
-  Workload Identity Federation): no key or token is stored anywhere.
-- Committed per-environment build settings, `.env.cms-test` (mock for now) and `.env.cms-prod` (http). The build
-  refuses a mock prod build, before building and again before deploying.
-- `firebase.json`: client-side routes fall back to `index.html`; `index.html` and deep links are revalidated on every
-  load, hashed assets are cached for a year; `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and
+  manual approval, with the restricted `cl-cms-prod` context, and only for a commit that is on `main`. Deploys to one
+  site never overlap (CircleCI serial groups). Google Cloud access is keyless (CircleCI OIDC through Workload
+  Identity Federation): no key or token is stored anywhere. A failed deploy keeps firebase-tools' debug log, with
+  every token removed, as a job artifact. The CI scripts are checked with shellcheck and self-tests.
+- Committed per-environment build settings, `.env.cms-test` (mock for now) and `.env.cms-prod` (http), read exactly as
+  Vite reads them. The build refuses a mock prod build, before building and again before deploying.
+- `firebase.json`: client-side routes outside `/assets/` fall back to `index.html`, and a missing file under `/assets/`
+  answers 404; `index.html` and deep links are revalidated on every load; hashed assets are cached for 10 minutes (kept
+  short so a cached 404 can't outlive a rollback); `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and
   `Permissions-Policy` on every response.
 - CI tool, not a project dependency: `firebase-tools` 15.32.1, run with `npx` in the deploy jobs only
-  ([research R3](specs/006-circleci/research.md)).
+  ([research R3](specs/006-circleci/research.md)); shellcheck 0.11.0, installed by the `gates` job only.
 - **Accessibility checks** ([spec](specs/004-mui-migration/spec.md)): axe (`jest-axe`) runs on every page for each
   role, the sign-in, server-unavailable, not-found, not-authorized and error screens, and the notes, confirmation,
   token and preview dialogs. In jsdom it finds no violations; jsdom can't paint, so axe's color rules are off there

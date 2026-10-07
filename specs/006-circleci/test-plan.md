@@ -1,8 +1,8 @@
 # Test Plan: CircleCI Pipeline and Firebase Hosting Deploys
 
-**Feature**: `specs/006-circleci/` | **Branch**: `006-circleci` | **Date**: 2026-10-07
+**Feature**: `specs/006-circleci/` | **Branch**: `006-circleci` | **Date**: 2026-10-07 (updated after QA round 1)
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Ready for sign-off (offline checks); live checks pending the first CircleCI runs
+**Status**: Ready for re-QA (offline checks); live checks pending the first CircleCI runs
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`).
 
@@ -10,10 +10,12 @@
 
 ### In scope
 
-- The CircleCI pipeline (`.circleci/config.yml`): triggers, jobs, contexts, caches, pinned versions.
-- Per-environment build settings and the prod `http`-only guard (`.env.cms-*`, `scripts/ci/build.sh`, `lib.sh`).
-- Keyless deploy (`scripts/ci/deploy.sh`), the live smoke test (`scripts/ci/smoke.sh`), the Hosting config
-  (`firebase.json`), and the docs (`docs/deploy.md`, `env.README.md`).
+- The CircleCI pipeline (`.circleci/config.yml`): triggers, jobs, contexts, serial groups, caches, pinned versions,
+  artifacts.
+- Per-environment build settings, how they are read, and the prod `http`-only guard (`.env.cms-*`,
+  `scripts/ci/build.sh`, `lib.sh`, `test-ci.sh`).
+- Keyless deploy and the prod `main`-only rule (`scripts/ci/deploy.sh`), the live smoke test (`scripts/ci/smoke.sh`),
+  the Hosting config (`firebase.json`), and the docs (`docs/deploy.md`, `env.README.md`).
 
 ### Out of scope
 
@@ -26,14 +28,16 @@
 | Level | Tooling | Location |
 | ----- | ------- | -------- |
 | Config validation | CircleCI CLI 1.2.0 `config validate` and `config process` | `.circleci/config.yml` |
-| Script syntax | `bash -n` (also run by `gates`); shellcheck not installed locally (run by `gates` if the image has it) | `scripts/ci/*.sh` |
-| Script behavior | The scripts run in Git Bash with real builds, positive and negative cases | `scripts/ci/*.sh` |
+| Script lint | `bash -n`; shellcheck 0.11.0 (`-x`), also installed and run by `gates` | `scripts/ci/*.sh` |
+| Settings reader and prod guard | `scripts/ci/test-ci.sh` (23 cases, run by `gates`) | `lib.sh`, `.env.cms-*` |
+| Script behavior | The scripts run in Git Bash with real builds, positive and negative cases; a stub `npx` stands in for firebase-tools where a real deploy would be needed | `scripts/ci/*.sh` |
+| Prod `main`-only rule | Local clones of this repo (full and `--depth 1`) with `origin` pointing at it | `lib.sh` `require_on_main` |
 | Hosting rules | firebase-tools 15.32.1: Hosting emulator (rewrites) and its engine superstatic (headers; research R5), with `smoke.sh` against them | `firebase.json` |
-| Keyless auth (offline) | The credential file `deploy.sh` writes, loaded by firebase-tools' google-auth-library 9.15.1 | `scripts/ci/deploy.sh` |
+| Keyless auth (offline) | The credential file `deploy.sh` writes, loaded by firebase-tools' google-auth-library 9.15.1 | `deploy.sh` |
 | App gates | `npm run verify` at every commit | whole repo |
 
-**Environments**: Windows 11, Git Bash, Node 22.23.2, firebase-tools 15.32.1 (scratch install, not in the repo).
-CI target: `cimg/node:22.23.3` (Linux).
+**Environments**: Windows 11, Git Bash, Node 22.23.2, firebase-tools 15.32.1 and shellcheck 0.11.0 (scratch installs,
+not in the repo). CI target: `cimg/node:22.23.3` (Linux).
 
 ## 3. Traceability Matrix
 
@@ -42,25 +46,28 @@ that was run, or to the live check in §5 where it can only be shown on CircleCI
 
 | Story | Acceptance criterion | Verified by | Target file | Status |
 | ----- | -------------------- | ----------- | ----------- | ------ |
-| US1 | 1. Any branch/PR: `gates` runs `npm ci` + `npm run verify`; a failing gate fails the job | `config process`: `gates` has no branch filter (all branches) and runs `npm ci`, `npm run verify` (CircleCI's shell is `bash -eo pipefail`). Live: §5 L1 | `.circleci/config.yml` | ✅ config; ⏳ live |
+| US1 | 1. Any branch/PR: `gates` runs `npm ci` + `npm run verify`; a failing gate fails the job | `config process`: `gates` has no branch filter and runs `npm ci`, `npm run verify` (CircleCI's shell is `bash -eo pipefail`). Live: §5 L1 | `.circleci/config.yml` | ✅ config; ⏳ live |
 | US1 | 2. `smoke:prod` not run | Config review: no step calls it | `.circleci/config.yml` | ✅ |
-| US1 | 3. CI scripts syntax-checked; both deploy builds built and checked | `gates` steps "Check the CI scripts" and "Check the test and prod deploy builds"; both builds run locally and pass their bundle checks | `.circleci/config.yml`, `build.sh` | ✅ |
-| US2 | 1. `main` + gates green → build with test settings, deploy to `$FIREBASE_SITE` in `$GOOGLE_PROJECT_ID`, message with the SHA | `config process`: `deploy-test` requires `gates`, `branches: only: main`, context `cl-cms-test`. `deploy.sh test` with a stub `npx`: runs `target:apply hosting app $FIREBASE_SITE --project …` and `deploy --only hosting:app --project … --non-interactive --message "cl-cms-app <sha> (<tag>), test settings, CircleCI build …"`. Live: §5 L2 | `.circleci/config.yml`, `deploy.sh` | ✅ offline; ⏳ live |
-| US2 | 2. Smoke: `$APP_URL` (fallback `web.app`) 200, references the new entry, entry 200, deep link 200 | `smoke.sh` against superstatic serving `dist` with `firebase.json`: passes; with `APP_URL` unreachable and a fallback: warns, then passes on the fallback; against an older release: fails (entry not referenced, entry 200 as HTML, deep link stale) after the retries; against a server without the rules (python http.server): fails on the headers and the deep link's 404; nothing configured: fails | `smoke.sh` | ✅ |
-| US2 | 3. Other branches and tags: no `deploy-test` | `config process`: `deploy-test` has `branches: only: main` and no tag filter (CircleCI skips tag builds for it) | `.circleci/config.yml` | ✅ |
-| US2 | 4. Keyless auth; token in a temp dir removed after; never printed | `deploy.sh` with a stub `npx`: the temp dir is mode 700, `oidc-token` and `credentials.json` mode 600; the credential file is `type: external_account` with the pool/provider audience, STS token URL, impersonation URL and `credential_source.file`; the dir is gone after the script exits; the token never appears in the output. google-auth-library 9.15.1 loads it as an `IdentityPoolClient` (`source/file sa-impersonation/true`) and sends the token to `sts.googleapis.com` (400 `invalid_target` for the fake pool, as expected). With the real `npx` (fake token): firebase-tools 15.32.1 fails at "Failed to authenticate", proving it takes the credential file and nothing else | `deploy.sh` | ✅ offline; ⏳ live exchange |
-| US3 | 1. Tag `vX.Y.Z`: gates → `hold-prod` → `deploy-prod` (`cl-cms-prod`), prod settings, deploy, smoke | `config process`: `gates` has the tag filter; `hold-prod` is `type: approval`, requires `gates`; `deploy-prod` requires `hold-prod`, context `cl-cms-prod`; both ignore all branches and take only the tag regex. Live: §5 L4 | `.circleci/config.yml` | ✅ config; ⏳ live |
-| US3 | 2. Prod settings say mock → fails before building | `.env.cms-prod` edited to `mock`: `build.sh prod` → "error: .env.cms-prod sets VITE_API_MODE='mock'; prod only takes http builds", exit 1, no build | `build.sh` | ✅ |
-| US3 | 3. Prod bundle not `http` → fails before deploying | A bundle built with `VITE_API_MODE=mock` in the shell and `--mode cms-prod`: `check_bundle prod` and `deploy.sh prod` → "the bundle in dist is in 'mock' mode; prod only takes http builds", exit 1, before any firebase command. `build.sh prod` itself clears the shell variable, so the same override yields an `http` build | `lib.sh`, `deploy.sh`, `build.sh` | ✅ |
-| US3 | 4. Non-matching tags: no prod job | Tag filter `/^v\d+\.\d+\.\d+$/` (CircleCI matches the whole tag): `v1.2`, `release-1`, `v1.2.3-rc1` don't match. Live: §5 L5 | `.circleci/config.yml` | ✅ config |
-| US3 | 5. `main` without a tag: no prod job | `hold-prod`/`deploy-prod` have `branches: ignore: /.*/` | `.circleci/config.yml` | ✅ |
-| US4 | 1. Unknown path → 200 `index.html` | Emulator (15.32.1) and superstatic: `/languages` and `/nope/deep/x` → 200 with the entry reference | `firebase.json` | ✅ |
-| US4 | 2. `index.html`, `prefetch.json`, deep links: `no-cache` | superstatic: `/` → `no-cache`; `smoke.sh` checks `/` live on every deploy | `firebase.json` | ✅; ⏳ live |
-| US4 | 3. `/assets/**`: `public, max-age=31536000, immutable` | superstatic: an asset → that value (the later rule overrides `**`); `smoke.sh` checks it live on every deploy | `firebase.json` | ✅; ⏳ live |
-| US4 | 4. nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN, Permissions-Policy; no CSP | superstatic: all four present on `/` and an asset; `firebase.json` has no CSP | `firebase.json` | ✅ |
-| US5 | 1. Settings committed; `.env.local` can't change a deploy build | Local `.env.local` sets `VITE_API_MODE=http`; `build.sh test` still bakes in `mock` and the test URL. A `.env.cms-prod.local` stops the build. A `VITE_API_BASE_URL` shell override caught by `check_bundle test` when the build bypasses `build.sh` | `.env.cms-*`, `build.sh` | ✅ |
-| US5 | 2. `docs/deploy.md` and `env.README.md` | Review: pipeline, jobs, scripts, hosting rules, context variables, deployer grants and APIs, outside-the-repo setup, release and rollback, errors; env.README §3 covers the deployed builds | docs | ✅ |
-| US5 | 3. `npm run dev`, `npm test`, `npm run verify` unchanged | `npm run verify` passes at every commit; Jest loads no `.env` file; `npm run build`/`size` use mode `production` (no `.env.production`); `CI=true` only changes Jest's worker count (`--showConfig`: 2 vs 23) | `jest.config.js` | ✅ |
+| US1 | 3. CI scripts checked; both deploy builds built and checked | `gates`: installs shellcheck 0.11.0 (SHA-256 checked), runs `bash -n` and `shellcheck -x`, `test-ci.sh`, then `build.sh test` and `build.sh prod` with their bundle checks. Locally: shellcheck exit 0, `test-ci.sh` 23/23, both builds pass | `.circleci/config.yml`, `scripts/ci/*` | ✅ |
+| US2 | 1. `main` + gates green → test settings, deploy to `$FIREBASE_SITE`, message with the SHA | `config process`: `deploy-test` requires `gates`, `branches: only: main`, context `cl-cms-test`. `deploy.sh test` with a stub `npx`: `target:apply hosting app $FIREBASE_SITE --project …`, then `deploy --only hosting:app --project … --non-interactive --message "cl-cms-app <sha> …"`. Live: §5 L2 | `.circleci/config.yml`, `deploy.sh` | ✅ offline; ⏳ live |
+| US2 | 2. Smoke: `$APP_URL` (fallback `web.app`) 200 with the new entry, entry 200, deep link 200, missing asset 404 | `smoke.sh` against superstatic serving `dist` with `firebase.json`: passes; first address unreachable: warns, then passes on the fallback; older release live: fails with the serialized-deploys explanation; old `firebase.json` (`**` rewrite, one-year `immutable`): fails on the missing asset's 200 and on both cache headers; a server without the rules: fails | `smoke.sh` | ✅ |
+| US2 | 3. Other branches and tags: no `deploy-test` | `config process`: `branches: only: main`, no tag filter | `.circleci/config.yml` | ✅ |
+| US2 | 4. Keyless auth; token in a temp dir removed after; never printed | Stub `npx`: temp dir mode 700, files 600, removed on exit, token never printed; credential file is `external_account` with the pool/provider audience, STS URL, impersonation URL, `credential_source.file`. google-auth-library 9.15.1 loads it as an `IdentityPoolClient` and sends the token to STS (400 `invalid_target` for the fake pool). Real firebase-tools with a fake token: "Failed to authenticate" | `deploy.sh` | ✅ offline; ⏳ live exchange |
+| US3 | 1. Tag `vX.Y.Z`: gates → `hold-prod` → `deploy-prod` (`cl-cms-prod`) | `config process`: tag filter on `gates`; `hold-prod` `type: approval` requires `gates`; `deploy-prod` requires `hold-prod`, context `cl-cms-prod`; both ignore all branches. Live: §5 L4 | `.circleci/config.yml` | ✅ config; ⏳ live |
+| US3 | 2. Prod settings say mock → fails before building | `build.sh prod` with `.env.cms-prod` set to `export VITE_API_MODE = mock`: "error: .env.cms-prod sets VITE_API_MODE='mock'; prod only takes http builds", no build. `test-ci.sh`: mock, `KEY = mock`, `export`, a later repeated `mock`, `mock # http` all refused; http passes | `lib.sh`, `build.sh` | ✅ |
+| US3 | 3. Prod bundle not `http` → fails before deploying | A bundle built with `VITE_API_MODE=mock` in the shell and `--mode cms-prod`: `check_bundle prod` and `deploy.sh prod` refuse it before any firebase command | `lib.sh`, `deploy.sh` | ✅ |
+| US3 | 4. Non-matching tags: no prod job | Tag regex `/^v\d+\.\d+\.\d+$/` (CircleCI matches the whole tag). Live: §5 L5 | `.circleci/config.yml` | ✅ config |
+| US3 | 5. `main` without a tag: no prod job | `branches: ignore: /.*/` on `hold-prod`/`deploy-prod` | `.circleci/config.yml` | ✅ |
+| US3 | 6. Tag on a commit not on `origin/main` → fails before deploying | Clone of this repo: HEAD at this branch's tip → "commit … (tag v9.9.9) is not on main …", exit 1, before credentials; HEAD at `origin/main` → "is on origin/main", deploy proceeds (stub); a `--depth 1` clone is unshallowed, then judged the same way; `deploy.sh test` skips the rule | `lib.sh`, `deploy.sh` | ✅ |
+| US3 | 7. Deploys to one site never overlap | `serial-group: << pipeline.project.slug >>/deploy-test` and `…/deploy-prod`; `config process` compiles them into serial groups. Live: §5 L7 | `.circleci/config.yml` | ✅ config; ⏳ live |
+| US4 | 1. Path outside `/assets/` without a file → 200 `index.html` | superstatic and emulator: `/languages`, `/assets` (no slash), `/assetsx/y`, `/a/assets/b.js` → 200 `index.html` | `firebase.json` | ✅ |
+| US4 | 2. `index.html`, `prefetch.json`, deep links: `no-cache` | superstatic: `/`, `/languages` → `no-cache`; `smoke.sh` checks `/` live | `firebase.json` | ✅; ⏳ live |
+| US4 | 3. `/assets/**`: `public, max-age=600` | superstatic: an asset → `public, max-age=600`; `smoke.sh` requires a max-age ≤ 600 and no `immutable`, live on every deploy | `firebase.json`, `smoke.sh` | ✅; ⏳ live |
+| US4 | 4. Security headers; no CSP | superstatic: nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy present; no CSP in `firebase.json` | `firebase.json` | ✅ |
+| US4 | 5. Missing `/assets/` file → 404, never HTML 200; not cached beyond the asset lifetime | superstatic: `/assets/__missing.js` → 404 (with `public, max-age=600`, which shows a request-path rule does attach to 404s there); `smoke.sh` requires 404 and a max-age ≤ 600, live on every deploy | `firebase.json`, `smoke.sh` | ✅; ⏳ live |
+| US5 | 1. Settings committed; local overrides can't change a deploy build | Settings read with Vite's `loadEnv` from a copy of the committed file, shell `VITE_*` ignored (`test-ci.sh`), both keys required; `.env.local` (http locally) doesn't change `build.sh test`; a `.env.cms-prod.local` stops the build | `.env.cms-*`, `lib.sh`, `build.sh` | ✅ |
+| US5 | 2. `docs/deploy.md` and `env.README.md` | Review: pipeline, serial deploys, scripts, hosting rules and the 10-minute trade-off, context variables (with `SOURCE_AR_REPO` API-only), who can approve, deployer grants, release (main only), rollback through the pipeline only, artifacts, errors | docs | ✅ |
+| US5 | 3. `npm run dev`, `npm test`, `npm run verify` unchanged | `npm run verify` passes at every commit; `CI=true` only changes Jest's worker count | `jest.config.js` | ✅ |
 
 ## 4. Edge Cases & Negative Tests
 
@@ -71,25 +78,30 @@ that was run, or to the live check in §5 where it can only be shown on CircleCI
 | No `CIRCLE_OIDC_TOKEN` | `deploy.sh test`: "CIRCLE_OIDC_TOKEN is not set: the job must use a context …" | ✅ |
 | Unknown environment | `build.sh staging`, `deploy.sh qa`: "unknown environment …" | ✅ |
 | `.env.cms-prod.local` present | `build.sh prod`: refuses | ✅ |
-| Quoted value in the settings file (`"http"`) | `build.sh prod`: accepted, bundle check passes | ✅ |
-| Bundle shape changed | `check_bundle prod` on a bundle without inlined settings: "could not read one VITE_API_MODE value … update baked_setting", exit 1 | ✅ |
-| Test bundle with a wrong API URL | `check_bundle test`: names both values and the file's, exit 1 | ✅ |
+| Settings spellings (`KEY = v`, `export`, quotes, comments, repeated key, CRLF, leading spaces) | `test-ci.sh`: read exactly as Vite reads them | ✅ |
+| A key missing from the settings file | `test-ci.sh`: "must set VITE_API_MODE" / "must set VITE_API_BASE_URL" | ✅ |
+| Bundle shape changed | `check_bundle prod` on a bundle without inlined settings: "could not read one VITE_API_MODE value …", exit 1 | ✅ |
 | Every address unreachable | `smoke.sh`: fails after the retries | ✅ |
+| Shallow checkout for the `main` rule | `--depth 1` clone: unshallowed, then judged | ✅ |
+| Failed deploy with tokens in `firebase-debug.log` | Stub `npx` writing the OIDC token, `Bearer ya29…`, `"access_token"`, `"id_token"` (a JWT), `subject_token=…`: the kept `ci-artifacts/firebase-debug.log` has none of them (0 matches), the original is removed; a successful run leaves neither file | ✅ |
 
 ## 5. Live checks for the first CircleCI runs (not possible here)
 
-- [ ] L1: a PR branch runs `gates` only; a deliberately failing test fails it.
+- [ ] L1: a PR branch runs `gates` only; a deliberately failing test fails it; the shellcheck install step works on
+      `cimg/node:22.23.3` (it needs `curl`, `xz` and `sudo`, all expected in that image).
 - [ ] L2: the first merge to `main` runs `deploy-test`: the token exchange and impersonation succeed (firebase-tools
       with an `external_account` credential file has not been run against real Google Cloud), the release appears in
       the Firebase console with the SHA in its message, and the smoke test passes.
-- [ ] L3: the smoke test passes on `https://cms-test.curiouslearning.net` once the domain is connected (until then it
-      warns and checks `cl-cms-test.web.app`). In particular, production Hosting sends `immutable` for `/assets/**`
-      and `no-cache` elsewhere (the header rule order, research R5).
-- [ ] L4 (phase C): a `v0.x.y` tag stops at `hold-prod`; approval by a security-group member runs `deploy-prod`;
-      someone outside the group can't.
-- [ ] L5: a tag like `v0.1` or `v0.1.0-rc1` starts no job at all (no job's tag filter matches it).
+- [ ] L3: on the live site, `/assets/<entry>` carries `public, max-age=600`, `/` carries `no-cache`, and
+      `/assets/__smoke-missing-<sha>.js` answers 404 (all checked by `smoke.sh`). Also look at the 404's
+      `Cache-Control` by hand: it tells which reading of the headers docs production follows (research R5).
+- [ ] L4 (phase C): a `v0.x.y` tag on a `main` commit stops at `hold-prod`; approval by a security-group member runs
+      `deploy-prod`; an approval by someone outside the group makes `deploy-prod` fail without running.
+- [ ] L5: a tag like `v0.1` or `v0.1.0-rc1` starts no job (no job's tag filter matches it).
 - [ ] L6: the deployed mock site works in a browser (sign-in role picker, Languages, a game preview in the
       `mock-preview.html` iframe).
+- [ ] L7: two merges to `main` in quick succession: the second `deploy-test` waits for the first.
+- [ ] L8: a failed deploy shows `firebase-debug.log` under the job's **Artifacts**, with tokens redacted.
 
 ## 6. Results
 
@@ -103,8 +115,8 @@ that was run, or to the live check in §5 where it can only be shown on CircleCI
 | build | ✅ | |
 | size | ✅ 134.47 kB | budget 150 kB; chunk graph sound (47 chunks) |
 
-Also: `circleci config validate` → "Config file at .circleci/config.yml is valid." (CLI 1.2.0); `bash -n` on all four
-scripts passes.
+Also at the tip: `circleci config validate` → valid (CLI 1.2.0); `shellcheck -x scripts/ci/*.sh` (0.11.0) → exit 0;
+`bash -n` on all five scripts passes; `bash scripts/ci/test-ci.sh` → 23 cases, 0 failed.
 
 ### Coverage (`npm run test:coverage`)
 
@@ -117,23 +129,25 @@ No source file changed; the totals are the existing suite's.
 ## 7. Known Gaps & Risks
 
 - **Live auth is untested.** firebase-tools 15.32.1 reads `GOOGLE_APPLICATION_CREDENTIALS` through google-auth-library
-  9.15.1, which supports external accounts, and its `autoAuth` tolerates the missing account email (code read and the
-  offline exchange attempt above), but the first `deploy-test` is the first real proof (§5 L2).
+  9.15.1, which supports external accounts, and its `autoAuth` tolerates the missing account email, but the first
+  `deploy-test` is the first real proof (§5 L2).
 - **`firebase.projects.get`**: firebase-tools checks and uses it. `roles/firebasehosting.admin` is expected to include
   it; if not, add `roles/firebase.viewer` (docs/deploy.md §3).
-- **Header rule order in production Hosting**: verified in superstatic; the smoke test fails `deploy-test` if
-  production differs.
+- **Headers on 404s in production** are undocumented. The configuration is safe either way (research R5): a missing
+  asset is a 404 cached at most 10 minutes. The cost is that hashed assets are revalidated after 10 minutes instead of
+  cached for a year.
+- **The negated rewrite glob** (`!/assets/**`) is documented by Firebase and verified in superstatic; the smoke test
+  checks it live (a deep link must still answer 200, a missing asset 404).
 - **Windows emulator**: it applies no header rules on Windows (superstatic's path handling); documented, Linux and
   production unaffected.
-- **A missing `/assets/` file falls back to `index.html` with `immutable`**: only a stale client can request one;
-  research R5.
-- **No CSP**: left for a later change that tests one in a browser against both builds.
-- **shellcheck** didn't run locally (not installed) and isn't in `cimg/node`; `bash -n` runs everywhere.
+- **No CSP**: a later, separate spec (TL decision).
+- **The scrubbed debug log** removes known token shapes; a token in an unknown shape would survive. The OIDC token is
+  removed literally, and access tokens only appear in firebase-tools' debug lines as `Bearer` values.
 
 ## 8. Sign-off
 
 | Role | Name | Date | Decision |
 | ---- | ---- | ---- | -------- |
-| Developer | cms-app-dev agent | 2026-10-07 | Ready for QA |
+| Developer | cms-app-dev agent | 2026-10-07 | Ready for re-QA |
 | QA | | | |
 | Reviewer | | | |

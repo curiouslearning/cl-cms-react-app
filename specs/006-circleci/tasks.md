@@ -72,4 +72,4 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
   (research R10)
 - [X] T013 Fix T005: `docs/deploy.md`: who can approve `hold-prod` (anyone; the prod jobs fail for approvers outside
   the context's security group), `SOURCE_AR_REPO` is API-only
-- [ ] T014 Records: test plan (QA round 1), CHANGELOG
+- [X] T014 Records: test plan (QA round 1), CHANGELOG
