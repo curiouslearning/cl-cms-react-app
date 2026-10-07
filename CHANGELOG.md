@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Identity Federation): no key or token is stored anywhere. A failed deploy keeps firebase-tools' debug log, with
   every token removed, as a job artifact. The CI scripts are checked with shellcheck and self-tests.
 - Committed per-environment build settings, `.env.cms-test` (mock for now) and `.env.cms-prod` (http), read exactly as
-  Vite reads them. The build refuses a mock prod build, before building and again before deploying.
+  Vite reads them and required to be literal (no variable expansion). The build refuses a mock prod build, before building and again before deploying.
 - `firebase.json`: client-side routes outside `/assets/` fall back to `index.html`, and a missing file under `/assets/`
   answers 404; `index.html` and deep links are revalidated on every load; hashed assets are cached for 10 minutes (kept
   short so a cached 404 can't outlive a rollback); `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and

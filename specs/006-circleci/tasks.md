@@ -88,4 +88,4 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
   `test-ci.sh` cases
 - [X] T018 Fix T005/T007/T008 (N1): `docs/deploy.md` describes the current `gates` steps (shellcheck installed and
   required; `test-ci.sh` as its own step)
-- [ ] T019 Records: test plan (QA round 2), CHANGELOG
+- [X] T019 Records: test plan (QA round 2), CHANGELOG
