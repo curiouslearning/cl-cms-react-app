@@ -34,9 +34,11 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 | `deploy-prod` | `vX.Y.Z` tags only, after `hold-prod` | `cl-cms-prod` | `build.sh prod` → `deploy.sh prod` → `smoke.sh`, from the tagged commit, which must be on `main` |
 
 - Tags must match `^v\d+\.\d+\.\d+$` exactly: `v1.4.0` deploys; `v1.4`, `v1.4.0-rc1` and `release-1` don't.
-- The real prod gate is the **restricted context**: CircleCI runs `deploy-prod` only if the person who approves
-  `hold-prod` is in the `cl-cms-prod` context's security group, and Google only trusts tokens that carry the prod
-  context's ID (cms.md §7.7). Until someone tags a release, the prod path never runs.
+- The real prod gate is the **restricted context**, not the approval. Anyone who can see the workflow can click
+  **Approve** on `hold-prod`; the jobs after it that use `cl-cms-prod` (here `deploy-prod`) then fail at once, without
+  running, unless the person who approved is in that context's security group. Google adds a second check: it only
+  trusts tokens that carry the prod context's ID (cms.md §7.7). Until someone tags a release, the prod path never
+  runs.
 - **Serial deploys**: `deploy-test` and `deploy-prod` each run in a CircleCI serial group
   (`<< pipeline.project.slug >>/deploy-test`, `…/deploy-prod`): two merges in quick succession deploy one after the
   other, in pipeline order, and each smoke test checks its own release.
@@ -93,7 +95,7 @@ so some variables are only for it.
 | `OIDC_SERVICE_ACCOUNT_EMAIL` | yes: the deployer account impersonated | `cl-cms-deployer@cl-cms-test.iam.gserviceaccount.com` |
 | `FIREBASE_SITE` | yes: hosting site, and the smoke test's fallback address | `cl-cms-test` |
 | `APP_URL` | yes: the smoke test's address | `https://cms-test.curiouslearning.net` |
-| `GOOGLE_COMPUTE_REGION`, `AR_REPO`, `CLOUD_RUN_SERVICE`, `RUNTIME_SERVICE_ACCOUNT`, `API_URL` | no (API pipeline) | |
+| `GOOGLE_COMPUTE_REGION`, `AR_REPO`, `SOURCE_AR_REPO`, `CLOUD_RUN_SERVICE`, `RUNTIME_SERVICE_ACCOUNT`, `API_URL` | no: API pipeline only (`SOURCE_AR_REPO` is used only by its prod jobs) | |
 
 From CircleCI itself: `CIRCLE_OIDC_TOKEN` (issued only to jobs that use a context; its audience is the CircleCI
 organization ID), `CIRCLE_SHA1`, `CIRCLE_TAG`, `CIRCLE_BUILD_NUM`.
@@ -149,7 +151,8 @@ and custom domain (§7.8.2), the context variables (§7.8.4), and the prod equiv
    git push origin v1.4.0
    ```
 4. In CircleCI, the tag's pipeline runs `gates`, then stops at `hold-prod`. Someone in the `cl-cms-prod` security group
-   opens the workflow and clicks **Approve**.
+   opens the workflow and clicks **Approve**. (Anyone can click it, but if the approver isn't in the group,
+   `deploy-prod` fails without running; ask someone in the group to choose **Rerun workflow from start** and approve.)
 5. `deploy-prod` rebuilds that commit with `.env.cms-prod`, deploys to `cl-cms-prod`, and smoke-tests
    `https://cms-next.curiouslearning.net`.
 
