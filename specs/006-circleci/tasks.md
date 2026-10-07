@@ -38,7 +38,7 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 
 ## Phase 4: Pipeline
 
-- [ ] T004 [US1][US2][US3] `.circleci/config.yml`: `cimg/node:22.23.3`, npm cache on `package-lock.json`, `gates`
+- [X] T004 [US1][US2][US3] `.circleci/config.yml`: `cimg/node:22.23.3`, npm cache on `package-lock.json`, `gates`
   (npm ci, verify, `bash -n` on the CI scripts, both env builds), `deploy-test` (main, `cl-cms-test`), `hold-prod`
   (approval) → `deploy-prod` (`cl-cms-prod`) on `vX.Y.Z` tags; `jest.config.js` caps workers at 2 under `CI=true`.
   Verify: YAML parses and validates against the CircleCI schema (or `circleci config validate` if available); filters

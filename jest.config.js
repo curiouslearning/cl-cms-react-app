@@ -12,6 +12,9 @@ export default {
   // Above Testing Library's 5 s wait (src/test/setup.ts), so a slow query fails with its own message, not a timeout.
   // Role queries over large tables can take seconds when every worker is busy under `npm run verify`.
   testTimeout: 15_000,
+  // CircleCI's Docker executor reports the host's CPU count, not the job's 2 vCPUs, so Jest would start far too many
+  // workers there (spec 006, research R7). Local runs keep Jest's default.
+  ...(process.env['CI'] === 'true' ? { maxWorkers: 2 } : {}),
   transform: {
     '^.+\\.(t|j)sx?$': 'babel-jest',
   },

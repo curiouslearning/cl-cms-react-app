@@ -1,0 +1,117 @@
+# CircleCI pipeline for cl-cms-app (GitHub: curiouslearning/cl-cms-react-app). Spec: specs/006-circleci/.
+# How it works, the context variables and how to release: docs/deploy.md.
+#
+#   every branch / PR ...... gates
+#   main ................... gates → deploy-test                     (context cl-cms-test)
+#   tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod (context cl-cms-prod, restricted)
+#
+# Shell lives in scripts/ci/*.sh. No secrets here or in the contexts: Google Cloud auth is keyless (OIDC → WIF).
+version: 2.1
+
+executors:
+  node:
+    docker:
+      - image: cimg/node:22.23.3 # engines: node >=22.18
+    resource_class: medium
+
+commands:
+  install:
+    description: Check out and install dependencies (npm cache keyed on package-lock.json)
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - v1-npm-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: v1-npm-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+
+  build-deploy-smoke:
+    description: Build with an environment's committed settings, deploy to Firebase Hosting, smoke-test the site
+    parameters:
+      env:
+        type: enum
+        enum: [test, prod]
+    steps:
+      - install
+      - run:
+          name: Build with the << parameters.env >> settings (.env.cms-<< parameters.env >>)
+          command: bash scripts/ci/build.sh << parameters.env >>
+      - restore_cache:
+          keys:
+            - v1-npx-firebase-tools-{{ checksum "scripts/ci/lib.sh" }}
+      - run:
+          name: Deploy to Firebase Hosting
+          command: bash scripts/ci/deploy.sh << parameters.env >>
+      - save_cache:
+          key: v1-npx-firebase-tools-{{ checksum "scripts/ci/lib.sh" }}
+          paths:
+            - ~/.npm/_npx
+      - run:
+          name: Smoke-test the live site
+          command: bash scripts/ci/smoke.sh
+
+jobs:
+  gates:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Check the CI scripts
+          command: |
+            for script in scripts/ci/*.sh; do bash -n "$script"; done
+            if command -v shellcheck > /dev/null; then shellcheck -x scripts/ci/*.sh; fi
+      - run:
+          name: npm run verify (lint, typecheck, test, build, size)
+          command: npm run verify
+      - run:
+          name: Check the test and prod deploy builds
+          command: |
+            bash scripts/ci/build.sh test
+            bash scripts/ci/build.sh prod
+
+  deploy-test:
+    executor: node
+    steps:
+      - build-deploy-smoke:
+          env: test
+
+  deploy-prod:
+    executor: node
+    steps:
+      - build-deploy-smoke:
+          env: prod
+
+workflows:
+  pipeline:
+    jobs:
+      - gates:
+          filters:
+            tags:
+              only: /^v\d+\.\d+\.\d+$/
+      - deploy-test:
+          requires: [gates]
+          context: cl-cms-test
+          filters:
+            branches:
+              only: main
+      - hold-prod:
+          type: approval
+          requires: [gates]
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v\d+\.\d+\.\d+$/
+      - deploy-prod:
+          requires: [hold-prod]
+          context: cl-cms-prod
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v\d+\.\d+\.\d+$/
