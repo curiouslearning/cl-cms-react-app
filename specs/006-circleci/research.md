@@ -201,3 +201,21 @@ literals, not shell). Both are disabled at that line with a reason. `gates` inst
 official release tarball, checks its SHA-256 (`8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198`,
 computed from the downloaded release; the project publishes no checksum file) and runs `shellcheck -x
 scripts/ci/*.sh`.
+
+## R12. QA round 2 (N2–N4)
+
+- **Cleanup order (N3)**: the exit trap first switches off errexit (`set +e`), removes the temporary credentials, and
+  moves the original `firebase-debug.log` out of the working directory into a private temporary file (or deletes it
+  when the deploy succeeded). Only then does it try to write the scrubbed copy, and it deletes the private copy
+  whatever happens. A failed scrub can therefore leave nothing behind but, at most, no artifact. The logic is a
+  `lib.sh` function (`deploy_cleanup`) so `test-ci.sh` can exercise it directly.
+- **Field names (N2)**: besides the literal OIDC token, JWT shapes, `ya29.` tokens and `Bearer` values, any field
+  whose name contains `token`, `secret` or `password` (case-insensitive, so `accessToken`, `idToken`, `token`,
+  `client_secret`, `subject_token`, …), in JSON (`"name": "value"`) or form/query (`name=value`) form, has its value
+  redacted. Over-redaction (for example `token_url`) is accepted.
+- **Expansions (N4)**: `vite_setting` reads the committed file alone, so a `${OTHER}` / `$OTHER` expansion that
+  refers to another env file or the shell would read differently here than in the build. `check_settings` refuses any
+  `$` on a line that sets `VITE_API_MODE` or `VITE_API_BASE_URL` (fail closed: a `$` in a trailing comment on such a
+  line is refused too), so the committed values are literal. The post-build bundle check still compares what was
+  baked in.
+

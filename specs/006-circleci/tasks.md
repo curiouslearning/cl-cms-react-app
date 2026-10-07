@@ -73,3 +73,19 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T013 Fix T005: `docs/deploy.md`: who can approve `hold-prod` (anyone; the prod jobs fail for approvers outside
   the context's security group), `SOURCE_AR_REPO` is API-only
 - [X] T014 Records: test plan (QA round 1), CHANGELOG
+
+## Phase 7: QA round 2 (re-verification findings N1–N4)
+
+- [ ] T015 Fix T012 (N3): `deploy.sh`'s exit cleanup never depends on errexit (`set +e` first); the temporary
+  credentials and the original `firebase-debug.log` are removed first, unconditionally, before any scrubbing; the
+  cleanup lives in `lib.sh` (`deploy_cleanup`) and `test-ci.sh` shows that a failing scrub (artifact path pre-created
+  as a directory) leaves no token, no credentials and no unscrubbed log
+- [ ] T016 Fix T012 (N2): the scrubber redacts any JSON or form field whose name contains `token`, `secret` or
+  `password` (camelCase included, case-insensitive: `accessToken`, `idToken`, `refreshToken`, `token`,
+  `subjectToken`, `client_secret`, …); `test-ci.sh` cases
+- [ ] T017 Fix T008 (N4): `check_settings` refuses `$` (Vite's `${…}` / `$VAR` expansion) in the lines that set
+  `VITE_API_MODE` or `VITE_API_BASE_URL`, so the committed settings are literal; corrected `vite_setting` comment;
+  `test-ci.sh` cases
+- [ ] T018 Fix T005/T007/T008 (N1): `docs/deploy.md` describes the current `gates` steps (shellcheck installed and
+  required; `test-ci.sh` as its own step)
+- [ ] T019 Records: test plan (QA round 2), CHANGELOG
