@@ -76,7 +76,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 
 ## Phase 7: QA round 2 (re-verification findings N1–N4)
 
-- [ ] T015 Fix T012 (N3): `deploy.sh`'s exit cleanup never depends on errexit (`set +e` first); the temporary
+- [X] T015 Fix T012 (N3): `deploy.sh`'s exit cleanup never depends on errexit (`set +e` first); the temporary
   credentials and the original `firebase-debug.log` are removed first, unconditionally, before any scrubbing; the
   cleanup lives in `lib.sh` (`deploy_cleanup`) and `test-ci.sh` shows that a failing scrub (artifact path pre-created
   as a directory) leaves no token, no credentials and no unscrubbed log

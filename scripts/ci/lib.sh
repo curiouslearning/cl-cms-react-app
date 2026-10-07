@@ -130,3 +130,53 @@ require_on_main() {
   fi
   printf 'Commit %s is on origin/main\n' "$head"
 }
+
+# A path Node can open: Git Bash on Windows (local runs) needs a Windows path; on CircleCI this is a no-op.
+node_path() {
+  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
+}
+
+# Writes SOURCE to DEST with every token removed (research R10, R12): the literal $CIRCLE_OIDC_TOKEN, Bearer values,
+# token-ish fields, anything shaped like a JWT and Google access tokens. Fails (non-zero) if it can't.
+scrub_debug_log() {
+  # shellcheck disable=SC2016 # JavaScript, not shell
+  SCRUB_SOURCE=$(node_path "$1") SCRUB_DEST=$(node_path "$2") OIDC_TOKEN="${CIRCLE_OIDC_TOKEN:-}" node -e '
+    const fs = require("fs")
+    let log = fs.readFileSync(process.env.SCRUB_SOURCE, "utf8")
+    const token = process.env.OIDC_TOKEN
+    if (token) log = log.split(token).join("[REDACTED-OIDC-TOKEN]")
+    log = log
+      .replace(/(Bearer\s+)[^\s"'"'"',}\]]+/gi, "$1[REDACTED]")
+      .replace(/("?(?:access_token|id_token|refresh_token|subject_token)"?\s*[:=]\s*"?)[^"&\s,}]+/gi, "$1[REDACTED]")
+      .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "[REDACTED-JWT]")
+      .replace(/ya29\.[A-Za-z0-9._-]+/g, "[REDACTED-ACCESS-TOKEN]")
+    fs.writeFileSync(process.env.SCRUB_DEST, log)
+  '
+}
+
+# deploy.sh's exit cleanup, in the current directory (research R12). Never depends on errexit. First, unconditionally:
+# remove WORKDIR (the token and credential files) and take firebase-debug.log out of the working directory (into a
+# private temporary file when STATUS is a failure, else deleted). Then, on failure only, try to keep a scrubbed copy in
+# ci-artifacts/; if that fails, keep nothing. The private copy is always deleted.
+deploy_cleanup() {
+  set +e
+  local status=$1 workdir=${2:-} raw=''
+  if [ -n "$workdir" ]; then rm -rf "$workdir"; fi
+  if [ -e firebase-debug.log ]; then
+    if [ "$status" -ne 0 ]; then
+      raw=$(umask 077 && mktemp) && mv -f firebase-debug.log "$raw"
+    fi
+    rm -rf firebase-debug.log
+  fi
+  if [ -n "$raw" ] && [ -f "$raw" ]; then
+    if mkdir -p ci-artifacts && scrub_debug_log "$raw" ci-artifacts/firebase-debug.log; then
+      echo 'Kept a token-scrubbed copy of firebase-debug.log as a job artifact (ci-artifacts/).'
+    else
+      rm -rf ci-artifacts/firebase-debug.log
+      echo 'Could not scrub firebase-debug.log; not keeping it.' >&2
+    fi
+  fi
+  if [ -n "$raw" ]; then rm -f "$raw"; fi
+  return 0
+}
+

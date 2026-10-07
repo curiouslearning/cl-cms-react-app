@@ -82,5 +82,40 @@ expect_check 'test mock' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cm
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
 
+# deploy_cleanup (research R12): after it, no token, no credentials and no unscrubbed log may remain, even when the
+# scrub fails. Each case runs in its own directory and subshell (deploy_cleanup switches errexit off).
+oidc='eyJhbGciOiJub25lIn0.eyJzdWIiOiJjaXJjbGUifQ.cleanup-test-sig'
+secret_lines() {
+  printf '%s\n' "subject token: $oidc" 'Authorization: Bearer ya29.a0-cleanup-secret' \
+    '{"access_token":"ya29.cleanup-other","id_token":"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"}'
+}
+leaks() {
+  grep -rlE "cleanup-test-sig|cleanup-secret|cleanup-other|c2ln" "$@" 2> /dev/null || true
+}
+# cleanup_case NAME STATUS SETUP EXPECT_ARTIFACT(yes|no)
+cleanup_case() {
+  local name=$1 status=$2 setup=$3 expect_artifact=$4 dir problems=''
+  cases=$((cases + 1))
+  dir="$tmp/cleanup-$cases"
+  mkdir -p "$dir/work"
+  secret_lines > "$dir/firebase-debug.log"
+  printf '%s' "$oidc" > "$dir/work/oidc-token"
+  ( cd "$dir" && eval "$setup" && CIRCLE_OIDC_TOKEN="$oidc" deploy_cleanup "$status" "$dir/work" ) > /dev/null 2>&1
+  [ ! -e "$dir/work" ] || problems+=' credentials left;'
+  [ ! -e "$dir/firebase-debug.log" ] || problems+=' original log left;'
+  [ -z "$(leaks "$dir")" ] || problems+=" token left in: $(leaks "$dir");"
+  if [ "$expect_artifact" = 'yes' ]; then
+    [ -f "$dir/ci-artifacts/firebase-debug.log" ] || problems+=' no scrubbed artifact;'
+    grep -q 'REDACTED' "$dir/ci-artifacts/firebase-debug.log" 2> /dev/null || problems+=' artifact not redacted;'
+  else
+    [ ! -e "$dir/ci-artifacts/firebase-debug.log" ] || problems+=' unexpected artifact;'
+  fi
+  if [ -z "$problems" ]; then pass "$name"; else fail "$name:$problems"; fi
+}
+cleanup_case 'cleanup: failed deploy keeps a scrubbed log' 1 ':' yes
+cleanup_case 'cleanup: successful deploy keeps nothing' 0 ':' no
+cleanup_case 'cleanup: failing scrub (artifact path is a directory)' 1 'mkdir -p ci-artifacts/firebase-debug.log' no
+cleanup_case 'cleanup: failing scrub (node fails)' 1 'node() { return 127; }' no
+
 printf '%s cases, %s failed\n' "$cases" "$failures"
 [ "$failures" -eq 0 ]
