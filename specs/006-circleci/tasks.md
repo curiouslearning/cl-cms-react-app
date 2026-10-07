@@ -86,6 +86,6 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T017 Fix T008 (N4): `check_settings` refuses `$` (Vite's `${…}` / `$VAR` expansion) in the lines that set
   `VITE_API_MODE` or `VITE_API_BASE_URL`, so the committed settings are literal; corrected `vite_setting` comment;
   `test-ci.sh` cases
-- [ ] T018 Fix T005/T007/T008 (N1): `docs/deploy.md` describes the current `gates` steps (shellcheck installed and
+- [X] T018 Fix T005/T007/T008 (N1): `docs/deploy.md` describes the current `gates` steps (shellcheck installed and
   required; `test-ci.sh` as its own step)
 - [ ] T019 Records: test plan (QA round 2), CHANGELOG
