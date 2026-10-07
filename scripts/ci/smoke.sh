@@ -5,7 +5,9 @@
 #
 # Tries APP_URL first. If it can't be reached or doesn't answer 200 (custom domain not connected yet), falls back to
 # https://$FIREBASE_SITE.web.app (SMOKE_FALLBACK_URL overrides it, for local runs). A site that answers but serves
-# another release fails; it is retried a few times first (SMOKE_ATTEMPTS, SMOKE_DELAY_SECONDS).
+# another release fails. The deploy jobs run in a serial group per site (research R8), so no other pipeline deploy can
+# replace the release in between: a different release means this one didn't take effect, or someone deployed outside
+# the pipeline. It is retried only briefly, for CDN propagation (SMOKE_ATTEMPTS=3, SMOKE_DELAY_SECONDS=10).
 #
 # Passes when: / answers 200 with no-cache and nosniff and references the entry script just built; that script answers
 # 200 as JavaScript, cached for at most MAX_ASSET_AGE seconds and not `immutable`; a deep link (/languages) answers 200
@@ -18,7 +20,7 @@ cd "$(dirname "$0")/../.."
 source scripts/ci/lib.sh
 
 entry=$(entry_chunk dist)
-attempts=${SMOKE_ATTEMPTS:-6}
+attempts=${SMOKE_ATTEMPTS:-3}
 delay=${SMOKE_DELAY_SECONDS:-10}
 
 candidates=()
@@ -75,7 +77,7 @@ check_site() {
     problems+=("GET / answered ${status} $(head -c 200 "$tmp/error" 2> /dev/null || true)")
     return 2
   fi
-  grep -qF "/assets/${entry}" "$tmp/body" || problems+=("GET / does not reference /assets/${entry} (another release is live)")
+  grep -qF "/assets/${entry}" "$tmp/body" || problems+=("GET / does not reference /assets/${entry}: another release is live (deploys are serialized, so this one did not take effect or someone deployed outside the pipeline)")
   [[ "$(header cache-control)" == *no-cache* ]] || problems+=("GET / Cache-Control is '$(header cache-control)', expected no-cache")
   [ "$(header x-content-type-options)" = 'nosniff' ] || problems+=('GET / lacks X-Content-Type-Options: nosniff')
 

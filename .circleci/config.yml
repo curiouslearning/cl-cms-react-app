@@ -104,6 +104,8 @@ workflows:
             tags:
               only: /^v\d+\.\d+\.\d+$/
       - deploy-test:
+          # One deploy per site at a time, in pipeline order (research R8).
+          serial-group: << pipeline.project.slug >>/deploy-test
           requires: [gates]
           context: cl-cms-test
           filters:
@@ -118,6 +120,8 @@ workflows:
             tags:
               only: /^v\d+\.\d+\.\d+$/
       - deploy-prod:
+          # One deploy per site at a time, in pipeline order (research R8).
+          serial-group: << pipeline.project.slug >>/deploy-prod
           requires: [hold-prod]
           context: cl-cms-prod
           filters:

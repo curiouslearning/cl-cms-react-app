@@ -37,6 +37,9 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 - The real prod gate is the **restricted context**: CircleCI runs `deploy-prod` only if the person who approves
   `hold-prod` is in the `cl-cms-prod` context's security group, and Google only trusts tokens that carry the prod
   context's ID (cms.md §7.7). Until someone tags a release, the prod path never runs.
+- **Serial deploys**: `deploy-test` and `deploy-prod` each run in a CircleCI serial group
+  (`<< pipeline.project.slug >>/deploy-test`, `…/deploy-prod`): two merges in quick succession deploy one after the
+  other, in pipeline order, and each smoke test checks its own release.
 - Pinned versions: image `cimg/node:22.23.3`; `firebase-tools@15.32.1` (in [scripts/ci/lib.sh](../scripts/ci/lib.sh),
   run with `npx`, not a project dependency). The npm cache is keyed on `package-lock.json`; the `npx` copy of
   firebase-tools is cached on `scripts/ci/lib.sh`.
@@ -48,7 +51,7 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 | --- | --- |
 | [build.sh](../scripts/ci/build.sh) `test\|prod` | Clears `VITE_*` shell variables, refuses a `.env.cms-<env>.local` override, refuses a prod settings file that isn't `http`, runs `npm run build -- --mode cms-<env>`, then reads the values baked into the entry script and fails unless they match the committed file (prod: `http` only) |
 | [deploy.sh](../scripts/ci/deploy.sh) `test\|prod` | Checks the context variables and `CIRCLE_OIDC_TOKEN`; re-checks the bundle (a mock build can never be deployed to prod); maps hosting target `app` to `$FIREBASE_SITE`; writes the OIDC token and an external-account credential file to a private temporary directory (removed on exit) and points `GOOGLE_APPLICATION_CREDENTIALS` at it; runs `firebase deploy --only hosting:app --project $GOOGLE_PROJECT_ID --non-interactive --message "cl-cms-app <sha> …"` |
-| [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript, cached for at most 10 minutes; `/languages` (a deep link) answers 200 with the same `index.html`; a missing `/assets/` file answers 404. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 6 times, 10 s apart |
+| [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript, cached for at most 10 minutes; `/languages` (a deep link) answers 200 with the same `index.html`; a missing `/assets/` file answers 404. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 3 times, 10 s apart, for CDN propagation only: deploys are serialized, so another release being live is a real failure |
 
 ### Hosting configuration
 
@@ -178,5 +181,5 @@ during the bad release recover within 10 minutes, or at once with a hard reload 
 | `Failed to authenticate, have you run firebase login?` | The token exchange failed: check the pool/provider IDs and project number, the provider's attribute condition (CircleCI project and context IDs), and the `workloadIdentityUser` binding |
 | `HTTP Error: 403 … firebasehosting` | The deployer lacks `roles/firebasehosting.admin` in that project |
 | `Unable to deploy to Hosting as there is no Hosting site` | Hosting isn't set up in that project, or `FIREBASE_SITE` names a site that doesn't exist |
-| `smoke test failed … another release is live` | The site serves a different `index.html` than the one just built; check the release in the Firebase console |
+| `smoke test failed … another release is live` | The site serves a different `index.html` than the one just built. Deploys are serialized, so the release didn't take effect or someone deployed outside the pipeline (console or CLI); check the site's release history in the Firebase console |
 | `WARNING: … not answering 200 (custom domain not connected yet?)` | `APP_URL` didn't answer; the deploy was checked on `*.web.app` instead. Finish the custom domain (cms.md §7.8.2) |

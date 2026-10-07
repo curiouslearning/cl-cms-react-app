@@ -65,7 +65,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T009 Fix T002/T003 (D2): rewrite `!/assets/**` (not `**`); `/assets/**` `public, max-age=600`; `404.html`
   `no-cache`; `smoke.sh` requires 404 for a missing `/assets/` file and the new asset lifetime; docs: the caching
   trade-off, rollback through the pipeline only (research R5)
-- [ ] T010 Fix T004/T003 (D4): `deploy-test` and `deploy-prod` in serial groups; the smoke test's stale-release
+- [X] T010 Fix T004/T003 (D4): `deploy-test` and `deploy-prod` in serial groups; the smoke test's stale-release
   handling (3 attempts, explanation) (research R6, R8)
 - [ ] T011 Fix T003 (D5): `deploy.sh prod` refuses a commit that isn't an ancestor of `origin/main` (research R9)
 - [ ] T012 Fix T003/T004: on a failed deploy, a token-scrubbed `firebase-debug.log` is stored as an artifact
