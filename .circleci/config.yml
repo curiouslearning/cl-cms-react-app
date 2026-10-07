@@ -54,6 +54,10 @@ commands:
       - run:
           name: Smoke-test the live site
           command: bash scripts/ci/smoke.sh
+      - store_artifacts:
+          name: Keep the token-scrubbed firebase-debug.log (failed deploys only)
+          path: ci-artifacts
+          when: on_fail
 
 jobs:
   gates:

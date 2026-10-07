@@ -43,6 +43,9 @@ tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
 - Pinned versions: image `cimg/node:22.23.3`; `firebase-tools@15.32.1` (in [scripts/ci/lib.sh](../scripts/ci/lib.sh),
   run with `npx`, not a project dependency). The npm cache is keyed on `package-lock.json`; the `npx` copy of
   firebase-tools is cached on `scripts/ci/lib.sh`.
+- **Failed deploys** keep firebase-tools' `firebase-debug.log` as a job artifact (**Artifacts** tab), but only a copy
+  with every token removed (the OIDC token, JWT-shaped strings, `ya29.` access tokens, `Bearer` values, `*_token`
+  fields); if scrubbing fails, nothing is kept (research R10).
 - Jest runs with 2 workers when `CI=true` (`jest.config.js`): the Docker executor reports the host's CPU count.
 
 ### What each script does

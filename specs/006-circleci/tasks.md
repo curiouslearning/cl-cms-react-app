@@ -68,7 +68,7 @@ T001 → T002 → T003 (uses `lib.sh`, `firebase.json`) → T004 (runs the scrip
 - [X] T010 Fix T004/T003 (D4): `deploy-test` and `deploy-prod` in serial groups; the smoke test's stale-release
   handling (3 attempts, explanation) (research R6, R8)
 - [X] T011 Fix T003 (D5): `deploy.sh prod` refuses a commit that isn't an ancestor of `origin/main` (research R9)
-- [ ] T012 Fix T003/T004: on a failed deploy, a token-scrubbed `firebase-debug.log` is stored as an artifact
+- [X] T012 Fix T003/T004: on a failed deploy, a token-scrubbed `firebase-debug.log` is stored as an artifact
   (research R10)
 - [ ] T013 Fix T005: `docs/deploy.md`: who can approve `hold-prod` (anyone; the prod jobs fail for approvers outside
   the context's security group), `SOURCE_AR_REPO` is API-only
