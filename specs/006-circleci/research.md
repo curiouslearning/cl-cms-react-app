@@ -81,8 +81,18 @@ emits, with Node, so the SPA's deploy jobs need neither the Google Cloud CLI nor
   max-age=31536000, immutable`, listed **after** `**`. Headers are matched on the request path, so a deep link (served
   `index.html` by the rewrite) gets `no-cache` from `**`. Both rules set `Cache-Control` for an asset; the later rule
   wins in superstatic (the Hosting emulator: it applies matching rules in order, `setHeader` overwriting), which is
-  also the documented behavior that common Firebase SPA configs rely on. The live smoke test checks both headers on
-  every deploy, so a difference in production fails `deploy-test` rather than going unnoticed.
+  also the behavior common Firebase SPA configs rely on. The live smoke test checks both headers on every deploy, so
+  a difference in production fails `deploy-test` rather than going unnoticed.
+- Local check (Windows): the 15.32.1 Hosting emulator serves the rewrites but applied no header rule here. Its
+  engine, superstatic, normalizes globs with the OS path separator (`glob-slash`), so on Windows `/assets/**` becomes
+  a backslash path that never matches. Headers were therefore checked with superstatic's own server (what the
+  emulator runs) plus a test-only shim that keeps forward slashes. Linux (CircleCI) and production Hosting are not
+  affected.
+- A missing file under `/assets/` also falls back to `index.html`, and gets the `immutable` header. Hashed names are
+  never reused, so only a client still running an old `index.html` can request one; it fails to load that chunk (the
+  lazy boundary's error and retry), and reloading fetches the new `index.html`. Excluding `/assets/**` from the
+  rewrite would need a negated glob whose support in production Hosting isn't verified, so the plain `**` fallback
+  the task asks for is kept.
 - `X-Frame-Options: SAMEORIGIN`, not `DENY`: the mock build shows previews in an iframe of its own
   `mock-preview.html`. In `http` mode previews come from the API, whose own headers govern framing.
 - No Content-Security-Policy: `index.html` has an inline `<style>` and MUI's Emotion injects `<style>` elements at run

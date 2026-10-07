@@ -180,8 +180,9 @@ variables and GCP roles it needs, and how to release to prod.
 
 - **SC-001**: The config parses and matches the CircleCI schema (or, where schema validation isn't available, parses as
   YAML and is reviewed against FR-001 to FR-009).
-- **SC-002**: The `firebase.json` behavior of US4 is shown against the Firebase Hosting emulator with the pinned
-  `firebase-tools`, using the same smoke script the pipeline runs.
+- **SC-002**: The `firebase.json` behavior of US4 is shown locally with the pinned `firebase-tools`' Hosting engine
+  (its emulator, or superstatic, which the emulator runs), using the same smoke script the pipeline runs, and on every
+  deploy by that smoke script against the live site.
 - **SC-003**: The prod guard rejects a mock prod setting and a mock prod bundle (shown by running the scripts).
 - **SC-004**: `npm run verify` passes at every commit, size gate included.
 

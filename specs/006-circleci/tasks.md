@@ -22,9 +22,10 @@ description: "Task list for the CircleCI pipeline and Firebase Hosting deploys"
 
 ## Phase 2: Hosting
 
-- [ ] T002 [US4] `firebase.json` (target `app`, public `dist`, `** → /index.html`, `no-cache` + security headers on
-  `**`, `immutable` on `/assets/**`); `.gitignore` gains `.firebase/` and `.firebaserc`. Verify with the Hosting
-  emulator (pinned firebase-tools): `/`, a deep link and an asset answer as US4 says
+- [X] T002 [US4] `firebase.json` (target `app`, public `dist`, `** → /index.html`, `no-cache` + security headers on
+  `**`, `immutable` on `/assets/**`); `.gitignore` gains `.firebase/` and `.firebaserc`. Verify with the pinned
+  firebase-tools' Hosting emulator (rewrites) and its engine superstatic (headers; research R5): `/`, a deep link and an
+  asset answer as US4 says
 
 ## Phase 3: Deploy
 
