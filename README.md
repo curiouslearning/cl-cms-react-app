@@ -145,6 +145,15 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 - Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
   `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).
 
+## Deploying
+
+CircleCI runs the quality gates on every branch and PR, deploys `main` to the test site
+(`https://cms-test.curiouslearning.net`, Firebase Hosting), and deploys a `vX.Y.Z` tag to prod after a manual
+approval. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see
+[env.README.md](env.README.md)), and a mock-mode build can never reach prod. The pipeline, its CircleCI context
+variables, the Google Cloud roles it needs and the release steps are in [docs/deploy.md](docs/deploy.md)
+([specs/006-circleci](specs/006-circleci/spec.md)).
+
 ## Production smoke check
 
 `npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
