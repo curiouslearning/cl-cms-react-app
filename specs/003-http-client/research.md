@@ -2,7 +2,7 @@
 
 ## R1. Which contract
 
-- **Decision**: `cl-express-api` `docs/openapi.yaml` v0.3.0 and `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`,
+- **Decision**: `cl-cms-express-api` `docs/openapi.yaml` v0.3.0 and `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`,
   read from the `004-production-hardening` branch at commit `6317388` (not its working tree, which moves). The first
   tasks (T001–T016) were built against v0.2.0 from `002-cms-api-contract` (`95e6962`); every v0.2.0 operation the SPA
   uses is unchanged in v0.3.0.

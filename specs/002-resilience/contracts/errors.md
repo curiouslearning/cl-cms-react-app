@@ -18,7 +18,7 @@ place that tells them apart, at start-up:
   "Can't reach the CMS server" screen with Retry.
 
 The server must therefore answer the session check with **200 and no user** when nobody is signed in (sent to the API
-contract review in `cl-express-api`).
+contract review in `cl-cms-express-api`).
 
 ## Mock controls (`MockControls`, also `window.cmsMock` in dev)
 

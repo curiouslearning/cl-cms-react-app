@@ -20,7 +20,7 @@
 
 ### Out of scope
 
-- **A running `cl-express-api`.** Every automated check runs against a recording fake `fetch`
+- **A running `cl-cms-express-api`.** Every automated check runs against a recording fake `fetch`
   (`src/test/fakeFetch.ts`) answering with contract-shaped JSON (`src/test/contractFixtures.ts`). The end-to-end pass
   against the real API is the human's second pass (§5).
 - **Google sign-in**: the contract has no endpoint yet (F-LATER-1).
@@ -101,9 +101,9 @@ Requirements without a scenario of their own:
 | No frame, no messages (T042) | `PreviewDialog.spec.tsx` → "drops console messages %s, when there is no game frame (T042)" | ✅ |
 | Opaque-origin preview messages; foreign windows ignored | `PreviewDialog.spec.tsx` → "accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows" | ✅ |
 
-## 5. Manual & Exploratory Checklist (second pass, against a running cl-express-api)
+## 5. Manual & Exploratory Checklist (second pass, against a running cl-cms-express-api)
 
-- [ ] Quickstart end to end (`specs/003-http-client/quickstart.md`) with `cl-express-api` on `004-production-hardening`:
+- [ ] Quickstart end to end (`specs/003-http-client/quickstart.md`) with `cl-cms-express-api` on `004-production-hardening`:
   sign in as each role, every section, sign out
 - [ ] Uploads of all three kinds; a deliberately interrupted upload (stop the API mid-upload) resubmitted → the API
   answers 200 with `deduped: true` (check in its log) and no second version appears

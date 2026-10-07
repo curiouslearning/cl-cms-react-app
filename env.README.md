@@ -24,11 +24,11 @@ Values are read when `npm run dev` starts or when `npm run build` runs. Restart 
 Nothing to configure: `npm run dev` uses the in-memory mock by default. The sign-in screen offers "Sign in as admin /
 user / contributor". `window.cmsMock` in the browser console simulates failures (README → Running it).
 
-## 2. Local HTTP mode against cl-express-api
+## 2. Local HTTP mode against cl-cms-express-api
 
-1. **Run the API.** In `../cl-express-api`: `npm install`, then `npm run dev`. Its defaults are what the CMS needs:
+1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. Its defaults are what the CMS needs:
    `PORT=3000`, `DATA_SOURCE=mock` (sample data) and `AUTH_PROVIDER=mock` (sign in by role, no Google). They are in
-   `cl-express-api/src/config/env.ts` and its `.env.example`. Check it is up: `curl http://localhost:3000/health`.
+   `cl-cms-express-api/src/config/env.ts` and its `.env.example`. Check it is up: `curl http://localhost:3000/health`.
 2. **Point the CMS at it.** In `.env.local`:
 
    ```bash
@@ -46,7 +46,7 @@ user / contributor". `window.cmsMock` in the browser console simulates failures 
 3. **Run the CMS.** `npm run dev`, open the printed address (default `http://localhost:5173`). The sign-in screen shows
    the role picker because the API reports `provider: "mock"`. Each role signs in as one of the API's seeded test
    accounts: `admin@curiouslearning.org`, `editor@curiouslearning.org` (role `user`) and
-   `contributor@curiouslearning.org` (`cl-express-api/src/features/users/users.fixtures.ts`).
+   `contributor@curiouslearning.org` (`cl-cms-express-api/src/features/users/users.fixtures.ts`).
 4. **Uploads, icons and previews** go through the same proxy: icons are same-origin images that carry the session
    cookie, and previews are sandboxed capability URLs (`/api/previews/<token>/`) that need no session. The API
    rate-limits each client (429 with a "try again in N s" message); its limits are in its own `.env.example`.

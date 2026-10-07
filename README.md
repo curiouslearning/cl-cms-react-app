@@ -9,7 +9,7 @@ spec files kept next to the code they test, with `jest-axe` accessibility checks
 [Spec Kit](https://github.com/github/spec-kit) spec-driven development. The feature specs are
 [specs/001-cms-frontend](specs/001-cms-frontend/spec.md), [specs/002-resilience](specs/002-resilience/spec.md) (error
 screens, unreachable server, keyboard checks), [specs/003-http-client](specs/003-http-client/spec.md) (the client for
-cl-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
+cl-cms-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
 
 ## Running it
 
@@ -32,11 +32,11 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.reset()` | Restores the seed data |
 
-### Against the CMS API (cl-express-api)
+### Against the CMS API (cl-cms-express-api)
 
 ```bash
 cp .env.example .env.local   # then set VITE_API_MODE=http
-npm run dev                  # with cl-express-api running on http://localhost:3000
+npm run dev                  # with cl-cms-express-api running on http://localhost:3000
 ```
 
 | Variable | Values | Default |
@@ -48,7 +48,7 @@ npm run dev                  # with cl-express-api running on http://localhost:3
 Every setting, and where its value comes from (mock, local, production), is in [.env.example](.env.example) and
 [env.README.md](env.README.md). `VITE_*` values end up in the browser bundle: never put a secret in one.
 
-The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-express-api/docs/openapi.yaml`, as mapped in
+The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-cms-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
 sign-in, the sign-in screen shows the same role picker as mock mode. All 44 `CmsApi` operations work over HTTP:
 uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it

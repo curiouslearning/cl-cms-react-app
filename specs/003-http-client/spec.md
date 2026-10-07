@@ -7,7 +7,7 @@
 **Status**: Draft
 
 **Input**: Orchestrator brief (MIGRATION.md §4, decisions D1, D3, D4): "Implement `createHttpApi` against
-`cl-express-api/docs/openapi.yaml` (branch `002-cms-api-contract`), with the mapping in
+`cl-cms-express-api/docs/openapi.yaml` (branch `002-cms-api-contract`), with the mapping in
 `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Adopt REST paths, bare-array collections, `null`
 instead of `""`, the `{error:{code,message,details?}}` envelope, PATCH updates, flat `/api/core-slugs`, publishing
 `rebuild-requests`/`publish-requests` (202), flat created tokens, `/api/me` with `provider`, mock sign-in
@@ -21,7 +21,7 @@ is mock, contract tests against a mocked fetch, an annotated `.env.example` and 
 ## Context
 
 Specs 001 and 002 built the CMS single-page app against an in-memory mock behind one data seam (`CmsApi`). The
-real server, `cl-express-api`, now publishes the REST contract both projects follow (decision D1).
+real server, `cl-cms-express-api`, now publishes the REST contract both projects follow (decision D1).
 
 **Update 2026-10-02 (orchestrator)**: the backend finished its specs 002–004, and the final contract is v0.3.0 on
 branch `004-production-hardening` (56 operations). It maps **all 44** `CmsApi` members, so uploads (one multipart
@@ -202,7 +202,7 @@ icons appear in the inventory; and the preview plays the game from the server in
 
 ### Key Entities
 
-- **Contract**: `cl-express-api/docs/openapi.yaml` v0.3.0, the one both projects follow.
+- **Contract**: `cl-cms-express-api/docs/openapi.yaml` v0.3.0, the one both projects follow.
 - **Session answer**: whether someone is signed in, the sign-in provider (mock or Google) and the user.
 - **Error envelope**: a code, a message and optional details.
 
@@ -219,7 +219,7 @@ icons appear in the inventory; and the preview plays the game from the server in
 
 ## Assumptions
 
-- The contract is taken from the `004-production-hardening` branch of `cl-express-api` (commit `6317388`, v0.3.0);
+- The contract is taken from the `004-production-hardening` branch of `cl-cms-express-api` (commit `6317388`, v0.3.0);
   later changes there need a follow-up here. (The first pass of this spec used v0.2.0 from `002-cms-api-contract`.)
 - Local development uses one address through the development proxy (D4); production layout is decision M1.
 - Google sign-in comes later (F-LATER-1); the contract has no endpoint for it yet.

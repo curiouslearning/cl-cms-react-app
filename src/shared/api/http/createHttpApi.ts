@@ -23,7 +23,7 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
 
 /**
- * The client for cl-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md): all 44 `CmsApi`
+ * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md): all 44 `CmsApi`
  * members. No page or component changes.
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {

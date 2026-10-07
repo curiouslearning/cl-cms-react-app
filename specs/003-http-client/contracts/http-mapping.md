@@ -1,6 +1,6 @@
 # Contract: `CmsApi` over HTTP (as implemented)
 
-**Normative contract**: `cl-express-api/docs/openapi.yaml` v0.3.0 (branch `004-production-hardening`, commit `6317388`),
+**Normative contract**: `cl-cms-express-api/docs/openapi.yaml` v0.3.0 (branch `004-production-hardening`, commit `6317388`),
 with its SPA mapping `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Both projects follow it (D1). If
 this file and the API's contract disagree, the API's contract wins and this file is out of date.
 
