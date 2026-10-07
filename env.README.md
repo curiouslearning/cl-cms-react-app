@@ -73,7 +73,8 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
   merge; the next deploy from `main` uses it.
 - **What the build script guarantees.** It clears every `VITE_*` shell variable (they would beat the files), refuses
   to build when a `.env.cms-test.local` / `.env.cms-prod.local` override exists, reads the file with Vite's own
-  parser (so `KEY = value`, `export`, quotes and comments mean what they mean to Vite) and requires both keys in it,
+  parser (so `KEY = value`, `export`, quotes and comments mean what they mean to Vite), requires both keys in it,
+  refuses a `$` expansion in them (the values must be literal),
   and after building reads the
   values baked into the entry script and fails unless they match the committed file. For prod it also fails, before
   and after building, unless the mode is `http`: a mock build can't be deployed to prod. Your own `.env.local` does

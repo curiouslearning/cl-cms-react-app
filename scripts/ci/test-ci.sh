@@ -78,6 +78,13 @@ expect_check 'mode missing' test "$url" fail "must set VITE_API_MODE"
 expect_check 'URL missing' test 'VITE_API_MODE=mock' fail "must set VITE_API_BASE_URL"
 expect_check 'test mock' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cms-api-test.curiouslearning.net' pass
 
+# Expansions are refused in the two keys (QA round 2, N4): the settings must be literal.
+expect_check 'expansion with braces in the mode' prod $'VITE_API_MODE=${CMS_MODE}\n'"$url" fail "must be literal"
+expect_check 'bare expansion in the URL' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://$API_HOST' fail "must be literal"
+expect_check 'expansion with export and spaces' prod $'export VITE_API_MODE = ${MODE:-http}\n'"$url" fail "must be literal"
+expect_check 'expansion in a later override' prod $'VITE_API_MODE=http\n'"$url"$'\nVITE_API_MODE=$X' fail "must be literal"
+expect_check 'a dollar sign in another key is fine' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cms-api-test.curiouslearning.net\nVITE_OTHER=${X}' pass
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass

@@ -31,9 +31,12 @@ mode_for() {
   esac
 }
 
-# The value of KEY in the dotenv FILE, read exactly as Vite reads it for MODE (its loadEnv: `KEY = value`, `export`,
-# quotes, trailing comments, the last assignment wins; research R2). Only that file counts: it is copied into an empty
-# directory, and VITE_* shell variables (which loadEnv would prefer) are dropped. Prints nothing when KEY is unset.
+# The value of KEY in the dotenv FILE, parsed as Vite parses it for MODE (its loadEnv: `KEY = value`, `export`,
+# quotes, trailing comments, the last assignment wins; research R2). It reads that file alone: it is copied into an
+# empty directory, and VITE_* shell variables (which loadEnv would prefer) are dropped. So a `${OTHER}` expansion
+# that points at another env file or the shell would not resolve here as it does in the build; check_settings
+# therefore refuses expansions in the VITE_API_* keys (research R12), and the post-build bundle check compares what
+# was really baked in. Prints nothing when KEY is unset.
 vite_setting() {
   local file=$1 mode=$2 key=$3 dir dir_for_node value
   [ -f "$file" ] || die "$file not found"
@@ -62,6 +65,12 @@ check_settings() {
   local env_name=$1 mode file api_mode api_url
   mode=$(mode_for "$env_name")
   file=${2:-.env.$mode}
+  [ -f "$file" ] || die "$file not found"
+  # The two keys must be literal: no Vite/dotenv expansion ($VAR, ${VAR}), which could resolve from other env files or
+  # the shell (research R12). Fails closed: any `$` on a line that sets either key, comments included.
+  if grep -E '^[[:space:]]*(export[[:space:]]+)?VITE_API_(MODE|BASE_URL)[[:space:]]*[=:]' "$file" | grep -q '[$]'; then
+    die "$file uses \$ (a variable expansion) in VITE_API_MODE or VITE_API_BASE_URL; these settings must be literal"
+  fi
   api_mode=$(vite_setting "$file" "$mode" VITE_API_MODE)
   api_url=$(vite_setting "$file" "$mode" VITE_API_BASE_URL)
   [ -n "$api_mode" ] || die "$file must set VITE_API_MODE"
