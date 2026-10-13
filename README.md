@@ -86,6 +86,13 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 - A content is one JSON document per language, edited in a **Form** generated from the app's schema
   (react-jsonschema-form; levels and other lists of objects open one item at a time, so a full FTM language stays
   responsive) or as **JSON**. It is checked against the schema in the browser before it is sent.
+- **CMS pickers** ([spec 009](specs/009-cms-pickers/spec.md)): a string field the schema marks with `x-cms-source`
+  (`"grapheme"`, `"word"`, `"audio"` or a list of them; FTM 2.1.0 marks the stone text, the prompt text and the prompt
+  recording) offers the content language's CMS graphemes and/or words, or, for `"audio"`, the grapheme sounds and words
+  that have a recording, whose public audio link is written and can be played. Any other text is still accepted and
+  marked "Not in CMS"; it never blocks saving. Picking one field never fills another. The lists load once per language
+  and follow the **Content language** select; contributors see plain values. In mock mode the seed has no recordings:
+  upload one on a grapheme or word page to see it offered (its public link points at `VITE_API_BASE_URL`).
 - **Launch** opens the app in a new tab with `?content=<the content's public address>`
   (`<VITE_API_BASE_URL or the CMS's own address>/api/public/contents/<id>`).
 - **Mock mode**: every app URL "serves" the seeded Feed The Monster schema, except hosts under `.invalid`
