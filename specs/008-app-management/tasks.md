@@ -109,12 +109,13 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   the root/collections split; schema defaults via `getDefaultFormState`; research R15, R19, R20). Specs:
   `documentIssues.spec.ts`, `schemaTools.spec.ts` (with the FTM fixture schema and the seeded document). (FR-016,
   FR-017, FR-018)
-- [ ] T010 [US4] The Form tab in the lazy `editor/` chunk: `editor/templates.tsx` (collapsible
+- [X] T010 [US4] The Form tab in the lazy `editor/` chunk: `editor/templates.tsx` (collapsible
   `ArrayFieldItemTemplate`: object/array items closed by default, rjsf's add/remove/move buttons named after the
   item), `editor/CollectionField.tsx` (a top-level array of objects as closed items, each opened item its own rjsf
   form over the item; Add/Remove/Move up/Move down; stable keys; memoised rows; problem counts on headers),
   `editor/DocumentForm.tsx` (root form + collections, read-only mode, `extraErrors` from T009's routing),
-  `editor/index.ts`. Specs: `templates.spec.tsx`, `CollectionField.spec.tsx`, `DocumentForm.spec.tsx` (labels and
+  `editor/formSettings.ts` (shared form settings; headings `h3` and help as text, so headings don't skip levels),
+  `editor/index.ts`. Specs: `templates.spec.tsx`, `DocumentForm.spec.tsx` (also covers `CollectionField`; labels and
   help from title/description, controls per type, add/remove/reorder/collapse, problems on fields and counts, the full
   FTM English-shaped document of 150 levels renders only closed headers and a change re-processes one item).
   (US4 scenarios 15–16, 20–21, FR-016, FR-018, FR-019, SC-004)

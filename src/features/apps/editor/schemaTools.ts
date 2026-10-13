@@ -1,8 +1,10 @@
-import { getDefaultFormState, type RJSFSchema, type ValidatorType } from '@rjsf/utils'
+import { getDefaultFormState, type ErrorSchema, type RJSFSchema, type ValidatorType } from '@rjsf/utils'
 import { customizeValidator } from '@rjsf/validator-ajv8'
 import Ajv2020, { type ErrorObject } from 'ajv/dist/2020'
 
 import type { JsonObject, ValidationIssue } from '@/shared/api'
+
+import type { ErrorTree } from '../model/documentIssues'
 
 /**
  * The document editor's schema tools (spec 008, research R14, R15, R19, R20): the rjsf validator, the browser check
@@ -149,4 +151,17 @@ export function documentLayout(schema: RJSFSchema): DocumentLayout {
 /** What a new document (or a new item of `schema`) starts from: the schema's defaults, as the form derives them. */
 export function schemaDefaults(validator: ValidatorType, schema: RJSFSchema): unknown {
   return getDefaultFormState(validator, schema, undefined, schema)
+}
+
+/** A routed problem tree as rjsf's `extraErrors` (research R16). */
+export function toErrorSchema(tree: ErrorTree): ErrorSchema {
+  const out: ErrorSchema = {}
+  for (const [key, value] of Object.entries(tree)) {
+    if (key === '__errors') {
+      if (Array.isArray(value)) out.__errors = value
+    } else if (value && !Array.isArray(value)) {
+      out[key] = toErrorSchema(value)
+    }
+  }
+  return out
 }
