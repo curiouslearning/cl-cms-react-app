@@ -16,13 +16,17 @@ Values are read when `npm run dev` starts or when `npm run build` runs. Restart 
 | Setting | Used by | Mock mode | Local HTTP mode | Test site (`.env.cms-test`) | Prod site (`.env.cms-prod`) |
 | ------- | ------- | --------- | --------------- | --------------------------- | --------------------------- |
 | `VITE_API_MODE` | app | `mock` (or unset) | `http` | `mock` during the mock phase, then `http` | `http` (enforced) |
-| `VITE_API_BASE_URL` | app | ignored | empty | `https://cms-api-test.curiouslearning.net` | `https://cms-api-next.curiouslearning.net` |
+| `VITE_API_BASE_URL` | app | only for launch addresses (spec 008) | empty | `https://cms-api-test.curiouslearning.net` | `https://cms-api-next.curiouslearning.net` |
 | `CMS_API_PROXY_TARGET` | dev/preview server | ignored | the local API, default `http://localhost:3000` | not used | not used |
 
 ## 1. Mock mode (no server)
 
 Nothing to configure: `npm run dev` uses the in-memory mock by default. The sign-in screen offers "Sign in as admin /
 user / contributor". `window.cmsMock` in the browser console simulates failures (README → Running it).
+
+`VITE_API_BASE_URL` still sets where **Launch** points a launched app for its content (Apps, spec 008):
+`<VITE_API_BASE_URL>/api/public/contents/<id>`, or the CMS's own address when it is empty, the same address HTTP mode
+builds. The mock serves nothing there, so the app can only load the content if a real API with that content answers.
 
 ## 2. Local HTTP mode against cl-cms-express-api
 

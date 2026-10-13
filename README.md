@@ -72,9 +72,27 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 ## Routes
 
 `/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
-`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/tokens` · `/users` (admins only). See
+`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
+`/:id/contents/new`, `/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
 [contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
-chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors.
+chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors;
+`/apps/new` and `/apps/:id/edit` for admins.
+
+### Apps ([spec 008](specs/008-app-management/spec.md))
+
+- **Apps** lists the games the CMS manages. Registering an app takes its name and URL; on save the API loads the
+  app's content schema from `<app URL>/content-schema.json` (or the admin uploads the schema file instead). An app's
+  page shows where the schema comes from and offers **Reload schema**.
+- A content is one JSON document per language, edited in a **Form** generated from the app's schema
+  (react-jsonschema-form; levels and other lists of objects open one item at a time, so a full FTM language stays
+  responsive) or as **JSON**. It is checked against the schema in the browser before it is sent.
+- **Launch** opens the app in a new tab with `?content=<the content's public address>`
+  (`<VITE_API_BASE_URL or the CMS's own address>/api/public/contents/<id>`).
+- **Mock mode**: every app URL "serves" the seeded Feed The Monster schema, except hosts under `.invalid`
+  (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's documents over HTTP,
+  so a launched app opens with the right `content` address but can't fetch it (it shows its own error screen) unless
+  a real API answering at that address has a content with the same id; see
+  [quickstart.md](specs/008-app-management/quickstart.md).
 
 ## Scripts
 

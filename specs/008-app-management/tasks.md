@@ -141,8 +141,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T013 Accessibility checks for every new route and role whose screen differs (`/apps`, `/apps/app-ftm`,
   `/apps/app-ftm/contents/ac-ftm-en-starter` with the Form tab and an opened level, the JSON tab, the admin and editor
   forms, the not-authorized screens) in `src/app/a11y.spec.tsx`. (FR-013, SC-002)
-- [ ] T014 README: the Apps section in Routes, schema loading and the Form tab, and what a launched app can reach in
-  mock mode (quickstart.md); env.README.md: `VITE_API_BASE_URL` also sets launch addresses in mock mode.
+- [X] T014 README: the Apps section in Routes, schema loading and the Form tab, and what a launched app can reach in
+  mock mode (quickstart.md); env.README.md: `VITE_API_BASE_URL` also sets launch addresses in mock mode; plan.md's
+  structure brought up to date (the editor's files).
 - [ ] T015 Update `CHANGELOG.md` under `[Unreleased]` (Added: App management; the new dependencies), linking the spec
   folder.
 - [ ] T016 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`

@@ -113,6 +113,8 @@ src/
 │       │   AppDetailPage.tsx, SchemaViewer.tsx, ContentsTable.tsx, ContentFormPage.tsx, ValidationIssues.tsx
 │       ├── editor/                   # the lazy document editor chunk (rjsf + Ajv; research R14–R20)
 │       │   ├── DocumentEditor.tsx    # Form / JSON tabs over one document
+│       │   ├── JsonDocumentField.tsx # the JSON tab (moved from components/ by T011: only the editor uses it)
+│       │   ├── formSettings.ts       # shared rjsf settings and templates
 │       │   ├── DocumentForm.tsx      # root form + collections (R19)
 │       │   ├── CollectionField.tsx   # closed-by-default items, each its own rjsf form
 │       │   ├── templates.tsx         # collapsible ArrayFieldItemTemplate for rjsf
@@ -121,6 +123,7 @@ src/
 │       ├── model/appRules.ts         # name/URL rules, readSchema, schema file name, isOutdated, paths
 │       ├── model/contentRules.ts     # name rule, parseDocument, formatIssue
 │       ├── model/documentIssues.ts   # JSON Pointer parsing, issue → field mapping (R16)
+│       ├── model/documentText.ts     # parseDocument (the JSON tab's text)
 │       └── index.ts
 └── shared/
     ├── api/launchUrl.ts              # buildLaunchUrl / publicContentUrl (the one tested function)
