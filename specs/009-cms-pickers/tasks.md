@@ -100,7 +100,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   scenario 9); choosing a language again while its first load is still pending uses that load; the graphemes list
   failing while the words list succeeds shows the failure note and no hints. Specs: `ContentFormPage.spec.tsx`,
   `cmsOptions.spec.tsx`.
-- [ ] T016 Bring `test-plan.md` up to date with QA round 1: the live end-to-end run (API 011 and the game), the
+- [X] T016 Bring `test-plan.md` up to date with QA round 1: the live end-to-end run (API 011 and the game), the
   real-browser timings, the new rows, the latest `verify` and coverage; the tolerant `publicAudioUrl` decoder as a
   known gap (make it required once API 011 is deployed); `CHANGELOG.md` unchanged in substance.
 
