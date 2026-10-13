@@ -1,0 +1,146 @@
+import type { Grapheme, Word } from '@/shared/api'
+
+/**
+ * The CMS pickers' model (spec 009, contract v3 §5; data-model.md): which fields pick from the CMS, and the options a
+ * language's graphemes and words give them. Pure TypeScript: the editor loads the lists and renders the pickers.
+ */
+
+/** Where a string's value can be picked from (`x-cms-source`). */
+export type CmsSource = 'grapheme' | 'word' | 'audio'
+
+/** In this order: options are grouped by source, graphemes first. */
+const SOURCES: readonly CmsSource[] = ['grapheme', 'word', 'audio']
+
+const KEYWORD = 'x-cms-source'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The known sources of a field's schema (`x-cms-source` as a string or an array), deduplicated, in the order
+ * grapheme, word, audio. Unknown values are ignored (contract §5): a field without a known one stays plain text.
+ */
+export function cmsSourcesOf(schema: unknown): readonly CmsSource[] {
+  if (!isRecord(schema)) return []
+  const raw = schema[KEYWORD]
+  const values: readonly unknown[] = Array.isArray(raw) ? raw : [raw]
+  return SOURCES.filter((source) => values.includes(source))
+}
+
+/** Every known source used anywhere in `schema` (walked once; shared and cyclic objects are visited once). */
+export function sourcesUsedBy(schema: unknown): ReadonlySet<CmsSource> {
+  const found = new Set<CmsSource>()
+  const seen = new Set<object>()
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null || seen.has(value)) return
+    seen.add(value)
+    if (Array.isArray(value)) {
+      value.forEach(walk)
+      return
+    }
+    if (isRecord(value)) {
+      for (const source of cmsSourcesOf(value)) found.add(source)
+      Object.values(value).forEach(walk)
+    }
+  }
+  walk(schema)
+  return found
+}
+
+/** A value the CMS offers for a field. */
+export interface PickerOption {
+  /** What is written to the document: a text, or a recording's public link. */
+  readonly value: string
+  /** What the list shows: `a`, `cat`, `a — /a/`. */
+  readonly label: string
+  readonly group: string
+  /** Audio options only: the CMS's own address of the recording, to play it in the CMS (research R5). */
+  readonly previewUrl: string | null
+}
+
+/** The CMS's own addresses of recordings (`api.graphemes.soundAudioUrl`, `api.words.audioUrl`). */
+export interface PreviewUrls {
+  sound(graphemeId: string, soundId: string, version: string): string
+  word(wordId: string, version: string): string
+}
+
+/** A language's options, built once per combination of sources (research R2). */
+export interface CmsCatalog {
+  /** The options for `sources`: the same array for the same sources, whatever their order. */
+  options(sources: readonly CmsSource[]): readonly PickerOption[]
+  /** The option whose value is exactly `value` (the first, when a text is in two groups). */
+  find(sources: readonly CmsSource[], value: string): PickerOption | undefined
+}
+
+const text = (group: string) => (item: { readonly text: string }): PickerOption => ({
+  value: item.text,
+  label: item.text,
+  group,
+  previewUrl: null,
+})
+
+/** The options of one source, in the API's order (by text). */
+function sourceOptions(source: CmsSource, graphemes: readonly Grapheme[], words: readonly Word[], urls: PreviewUrls): PickerOption[] {
+  switch (source) {
+    case 'grapheme':
+      return graphemes.map(text('Graphemes'))
+    case 'word':
+      return words.map(text('Words'))
+    case 'audio':
+      return [
+        ...graphemes.flatMap((g) =>
+          g.sounds.flatMap((s) =>
+            s.publicAudioUrl === null
+              ? []
+              : [
+                  {
+                    value: s.publicAudioUrl,
+                    label: `${g.text} — ${s.phoneme.label}`,
+                    group: 'Grapheme sounds',
+                    previewUrl: urls.sound(g.id, s.id, g.updatedAt),
+                  },
+                ],
+          ),
+        ),
+        ...words.flatMap((w) =>
+          w.publicAudioUrl === null
+            ? []
+            : [{ value: w.publicAudioUrl, label: w.text, group: 'Words', previewUrl: urls.word(w.id, w.updatedAt) }],
+        ),
+      ]
+    default: {
+      const unknown: never = source
+      return unknown
+    }
+  }
+}
+
+/** The options of a language's graphemes and words. Nothing is built until a field asks, then once per source set. */
+export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Word[], urls: PreviewUrls): CmsCatalog {
+  const built = new Map<string, { readonly options: readonly PickerOption[]; readonly byValue: ReadonlyMap<string, PickerOption> }>()
+  const entry = (sources: readonly CmsSource[]) => {
+    const ordered = SOURCES.filter((s) => sources.includes(s))
+    const key = ordered.join('+')
+    let found = built.get(key)
+    if (!found) {
+      const options = ordered.flatMap((s) => sourceOptions(s, graphemes, words, urls))
+      const byValue = new Map<string, PickerOption>()
+      for (const option of options) if (!byValue.has(option.value)) byValue.set(option.value, option)
+      found = { options, byValue }
+      built.set(key, found)
+    }
+    return found
+  }
+  return {
+    options: (sources) => entry(sources).options,
+    find: (sources, value) => entry(sources).byValue.get(value),
+  }
+}
+
+/** The options whose label or value contains `typed` (ignoring case); all of them for an empty text. */
+export function matchOptions(options: readonly PickerOption[], typed: string): readonly PickerOption[] {
+  const needle = typed.trim().toLocaleLowerCase()
+  if (!needle) return options
+  return options.filter((o) => o.label.toLocaleLowerCase().includes(needle) || o.value.toLocaleLowerCase().includes(needle))
+}

@@ -31,7 +31,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   (absent → `null`; a present non-string, non-null value fails); the mock's links in `mock/lexicon.ts` (built from the
   API base like the content `publicUrl`; `null` without audio); `src/test/contractFixtures.ts`. Specs: `dto.spec.ts`,
   `graphemes.spec.ts`, `words.spec.ts`, `mock/lexicon.spec.ts`. (FR-009)
-- [ ] T003 The picker model `src/features/apps/model/cmsSources.ts` (data-model): `cmsSourcesOf`, `sourcesUsedBy`,
+- [X] T003 The picker model `src/features/apps/model/cmsSources.ts` (data-model): `cmsSourcesOf`, `sourcesUsedBy`,
   `buildCatalog` (options per source combination built once, `find`), `matchOptions`. Spec: `cmsSources.spec.ts`
   (string and array annotations, unknown values ignored, groups and labels, audio only with a public link, a grapheme
   with several sounds, a text in two groups, the same array for the same sources, exact matching, case-insensitive
