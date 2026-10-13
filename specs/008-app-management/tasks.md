@@ -146,7 +146,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   structure brought up to date (the editor's files).
 - [X] T015 Update `CHANGELOG.md` under `[Unreleased]` (Added: App management; the new dependencies), linking the spec
   folder.
-- [ ] T016 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`
+- [X] T016 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability for every acceptance scenario, coverage, `npm run verify` results).
 
 ## Phase 8: Follow-ups
