@@ -122,6 +122,7 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | Decoders reject missing `schemaUrl`, bad `schemaFetchedAt`; read `publicUrl` | dto.spec → "rejects %s (spec 008)", "reads apps and contents…"; http/apps.spec | ✅ |
 | Schema address of a file URL, userinfo dropped; URL with credentials refused (amended §4) | schemaUrl.spec; appRules.spec; AppFormPage.spec → "shows the schema address of an app URL that names a file…", "names the problem…"; mock/apps.spec | ✅ |
 | Field problems cleared when the document is replaced | ContentFormPage.spec → "clears the problems shown on fields once %s replaces the document" | ✅ |
+| Problems of a save from the JSON tab (browser check or server 422) show on fields after switching to Form | ContentFormPage.spec → "shows the browser check's problems on fields after saving from the JSON tab", "shows a server 422 on fields after saving %s from the JSON tab" (T030) | ✅ |
 | Malformed id (API 400) shown as not found | AppDetailPage.spec, AppFormPage.spec, ContentFormPage.spec → "treats the API's 400 for a malformed … id as not found" | ✅ |
 | Language selects named apart from the header's picker | a11y.spec → "names every language select on %s distinctly…" | ✅ |
 | Extra property in the API's words | schemaTools.spec, mock/apps.spec (`must NOT have additional property "x"`) | ✅ |
@@ -156,7 +157,7 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, 0 warnings |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 2301/2301 tests, 130 suites |  |
+| test        | ✅ 2304/2304 tests, 130 suites |  |
 | build       | ✅      | Apps section chunk 7.2 kB gzip; document editor chunk 163 kB gzip (lazy) |
 | size        | ✅ 135.72 kB initial JS (budget 150 kB) | was 134.68 kB before the feature: +1.0 kB for the section's routes, nav entry and the router hooks it uses; chunk graph sound (62 chunks) |
 

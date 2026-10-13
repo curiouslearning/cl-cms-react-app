@@ -61,7 +61,8 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
   const [tab, setTab] = useState<TabName>(compiled.ok ? 'form' : 'json')
   const [jsonProblem, setJsonProblem] = useState<string | null>(null)
   const json = useRef<JsonDocumentHandle>(null)
-  // The text the JSON tab opened with: an unchanged text doesn't replace the document.
+  // The JSON tab's text as the document last had it (when the tab opened, a file was loaded or the text was taken as
+  // the document): an unchanged text doesn't replace the document.
   const [jsonOpenedWith, setJsonOpenedWith] = useState('')
 
   /** The document as the active tab has it; on the JSON tab, the parsed text (or the parser's message). */
@@ -74,7 +75,11 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
       return { ok: false }
     }
     setJsonProblem(null)
-    if (text !== jsonOpenedWith) onReplaced?.()
+    if (text !== jsonOpenedWith) {
+      onReplaced?.()
+      // This text is now the document: problems found in it from here on (a save) are about it (T030).
+      setJsonOpenedWith(text)
+    }
     setDocument(parsed.value)
     return { ok: true, value: parsed.value }
   }
@@ -112,8 +117,8 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
             problem={jsonProblem}
             onLoaded={() => {
               setJsonProblem(null)
-              setJsonOpenedWith('')
               onReplaced?.()
+              setJsonOpenedWith(json.current?.getText() ?? '')
             }}
           />
         ) : compiled.ok ? (

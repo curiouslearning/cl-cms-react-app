@@ -275,6 +275,49 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('/title: must not be "Feed The Monster"')
   })
 
+  it('shows the browser check’s problems on fields after saving from the JSON tab (T030)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const update = jest.spyOn(mock.api.appContents, 'update')
+    render(EDIT, 'user', mock)
+    await ready()
+    await openJson()
+    setJson(JSON.stringify({ ...ftmEnglishStarter, title: '' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('/title: must NOT have fewer than 1 characters')
+    expect(update).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await ready()).toHaveValue('')
+    expect(screen.getByText('must NOT have fewer than 1 characters')).toHaveAttribute('id', 'root_title__error-0')
+  })
+
+  it.each([
+    ['edited JSON text', () => Promise.resolve(setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'Server says no' })))],
+    [
+      'a loaded file',
+      () =>
+        userEvent.upload(
+          screen.getByLabelText('Choose a JSON file'),
+          new File([JSON.stringify({ ...ftmEnglishStarter, title: 'Server says no' })], 'doc.json', { type: 'application/json' }),
+        ),
+    ],
+  ])('shows a server 422 on fields after saving %s from the JSON tab (T030)', async (_, replace) => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'update').mockRejectedValueOnce(
+      new ApiError('Content does not match the app schema 2.0.0 (1 problem)', 422, {
+        issues: [{ path: '/title', message: 'must not be "Server says no"' }],
+      }),
+    )
+    render(EDIT, 'user', mock)
+    await ready()
+    await openJson()
+    await replace()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('/title: must not be "Server says no"')
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await ready()).toHaveValue('Server says no')
+    expect(screen.getByText('must not be "Server says no"')).toHaveAttribute('id', 'root_title__error-0')
+  })
+
   it('shows other refusals’ messages, e.g. a duplicate name (scenario 11)', async () => {
     render(`${NEW}?lang=en`)
     await ready()
