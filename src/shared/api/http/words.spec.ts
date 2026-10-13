@@ -15,6 +15,7 @@ const decoded = {
   languageCode: 'en',
   text: 'cat',
   hasAudio: false,
+  publicAudioUrl: null,
   segments: [
     {
       position: 0,
@@ -24,6 +25,7 @@ const decoded = {
         phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' },
         hasAudio: true,
         sortOrder: 0,
+        publicAudioUrl: fx.soundJson.publicAudioUrl,
         graphemeText: 'c',
       },
     },

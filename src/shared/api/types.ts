@@ -370,6 +370,8 @@ export interface Sound {
   readonly phoneme: PhonemeRef
   readonly hasAudio: boolean
   readonly sortOrder: number
+  /** Absolute public link to the recording, fetchable without signing in; `null` without one (contract v3 §5). */
+  readonly publicAudioUrl: string | null
 }
 
 /** A written unit of a language ("c", "sh", "ane"). */
@@ -400,6 +402,8 @@ export interface Word {
   readonly languageCode: string
   readonly text: string
   readonly hasAudio: boolean
+  /** Absolute public link to the recording, fetchable without signing in; `null` without one (contract v3 §5). */
+  readonly publicAudioUrl: string | null
   readonly segments: readonly WordSegment[]
   readonly createdAt: string
   readonly updatedAt: string

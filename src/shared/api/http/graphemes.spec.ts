@@ -11,7 +11,7 @@ const setup = (routes: Parameters<typeof fakeFetch>[0], baseUrl = '') => {
   const fake = fakeFetch(routes)
   return { fake, graphemes: httpGraphemes(createTransport({ baseUrl, fetch: fake.fetch }), baseUrl) }
 }
-const decodedSound = { id: S, graphemeId: G, phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' }, hasAudio: true, sortOrder: 0 }
+const decodedSound = { id: S, graphemeId: G, phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' }, hasAudio: true, sortOrder: 0, publicAudioUrl: fx.soundJson.publicAudioUrl }
 const decoded = {
   id: G,
   languageCode: 'en',

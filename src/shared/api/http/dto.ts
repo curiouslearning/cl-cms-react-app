@@ -366,7 +366,21 @@ const phonemeRef: Decoder<PhonemeRef> = object({ id: string, label: string, ipa:
 
 export const phoneme: Decoder<Phoneme> = object({ id: string, languageCode: string, label: string, ipa: optionalString })
 
-const soundFields = { id: string, graphemeId: string, phoneme: phonemeRef, hasAudio: boolean, sortOrder: number }
+/**
+ * A recording's public link (contract v3 §5): text or `null`. A **missing** field also reads as `null`, because the API
+ * adds it in parallel (cl-cms-express-api spec 011): without it, graphemes and words still load and simply offer no
+ * public recording (spec 009, research R4). Any other value is a malformed answer.
+ */
+const publicAudioUrl: Decoder<string | null> = (value, path) => (value === undefined ? null : optionalString(value, path))
+
+const soundFields = {
+  id: string,
+  graphemeId: string,
+  phoneme: phonemeRef,
+  hasAudio: boolean,
+  sortOrder: number,
+  publicAudioUrl,
+}
 
 export const sound: Decoder<Sound> = object(soundFields)
 
@@ -391,6 +405,7 @@ export const word: Decoder<Word> = object({
   languageCode: string,
   text: string,
   hasAudio: boolean,
+  publicAudioUrl,
   segments: array(wordSegment),
   createdAt: string,
   updatedAt: string,

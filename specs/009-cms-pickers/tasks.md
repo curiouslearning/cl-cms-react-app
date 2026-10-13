@@ -27,7 +27,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   (research R7). Spec: `schemaTools.spec.ts` (an annotated schema compiles in the browser check and checks a document
   exactly as the unannotated one; rjsf's validator and `formSchema` keep the keyword; unknown annotation values are
   accepted). (FR-008, US1 scenario 9)
-- [ ] T002 [P] `publicAudioUrl` on `Sound` and `Word` (research R4): `types.ts`; tolerant decoders in `http/dto.ts`
+- [X] T002 [P] `publicAudioUrl` on `Sound` and `Word` (research R4): `types.ts`; tolerant decoders in `http/dto.ts`
   (absent → `null`; a present non-string, non-null value fails); the mock's links in `mock/lexicon.ts` (built from the
   API base like the content `publicUrl`; `null` without audio); `src/test/contractFixtures.ts`. Specs: `dto.spec.ts`,
   `graphemes.spec.ts`, `words.spec.ts`, `mock/lexicon.spec.ts`. (FR-009)

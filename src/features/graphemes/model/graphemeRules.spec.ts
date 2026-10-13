@@ -8,6 +8,7 @@ const sound = (label: string, hasAudio: boolean, ipa: string | null = null): Sou
   phoneme: { id: `p-${label}`, label, ipa },
   hasAudio,
   sortOrder: 0,
+  publicAudioUrl: null,
 })
 const grapheme = (sounds: readonly Sound[]): Grapheme => ({
   id: 'g',

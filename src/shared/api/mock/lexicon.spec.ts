@@ -24,7 +24,7 @@ describe('mock API: graphemes (spec 007, contract v1)', () => {
     for (const g of graphemes) {
       expect(g).toMatchObject({ languageCode: 'en', notes: '', hasImage: false })
       expect(g.sounds).toEqual([
-        { id: expect.any(String), graphemeId: g.id, phoneme: { id: expect.any(String), label: g.text, ipa: null }, hasAudio: false, sortOrder: 0 },
+        { id: expect.any(String), graphemeId: g.id, phoneme: { id: expect.any(String), label: g.text, ipa: null }, hasAudio: false, sortOrder: 0, publicAudioUrl: null },
       ])
     }
     expect(await api.graphemes.list('sw')).toEqual([])
@@ -101,7 +101,7 @@ describe('mock API: sounds', () => {
     const { api } = user()
     const s = await api.phonemes.create({ languageCode: 'en', label: '/s/', ipa: 's' })
     const sound = await api.graphemes.addSound(seedIds.grapheme('c'), s.id)
-    expect(sound).toEqual({ id: expect.any(String), graphemeId: seedIds.grapheme('c'), phoneme: { id: s.id, label: '/s/', ipa: 's' }, hasAudio: false, sortOrder: 1 })
+    expect(sound).toEqual({ id: expect.any(String), graphemeId: seedIds.grapheme('c'), phoneme: { id: s.id, label: '/s/', ipa: 's' }, hasAudio: false, sortOrder: 1, publicAudioUrl: null })
     expect((await api.graphemes.get(seedIds.grapheme('c'))).sounds.map((x) => x.phoneme.label)).toEqual(['c', '/s/'])
     expect(await status(api.graphemes.addSound(seedIds.grapheme('c'), s.id))).toBe(409)
     const swahili = await api.phonemes.create({ languageCode: 'sw', label: 'ng' })
@@ -133,6 +133,19 @@ describe('mock API: sounds', () => {
     expect(await status(api.graphemes.uploadSoundAudio(g, s, file('audio/wav', MB5 + 1)))).toBe(413)
     await api.graphemes.removeSoundAudio(g, s)
     expect((await api.graphemes.get(g)).sounds[0]?.hasAudio).toBe(false)
+  })
+
+  it('gives a sound with audio its public audio link, on the configured API base (spec 009, research R4)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user', apiBaseUrl: 'https://api.example.org' })
+    const [g, s] = [seedIds.grapheme('a'), seedIds.sound('a')]
+    expect((await api.graphemes.get(g)).sounds[0]?.publicAudioUrl).toBeNull()
+    const link = `https://api.example.org/api/public/graphemes/${g}/sounds/${s}/audio`
+    expect((await api.graphemes.uploadSoundAudio(g, s, file('audio/mpeg'))).publicAudioUrl).toBe(link)
+    expect((await api.graphemes.list('en'))[0]?.sounds[0]?.publicAudioUrl).toBe(link)
+    // Words carry their segments' sounds with the link too.
+    expect((await api.words.get(seedIds.word('cat'))).segments[1]?.sound.publicAudioUrl).toBe(link)
+    await api.graphemes.removeSoundAudio(g, s)
+    expect((await api.graphemes.get(g)).sounds[0]?.publicAudioUrl).toBeNull()
   })
 })
 
@@ -222,6 +235,16 @@ describe('mock API: words', () => {
     expect(await status(api.words.uploadAudio(id, file('video/mp4')))).toBe(415)
     await api.words.removeAudio(id)
     expect((await api.words.get(id)).hasAudio).toBe(false)
+  })
+
+  it('gives a word with audio its public audio link, resolved against the CMS origin by default (spec 009)', async () => {
+    const { api } = user()
+    const id = seedIds.word('dog')
+    expect((await api.words.get(id)).publicAudioUrl).toBeNull()
+    await api.words.uploadAudio(id, file('audio/ogg'))
+    expect((await api.words.list('en')).find((w) => w.id === id)?.publicAudioUrl).toBe(
+      `${window.location.origin}/api/public/words/${id}/audio`,
+    )
   })
 })
 

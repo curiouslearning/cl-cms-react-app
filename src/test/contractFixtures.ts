@@ -221,6 +221,8 @@ export const soundJson = {
   phoneme: { id: phonemeJson.id, label: '/k/', ipa: 'k' },
   hasAudio: true,
   sortOrder: 0,
+  publicAudioUrl:
+    'https://api.example.org/api/public/graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio',
   audioKey: 'graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio.mp3',
 }
 
@@ -240,6 +242,7 @@ export const wordJson = {
   languageCode: 'en',
   text: 'cat',
   hasAudio: false,
+  publicAudioUrl: null,
   segments: [{ position: 0, sound: { ...soundJson, graphemeText: 'c' } }],
   createdAt: T,
   updatedAt: T,

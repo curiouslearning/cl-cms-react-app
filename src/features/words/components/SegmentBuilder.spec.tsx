@@ -14,7 +14,7 @@ const grapheme = (text: string, ...labels: string[]): Grapheme => ({
   text,
   notes: '',
   hasImage: false,
-  sounds: labels.map((label, i) => ({ id: `s-${text}-${label}`, graphemeId: `g-${text}`, phoneme: { id: `p-${label}`, label, ipa: null }, hasAudio: false, sortOrder: i })),
+  sounds: labels.map((label, i) => ({ id: `s-${text}-${label}`, graphemeId: `g-${text}`, phoneme: { id: `p-${label}`, label, ipa: null }, hasAudio: false, sortOrder: i, publicAudioUrl: null })),
   createdAt: '',
   updatedAt: '',
 })

@@ -17,7 +17,7 @@ import {
 let next = 0
 const sound = (graphemeId: string, label: string): Sound => {
   next += 1
-  return { id: `s${String(next)}-${label}`, graphemeId, phoneme: { id: `p-${label}`, label, ipa: null }, hasAudio: false, sortOrder: next }
+  return { id: `s${String(next)}-${label}`, graphemeId, phoneme: { id: `p-${label}`, label, ipa: null }, hasAudio: false, sortOrder: next, publicAudioUrl: null }
 }
 const grapheme = (text: string, ...labels: string[]): Grapheme => ({
   id: `g-${text}`,
@@ -60,6 +60,7 @@ describe('segment options (spec 007, US4)', () => {
       languageCode: 'en',
       text: 'ca',
       hasAudio: false,
+      publicAudioUrl: null,
       segments: [
         { position: 1, sound: { ...a, graphemeText: 'a' } },
         { position: 0, sound: { ...c, graphemeText: 'c' } },

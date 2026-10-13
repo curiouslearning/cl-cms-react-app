@@ -4,7 +4,7 @@ import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
 import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
 import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
-import { badRequest, notFound, type MockRuntime } from './runtime'
+import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 
 /**
  * Apps and their contents in memory, with the cross-project contract's rules (docs/app-management/contract.md, spec
@@ -176,7 +176,7 @@ function toSummary(db: MockDb, app: AppRecord): AppSummary {
  * for the server with `VITE_API_BASE_URL`, resolved against the CMS's origin when relative (research R3).
  */
 export function publicContentUrl(apiBaseUrl: string, contentId: string, origin: string): string {
-  return new URL(`${apiBaseUrl}/api/public/contents/${encodeURIComponent(contentId)}`, origin).href
+  return publicApiUrl(apiBaseUrl, `/api/public/contents/${encodeURIComponent(contentId)}`, origin)
 }
 
 function toContentSummary(rt: MockRuntime, content: AppContentRecord): ContentSummary {

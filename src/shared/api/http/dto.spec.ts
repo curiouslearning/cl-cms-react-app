@@ -189,6 +189,8 @@ describe('contract DTO decoders', () => {
     ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
     ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
     ['a sound without its audio flag', dto.sound, { ...fx.soundJson, hasAudio: undefined }, '$.hasAudio'],
+    ['a sound whose public audio link is not text', dto.sound, { ...fx.soundJson, publicAudioUrl: 7 }, '$.publicAudioUrl'],
+    ['a word whose public audio link is not text', dto.word, { ...fx.wordJson, publicAudioUrl: false }, '$.publicAudioUrl'],
     ['a sound whose phoneme has no id', dto.sound, { ...fx.soundJson, phoneme: { label: '/k/', ipa: null } }, '$.phoneme.id'],
     ['a grapheme without sounds', dto.grapheme, { ...fx.graphemeJson, sounds: undefined }, '$.sounds'],
     ['a grapheme whose image flag is not a boolean', dto.grapheme, { ...fx.graphemeJson, hasImage: 'no' }, '$.hasImage'],
@@ -207,6 +209,7 @@ describe('contract DTO decoders', () => {
       phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' },
       hasAudio: true,
       sortOrder: 0,
+      publicAudioUrl: fx.soundJson.publicAudioUrl,
     })
     expect(decode(dto.grapheme, fx.graphemeJson)).toEqual({
       id: fx.graphemeJson.id,
@@ -219,6 +222,19 @@ describe('contract DTO decoders', () => {
       updatedAt: fx.T,
     })
     expect(decode(dto.word, fx.wordJson).segments).toEqual([{ position: 0, sound: { ...sound, graphemeText: 'c' } }])
+    expect(decode(dto.word, fx.wordJson).publicAudioUrl).toBeNull()
+  })
+
+  it('reads a missing publicAudioUrl as null while the API catches up (spec 009, research R4)', () => {
+    const { publicAudioUrl: _sound, ...oldSound } = fx.soundJson
+    const { publicAudioUrl: _word, ...oldWord } = fx.wordJson
+    expect(decode(dto.sound, oldSound).publicAudioUrl).toBeNull()
+    const word = decode(dto.word, { ...oldWord, hasAudio: true, segments: [{ position: 0, sound: { ...oldSound, graphemeText: 'c' } }] })
+    expect(word.publicAudioUrl).toBeNull()
+    expect(word.segments[0]?.sound.publicAudioUrl).toBeNull()
+    expect(decode(dto.word, { ...fx.wordJson, publicAudioUrl: 'https://api.example.org/api/public/words/w/audio' }).publicAudioUrl).toBe(
+      'https://api.example.org/api/public/words/w/audio',
+    )
   })
 
   it('reads apps and contents (spec 008), keeping schemas and documents as they are and dropping audit fields', () => {

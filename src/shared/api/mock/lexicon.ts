@@ -11,7 +11,7 @@ import {
   type StoredFile,
   type WordRecord,
 } from './db'
-import { badRequest, notFound, type MockRuntime } from './runtime'
+import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 
 /**
  * Graphemes, phonemes and words in memory, with the rules of the cross-project contract v1
@@ -130,14 +130,21 @@ function usedBy(words: readonly WordRecord[]): string {
   return `${plural(words.length, 'word')} (${words.map((w) => w.text).join(', ')})`
 }
 
-function toSound(db: MockDb, sound: SoundRecord): Sound {
-  const phoneme = db.phonemes.find((p) => p.id === sound.phonemeId)
+/** A recording's public link while there is one (contract v3 §5), on the configured API base. */
+function publicAudio(rt: MockRuntime, audio: StoredFile | null, path: string): string | null {
+  return audio ? publicApiUrl(rt.options.apiBaseUrl, path, window.location.origin) : null
+}
+
+function toSound(rt: MockRuntime, sound: SoundRecord): Sound {
+  const phoneme = rt.db.phonemes.find((p) => p.id === sound.phonemeId)
+  const path = `/api/public/graphemes/${encodeURIComponent(sound.graphemeId)}/sounds/${encodeURIComponent(sound.id)}/audio`
   return {
     id: sound.id,
     graphemeId: sound.graphemeId,
     phoneme: { id: sound.phonemeId, label: phoneme?.label ?? '?', ipa: phoneme?.ipa ?? null },
     hasAudio: sound.audio !== null,
     sortOrder: sound.sortOrder,
+    publicAudioUrl: publicAudio(rt, sound.audio, path),
   }
 }
 
@@ -147,14 +154,14 @@ function soundsOf(db: MockDb, graphemeId: string): SoundRecord[] {
     .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-function toGrapheme(db: MockDb, g: GraphemeRecord): Grapheme {
+function toGrapheme(rt: MockRuntime, g: GraphemeRecord): Grapheme {
   return {
     id: g.id,
     languageCode: g.languageCode,
     text: g.text,
     notes: g.notes,
     hasImage: g.image !== null,
-    sounds: soundsOf(db, g.id).map((s) => toSound(db, s)),
+    sounds: soundsOf(rt.db, g.id).map((s) => toSound(rt, s)),
     createdAt: g.createdAt,
     updatedAt: g.updatedAt,
   }
@@ -164,17 +171,19 @@ function toPhoneme(p: PhonemeRecord): Phoneme {
   return { id: p.id, languageCode: p.languageCode, label: p.label, ipa: p.ipa }
 }
 
-function toWord(db: MockDb, w: WordRecord): Word {
+function toWord(rt: MockRuntime, w: WordRecord): Word {
+  const { db } = rt
   return {
     id: w.id,
     languageCode: w.languageCode,
     text: w.text,
     hasAudio: w.audio !== null,
+    publicAudioUrl: publicAudio(rt, w.audio, `/api/public/words/${encodeURIComponent(w.id)}/audio`),
     segments: w.segments.flatMap((soundId, position) => {
       const sound = db.sounds.find((s) => s.id === soundId)
       if (!sound) return []
       const grapheme = db.graphemes.find((g) => g.id === sound.graphemeId)
-      return [{ position, sound: { ...toSound(db, sound), graphemeText: grapheme?.text ?? '?' } }]
+      return [{ position, sound: { ...toSound(rt, sound), graphemeText: grapheme?.text ?? '?' } }]
     }),
     createdAt: w.createdAt,
     updatedAt: w.updatedAt,
@@ -235,9 +244,9 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         return rt.db.graphemes
           .filter((g) => g.languageCode === code)
           .sort(byText)
-          .map((g) => toGrapheme(rt.db, g))
+          .map((g) => toGrapheme(rt, g))
       }),
-    get: (id) => rt.call('signed-in', () => toGrapheme(rt.db, findGrapheme(rt.db, id))),
+    get: (id) => rt.call('signed-in', () => toGrapheme(rt, findGrapheme(rt.db, id))),
     create: (input) =>
       rt.call('editor', () => {
         const languageCode = requireLanguage(rt.db, input.languageCode)
@@ -254,7 +263,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
           updatedAt: now,
         }
         rt.db.graphemes.push(record)
-        return toGrapheme(rt.db, record)
+        return toGrapheme(rt, record)
       }),
     update: (id, patch) =>
       rt.call('editor', () => {
@@ -266,7 +275,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         }
         if (patch.notes !== undefined) record.notes = patch.notes.trim()
         touch(record)
-        return toGrapheme(rt.db, record)
+        return toGrapheme(rt, record)
       }),
     remove: (id) =>
       rt.call('editor', () => {
@@ -282,7 +291,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         const record = findGrapheme(rt.db, id)
         record.image = stored
         touch(record)
-        return toGrapheme(rt.db, record)
+        return toGrapheme(rt, record)
       }),
     removeImage: (id) =>
       rt.call('editor', () => {
@@ -315,7 +324,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         }
         rt.db.sounds.push(record)
         touch(grapheme)
-        return toSound(rt.db, record)
+        return toSound(rt, record)
       }),
     updateSound: (id, soundId, patch) =>
       rt.call('editor', () => {
@@ -334,7 +343,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         if (patch.sortOrder !== undefined) record.sortOrder = patch.sortOrder
         record.updatedAt = rt.nowIso()
         touch(grapheme)
-        return toSound(rt.db, record)
+        return toSound(rt, record)
       }),
     removeSound: (id, soundId) =>
       rt.call('editor', () => {
@@ -352,7 +361,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         record.audio = stored
         record.updatedAt = rt.nowIso()
         touch(grapheme)
-        return toSound(rt.db, record)
+        return toSound(rt, record)
       }),
     removeSoundAudio: (id, soundId) =>
       rt.call('editor', () => {
@@ -425,9 +434,9 @@ export function mockWords(rt: MockRuntime): WordsApi {
         return rt.db.words
           .filter((w) => w.languageCode === code)
           .sort(byText)
-          .map((w) => toWord(rt.db, w))
+          .map((w) => toWord(rt, w))
       }),
-    get: (id) => rt.call('signed-in', () => toWord(rt.db, findWord(rt.db, id))),
+    get: (id) => rt.call('signed-in', () => toWord(rt, findWord(rt.db, id))),
     create: (input) =>
       rt.call('editor', () => {
         const languageCode = requireLanguage(rt.db, input.languageCode)
@@ -445,7 +454,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
           updatedAt: now,
         }
         rt.db.words.push(record)
-        return toWord(rt.db, record)
+        return toWord(rt, record)
       }),
     update: (id, patch) =>
       rt.call('editor', () => {
@@ -457,7 +466,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
         }
         if (patch.segments !== undefined) record.segments = checkSegments(rt.db, record.languageCode, patch.segments)
         record.updatedAt = rt.nowIso()
-        return toWord(rt.db, record)
+        return toWord(rt, record)
       }),
     remove: (id) =>
       rt.call('editor', () => {
@@ -469,7 +478,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
         const record = findWord(rt.db, id)
         record.audio = stored
         record.updatedAt = rt.nowIso()
-        return toWord(rt.db, record)
+        return toWord(rt, record)
       }),
     removeAudio: (id) =>
       rt.call('editor', () => {
