@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
 import { useApi, type Language } from '@/shared/api'
 
 import { browserLanguageStore, pickLanguage, type LanguageStore } from '../model/currentLanguage'
-import { CurrentLanguageContext, type CurrentLanguage } from './current-language-context'
+import { CurrentLanguageContext, RefreshLanguagesContext, type CurrentLanguage } from './current-language-context'
 
 export interface CurrentLanguageProviderProps {
   readonly children: ReactNode
@@ -25,6 +25,8 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
   const [error, setError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
   const [remembered, setRemembered] = useState(() => store.load())
+  // Languages changed elsewhere (T036): fetch again, keeping the current list on screen meanwhile.
+  const refresh = useCallback(() => setAttempt((a) => a + 1), [])
 
   // `pathname` and `attempt` are triggers: each navigation and each retry fetches the list again.
   useEffect(() => {
@@ -69,5 +71,9 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
   } else {
     value = { status: 'loading' }
   }
-  return <CurrentLanguageContext.Provider value={value}>{children}</CurrentLanguageContext.Provider>
+  return (
+    <RefreshLanguagesContext.Provider value={refresh}>
+      <CurrentLanguageContext.Provider value={value}>{children}</CurrentLanguageContext.Provider>
+    </RefreshLanguagesContext.Provider>
+  )
 }

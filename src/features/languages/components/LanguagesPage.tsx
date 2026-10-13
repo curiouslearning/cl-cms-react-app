@@ -1,6 +1,7 @@
 import { Link, Outlet, useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
+import { useRefreshLanguages } from '@/features/current-language'
 import { errorMessage, useApi, type LanguageWithCounts } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
@@ -19,6 +20,7 @@ export function LanguagesPage() {
   const user = useCurrentUser()
   const confirm = useConfirm()
   const toast = useToast()
+  const refreshLanguages = useRefreshLanguages()
   const navigate = useNavigate()
   const editing = useMatch('/languages/:code/edit')?.params.code
   const result = useAsync(() => api.languages.listWithCounts(), [api])
@@ -38,6 +40,8 @@ export function LanguagesPage() {
       toast.show(`Language "${language.code}" deleted`)
       if (editing === language.code) await navigate('/languages')
       result.reload()
+      // The header's picker drops it now, not at the next navigation (spec 007, T036).
+      refreshLanguages()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     }

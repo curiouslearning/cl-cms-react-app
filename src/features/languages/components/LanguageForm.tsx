@@ -2,6 +2,7 @@ import Stack from '@mui/material/Stack'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { useRefreshLanguages } from '@/features/current-language'
 import { errorMessage, useApi, type LanguageWithCounts } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -39,6 +40,7 @@ function LanguageFormCard({ existing }: { readonly existing: LanguageWithCounts 
   const toast = useToast()
   const navigate = useNavigate()
   const { reload } = useLanguagesOutlet()
+  const refreshLanguages = useRefreshLanguages()
   const isNew = existing === null
   const [values, setValues] = useState<LanguageFormValues>(existing ?? EMPTY)
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +74,8 @@ function LanguageFormCard({ existing }: { readonly existing: LanguageWithCounts 
         toast.show('Language added — it can now receive content uploads')
       }
       reload()
+      // The header's picker shows the new or renamed language at once (spec 007, T036).
+      refreshLanguages()
       await navigate('/languages')
     } catch (e) {
       setError(errorMessage(e))

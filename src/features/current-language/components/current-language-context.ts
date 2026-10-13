@@ -68,3 +68,14 @@ export function useStillChosen(): (code: string) => boolean {
   }, [])
   return useCallback((code: string) => mounted.current && latest.current === code, [])
 }
+
+/** Asks the language picker to load the languages again; a no-op outside the signed-in shell (spec 007, T036). */
+export const RefreshLanguagesContext = createContext<() => void>(() => undefined)
+
+/**
+ * For code that adds, renames or deletes languages: call the returned function afterwards so the header's picker
+ * shows the change at once. If the chosen language was deleted, the picker falls back to English, else the first one.
+ */
+export function useRefreshLanguages(): () => void {
+  return useContext(RefreshLanguagesContext)
+}

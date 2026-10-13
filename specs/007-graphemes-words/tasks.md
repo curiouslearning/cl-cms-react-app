@@ -166,3 +166,10 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T034 Show the first validation detail of a 400 `VALIDATION_ERROR` whose message is generic ("Request
   validation failed"), so the person learns which field and why (cl-cms-express-api 009 answers schema failures so)
 - [X] T035 Mock: a list for an unknown language answers `[]`, as the real API does (a missing language stays 400)
+
+## Phase 11: Final QA follow-ups (2026-10-13)
+
+- [X] T036 Fix T004: the header's picker refreshes its language list right after a language is added, renamed or
+  deleted on `/languages` (`useRefreshLanguages` from `features/current-language`, called by the languages feature);
+  a deleted chosen language falls back to English, else the first language
+- [ ] T037 Record T034 (the error text change on every endpoint), T035 and T036 in `CHANGELOG.md` and `test-plan.md`
