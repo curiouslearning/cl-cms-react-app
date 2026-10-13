@@ -53,6 +53,52 @@ describe('WordAudio (spec 007, US4)', () => {
     expect(get).toHaveBeenCalledTimes(loads)
   })
 
+  it('keeps a rename saved while the audio upload was in flight (T029)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.words.uploadAudio
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.words, 'uploadAudio').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    open('user', mock)
+    const card = await audioCard()
+    await user().upload(card.getByLabelText('Choose the audio of "dog" file'), mp3)
+    const region = within(screen.getByRole('region', { name: 'Word "dog"' }))
+    await userEvent.clear(region.getByLabelText('Text'))
+    await userEvent.type(region.getByLabelText('Text'), 'dogs')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('region', { name: 'Word "dogs"' })).toBeInTheDocument()
+    release()
+    expect(await card.findByRole('button', { name: 'Play audio of "dogs"' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Word "dogs"' })).toBeInTheDocument()
+  })
+
+  it('keeps a rename saved while the audio removal was in flight (T029)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.words.uploadAudio(DOG, mp3)
+    const real = mock.api.words.removeAudio
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.words, 'removeAudio').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    open('user', mock)
+    const card = await audioCard()
+    await userEvent.click(await card.findByRole('button', { name: 'Remove audio of "dog"' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    const region = within(screen.getByRole('region', { name: 'Word "dog"' }))
+    await userEvent.clear(region.getByLabelText('Text'))
+    await userEvent.type(region.getByLabelText('Text'), 'dogs')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('region', { name: 'Word "dogs"' })).toBeInTheDocument()
+    release()
+    expect(await card.findByText('No audio')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Word "dogs"' })).toBeInTheDocument()
+  })
+
   it('asks for the audio at a new address after each change', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const url = jest.spyOn(mock.api.words, 'audioUrl')

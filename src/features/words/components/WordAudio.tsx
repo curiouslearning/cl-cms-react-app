@@ -8,7 +8,8 @@ import { useToast } from '@/shared/ui/toast-context'
 export interface WordAudioProps {
   readonly word: Word
   readonly editable: boolean
-  readonly onChange: (word: Word) => void
+  /** Applies a change to the latest word (T029). */
+  readonly onChange: (update: (current: Word) => Word) => void
 }
 
 /**
@@ -21,9 +22,10 @@ export function WordAudio({ word, editable, onChange }: WordAudioProps) {
   const toast = useToast()
   const [revision, setRevision] = useState(0)
 
-  const changed = (next: Word, message: string) => {
+  /** Only the audio fields change: a rename saved meanwhile stays (T029). */
+  const changed = (hasAudio: boolean, updatedAt: string | null, message: string) => {
     setRevision((r) => r + 1)
-    onChange(next)
+    onChange((w) => ({ ...w, hasAudio, updatedAt: updatedAt ?? w.updatedAt }))
     toast.show(message)
   }
 
@@ -36,11 +38,12 @@ export function WordAudio({ word, editable, onChange }: WordAudioProps) {
         url={word.hasAudio ? api.words.audioUrl(word.id, `${word.updatedAt}-${String(revision)}`) : null}
         editable={editable}
         onUpload={async (file) => {
-          changed(await api.words.uploadAudio(word.id, file), 'Audio saved')
+          const saved = await api.words.uploadAudio(word.id, file)
+          changed(saved.hasAudio, saved.updatedAt, 'Audio saved')
         }}
         onRemove={async () => {
           await api.words.removeAudio(word.id)
-          changed({ ...word, hasAudio: false }, 'Audio removed')
+          changed(false, null, 'Audio removed')
         }}
       />
     </Card>

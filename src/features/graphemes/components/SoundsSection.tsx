@@ -15,7 +15,8 @@ import { AddSoundForm } from './AddSoundForm'
 export interface SoundsSectionProps {
   readonly grapheme: Grapheme
   readonly editable: boolean
-  readonly onChange: (grapheme: Grapheme) => void
+  /** Applies a change to the latest grapheme (T029). */
+  readonly onChange: (update: (current: Grapheme) => Grapheme) => void
 }
 
 /**
@@ -38,9 +39,12 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
     heading.current?.focus()
   })
 
-  /** The grapheme with `sounds` changed, without reading it again (the answers carry the data, T020). */
-  const withSounds = (sounds: readonly Sound[]) => onChange({ ...grapheme, sounds })
-  const replace = (next: Sound) => withSounds(grapheme.sounds.map((s) => (s.id === next.id ? next : s)))
+  /**
+   * Changes the latest list of sounds, without reading the grapheme again (the answers carry the data, T020). It
+   * works on the list as it is when the answer arrives, not as it was when the action started, so a slow upload
+   * doesn't drop a sound added meanwhile (T029).
+   */
+  const withSounds = (change: (sounds: readonly Sound[]) => readonly Sound[]) => onChange((g) => ({ ...g, sounds: change(g.sounds) }))
   const name = (sound: Sound) => `${grapheme.text} (${sound.phoneme.label})`
 
   const remove = async (sound: Sound) => {
@@ -55,16 +59,17 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
     try {
       await api.graphemes.removeSound(grapheme.id, sound.id)
       focusHeading.current = true
-      withSounds(grapheme.sounds.filter((s) => s.id !== sound.id))
+      withSounds((sounds) => sounds.filter((s) => s.id !== sound.id))
       toast.show(`Sound ${name(sound)} removed`)
     } catch (e) {
       setError(errorMessage(e))
     }
   }
 
-  const audioChanged = (sound: Sound, message: string) => {
+  /** Sets one sound's audio state in the latest list (T029). */
+  const audioChanged = (soundId: string, hasAudio: boolean, message: string) => {
     setAudioRevision((r) => r + 1)
-    replace(sound)
+    withSounds((sounds) => sounds.map((s) => (s.id === soundId ? { ...s, hasAudio } : s)))
     toast.show(message)
   }
 
@@ -102,11 +107,12 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
                 url={sound.hasAudio ? api.graphemes.soundAudioUrl(grapheme.id, sound.id, `${grapheme.updatedAt}-${String(audioRevision)}`) : null}
                 editable={editable}
                 onUpload={async (file) => {
-                  audioChanged(await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file), 'Audio saved')
+                  const saved = await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file)
+                  audioChanged(saved.id, saved.hasAudio, 'Audio saved')
                 }}
                 onRemove={async () => {
                   await api.graphemes.removeSoundAudio(grapheme.id, sound.id)
-                  audioChanged({ ...sound, hasAudio: false }, 'Audio removed')
+                  audioChanged(sound.id, false, 'Audio removed')
                 }}
               />
             </Box>
@@ -114,7 +120,7 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
         </Box>
       )}
       {error ? <ErrorText>{error}</ErrorText> : null}
-      {editable ? <AddSoundForm grapheme={grapheme} onAdded={(sound) => withSounds([...grapheme.sounds, sound])} /> : null}
+      {editable ? <AddSoundForm grapheme={grapheme} onAdded={(sound) => withSounds((sounds) => [...sounds, sound])} /> : null}
     </Card>
   )
 }

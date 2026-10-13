@@ -148,3 +148,12 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   failed graphemes load on a word page still shows the word read-only, with the segment builder in an error state
 - [X] T027 Fix T011: test the duplicate-text 409 when renaming a word
 - [X] T028 Record QA round 1 in `test-plan.md` and `CHANGELOG.md`
+
+## Phase 9: QA round 2 follow-ups (2026-10-13)
+
+- [X] T029 Fix T020: state changes after an action apply to the latest grapheme or word (functional updates through
+  `setData`), patching only the fields the action owns, so a slow upload or removal no longer drops a sound added, or
+  a rename saved, meanwhile (`SoundsSection`, `GraphemeImage`, `WordAudio`, the detail pages); held-open tests
+- [ ] T030 Fix T026: when a word page's graphemes fail to load, only the segment builder is disabled; editors can still
+  edit the text, manage the audio and delete, and saving keeps the segments loaded with the word
+- [ ] T031 Fix T026: test `/words/new` when the graphemes fail: read-only, no "Create word", editable after a retry

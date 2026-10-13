@@ -18,14 +18,20 @@ interface EditorProps {
   readonly grapheme: Grapheme
   readonly language: Language
   readonly editable: boolean
-  readonly onChange: (grapheme: Grapheme) => void
+  /** Applies a change to the latest grapheme, so actions that finish in any order don't undo each other (T029). */
+  readonly onChange: (update: (current: Grapheme) => Grapheme) => void
 }
 
 /** Everything on a saved grapheme's page. */
 function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps) {
   return (
     <>
-      <GraphemeForm grapheme={grapheme} language={language} editable={editable} onSaved={onChange} />
+      <GraphemeForm
+        grapheme={grapheme}
+        language={language}
+        editable={editable}
+        onSaved={(saved) => onChange((g) => ({ ...g, text: saved.text, notes: saved.notes, updatedAt: saved.updatedAt }))}
+      />
       <GraphemeImage grapheme={grapheme} editable={editable} onChange={onChange} />
       <SoundsSection grapheme={grapheme} editable={editable} onChange={onChange} />
     </>
@@ -50,7 +56,7 @@ function ExistingGrapheme({ id, language, editable }: { readonly id: string; rea
     }
     return <LoadState />
   }
-  return <GraphemeEditor grapheme={result.data} language={language} editable={editable} onChange={(g) => result.setData(() => g)} />
+  return <GraphemeEditor grapheme={result.data} language={language} editable={editable} onChange={result.setData} />
 }
 
 /** `/graphemes/new` and `/graphemes/:id` (spec 007, US2, US3). */

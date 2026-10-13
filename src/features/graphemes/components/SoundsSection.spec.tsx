@@ -181,6 +181,52 @@ describe('SoundsSection (spec 007, US3)', () => {
     expect(get).toHaveBeenCalledTimes(loads)
   })
 
+  it('keeps a sound added while another sound\'s audio upload was in flight (T029)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.phonemes.create({ languageCode: 'en', label: '/ʃ/' })
+    const real = mock.api.graphemes.uploadSoundAudio
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.graphemes, 'uploadSoundAudio').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    open('a', 'user', mock)
+    const card = await sounds()
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), mp3)
+    expect(card.getByText('Uploading…')).toBeInTheDocument()
+    await userEvent.selectOptions(await card.findByLabelText('Phoneme'), '/ʃ/')
+    await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound a', 'Sound /ʃ/']))
+    release()
+    await card.findByRole('button', { name: 'Play audio of a (a)' })
+    expect(soundNames(card)).toEqual(['Sound a', 'Sound /ʃ/'])
+  })
+
+  it('keeps a sound added while an image removal was in flight (T029)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.phonemes.create({ languageCode: 'en', label: '/ʃ/' })
+    await mock.api.graphemes.uploadImage(seedIds.grapheme('a'), new File(['p'], 'a.png', { type: 'image/png' }))
+    const real = mock.api.graphemes.removeImage
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.graphemes, 'removeImage').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    open('a', 'user', mock)
+    const card = await sounds()
+    const image = within(screen.getByRole('region', { name: 'Image' }))
+    await userEvent.click(await image.findByRole('button', { name: 'Remove image of "a"' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await userEvent.selectOptions(await card.findByLabelText('Phoneme'), '/ʃ/')
+    await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound a', 'Sound /ʃ/']))
+    release()
+    expect(await image.findByText('No image')).toBeInTheDocument()
+    expect(soundNames(card)).toEqual(['Sound a', 'Sound /ʃ/'])
+  })
+
   it('accepts WAV a browser labels audio/x-wav, stored as audio/wav', async () => {
     const { controls } = open('a')
     const card = await sounds()

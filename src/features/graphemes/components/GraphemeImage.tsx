@@ -6,7 +6,8 @@ import { useToast } from '@/shared/ui/toast-context'
 export interface GraphemeImageProps {
   readonly grapheme: Grapheme
   readonly editable: boolean
-  readonly onChange: (grapheme: Grapheme) => void
+  /** Applies a change to the latest grapheme (T029). */
+  readonly onChange: (update: (current: Grapheme) => Grapheme) => void
 }
 
 /**
@@ -25,12 +26,14 @@ export function GraphemeImage({ grapheme, editable, onChange }: GraphemeImagePro
         url={grapheme.hasImage ? api.graphemes.imageUrl(grapheme.id, grapheme.updatedAt) : null}
         editable={editable}
         onUpload={async (file) => {
-          onChange(await api.graphemes.uploadImage(grapheme.id, file))
+          const saved = await api.graphemes.uploadImage(grapheme.id, file)
+          // Only the image fields: sounds added meanwhile stay (T029).
+          onChange((g) => ({ ...g, hasImage: saved.hasImage, updatedAt: saved.updatedAt }))
           toast.show('Image saved')
         }}
         onRemove={async () => {
           await api.graphemes.removeImage(grapheme.id)
-          onChange({ ...grapheme, hasImage: false })
+          onChange((g) => ({ ...g, hasImage: false }))
           toast.show('Image removed')
         }}
       />
