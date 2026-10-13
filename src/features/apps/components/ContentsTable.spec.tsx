@@ -48,7 +48,7 @@ describe('ContentsTable (spec 008, US4)', () => {
     const { router } = render('user', mock)
     await table()
     expect(screen.getByRole('link', { name: 'Swahili starter' })).toBeInTheDocument()
-    const filter = (await contents()).getByRole('combobox', { name: 'Language' })
+    const filter = (await contents()).getByRole('combobox', { name: 'Filter by language' })
     await waitFor(() => expect(within(filter).getByRole('option', { name: 'Swahili (sw)' })).toBeInTheDocument())
     await userEvent.selectOptions(filter, 'sw')
     await waitFor(() => expect(screen.queryByRole('link', { name: STARTER_NAME })).not.toBeInTheDocument())
@@ -63,14 +63,14 @@ describe('ContentsTable (spec 008, US4)', () => {
     render('user', undefined, `/apps/${FTM}?lang=sw`)
     const region = await contents()
     expect(await region.findByText('No contents in Swahili.')).toBeInTheDocument()
-    expect(region.getByRole('combobox', { name: 'Language' })).toHaveValue('sw')
+    expect(region.getByRole('combobox', { name: 'Filter by language' })).toHaveValue('sw')
   })
 
   it('keeps an unknown ?lang= code as an option (edge case)', async () => {
     render('user', undefined, `/apps/${FTM}?lang=xx`)
     const region = await contents()
     expect(await region.findByText('No contents in xx.')).toBeInTheDocument()
-    expect(region.getByRole('combobox', { name: 'Language' })).toHaveValue('xx')
+    expect(region.getByRole('combobox', { name: 'Filter by language' })).toHaveValue('xx')
     expect(region.getByRole('option', { name: 'xx' })).toBeInTheDocument()
   })
 

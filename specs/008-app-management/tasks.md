@@ -184,8 +184,10 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T023 Fix T005/T006/T008: a 400 on a malformed `id`/`contentId` is shown as "not found"; the mock's seeded app id
   is the API seed's `40000000-0000-4000-8000-000000000001`. Specs: the Apps pages' specs, `mock/apps.spec.ts`.
   (US2 scenario 12, US4 scenario 14)
-- [ ] T024 Fix T007/T008: the contents filter and the content's language select get names distinct from the header's
+- [X] T024 Fix T007/T008: the contents filter and the content's language select get names distinct from the header's
   "Language" picker. Specs: `ContentsTable.spec.tsx`, `ContentFormPage.spec.tsx`, `a11y.spec.tsx`. (FR-013)
+- [X] T028 Fix T024: its accessibility check read `HTMLElement.labels`, which the type checker rejects (commit
+  ce9ec70 fails `npm run typecheck`); the check now finds each select's `<label for>`. Spec: `a11y.spec.tsx`.
 - [ ] T025 Fix T002/T009: an extra property reads `must NOT have additional property "x"` (the API's wording) in the
   mock and the browser check. Specs: `mock/apps.spec.ts`, `schemaTools.spec.ts`. (FR-017)
 - [ ] T026 Fix T010/T016: a generated ~1–2 MB FTM-shaped document case (structure, JSON-tab load and paste), the

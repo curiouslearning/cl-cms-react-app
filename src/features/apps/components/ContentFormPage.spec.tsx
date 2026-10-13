@@ -42,7 +42,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await ready()).toHaveValue(ftmEnglishStarter.title)
     expect(screen.getByRole('heading', { name: 'Content "English – starter levels"' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('English – starter levels')
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+    expect(screen.getByRole('combobox', { name: 'Content language' })).toHaveValue('en')
     expect(screen.getByRole('tab', { name: 'Form' })).toHaveAttribute('aria-selected', 'true')
     expect(levels().getAllByRole('button', { name: /^Open Level \d$/ })).toHaveLength(3)
     // The same document, indented (the form may order the keys as the schema does).
@@ -56,7 +56,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     render(`${NEW}?lang=sw`)
     expect(await ready()).toHaveValue('')
     expect(screen.getByRole('heading', { name: 'New content' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('sw')
+    expect(screen.getByRole('combobox', { name: 'Content language' })).toHaveValue('sw')
     expect(screen.getByRole('checkbox', { name: 'Right-to-left script' })).not.toBeChecked()
     const json = JSON.parse((await openJson()).textContent ?? '') as Record<string, unknown>
     expect(json).toMatchObject({ RightToLeft: false, Levels: [{ LevelMeta: { PromptType: 'Visible', LevelType: 'LetterOnly' } }] })
@@ -91,7 +91,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
 
   it.each([
     ['an empty name', () => userEvent.clear(screen.getByLabelText('Name')), 'Name', 'Name is required.'],
-    ['no language', () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), ''), 'Language', 'Choose a language.'],
+    ['no language', () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Content language' }), ''), 'Content language', 'Choose a language.'],
     [
       'text that isn’t JSON',
       async () => {
@@ -310,7 +310,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     render(EDIT, 'contributor')
     expect(await ready()).toBeDisabled()
     expect(screen.getByLabelText('Name')).toBeDisabled()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Content language' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Add level' })).not.toBeInTheDocument()
     expect(await openJson()).toHaveAttribute('readonly')
     for (const name of ['Save', 'Delete', 'Load from file']) {

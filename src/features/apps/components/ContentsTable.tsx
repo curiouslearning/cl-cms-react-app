@@ -98,7 +98,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
       <CardTitle id={`${id}-title`}>Contents</CardTitle>
       <Row gap={1.5}>
         <Box sx={{ minWidth: 220 }}>
-          <Label htmlFor={`${id}-lang`}>Language</Label>
+          <Label htmlFor={`${id}-lang`}>Filter by language</Label>
           <NativeSelect id={`${id}-lang`} value={lang} onChange={(e) => filter(e.target.value)}>
             <option value="">All languages</option>
             {languageOptions(known, lang).map((o) => (

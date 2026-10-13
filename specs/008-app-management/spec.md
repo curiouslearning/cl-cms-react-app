@@ -213,7 +213,7 @@ the starter content after confirming.
 
 1. **Given** an app, **When** its details page opens, **Then** a table lists its contents with the columns Name,
    Language, Schema version, Updated and Actions.
-2. **Given** the contents table, **When** the person picks a language in the "Language" filter, **Then** only that
+2. **Given** the contents table, **When** the person picks a language in the "Filter by language" select (named apart from the header's "Language" picker), **Then** only that
    language's contents are listed and the address gets `?lang=<code>`; "All languages" removes it.
 3. **Given** an address with `?lang=<code>`, **When** the page opens, **Then** the filter shows that language and the
    table lists only its contents.
@@ -223,7 +223,7 @@ the starter content after confirming.
 6. **Given** an editor, **When** the details page shows, **Then** "New content" (to `/apps/:id/contents/new`, carrying
    the filter's language) and each row's Edit and Delete show; contributors see View instead of Edit and no New or
    Delete.
-7. **Given** the content form, **When** it opens, **Then** it has Name, Language (the CMS's languages) and the
+7. **Given** the content form, **When** it opens, **Then** it has Name, "Content language" (the CMS's languages) and the
    document editor with the tabs "Form" (selected) and "JSON"; the JSON tab has the document as indented JSON in a
    text field with "Load from file"; an edited content's fields are filled from the saved content.
 8. **Given** the JSON tab, **When** the editor chooses "Load from file" and picks a file, **Then** the document

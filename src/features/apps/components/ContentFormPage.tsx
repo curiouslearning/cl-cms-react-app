@@ -200,7 +200,7 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
             {nameError ? <ErrorText id={`${id}-name-error`}>{nameError}</ErrorText> : null}
           </Field>
           <Field>
-            <Label htmlFor={`${id}-lang`}>Language</Label>
+            <Label htmlFor={`${id}-lang`}>Content language</Label>
             <NativeSelect
               id={`${id}-lang`}
               value={langCode}

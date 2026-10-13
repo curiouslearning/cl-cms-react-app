@@ -85,6 +85,17 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     await expectNoViolations()
   })
 
+  it.each(['/apps/40000000-0000-4000-8000-000000000001', '/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001'])(
+    'names every language select on %s distinctly from the header’s picker (spec 008)',
+    async (url) => {
+      renderApp({ url, signedInAs: 'user' })
+      await sectionReady('Apps')
+      const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
+      expect(names).toContain('Language')
+      expect(new Set(names).size).toBe(names.length)
+    },
+  )
+
   it('User Management (admin)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     await sectionReady('User Management')
