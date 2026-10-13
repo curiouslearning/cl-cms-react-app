@@ -22,7 +22,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 1: Foundational: launch URL and the API (blocks every story)
 
-- [ ] T001 [P] [US5] The launch URL builder `buildLaunchUrl({ appUrl, apiBaseUrl, contentId, origin })` and
+- [X] T001 [P] [US5] The launch URL builder `buildLaunchUrl({ appUrl, apiBaseUrl, contentId, origin })` and
   `publicContentUrl(apiBaseUrl, contentId, origin)` in `src/shared/api/launchUrl.ts` (research R3). Spec:
   `launchUrl.spec.ts` (`?` vs `&`, encoding, absolute and relative bases, path-only bases, ids needing encoding).
   (FR-010, US5 scenarios 2–3)
