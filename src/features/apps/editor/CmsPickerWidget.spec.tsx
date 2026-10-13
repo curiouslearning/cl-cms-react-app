@@ -47,29 +47,31 @@ function Harness({ api, langCode = 'en', initial = {}, readonly = false, spy }: 
   const [validator] = useState(createFormValidator)
   return (
     <ThemeProvider theme={theme}>
-      {/* The page's and the card's headings, as on the content page. */}
-      <h1>Apps</h1>
-      <h2>Content</h2>
-      <ApiProvider api={api}>
-        <CmsOptionsProvider schema={schema} langCode={langCode} readOnly={readonly}>
-          <Form
-            tagName="div"
-            readonly={readonly}
-            schema={rjsfSchema}
-            validator={validator}
-            formData={data}
-            uiSchema={FORM_UI}
-            templates={FORM_TEMPLATES}
-            widgets={FORM_WIDGETS}
-            noHtml5Validate
-            onChange={(event) => {
-              const next = toData(event.formData)
-              setData(next)
-              spy?.(next)
-            }}
-          />
-        </CmsOptionsProvider>
-      </ApiProvider>
+      {/* The page's landmark and headings, as on the content page. */}
+      <main>
+        <h1>Apps</h1>
+        <h2>Content</h2>
+        <ApiProvider api={api}>
+          <CmsOptionsProvider schema={schema} langCode={langCode} readOnly={readonly}>
+            <Form
+              tagName="div"
+              readonly={readonly}
+              schema={rjsfSchema}
+              validator={validator}
+              formData={data}
+              uiSchema={FORM_UI}
+              templates={FORM_TEMPLATES}
+              widgets={FORM_WIDGETS}
+              noHtml5Validate
+              onChange={(event) => {
+                const next = toData(event.formData)
+                setData(next)
+                spy?.(next)
+              }}
+            />
+          </CmsOptionsProvider>
+        </ApiProvider>
+      </main>
     </ThemeProvider>
   )
 }
@@ -208,11 +210,9 @@ describe('CmsPickerWidget: letters and words from the CMS (spec 009, US1)', () =
     expect(await axe(view.container)).toHaveNoViolations()
     await openList('Prompt text')
     await screen.findByRole('group', { name: 'Words' })
-    // The list is portalled to the end of <body>, as every MUI popup; it is checked on its own.
-    const popup = screen.getByRole('listbox').parentElement
-    expect(popup).not.toBeNull()
-    if (popup) expect(await axe(popup)).toHaveNoViolations()
-    expect(await axe(view.container)).toHaveNoViolations()
+    // The whole page, `region` on (jest-axe turns it off by default): the open list stays inside <main> (QA round 1).
+    expect(screen.getByRole('listbox').closest('main')).not.toBeNull()
+    expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
   })
 })
 
@@ -236,27 +236,29 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
     const [validator] = useState(createFormValidator)
     return (
       <ThemeProvider theme={theme}>
-        <h1>Apps</h1>
-        <h2>Content</h2>
-        <ApiProvider api={api}>
-          <CmsOptionsProvider schema={audioSchema} langCode="en">
-            <Form
-              tagName="div"
-              schema={audioRjsf}
-              validator={validator}
-              formData={data}
-              uiSchema={FORM_UI}
-              templates={FORM_TEMPLATES}
-              widgets={FORM_WIDGETS}
-              noHtml5Validate
-              onChange={(event) => {
-                const next = toData(event.formData)
-                setData(next)
-                spy(next)
-              }}
-            />
-          </CmsOptionsProvider>
-        </ApiProvider>
+        <main>
+          <h1>Apps</h1>
+          <h2>Content</h2>
+          <ApiProvider api={api}>
+            <CmsOptionsProvider schema={audioSchema} langCode="en">
+              <Form
+                tagName="div"
+                schema={audioRjsf}
+                validator={validator}
+                formData={data}
+                uiSchema={FORM_UI}
+                templates={FORM_TEMPLATES}
+                widgets={FORM_WIDGETS}
+                noHtml5Validate
+                onChange={(event) => {
+                  const next = toData(event.formData)
+                  setData(next)
+                  spy(next)
+                }}
+              />
+            </CmsOptionsProvider>
+          </ApiProvider>
+        </main>
       </ThemeProvider>
     )
   }
@@ -347,8 +349,8 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
     expect(await axe(view.container)).toHaveNoViolations()
     await openList('Prompt recording')
     await screen.findByRole('group', { name: 'Words' })
-    const popup = screen.getByRole('listbox').parentElement
-    if (popup) expect(await axe(popup)).toHaveNoViolations()
+    expect(screen.getByRole('listbox').closest('main')).not.toBeNull()
+    expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
   })
 })
 

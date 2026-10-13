@@ -92,7 +92,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   text (an audio option's public link is never matched; graphemes and words have label = value). Specs:
   `cmsSources.spec.ts` with realistic links (`http://localhost:3000/api/public/graphemes/<uuid>/sounds/<uuid>/audio`):
   typing `b` keeps only the b options; `CmsPickerWidget.spec.tsx` audio list narrowed by typing. (US1 scenario 3)
-- [ ] T014 Fix T005/T007: the open list stays inside the page's landmarks (`disablePortal`, after checking in a real
+- [X] T014 Fix T005/T007: the open list stays inside the page's landmarks (`disablePortal`, after checking in a real
   browser that it isn't clipped inside open levels, puzzles and the scrolling page; otherwise keep the portal and
   record why). Specs: `CmsPickerWidget.spec.tsx` and `ContentFormPage.spec.tsx` full-page axe with a list open and
   `region` enabled. (FR-011)

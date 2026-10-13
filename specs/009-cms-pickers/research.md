@@ -49,8 +49,14 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
   For an audio value that is an option, the line shows its label (`From CMS: a — /a/`), because the input shows the
   URL that is written.
 - Groups are rendered as `li[role=presentation] > div[role=group][aria-labelledby=<header>]` around the options (MUI's
-  default group markup fails axe's `aria-required-children`/`aria-required-parent`). The list is portalled to the end
-  of `<body>` like every MUI popup, so the specs check it with axe on its own (no rule disabled).
+  default group markup fails axe's `aria-required-children`/`aria-required-parent`).
+- **The list renders in place (`disablePortal`, T014, QA round 1)**: portalled to the end of `<body>` (MUI's default),
+  the open list sat outside the page's landmarks and axe 4.12 flagged `region` on the real page. Checked in headless
+  Edge on a mock build (1280×800 and 800×600; a list near the top of the page and one in the last puzzle of the last
+  level, scrolled to the window's bottom): no ancestor clips it (the only overflow container is the popup's own
+  paper), the popper flips above the field near the bottom, every sampled point of the list hits the list, and axe
+  4.12 on the whole document reports no violations (with the portal: `region` only). The specs check the whole page
+  with a list open and `region` enabled.
 - **Rationale**: accessible combobox (ARIA 1.2 pattern) with keyboard support out of the box; MUI theme; free text.
 - **Alternatives**: a `<datalist>` (no groups, inconsistent screen-reader support, no custom option content); a
   dialog picker (heavier, two steps).

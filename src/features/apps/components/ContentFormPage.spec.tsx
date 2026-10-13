@@ -462,4 +462,17 @@ describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
     expect(levels().queryByText('Not in CMS')).not.toBeInTheDocument()
     expect(graphemes).not.toHaveBeenCalled()
   })
+
+  it('passes axe on the whole page with a picker’s list open, the list inside the page’s landmarks (FR-011, QA round 1)', async () => {
+    renderApp({ url: EDIT, signedInAs: 'user' })
+    await ready()
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
+    await userEvent.click(levels().getByRole('button', { name: 'Open Puzzle 1' }))
+    await userEvent.click(levels().getByRole('combobox', { name: 'Prompt text' }))
+    await userEvent.keyboard('{ArrowDown}')
+    await screen.findByRole('group', { name: 'Words' })
+    expect(screen.getByRole('listbox').closest('main')).not.toBeNull()
+    // jest-axe turns `region` off by default (components are usually checked alone); this is the whole page.
+    expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
+  })
 })

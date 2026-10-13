@@ -75,6 +75,9 @@ function Picker({ id, label, hideLabel, required, disabled, readonly, autofocus,
         <Autocomplete<PickerOption, false, false, true>
           sx={{ flex: 1, minWidth: 0 }}
           id={id}
+          // The open list stays inside the page's landmarks (axe `region`, QA round 1): the popup renders after the
+          // field instead of at the end of <body>. Checked in a real browser: no ancestor clips it (T014).
+          disablePortal
           freeSolo
           options={list}
           value={text || null}
