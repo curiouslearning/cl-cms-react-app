@@ -61,7 +61,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `src/app/routes.tsx`, lazy page in `lazyPages.ts`/`sectionLoaders.ts`, prefetch target in
   `src/build/prefetchManifest.ts`. Specs: `GraphemeListPage.spec.tsx`, `permissions.spec.ts`, `prefetch.spec.ts`.
   (US2 scenarios 1–4, FR-003, FR-004, FR-014)
-- [ ] T006 [US2] Grapheme detail: `GraphemeDetailPage.tsx` (load, not found, language change → list) and
+- [X] T006 [US2] Grapheme detail: `GraphemeDetailPage.tsx` (load, not found, language change → list) and
   `GraphemeForm.tsx` (text required, notes; create in the chosen language then open it; save; delete with
   confirmation; server messages incl. 409; read-only for contributors), `model/graphemeRules.ts`; routes
   `/graphemes/new` (editors) and `/graphemes/:id`. Specs: `GraphemeDetailPage.spec.tsx`, `graphemeRules.spec.ts`.

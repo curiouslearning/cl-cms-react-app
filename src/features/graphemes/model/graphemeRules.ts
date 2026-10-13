@@ -16,3 +16,11 @@ export function audioSummary(sounds: readonly Sound[]): string {
   const withAudio = sounds.filter((s) => s.hasAudio).length
   return `${String(withAudio)} of ${String(sounds.length)}`
 }
+
+/** The address of a grapheme's page. */
+export const detailPath = (id: string) => `/graphemes/${encodeURIComponent(id)}`
+
+/** Why a grapheme text can't be saved, or `null` when it can. */
+export function textProblem(text: string): string | null {
+  return text.trim() ? null : 'Text is required.'
+}

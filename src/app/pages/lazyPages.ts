@@ -7,6 +7,7 @@ import { loadGraphemes, loadInventory, loadLanguages, loadManifests, loadTokens,
 // banner are lazy in their own feature entries.
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
+export const GraphemeDetailPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeDetailPage })))
 export const GraphemeListPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeListPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
 export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))

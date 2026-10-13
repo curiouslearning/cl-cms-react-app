@@ -1,0 +1,140 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { errorMessage, useApi, type Grapheme, type Language } from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+import { Card, CardTitle } from '@/shared/ui/card'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
+import { Textarea } from '@/shared/ui/textarea'
+import { useToast } from '@/shared/ui/toast-context'
+
+import { detailPath, textProblem } from '../model/graphemeRules'
+
+export interface GraphemeFormProps {
+  /** `null` on `/graphemes/new`. */
+  readonly grapheme: Grapheme | null
+  readonly language: Language
+  readonly editable: boolean
+  /** A saved grapheme's new state. */
+  readonly onSaved: (grapheme: Grapheme) => void
+}
+
+/** A grapheme's text and notes (spec 007, US2): create, save, delete with confirmation; read-only for contributors. */
+export function GraphemeForm({ grapheme, language, editable, onSaved }: GraphemeFormProps) {
+  const api = useApi()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const id = useId()
+  const [text, setText] = useState(grapheme?.text ?? '')
+  const [notes, setNotes] = useState(grapheme?.notes ?? '')
+  const [textError, setTextError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const inFlight = useRef(false)
+  const title = grapheme ? `Grapheme "${grapheme.text}"` : 'New grapheme'
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    if (inFlight.current) return
+    const problem = textProblem(text)
+    setTextError(problem)
+    setError(null)
+    if (problem) return
+    inFlight.current = true
+    setSaving(true)
+    try {
+      if (grapheme) {
+        onSaved(await api.graphemes.update(grapheme.id, { text: text.trim(), notes: notes.trim() }))
+        toast.show('Grapheme saved')
+      } else {
+        const created = await api.graphemes.create({ languageCode: language.code, text: text.trim(), notes: notes.trim() })
+        toast.show(`Grapheme "${created.text}" created`)
+        await navigate(detailPath(created.id), { replace: true })
+      }
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!grapheme || inFlight.current) return
+    const ok = await confirm({
+      title: `Delete grapheme "${grapheme.text}"?`,
+      description: 'Its sounds, their audio and its image are deleted with it. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
+    setError(null)
+    try {
+      await api.graphemes.remove(grapheme.id)
+      toast.show(`Grapheme "${grapheme.text}" deleted`)
+      await navigate('/graphemes')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
+  return (
+    <Card aria-labelledby={`${id}-title`}>
+      <Row>
+        <CardTitle id={`${id}-title`}>{title}</CardTitle>
+        <Box sx={{ ml: 'auto' }}>
+          <Row>
+            {grapheme && editable ? (
+              <Button variant="destructive" size="sm" onClick={() => void remove()}>
+                Delete
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" size="sm">
+              <Link to="/graphemes">Back to graphemes</Link>
+            </Button>
+          </Row>
+        </Box>
+      </Row>
+      <Muted>
+        Language:{' '}
+        {!grapheme || grapheme.languageCode === language.code ? `${language.displayName} (${language.code})` : grapheme.languageCode}
+      </Muted>
+      {editable ? null : <Muted>Contributors have read-only access to graphemes.</Muted>}
+      <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
+        <Box component="fieldset" disabled={!editable} sx={{ display: 'grid', gap: 1.5, border: 0, m: 0, p: 0, minWidth: 0 }}>
+          <Field>
+            <Label htmlFor={`${id}-text`}>Text</Label>
+            <Input
+              id={`${id}-text`}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-invalid={textError ? true : undefined}
+              aria-describedby={textError ? `${id}-text-error` : undefined}
+              autoComplete="off"
+            />
+            {textError ? <ErrorText id={`${id}-text-error`}>{textError}</ErrorText> : null}
+          </Field>
+          <Field>
+            <Label htmlFor={`${id}-notes`}>Notes</Label>
+            <Textarea id={`${id}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
+        </Box>
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        {editable ? (
+          <Row>
+            <Button type="submit" aria-disabled={saving || undefined}>
+              {grapheme ? 'Save' : 'Create grapheme'}
+            </Button>
+            {saving ? <Muted>Saving…</Muted> : null}
+          </Row>
+        ) : null}
+      </Stack>
+    </Card>
+  )
+}

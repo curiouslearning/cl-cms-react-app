@@ -11,9 +11,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { audioSummary, soundLabels } from '../model/graphemeRules'
-
-const detailPath = (id: string) => `/graphemes/${encodeURIComponent(id)}`
+import { audioSummary, detailPath, soundLabels } from '../model/graphemeRules'
 
 function GraphemeList({ language }: { readonly language: Language }) {
   const api = useApi()
