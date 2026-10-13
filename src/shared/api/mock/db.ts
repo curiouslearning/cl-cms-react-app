@@ -4,6 +4,7 @@ import type {
   Engine,
   InventoryItem,
   ItemKind,
+  JsonObject,
   Language,
   LanguageWithCounts,
   Manifest,
@@ -107,6 +108,32 @@ export interface WordRecord {
   updatedAt: string
 }
 
+/** An app (spec 008). */
+export interface AppRecord {
+  readonly id: string
+  name: string
+  url: string
+  schema: JsonObject
+  schemaVersion: string
+  readonly createdAt: string
+  updatedAt: string
+  readonly createdBy: string | null
+}
+
+/** One of an app's contents (spec 008). */
+export interface AppContentRecord {
+  readonly id: string
+  readonly appId: string
+  name: string
+  langCode: string
+  schemaVersion: string
+  data: unknown
+  readonly createdAt: string
+  updatedAt: string
+  readonly createdBy: string | null
+  updatedBy: string | null
+}
+
 export interface MockDb {
   session: { configured: boolean; user: SessionUser | null }
   languages: LanguageRecord[]
@@ -122,6 +149,8 @@ export interface MockDb {
   phonemes: PhonemeRecord[]
   sounds: SoundRecord[]
   words: WordRecord[]
+  apps: AppRecord[]
+  appContents: AppContentRecord[]
   nextId: number
 }
 

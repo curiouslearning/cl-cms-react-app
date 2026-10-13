@@ -39,6 +39,12 @@ describe('createApi', () => {
     },
   )
 
+  it('points the mock’s launch addresses at the configured API too (spec 008, research R3)', async () => {
+    const created = await createApi({ ...env, VITE_API_BASE_URL: 'https://api.example.org/' })
+    const content = new URL(created.api.appContents.launchUrl('http://localhost:8080/', 'c1')).searchParams.get('content')
+    expect(content).toBe('https://api.example.org/api/public/contents/c1')
+  })
+
   it('keeps the mock sign-in across page loads, but not the data', async () => {
     window.sessionStorage.clear()
     const first = await createApi(env)

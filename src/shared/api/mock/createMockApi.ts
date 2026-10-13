@@ -1,5 +1,6 @@
 import type { CmsApi } from '../CmsApi'
 import type { Role } from '../types'
+import { mockAppContents, mockApps } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb } from './db'
@@ -39,6 +40,7 @@ const DEFAULTS: MockRuntimeOptions = {
   publishMs: 3000,
   rebuildMs: 1500,
   assetBase: '/',
+  apiBaseUrl: '',
   onSessionChange: () => undefined,
 }
 
@@ -60,6 +62,8 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     graphemes: mockGraphemes(rt),
     phonemes: mockPhonemes(rt),
     words: mockWords(rt),
+    apps: mockApps(rt),
+    appContents: mockAppContents(rt),
   }
 
   const controls: MockControls = {

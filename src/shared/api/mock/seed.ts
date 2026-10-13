@@ -1,5 +1,9 @@
 import type { Channel, ItemKind, Manifest, ManifestEntry } from '../types'
-import type { GraphemeRecord, ItemRecord, MockDb, PhonemeRecord, SoundRecord, WordRecord } from './db'
+import type { AppContentRecord, AppRecord, GraphemeRecord, ItemRecord, MockDb, PhonemeRecord, SoundRecord, WordRecord } from './db'
+// Copies kept in this project (spec 008, research R9): ftm-cms/content-schema.json (commit de2234a1) and
+// FeedTheMonsterJS/lang/english/ftm_english.json with every top-level field and only Levels[0..2].
+import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
+import ftmContentSchema from './fixtures/ftm-content-schema.json'
 
 /** Mock "now" used by the seed: the delivery status reads "3 days ago" for the last publish. */
 export const SEED_NOW = '2026-09-30T09:00:00.000Z'
@@ -211,6 +215,37 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
   return { graphemes, phonemes, sounds, words }
 }
 
+/** Seed ids of the app management data (spec 008). */
+export const APP_SEED_IDS = { ftm: 'app-ftm', ftmEnglishStarter: 'ac-ftm-en-starter' } as const
+
+/** Feed The Monster with its content schema 1.0.0, and its English starter content (the contract's seed). */
+function appData(): Pick<MockDb, 'apps' | 'appContents'> {
+  const stamp = at(29)
+  const app: AppRecord = {
+    id: APP_SEED_IDS.ftm,
+    name: 'Feed The Monster',
+    url: 'http://localhost:8080/',
+    schema: structuredClone(ftmContentSchema),
+    schemaVersion: ftmContentSchema['x-schema-version'],
+    createdAt: stamp,
+    updatedAt: stamp,
+    createdBy: MOCK_EMAILS.admin,
+  }
+  const content: AppContentRecord = {
+    id: APP_SEED_IDS.ftmEnglishStarter,
+    appId: app.id,
+    name: 'English – starter levels',
+    langCode: 'en',
+    schemaVersion: app.schemaVersion,
+    data: structuredClone(ftmEnglishStarter),
+    createdAt: stamp,
+    updatedAt: stamp,
+    createdBy: MOCK_EMAILS.user,
+    updatedBy: MOCK_EMAILS.user,
+  }
+  return { apps: [app], appContents: [content] }
+}
+
 export function defaultSeed(): MockDb {
   return {
     session: { configured: true, user: null },
@@ -273,6 +308,7 @@ export function defaultSeed(): MockDb {
       publishError: null,
     },
     ...lexicon(),
+    ...appData(),
     nextId: 100,
   }
 }

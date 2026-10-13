@@ -14,6 +14,8 @@ export interface MockRuntimeOptions {
   readonly rebuildMs: number
   /** Base URL of static assets (the demo preview page). */
   readonly assetBase: string
+  /** The API base URL the launch addresses point at (spec 008, research R3); `''` = the CMS's own origin. */
+  readonly apiBaseUrl: string
   /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */
   readonly onSessionChange: (role: Role | null) => void
 }

@@ -1,7 +1,15 @@
 import type {
   AllowedUser,
+  App,
+  AppContent,
+  AppInput,
+  AppPatch,
+  AppSummary,
   AllowedUserPatch,
+  ContentInput,
+  ContentPatch,
   ContentRef,
+  ContentSummary,
   CoreUpload,
   CreatedToken,
   DeliveryStatus,
@@ -62,6 +70,8 @@ export interface CmsApi {
   readonly graphemes: GraphemesApi
   readonly phonemes: PhonemesApi
   readonly words: WordsApi
+  readonly apps: AppsApi
+  readonly appContents: AppContentsApi
 }
 
 export interface SessionApi {
@@ -193,4 +203,33 @@ export interface WordsApi {
   uploadAudio(id: string, file: File): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
+}
+
+/** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
+export interface AppsApi {
+  /** Sorted by name. */
+  list(): Promise<AppSummary[]>
+  /** Rejects with `ApiError` status 404 when the app does not exist. */
+  get(id: string): Promise<App>
+  /** 400 for an invalid name, URL or schema; 409 for a name another app has. */
+  create(input: AppInput): Promise<App>
+  /** Existing contents are not re-validated; they keep their own `schemaVersion`. */
+  update(id: string, patch: AppPatch): Promise<App>
+  /** 409 while the app still has contents. */
+  remove(id: string): Promise<void>
+}
+
+/** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
+export interface AppContentsApi {
+  /** The app's contents without their documents, optionally only those of one language. */
+  list(appId: string, langCode?: string): Promise<ContentSummary[]>
+  /** Rejects with `ApiError` status 404 when the content does not exist. */
+  get(appId: string, contentId: string): Promise<AppContent>
+  /** 422 with `ApiError.issues` when `data` doesn't match the app's schema; 409 for a name taken in that language. */
+  create(appId: string, input: ContentInput): Promise<AppContent>
+  /** Re-validates the document and stamps the app's current schema version. */
+  update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
+  remove(appId: string, contentId: string): Promise<void>
+  /** The address that opens `appUrl` with this content (research R3); no request. */
+  launchUrl(appUrl: string, contentId: string): string
 }

@@ -1,0 +1,269 @@
+import type { AppContentsApi, AppsApi } from '../CmsApi'
+import { ApiError } from '../errors'
+import { buildLaunchUrl } from '../launchUrl'
+import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
+import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
+import { badRequest, notFound, type MockRuntime } from './runtime'
+
+/**
+ * Apps and their contents in memory, with the cross-project contract's rules (docs/app-management/contract.md, spec
+ * 008): 400 for an invalid name, URL, schema, language or a document that isn't a JSON object, 403 by role, 404, 409
+ * for duplicates and an app that still has contents, and a realistic 422 (research R8). The mock doesn't run a JSON
+ * Schema validator: it checks the schema root's `required`, `additionalProperties: false` and the `type` of each
+ * top-level property, and answers with Ajv-style messages, as the server would.
+ */
+
+const NAME_MAX = 100
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function requireName(value: string, what: string): string {
+  const name = value.trim()
+  if (!name || name.length > NAME_MAX) throw badRequest(`${what} must be 1–${String(NAME_MAX)} characters`)
+  return name
+}
+
+function requireUrl(value: string): string {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw badRequest('url must be an absolute http or https URL')
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw badRequest('url must be an absolute http or https URL')
+  return value
+}
+
+/** The schema's `x-schema-version`; 400 when the schema isn't an object or has none. */
+function schemaVersionOf(schema: unknown): string {
+  if (!isRecord(schema)) throw badRequest('schema must be a JSON object')
+  const version = schema['x-schema-version']
+  if (typeof version !== 'string' || !version) throw badRequest('schema must have a string "x-schema-version"')
+  return version
+}
+
+const JSON_TYPES = ['string', 'boolean', 'array', 'object', 'integer', 'number'] as const
+type JsonType = (typeof JSON_TYPES)[number]
+
+function hasType(value: unknown, type: JsonType): boolean {
+  switch (type) {
+    case 'string':
+      return typeof value === 'string'
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'array':
+      return Array.isArray(value)
+    case 'object':
+      return isRecord(value)
+    case 'integer':
+      return Number.isInteger(value)
+    case 'number':
+      return typeof value === 'number'
+    default: {
+      const exhaustive: never = type
+      return exhaustive
+    }
+  }
+}
+
+/** The checks the mock can make without a validator, in Ajv's words (research R8). `data` is a JSON object. */
+export function mockValidate(schema: JsonObject, data: Readonly<Record<string, unknown>>): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  const required = schema['required']
+  if (Array.isArray(required)) {
+    for (const key of required) {
+      if (typeof key === 'string' && !(key in data)) issues.push({ path: '/', message: `must have required property '${key}'` })
+    }
+  }
+  const properties = isRecord(schema['properties']) ? schema['properties'] : {}
+  if (schema['additionalProperties'] === false) {
+    for (const key of Object.keys(data)) {
+      if (!(key in properties)) issues.push({ path: '/', message: `must NOT have additional properties (${key})` })
+    }
+  }
+  for (const [key, value] of Object.entries(data)) {
+    const property = properties[key]
+    const type = isRecord(property) ? JSON_TYPES.find((t) => t === property['type']) : undefined
+    if (type && !hasType(value, type)) issues.push({ path: `/${key}`, message: `must be ${type}` })
+  }
+  return issues
+}
+
+function requireDocument(app: AppRecord, data: unknown): void {
+  if (!isRecord(data)) throw badRequest('data must be a JSON object')
+  const issues = mockValidate(app.schema, data)
+  if (issues.length) {
+    const n = issues.length
+    throw new ApiError(`Content does not match the app's schema (${String(n)} problem${n === 1 ? '' : 's'})`, 422, { issues })
+  }
+}
+
+function findApp(db: MockDb, id: string): AppRecord {
+  const app = db.apps.find((a) => a.id === id)
+  if (!app) throw notFound('App not found')
+  return app
+}
+
+function findContent(db: MockDb, appId: string, contentId: string): AppContentRecord {
+  findApp(db, appId)
+  const content = db.appContents.find((c) => c.id === contentId && c.appId === appId)
+  if (!content) throw notFound('Content not found')
+  return content
+}
+
+function requireUniqueAppName(db: MockDb, name: string, exceptId: string | null): void {
+  if (db.apps.some((a) => a.name === name && a.id !== exceptId)) throw new ApiError(`An app named "${name}" already exists`, 409)
+}
+
+function requireUniqueContentName(db: MockDb, appId: string, name: string, langCode: string, exceptId: string | null): void {
+  if (db.appContents.some((c) => c.appId === appId && c.name === name && c.langCode === langCode && c.id !== exceptId)) {
+    throw new ApiError(`A content named "${name}" already exists in "${langCode}"`, 409)
+  }
+}
+
+function requireLanguage(db: MockDb, code: string): string {
+  if (!findLanguage(db, code)) throw badRequest(`Unknown language "${code}"`)
+  return code
+}
+
+const byName = (a: { name: string; id: string }, b: { name: string; id: string }) =>
+  a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+
+function toApp(app: AppRecord): App {
+  const { id, name, url, schema, schemaVersion, createdAt, updatedAt } = app
+  return { id, name, url, schema, schemaVersion, createdAt, updatedAt }
+}
+
+function toSummary(db: MockDb, app: AppRecord): AppSummary {
+  const { id, name, url, schemaVersion, createdAt, updatedAt } = app
+  return { id, name, url, schemaVersion, contentCount: db.appContents.filter((c) => c.appId === id).length, createdAt, updatedAt }
+}
+
+function toContentSummary(content: AppContentRecord): ContentSummary {
+  const { id, appId, name, langCode, schemaVersion, createdAt, updatedAt } = content
+  return { id, appId, name, langCode, schemaVersion, createdAt, updatedAt }
+}
+
+function toContent(content: AppContentRecord): AppContent {
+  return { ...toContentSummary(content), data: content.data }
+}
+
+export function mockApps(rt: MockRuntime): AppsApi {
+  return {
+    list: () => rt.call('signed-in', () => [...rt.db.apps].sort(byName).map((a) => toSummary(rt.db, a))),
+    get: (id) => rt.call('signed-in', () => toApp(findApp(rt.db, id))),
+    create: (input) =>
+      rt.call('admin', () => {
+        const name = requireName(input.name, 'name')
+        const url = requireUrl(input.url)
+        const schemaVersion = schemaVersionOf(input.schema)
+        requireUniqueAppName(rt.db, name, null)
+        const now = rt.nowIso()
+        const app: AppRecord = {
+          id: newId(rt.db, 'app'),
+          name,
+          url,
+          schema: structuredClone(input.schema),
+          schemaVersion,
+          createdAt: now,
+          updatedAt: now,
+          createdBy: rt.actor(),
+        }
+        rt.db.apps.push(app)
+        return toApp(app)
+      }),
+    update: (id, patch) =>
+      rt.call('admin', () => {
+        const app = findApp(rt.db, id)
+        const name = patch.name === undefined ? app.name : requireName(patch.name, 'name')
+        const url = patch.url === undefined ? app.url : requireUrl(patch.url)
+        const schemaVersion = patch.schema === undefined ? app.schemaVersion : schemaVersionOf(patch.schema)
+        requireUniqueAppName(rt.db, name, id)
+        app.name = name
+        app.url = url
+        if (patch.schema !== undefined) app.schema = structuredClone(patch.schema)
+        app.schemaVersion = schemaVersion
+        app.updatedAt = rt.nowIso()
+        return toApp(app)
+      }),
+    remove: (id) =>
+      rt.call('admin', () => {
+        const app = findApp(rt.db, id)
+        const count = rt.db.appContents.filter((c) => c.appId === id).length
+        if (count) {
+          throw new ApiError(`App "${app.name}" has ${String(count)} content${count === 1 ? '' : 's'} and cannot be deleted`, 409)
+        }
+        rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
+      }),
+  }
+}
+
+export function mockAppContents(rt: MockRuntime): AppContentsApi {
+  return {
+    list: (appId, langCode) =>
+      rt.call('signed-in', () => {
+        findApp(rt.db, appId)
+        // An unknown language just lists nothing, as the real API does.
+        return rt.db.appContents
+          .filter((c) => c.appId === appId && (langCode === undefined || c.langCode === langCode))
+          .sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.id.localeCompare(b.id))
+          .map(toContentSummary)
+      }),
+    get: (appId, contentId) => rt.call('signed-in', () => toContent(findContent(rt.db, appId, contentId))),
+    create: (appId, input) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const name = requireName(input.name, 'name')
+        const langCode = requireLanguage(rt.db, input.langCode)
+        requireDocument(app, input.data)
+        requireUniqueContentName(rt.db, appId, name, langCode, null)
+        const now = rt.nowIso()
+        const content: AppContentRecord = {
+          id: newId(rt.db, 'ac'),
+          appId,
+          name,
+          langCode,
+          schemaVersion: app.schemaVersion,
+          data: structuredClone(input.data),
+          createdAt: now,
+          updatedAt: now,
+          createdBy: rt.actor(),
+          updatedBy: rt.actor(),
+        }
+        rt.db.appContents.push(content)
+        return toContent(content)
+      }),
+    update: (appId, contentId, patch) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        const name = patch.name === undefined ? content.name : requireName(patch.name, 'name')
+        const langCode = patch.langCode === undefined ? content.langCode : requireLanguage(rt.db, patch.langCode)
+        const data = patch.data === undefined ? content.data : patch.data
+        // Every update re-validates the resulting document and stamps the app's current schema version.
+        requireDocument(app, data)
+        requireUniqueContentName(rt.db, appId, name, langCode, contentId)
+        content.name = name
+        content.langCode = langCode
+        content.data = structuredClone(data)
+        content.schemaVersion = app.schemaVersion
+        content.updatedAt = rt.nowIso()
+        content.updatedBy = rt.actor()
+        return toContent(content)
+      }),
+    remove: (appId, contentId) =>
+      rt.call('editor', () => {
+        findContent(rt.db, appId, contentId)
+        rt.db.appContents = rt.db.appContents.filter((c) => c.id !== contentId)
+      }),
+    launchUrl: (appUrl, contentId) =>
+      buildLaunchUrl({ appUrl, apiBaseUrl: rt.options.apiBaseUrl, contentId, origin: window.location.origin }),
+  }
+}
+
+/** How many app contents use a language, for the language delete guard. */
+export function appContentUsage(db: MockDb, code: string): number {
+  return db.appContents.filter((c) => c.langCode === code).length
+}

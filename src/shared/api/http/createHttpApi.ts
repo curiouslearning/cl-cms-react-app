@@ -1,4 +1,5 @@
 import type { CmsApi } from '../CmsApi'
+import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
 import { httpLanguages } from './languages'
@@ -43,5 +44,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     graphemes: httpGraphemes(transport, baseUrl),
     phonemes: httpPhonemes(transport),
     words: httpWords(transport, baseUrl),
+    apps: httpApps(),
+    appContents: httpAppContents(),
   }
 }

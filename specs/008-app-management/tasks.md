@@ -26,7 +26,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `publicContentUrl(apiBaseUrl, contentId, origin)` in `src/shared/api/launchUrl.ts` (research R3). Spec:
   `launchUrl.spec.ts` (`?` vs `&`, encoding, absolute and relative bases, path-only bases, ids needing encoding).
   (FR-010, US5 scenarios 2–3)
-- [ ] T002 API types and namespaces (`App`, `AppSummary`, `AppContent`, `ContentSummary`, inputs, patches,
+- [X] T002 API types and namespaces (`App`, `AppSummary`, `AppContent`, `ContentSummary`, inputs, patches,
   `JsonObject`, `ValidationIssue`) in `types.ts`; `AppsApi`, `AppContentsApi` in `CmsApi.ts`; `ApiError.issues` in
   `errors.ts`; the mock: fixtures `src/shared/api/mock/fixtures/ftm-content-schema.json` and
   `ftm-english-starter.json`, tables and seed (`db.ts`, `seed.ts`), the contract's rules and the realistic 422 in a new

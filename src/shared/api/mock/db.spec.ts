@@ -36,6 +36,18 @@ describe('mock database', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  it('has an app seed whose references exist (spec 008)', () => {
+    const db = createDb(defaultSeed())
+    for (const c of db.appContents) {
+      const app = db.apps.find((a) => a.id === c.appId)
+      expect(app).toBeDefined()
+      expect(c.schemaVersion).toBe(app?.schemaVersion)
+      expect(findLanguage(db, c.langCode)).toBeDefined()
+    }
+    const ids = [...db.apps, ...db.appContents].map((r) => r.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
   it('leaves at least one language without content so it can be deleted', () => {
     const db = createDb(defaultSeed())
     const empty = db.languages.map((l) => withCounts(db, l)).filter((l) => l.gamesInProduction + l.gamesInDevelopment === 0)

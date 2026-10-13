@@ -127,13 +127,34 @@ function memberNames(api: CmsApi): string[] {
   )
 }
 
+/** Spec 008's members, stubbed until T003. */
+const STUBBED = [
+  'apps.list',
+  'apps.get',
+  'apps.create',
+  'apps.update',
+  'apps.remove',
+  'appContents.list',
+  'appContents.get',
+  'appContents.create',
+  'appContents.update',
+  'appContents.remove',
+  'appContents.launchUrl',
+] as const
+
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 70 CmsApi members: 64 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 81 CmsApi members: 64 requests, 6 synchronous ones and the 11 app members stubbed until T003', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(70)
-    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
+    expect(names).toHaveLength(81)
+    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBBED])]
     expect([...listed].sort()).toEqual([...names].sort())
     expect(REQUESTS).toHaveLength(64)
+  })
+
+  it('stubs the app members with NotImplementedError until T003', async () => {
+    const api = createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch })
+    await expect(api.apps.list()).rejects.toThrow('apps.list is not implemented yet')
+    expect(() => api.appContents.launchUrl('http://x/', 'c1')).toThrow('appContents.launchUrl is not implemented yet')
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

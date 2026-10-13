@@ -444,3 +444,79 @@ export interface WordPatch {
   /** Replaces the whole list. */
   readonly segments?: readonly string[]
 }
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ──────
+
+/** A JSON object as parsed from JSON (a schema's root). */
+export type JsonObject = Readonly<Record<string, unknown>>
+
+/** One reason the server rejected a document (422). `path` is a JSON pointer; `''` or `/` is the whole document. */
+export interface ValidationIssue {
+  readonly path: string
+  readonly message: string
+}
+
+/** An app as the list shows it. */
+export interface AppSummary {
+  readonly id: string
+  readonly name: string
+  readonly url: string
+  readonly schemaVersion: string
+  readonly contentCount: number
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A game the CMS manages, with its saved content schema (JSON Schema). */
+export interface App {
+  readonly id: string
+  readonly name: string
+  readonly url: string
+  readonly schema: JsonObject
+  /** The schema's `x-schema-version`. */
+  readonly schemaVersion: string
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface AppInput {
+  readonly name: string
+  readonly url: string
+  readonly schema: JsonObject
+}
+
+export interface AppPatch {
+  readonly name?: string
+  readonly url?: string
+  readonly schema?: JsonObject
+}
+
+/** A content as the list shows it (without its document). */
+export interface ContentSummary {
+  readonly id: string
+  readonly appId: string
+  readonly name: string
+  readonly langCode: string
+  /** The app's schema version when this content was last validated. */
+  readonly schemaVersion: string
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A JSON document for one app in one language. */
+export interface AppContent extends ContentSummary {
+  /** The document (any JSON value). */
+  readonly data: unknown
+}
+
+export interface ContentInput {
+  readonly name: string
+  readonly langCode: string
+  readonly data: unknown
+}
+
+export interface ContentPatch {
+  readonly name?: string
+  readonly langCode?: string
+  readonly data?: unknown
+}

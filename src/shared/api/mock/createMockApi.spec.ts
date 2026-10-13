@@ -75,6 +75,16 @@ describe('mock API: languages', () => {
     await expect(api.languages.create({ code: 'no spaces', ...input })).rejects.toThrow('lowercase')
     await expect(api.languages.remove('en')).rejects.toThrow('cannot be deleted')
   })
+
+  it('refuses (409) to delete a language that an app content uses (spec 008)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const seeded = await api.appContents.get('app-ftm', 'ac-ftm-en-starter')
+    await api.appContents.create('app-ftm', { name: 'Zulu', langCode: 'zu', data: seeded.data })
+    await expect(api.languages.remove('zu')).rejects.toMatchObject({
+      status: 409,
+      message: 'Language "zu" is used by 1 app content and cannot be deleted',
+    })
+  })
 })
 
 describe('mock API: content', () => {
