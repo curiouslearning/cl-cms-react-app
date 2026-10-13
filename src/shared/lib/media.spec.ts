@@ -11,6 +11,14 @@ describe('media file rules (spec 007, FR-012)', () => {
     expect(checkFile(file(type), 'audio')).toBeNull()
   })
 
+  it.each(['audio/x-wav', 'audio/wave', 'audio/vnd.wave', 'video/webm'])('accepts audio a browser labels %s (contract alias)', (type) => {
+    expect(checkFile(file(type), 'audio')).toBeNull()
+  })
+
+  it('does not accept the audio aliases as images', () => {
+    expect(checkFile(file('video/webm'), 'image')).toBe('"f" is not a PNG, JPEG or WebP image.')
+  })
+
   it('refuses another type, naming the accepted ones', () => {
     expect(checkFile(file('image/gif'), 'image')).toBe('"f" is not a PNG, JPEG or WebP image.')
     expect(checkFile(file('audio/flac'), 'audio')).toBe('"f" is not an MP3, WAV, OGG or WebM audio file.')
@@ -25,7 +33,7 @@ describe('media file rules (spec 007, FR-012)', () => {
 
   it('lists the accepted types for the file picker', () => {
     expect(acceptFor('image')).toBe('image/png,image/jpeg,image/webp')
-    expect(acceptFor('audio')).toBe('audio/mpeg,audio/wav,audio/ogg,audio/webm')
+    expect(acceptFor('audio')).toBe('audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/x-wav,audio/wave,audio/vnd.wave,video/webm')
   })
 })
 

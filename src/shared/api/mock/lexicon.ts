@@ -29,9 +29,21 @@ const MEDIA_TYPES: Readonly<Record<MediaKind, readonly string[]>> = {
   audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm'],
 }
 const MEDIA_NAMES: Readonly<Record<MediaKind, string>> = { image: 'PNG, JPEG or WebP', audio: 'MP3, WAV, OGG or WebM' }
+/** How browsers also label WAV and WebM audio; the contract accepts them and stores the canonical type. */
+const AUDIO_ALIASES: Readonly<Record<string, string>> = {
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+  'video/webm': 'audio/webm',
+}
+
+/** The type the contract stores a file as: an audio alias becomes its canonical type. */
+function storedType(type: string, kind: MediaKind): string {
+  return kind === 'audio' ? (AUDIO_ALIASES[type] ?? type) : type
+}
 
 function mediaProblem(file: File, kind: MediaKind): ApiError | null {
-  if (!MEDIA_TYPES[kind].includes(file.type)) {
+  if (!MEDIA_TYPES[kind].includes(storedType(file.type, kind))) {
     return new ApiError(`Unsupported file type "${file.type || 'unknown'}": use ${MEDIA_NAMES[kind]}`, 415)
   }
   if (file.size > MAX_BYTES) return new ApiError('File too large: the limit is 5 MB', 413)
@@ -50,7 +62,13 @@ function readAsDataUrl(file: File): Promise<string> {
 /** Reads an acceptable file, then runs `apply` as an editor call; a refused file fails inside the call (after the role check). */
 async function withUpload<T>(rt: MockRuntime, file: File, kind: MediaKind, apply: (stored: StoredFile) => T): Promise<T> {
   const problem = mediaProblem(file, kind)
-  const stored: StoredFile | null = problem ? null : { dataUrl: await readAsDataUrl(file), type: file.type }
+  let stored: StoredFile | null = null
+  if (!problem) {
+    const type = storedType(file.type, kind)
+    // The data URL names the stored type too, so the mock serves what the server would.
+    const dataUrl = (await readAsDataUrl(file)).replace(/^data:[^;,]*/, `data:${type}`)
+    stored = { dataUrl, type }
+  }
   return rt.call('editor', () => {
     if (!stored) throw problem ?? badRequest('File refused')
     return apply(stored)

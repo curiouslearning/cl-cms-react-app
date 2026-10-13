@@ -9,7 +9,8 @@ export const MAX_MEDIA_BYTES = 5 * 1024 * 1024
 
 const TYPES: Readonly<Record<MediaKind, readonly string[]>> = {
   image: ['image/png', 'image/jpeg', 'image/webp'],
-  audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm'],
+  // The contract's audio types, then the labels browsers also give WAV and WebM files (accepted, stored canonical).
+  audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave', 'video/webm'],
 }
 
 const DESCRIPTION: Readonly<Record<MediaKind, string>> = {

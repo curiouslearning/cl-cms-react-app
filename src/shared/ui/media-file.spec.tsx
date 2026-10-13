@@ -53,7 +53,7 @@ describe('MediaFile (spec 007)', () => {
     const click = jest.spyOn(input, 'click')
     await userEvent.click(screen.getByRole('button', { name: 'Upload audio of c (/k/)' }))
     expect(click).toHaveBeenCalled()
-    expect(input).toHaveAttribute('accept', 'audio/mpeg,audio/wav,audio/ogg,audio/webm')
+    expect(input).toHaveAttribute('accept', 'audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/x-wav,audio/wave,audio/vnd.wave,video/webm')
   })
 
   it('refuses a wrong type or a file over 5 MB without uploading, and says why', async () => {
@@ -64,6 +64,14 @@ describe('MediaFile (spec 007)', () => {
     await user().upload(screen.getByLabelText('Choose the audio of c (/k/) file'), big)
     expect(screen.getByRole('alert')).toHaveTextContent('"big.mp3" is larger than 5 MB.')
     expect(props.onUpload).not.toHaveBeenCalled()
+  })
+
+  it('uploads WAV a browser labels audio/x-wav (contract alias)', async () => {
+    const { props } = setup()
+    const wav = new File(['RIFF'], 'k.wav', { type: 'audio/x-wav' })
+    expect(screen.getByLabelText('Choose the audio of c (/k/) file').getAttribute('accept')).toContain('audio/x-wav')
+    await user().upload(screen.getByLabelText('Choose the audio of c (/k/) file'), wav)
+    expect(props.onUpload).toHaveBeenCalledWith(wav)
   })
 
   it('shows the server’s refusal of an upload (413, 415)', async () => {

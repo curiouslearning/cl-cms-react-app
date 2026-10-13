@@ -129,7 +129,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 - [X] T018 Re-copy the updated contract (cache headers, WAV/WebM aliases, upload answers) into `contracts/`, and update
   the wording that called those points open: spec Assumptions, research R4–R6, data-model, test-plan §7
-- [ ] T019 Fix T003/T001: accept `audio/x-wav`, `audio/wave`, `audio/vnd.wave` and `video/webm` as audio in
+- [X] T019 Fix T003/T001: accept `audio/x-wav`, `audio/wave`, `audio/vnd.wave` and `video/webm` as audio in
   `src/shared/lib/media.ts` (`checkFile`, `acceptFor`) and the mock (`lexicon.ts`), which stores them as `audio/wav` and
   `audio/webm`; a test per alias
 - [ ] T020 Fix T002/T008/T012: decode the upload answers (`Sound`, `Word`), type them in `CmsApi`, and use them instead

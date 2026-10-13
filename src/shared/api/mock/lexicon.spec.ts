@@ -127,6 +127,27 @@ describe('mock API: sounds', () => {
   })
 })
 
+describe('mock API: audio aliases (contract update)', () => {
+  it.each([
+    ['audio/x-wav', 'audio/wav'],
+    ['audio/wave', 'audio/wav'],
+    ['audio/vnd.wave', 'audio/wav'],
+    ['video/webm', 'audio/webm'],
+  ])('accepts %s audio and stores it as %s', async (alias, canonical) => {
+    const { api, controls } = user()
+    await api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), file(alias))
+    expect(controls.db.sounds.find((s) => s.id === seedIds.sound('a'))?.audio?.type).toBe(canonical)
+    expect(api.graphemes.soundAudioUrl(seedIds.grapheme('a'), seedIds.sound('a'))).toMatch(new RegExp(`^data:${canonical};base64,`))
+    await api.words.uploadAudio(seedIds.word('cat'), file(alias))
+    expect(controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio?.type).toBe(canonical)
+  })
+
+  it('still refuses video/webm as an image (415)', async () => {
+    const { api } = user()
+    expect(await status(api.graphemes.uploadImage(seedIds.grapheme('a'), file('video/webm')))).toBe(415)
+  })
+})
+
 describe('mock API: phonemes', () => {
   it('lists, creates, updates and deletes phonemes, sorted by label', async () => {
     const { api } = user()
