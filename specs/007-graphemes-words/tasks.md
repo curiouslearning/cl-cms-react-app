@@ -146,5 +146,5 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `setState` in an effect in `SegmentBuilder`, a non-component export in `renderSection.tsx`)
 - [X] T026 Fix T006/T008/T011: a retry action on load errors (grapheme page, word page, AddSoundForm phoneme list); a
   failed graphemes load on a word page still shows the word read-only, with the segment builder in an error state
-- [ ] T027 Fix T011: test the duplicate-text 409 when renaming a word
+- [X] T027 Fix T011: test the duplicate-text 409 when renaming a word
 - [ ] T028 Record QA round 1 in `test-plan.md` and `CHANGELOG.md`

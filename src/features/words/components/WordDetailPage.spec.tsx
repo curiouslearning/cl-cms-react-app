@@ -128,6 +128,17 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     expect(controls.db.words.some((w) => w.id === seedIds.word('cat'))).toBe(false)
   })
 
+  it('shows the server\'s conflict message when renaming onto an existing word, and keeps the word (T027)', async () => {
+    const { controls } = open(CAT)
+    const region = within(await form('Word "cat"'))
+    await userEvent.clear(region.getByLabelText('Text'))
+    await userEvent.type(region.getByLabelText('Text'), 'dog')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(await region.findByRole('alert')).toHaveTextContent('Word "dog" already exists in this language')
+    expect(controls.db.words.find((w) => w.id === seedIds.word('cat'))?.text).toBe('cat')
+    expect(region.getByLabelText('Text')).toHaveValue('dog')
+  })
+
   it('keeps Save and Delete busy while a deletion is pending (T023)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const real = mock.api.words.remove
