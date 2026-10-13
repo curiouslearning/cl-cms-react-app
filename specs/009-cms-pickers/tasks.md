@@ -72,7 +72,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 ## Phase 5: Polish
 
 - [X] T009 README: the pickers in the Apps section (annotations, free text and the hint, audio links, mock mode).
-- [ ] T010 Update `CHANGELOG.md` under `[Unreleased]` (Added: CMS pickers; Changed: `publicAudioUrl`), linking the
+- [X] T010 Update `CHANGELOG.md` under `[Unreleased]` (Added: CMS pickers; Changed: `publicAudioUrl`), linking the
   spec folder.
 - [ ] T011 Generate `specs/009-cms-pickers/test-plan.md` from `.specify/templates/test-plan-template.md` (traceability
   for every scenario, coverage, the latest `npm run verify`).

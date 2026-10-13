@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **CMS pickers in the content Form** ([spec](specs/009-cms-pickers/spec.md), contract
+  [v3 §5](specs/009-cms-pickers/contracts/app-management-contract.md)): fields the app's schema marks with
+  `x-cms-source` let editors pick from the CMS instead of typing. A stone's letter offers the content language's
+  graphemes; a prompt's text offers its graphemes and words in two groups; a prompt's recording offers every grapheme
+  sound and word that has a recording, writes its public audio link, and can be played (each option in the list, and
+  the chosen one with **Play**). Any other text is still accepted and marked "Not in CMS", which never blocks saving.
+  Picking a value never fills another field. The lists load once per language and follow the content's language;
+  contributors see plain values. The editor's lazy chunk grows by about 11 kB gzip (MUI Autocomplete); nothing at
+  start-up. No new dependency.
 - **App management** ([spec](specs/008-app-management/spec.md), contract
   [v2](specs/008-app-management/contracts/app-management-contract.md)): a new **Apps** section for the games the CMS
   manages (Feed The Monster to start with).
@@ -139,6 +148,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Grapheme sounds and words carry their **public audio link** (`publicAudioUrl`, contract v3 §5;
+  [spec 009](specs/009-cms-pickers/spec.md)). The client accepts answers without it (read as no link) while
+  cl-cms-express-api adds it; the mock sends it.
+- Mock mode: Feed The Monster's seeded content schema is now **2.1.0** (ftm-cms 702627c9), which marks the stone text,
+  prompt text and prompt recording for the CMS pickers ([spec 009, T012](specs/009-cms-pickers/tasks.md)).
 - **Clearer validation errors everywhere**: when the CMS API refuses a request with only "Request validation failed",
   the message now names the field and the reason from the answer's details, for example "Request validation failed:
   text: Too big: expected string to have <=100 characters" ([spec 007, T034](specs/007-graphemes-words/tasks.md)).
