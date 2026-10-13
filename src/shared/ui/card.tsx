@@ -16,9 +16,10 @@ function Card({ children, ...props }: Omit<ComponentProps<'section'>, 'color' | 
   )
 }
 
-function CardTitle({ children, id }: Pick<ComponentProps<'h2'>, 'children' | 'id'>) {
+/** `ref` and `tabIndex={-1}` let a page move focus to the title, e.g. after removing an item the focus was on. */
+function CardTitle({ children, id, ref, tabIndex }: Pick<ComponentProps<'h2'>, 'children' | 'id' | 'ref' | 'tabIndex'>) {
   return (
-    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }} id={id}>
+    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }} id={id} ref={ref} tabIndex={tabIndex}>
       {children}
     </Typography>
   )

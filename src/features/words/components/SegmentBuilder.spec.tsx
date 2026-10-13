@@ -76,6 +76,7 @@ describe('SegmentBuilder (spec 007, US4)', () => {
     expect(screen.getByRole('button', { name: 'Move segment 3, t (t) later' })).toHaveAttribute('aria-disabled', 'true')
     await user.keyboard('{Enter}')
     expect(chips()).toEqual(['segment 1, c (/k/)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(screen.getByRole('button', { name: 'Move segment 3, t (t) later' })).toHaveFocus()
     screen.getByRole('button', { name: 'Move segment 2, a (a) earlier' }).focus()
     await user.keyboard(' ')
     expect(chips()).toEqual(['segment 1, a (a)', 'segment 2, c (/k/)', 'segment 3, t (t)'])
@@ -92,6 +93,15 @@ describe('SegmentBuilder (spec 007, US4)', () => {
     await user.keyboard('{Enter}')
     expect(screen.getByText('No segments yet.')).toBeInTheDocument()
     expect(screen.getByLabelText('Sound to add')).toHaveFocus()
+  })
+
+  it('moves focus to "Auto-fill from text" after removing the last chip when the language has no sounds (T024)', async () => {
+    const user = userEvent.setup()
+    render(<Harness initialText="c" initial={[opt('c', '/k/')]} graphemes={[grapheme('x')]} />)
+    screen.getByRole('button', { name: 'Remove segment 1, c (/k/)' }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('No segments yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Auto-fill from text' })).toHaveFocus()
   })
 
   it('auto-fills from the text by greedy longest match, with each grapheme’s first sound', async () => {

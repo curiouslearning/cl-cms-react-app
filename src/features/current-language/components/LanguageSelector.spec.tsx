@@ -118,9 +118,9 @@ describe('LanguageSelector (spec 007, US1)', () => {
     const list = jest.fn(mock.api.languages.list).mockRejectedValueOnce(new ApiError('Database unavailable', 503))
     const api: CmsApi = { ...mock.api, languages: { ...mock.api.languages, list } }
     setup({ mock: { api, controls: mock.controls } })
-    expect(await screen.findByText('Languages unavailable')).toHaveAttribute('title', 'Database unavailable')
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the languages: Database unavailable")
     expect(chosen()).toHaveTextContent('none')
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry loading the languages' }))
     expect(await picker()).toHaveValue('en')
   })
 
@@ -161,7 +161,7 @@ describe('CurrentLanguageProvider (spec 007, US1)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
     await screen.findByText('elsewhere page')
     expect(await picker()).toHaveValue('en')
-    expect(screen.queryByText('Languages unavailable')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Couldn't load the languages/)).not.toBeInTheDocument()
   })
 
   it('throws a clear error outside the provider', () => {

@@ -139,7 +139,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   instead of opening the created item
 - [X] T023 Fix T006/T008/T011: Save and Delete are busy while a delete is pending; when a phoneme is created but adding
   it as a sound fails, keep it selected in the Phoneme select and clear the label, so a retry doesn't 409
-- [ ] T024 Fix T003/T004/T008/T011: focus after removing a file or a sound goes to the upload control or the section
+- [X] T024 Fix T003/T004/T008/T011: focus after removing a file or a sound goes to the upload control or the section
   heading; after removing the last chip without a "Sound to add" select, to the segments heading; the picker's load
   error is visible text; SegmentBuilder.spec asserts focus where it didn't
 - [ ] T025 Fix T004/T005/T011: clear the oxlint warnings (refs read during render in `CurrentLanguageProvider`,

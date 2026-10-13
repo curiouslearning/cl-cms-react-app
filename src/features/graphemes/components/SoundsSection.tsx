@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { errorMessage, useApi, type Grapheme, type Sound } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -29,6 +29,14 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
   const toast = useToast()
   const [error, setError] = useState<string | null>(null)
   const [audioRevision, setAudioRevision] = useState(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  // A removed sound takes its focused button with it: focus moves to the section's heading (T024).
+  const focusHeading = useRef(false)
+  useEffect(() => {
+    if (!focusHeading.current) return
+    focusHeading.current = false
+    heading.current?.focus()
+  })
 
   /** The grapheme with `sounds` changed, without reading it again (the answers carry the data, T020). */
   const withSounds = (sounds: readonly Sound[]) => onChange({ ...grapheme, sounds })
@@ -46,6 +54,7 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
     setError(null)
     try {
       await api.graphemes.removeSound(grapheme.id, sound.id)
+      focusHeading.current = true
       withSounds(grapheme.sounds.filter((s) => s.id !== sound.id))
       toast.show(`Sound ${name(sound)} removed`)
     } catch (e) {
@@ -61,7 +70,9 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
 
   return (
     <Card aria-labelledby="grapheme-sounds-title">
-      <CardTitle id="grapheme-sounds-title">Sounds</CardTitle>
+      <CardTitle id="grapheme-sounds-title" ref={heading} tabIndex={-1}>
+        Sounds
+      </CardTitle>
       {grapheme.sounds.length === 0 ? (
         <Muted>No sounds yet{editable ? ' — add one below.' : '.'}</Muted>
       ) : (

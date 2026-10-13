@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { errorMessage } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
-import { Muted } from '@/shared/ui/layout'
+import { ErrorText, Muted } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 import { useCurrentLanguage } from './current-language-context'
@@ -20,10 +20,9 @@ export function LanguageSelector() {
     case 'error':
       return (
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-          <Muted>
-            <span title={errorMessage(current.error)}>Languages unavailable</span>
-          </Muted>
-          <Button variant="ghost" size="sm" onClick={current.retry}>
+          {/* Visible and announced, not only in a tooltip (T024). */}
+          <ErrorText>Couldn't load the languages: {errorMessage(current.error)}</ErrorText>
+          <Button variant="ghost" size="sm" aria-label="Retry loading the languages" onClick={current.retry}>
             Retry
           </Button>
         </Stack>

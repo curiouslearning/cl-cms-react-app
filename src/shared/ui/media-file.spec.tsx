@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 
 import { ApiError } from '@/shared/api'
 
@@ -115,6 +115,35 @@ describe('MediaFile (spec 007)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove audio of c (/k/)' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(props.onRemove).toHaveBeenCalledTimes(1))
+  })
+
+  it('moves focus to the Upload button after a removal (T024)', async () => {
+    function Removable() {
+      const [url, setUrl] = useState<string | null>('/a.mp3')
+      return (
+        <MediaFile
+          kind="audio"
+          label="audio of c (/k/)"
+          url={url}
+          editable
+          onUpload={() => Promise.resolve()}
+          onRemove={() => {
+            setUrl(null)
+            return Promise.resolve()
+          }}
+        />
+      )
+    }
+    render(
+      <ToastProvider>
+        <ConfirmProvider>
+          <Removable />
+        </ConfirmProvider>
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove audio of c (/k/)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload audio of c (/k/)' })).toHaveFocus())
   })
 
   it('previews an image with its label as the text alternative', () => {

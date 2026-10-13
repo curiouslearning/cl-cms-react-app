@@ -99,6 +99,18 @@ describe('SoundsSection (spec 007, US3)', () => {
     await userEvent.click(card.getByRole('button', { name: 'Remove sound z (z)' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
     expect(await card.findByText('No sounds yet — add one below.')).toBeInTheDocument()
+    // The removed sound took its focused button with it: focus is on the section's heading (T024).
+    expect(card.getByRole('heading', { name: 'Sounds' })).toHaveFocus()
+  })
+
+  it('moves focus to the sound\'s Upload button after removing its audio (T024)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), mp3)
+    open('a', 'user', mock)
+    const card = await sounds()
+    await userEvent.click(await card.findByRole('button', { name: 'Remove audio of a (a)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(card.getByRole('button', { name: 'Upload audio of a (a)' })).toHaveFocus())
   })
 
   it('shows the "in use" message (409) for a sound a word uses, and keeps it', async () => {

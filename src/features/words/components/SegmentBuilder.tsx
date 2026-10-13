@@ -43,16 +43,21 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, o
   const id = useId()
   const [picked, setPicked] = useState('')
   const [message, setMessage] = useState('')
-  const [focus, setFocus] = useState<FocusRequest | null>(null)
+  // Where focus goes once the list re-renders after a button changed it; a ref, read in the effect after that render.
+  const focusRequest = useRef<FocusRequest | null>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const addSelect = useRef<HTMLSelectElement>(null)
+  const fillButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!focus) return
-    const target = focus.action === 'add' ? addSelect.current : buttons.current.get(`${String(focus.index)}:${focus.action}`)
+    const request = focusRequest.current
+    if (!request) return
+    focusRequest.current = null
+    // With no chip left: the sound picker, or "Auto-fill from text" when the language has no sounds (T024).
+    const target =
+      request.action === 'add' ? (addSelect.current ?? fillButton.current) : buttons.current.get(`${String(request.index)}:${request.action}`)
     target?.focus()
-    setFocus(null)
-  }, [focus])
+  })
 
   const choice = options.some((o) => o.soundId === picked) ? picked : (options[0]?.soundId ?? '')
   const name = (index: number, option: SegmentOption) => `segment ${String(index + 1)}, ${optionLabel(option)}`
@@ -64,14 +69,14 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, o
         const delta = action === 'earlier' ? -1 : 1
         const next = move(segments, index, delta)
         if (next === segments) return
+        focusRequest.current = { index: index + delta, action }
         onChange(next)
-        setFocus({ index: index + delta, action })
         return
       }
       case 'remove': {
         const next = removeAt(segments, index)
+        focusRequest.current = next.length === 0 ? { index: 0, action: 'add' } : { index: Math.min(index, next.length - 1), action: 'remove' }
         onChange(next)
-        setFocus(next.length === 0 ? { index: 0, action: 'add' } : { index: Math.min(index, next.length - 1), action: 'remove' })
         return
       }
       default: {
@@ -194,7 +199,7 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, o
             <Muted>This language&apos;s graphemes have no sounds yet. Add sounds on the Graphemes pages first.</Muted>
           )}
           <Box sx={{ alignSelf: 'flex-end' }}>
-            <Button type="button" variant="outline" onClick={fill}>
+            <Button type="button" variant="outline" ref={fillButton} onClick={fill}>
               Auto-fill from text
             </Button>
           </Box>

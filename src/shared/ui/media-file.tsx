@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { useId, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 
 import { errorMessage } from '@/shared/api'
 import { acceptFor, checkFile, playAudio, type MediaKind } from '@/shared/lib/media'
@@ -32,6 +32,14 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
   const confirm = useConfirm()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
+  const uploadButton = useRef<HTMLButtonElement>(null)
+  // After a removal the Remove button is gone: focus moves to Upload, in the effect after that render (T024).
+  const focusUpload = useRef(false)
+  useEffect(() => {
+    if (!focusUpload.current) return
+    focusUpload.current = false
+    uploadButton.current?.focus()
+  })
   const errorId = useId()
   const [busy, setBusy] = useState<Busy>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -63,6 +71,7 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
     setBusy('removing')
     try {
       await onRemove()
+      focusUpload.current = true
     } catch (error) {
       setProblem(errorMessage(error))
     } finally {
@@ -103,6 +112,7 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
         {editable ? (
           <>
             <Button
+              ref={uploadButton}
               variant="outline"
               size="sm"
               aria-label={`${has ? 'Replace' : 'Upload'} ${label}`}
