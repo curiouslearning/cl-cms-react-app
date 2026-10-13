@@ -66,7 +66,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   confirmation; server messages incl. 409; read-only for contributors), `model/graphemeRules.ts`; routes
   `/graphemes/new` (editors) and `/graphemes/:id`. Specs: `GraphemeDetailPage.spec.tsx`, `graphemeRules.spec.ts`.
   (US2 scenarios 5–10, 13–15, FR-005, FR-006, FR-011)
-- [ ] T007 [US2] Grapheme image: `GraphemeImage.tsx` on the detail page (preview, upload, replace, remove with
+- [X] T007 [US2] Grapheme image: `GraphemeImage.tsx` on the detail page (preview, upload, replace, remove with
   confirmation, client and server refusals, cache-busting by `updatedAt`). Spec: `GraphemeImage.spec.tsx`.
   (US2 scenarios 11–13, FR-007, FR-012)
 

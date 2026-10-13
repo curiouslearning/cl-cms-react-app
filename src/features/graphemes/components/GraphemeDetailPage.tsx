@@ -10,6 +10,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { GraphemeForm } from './GraphemeForm'
+import { GraphemeImage } from './GraphemeImage'
 
 interface EditorProps {
   readonly grapheme: Grapheme
@@ -20,7 +21,12 @@ interface EditorProps {
 
 /** Everything on a saved grapheme's page. */
 function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps) {
-  return <GraphemeForm grapheme={grapheme} language={language} editable={editable} onSaved={onChange} />
+  return (
+    <>
+      <GraphemeForm grapheme={grapheme} language={language} editable={editable} onSaved={onChange} />
+      <GraphemeImage grapheme={grapheme} editable={editable} onChange={onChange} />
+    </>
+  )
 }
 
 function ExistingGrapheme({ id, language, editable }: { readonly id: string; readonly language: Language; readonly editable: boolean }) {
