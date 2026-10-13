@@ -31,6 +31,11 @@ async function sectionReady(title: string) {
 
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
+  // Spec 007: the language-scoped sections, their lists and a saved item's page.
+  ['/graphemes', 'Graphemes'],
+  ['/graphemes/gr-en-c', 'Graphemes'],
+  ['/words', 'Words'],
+  ['/words/wd-en-cat', 'Words'],
   ['/inventory', 'Inventory'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
@@ -54,6 +59,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/languages/new', 'user'],
     ['/languages/sw/edit', 'user'],
     ['/manifests/new', 'user'],
+    ['/graphemes/new', 'user'],
+    ['/words/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findAllByRole('heading', { level: 2 })
@@ -70,6 +77,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   it.each([
     ['/users', 'user'],
     ['/languages/new', 'contributor'],
+    ['/graphemes/new', 'contributor'],
+    ['/words/new', 'contributor'],
   ] as const)('the not-authorized screen at %s for %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findByRole('heading', { name: /not authorized|permission/i })

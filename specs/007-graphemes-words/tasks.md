@@ -102,7 +102,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 6: Polish
 
-- [ ] T013 Accessibility: add `/graphemes`, `/graphemes/:id`, `/words`, `/words/:id` for each role and
+- [X] T013 Accessibility: add `/graphemes`, `/graphemes/:id`, `/words`, `/words/:id` for each role and
   `/graphemes/new`, `/words/new` for an editor (and the not-authorized screen for a contributor) to
   `src/app/a11y.spec.tsx`. (FR-015, SC-002)
 - [ ] T014 README: routes and project structure.
