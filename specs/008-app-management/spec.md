@@ -273,17 +273,17 @@ From a content's row, anyone signed in launches the app in a new browser tab, pl
 **Why this priority**: it lets authors try a content in the real app; it depends on stories 1–4.
 
 **Independent Test**: on Feed The Monster's page, choose Launch for "English – starter levels": a new tab opens at
-`http://localhost:8080/?content=<encoded public content URL>`.
+`http://localhost:8080/?content=<the content's publicUrl, URL-encoded>`.
 
 **Acceptance Scenarios**:
 
 1. **Given** a content row, **When** the person chooses "Launch", **Then** a new tab opens (without a reference back to
-   the CMS) at the app's URL with the `content` query parameter set to the URL-encoded absolute public address of that
-   content.
-2. **Given** an app URL that already has a query, **When** the launch address is built, **Then** `content` is appended
-   with `&` and the existing parameters are kept.
-3. **Given** an API configured with a relative base (same origin, as with the development proxy), **When** the launch
-   address is built, **Then** the content's public address is still absolute (resolved against the CMS's own origin).
+   the CMS) at the app's URL with the `content` query parameter set to the content's `publicUrl` as the API gave it
+   (amended contract: the frontend never builds the public address itself).
+2. **Given** an app URL that already has a query, **When** the launch address is built, **Then** the existing
+   parameters are kept (an existing `content` is replaced).
+3. **Given** an app URL with a hash (`#…`), **When** the launch address is built, **Then** `content` goes into the query
+   and the hash stays at the end.
 
 ---
 
@@ -300,6 +300,10 @@ From a content's row, anyone signed in launches the app in a new browser tab, pl
 - The app's URL cannot be launched by the browser (popup blocked): the browser's own behavior applies; the CMS can't
   detect it because the tab has no reference back.
 - A save or delete is already in flight: the buttons say so and a second press does nothing.
+- The document is replaced (JSON tab, Load from file) after problems were shown: the problems shown on fields are
+  cleared, since they were about the old document; the list stays until the next save.
+- An address with an id the API refuses as malformed (400 on `id` or `contentId`): shown as "not found".
+- The app URL points at a file (`…/index.html`): the schema address drops the file name (amended contract §4).
 - An app's URL changes on edit with "Load from the app": the schema is loaded from the **new** URL's address.
 - A schema reload that returns the same version: the page still updates the load time; nothing else changes.
 - The app's schema can't be compiled in the browser (an unsupported keyword): the Form tab is replaced by a message
@@ -319,7 +323,8 @@ From a content's row, anyone signed in launches the app in a new browser tab, pl
 - **FR-002**: `/apps` MUST list the apps sorted by name with name (linked to its page), URL, schema version, number of
   contents and last update; admins MUST get "New app".
 - **FR-003**: Admins MUST be able to create an app (name 1–100 characters after trimming, absolute http/https URL;
-  the schema loaded from the app by default, or a schema file) and edit it (any of name and URL; the schema loaded from
+  no username or password in it (amended contract §4); the schema loaded from the app by default, or a schema file) and
+  edit it (any of name and URL; the schema loaded from
   the app, uploaded, or kept). Non-admins MUST get the not-authorized screen on those pages.
 - **FR-004**: When the admin chooses to upload a schema file, the app form MUST read it in the browser and show its
   `x-schema-version` before saving, or explain why the file can't be used (not JSON, not a JSON object, no string
@@ -337,9 +342,9 @@ From a content's row, anyone signed in launches the app in a new browser tab, pl
   sending; it MUST show a server 422's problems as a `path: message` list (and on fields, FR-018) and any other
   refusal's message.
 - **FR-010**: Every content row MUST offer "Launch", which opens the launch address in a new tab with
-  `noopener,noreferrer`. The launch address MUST be built by one tested function: app URL + (`&` if the URL contains
-  `?`, else `?`) + `content=` + the URL-encoded absolute public content address (API base + `/api/public/contents/<id>`,
-  resolved against the CMS's origin when the base is relative).
+  `noopener,noreferrer`. The launch address MUST be built by one tested function per the amended contract: parse the
+  app URL with `URL` and `searchParams.set('content', publicUrl)`, keeping the other parameters and the hash. The
+  public address is the content's `publicUrl` from the API (the mock produces one too).
 - **FR-011**: Both API implementations MUST provide the contract's app and content endpoints: the mock with the
   contract's rules (400, 403, 404, 409, a 400 for a document that isn't a JSON object, and a realistic 422 for at
   least a document that lacks the schema's required top-level fields, has extra ones, or has top-level values of the

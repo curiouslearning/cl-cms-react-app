@@ -29,6 +29,12 @@ changed.
 
 ## R3. Launch URL: one function, absolute even with a relative API base
 
+> **Superseded by the amended contract (QA round 1, T020)**: the API returns each content's `publicUrl` and the
+> frontend never builds the public address. `buildLaunchUrl(appUrl, publicUrl)` parses the app URL with `URL` and
+> `searchParams.set('content', publicUrl)`, keeping other parameters and the hash. `appContents.launchUrl` is gone
+> from the API interface; the mock alone builds `publicUrl` (as the server does), from `VITE_API_BASE_URL` and the
+> CMS's origin. The decision below is kept for history.
+
 - **Decision**: `buildLaunchUrl({ appUrl, apiBaseUrl, contentId, origin })` in `src/shared/api/launchUrl.ts`:
   `publicContentUrl = new URL(apiBaseUrl + '/api/public/contents/' + encodeURIComponent(contentId), origin).href`, then
   `appUrl + (appUrl.includes('?') ? '&' : '?') + 'content=' + encodeURIComponent(publicContentUrl)`. Both API
@@ -125,6 +131,10 @@ changed.
 - **v2**: app create sends `{ name, url }` without `schema` unless a file was uploaded; app edits follow R17.
 
 ## R12. Where an app's schema lives (contract v2 §4)
+
+> **Amended (QA round 1, T021)**: the base also loses its userinfo, and a last path segment containing a `.` (a file
+> such as `index.html`) is dropped instead of getting a `/`. An app URL with a username or password is refused in the
+> form, as the API refuses it (400 on `url`).
 
 - **Decision**: `schemaUrlFor(appUrl)` in `src/shared/api/schemaUrl.ts`: the app URL without query and hash, a `/`
   added to its path when missing, then `new URL('content-schema.json', base)`; `null` for anything but an absolute
