@@ -118,3 +118,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - T005 → T006 → T007 → T008 (same page).
 - T009 → T011; T010 → T011 → T012.
 - T013 after T012; T015, T016 last.
+
+## Phase 7: Fixes found while implementing
+
+- [X] T017 Stabilize `src/features/languages/components/LanguageForm.spec.tsx` "adds a language from /languages/new"
+  (failing intermittently under `npm run verify` since T002): the form reloads the list before it navigates, so the
+  new row can show while the URL is still `/languages/new`; the test now waits for the navigation.
