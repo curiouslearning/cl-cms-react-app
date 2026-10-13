@@ -94,6 +94,61 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     )
   })
 
+  it('keeps a 422’s message and lists its problems from error.details (spec 008, research R2)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': {
+        status: 422,
+        json: {
+          error: {
+            code: 'CONTENT_INVALID',
+            message: 'Content does not match the app schema (3 problems)',
+            details: [
+              { path: '/', message: "must have required property 'title'" },
+              { path: ['Levels', 0, 'a/b~c'], message: 'must be object' },
+              { path: 7, message: 'ignored: a path that is neither text nor a list' },
+              'ignored: not a record',
+            ],
+          },
+        },
+      },
+    })
+    const error: unknown = await createTransport({ baseUrl: '', fetch: fake.fetch })
+      .send('POST', '/api/things', { body: {} })
+      .catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 422,
+      message: 'Content does not match the app schema (3 problems)',
+      issues: [
+        { path: '/', message: "must have required property 'title'" },
+        { path: '/Levels/0/a~1b~0c', message: 'must be object' },
+      ],
+    })
+  })
+
+  it('reads a 422’s problems from the contract’s error.errors first (spec 008, research R2)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': {
+        status: 422,
+        json: { error: { code: 'X', message: 'Invalid', errors: [{ path: '', message: 'must be object' }], details: [{ path: '/x', message: 'other' }] } },
+      },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/things')).rejects.toMatchObject({
+      message: 'Invalid',
+      issues: [{ path: '', message: 'must be object' }],
+    })
+  })
+
+  it('lists no problems for other statuses (spec 008)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': { status: 400, json: { error: { code: 'V', message: 'Bad', details: [{ path: ['data'], message: 'Expected object' }] } } },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/things')).rejects.toMatchObject({
+      message: 'Bad: data: Expected object',
+      issues: [],
+    })
+  })
+
   it('keeps a specific 400 message as it is when its detail only repeats it (spec 007, T034)', async () => {
     const message = 'Segment 2 is not a sound of "en"'
     const fake = fakeFetch({

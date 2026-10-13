@@ -244,3 +244,70 @@ export const wordJson = {
   createdAt: T,
   updatedAt: T,
 }
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ─────
+
+export const appSchemaJson = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  'x-schema-version': '1.0.0',
+  type: 'object',
+  required: ['title'],
+  properties: { title: { type: 'string' } },
+}
+
+export const appSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000501',
+  name: 'Feed The Monster',
+  url: 'http://localhost:8080/',
+  schemaVersion: '1.0.0',
+  contentCount: 1,
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const appJson = {
+  id: appSummaryJson.id,
+  name: 'Feed The Monster',
+  url: 'http://localhost:8080/',
+  schema: appSchemaJson,
+  schemaVersion: '1.0.0',
+  schemaUrl: 'http://localhost:8080/content-schema.json',
+  schemaFetchedAt: T,
+  createdAt: T,
+  updatedAt: T,
+  createdBy: 'admin@curiouslearning.org',
+}
+
+export const contentSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000601',
+  appId: appSummaryJson.id,
+  name: 'English – starter levels',
+  langCode: 'en',
+  schemaVersion: '1.0.0',
+  createdAt: T,
+  updatedAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  updatedBy: 'editor@curiouslearning.org',
+}
+
+export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the Monster', Levels: [] } }
+
+/** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
+export const schemaFetchFailedJson = {
+  error: {
+    code: 'SCHEMA_FETCH_FAILED',
+    message: "Couldn't load the schema from http://localhost:8080/content-schema.json: HTTP 404",
+  },
+}
+
+/** The backend's 422 for a document that doesn't match its app's schema (draft spec 010: problems in `details`). */
+export const contentInvalidJson = {
+  error: {
+    code: 'CONTENT_INVALID',
+    message: 'Content does not match the app schema (2 problems)',
+    details: [
+      { path: '/', message: "must have required property 'title'" },
+      { path: '/Levels/0/LevelMeta', message: 'must be object' },
+    ],
+  },
+}

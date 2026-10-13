@@ -1,8 +1,10 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { buildLaunchUrl } from '../launchUrl'
+import { schemaUrlFor } from '../schemaUrl'
 import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
 import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
+import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 /**
@@ -11,6 +13,9 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
  * for duplicates and an app that still has contents, and a realistic 422 (research R8). The mock doesn't run a JSON
  * Schema validator: it checks the schema root's `required`, `additionalProperties: false` and the `type` of each
  * top-level property, and answers with Ajv-style messages, as the server would.
+ *
+ * Contract v2: an app created without a schema, and "reload schema", load it from the app's `schemaUrl` through the
+ * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default).
  */
 
 const NAME_MAX = 100
@@ -26,14 +31,17 @@ function requireName(value: string, what: string): string {
 }
 
 function requireUrl(value: string): string {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
-    throw badRequest('url must be an absolute http or https URL')
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw badRequest('url must be an absolute http or https URL')
+  if (schemaUrlFor(value) === null) throw badRequest('url must be an absolute http or https URL')
   return value
+}
+
+/**
+ * The mock's stand-in for loading a schema from an app: every app serves the seeded FTM schema, except hosts under
+ * `.invalid` (RFC 2606), which can't be reached, so the failure can be tried by hand.
+ */
+export function mockSchemaFetcher(schemaUrl: string): unknown {
+  if (new URL(schemaUrl).hostname.endsWith('.invalid')) throw new Error('the host could not be reached')
+  return structuredClone(ftmContentSchema)
 }
 
 /** The schema's `x-schema-version`; 400 when the schema isn't an object or has none. */
@@ -42,6 +50,24 @@ function schemaVersionOf(schema: unknown): string {
   const version = schema['x-schema-version']
   if (typeof version !== 'string' || !version) throw badRequest('schema must have a string "x-schema-version"')
   return version
+}
+
+/** 422 `SCHEMA_FETCH_FAILED` (contract v2 §4): names the address and the reason. */
+function schemaFetchFailed(schemaUrl: string, reason: string): ApiError {
+  return new ApiError(`Couldn't load the schema from ${schemaUrl}: ${reason}`, 422)
+}
+
+/** Loads the schema of the app at `appUrl` (already checked) and checks it like an uploaded one. */
+function loadSchema(rt: MockRuntime, appUrl: string): { schema: JsonObject; schemaVersion: string } {
+  const schemaUrl = schemaUrlFor(appUrl) ?? appUrl
+  let body: unknown
+  try {
+    body = rt.options.fetchSchema(schemaUrl)
+  } catch (error) {
+    throw schemaFetchFailed(schemaUrl, error instanceof Error ? error.message : String(error))
+  }
+  if (!isRecord(body)) throw schemaFetchFailed(schemaUrl, 'the answer is not a JSON object')
+  return { schema: body, schemaVersion: schemaVersionOf(body) }
 }
 
 const JSON_TYPES = ['string', 'boolean', 'array', 'object', 'integer', 'number'] as const
@@ -132,8 +158,8 @@ const byName = (a: { name: string; id: string }, b: { name: string; id: string }
   a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 
 function toApp(app: AppRecord): App {
-  const { id, name, url, schema, schemaVersion, createdAt, updatedAt } = app
-  return { id, name, url, schema, schemaVersion, createdAt, updatedAt }
+  const { id, name, url, schema, schemaVersion, schemaFetchedAt, createdAt, updatedAt } = app
+  return { id, name, url, schema, schemaVersion, schemaUrl: schemaUrlFor(url) ?? url, schemaFetchedAt, createdAt, updatedAt }
 }
 
 function toSummary(db: MockDb, app: AppRecord): AppSummary {
@@ -158,15 +184,19 @@ export function mockApps(rt: MockRuntime): AppsApi {
       rt.call('admin', () => {
         const name = requireName(input.name, 'name')
         const url = requireUrl(input.url)
-        const schemaVersion = schemaVersionOf(input.schema)
+        const uploaded =
+          input.schema === undefined ? null : { schema: structuredClone(input.schema), schemaVersion: schemaVersionOf(input.schema) }
         requireUniqueAppName(rt.db, name, null)
+        // Without an uploaded schema, the API loads it from the app (contract v2).
+        const { schema, schemaVersion } = uploaded ?? loadSchema(rt, url)
         const now = rt.nowIso()
         const app: AppRecord = {
           id: newId(rt.db, 'app'),
           name,
           url,
-          schema: structuredClone(input.schema),
+          schema,
           schemaVersion,
+          schemaFetchedAt: uploaded ? null : now,
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
@@ -183,7 +213,10 @@ export function mockApps(rt: MockRuntime): AppsApi {
         requireUniqueAppName(rt.db, name, id)
         app.name = name
         app.url = url
-        if (patch.schema !== undefined) app.schema = structuredClone(patch.schema)
+        if (patch.schema !== undefined) {
+          app.schema = structuredClone(patch.schema)
+          app.schemaFetchedAt = null
+        }
         app.schemaVersion = schemaVersion
         app.updatedAt = rt.nowIso()
         return toApp(app)
@@ -196,6 +229,17 @@ export function mockApps(rt: MockRuntime): AppsApi {
           throw new ApiError(`App "${app.name}" has ${String(count)} content${count === 1 ? '' : 's'} and cannot be deleted`, 409)
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
+      }),
+    reloadSchema: (id) =>
+      rt.call('admin', () => {
+        const app = findApp(rt.db, id)
+        const { schema, schemaVersion } = loadSchema(rt, app.url)
+        const now = rt.nowIso()
+        app.schema = schema
+        app.schemaVersion = schemaVersion
+        app.schemaFetchedAt = now
+        app.updatedAt = now
+        return toApp(app)
       }),
   }
 }

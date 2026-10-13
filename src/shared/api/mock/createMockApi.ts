@@ -1,6 +1,6 @@
 import type { CmsApi } from '../CmsApi'
 import type { Role } from '../types'
-import { mockAppContents, mockApps } from './apps'
+import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb } from './db'
@@ -41,6 +41,7 @@ const DEFAULTS: MockRuntimeOptions = {
   rebuildMs: 1500,
   assetBase: '/',
   apiBaseUrl: '',
+  fetchSchema: mockSchemaFetcher,
   onSessionChange: () => undefined,
 }
 

@@ -16,6 +16,11 @@ export interface MockRuntimeOptions {
   readonly assetBase: string
   /** The API base URL the launch addresses point at (spec 008, research R3); `''` = the CMS's own origin. */
   readonly apiBaseUrl: string
+  /**
+   * Stands in for the API's server-side fetch of an app's schema (contract v2 §4): the parsed answer of `schemaUrl`, or
+   * an `Error` whose message is why it couldn't be loaded.
+   */
+  readonly fetchSchema: (schemaUrl: string) => unknown
   /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */
   readonly onSessionChange: (role: Role | null) => void
 }

@@ -34,11 +34,15 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   (`catalog.ts`), `createMockApi.ts` (+ `apiBaseUrl` option, from `createApi.ts`); HTTP namespaces as
   `NotImplementedError` stubs until T003. Specs: `mock/apps.spec.ts`, `db.spec.ts` (seed), `createMockApi.spec.ts`
   (language delete guard), `errors.spec.ts`, `createApi.spec.ts`, `http/createHttpApi.spec.ts` (member list). (FR-011)
-- [ ] T003 HTTP client for the contract: 422 issues from `error.errors` / `error.details` in `transport.ts` (research
-  R2); decoders `appSummary`, `app`, `contentSummary`, `appContent` in `dto.ts`; `src/shared/api/http/apps.ts`
-  (paths, methods, bodies, `lang` query, `launchUrl` with the base URL), wired in `createHttpApi.ts`; contract
-  fixtures in `src/test/contractFixtures.ts`. Specs: `transport.spec.ts`, `dto.spec.ts`, `apps.spec.ts`,
-  `createHttpApi.spec.ts`. (FR-011, SC-003)
+- [X] T003 HTTP client for the contract (v2): 422 issues from `error.errors` / `error.details` in `transport.ts`
+  (research R2); decoders `appSummary`, `app` (with `schemaUrl`, `schemaFetchedAt`), `contentSummary`, `appContent` in
+  `dto.ts`; `src/shared/api/http/apps.ts` (paths, methods, bodies, `schema` left out when none is uploaded,
+  `reloadSchema` → `POST /api/apps/:id/schema/reload`, `lang` query, `launchUrl` with the base URL), wired in
+  `createHttpApi.ts`; contract fixtures in `src/test/contractFixtures.ts`. Contract v2 in the API layer too:
+  `schemaUrlFor` in `src/shared/api/schemaUrl.ts` (research R12), `App.schemaUrl`/`schemaFetchedAt`, optional
+  `AppInput.schema`, `AppsApi.reloadSchema`, and the mock's schema loading (`fetchSchema` runtime option, research
+  R13). Specs: `transport.spec.ts`, `dto.spec.ts`, `apps.spec.ts`, `createHttpApi.spec.ts`, `schemaUrl.spec.ts`,
+  `mock/apps.spec.ts`. (FR-011, FR-014, SC-003)
 
 ---
 

@@ -7,6 +7,11 @@ import {
   ORIENTATIONS,
   ROLES,
   type AllowedUser,
+  type App,
+  type AppContent,
+  type AppSummary,
+  type ContentSummary,
+  type JsonObject,
   type Channel,
   type ContentRef,
   type CreatedToken,
@@ -35,7 +40,20 @@ import {
   type Word,
   type WordSegment,
 } from '../types'
-import { array, boolean, knownOr, nullable, number, object, oneOf, string, type Decoded, type Decoder } from './decode'
+import {
+  array,
+  boolean,
+  DecodeError,
+  isRecord,
+  knownOr,
+  nullable,
+  number,
+  object,
+  oneOf,
+  string,
+  type Decoded,
+  type Decoder,
+} from './decode'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -377,3 +395,53 @@ export const word: Decoder<Word> = object({
   createdAt: string,
   updatedAt: string,
 })
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ─────
+
+/** A JSON object kept as it is (an app's schema). */
+const jsonObject: Decoder<JsonObject> = (value, path) => {
+  if (!isRecord(value)) throw new DecodeError(path, 'a JSON object')
+  return value
+}
+
+/** Any JSON value, kept as it is (a content's document); only a missing field fails. */
+const jsonValue: Decoder<unknown> = (value, path) => {
+  if (value === undefined) throw new DecodeError(path, 'a JSON value')
+  return value
+}
+
+export const appSummary: Decoder<AppSummary> = object({
+  id: string,
+  name: string,
+  url: string,
+  schemaVersion: string,
+  contentCount: number,
+  createdAt: string,
+  updatedAt: string,
+})
+
+export const app: Decoder<App> = object({
+  id: string,
+  name: string,
+  url: string,
+  schema: jsonObject,
+  schemaVersion: string,
+  schemaUrl: string,
+  schemaFetchedAt: nullable(string),
+  createdAt: string,
+  updatedAt: string,
+})
+
+const contentFields = {
+  id: string,
+  appId: string,
+  name: string,
+  langCode: string,
+  schemaVersion: string,
+  createdAt: string,
+  updatedAt: string,
+}
+
+export const contentSummary: Decoder<ContentSummary> = object(contentFields)
+
+export const appContent: Decoder<AppContent> = object({ ...contentFields, data: jsonValue })

@@ -84,6 +84,17 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.remove', 'DELETE /api/words/w1', (a) => a.words.remove('w1')],
   ['words.uploadAudio', 'PUT /api/words/w1/audio', (a) => a.words.uploadAudio('w1', new File(['a'], 'cat.mp3'))],
   ['words.removeAudio', 'DELETE /api/words/w1/audio', (a) => a.words.removeAudio('w1')],
+  ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
+  ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
+  ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', schema: { 'x-schema-version': '1' } })],
+  ['apps.update', 'PATCH /api/apps/a1', (a) => a.apps.update('a1', { name: 'A' })],
+  ['apps.remove', 'DELETE /api/apps/a1', (a) => a.apps.remove('a1')],
+  ['apps.reloadSchema', 'POST /api/apps/a1/schema/reload', (a) => a.apps.reloadSchema('a1')],
+  ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
+  ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
+  ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
+  ['appContents.update', 'PATCH /api/apps/a1/contents/c1', (a) => a.appContents.update('a1', 'c1', { name: 'C' })],
+  ['appContents.remove', 'DELETE /api/apps/a1/contents/c1', (a) => a.appContents.remove('a1', 'c1')],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -118,6 +129,7 @@ const SYNCHRONOUS = [
   'graphemes.imageUrl',
   'graphemes.soundAudioUrl',
   'words.audioUrl',
+  'appContents.launchUrl',
 ] as const
 
 
@@ -127,34 +139,13 @@ function memberNames(api: CmsApi): string[] {
   )
 }
 
-/** Spec 008's members, stubbed until T003. */
-const STUBBED = [
-  'apps.list',
-  'apps.get',
-  'apps.create',
-  'apps.update',
-  'apps.remove',
-  'appContents.list',
-  'appContents.get',
-  'appContents.create',
-  'appContents.update',
-  'appContents.remove',
-  'appContents.launchUrl',
-] as const
-
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 81 CmsApi members: 64 requests, 6 synchronous ones and the 11 app members stubbed until T003', () => {
+  it('covers all 82 CmsApi members: 75 requests and 7 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(81)
-    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...STUBBED])]
+    expect(names).toHaveLength(82)
+    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(64)
-  })
-
-  it('stubs the app members with NotImplementedError until T003', async () => {
-    const api = createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch })
-    await expect(api.apps.list()).rejects.toThrow('apps.list is not implemented yet')
-    expect(() => api.appContents.launchUrl('http://x/', 'c1')).toThrow('appContents.launchUrl is not implemented yet')
+    expect(REQUESTS).toHaveLength(75)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -177,6 +168,9 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     expect(api.graphemes.imageUrl('g1')).toBe('/api/graphemes/g1/image')
     expect(api.graphemes.soundAudioUrl('g1', 's1')).toBe('/api/graphemes/g1/sounds/s1/audio')
     expect(api.words.audioUrl('w1')).toBe('/api/words/w1/audio')
+    expect(api.appContents.launchUrl('http://localhost:8080/', 'c1')).toBe(
+      `http://localhost:8080/?content=${encodeURIComponent(`${window.location.origin}/api/public/contents/c1`)}`,
+    )
     expect(fake.calls).toHaveLength(1)
   })
 })

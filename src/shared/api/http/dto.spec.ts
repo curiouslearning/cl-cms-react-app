@@ -220,4 +220,26 @@ describe('contract DTO decoders', () => {
     })
     expect(decode(dto.word, fx.wordJson).segments).toEqual([{ position: 0, sound: { ...sound, graphemeText: 'c' } }])
   })
+
+  it('reads apps and contents (spec 008), keeping schemas and documents as they are and dropping audit fields', () => {
+    expect(decode(dto.appSummary, fx.appSummaryJson)).toEqual(fx.appSummaryJson)
+    const app = decode(dto.app, fx.appJson)
+    expect(app.schema).toEqual(fx.appSchemaJson)
+    expect(app).not.toHaveProperty('createdBy')
+    expect(decode(dto.contentSummary, fx.contentSummaryJson)).not.toHaveProperty('updatedBy')
+    expect(decode(dto.appContent, fx.appContentJson).data).toEqual(fx.appContentJson.data)
+    // A document may be any JSON value, null and arrays included.
+    expect(decode(dto.appContent, { ...fx.appContentJson, data: null }).data).toBeNull()
+    expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
+  })
+
+  it.each([
+    ['an app whose schema is an array', dto.app, { ...fx.appJson, schema: [] }, '$.schema'],
+    ['an app without its schema address (contract v2)', dto.app, { ...fx.appJson, schemaUrl: undefined }, '$.schemaUrl'],
+    ['an app whose schemaFetchedAt is a number', dto.app, { ...fx.appJson, schemaFetchedAt: 1 }, '$.schemaFetchedAt'],
+    ['an app summary without a content count', dto.appSummary, { ...fx.appSummaryJson, contentCount: undefined }, '$.contentCount'],
+    ['a content without a language', dto.contentSummary, { ...fx.contentSummaryJson, langCode: null }, '$.langCode'],
+  ])('rejects %s (spec 008)', (_, decoder: Decoder<unknown>, json, path) => {
+    expect(() => decode(decoder, json)).toThrow(path)
+  })
 })

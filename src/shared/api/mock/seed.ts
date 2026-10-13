@@ -227,6 +227,7 @@ function appData(): Pick<MockDb, 'apps' | 'appContents'> {
     url: 'http://localhost:8080/',
     schema: structuredClone(ftmContentSchema),
     schemaVersion: ftmContentSchema['x-schema-version'],
+    schemaFetchedAt: null,
     createdAt: stamp,
     updatedAt: stamp,
     createdBy: MOCK_EMAILS.admin,
