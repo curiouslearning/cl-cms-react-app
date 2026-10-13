@@ -83,7 +83,7 @@ describe('AppDetailPage (spec 008, US3)', () => {
     const card = await info()
     await userEvent.click(card.getByRole('button', { name: 'Reload schema' }))
     expect(
-      await card.findByText("Couldn't load the schema from https://ftm.invalid/content-schema.json: the host could not be reached"),
+      await card.findByText("Could not fetch the app schema from https://ftm.invalid/content-schema.json: the host could not be reached"),
     ).toBeInTheDocument()
     expect(detail('Schema version')).toBe('2.0.0')
   })

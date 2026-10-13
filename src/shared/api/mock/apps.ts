@@ -19,6 +19,8 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
  */
 
 const NAME_MAX = 100
+/** The API lists at most this many problems in a 422. */
+const MAX_ISSUES = 50
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -54,7 +56,7 @@ function schemaVersionOf(schema: unknown): string {
 
 /** 422 `SCHEMA_FETCH_FAILED` (contract v2 §4): names the address and the reason. */
 function schemaFetchFailed(schemaUrl: string, reason: string): ApiError {
-  return new ApiError(`Couldn't load the schema from ${schemaUrl}: ${reason}`, 422)
+  return new ApiError(`Could not fetch the app schema from ${schemaUrl}: ${reason}`, 422)
 }
 
 /** Loads the schema of the app at `appUrl` (already checked) and checks it like an uploaded one. */
@@ -122,7 +124,9 @@ function requireDocument(app: AppRecord, data: unknown): void {
   const issues = mockValidate(app.schema, data)
   if (issues.length) {
     const n = issues.length
-    throw new ApiError(`Content does not match the app's schema (${String(n)} problem${n === 1 ? '' : 's'})`, 422, { issues })
+    // As the API: the total in the message, at most 50 problems listed.
+    const message = `Content does not match the app schema ${app.schemaVersion} (${String(n)} problem${n === 1 ? '' : 's'})`
+    throw new ApiError(message, 422, { issues: issues.slice(0, MAX_ISSUES) })
   }
 }
 

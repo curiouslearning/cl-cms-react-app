@@ -92,7 +92,7 @@ changed.
   422 issue `{ path: '/', message: "must have required property '<name>'" }`; with `additionalProperties: false` at
   the root, each extra root property → `{ path: '/', message: "must NOT have additional properties (<name>)" }`; a
   root property whose schema says `type: string|boolean|array|object|integer|number` and whose value has another type
-  → `{ path: '/<name>', message: 'must be <type>' }`. Message: "Content does not match the app's schema (<n>
+  → `{ path: '/<name>', message: 'must be <type>' }`. Message (the API's words): "Content does not match the app schema <version> (<n>
   problems)". An app schema that isn't an object or has no string `x-schema-version` → 400.
 - **Rationale**: the brief asks for a realistic 422 for at least invalid/empty data, so the error UI can be exercised;
   full validation belongs to the server.
@@ -107,7 +107,7 @@ changed.
   from 1.0.0 by T017) and `ftm-english-starter.json` (every
   top-level field of `FeedTheMonsterJS/lang/english/ftm_english.json` with `Levels` cut to its first three entries).
   `seed.ts` imports them statically; the mock chunk is lazy, so they don't touch the start-up bundle. Seed ids:
-  app `app-ftm`, content `ac-ftm-en-starter`; language `en` (the languages fixtures' English code).
+  app `app-ftm`, content `50000000-0000-4000-8000-000000000001`; language `en` (the languages fixtures' English code).
 - **Rationale**: the brief forbids reading across repos at runtime; JSON files can be diffed against their sources.
 
 ## R10. Routes and role gating
@@ -137,7 +137,7 @@ changed.
 - **Decision**: the mock runtime gets a `fetchSchema(schemaUrl)` option standing in for the API's server-side fetch.
   The default serves the seeded FTM schema for every address except hosts under `.invalid` (RFC 2606), which fail
   with "the host could not be reached". Failures and answers that aren't JSON objects become 422
-  "Couldn't load the schema from <schemaUrl>: <reason>"; a loaded schema without a string `x-schema-version` is 400,
+  "Could not fetch the app schema from <schemaUrl>: <reason>" (the API's words); a loaded schema without a string `x-schema-version` is 400,
   as for an upload. `schemaFetchedAt` is set on a successful load and cleared when a file replaces the schema; the
   seeded app keeps `null` (contract: "the mock seed's FTM app is unaffected").
 - **Rationale**: the brief allows the mock's reload to return the seeded schema; a predictable failing host lets the

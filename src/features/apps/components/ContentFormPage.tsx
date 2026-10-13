@@ -37,6 +37,9 @@ import { ValidationIssues } from './ValidationIssues'
 // download reaches the section's error boundary, which offers a retry.
 const DocumentEditor = lazy(() => import('../editor').then((m) => ({ default: m.DocumentEditor })))
 
+/** The API's request body limit (cl-cms-express-api: 413 above it). */
+const TOO_LARGE = '5 MB'
+
 /** A refusal of the document: the message and its problems (browser check or a 422). */
 interface DocumentProblems {
   readonly message: string
@@ -80,6 +83,13 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
   // A content of a language the CMS no longer has (or an unknown `?lang=`) keeps its code as an option.
   if (langCode && !languages.some((l) => l.code === langCode)) options.push({ code: langCode, label: langCode })
 
+  // Every save re-validates against the app's current schema (contract §2), even a rename: say why an outdated
+  // content's problems block it.
+  const outdatedNote =
+    content && content.schemaVersion !== app.schemaVersion
+      ? ` This content was last validated against schema ${content.schemaVersion}; the app is now on ${app.schemaVersion}, and every save (even a rename) must match it.`
+      : ''
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (inFlight.current) return
@@ -94,7 +104,10 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
     if (nameProblem || langProblem || checked === null || checked.kind === 'invalid-json') return
     if (checked.issues.length) {
       const n = checked.issues.length
-      setProblems({ message: `The document has ${String(n)} problem${n === 1 ? '' : 's'}. Nothing was sent.`, issues: checked.issues })
+      setProblems({
+        message: `The document has ${String(n)} problem${n === 1 ? '' : 's'}. Nothing was sent.${outdatedNote}`,
+        issues: checked.issues,
+      })
       setSnapshot({ issues: checked.issues, document: checked.document })
       return
     }
@@ -115,8 +128,10 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
-        setProblems({ message: e.message, issues: e.issues })
+        setProblems({ message: `${e.message}${outdatedNote}`, issues: e.issues })
         setSnapshot({ issues: e.issues, document: checked.document })
+      } else if (e instanceof ApiError && e.status === 413) {
+        setError(`The document is too large to save: the server accepts at most ${TOO_LARGE}.`)
       } else setError(errorMessage(e))
     } finally {
       inFlight.current = false

@@ -157,9 +157,17 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   re-taken from `docs/app-management/contract.md`. Specs: `mock/apps.spec.ts` and the Apps pages' specs (seeded
   version). (FR-011)
 
+- [X] T018 Align the client and mock with the finished API (cl-cms-express-api 010): the mock's 422 message
+  ("Content does not match the app schema <version> (<n> problems)", at most 50 problems listed) and
+  `SCHEMA_FETCH_FAILED` message ("Could not fetch the app schema from <schemaUrl>: <reason>"); the seeded English
+  content's id is the API seed's `50000000-0000-4000-8000-000000000001`; contents' `publicUrl` is tolerated (and
+  ignored, research R3); the content form explains that an outdated content must match the app's current schema to
+  be saved, even renamed, and turns a 413 into "too large (at most 5 MB)". Specs: `mock/apps.spec.ts`,
+  `ContentFormPage.spec.tsx`, the specs naming the messages or the seed id. (FR-009, FR-011)
+
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.
-- T017 (the seed re-sync) was taken after T006, before T007.
+- T017 (the seed re-sync) was taken after T006, before T007; T018 (alignment with the finished API) after T014.
 - T002 → T003 → T004 → T005, T006 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014 → T015 → T016.
 - T005 and T006 touch different files but both edit `appRules.ts` and `routes.tsx`; run them in order.

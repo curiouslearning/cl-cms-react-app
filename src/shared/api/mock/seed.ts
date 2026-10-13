@@ -216,7 +216,7 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
 }
 
 /** Seed ids of the app management data (spec 008). */
-export const APP_SEED_IDS = { ftm: 'app-ftm', ftmEnglishStarter: 'ac-ftm-en-starter' } as const
+export const APP_SEED_IDS = { ftm: 'app-ftm', ftmEnglishStarter: '50000000-0000-4000-8000-000000000001' } as const
 
 /** Feed The Monster with its content schema 2.0.0, and its English starter content (the contract's seed). */
 function appData(): Pick<MockDb, 'apps' | 'appContents'> {

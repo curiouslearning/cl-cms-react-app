@@ -140,7 +140,7 @@ export interface AppContentRecord {
 ```
 
 `MockDb` gains `apps: AppRecord[]` and `appContents: AppContentRecord[]`. Seed: `app-ftm` (Feed The Monster,
-`http://localhost:8080/`, the fixture schema, 2.0.0) and `ac-ftm-en-starter` (English – starter levels, `en`, 2.0.0,
+`http://localhost:8080/`, the fixture schema, 2.0.0) and `50000000-0000-4000-8000-000000000001` (English – starter levels, `en`, 2.0.0,
 the fixture document). The seeded app's `schemaFetchedAt` is `null`; `schemaUrl` is derived
 (`http://localhost:8080/content-schema.json`). The runtime option `fetchSchema(schemaUrl)` stands in for the API's
 fetch (research R13). Deleting a language that an app content uses answers 409 in the mock, as the contract's

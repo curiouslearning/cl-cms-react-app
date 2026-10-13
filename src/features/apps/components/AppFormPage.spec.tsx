@@ -56,7 +56,7 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     await fill('Gone', 'https://gone.invalid/')
     await userEvent.click(screen.getByRole('button', { name: 'Create app' }))
     expect(
-      await screen.findByText("Couldn't load the schema from https://gone.invalid/content-schema.json: the host could not be reached"),
+      await screen.findByText("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached"),
     ).toBeInTheDocument()
     expect(mock.controls.db.apps).toHaveLength(1)
   })
@@ -253,7 +253,7 @@ describe('AppFormPage: edit (spec 008, US2; contract v2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(
       await screen.findByText(
-        "Saved your changes, but the schema couldn't be loaded: Couldn't load the schema from " +
+        "Saved your changes, but the schema couldn't be loaded: Could not fetch the app schema from " +
           'https://ftm.invalid/content-schema.json: the host could not be reached The app keeps schema 2.0.0.',
       ),
     ).toBeInTheDocument()

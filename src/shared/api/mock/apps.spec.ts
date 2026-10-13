@@ -76,7 +76,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/' })).resolves.toMatchObject({ schemaVersion: '2.0.0' })
     await expect(api.apps.create({ name: 'Gone', url: 'https://gone.invalid/' })).rejects.toEqual(
-      new ApiError("Couldn't load the schema from https://gone.invalid/content-schema.json: the host could not be reached", 422),
+      new ApiError("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached", 422),
     )
     await expect(api.apps.list()).resolves.toHaveLength(2)
   })
@@ -206,7 +206,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
     expect(error).toBeInstanceOf(ApiError)
     if (!(error instanceof ApiError)) return
     expect(error.status).toBe(422)
-    expect(error.message).toBe("Content does not match the app's schema (8 problems)")
+    expect(error.message).toBe("Content does not match the app schema 2.0.0 (8 problems)")
     expect(error.issues[0]).toEqual({ path: '/', message: "must have required property 'title'" })
     expect(error.issues).toHaveLength(8)
   })
@@ -276,6 +276,18 @@ describe('mock app contents (spec 008, contract §2)', () => {
     expect(new URL(sameOrigin.api.appContents.launchUrl('http://localhost:8080/', STARTER)).searchParams.get('content')).toBe(
       `${window.location.origin}/api/public/contents/${STARTER}`,
     )
+  })
+})
+
+describe('mock 422 like the API (cl-cms-express-api 010)', () => {
+  it('lists at most 50 problems, the message giving the total and the schema version', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const extra = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`extra${String(i)}`, 1]))
+    const error: unknown = await api.appContents
+      .update(FTM, STARTER, { data: { ...ftmEnglishStarter, ...extra } })
+      .catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 422, message: 'Content does not match the app schema 2.0.0 (60 problems)' })
+    expect(error instanceof ApiError ? error.issues : []).toHaveLength(50)
   })
 })
 

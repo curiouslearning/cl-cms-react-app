@@ -288,6 +288,8 @@ export const contentSummaryJson = {
   updatedAt: T,
   createdBy: 'editor@curiouslearning.org',
   updatedBy: 'editor@curiouslearning.org',
+  // The API adds the content's public address; the client builds launch addresses itself (research R3).
+  publicUrl: 'http://localhost:3000/api/public/contents/6f1c2a3b-0000-4000-8000-000000000601',
 }
 
 export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the Monster', Levels: [] } }
@@ -296,7 +298,7 @@ export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the 
 export const schemaFetchFailedJson = {
   error: {
     code: 'SCHEMA_FETCH_FAILED',
-    message: "Couldn't load the schema from http://localhost:8080/content-schema.json: HTTP 404",
+    message: 'Could not fetch the app schema from http://localhost:8080/content-schema.json: HTTP 404',
   },
 }
 

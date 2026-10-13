@@ -191,6 +191,28 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(levels().getByText('must be 1')).toBeInTheDocument()
   })
 
+  it('explains that an outdated content must match the app’s current schema, even to be renamed', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const schema = mock.controls.db.apps[0]?.schema ?? {}
+    await mock.api.apps.update(FTM, { schema: { ...schema, 'x-schema-version': '3.0.0', required: [...(Array.isArray(schema['required']) ? schema['required'] : []), 'aboutCompany'] } })
+    render(EDIT, 'user', mock)
+    await ready()
+    await userEvent.type(screen.getByLabelText('Name'), ' (renamed)')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This content was last validated against schema 2.0.0; the app is now on 3.0.0, and every save (even a rename) must match it.',
+    )
+  })
+
+  it('says when the document is too large for the server (413)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'update').mockRejectedValueOnce(new ApiError('HTTP 413', 413))
+    render(EDIT, 'user', mock)
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('The document is too large to save: the server accepts at most 5 MB.')).toBeInTheDocument()
+  })
+
   it('shows other refusals’ messages, e.g. a duplicate name (scenario 11)', async () => {
     render(`${NEW}?lang=en`)
     await ready()

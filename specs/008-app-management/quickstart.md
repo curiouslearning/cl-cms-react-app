@@ -19,7 +19,7 @@
    from `https://demo.example.org/content-schema.json`. "Gone" at `https://gone.invalid/` → the server's "Couldn't load
    the schema …" message; choose "Upload a schema file" to save it anyway.
 7. **Launch** on "English – starter levels": a new tab opens at
-   `http://localhost:8080/?content=<encoded http://localhost:5173/api/public/contents/ac-ftm-en-starter>`.
+   `http://localhost:8080/?content=<encoded http://localhost:5173/api/public/contents/50000000-0000-4000-8000-000000000001>`.
 
 ### What a launched app can reach in mock mode
 
@@ -28,10 +28,10 @@ configured API (`VITE_API_BASE_URL`, or the CMS's own origin, whose `/api` the d
 `CMS_API_PROXY_TARGET`, default `http://localhost:3000`). So in mock mode:
 
 - The app at `http://localhost:8080/` opens, with the correct `content` parameter.
-- Its `GET` of the document fails (no API running, or the real API has no content with the mock's id
-  `ac-ftm-en-starter`), and the app shows its own error screen.
-- To play a content end to end, run the CMS in HTTP mode against cl-cms-express-api (its seed has the same app and
-  content, with its own ids) and launch from there.
+- The seeded English content has the API seed's id (`50000000-0000-4000-8000-000000000001`), so with
+  cl-cms-express-api running behind the proxy, the launched app fetches the API's copy of it (the same document).
+  Contents created in the mock exist only in the mock: their `GET` fails and the app shows its own error screen.
+- To play any content end to end, run the CMS in HTTP mode against cl-cms-express-api and launch from there.
 
 ## HTTP mode
 

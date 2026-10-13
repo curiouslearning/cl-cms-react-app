@@ -89,9 +89,9 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 - **Launch** opens the app in a new tab with `?content=<the content's public address>`
   (`<VITE_API_BASE_URL or the CMS's own address>/api/public/contents/<id>`).
 - **Mock mode**: every app URL "serves" the seeded Feed The Monster schema, except hosts under `.invalid`
-  (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's documents over HTTP,
-  so a launched app opens with the right `content` address but can't fetch it (it shows its own error screen) unless
-  a real API answering at that address has a content with the same id; see
+  (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's documents over HTTP:
+  a launched app opens with the right `content` address, and only the seeded English content (it has the API seed's
+  id) can be fetched, from a running cl-cms-express-api; see
   [quickstart.md](specs/008-app-management/quickstart.md).
 
 ## Scripts

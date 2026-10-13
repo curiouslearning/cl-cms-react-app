@@ -45,7 +45,7 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
   ['/apps', 'Apps'],
   ['/apps/app-ftm', 'Apps'],
-  ['/apps/app-ftm/contents/ac-ftm-en-starter', 'Apps'],
+  ['/apps/app-ftm/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
 ]
 
 const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
@@ -76,7 +76,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   })
 
   it('a content’s JSON tab and an opened level (spec 008)', async () => {
-    renderApp({ url: '/apps/app-ftm/contents/ac-ftm-en-starter', signedInAs: 'user' })
+    renderApp({ url: '/apps/app-ftm/contents/50000000-0000-4000-8000-000000000001', signedInAs: 'user' })
     await sectionReady('Apps')
     await userEvent.click(await screen.findByRole('button', { name: 'Open Level 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Open Puzzle 1' }))
