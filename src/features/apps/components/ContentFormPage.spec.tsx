@@ -329,6 +329,13 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await screen.findByRole('heading', { name: 'App not found' })).toBeInTheDocument()
   })
 
+  it('treats the API’s 400 for a malformed content id as not found (HTTP mode)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'get').mockRejectedValue(new ApiError('Invalid request: contentId: Invalid uuid', 400))
+    render(`/apps/${FTM}/contents/not-a-uuid`, 'user', mock)
+    expect(await screen.findByRole('heading', { name: 'Content not found' })).toBeInTheDocument()
+  })
+
   it('shows a load failure with a retry', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     jest.spyOn(mock.api.appContents, 'get').mockRejectedValueOnce(new ApiError('Database unavailable', 500))

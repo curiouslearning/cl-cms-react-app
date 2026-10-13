@@ -3,7 +3,7 @@ import Stack from '@mui/material/Stack'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { errorMessage, isNotFound, useApi, type App, type AppPatch } from '@/shared/api'
+import { errorMessage, useApi, type App, type AppPatch } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -20,6 +20,7 @@ import {
   appPath,
   appUrlProblem,
   APPS_PATH,
+  isMissing,
   type SchemaReading,
   type SchemaSource,
 } from '../model/appRules'
@@ -189,7 +190,7 @@ function AppForm({ app }: { readonly app: App | null }) {
 function LoadedAppForm({ id }: { readonly id: string }) {
   const api = useApi()
   const app = useAsync(() => api.apps.get(id), [api, id])
-  if (app.status === 'error' && isNotFound(app.error)) return <AppNotFound id={id} />
+  if (app.status === 'error' && isMissing(app.error)) return <AppNotFound id={id} />
   if (app.status === 'error') {
     return <LoadFailure message={`Couldn't load the app: ${errorMessage(app.error)}`} onRetry={app.reload} />
   }

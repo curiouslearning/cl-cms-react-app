@@ -1,4 +1,4 @@
-import type { JsonObject } from '@/shared/api'
+import { ApiError, type JsonObject } from '@/shared/api'
 import { hasUserinfo, schemaUrlFor } from '@/shared/api/schemaUrl'
 
 /** Addresses of the Apps section (spec 008). */
@@ -73,4 +73,12 @@ export const newContentPath = (appId: string, langCode = '') =>
 /** A content validated against another schema version than its app's current one (US4 scenario 4). */
 export function isOutdated(content: { readonly schemaVersion: string }, app: { readonly schemaVersion: string }): boolean {
   return content.schemaVersion !== app.schemaVersion
+}
+
+/**
+ * Whether loading an app or content by the id in the address failed because there is no such thing: a 404, or the
+ * API's 400 for an id that isn't a valid one (a GET has no body, so its 400 is about the id).
+ */
+export function isMissing(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 400)
 }

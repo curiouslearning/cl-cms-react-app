@@ -181,7 +181,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `appRules.spec.ts`, `mock/apps.spec.ts`. (FR-003, FR-014)
 - [X] T022 Fix T011: problems shown on fields are cleared when the JSON tab or Load from file replaces the document.
   Spec: `ContentFormPage.spec.tsx`. (FR-018)
-- [ ] T023 Fix T005/T006/T008: a 400 on a malformed `id`/`contentId` is shown as "not found"; the mock's seeded app id
+- [X] T023 Fix T005/T006/T008: a 400 on a malformed `id`/`contentId` is shown as "not found"; the mock's seeded app id
   is the API seed's `40000000-0000-4000-8000-000000000001`. Specs: the Apps pages' specs, `mock/apps.spec.ts`.
   (US2 scenario 12, US4 scenario 14)
 - [ ] T024 Fix T007/T008: the contents filter and the content's language select get names distinct from the header's

@@ -78,8 +78,8 @@ describe('mock API: languages', () => {
 
   it('refuses (409) to delete a language that an app content uses (spec 008)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    const seeded = await api.appContents.get('app-ftm', '50000000-0000-4000-8000-000000000001')
-    await api.appContents.create('app-ftm', { name: 'Zulu', langCode: 'zu', data: seeded.data })
+    const seeded = await api.appContents.get('40000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000001')
+    await api.appContents.create('40000000-0000-4000-8000-000000000001', { name: 'Zulu', langCode: 'zu', data: seeded.data })
     await expect(api.languages.remove('zu')).rejects.toMatchObject({
       status: 409,
       message: 'Language "zu" is used by 1 app content and cannot be deleted',

@@ -44,8 +44,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/tokens', 'MCP tokens'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
   ['/apps', 'Apps'],
-  ['/apps/app-ftm', 'Apps'],
-  ['/apps/app-ftm/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
+  ['/apps/40000000-0000-4000-8000-000000000001', 'Apps'],
+  ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
 ]
 
 const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
@@ -66,8 +66,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/graphemes/new', 'user'],
     ['/words/new', 'user'],
     ['/apps/new', 'admin'],
-    ['/apps/app-ftm/edit', 'admin'],
-    ['/apps/app-ftm/contents/new', 'user'],
+    ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
+    ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findAllByRole('heading', { level: 2 })
@@ -76,7 +76,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   })
 
   it('a content’s JSON tab and an opened level (spec 008)', async () => {
-    renderApp({ url: '/apps/app-ftm/contents/50000000-0000-4000-8000-000000000001', signedInAs: 'user' })
+    renderApp({ url: '/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', signedInAs: 'user' })
     await sectionReady('Apps')
     await userEvent.click(await screen.findByRole('button', { name: 'Open Level 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Open Puzzle 1' }))
@@ -97,8 +97,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/graphemes/new', 'contributor'],
     ['/words/new', 'contributor'],
     ['/apps/new', 'user'],
-    ['/apps/app-ftm/edit', 'contributor'],
-    ['/apps/app-ftm/contents/new', 'contributor'],
+    ['/apps/40000000-0000-4000-8000-000000000001/edit', 'contributor'],
+    ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'contributor'],
   ] as const)('the not-authorized screen at %s for %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findByRole('heading', { name: /not authorized|permission/i })

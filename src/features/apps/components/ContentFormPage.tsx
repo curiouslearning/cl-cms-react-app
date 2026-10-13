@@ -7,7 +7,6 @@ import { canEdit, useCurrentUser } from '@/features/auth'
 import {
   ApiError,
   errorMessage,
-  isNotFound,
   useApi,
   type App,
   type AppContent,
@@ -27,7 +26,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appPath } from '../model/appRules'
+import { appPath, isMissing } from '../model/appRules'
 import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
 import { contentNameProblem } from '../model/contentRules'
 import { AppNotFound } from './AppFormPage'
@@ -272,10 +271,10 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
     [api, appId, contentId],
   )
 
-  if (app.status === 'error' && isNotFound(app.error)) return <AppNotFound id={appId} />
+  if (app.status === 'error' && isMissing(app.error)) return <AppNotFound id={appId} />
   const failed = [app, languages, content].find((r) => r.status === 'error')
   if (failed?.status === 'error') {
-    if (app.status === 'ready' && contentId !== null && content.status === 'error' && isNotFound(content.error)) {
+    if (app.status === 'ready' && contentId !== null && content.status === 'error' && isMissing(content.error)) {
       return <ContentNotFound app={app.data} contentId={contentId} />
     }
     const retry = () => [app, languages, content].forEach((r) => r.reload())

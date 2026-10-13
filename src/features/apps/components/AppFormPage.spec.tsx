@@ -280,6 +280,13 @@ describe('AppFormPage: edit (spec 008, US2; contract v2)', () => {
     expect(screen.getByRole('link', { name: 'Back to apps' })).toHaveAttribute('href', '/apps')
   })
 
+  it('treats the API’s 400 for a malformed id as not found (HTTP mode)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.apps, 'get').mockRejectedValue(new ApiError('Invalid request: id: Invalid uuid', 400))
+    render('/apps/not-a-uuid/edit', mock)
+    expect(await screen.findByRole('heading', { name: 'App not found' })).toBeInTheDocument()
+  })
+
   it('shows a load failure with a retry', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     jest.spyOn(mock.api.apps, 'get').mockRejectedValueOnce(new ApiError('Database unavailable', 500))

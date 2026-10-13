@@ -113,7 +113,7 @@ changed.
   from 1.0.0 by T017) and `ftm-english-starter.json` (every
   top-level field of `FeedTheMonsterJS/lang/english/ftm_english.json` with `Levels` cut to its first three entries).
   `seed.ts` imports them statically; the mock chunk is lazy, so they don't touch the start-up bundle. Seed ids:
-  app `app-ftm`, content `50000000-0000-4000-8000-000000000001`; language `en` (the languages fixtures' English code).
+  app `40000000-0000-4000-8000-000000000001` (the API seed's id, T023), content `50000000-0000-4000-8000-000000000001`; language `en` (the languages fixtures' English code).
 - **Rationale**: the brief forbids reading across repos at runtime; JSON files can be diffed against their sources.
 
 ## R10. Routes and role gating

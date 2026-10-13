@@ -6,7 +6,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterDomLink, useNavigate, useParams } from 'react-router'
 
 import { isAdmin, useCurrentUser } from '@/features/auth'
-import { errorMessage, isNotFound, useApi, type App } from '@/shared/api'
+import { errorMessage, useApi, type App } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -17,7 +17,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appEditPath, APPS_PATH } from '../model/appRules'
+import { appEditPath, APPS_PATH, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
@@ -156,7 +156,7 @@ export function AppDetailPage() {
   const api = useApi()
   const app = useAsync(() => api.apps.get(id), [api, id])
   let body: ReactNode
-  if (app.status === 'error' && isNotFound(app.error)) body = <AppNotFound id={id} />
+  if (app.status === 'error' && isMissing(app.error)) body = <AppNotFound id={id} />
   else if (app.status === 'error') {
     body = <LoadFailure message={`Couldn't load the app: ${errorMessage(app.error)}`} onRetry={app.reload} />
   } else if (app.status === 'ready') body = <AppDetail app={app.data} onChange={(next) => app.setData(() => next)} />
