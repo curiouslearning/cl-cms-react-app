@@ -3,6 +3,7 @@ import Stack from '@mui/material/Stack'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { useStillChosen } from '@/features/current-language'
 import { errorMessage, useApi, type Grapheme, type Language, type Word } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -32,6 +33,7 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
   const confirm = useConfirm()
   const toast = useToast()
   const navigate = useNavigate()
+  const stillChosen = useStillChosen()
   const id = useId()
   const [text, setText] = useState(word?.text ?? '')
   const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
@@ -61,7 +63,8 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
       } else {
         const created = await api.words.create({ languageCode: language.code, text: text.trim(), segments: soundIds })
         toast.show(`Word "${created.text}" created`)
-        await navigate(wordPath(created.id), { replace: true })
+        // Picking another language meanwhile already opened that language's list: stay there (T022).
+        if (stillChosen(language.code)) await navigate(wordPath(created.id), { replace: true })
       }
     } catch (e) {
       setError(errorMessage(e))

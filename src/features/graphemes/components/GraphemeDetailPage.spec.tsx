@@ -71,6 +71,27 @@ describe('GraphemeDetailPage: new grapheme (spec 007, US2)', () => {
     expect(router.state.location.pathname).toBe('/graphemes')
   })
 
+  it('stays on the new language\'s list when the language changes while the create is in flight (T022)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.graphemes.create
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.graphemes, 'create').mockImplementation(async (input) => {
+      await gate
+      return real(input)
+    })
+    const { router, controls } = open('/graphemes/new', 'user', mock)
+    const region = within(await form('New grapheme'))
+    await userEvent.type(region.getByLabelText('Text'), 'sh')
+    await userEvent.click(region.getByRole('button', { name: 'Create grapheme' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'sw')
+    expect(await screen.findByText('graphemes list')).toBeInTheDocument()
+    release()
+    expect(await screen.findByText('Grapheme "sh" created')).toBeInTheDocument()
+    expect(controls.db.graphemes.find((g) => g.text === 'sh')?.languageCode).toBe('en')
+    expect(router.state.location.pathname).toBe('/graphemes')
+  })
+
   it('has no axe violations', async () => {
     const { container } = open('/graphemes/new')
     await form('New grapheme')

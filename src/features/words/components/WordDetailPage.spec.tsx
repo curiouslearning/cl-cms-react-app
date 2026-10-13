@@ -62,6 +62,26 @@ describe('WordDetailPage: new word (spec 007, US4)', () => {
     expect(router.state.location.pathname).toBe('/words')
   })
 
+  it('stays on the new language\'s list when the language changes while the create is in flight (T022)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.words.create
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.words, 'create').mockImplementation(async (input) => {
+      await gate
+      return real(input)
+    })
+    const { router } = open('/words/new', 'user', mock)
+    const region = within(await form('New word'))
+    await userEvent.type(region.getByLabelText('Text'), 'bat')
+    await userEvent.click(region.getByRole('button', { name: 'Create word' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'sw')
+    expect(await screen.findByText('words list')).toBeInTheDocument()
+    release()
+    expect(await screen.findByText('Word "bat" created')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/words')
+  })
+
   it('has no axe violations', async () => {
     const { container } = open('/words/new')
     await form('New word')

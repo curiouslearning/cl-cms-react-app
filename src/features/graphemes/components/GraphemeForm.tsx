@@ -3,6 +3,7 @@ import Stack from '@mui/material/Stack'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { useStillChosen } from '@/features/current-language'
 import { errorMessage, useApi, type Grapheme, type Language } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -30,6 +31,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
   const confirm = useConfirm()
   const toast = useToast()
   const navigate = useNavigate()
+  const stillChosen = useStillChosen()
   const id = useId()
   const [text, setText] = useState(grapheme?.text ?? '')
   const [notes, setNotes] = useState(grapheme?.notes ?? '')
@@ -55,7 +57,8 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
       } else {
         const created = await api.graphemes.create({ languageCode: language.code, text: text.trim(), notes: notes.trim() })
         toast.show(`Grapheme "${created.text}" created`)
-        await navigate(detailPath(created.id), { replace: true })
+        // Picking another language meanwhile already opened that language's list: stay there (T022).
+        if (stillChosen(language.code)) await navigate(detailPath(created.id), { replace: true })
       }
     } catch (e) {
       setError(errorMessage(e))

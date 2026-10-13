@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { Language } from '@/shared/api'
@@ -46,4 +46,25 @@ export function useListOnLanguageChange(listPath: string): void {
     }
     if (code !== openedWith.current) void navigate(listPath)
   }, [code, listPath, navigate])
+}
+
+/**
+ * A check for the end of an async action started in `code`'s language: whether the page is still open and `code` is
+ * still the chosen language (spec 007, T022). A create that finishes after the person picked another language must
+ * not open the created item: they are already on the new language's list.
+ */
+export function useStillChosen(): (code: string) => boolean {
+  const chosen = useCurrentLanguageCode()
+  const latest = useRef(chosen)
+  const mounted = useRef(true)
+  useEffect(() => {
+    latest.current = chosen
+  }, [chosen])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  return useCallback((code: string) => mounted.current && latest.current === code, [])
 }

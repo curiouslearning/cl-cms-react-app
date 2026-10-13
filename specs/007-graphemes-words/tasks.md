@@ -135,7 +135,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T020 Fix T002/T008/T012: decode the upload answers (`Sound`, `Word`), type them in `CmsApi`, and use them instead
   of reading the grapheme or word again; update the "body not read" comments
 - [X] T021 Fix T011: auto-fill with no match keeps the existing segments and only shows the message
-- [ ] T022 Fix T006/T011: when the language changes while a create is in flight, stay on the new language's list
+- [X] T022 Fix T006/T011: when the language changes while a create is in flight, stay on the new language's list
   instead of opening the created item
 - [ ] T023 Fix T006/T008/T011: Save and Delete are busy while a delete is pending; when a phoneme is created but adding
   it as a sound fails, keep it selected in the Phoneme select and clear the label, so a retry doesn't 409
