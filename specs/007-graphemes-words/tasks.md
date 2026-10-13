@@ -86,9 +86,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T009 [P] [US4] Segment model `src/features/words/model/segments.ts`: `soundOptions`, `autoFill` (greedy longest
   match, case-insensitive, first sound, unmatched characters), `spells`, `preview`, `move`, `removeAt`, `fromWord`,
   `toSoundIds`. Spec: `segments.spec.ts`. (US4 scenarios 1, 5–8, FR-010)
-- [ ] T010 [US4] Words list: `WordListPage.tsx` (text, segment preview, audio indicator, row click, "New word" for
-  editors, empty and no-language states), `index.ts`; nav item, routes, lazy page, prefetch target. Specs:
-  `WordListPage.spec.tsx`, `permissions.spec.ts`, `prefetch.spec.ts`. (US4 scenarios 1–3, FR-003, FR-004, FR-014)
+- [X] T010 [US4] Words list: `WordListPage.tsx` (text, segment preview, audio indicator, row click, "New word" for
+  editors, empty and no-language states), `index.ts`, `model/wordRules.ts`; nav item, routes, lazy page, prefetch
+  target. Specs: `WordListPage.spec.tsx`, `wordRules.spec.ts`, `permissions.spec.ts`, `prefetch.spec.ts`. (US4 scenarios 1–3, FR-003, FR-004, FR-014)
 - [ ] T011 [US4] Word detail: `WordDetailPage.tsx` (load word and the language's graphemes, not found, language change
   → list), `WordForm.tsx` (text required; create then open; save; delete with confirmation; server messages incl.
   409; read-only for contributors), `SegmentBuilder.tsx` (ordered chips, add from a select of all sounds, move

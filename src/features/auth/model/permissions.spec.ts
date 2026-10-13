@@ -22,8 +22,8 @@ describe('permissions', () => {
 
   it('shows User Management only to admins', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
-    expect(labels('admin')).toEqual(['Languages', 'Graphemes', 'Inventory', 'Manifests', 'Upload', 'Publish', 'MCP tokens', 'User Management'])
+    expect(labels('admin')).toEqual(['Languages', 'Graphemes', 'Words', 'Inventory', 'Manifests', 'Upload', 'Publish', 'MCP tokens', 'User Management'])
     expect(labels('user')).not.toContain('User Management')
-    expect(labels('contributor')).toHaveLength(7)
+    expect(labels('contributor')).toHaveLength(8)
   })
 })
