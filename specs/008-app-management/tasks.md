@@ -193,7 +193,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T026 Fix T010/T016: a generated ~1–2 MB FTM-shaped document case (structure, JSON-tab load and paste), the
   timings in test-plan.md, and plan.md's editor chunk size (163 kB gzip). Specs: `DocumentForm.spec.tsx`,
   `ContentFormPage.spec.tsx`. (SC-004, FR-019)
-- [ ] T027 Fix T005: `/apps/:id/edit` as a contributor shows not authorized. Spec: `AppFormPage.spec.tsx`. (US2
+- [X] T027 Fix T005: `/apps/:id/edit` as a contributor shows not authorized. Spec: `AppFormPage.spec.tsx`. (US2
   scenario 10)
 
 ## Dependencies

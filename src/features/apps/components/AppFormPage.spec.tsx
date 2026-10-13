@@ -308,6 +308,7 @@ describe('app form routes (spec 008, US2 scenario 10)', () => {
     ['/apps/new', 'user'],
     ['/apps/new', 'contributor'],
     [`/apps/${FTM}/edit`, 'user'],
+    [`/apps/${FTM}/edit`, 'contributor'],
   ] as const)('shows %s to %s as not authorized', async (url, role) => {
     renderApp({ url, signedInAs: role })
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
