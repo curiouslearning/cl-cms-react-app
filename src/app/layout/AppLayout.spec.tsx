@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { SessionExpiredError, type CmsApi } from '@/shared/api'
@@ -88,6 +88,19 @@ describe('AppLayout: header', () => {
     // The picture is decorative (the email says who it is), so it has no accessible name.
     expect(container.querySelector('header img')).toHaveAttribute('src', 'https://example.org/ada.png')
     expect(container.querySelector('header img')).toHaveAttribute('alt', '')
+  })
+
+  it('has a language picker in its upper right, English by default, kept across a reload (spec 007, US1)', async () => {
+    window.localStorage.clear()
+    const first = renderApp({ url: '/inventory', signedInAs: 'user' })
+    const header = within(first.container.querySelector('header') ?? document.body)
+    const picker = await header.findByRole('combobox', { name: 'Language' })
+    expect(picker).toHaveValue('en')
+    await userEvent.selectOptions(picker, 'sw')
+    first.unmount()
+    renderApp({ url: '/inventory', signedInAs: 'user' })
+    expect(await screen.findByRole('combobox', { name: 'Language' })).toHaveValue('sw')
+    window.localStorage.clear()
   })
 
   it('shows no picture when the person has none', async () => {

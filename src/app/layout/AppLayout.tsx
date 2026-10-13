@@ -5,6 +5,7 @@ import { Suspense, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
+import { LanguageSelector } from '@/features/current-language'
 import { DeliveryStatusProvider } from '@/features/publish'
 import { errorMessage, SessionExpiredError } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -41,7 +42,9 @@ export function AppLayout() {
       <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 3, py: 2 }}>
           <Typography sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Curious Reader · Content CMS</Typography>
-          <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, color: 'text.secondary', typography: 'body2' }}>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1.5, color: 'text.secondary', typography: 'body2' }}>
+            {/* The language the Graphemes and Words sections work in (spec 007). */}
+            <LanguageSelector />
             {/* Decorative: the email next to it says who it is. */}
             {user.picture ? <Box component="img" src={user.picture} alt="" sx={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} /> : null}
             <span>

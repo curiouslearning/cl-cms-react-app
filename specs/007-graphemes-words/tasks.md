@@ -43,11 +43,11 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 2: User Story 1 - Choose the language I'm working on (P1)
 
-- [ ] T004 [US1] `src/features/current-language/`: `model/currentLanguage.ts` (default rule, guarded `localStorage`
+- [X] T004 [US1] `src/features/current-language/`: `model/currentLanguage.ts` (default rule, guarded `localStorage`
   store), `components/CurrentLanguageProvider.tsx` and `current-language-context.ts` (`useCurrentLanguage`,
   `useListOnLanguageChange`), `components/LanguageSelector.tsx` (labelled select, loading, error with retry), `index.ts`;
   mounted in `src/app/layout/SignedInShell.tsx` and `AppLayout.tsx` (header, right-hand Stack). Specs:
-  `currentLanguage.spec.ts`, `CurrentLanguageProvider.spec.tsx`, `LanguageSelector.spec.tsx`, `AppLayout.spec.tsx`.
+  `currentLanguage.spec.ts`, `LanguageSelector.spec.tsx` (selector, provider and `useListOnLanguageChange`), `AppLayout.spec.tsx`.
   (US1 scenarios 1–6, FR-001, FR-002)
 
 ---
