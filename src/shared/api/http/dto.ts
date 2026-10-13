@@ -12,6 +12,7 @@ import {
   type CreatedToken,
   type DeliveryStatus,
   type Engine,
+  type Grapheme,
   type InventoryItem,
   type ItemKind,
   type Language,
@@ -20,14 +21,19 @@ import {
   type ManifestSummary,
   type ManifestType,
   type McpToken,
+  type Phoneme,
+  type PhonemeRef,
   type PublishStateName,
   type RebuildStateName,
   type ReservedCore,
   type ReservedEngine,
   type ResolvedEntry,
   type SessionInfo,
+  type Sound,
   type StaticChanges,
   type TokenPermission,
+  type Word,
+  type WordSegment,
 } from '../types'
 import { array, boolean, knownOr, nullable, number, object, oneOf, string, type Decoded, type Decoder } from './decode'
 
@@ -334,4 +340,40 @@ export const allowedUser: Decoder<AllowedUser> = object({
   autoAddManifest: optionalString,
   note: optionalString,
   addedBy: optionalString,
+})
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+const phonemeRef: Decoder<PhonemeRef> = object({ id: string, label: string, ipa: optionalString })
+
+export const phoneme: Decoder<Phoneme> = object({ id: string, languageCode: string, label: string, ipa: optionalString })
+
+const soundFields = { id: string, graphemeId: string, phoneme: phonemeRef, hasAudio: boolean, sortOrder: number }
+
+export const sound: Decoder<Sound> = object(soundFields)
+
+export const grapheme: Decoder<Grapheme> = object({
+  id: string,
+  languageCode: string,
+  text: string,
+  notes: string,
+  hasImage: boolean,
+  sounds: array(sound),
+  createdAt: string,
+  updatedAt: string,
+})
+
+const wordSegment: Decoder<WordSegment> = object({
+  position: number,
+  sound: object({ ...soundFields, graphemeText: string }),
+})
+
+export const word: Decoder<Word> = object({
+  id: string,
+  languageCode: string,
+  text: string,
+  hasAudio: boolean,
+  segments: array(wordSegment),
+  createdAt: string,
+  updatedAt: string,
 })

@@ -203,3 +203,44 @@ export const userJson = {
 export function errorJson(code: string, message: string) {
   return { error: { code, message } }
 }
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+export const phonemeJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000101',
+  languageCode: 'en',
+  label: '/k/',
+  ipa: 'k',
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const soundJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000201',
+  graphemeId: '0b9d7c1e-0000-4000-8000-000000000301',
+  phoneme: { id: phonemeJson.id, label: '/k/', ipa: 'k' },
+  hasAudio: true,
+  sortOrder: 0,
+  audioKey: 'graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio.mp3',
+}
+
+export const graphemeJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000301',
+  languageCode: 'en',
+  text: 'c',
+  notes: 'hard and soft',
+  hasImage: false,
+  sounds: [soundJson],
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const wordJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000401',
+  languageCode: 'en',
+  text: 'cat',
+  hasAudio: false,
+  segments: [{ position: 0, sound: { ...soundJson, graphemeText: 'c' } }],
+  createdAt: T,
+  updatedAt: T,
+}

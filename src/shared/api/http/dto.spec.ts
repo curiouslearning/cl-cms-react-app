@@ -186,8 +186,38 @@ describe('contract DTO decoders', () => {
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
     ['a manifest without entries', dto.manifestDetail, fx.manifestSummaryJson, '$.entries'],
     ['a status with an unknown rebuild state', dto.deliveryStatus, { ...fx.deliveryStatusJson, rebuild: { ...fx.deliveryStatusJson.rebuild, state: 'sleeping' } }, '$.rebuild.state'],
+    ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
+    ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
+    ['a sound without its audio flag', dto.sound, { ...fx.soundJson, hasAudio: undefined }, '$.hasAudio'],
+    ['a sound whose phoneme has no id', dto.sound, { ...fx.soundJson, phoneme: { label: '/k/', ipa: null } }, '$.phoneme.id'],
+    ['a grapheme without sounds', dto.grapheme, { ...fx.graphemeJson, sounds: undefined }, '$.sounds'],
+    ['a grapheme whose image flag is not a boolean', dto.grapheme, { ...fx.graphemeJson, hasImage: 'no' }, '$.hasImage'],
+    ['a word segment without a position', dto.word, { ...fx.wordJson, segments: [{ sound: { ...fx.soundJson, graphemeText: 'c' } }] }, '$.segments[0].position'],
   ])('rejects %s', (_, decoder, json, path) => {
     expect(() => decode(decoder, json)).toThrow(DecodeError)
     expect(() => decode(decoder, json)).toThrow(path)
+  })
+
+  it('reads graphemes, sounds, phonemes and words (spec 007), dropping fields the SPA does not use', () => {
+    expect(decode(dto.phoneme, fx.phonemeJson)).toEqual({ id: fx.phonemeJson.id, languageCode: 'en', label: '/k/', ipa: 'k' })
+    const sound = decode(dto.sound, fx.soundJson)
+    expect(sound).toEqual({
+      id: fx.soundJson.id,
+      graphemeId: fx.graphemeJson.id,
+      phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' },
+      hasAudio: true,
+      sortOrder: 0,
+    })
+    expect(decode(dto.grapheme, fx.graphemeJson)).toEqual({
+      id: fx.graphemeJson.id,
+      languageCode: 'en',
+      text: 'c',
+      notes: 'hard and soft',
+      hasImage: false,
+      sounds: [sound],
+      createdAt: fx.T,
+      updatedAt: fx.T,
+    })
+    expect(decode(dto.word, fx.wordJson).segments).toEqual([{ position: 0, sound: { ...sound, graphemeText: 'c' } }])
   })
 })

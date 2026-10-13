@@ -30,7 +30,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   words (`catalog.ts`); the HTTP client gets the three namespaces as `NotImplementedError` stubs until T002. Specs:
   `mock/lexicon.spec.ts`, `db.spec.ts` (seed references), `createMockApi.spec.ts` (delete guard),
   `http/createHttpApi.spec.ts` (member list with the stubs). (FR-013)
-- [ ] T002 HTTP client for the contract: `PUT` in `transport.ts`; decoders `phoneme`, `sound`, `grapheme`, `word` in
+- [X] T002 HTTP client for the contract: `PUT` in `transport.ts`; decoders `phoneme`, `sound`, `grapheme`, `word` in
   `dto.ts`; `src/shared/api/http/graphemes.ts`, `phonemes.ts`, `words.ts` (paths, methods, JSON bodies, `language`
   query, multipart field `file`, URL builders with the `v` query), wired into `createHttpApi.ts`; contract fixtures in
   `src/test/contractFixtures.ts`. Specs: `dto.spec.ts`, `transport.spec.ts`, `graphemes.spec.ts`, `phonemes.spec.ts`,

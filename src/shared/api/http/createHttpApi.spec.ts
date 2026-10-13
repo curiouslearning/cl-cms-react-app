@@ -57,6 +57,33 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['users.add', 'POST /api/users', (a) => a.users.add({ email: 'n@x.org', note: '', role: 'user' })],
   ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin' })],
   ['users.remove', 'DELETE /api/users/n%40x.org', (a) => a.users.remove('n@x.org')],
+  ['graphemes.list', 'GET /api/graphemes', (a) => a.graphemes.list('en')],
+  ['graphemes.get', 'GET /api/graphemes/g1', (a) => a.graphemes.get('g1')],
+  ['graphemes.create', 'POST /api/graphemes', (a) => a.graphemes.create({ languageCode: 'en', text: 'c' })],
+  ['graphemes.update', 'PATCH /api/graphemes/g1', (a) => a.graphemes.update('g1', { notes: '' })],
+  ['graphemes.remove', 'DELETE /api/graphemes/g1', (a) => a.graphemes.remove('g1')],
+  ['graphemes.uploadImage', 'PUT /api/graphemes/g1/image', (a) => a.graphemes.uploadImage('g1', new File(['p'], 'c.png'))],
+  ['graphemes.removeImage', 'DELETE /api/graphemes/g1/image', (a) => a.graphemes.removeImage('g1')],
+  ['graphemes.addSound', 'POST /api/graphemes/g1/sounds', (a) => a.graphemes.addSound('g1', 'p1')],
+  ['graphemes.updateSound', 'PATCH /api/graphemes/g1/sounds/s1', (a) => a.graphemes.updateSound('g1', 's1', { sortOrder: 1 })],
+  ['graphemes.removeSound', 'DELETE /api/graphemes/g1/sounds/s1', (a) => a.graphemes.removeSound('g1', 's1')],
+  [
+    'graphemes.uploadSoundAudio',
+    'PUT /api/graphemes/g1/sounds/s1/audio',
+    (a) => a.graphemes.uploadSoundAudio('g1', 's1', new File(['a'], 'k.mp3')),
+  ],
+  ['graphemes.removeSoundAudio', 'DELETE /api/graphemes/g1/sounds/s1/audio', (a) => a.graphemes.removeSoundAudio('g1', 's1')],
+  ['phonemes.list', 'GET /api/phonemes', (a) => a.phonemes.list('en')],
+  ['phonemes.create', 'POST /api/phonemes', (a) => a.phonemes.create({ languageCode: 'en', label: '/k/' })],
+  ['phonemes.update', 'PATCH /api/phonemes/p1', (a) => a.phonemes.update('p1', { ipa: null })],
+  ['phonemes.remove', 'DELETE /api/phonemes/p1', (a) => a.phonemes.remove('p1')],
+  ['words.list', 'GET /api/words', (a) => a.words.list('en')],
+  ['words.get', 'GET /api/words/w1', (a) => a.words.get('w1')],
+  ['words.create', 'POST /api/words', (a) => a.words.create({ languageCode: 'en', text: 'cat', segments: [] })],
+  ['words.update', 'PATCH /api/words/w1', (a) => a.words.update('w1', { text: 'cat' })],
+  ['words.remove', 'DELETE /api/words/w1', (a) => a.words.remove('w1')],
+  ['words.uploadAudio', 'PUT /api/words/w1/audio', (a) => a.words.uploadAudio('w1', new File(['a'], 'cat.mp3'))],
+  ['words.removeAudio', 'DELETE /api/words/w1/audio', (a) => a.words.removeAudio('w1')],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -84,16 +111,14 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
 ]
 
 /** Members that send no request of their own. */
-const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
-
-/** Spec 007's members, stubbed until its HTTP namespaces land (T002). */
-const PENDING = [
-  ...['list', 'get', 'create', 'update', 'remove', 'uploadImage', 'removeImage', 'imageUrl', 'addSound', 'updateSound']
-    .concat(['removeSound', 'uploadSoundAudio', 'removeSoundAudio', 'soundAudioUrl'])
-    .map((m) => `graphemes.${m}`),
-  ...['list', 'create', 'update', 'remove'].map((m) => `phonemes.${m}`),
-  ...['list', 'get', 'create', 'update', 'remove', 'uploadAudio', 'removeAudio', 'audioUrl'].map((m) => `words.${m}`),
-]
+const SYNCHRONOUS = [
+  'session.signIn',
+  'manifests.publicUrl',
+  'content.iconUrl',
+  'graphemes.imageUrl',
+  'graphemes.soundAudioUrl',
+  'words.audioUrl',
+] as const
 
 
 function memberNames(api: CmsApi): string[] {
@@ -103,12 +128,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 70 CmsApi members: 41 requests, 3 synchronous ones and 26 of spec 007 still pending', () => {
+  it('covers all 70 CmsApi members: 64 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
     expect(names).toHaveLength(70)
-    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...PENDING])]
+    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(41)
+    expect(REQUESTS).toHaveLength(64)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -128,6 +153,9 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     await api.manifests.list()
     expect(api.manifests.publicUrl(fx.manifestSummaryJson.id)).toBe(fx.manifestSummaryJson.publicUrl)
     expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')
+    expect(api.graphemes.imageUrl('g1')).toBe('/api/graphemes/g1/image')
+    expect(api.graphemes.soundAudioUrl('g1', 's1')).toBe('/api/graphemes/g1/sounds/s1/audio')
+    expect(api.words.audioUrl('w1')).toBe('/api/words/w1/audio')
     expect(fake.calls).toHaveLength(1)
   })
 })

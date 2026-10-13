@@ -4,7 +4,7 @@ import { decode, DecodeError, isRecord, type Decoder } from './decode'
 /** The part of `fetch` the client uses; injectable for tests. */
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>
 
-export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export interface SendOptions {
   readonly query?: Readonly<Record<string, string>>

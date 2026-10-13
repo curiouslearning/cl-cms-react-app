@@ -115,6 +115,18 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     expect(call.headers['idempotency-key']).toBe('k-1')
   })
 
+  it('sends PUT with a multipart body (spec 007 file uploads)', async () => {
+    const fake = fakeFetch({ 'PUT /api/things/t1/file': { json: { id: 't1', size: 9 } } })
+    const form = new FormData()
+    form.append('file', new File(['x'], 'x.png', { type: 'image/png' }), 'x.png')
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.request('PUT', '/api/things/t1/file', thing, { form })).resolves.toEqual({ id: 't1', size: 9 })
+    const call = fake.only()
+    expect(call.method).toBe('PUT')
+    expect(call.credentials).toBe('include')
+    expect(call.form?.get('file')).toBeInstanceOf(File)
+  })
+
   it('says when to try again after a rate limit, with the request id, and does not retry', async () => {
     const fake = fakeFetch({
       'GET /api/things': {
