@@ -31,7 +31,8 @@ function languageOptions(languages: readonly Language[], selected: string): { co
 
 /**
  * An app's contents (spec 008, US4 scenarios 1–6, 12): a language filter kept in `?lang=`, an "Outdated" badge when a
- * content was validated against another schema version, Edit (View for contributors) and Delete with confirmation.
+ * content was validated against another schema version, Edit (View for contributors), Launch, and Delete with
+ * confirmation.
  */
 export function ContentsTable({ app }: { readonly app: App }) {
   const api = useApi()
@@ -60,6 +61,11 @@ export function ContentsTable({ app }: { readonly app: App }) {
       },
       { replace: true },
     )
+  }
+
+  /** Opens the app with this content in a new tab, with no reference back to the CMS (US5, FR-010). */
+  const launch = (content: ContentSummary) => {
+    window.open(api.appContents.launchUrl(app.url, content.id), '_blank', 'noopener,noreferrer')
   }
 
   const remove = async (content: ContentSummary) => {
@@ -151,6 +157,14 @@ export function ContentsTable({ app }: { readonly app: App }) {
                         <Link to={contentPath(app.id, content.id)} aria-label={`${editor ? 'Edit' : 'View'} ${content.name}`}>
                           {editor ? 'Edit' : 'View'}
                         </Link>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Launch ${content.name}`}
+                        onClick={() => launch(content)}
+                      >
+                        Launch
                       </Button>
                       {editor ? (
                         <Button

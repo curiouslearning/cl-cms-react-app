@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { ApiError, type Role } from '@/shared/api'
+import { createHttpApi } from '@/shared/api/http/createHttpApi'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -157,6 +158,31 @@ describe('ContentsTable (spec 008, US4)', () => {
     render('user', mock)
     await table()
     expect(row(STARTER_NAME).getAllByRole('cell')[1]?.textContent).toBe('en')
+  })
+
+  it.each<Role>(['admin', 'user', 'contributor'])(
+    'launches the app with the content in a new tab without a reference back, for %s (US5 scenario 1)',
+    async (role) => {
+      const open = jest.spyOn(window, 'open').mockReturnValue(null)
+      render(role)
+      await table()
+      await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Launch ${STARTER_NAME}` }))
+      const publicUrl = `${window.location.origin}/api/public/contents/${STARTER}`
+      const expected = `http://localhost:8080/?content=${encodeURIComponent(publicUrl)}`
+      expect(open).toHaveBeenCalledWith(expected, '_blank', 'noopener,noreferrer')
+      // The HTTP client builds the same address for the same base.
+      expect(createHttpApi({ baseUrl: '' }).appContents.launchUrl('http://localhost:8080/', STARTER)).toBe(expected)
+    },
+  )
+
+  it('keeps the app URL’s query when launching (US5 scenario 2)', async () => {
+    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.apps.update(FTM, { url: 'https://ftm.example.org/play?cr_lang=en' })
+    render('user', mock)
+    await table()
+    await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Launch ${STARTER_NAME}` }))
+    expect(open.mock.calls[0]?.[0]).toMatch(/^https:\/\/ftm\.example\.org\/play\?cr_lang=en&content=/)
   })
 
   it('has no axe violations', async () => {

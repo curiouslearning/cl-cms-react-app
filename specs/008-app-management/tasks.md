@@ -130,7 +130,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 6: User Story 5 - Launch an app with a content (P2)
 
-- [ ] T012 [US5] "Launch" in each contents row: `window.open(api.appContents.launchUrl(app.url, content.id), '_blank',
+- [X] T012 [US5] "Launch" in each contents row: `window.open(api.appContents.launchUrl(app.url, content.id), '_blank',
   'noopener,noreferrer')`, named after the content. Spec: `ContentsTable.spec.tsx` (window.open stubbed; both API
   implementations build the same address). (US5 scenario 1, FR-010)
 
