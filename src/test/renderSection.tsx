@@ -1,22 +1,13 @@
 import { render } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 
 import { RequireSession } from '@/features/auth'
-import { CurrentLanguageProvider, LANGUAGE_KEY, LanguageSelector } from '@/features/current-language'
+import { LANGUAGE_KEY } from '@/features/current-language'
 import type { Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
+import { LanguageLayout } from './LanguageLayout'
 import { LocationProbe, TestProviders } from './providers'
-
-/** The part of the signed-in shell a language-scoped section needs: the provider and the header's picker. */
-function LanguageLayout() {
-  return (
-    <CurrentLanguageProvider>
-      <LanguageSelector />
-      <Outlet />
-    </CurrentLanguageProvider>
-  )
-}
 
 export interface RenderSectionOptions {
   readonly url: string

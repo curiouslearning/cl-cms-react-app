@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
 import { useApi, type Language } from '@/shared/api'
-import { useAsync } from '@/shared/hooks/useAsync'
 
 import { browserLanguageStore, pickLanguage, type LanguageStore } from '../model/currentLanguage'
 import { CurrentLanguageContext, type CurrentLanguage } from './current-language-context'
@@ -16,46 +15,39 @@ export interface CurrentLanguageProviderProps {
 /**
  * Holds the language the signed-in app works in (spec 007, research R1, R2). The language list is fetched once and
  * again after every navigation (keeping the current list on screen meanwhile), so a language added or deleted in
- * the Languages section shows up in the picker. A failed refresh keeps the last list.
+ * the Languages section shows up in the picker. A failed refresh keeps the last list; only a first load that fails
+ * is an error.
  */
 export function CurrentLanguageProvider({ children, store = browserLanguageStore }: CurrentLanguageProviderProps) {
   const api = useApi()
-  const result = useAsync(() => api.languages.list(), [api])
-  const [remembered, setRemembered] = useState(() => store.load())
   const { pathname } = useLocation()
-  const { reload } = result
+  const [languages, setLanguages] = useState<readonly Language[] | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [remembered, setRemembered] = useState(() => store.load())
 
-  const lastList = useRef<readonly Language[] | null>(null)
-  if (result.status === 'ready') lastList.current = result.data
-
-  const firstPath = useRef(pathname)
+  // `pathname` and `attempt` are triggers: each navigation and each retry fetches the list again.
   useEffect(() => {
-    if (pathname === firstPath.current) return
-    firstPath.current = pathname
-    reload()
-  }, [pathname, reload])
+    let active = true
+    api.languages.list().then(
+      (list) => {
+        if (!active) return
+        setLanguages(list)
+        setError(null)
+      },
+      (failure: unknown) => {
+        if (active) setError(failure)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [api, pathname, attempt])
 
   let value: CurrentLanguage
-  switch (result.status) {
-    case 'loading':
-      value = { status: 'loading' }
-      break
-    case 'error':
-      value = lastList.current ? ready(lastList.current) : { status: 'error', error: result.error, retry: reload }
-      break
-    case 'ready':
-      value = ready(result.data)
-      break
-    default: {
-      const exhaustive: never = result
-      return exhaustive
-    }
-  }
-  return <CurrentLanguageContext.Provider value={value}>{children}</CurrentLanguageContext.Provider>
-
-  function ready(languages: readonly Language[]): CurrentLanguage {
+  if (languages) {
     const code = pickLanguage(languages, remembered)
-    return {
+    value = {
       status: 'ready',
       languages,
       code,
@@ -65,5 +57,17 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
         store.save(next)
       },
     }
+  } else if (error !== null) {
+    value = {
+      status: 'error',
+      error,
+      retry: () => {
+        setError(null)
+        setAttempt((a) => a + 1)
+      },
+    }
+  } else {
+    value = { status: 'loading' }
   }
+  return <CurrentLanguageContext.Provider value={value}>{children}</CurrentLanguageContext.Provider>
 }

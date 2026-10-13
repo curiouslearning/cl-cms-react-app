@@ -142,7 +142,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T024 Fix T003/T004/T008/T011: focus after removing a file or a sound goes to the upload control or the section
   heading; after removing the last chip without a "Sound to add" select, to the segments heading; the picker's load
   error is visible text; SegmentBuilder.spec asserts focus where it didn't
-- [ ] T025 Fix T004/T005/T011: clear the oxlint warnings (refs read during render in `CurrentLanguageProvider`,
+- [X] T025 Fix T004/T005/T011: clear the oxlint warnings (refs read during render in `CurrentLanguageProvider`,
   `setState` in an effect in `SegmentBuilder`, a non-component export in `renderSection.tsx`)
 - [ ] T026 Fix T006/T008/T011: a retry action on load errors (grapheme page, word page, AddSoundForm phoneme list); a
   failed graphemes load on a word page still shows the word read-only, with the segment builder in an error state
