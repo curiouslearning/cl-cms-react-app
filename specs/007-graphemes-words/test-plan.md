@@ -108,6 +108,20 @@ Requirements without a scenario of their own:
 | FR-015 / SC-002 axe on every new page | `a11y.spec.tsx` → `/graphemes`, `/graphemes/gr-en-c`, `/words`, `/words/wd-en-cat` × 3 roles, `/graphemes/new` and `/words/new` (editor), not-authorized at both for a contributor; "has no axe violations" in `LS`, `GL`, `GD` (×2), `GI`, `SS`, `WL`, `WD` (×2), `SB`, `WA`, `media-file.spec.tsx` | ✅ Pass |
 | SC-001 a word with three segments and audio in under two minutes | Exploratory (§5): done in the browser run in seconds; timing by a person is not automated | ⏳ Manual |
 
+### QA round 1 (2026-10-13): fixes and their tests
+
+| Finding | Task | Covered by | Status |
+| ------- | ---- | ---------- | ------ |
+| WAV aliases (`audio/x-wav`, `audio/wave`, `audio/vnd.wave`) and `video/webm` refused as audio (major) | T019 | `media.spec.ts` → "accepts audio a browser labels %s (contract alias)" (×4), "does not accept the audio aliases as images"; `lexicon.spec.ts` → "accepts %s audio and stores it as %s" (×4), "still refuses video/webm as an image (415)"; `media-file.spec.tsx` → "uploads WAV a browser labels audio/x-wav (contract alias)"; `SS` → "accepts WAV a browser labels audio/x-wav, stored as audio/wav" | ✅ Pass |
+| Upload answers not decoded; extra GET after uploads | T020 | `graphemes.spec.ts` → "uploads a sound's audio … reads the Sound back…", "reports a sound-audio answer that is not a Sound…"; `words.spec.ts` → "uploads audio … reads the Word back…", "reports an audio answer that is not a Word…"; `SS` → "uses the answers of uploads, removals and additions instead of reading the grapheme again (T020)"; `WA` → "uses the uploaded word the server answers, without reading it again (T020)"; `GI` → "removes the image after confirmation" | ✅ Pass |
+| Auto-fill with no match wiped the segments | T021 | `SB` → "keeps the existing segments when auto-fill matches nothing (T021)" | ✅ Pass |
+| A slow create opened the item after a language change | T022 | `GD`, `WD` → "stays on the new language's list when the language changes while the create is in flight (T022)" | ✅ Pass |
+| Delete didn't mark the form busy; a failed add after creating a phoneme led to a 409 on retry | T023 | `GD`, `WD` → "keeps Save and Delete busy while a deletion is pending (T023)"; `SS` → "keeps a phoneme it created selected when adding it as a sound fails, so a retry works (T023)" | ✅ Pass |
+| Focus lost after removals; picker error only in a tooltip; unasserted focus | T024 | `media-file.spec.tsx` → "moves focus to the Upload button after a removal (T024)"; `SS` → "removes a sound after confirmation…" (heading focus), "moves focus to the sound's Upload button after removing its audio (T024)"; `SB` → "moves focus to \"Auto-fill from text\" after removing the last chip…", "moves a segment … keeping focus on the moved chip" (now also on the immovable button); `LS` → "says when the languages cannot be loaded, and retries" | ✅ Pass |
+| 5 oxlint warnings | T025 | `npm run lint`: 0 warnings; `LS` provider tests (refresh, failed refresh, retry) unchanged and passing | ✅ Pass |
+| No retry on load errors; a graphemes failure hid the word | T026 | `load-failure.spec.tsx`; `GD` → "offers to try again when the grapheme fails to load (T026)"; `SS` → "offers to try again when the phonemes fail to load (T026)"; `WD` → "offers to try again when the word fails to load (T026)", "shows the word read-only when the language's graphemes fail to load, and edits it after a retry (T026)" | ✅ Pass |
+| No test for renaming a word onto an existing one | T027 | `WD` → "shows the server's conflict message when renaming onto an existing word, and keeps the word (T027)" | ✅ Pass |
+
 ## 4. Edge Cases & Negative Tests
 
 | Case | Covered by | Status |
@@ -137,6 +151,7 @@ Browser run (Edge headless, mock-mode production build, `vite preview`), 2026-10
 - [x] Picking Swahili on a word page returned to `/words`; after a reload the picker still showed sw
 - [x] Phone width (390 px): header, picker and table lay out without horizontal scrolling
 - [x] No page errors or console errors during the run
+- [x] Re-run after the QA round 1 fixes (at T027): every step above passed again
 - [ ] Screen reader pass (NVDA / VoiceOver) over the segment builder's chip names and status messages
 - [ ] Dark mode visual check of the chips and the spelling note
 - [ ] Firefox and Safari: audio playback of `data:` URLs (mock) and of the authenticated GET routes (real API)
@@ -144,32 +159,33 @@ Browser run (Edge headless, mock-mode production build, `vite preview`), 2026-10
 
 ## 6. Results
 
-### Latest `npm run verify` (at T014, `b056e1e`)
+### Latest `npm run verify` (at T027, `3bda234`)
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
-| lint        | ✅      | oxlint, 0 errors |
+| lint        | ✅      | oxlint, 0 errors, 0 warnings (T025) |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 1818/1818 tests, 109 suites |  |
-| build       | ✅      | 51 chunks |
-| size        | ✅ 134.70 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
+| test        | ✅ 1859/1859 tests, 110 suites |  |
+| build       | ✅      | 52 chunks |
+| size        | ✅ 134.73 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope                                         | Statements | Branches | Functions | Lines |
 | --------------------------------------------- | ---------- | -------- | --------- | ----- |
-| `src/features/current-language/components/`   | 90%        | 88.57%   | 100%      | 88.7% |
+| `src/features/current-language/components/`   | 92.59%     | 85.71%   | 100%      | 93.05% |
 | `src/features/current-language/model/`        | 100%       | 100%     | 100%      | 100%  |
-| `src/features/graphemes/components/`          | 97.02%     | 92.1%    | 97.91%    | 99.32% |
+| `src/features/graphemes/components/`          | 98.39%     | 95.23%   | 98.11%    | 99.38% |
 | `src/features/graphemes/model/`               | 100%       | 100%     | 100%      | 100%  |
-| `src/features/words/components/`              | 96.89%     | 93.65%   | 100%      | 98.59% |
+| `src/features/words/components/`              | 97.7%      | 96.2%    | 100%      | 98.67% |
 | `src/features/words/model/`                   | 100%       | 94.11%   | 100%      | 100%  |
-| `src/shared/api/mock/lexicon.ts`              | 96.19%     | 79.03%   | 98.43%    | 97.82% |
+| `src/shared/api/mock/lexicon.ts`              | 96.29%     | 79.68%   | 98.44%    | 97.89% |
 | `src/shared/api/http/graphemes.ts`            | 100%       | 91.66%   | 100%      | 100%  |
 | `src/shared/api/http/words.ts`                | 100%       | 75%      | 100%      | 100%  |
 | `src/shared/lib/media.ts`                     | 100%       | 100%     | 100%      | 100%  |
-| `src/shared/ui/media-file.tsx`                | 91.11%     | 87.5%    | 100%      | 97.43% |
-| All files                                     | 95.22%     | 87.39%   | 97.18%    | 97.08% |
+| `src/shared/ui/media-file.tsx`                | 92.45%     | 88.09%   | 100%      | 97.82% |
+| `src/shared/ui/load-failure.tsx`              | 100%       | 100%     | 100%      | 100%  |
+| All files                                     | 95.4%      | 87.86%   | 97.21%    | 97.19% |
 
 The features' `index.ts` files show 0%: they are re-exports loaded only by the lazy routes, and the specs import the
 components directly.
@@ -192,5 +208,5 @@ components directly.
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | cms-app-dev (Claude) | 2026-10-13 | Ready for QA |
+| Developer | cms-app-dev (Claude) | 2026-10-13 | QA round 1 fixed (T018–T027); ready for QA round 2 |
 | Reviewer  |      |      |          |
