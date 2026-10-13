@@ -15,11 +15,16 @@ export default {
   // CircleCI's Docker executor reports the host's CPU count, not the job's 2 vCPUs, so Jest would start far too many
   // workers there (spec 006, research R7). Local runs keep Jest's default.
   ...(process.env['CI'] === 'true' ? { maxWorkers: 2 } : {}),
+  // react-jsonschema-form (spec 008): its CommonJS build imports MUI's default exports in Node mode, which yields the
+  // module object instead of the component, so tests load its ES build, compiled by babel-jest like our own code, as
+  // the ESM-only package it requires.
+  transformIgnorePatterns: ['/node_modules/(?!(@rjsf|@x0k/json-schema-merge)/)'],
   transform: {
     '^.+\\.(t|j)sx?$': 'babel-jest',
   },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '^@rjsf/(core|mui|utils|validator-ajv8)$': '<rootDir>/node_modules/@rjsf/$1/lib/index.js',
     '\\.(svg|png|jpe?g|gif|webp)$': '<rootDir>/src/test/file-stub.ts',
   },
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.spec.{ts,tsx}', '!src/test/**', '!src/main.tsx'],

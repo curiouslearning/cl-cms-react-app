@@ -181,8 +181,9 @@ changed.
 
 - **Decision**: pure functions in `features/apps/model/documentIssues.ts`: parse a JSON Pointer (RFC 6901, `~1` → `/`,
   `~0` → `~`; `''` and `/` are the root); a problem "must have required property 'x'" moves to `<path>/x` so it shows
-  on the missing field; a path *resolves* when every segment but the last exists in the document (the last may be a
-  missing required property) and the path is inside the schema's properties/items. Resolving problems become rjsf
+  on the missing field; a path *resolves* when every segment exists in the document (after that re-pointing, the
+  last may be the missing required property); a field the form doesn't render simply shows nothing, the list still
+  has the problem. Resolving problems become rjsf
   `extraErrors` (an `ErrorSchema` keyed by segment) of the form that owns them: the root form, or the collection item
   (R19) at `/<collection>/<index>`, re-rooted at the item. A closed item shows "<n> problems" on its header. Every
   problem, resolving or not, is listed as `path: message` (root as `(document)`) by
@@ -222,8 +223,8 @@ changed.
 - **Decision**: the document is split by the schema:
   - **Collections**: properties of the root object whose (`$ref`-resolved) schema is an array of objects (FTM:
     `Levels`). Each is a list of collapsible items (MUI `Accordion`, content mounted only while open, `unmountOnExit`),
-    with Add, Remove, Move up and Move down; the header reads "<collection title> <n>" (FTM: "Levels 1", …) plus a
-    problem count. An opened item is its own rjsf form over that item (schema = the item schema with the root's
+    with Add, Remove, Move up and Move down; the header reads "<item title> <n>" (the item schema's title, else the
+    list's; FTM 2.0.0: "Level 1", …) plus a problem count. An opened item is its own rjsf form over that item (schema = the item schema with the root's
     `$defs`/`definitions`), so a keystroke re-processes one level (a few kB), not the document.
   - **Root form**: one rjsf form over the root object without the collections.
   - **Inside a form**: rjsf's arrays use a custom `ArrayFieldItemTemplate` that makes every item collapsible (items

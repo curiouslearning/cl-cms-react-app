@@ -100,7 +100,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   fixed-rows JSON editor with "Load from file" (research R4; it becomes the JSON tab in T011), client parse errors,
   server 422 list and other errors, Delete; routes. Specs: `contentRules.spec.ts`, `ValidationIssues.spec.tsx`,
   `ContentFormPage.spec.tsx`. (US4 scenarios 7–11, 13–14, FR-008, FR-009)
-- [ ] T009 [US4] The document model, adding the dependencies (`@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`,
+- [X] T009 [US4] The document model, adding the dependencies (`@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`,
   `@rjsf/validator-ajv8`, `ajv`; plan.md's table) and the Jest mapping to rjsf's ES builds (`jest.config.js`, research
   R14): `model/documentIssues.ts` (JSON Pointer parsing, the `required` re-pointing, resolution against the document,
   routing problems to the root form or a collection item as rjsf `ErrorSchema`s, per-item counts; research R16) and
