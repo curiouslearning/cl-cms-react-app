@@ -119,7 +119,15 @@ Requirements without a scenario of their own:
 | Delete didn't mark the form busy; a failed add after creating a phoneme led to a 409 on retry | T023 | `GD`, `WD` → "keeps Save and Delete busy while a deletion is pending (T023)"; `SS` → "keeps a phoneme it created selected when adding it as a sound fails, so a retry works (T023)" | ✅ Pass |
 | Focus lost after removals; picker error only in a tooltip; unasserted focus | T024 | `media-file.spec.tsx` → "moves focus to the Upload button after a removal (T024)"; `SS` → "removes a sound after confirmation…" (heading focus), "moves focus to the sound's Upload button after removing its audio (T024)"; `SB` → "moves focus to \"Auto-fill from text\" after removing the last chip…", "moves a segment … keeping focus on the moved chip" (now also on the immovable button); `LS` → "says when the languages cannot be loaded, and retries" | ✅ Pass |
 | 5 oxlint warnings | T025 | `npm run lint`: 0 warnings; `LS` provider tests (refresh, failed refresh, retry) unchanged and passing | ✅ Pass |
-| No retry on load errors; a graphemes failure hid the word | T026 | `load-failure.spec.tsx`; `GD` → "offers to try again when the grapheme fails to load (T026)"; `SS` → "offers to try again when the phonemes fail to load (T026)"; `WD` → "offers to try again when the word fails to load (T026)", "shows the word read-only when the language's graphemes fail to load, and edits it after a retry (T026)" | ✅ Pass |
+| No retry on load errors; a graphemes failure hid the word | T026 | `load-failure.spec.tsx`; `GD` → "offers to try again when the grapheme fails to load (T026)"; `SS` → "offers to try again when the phonemes fail to load (T026)"; `WD` → "offers to try again when the word fails to load (T026)", "freezes only the segments when the language's graphemes fail to load, and unfreezes them after a retry (T030)" (replaced T026's read-only test, see QA round 2) | ✅ Pass |
+
+### QA round 2 (2026-10-13): follow-ups and their tests
+
+| Finding | Task | Covered by | Status |
+| ------- | ---- | ---------- | ------ |
+| Stale state: a slow upload or removal undid a change made meanwhile (T020 regression) | T029 | `SS` → "keeps a sound added while another sound's audio upload was in flight (T029)", "keeps a sound added while an image removal was in flight (T029)"; `WA` → "keeps a rename saved while the audio upload was in flight (T029)", "keeps a rename saved while the audio removal was in flight (T029)" | ✅ Pass |
+| A graphemes failure froze the whole saved word | T030 | `WD` → "freezes only the segments when the language's graphemes fail to load, and unfreezes them after a retry (T030)" | ✅ Pass |
+| No test for `/words/new` when the graphemes fail | T031 | `WD` → "is read-only until a retry loads the graphemes when they fail (T031)" | ✅ Pass |
 | No test for renaming a word onto an existing one | T027 | `WD` → "shows the server's conflict message when renaming onto an existing word, and keeps the word (T027)" | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
@@ -159,15 +167,15 @@ Browser run (Edge headless, mock-mode production build, `vite preview`), 2026-10
 
 ## 6. Results
 
-### Latest `npm run verify` (at T027, `3bda234`)
+### Latest `npm run verify` (at T031, `6c0d838`)
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, 0 errors, 0 warnings (T025) |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 1859/1859 tests, 110 suites |  |
+| test        | ✅ 1864/1864 tests, 110 suites |  |
 | build       | ✅      | 52 chunks |
-| size        | ✅ 134.73 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
+| size        | ✅ 134.72 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
 
 ### Coverage (`npm run test:coverage`)
 
@@ -208,5 +216,5 @@ components directly.
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | cms-app-dev (Claude) | 2026-10-13 | QA round 1 fixed (T018–T027); ready for QA round 2 |
+| Developer | cms-app-dev (Claude) | 2026-10-13 | QA round 1 fixed (T018–T027), QA round 2 follow-ups fixed (T029–T031) |
 | Reviewer  |      |      |          |
