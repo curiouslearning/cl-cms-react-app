@@ -185,7 +185,7 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, f
       ) : null}
       {failure ? (
         <LoadFailure
-          message={`Couldn't load the language's graphemes, so the word is read-only: ${failure.message}`}
+          message={`Couldn't load the language's graphemes, so the segments can't be changed: ${failure.message}`}
           onRetry={failure.retry}
           retryLabel="Try again to load the graphemes"
         />

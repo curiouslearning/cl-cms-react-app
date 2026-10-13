@@ -31,6 +31,10 @@ export interface WordFormProps {
 
 /** A word's text and segments (spec 007, US4): create, save, delete with confirmation; read-only for contributors. */
 export function WordForm({ word, language, graphemes, editable, graphemesFailure = null, onSaved }: WordFormProps) {
+  // Without the language's graphemes only the segments are frozen (T030): a saved word keeps its text, audio and
+  // Delete, and saving sends the segments it was loaded with. A new word has no segments to keep, so it waits.
+  const formEditable = editable && !(graphemesFailure && !word)
+  const segmentsEditable = editable && !graphemesFailure
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -107,7 +111,7 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
         <CardTitle id={`${id}-title`}>{title}</CardTitle>
         <Box sx={{ ml: 'auto' }}>
           <Row>
-            {word && editable ? (
+            {word && formEditable ? (
               <Button variant="destructive" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void remove()}>
                 Delete
               </Button>
@@ -122,14 +126,14 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
         Language:{' '}
         {!word || word.languageCode === language.code ? `${language.displayName} (${language.code})` : word.languageCode}
       </Muted>
-      {editable || graphemesFailure ? null : <Muted>Contributors have read-only access to words.</Muted>}
+      {editable ? null : <Muted>Contributors have read-only access to words.</Muted>}
       <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
         <Field>
           <Label htmlFor={`${id}-text`}>Text</Label>
           <Input
             id={`${id}-text`}
             value={text}
-            disabled={!editable}
+            disabled={!formEditable}
             onChange={(e) => setText(e.target.value)}
             aria-invalid={textError ? true : undefined}
             aria-describedby={textError ? `${id}-text-error` : undefined}
@@ -142,12 +146,12 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
           segments={segments}
           options={options}
           graphemes={graphemes}
-          editable={editable}
+          editable={segmentsEditable}
           failure={graphemesFailure}
           onChange={setSegments}
         />
         {error ? <ErrorText>{error}</ErrorText> : null}
-        {editable ? (
+        {formEditable ? (
           <Row>
             <Button type="submit" aria-disabled={busy !== null || undefined}>
               {word ? 'Save' : 'Create word'}

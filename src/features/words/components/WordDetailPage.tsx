@@ -19,7 +19,7 @@ interface EditorProps {
   readonly language: Language
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
-  /** The language's graphemes couldn't be loaded: the word shows read-only, the builder offers a retry (T026). */
+  /** The language's graphemes couldn't be loaded: only the segment builder is disabled, with a retry (T026, T030). */
   readonly graphemesFailure: GraphemesFailure | null
   /** Applies a change to the latest word, so actions that finish in any order don't undo each other (T029). */
   readonly onChange: (update: (current: Word) => Word) => void
@@ -33,11 +33,11 @@ function WordEditor({ word, language, graphemes, editable, graphemesFailure, onC
         word={word}
         language={language}
         graphemes={graphemes}
-        editable={editable && !graphemesFailure}
+        editable={editable}
         graphemesFailure={graphemesFailure}
         onSaved={(saved) => onChange((w) => ({ ...w, text: saved.text, segments: saved.segments, updatedAt: saved.updatedAt }))}
       />
-      {word ? <WordAudio word={word} editable={editable && !graphemesFailure} onChange={onChange} /> : null}
+      {word ? <WordAudio word={word} editable={editable} onChange={onChange} /> : null}
     </>
   )
 }

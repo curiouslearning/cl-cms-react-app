@@ -154,6 +154,6 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T029 Fix T020: state changes after an action apply to the latest grapheme or word (functional updates through
   `setData`), patching only the fields the action owns, so a slow upload or removal no longer drops a sound added, or
   a rename saved, meanwhile (`SoundsSection`, `GraphemeImage`, `WordAudio`, the detail pages); held-open tests
-- [ ] T030 Fix T026: when a word page's graphemes fail to load, only the segment builder is disabled; editors can still
+- [X] T030 Fix T026: when a word page's graphemes fail to load, only the segment builder is disabled; editors can still
   edit the text, manage the audio and delete, and saving keeps the segments loaded with the word
 - [ ] T031 Fix T026: test `/words/new` when the graphemes fail: read-only, no "Create word", editable after a retry

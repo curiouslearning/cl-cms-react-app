@@ -19,6 +19,8 @@ const form = (name: string) => screen.findByRole('region', { name })
 const chips = (region: ReturnType<typeof within>) =>
   region.getAllByRole('listitem').map((li: HTMLElement) => li.getAttribute('aria-label'))
 
+afterEach(() => jest.restoreAllMocks())
+
 describe('WordDetailPage: new word (spec 007, US4)', () => {
   it('says the text is required and sends nothing', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
@@ -190,21 +192,39 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     expect(await form('Word "cat"')).toBeInTheDocument()
   })
 
-  it('shows the word read-only when the language\'s graphemes fail to load, and edits it after a retry (T026)', async () => {
+  it('freezes only the segments when the language\'s graphemes fail to load, and unfreezes them after a retry (T030)', async () => {
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.words.uploadAudio(seedIds.word('cat'), new File(['a'], 'cat.mp3', { type: 'audio/mpeg' }))
     jest.spyOn(mock.api.graphemes, 'list').mockRejectedValueOnce(new Error('Gateway timeout'))
     open(CAT, 'user', mock)
     const region = within(await form('Word "cat"'))
-    expect(region.getByLabelText('Text')).toHaveValue('cat')
-    expect(region.getByLabelText('Text')).toBeDisabled()
     expect(chips(region)).toEqual(['segment 1, c (c)', 'segment 2, a (a)', 'segment 3, t (t)'])
-    expect(region.getByRole('alert')).toHaveTextContent("Couldn't load the language's graphemes, so the word is read-only: Gateway timeout")
-    expect(region.queryByRole('button', { name: /Save|Delete|Move|Auto-fill/ })).not.toBeInTheDocument()
-    expect(region.queryByText('Contributors have read-only access to words.')).not.toBeInTheDocument()
-    await userEvent.click(region.getByRole('button', { name: 'Try again to load the graphemes' }))
-    expect(await region.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(region.getByRole('alert')).toHaveTextContent("Couldn't load the language's graphemes, so the segments can't be changed: Gateway timeout")
+    // The segment builder is disabled...
+    expect(region.queryByRole('button', { name: /Move|Remove segment|Add segment|Auto-fill/ })).not.toBeInTheDocument()
+    expect(region.queryByLabelText('Sound to add')).not.toBeInTheDocument()
+    // ...but the text, Delete and the audio are not.
     expect(region.getByLabelText('Text')).toBeEnabled()
-    expect(region.getByLabelText('Sound to add')).toBeInTheDocument()
+    expect(region.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    const audio = within(screen.getByRole('region', { name: 'Audio' }))
+    await userEvent.click(audio.getByRole('button', { name: 'Play audio of "cat"' }))
+    expect(play).toHaveBeenCalled()
+    expect(audio.getByRole('button', { name: 'Remove audio of "cat"' })).toBeInTheDocument()
+    expect(region.queryByText('Contributors have read-only access to words.')).not.toBeInTheDocument()
+    // Saving a rename keeps the segments the word was loaded with.
+    await userEvent.clear(region.getByLabelText('Text'))
+    await userEvent.type(region.getByLabelText('Text'), 'cats')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Word saved')).toBeInTheDocument()
+    expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))).toMatchObject({
+      text: 'cats',
+      segments: ['c', 'a', 't'].map(seedIds.sound),
+    })
+    await userEvent.click(region.getByRole('button', { name: 'Try again to load the graphemes' }))
+    expect(await region.findByLabelText('Sound to add')).toBeInTheDocument()
+    expect(region.getByRole('button', { name: 'Move segment 2, a (a) earlier' })).toBeInTheDocument()
+    expect(region.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('says when the word does not exist', async () => {
