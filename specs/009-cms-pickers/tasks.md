@@ -58,7 +58,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 3: User Story 2 - Pick a recording from the CMS (P1)
 
-- [ ] T007 [US2] Audio pickers in `CmsPickerWidget.tsx` (research R3, R5): grouped sound and word options, the value
+- [X] T007 [US2] Audio pickers in `CmsPickerWidget.tsx` (research R3, R5): grouped sound and word options, the value
   is the public link, the matching recording's label under the field, a decorative play icon per option (plays, does
   not choose), a "Play <label>" button for the current value (CMS preview address for an option, else the value), and
   a message when playing fails. Spec: `CmsPickerWidget.spec.tsx`. (FR-003, FR-004, FR-011, US2 scenarios 12–16)

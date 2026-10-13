@@ -213,3 +213,130 @@ describe('CmsPickerWidget: letters and words from the CMS (spec 009, US1)', () =
     expect(await axe(view.container)).toHaveNoViolations()
   })
 })
+
+describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const audioSchema: JsonObject = {
+    'x-schema-version': '1',
+    type: 'object',
+    properties: {
+      recording: { title: 'Prompt recording', description: 'Recording played for the prompt.', type: 'string', 'x-cms-source': 'audio' },
+    },
+  }
+  const audioRjsf = formSchema(audioSchema)
+  const LEGACY = 'https://feedthemonster.curiouscontent.org/lang/english/audios/a.mp3'
+  const soundLink = `${window.location.origin}/api/public/graphemes/gr-en-a/sounds/snd-en-a/audio`
+  const wordLink = `${window.location.origin}/api/public/words/wd-en-cat/audio`
+
+  function AudioHarness({ api, initial, spy }: { readonly api: CmsApi; readonly initial: Data; readonly spy: (d: Data) => void }) {
+    const [data, setData] = useState<Data>(initial)
+    const [validator] = useState(createFormValidator)
+    return (
+      <ThemeProvider theme={theme}>
+        <h1>Apps</h1>
+        <h2>Content</h2>
+        <ApiProvider api={api}>
+          <CmsOptionsProvider schema={audioSchema} langCode="en">
+            <Form
+              tagName="div"
+              schema={audioRjsf}
+              validator={validator}
+              formData={data}
+              uiSchema={FORM_UI}
+              templates={FORM_TEMPLATES}
+              widgets={FORM_WIDGETS}
+              noHtml5Validate
+              onChange={(event) => {
+                const next = toData(event.formData)
+                setData(next)
+                spy(next)
+              }}
+            />
+          </CmsOptionsProvider>
+        </ApiProvider>
+      </ThemeProvider>
+    )
+  }
+
+  /** English with recordings for the sound of "a" and the word "cat" (the seed has none). */
+  async function setupAudio(initial: Data = {}) {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const mp3 = new File(['id3'], 'a.mp3', { type: 'audio/mpeg' })
+    await api.graphemes.uploadSoundAudio('gr-en-a', 'snd-en-a', mp3)
+    await api.words.uploadAudio('wd-en-cat', mp3)
+    const spy = jest.fn<undefined, [Data]>()
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const view = render(<AudioHarness api={api} initial={initial} spy={spy} />)
+    return { api, spy, play, view }
+  }
+  const played = (play: jest.SpyInstance) => play.mock.contexts.map((audio) => (audio instanceof HTMLMediaElement ? audio.src : ''))
+
+  it('offers each grapheme sound and word with a recording, in two groups (scenario 12)', async () => {
+    await setupAudio()
+    await openList('Prompt recording')
+    expect(optionNames(await screen.findByRole('group', { name: 'Grapheme sounds' }))).toEqual(['a — a'])
+    expect(optionNames(screen.getByRole('group', { name: 'Words' }))).toEqual(['cat'])
+  })
+
+  it('writes the chosen recording’s public link and says which recording it is (scenario 13)', async () => {
+    const { spy } = await setupAudio()
+    await openList('Prompt recording')
+    await userEvent.click(await screen.findByRole('option', { name: 'a — a' }))
+    expect(last(spy)['recording']).toBe(soundLink)
+    expect(picker('Prompt recording')).toHaveValue(soundLink)
+    expect(picker('Prompt recording')).toHaveAccessibleDescription(/From CMS: a — a/)
+    expect(screen.queryByText('Not in CMS')).not.toBeInTheDocument()
+  })
+
+  it('plays an option from the open list without choosing it (scenario 14)', async () => {
+    const { spy, play } = await setupAudio()
+    await openList('Prompt recording')
+    const option = await screen.findByRole('option', { name: 'cat' })
+    await userEvent.click(within(option).getByTitle('Play cat'))
+    expect(played(play)).toEqual([expect.stringMatching(/^data:audio\/mpeg;base64,/)])
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+  })
+
+  it('plays the field’s recording with its Play button, from the keyboard (scenario 15)', async () => {
+    const { play } = await setupAudio({ recording: wordLink })
+    await screen.findByText('From CMS: cat')
+    await userEvent.click(picker('Prompt recording'))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Play Prompt recording' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    // The CMS's own address of the word's recording (research R5).
+    expect(played(play)).toEqual([expect.stringMatching(/^data:audio\/mpeg;base64,/)])
+  })
+
+  it('says when the recording can’t be played (scenario 15)', async () => {
+    const { play } = await setupAudio({ recording: LEGACY })
+    play.mockRejectedValue(new Error('no supported source'))
+    await userEvent.click(screen.getByRole('button', { name: 'Play Prompt recording' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't play the recording: no supported source")
+  })
+
+  it('flags a recording that isn’t one of the language’s, and plays the value itself (scenario 16)', async () => {
+    const { play } = await setupAudio({ recording: LEGACY })
+    expect(await screen.findByText('Not in CMS')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Play Prompt recording' }))
+    expect(played(play)).toEqual([LEGACY])
+  })
+
+  it('disables Play while the field is empty', async () => {
+    await setupAudio()
+    expect(screen.getByRole('button', { name: 'Play Prompt recording' })).toBeDisabled()
+  })
+
+  it('has no axe violations, closed and with the list open (FR-011)', async () => {
+    const { view } = await setupAudio({ recording: soundLink })
+    await screen.findByText('From CMS: a — a')
+    expect(await axe(view.container)).toHaveNoViolations()
+    await openList('Prompt recording')
+    await screen.findByRole('group', { name: 'Words' })
+    const popup = screen.getByRole('listbox').parentElement
+    if (popup) expect(await axe(popup)).toHaveNoViolations()
+  })
+})
