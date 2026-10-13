@@ -95,7 +95,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   earlier/later and remove with focus management, "Auto-fill from text", spelling notice, unmatched notice); routes
   `/words/new` (editors) and `/words/:id`. Specs: `WordDetailPage.spec.tsx`, `SegmentBuilder.spec.tsx`.
   (US4 scenarios 4–11, 13, 14, FR-005, FR-009, FR-010, FR-011)
-- [ ] T012 [US4] Word audio: `WordAudio.tsx` on the word page (upload, play, replace, remove with confirmation, client
+- [X] T012 [US4] Word audio: `WordAudio.tsx` on the word page (upload, play, replace, remove with confirmation, client
   and server refusals, reload after upload). Spec: `WordAudio.spec.tsx`. (US4 scenarios 12, 13, FR-009, FR-012)
 
 ---

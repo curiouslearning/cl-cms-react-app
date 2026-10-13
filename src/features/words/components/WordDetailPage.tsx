@@ -9,6 +9,7 @@ import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
+import { WordAudio } from './WordAudio'
 import { WordForm } from './WordForm'
 
 interface EditorProps {
@@ -21,7 +22,12 @@ interface EditorProps {
 
 /** Everything on a word's page. */
 function WordEditor({ word, language, graphemes, editable, onChange }: EditorProps) {
-  return <WordForm word={word} language={language} graphemes={graphemes} editable={editable} onSaved={onChange} />
+  return (
+    <>
+      <WordForm word={word} language={language} graphemes={graphemes} editable={editable} onSaved={onChange} />
+      {word ? <WordAudio word={word} editable={editable} onChange={onChange} /> : null}
+    </>
+  )
 }
 
 /** Loads the word (on `/words/:id`) and its language's graphemes, which the segment builder offers. */
