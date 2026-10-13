@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **App management** ([spec](specs/008-app-management/spec.md), contract
+  [v2](specs/008-app-management/contracts/app-management-contract.md)): a new **Apps** section for the games the CMS
+  manages (Feed The Monster to start with).
+  - **Apps**: every app with its URL, schema version, number of contents and last update. Admins register an app by
+    name and URL; on save the API loads its content schema from `<app URL>/content-schema.json` (the form shows that
+    address), or the admin uploads the schema file and sees its `x-schema-version` before saving. Editing can load the
+    schema again, upload a new one or keep it. An app's page shows where its schema comes from and when it was
+    loaded, the schema itself (with Download), **Reload schema** for admins, and Delete (refused while it has contents).
+  - **Contents**: one JSON document per app and language, listed with a language filter kept in the address
+    (`?lang=`) and an "Outdated" badge when a content was validated against an older schema. Editors write a content
+    in a **Form** generated from the app's schema (labels and help from the schema, lists that can be added to,
+    reordered, removed from and collapsed) or as **JSON** (typed, pasted or loaded from a file). New contents start
+    from the schema's defaults. The document is checked against the schema in the browser before it is sent, and
+    problems (the browser's or the server's) are listed as `path: message` and shown on their fields. A full FTM
+    language document (about 150 levels) stays responsive: levels open one at a time, each its own small form.
+  - **Launch** opens the app in a new tab with the content's public address in `?content=`.
+  - Both API modes support it: the mock (Feed The Monster with its content schema 2.0.0 and "English – starter
+    levels") and the HTTP client for contract v2 (cl-cms-express-api spec 010).
+- Dependencies for the content Form, loaded only with the content editor (about 163 kB gzip, nothing at start-up):
+  react-jsonschema-form 6.11 (`@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8`) and `ajv` 8.20
+  (JSON Schema draft 2020-12). Justified in [plan.md](specs/008-app-management/plan.md#dependencies-principle-ix-contract-v2).
 - **Graphemes and Words** ([spec](specs/007-graphemes-words/spec.md)): a **language picker** in the header (upper
   right) sets the language the CMS works in. It is remembered in this browser and defaults to English, else the first
   language. Two new sections use it:
