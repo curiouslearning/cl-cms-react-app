@@ -156,4 +156,4 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   a rename saved, meanwhile (`SoundsSection`, `GraphemeImage`, `WordAudio`, the detail pages); held-open tests
 - [X] T030 Fix T026: when a word page's graphemes fail to load, only the segment builder is disabled; editors can still
   edit the text, manage the audio and delete, and saving keeps the segments loaded with the word
-- [ ] T031 Fix T026: test `/words/new` when the graphemes fail: read-only, no "Create word", editable after a retry
+- [X] T031 Fix T026: test `/words/new` when the graphemes fail: read-only, no "Create word", editable after a retry

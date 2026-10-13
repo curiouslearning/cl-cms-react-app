@@ -56,6 +56,26 @@ describe('WordDetailPage: new word (spec 007, US4)', () => {
     expect(await region.findByRole('alert')).toHaveTextContent('Word "cat" already exists in this language')
   })
 
+  it('is read-only until a retry loads the graphemes when they fail (T031)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.words, 'create')
+    jest.spyOn(mock.api.graphemes, 'list').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open('/words/new', 'user', mock)
+    const region = within(await form('New word'))
+    expect(region.getByRole('alert')).toHaveTextContent("Couldn't load the language's graphemes, so the segments can't be changed: Gateway timeout")
+    expect(region.getByLabelText('Text')).toBeDisabled()
+    expect(region.queryByRole('button', { name: 'Create word' })).not.toBeInTheDocument()
+    expect(region.queryByRole('button', { name: /Add segment|Auto-fill/ })).not.toBeInTheDocument()
+    await userEvent.click(region.getByRole('button', { name: 'Try again to load the graphemes' }))
+    expect(await region.findByRole('button', { name: 'Create word' })).toBeInTheDocument()
+    expect(region.getByLabelText('Text')).toBeEnabled()
+    await userEvent.type(region.getByLabelText('Text'), 'bat')
+    await userEvent.click(region.getByRole('button', { name: 'Auto-fill from text' }))
+    await userEvent.click(region.getByRole('button', { name: 'Create word' }))
+    expect(await screen.findByRole('region', { name: 'Word "bat"' })).toBeInTheDocument()
+    expect(create).toHaveBeenCalledTimes(1)
+  })
+
   it('returns to the list when the language changes', async () => {
     const { router } = open('/words/new')
     await form('New word')
