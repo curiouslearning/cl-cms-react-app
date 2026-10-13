@@ -86,8 +86,27 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   "checks exactly as without it" case; the contract is re-copied (its §2 reference line changed). Specs:
   `schemaTools.spec.ts`, `AppDetailPage.spec.tsx`, `AppFormPage.spec.tsx`. Taken after T003, before T004.
 
+## Phase 7: QA round 1
+
+- [ ] T013 Fix T003/T007: the list narrows on what it shows: an option matches when its **label** contains the typed
+  text (an audio option's public link is never matched; graphemes and words have label = value). Specs:
+  `cmsSources.spec.ts` with realistic links (`http://localhost:3000/api/public/graphemes/<uuid>/sounds/<uuid>/audio`):
+  typing `b` keeps only the b options; `CmsPickerWidget.spec.tsx` audio list narrowed by typing. (US1 scenario 3)
+- [ ] T014 Fix T005/T007: the open list stays inside the page's landmarks (`disablePortal`, after checking in a real
+  browser that it isn't clipped inside open levels, puzzles and the scrolling page; otherwise keep the portal and
+  record why). Specs: `CmsPickerWidget.spec.tsx` and `ContentFormPage.spec.tsx` full-page axe with a list open and
+  `region` enabled. (FR-011)
+- [ ] T015 Fix T004/T005 coverage: a server 422 problem shows on a picker field (`aria-invalid` and the message; US1
+  scenario 9); choosing a language again while its first load is still pending uses that load; the graphemes list
+  failing while the words list succeeds shows the failure note and no hints. Specs: `ContentFormPage.spec.tsx`,
+  `cmsOptions.spec.tsx`.
+- [ ] T016 Bring `test-plan.md` up to date with QA round 1: the live end-to-end run (API 011 and the game), the
+  real-browser timings, the new rows, the latest `verify` and coverage; the tolerant `publicAudioUrl` decoder as a
+  known gap (make it required once API 011 is deployed); `CHANGELOG.md` unchanged in substance.
+
 ## Dependencies
 
 - T001, T002 and T003 are independent ([P]); T004 needs T003; T005 needs T001, T004; T006 needs T005; T007 needs T002,
   T005; T008 needs T005; T009–T011 last, in order.
 - One commit per task, in ID order, except T012 (taken after T003, when the schema was released).
+- QA round 1: T013 → T014 → T015 → T016, after T011.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-14
 
-**Status**: Draft
+**Status**: Draft (amended for QA round 1)
 
 **Input**: User request (through the orchestrator): "when choosing letters or words, use the graphemes and words that
 we have in the CMS". The user decided: pickers, with free text still allowed and flagged "not in CMS"; **no auto-fill**
@@ -33,6 +33,13 @@ frontend side of §5's API fields (`publicAudioUrl`); §1–§4 are spec 008's.
   a plain text field. FTM 2.1.0 annotates the stone's text (grapheme), the prompt's text (grapheme and word) and the
   prompt's recording (audio).
 
+### QA round 1 (2026-10-14)
+
+- Q: What does typing match in an audio list? → A: The option's label only. Matching the public link (hex ids,
+  "public", "graphemes", "audio", the host) kept nearly every option for most letters (QA, major).
+- Q: Where does the open list live? → A: Inside the page's landmarks, so the whole page passes the accessibility check
+  with a list open (QA, minor: `region`).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Pick letters and words from the CMS (Priority: P1)
@@ -53,8 +60,9 @@ puzzle, type in a stone's text and choose a grapheme from the list; type a value
    its label and help text from the schema's `title` and `description`.
 2. **Given** a field marked `["grapheme", "word"]`, **When** its list opens, **Then** the options come in two labelled
    groups, "Graphemes" and "Words".
-3. **Given** a picker, **When** the editor types, **Then** the list narrows to options containing the typed text
-   (ignoring case), and choosing one (mouse, or arrow keys and Enter) writes its text to the field.
+3. **Given** a picker, **When** the editor types, **Then** the list narrows to options whose shown label contains the
+   typed text (ignoring case; for an audio option that is its label, e.g. `b — /b/`, never its link), and choosing one
+   (mouse, or arrow keys and Enter) writes its value to the field.
 4. **Given** a picker, **When** the editor types a value that isn't an option, **Then** the typed value is the field's
    value (free text) and a non-blocking "Not in CMS" hint shows under the field; saving is not blocked by it.
 5. **Given** a picker whose value is an option, or is empty, **Then** no hint shows.
@@ -155,7 +163,8 @@ A contributor opens a content and sees every value, including the annotated ones
   them plausible public links (null without a recording).
 - **FR-010**: The pickers MUST keep the form as responsive as spec 008 requires with a full FTM document (spec 008
   FR-019, SC-004).
-- **FR-011**: The pickers MUST be keyboard operable, have accessible names, and pass the automated accessibility check.
+- **FR-011**: The pickers MUST be keyboard operable, have accessible names, and pass the automated accessibility check,
+  including on the whole page with a list open (the list stays inside the page's landmarks).
 
 ### Key Entities
 
