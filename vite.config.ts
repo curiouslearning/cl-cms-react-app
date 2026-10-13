@@ -56,6 +56,12 @@ export default defineConfig(({ mode }) => {
                 name: 'react',
                 test: /node_modules\/(react|react-dom|scheduler|react-is|hoist-non-react-statics|prop-types|use-sync-external-store)\//,
               },
+              {
+                // Shared by the Apps section and its lazily loaded document editor only: left alone, Rolldown keeps it
+                // in the section's chunk and the editor's chunk imports that lazy chunk statically (spec 008, T011).
+                name: 'file-text',
+                test: /src\/shared\/lib\/fileText\.ts$/,
+              },
             ],
           },
         },

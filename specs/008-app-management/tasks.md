@@ -119,11 +119,11 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   help from title/description, controls per type, add/remove/reorder/collapse, problems on fields and counts, the full
   FTM English-shaped document of 150 levels renders only closed headers and a change re-processes one item).
   (US4 scenarios 15–16, 20–21, FR-016, FR-018, FR-019, SC-004)
-- [ ] T011 [US4] `editor/DocumentEditor.tsx` (Form / JSON tabs over one document, research R18) wired into
+- [X] T011 [US4] `editor/DocumentEditor.tsx` (Form / JSON tabs over one document, research R18) wired into
   `ContentFormPage.tsx` behind a lazy boundary (loading state, section error boundary): new contents start from the
   schema's defaults, save validates in the browser first (nothing sent with problems; "can't compile" sends unchecked
   with a notice), browser and server 422 problems shown on fields and listed, Load from file on the JSON tab, invalid
-  JSON blocks switching to Form. Specs: `DocumentEditor.spec.tsx`, `ContentFormPage.spec.tsx`. (US4 scenarios 7–11,
+  JSON blocks switching to Form. Spec: `ContentFormPage.spec.tsx` (drives the editor through the page). (US4 scenarios 7–11,
   17–19, 21, FR-008, FR-009, FR-016, FR-017, FR-018, FR-012)
 
 ---

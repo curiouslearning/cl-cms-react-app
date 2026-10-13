@@ -152,9 +152,10 @@ changed.
   compiled schemas by `$id`, so a reloaded schema with the same `$id` would keep validating against the old one).
   rjsf renders labels from `title` (else the property name) and help from `description`; its own error list is off
   (`showErrorList={false}`) and its submit button hidden: the page saves.
-- **Loading**: the editor (rjsf, Ajv, ajv-formats, lodash parts, markdown-to-jsx: about 150 kB gzip, measured with a
-  Vite library build) is its own lazy chunk, imported by the content form page only, behind the section's loading
-  state and error boundary. The start-up bundle and the rest of the Apps section don't change.
+- **Loading**: the editor (rjsf, Ajv, ajv-formats, lodash parts, markdown-to-jsx and our editor code: 163 kB gzip in
+  the production build) is its own lazy chunk, imported by the content form page only, behind a loading state and the
+  section's error boundary. `fileText`, the one module the section and the editor share, has its own chunk group
+  (`vite.config.ts`), so the editor's chunk doesn't import the section's chunk statically (gate 5).
 - **Tests**: rjsf's CommonJS build imports MUI's default exports in Node mode and gets module objects, so Jest maps
   `@rjsf/*` to their ES builds and compiles them (and `@x0k/json-schema-merge`, ESM-only) with babel-jest
   (`jest.config.js`).

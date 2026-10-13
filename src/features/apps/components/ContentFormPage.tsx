@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -28,12 +28,16 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { appPath } from '../model/appRules'
-import { contentNameProblem, parseDocument } from '../model/contentRules'
+import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
+import { contentNameProblem } from '../model/contentRules'
 import { AppNotFound } from './AppFormPage'
-import { JsonDocumentField, type JsonDocumentHandle } from './JsonDocumentField'
 import { ValidationIssues } from './ValidationIssues'
 
-/** A refusal of the document: the message and its problems (a 422). */
+// The editor (react-jsonschema-form, Ajv) is its own chunk, loaded with this page only (research R14). A failed
+// download reaches the section's error boundary, which offers a retry.
+const DocumentEditor = lazy(() => import('../editor').then((m) => ({ default: m.DocumentEditor })))
+
+/** A refusal of the document: the message and its problems (browser check or a 422). */
 interface DocumentProblems {
   readonly message: string
   readonly issues: readonly ValidationIssue[]
@@ -51,7 +55,8 @@ interface ContentFormProps {
 
 /**
  * A content's name, language and document (spec 008, US4 scenarios 7–14): create, save and delete for editors,
- * read-only for contributors. The document is checked as JSON in the browser; the server's 422 is listed.
+ * read-only for contributors. The document is checked against the app's schema in the browser before it is sent;
+ * problems (the browser's or the server's 422) are listed and shown on the Form tab's fields.
  */
 function ContentForm({ app, content: loaded, languages, initialLang, editable }: ContentFormProps) {
   const api = useApi()
@@ -59,14 +64,15 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
   const toast = useToast()
   const navigate = useNavigate()
   const id = useId()
-  const document = useRef<JsonDocumentHandle>(null)
+  const editor = useRef<DocumentEditorHandle>(null)
   const [content, setContent] = useState(loaded)
   const [name, setName] = useState(loaded?.name ?? '')
   const [langCode, setLangCode] = useState(loaded?.langCode ?? initialLang)
   const [nameError, setNameError] = useState<string | null>(null)
   const [langError, setLangError] = useState<string | null>(null)
-  const [documentError, setDocumentError] = useState<string | null>(null)
   const [problems, setProblems] = useState<DocumentProblems | null>(null)
+  const [snapshot, setSnapshot] = useState<ProblemSnapshot | null>(null)
+  const [unchecked, setUnchecked] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
@@ -79,17 +85,25 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
     if (inFlight.current) return
     const nameProblem = contentNameProblem(name)
     const langProblem = langCode ? null : 'Choose a language.'
-    const parsed = parseDocument(document.current?.getText() ?? '')
+    const checked = editor.current?.check() ?? null
     setNameError(nameProblem)
     setLangError(langProblem)
-    setDocumentError(parsed.ok ? null : parsed.problem)
     setProblems(null)
     setError(null)
-    if (nameProblem || langProblem || !parsed.ok) return
+    setUnchecked(null)
+    if (nameProblem || langProblem || checked === null || checked.kind === 'invalid-json') return
+    if (checked.issues.length) {
+      const n = checked.issues.length
+      setProblems({ message: `The document has ${String(n)} problem${n === 1 ? '' : 's'}. Nothing was sent.`, issues: checked.issues })
+      setSnapshot({ issues: checked.issues, document: checked.document })
+      return
+    }
+    setSnapshot(null)
+    setUnchecked(checked.unchecked)
     inFlight.current = true
     setBusy('saving')
     try {
-      const input = { name: name.trim(), langCode, data: parsed.value }
+      const input = { name: name.trim(), langCode, data: checked.document }
       if (content) {
         // All three fields: every save re-validates the document and stamps the app's schema version (research R11).
         setContent(await api.appContents.update(app.id, content.id, input))
@@ -100,8 +114,10 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
         await navigate(appPath(app.id))
       }
     } catch (e) {
-      if (e instanceof ApiError && e.status === 422) setProblems({ message: e.message, issues: e.issues })
-      else setError(errorMessage(e))
+      if (e instanceof ApiError && e.status === 422) {
+        setProblems({ message: e.message, issues: e.issues })
+        setSnapshot({ issues: e.issues, document: checked.document })
+      } else setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(null)
@@ -189,14 +205,18 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
             {langError ? <ErrorText id={`${id}-lang-error`}>{langError}</ErrorText> : null}
           </Field>
         </FieldGrid>
-        <JsonDocumentField
-          ref={document}
-          initialText={content ? JSON.stringify(content.data, null, 2) : '{}'}
-          readOnly={!editable}
-          problem={documentError}
-          onLoaded={() => setDocumentError(null)}
-        />
+        <Suspense fallback={<LoadState />}>
+          <DocumentEditor
+            key={`${app.id}@${app.schemaVersion}`}
+            ref={editor}
+            schema={app.schema}
+            initialDocument={content ? content.data : undefined}
+            readOnly={!editable}
+            problems={snapshot}
+          />
+        </Suspense>
         {problems ? <ValidationIssues message={problems.message} issues={problems.issues} /> : null}
+        {unchecked ? <Muted>{unchecked} The server checked the document.</Muted> : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
         {editable ? (
           <Row>

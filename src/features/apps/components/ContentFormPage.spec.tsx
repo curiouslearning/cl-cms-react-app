@@ -20,50 +20,84 @@ function render(url: string, role: Role = 'user', mock = createMockApi({ signedI
   const path = url.startsWith(NEW) ? '/apps/:id/contents/new' : '/apps/:id/contents/:contentId'
   return renderRoute(<ContentFormPage />, { path, url, role, api: mock.api, controls: mock.controls })
 }
-const ready = () => screen.findByLabelText('Document (JSON)')
+/** The Form tab, once the lazy editor has loaded. */
+const ready = () => screen.findByRole('textbox', { name: 'Game title' })
+const openJson = async () => {
+  await userEvent.click(screen.getByRole('tab', { name: 'JSON' }))
+  return screen.getByLabelText('Document (JSON)')
+}
 /** Replaces the JSON text at once (typing 2 MB key by key is not what the test is about). */
 const setJson = (text: string) => fireEvent.change(screen.getByLabelText('Document (JSON)'), { target: { value: text } })
 const location = () => screen.findByRole('status', { name: 'Current location' })
+const levels = () => within(screen.getByRole('region', { name: 'Levels' }))
 
 describe('ContentFormPage (spec 008, US4)', () => {
   afterEach(() => jest.restoreAllMocks())
 
-  it('fills an edited content’s name, language and document as indented JSON (scenario 7)', async () => {
+  it('fills an edited content: name, language, the Form tab and the JSON tab (scenarios 7, 15)', async () => {
     render(EDIT)
-    const json = await ready()
+    expect(await ready()).toHaveValue(ftmEnglishStarter.title)
     expect(screen.getByRole('heading', { name: 'Content "English – starter levels"' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('English – starter levels')
     expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
-    expect(json).toHaveValue(JSON.stringify(ftmEnglishStarter, null, 2))
+    expect(screen.getByRole('tab', { name: 'Form' })).toHaveAttribute('aria-selected', 'true')
+    expect(levels().getAllByRole('button', { name: /^Open Level \d$/ })).toHaveLength(3)
+    // The same document, indented (the form may order the keys as the schema does).
+    const text = (await openJson()).textContent ?? ''
+    expect(text.startsWith('{\n  "')).toBe(true)
+    expect(JSON.parse(text)).toEqual(ftmEnglishStarter)
     expect(screen.getByRole('button', { name: 'Load from file' })).toBeInTheDocument()
   })
 
-  it('preselects the language carried over from the filter on a new content (scenario 7)', async () => {
+  it('starts a new content from the schema’s defaults, in the filter’s language (scenario 18)', async () => {
     render(`${NEW}?lang=sw`)
-    await ready()
+    expect(await ready()).toHaveValue('')
     expect(screen.getByRole('heading', { name: 'New content' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('sw')
+    expect(screen.getByRole('checkbox', { name: 'Right-to-left script' })).not.toBeChecked()
+    const json = JSON.parse((await openJson()).textContent ?? '') as Record<string, unknown>
+    expect(json).toMatchObject({ RightToLeft: false, Levels: [{ LevelMeta: { PromptType: 'Visible', LevelType: 'LetterOnly' } }] })
   })
 
-  it('loads a file’s text into the document field without sending anything (scenario 8)', async () => {
+  it('carries changes between the tabs, and keeps invalid JSON on the JSON tab (scenario 17)', async () => {
+    render(EDIT)
+    const title = await ready()
+    await userEvent.clear(title)
+    await userEvent.type(title, 'Nourris le monstre')
+    expect(JSON.parse((await openJson()).textContent ?? '')).toMatchObject({ title: 'Nourris le monstre' })
+    setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'From JSON' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await ready()).toHaveValue('From JSON')
+    await openJson()
+    setJson('{')
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(screen.getByRole('tab', { name: 'JSON' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Document (JSON)')).toHaveAccessibleDescription(/^The document isn't valid JSON: /)
+  })
+
+  it('loads a file’s text into the JSON tab without sending anything (scenario 8)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')
     render(EDIT, 'user', mock)
     await ready()
+    await openJson()
     await userEvent.upload(screen.getByLabelText('Choose a JSON file'), new File(['{"title":"From file"}'], 'doc.json', { type: 'application/json' }))
-    expect(await ready()).toHaveValue('{"title":"From file"}')
+    expect(screen.getByLabelText('Document (JSON)')).toHaveValue('{"title":"From file"}')
     expect(update).not.toHaveBeenCalled()
   })
 
   it.each([
     ['an empty name', () => userEvent.clear(screen.getByLabelText('Name')), 'Name', 'Name is required.'],
+    ['no language', () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), ''), 'Language', 'Choose a language.'],
     [
-      'no language',
-      () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), ''),
-      'Language',
-      'Choose a language.',
+      'text that isn’t JSON',
+      async () => {
+        await openJson()
+        setJson('{')
+      },
+      'Document (JSON)',
+      /^The document isn't valid JSON: /,
     ],
-    ['text that isn’t JSON', () => setJson('{'), 'Document (JSON)', /^The document isn't valid JSON: /],
   ])('names %s and sends nothing (scenario 9)', async (_, act, field, problem) => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')
@@ -75,49 +109,109 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
+  it('checks the document in the browser: nothing is sent, problems listed and on their fields (scenario 19)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.appContents, 'create')
+    render(`${NEW}?lang=en`, 'user', mock)
+    await ready()
+    await userEvent.type(screen.getByLabelText('Name'), 'Defaults only')
+    await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/^The document has \d+ problems\. Nothing was sent\./)
+    expect(within(alert).getByText("(document): must have required property 'title'")).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+    // On the field, too (the list says "(document): …"); and counted on the closed level.
+    expect(screen.getByText("must have required property 'title'")).toHaveAttribute('id', 'root_title__error-0')
+    expect(levels().getByText(/^\d+ problems?$/)).toBeInTheDocument()
+  })
+
+  it('checks a document typed on the JSON tab as well (scenario 19)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const update = jest.spyOn(mock.api.appContents, 'update')
+    render(EDIT, 'user', mock)
+    await ready()
+    await openJson()
+    setJson('{}')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^The document has \d+ problems/)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('creates a content and opens the app’s page (scenario 10)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     render(`${NEW}?lang=sw`, 'user', mock)
     await ready()
     await userEvent.type(screen.getByLabelText('Name'), 'Swahili starter')
+    await openJson()
     setJson(JSON.stringify(ftmEnglishStarter))
     await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
     expect(await location()).toHaveTextContent(`/apps/${FTM}`)
     expect(mock.controls.db.appContents.find((c) => c.name === 'Swahili starter')).toMatchObject({ langCode: 'sw', data: ftmEnglishStarter })
   })
 
-  it('saves an existing content with name, language and document, and confirms (scenario 10)', async () => {
+  it('saves an existing content edited in the Form tab, and confirms (scenario 10)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')
     render(EDIT, 'user', mock)
-    await ready()
+    const title = await ready()
     await userEvent.clear(screen.getByLabelText('Name'))
     await userEvent.type(screen.getByLabelText('Name'), 'Renamed')
-    setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'Feed me' }))
+    await userEvent.clear(title)
+    await userEvent.type(title, 'Feed me')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
     expect(update).toHaveBeenCalledWith(FTM, STARTER, { name: 'Renamed', langCode: 'en', data: { ...ftmEnglishStarter, title: 'Feed me' } })
     expect(screen.getByRole('heading', { name: 'Content "Renamed"' })).toBeInTheDocument()
   })
 
-  it('lists the server’s 422 problems as path: message (scenario 11)', async () => {
-    render(EDIT)
+  it('lists the server’s 422 problems and shows them on their fields (scenario 11)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'update').mockRejectedValueOnce(
+      new ApiError('Content does not match the app schema (2 problems)', 422, {
+        issues: [
+          { path: '/title', message: 'must not be "Feed The Monster"' },
+          { path: '/Levels/1/LevelMeta/LevelNumber', message: 'must be 1' },
+          { path: '/Levels/9', message: 'must be object' },
+        ],
+      }),
+    )
+    render(EDIT, 'user', mock)
     await ready()
-    setJson('{}')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/^Content does not match the app's schema \(\d+ problems\)/)
-    expect(within(alert).getByText("(document): must have required property 'title'")).toBeInTheDocument()
+    expect(alert).toHaveTextContent('Content does not match the app schema (2 problems)')
+    expect(within(alert).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '/title: must not be "Feed The Monster"',
+      '/Levels/1/LevelMeta/LevelNumber: must be 1',
+      '/Levels/9: must be object',
+    ])
+    expect(screen.getByText('must not be "Feed The Monster"')).toHaveAttribute('id', 'root_title__error-0')
+    expect(levels().getByText('1 problem')).toBeInTheDocument()
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 2' }))
+    expect(levels().getByText('must be 1')).toBeInTheDocument()
   })
 
   it('shows other refusals’ messages, e.g. a duplicate name (scenario 11)', async () => {
-    const mock = createMockApi({ signedInAs: 'user' })
-    render(`${NEW}?lang=en`, 'user', mock)
+    render(`${NEW}?lang=en`)
     await ready()
     await userEvent.type(screen.getByLabelText('Name'), 'English – starter levels')
+    await openJson()
     setJson(JSON.stringify(ftmEnglishStarter))
     await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
     expect(await screen.findByText('A content named "English – starter levels" already exists in "en"')).toBeInTheDocument()
+  })
+
+  it('sends unchecked, saying so, when the schema can’t be compiled in the browser (edge case)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.apps.update(FTM, { schema: { 'x-schema-version': '9', type: 'object', unknownKeyword: true } })
+    const update = jest.spyOn(mock.api.appContents, 'update')
+    render(EDIT, 'user', mock)
+    expect(await screen.findByLabelText('Document (JSON)')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Form' })).toBeDisabled()
+    expect(screen.getByRole('note')).toHaveTextContent(/^The app's schema can't be checked in the browser: /)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Content saved')).toBeInTheDocument()
+    expect(update).toHaveBeenCalled()
   })
 
   it('deletes after confirming and opens the app’s page; cancelling keeps it', async () => {
@@ -152,12 +246,13 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await screen.findByText('Stopped')).toBeInTheDocument()
   })
 
-  it('is read-only for contributors (scenario 13)', async () => {
+  it('is read-only for contributors (scenarios 13, 21)', async () => {
     render(EDIT, 'contributor')
-    const json = await ready()
-    expect(json).toHaveAttribute('readonly')
+    expect(await ready()).toBeDisabled()
     expect(screen.getByLabelText('Name')).toBeDisabled()
     expect(screen.getByRole('combobox', { name: 'Language' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Add level' })).not.toBeInTheDocument()
+    expect(await openJson()).toHaveAttribute('readonly')
     for (const name of ['Save', 'Delete', 'Load from file']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
@@ -188,9 +283,11 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
   })
 
-  it('has no axe violations', async () => {
+  it('has no axe violations, on either tab', async () => {
     const { container } = render(EDIT)
     await ready()
+    expect(await axe(container)).toHaveNoViolations()
+    await openJson()
     expect(await axe(container)).toHaveNoViolations()
   })
 })
