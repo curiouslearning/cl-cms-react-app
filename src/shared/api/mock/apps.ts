@@ -1,6 +1,5 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { buildLaunchUrl } from '../launchUrl'
 import { schemaUrlFor } from '../schemaUrl'
 import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
 import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
@@ -171,13 +170,22 @@ function toSummary(db: MockDb, app: AppRecord): AppSummary {
   return { id, name, url, schemaVersion, contentCount: db.appContents.filter((c) => c.appId === id).length, createdAt, updatedAt }
 }
 
-function toContentSummary(content: AppContentRecord): ContentSummary {
-  const { id, appId, name, langCode, schemaVersion, createdAt, updatedAt } = content
-  return { id, appId, name, langCode, schemaVersion, createdAt, updatedAt }
+/**
+ * A content's public address, as the API builds it (`<public base>/api/public/contents/<id>`): the mock stands in
+ * for the server with `VITE_API_BASE_URL`, resolved against the CMS's origin when relative (research R3).
+ */
+export function publicContentUrl(apiBaseUrl: string, contentId: string, origin: string): string {
+  return new URL(`${apiBaseUrl}/api/public/contents/${encodeURIComponent(contentId)}`, origin).href
 }
 
-function toContent(content: AppContentRecord): AppContent {
-  return { ...toContentSummary(content), data: content.data }
+function toContentSummary(rt: MockRuntime, content: AppContentRecord): ContentSummary {
+  const { id, appId, name, langCode, schemaVersion, createdAt, updatedAt } = content
+  const publicUrl = publicContentUrl(rt.options.apiBaseUrl, id, window.location.origin)
+  return { id, appId, name, langCode, schemaVersion, publicUrl, createdAt, updatedAt }
+}
+
+function toContent(rt: MockRuntime, content: AppContentRecord): AppContent {
+  return { ...toContentSummary(rt, content), data: content.data }
 }
 
 export function mockApps(rt: MockRuntime): AppsApi {
@@ -257,9 +265,9 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         return rt.db.appContents
           .filter((c) => c.appId === appId && (langCode === undefined || c.langCode === langCode))
           .sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.id.localeCompare(b.id))
-          .map(toContentSummary)
+          .map((c) => toContentSummary(rt, c))
       }),
-    get: (appId, contentId) => rt.call('signed-in', () => toContent(findContent(rt.db, appId, contentId))),
+    get: (appId, contentId) => rt.call('signed-in', () => toContent(rt, findContent(rt.db, appId, contentId))),
     create: (appId, input) =>
       rt.call('editor', () => {
         const app = findApp(rt.db, appId)
@@ -281,7 +289,7 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
           updatedBy: rt.actor(),
         }
         rt.db.appContents.push(content)
-        return toContent(content)
+        return toContent(rt, content)
       }),
     update: (appId, contentId, patch) =>
       rt.call('editor', () => {
@@ -299,15 +307,13 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         content.schemaVersion = app.schemaVersion
         content.updatedAt = rt.nowIso()
         content.updatedBy = rt.actor()
-        return toContent(content)
+        return toContent(rt, content)
       }),
     remove: (appId, contentId) =>
       rt.call('editor', () => {
         findContent(rt.db, appId, contentId)
         rt.db.appContents = rt.db.appContents.filter((c) => c.id !== contentId)
       }),
-    launchUrl: (appUrl, contentId) =>
-      buildLaunchUrl({ appUrl, apiBaseUrl: rt.options.apiBaseUrl, contentId, origin: window.location.origin }),
   }
 }
 

@@ -1,5 +1,4 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
-import { buildLaunchUrl } from '../launchUrl'
 import { array } from './decode'
 import { app, appContent, appSummary, contentSummary } from './dto'
 import type { Transport } from './transport'
@@ -32,11 +31,8 @@ export function httpApps(transport: Transport): AppsApi {
   }
 }
 
-/**
- * An app's contents (spec 008, contract §2: `/api/apps/:id/contents`). Launch addresses point at the public document
- * route of the same API (`baseUrl`), made absolute against the CMS's origin (research R3).
- */
-export function httpAppContents(transport: Transport, baseUrl: string): AppContentsApi {
+/** An app's contents (spec 008, contract §2: `/api/apps/:id/contents`). */
+export function httpAppContents(transport: Transport): AppContentsApi {
   return {
     list: (appId, langCode) =>
       transport.request('GET', contentsPath(appId), array(contentSummary), langCode === undefined ? {} : { query: { lang: langCode } }),
@@ -54,6 +50,5 @@ export function httpAppContents(transport: Transport, baseUrl: string): AppConte
         },
       }),
     remove: (appId, contentId) => transport.send('DELETE', contentPath(appId, contentId)),
-    launchUrl: (appUrl, contentId) => buildLaunchUrl({ appUrl, apiBaseUrl: baseUrl, contentId, origin: window.location.origin }),
   }
 }

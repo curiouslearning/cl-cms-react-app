@@ -58,7 +58,7 @@ passes `npm run verify`.
 | Principle | Check |
 | --- | --- |
 | I. Strict types | No `any`; documents are `unknown`, schemas `JsonObject` (`Readonly<Record<string, unknown>>`), narrowed by guards; DTOs decoded by hand-written decoders; unions handled exhaustively. rjsf's generics are instantiated with `unknown` form data and `RJSFSchema`; schema objects cross into rjsf through one typed adapter. ✅ |
-| II. Feature-driven | New feature `src/features/apps/` with `index.ts`; pure rules in `model/` (no React); the launch URL builder is API knowledge (the base URL) and lives in `src/shared/api/launchUrl.ts`; languages come through the existing `useApi().languages`. ✅ |
+| II. Feature-driven | New feature `src/features/apps/` with `index.ts`; pure rules in `model/` (no React); the launch URL builder lives in `src/shared/api/launchUrl.ts` (it uses the API's `publicUrl`, T020); languages come through the existing `useApi().languages`. ✅ |
 | III. Colocated specs, test first | Every task writes its `*.spec.ts(x)` cases first, named after the acceptance scenarios; network mocked at the API seam (mock API or `fakeFetch`); `window.open` stubbed at the edge. ✅ |
 | IV. Green build | `npm run verify` before each commit. ✅ |
 | V. MUI + theme | Existing `shared/ui` wrappers (Button, Badge, Table, Input, NativeSelect, Card); the JSON tab is an MUI `OutlinedInput` with fixed rows; the Form tab is rjsf's MUI theme (`@rjsf/mui`, MUI components under the app's `ThemeProvider`) with MUI `Tabs`, `Accordion` and `RadioGroup` around it; colors from the theme. ✅ |
@@ -126,7 +126,7 @@ src/
 │       ├── model/documentText.ts     # parseDocument (the JSON tab's text)
 │       └── index.ts
 └── shared/
-    ├── api/launchUrl.ts              # buildLaunchUrl / publicContentUrl (the one tested function)
+    ├── api/launchUrl.ts              # buildLaunchUrl(appUrl, publicUrl) (the one tested function; T020)
     ├── api/schemaUrl.ts              # schemaUrlFor (contract v2 §4, research R12)
     ├── api/types.ts, CmsApi.ts       # + App, AppSummary, AppContent, ContentSummary, inputs; `apps`, `appContents`
     ├── api/errors.ts                 # + ApiError.issues (ValidationIssue[])
@@ -184,7 +184,7 @@ The client expects these shapes (all JSON, cookies sent with `credentials: 'incl
   itself and does not read a public base URL from the API. **Divergence**: the backend's draft spec 010 adds a
   `publicUrl` field to every content (`<PUBLIC_API_BASE>/api/public/contents/<id>`) and expects the frontend to use
   it. The client ignores that field today; switching is a change to `appContents.launchUrl` only. The orchestrator
-  should pick one.
+  should pick one. **Settled (amended contract, T020)**: the client launches with `publicUrl`.
 - `data` that isn't a JSON object: the backend draft answers 400 `VALIDATION_ERROR` (not 422); the client shows the
   message (with its first detail) and the mock does the same.
 - **v2**: `schemaUrl` (string, always present) and `schemaFetchedAt` (ISO string or `null`) are **required** in every

@@ -504,6 +504,8 @@ export interface ContentSummary {
   readonly langCode: string
   /** The app's schema version when this content was last validated. */
   readonly schemaVersion: string
+  /** The absolute address the launched app fetches the document from (the API's; amended contract). */
+  readonly publicUrl: string
   readonly createdAt: string
   readonly updatedAt: string
 }

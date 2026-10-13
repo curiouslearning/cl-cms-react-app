@@ -171,7 +171,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 9: QA round 1 (amended contract)
 
-- [ ] T020 Fix T001/T003/T012: launch from the content's `publicUrl` (amended contract). Decode `publicUrl` on
+- [X] T020 Fix T001/T003/T012: launch from the content's `publicUrl` (amended contract). Decode `publicUrl` on
   `ContentSummary`/`AppContent`; the mock produces it; `buildLaunchUrl(appUrl, publicUrl)` uses `URL` and
   `searchParams.set('content', …)`, keeping parameters and the hash; `appContents.launchUrl` and the client-side
   public address are removed. Specs: `launchUrl.spec.ts`, `http/apps.spec.ts`, `dto.spec.ts`, `createHttpApi.spec.ts`,

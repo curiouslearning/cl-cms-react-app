@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type App, type ContentSummary, type Language } from '@/shared/api'
+import { buildLaunchUrl } from '@/shared/api/launchUrl'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -65,7 +66,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
 
   /** Opens the app with this content in a new tab, with no reference back to the CMS (US5, FR-010). */
   const launch = (content: ContentSummary) => {
-    window.open(api.appContents.launchUrl(app.url, content.id), '_blank', 'noopener,noreferrer')
+    window.open(buildLaunchUrl(app.url, content.publicUrl), '_blank', 'noopener,noreferrer')
   }
 
   const remove = async (content: ContentSummary) => {

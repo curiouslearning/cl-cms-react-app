@@ -438,6 +438,7 @@ const contentFields = {
   name: string,
   langCode: string,
   schemaVersion: string,
+  publicUrl: string,
   createdAt: string,
   updatedAt: string,
 }

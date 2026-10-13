@@ -10,7 +10,7 @@ const C = fx.contentSummaryJson.id
 const setup = (routes: Parameters<typeof fakeFetch>[0], baseUrl = '') => {
   const fake = fakeFetch(routes)
   const transport = createTransport({ baseUrl, fetch: fake.fetch })
-  return { fake, apps: httpApps(transport), contents: httpAppContents(transport, baseUrl) }
+  return { fake, apps: httpApps(transport), contents: httpAppContents(transport) }
 }
 // The client drops the audit fields it doesn't use.
 const app = {
@@ -30,6 +30,7 @@ const summary = {
   name: fx.contentSummaryJson.name,
   langCode: 'en',
   schemaVersion: '1.0.0',
+  publicUrl: fx.contentSummaryJson.publicUrl,
   createdAt: fx.T,
   updatedAt: fx.T,
 }
@@ -168,14 +169,9 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     expect(fake.only().url).toBe('/api/apps/a%2Fb/contents/c%20d')
   })
 
-  it('builds launch addresses with the API base, absolute even when the base is relative', () => {
-    const relative = setup({}).contents
-    expect(new URL(relative.launchUrl('http://localhost:8080/', C)).searchParams.get('content')).toBe(
-      `${window.location.origin}/api/public/contents/${C}`,
-    )
-    const absolute = setup({}, 'https://cms-api.example.org').contents
-    expect(absolute.launchUrl('https://ftm.example.org/?cr_lang=en', C)).toBe(
-      `https://ftm.example.org/?cr_lang=en&content=${encodeURIComponent(`https://cms-api.example.org/api/public/contents/${C}`)}`,
-    )
+  it('reads each content’s publicUrl, which launches use (amended contract)', async () => {
+    const { contents } = setup({ [`GET /api/apps/${A}/contents`]: { json: [fx.contentSummaryJson] } })
+    const [listed] = await contents.list(A)
+    expect(listed?.publicUrl).toBe(fx.contentSummaryJson.publicUrl)
   })
 })

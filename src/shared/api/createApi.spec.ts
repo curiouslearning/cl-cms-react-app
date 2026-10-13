@@ -1,4 +1,5 @@
 import { apiMode, createApi, mockSessionStore, type ApiEnv } from './createApi'
+import { APP_SEED_IDS } from './mock/seed'
 
 // Typed like import.meta.env (src/vite-env.d.ts), so a renamed or mistyped setting fails the type check.
 const env: ApiEnv = { BASE_URL: '/', DEV: false }
@@ -39,10 +40,11 @@ describe('createApi', () => {
     },
   )
 
-  it('points the mock’s launch addresses at the configured API too (spec 008, research R3)', async () => {
+  it('points the mock’s public content addresses at the configured API too (spec 008, research R3)', async () => {
     const created = await createApi({ ...env, VITE_API_BASE_URL: 'https://api.example.org/' })
-    const content = new URL(created.api.appContents.launchUrl('http://localhost:8080/', 'c1')).searchParams.get('content')
-    expect(content).toBe('https://api.example.org/api/public/contents/c1')
+    created.mockControls?.signInAs('user')
+    const [content] = await created.api.appContents.list(APP_SEED_IDS.ftm)
+    expect(content?.publicUrl).toMatch(/^https:\/\/api\.example\.org\/api\/public\/contents\//)
   })
 
   it('keeps the mock sign-in across page loads, but not the data', async () => {

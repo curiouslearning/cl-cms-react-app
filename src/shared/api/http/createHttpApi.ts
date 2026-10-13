@@ -27,7 +27,7 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 /**
  * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
- * (specs/008-app-management/contracts/app-management-contract.md): all 82 `CmsApi` members.
+ * (specs/008-app-management/contracts/app-management-contract.md): all 81 `CmsApi` members.
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
@@ -46,6 +46,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     phonemes: httpPhonemes(transport),
     words: httpWords(transport, baseUrl),
     apps: httpApps(transport),
-    appContents: httpAppContents(transport, baseUrl),
+    appContents: httpAppContents(transport),
   }
 }

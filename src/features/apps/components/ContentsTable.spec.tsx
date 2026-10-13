@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { ApiError, type Role } from '@/shared/api'
-import { createHttpApi } from '@/shared/api/http/createHttpApi'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -170,8 +169,6 @@ describe('ContentsTable (spec 008, US4)', () => {
       const publicUrl = `${window.location.origin}/api/public/contents/${STARTER}`
       const expected = `http://localhost:8080/?content=${encodeURIComponent(publicUrl)}`
       expect(open).toHaveBeenCalledWith(expected, '_blank', 'noopener,noreferrer')
-      // The HTTP client builds the same address for the same base.
-      expect(createHttpApi({ baseUrl: '' }).appContents.launchUrl('http://localhost:8080/', STARTER)).toBe(expected)
     },
   )
 
@@ -183,6 +180,22 @@ describe('ContentsTable (spec 008, US4)', () => {
     await table()
     await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Launch ${STARTER_NAME}` }))
     expect(open.mock.calls[0]?.[0]).toMatch(/^https:\/\/ftm\.example\.org\/play\?cr_lang=en&content=/)
+  })
+
+  it('launches with the content’s publicUrl as the API gave it, keeping the app URL’s hash (US5 scenario 3)', async () => {
+    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.apps.update(FTM, { url: 'https://ftm.example.org/play?cr_lang=en#start' })
+    const [listed] = await mock.api.appContents.list(FTM)
+    jest
+      .spyOn(mock.api.appContents, 'list')
+      .mockResolvedValue(listed ? [{ ...listed, publicUrl: 'https://public.example.org/c/1?x=y' }] : [])
+    render('user', mock)
+    await table()
+    await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Launch ${STARTER_NAME}` }))
+    expect(open.mock.calls[0]?.[0]).toBe(
+      `https://ftm.example.org/play?cr_lang=en&content=${encodeURIComponent('https://public.example.org/c/1?x=y')}#start`,
+    )
   })
 
   it('has no axe violations', async () => {

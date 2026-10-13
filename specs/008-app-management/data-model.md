@@ -102,10 +102,12 @@ export interface AppContentsApi {
   create(appId: string, input: ContentInput): Promise<AppContent>
   update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
   remove(appId: string, contentId: string): Promise<void>
-  /** The address that launches `appUrl` with this content (research R3). Synchronous; no request. */
-  launchUrl(appUrl: string, contentId: string): string
 }
 ```
+
+Amended contract (T020): every `ContentSummary` (and so `AppContent`) carries `publicUrl: string`, the API's
+absolute public address of the document; `launchUrl` left the interface and launches use
+`buildLaunchUrl(appUrl, publicUrl)` from `src/shared/api/launchUrl.ts`.
 
 `CmsApi` gains `readonly apps: AppsApi` and `readonly appContents: AppContentsApi`.
 

@@ -129,7 +129,6 @@ const SYNCHRONOUS = [
   'graphemes.imageUrl',
   'graphemes.soundAudioUrl',
   'words.audioUrl',
-  'appContents.launchUrl',
 ] as const
 
 
@@ -140,9 +139,9 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 82 CmsApi members: 75 requests and 7 synchronous ones, with no stubs', () => {
+  it('covers all 81 CmsApi members: 75 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(82)
+    expect(names).toHaveLength(81)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
     expect(REQUESTS).toHaveLength(75)
@@ -168,9 +167,6 @@ describe('createHttpApi (FR-001, SC-001)', () => {
     expect(api.graphemes.imageUrl('g1')).toBe('/api/graphemes/g1/image')
     expect(api.graphemes.soundAudioUrl('g1', 's1')).toBe('/api/graphemes/g1/sounds/s1/audio')
     expect(api.words.audioUrl('w1')).toBe('/api/words/w1/audio')
-    expect(api.appContents.launchUrl('http://localhost:8080/', 'c1')).toBe(
-      `http://localhost:8080/?content=${encodeURIComponent(`${window.location.origin}/api/public/contents/c1`)}`,
-    )
     expect(fake.calls).toHaveLength(1)
   })
 })

@@ -238,6 +238,4 @@ export interface AppContentsApi {
   /** Re-validates the document and stamps the app's current schema version. */
   update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
   remove(appId: string, contentId: string): Promise<void>
-  /** The address that opens `appUrl` with this content (research R3); no request. */
-  launchUrl(appUrl: string, contentId: string): string
 }

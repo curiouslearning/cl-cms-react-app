@@ -176,6 +176,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
         name: 'English – starter levels',
         langCode: 'en',
         schemaVersion: '2.0.0',
+        publicUrl: `${window.location.origin}/api/public/contents/${STARTER}`,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },
@@ -267,15 +268,12 @@ describe('mock app contents (spec 008, contract §2)', () => {
     expect(await api.appContents.get(FTM, created.id)).toMatchObject({ data: { title: ftmEnglishStarter.title } })
   })
 
-  it('builds launch addresses from the configured API base and the CMS’s origin', () => {
+  it('gives every content a publicUrl from the configured API base and the CMS’s origin, as the API does', async () => {
     const { api } = createMockApi({ signedInAs: 'user', apiBaseUrl: 'https://api.example.org' })
-    expect(api.appContents.launchUrl('http://localhost:8080/', STARTER)).toBe(
-      `http://localhost:8080/?content=${encodeURIComponent(`https://api.example.org/api/public/contents/${STARTER}`)}`,
-    )
+    expect((await api.appContents.get(FTM, STARTER)).publicUrl).toBe(`https://api.example.org/api/public/contents/${STARTER}`)
     const sameOrigin = createMockApi({ signedInAs: 'user' })
-    expect(new URL(sameOrigin.api.appContents.launchUrl('http://localhost:8080/', STARTER)).searchParams.get('content')).toBe(
-      `${window.location.origin}/api/public/contents/${STARTER}`,
-    )
+    const [listed] = await sameOrigin.api.appContents.list(FTM)
+    expect(listed?.publicUrl).toBe(`${window.location.origin}/api/public/contents/${STARTER}`)
   })
 })
 
