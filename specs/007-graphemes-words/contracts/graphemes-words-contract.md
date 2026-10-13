@@ -41,7 +41,10 @@ Uploads: multipart field `file`, via existing `parseMultipart`.
 - Audio: audio/mpeg, audio/wav, audio/ogg, audio/webm; max 5 MB.
 - Image: image/png, image/jpeg, image/webp; max 5 MB.
 - Wrong type → 415, too large → 413.
-Files are served through authenticated GET routes that stream bytes with their content type (no static serving).
+Files are served through authenticated GET routes that stream bytes with their content type and `Cache-Control: private, no-cache` (no static serving). The client appends `?v=<updatedAt>` to file URLs; the server ignores unknown query params.
+WAV aliases `audio/x-wav`, `audio/wave` and `audio/vnd.wave` are accepted and stored as `audio/wav`. For audio uploads, `video/webm` (how browsers label `.webm` files) is accepted and stored as `audio/webm`.
+
+Upload responses: `PUT .../image` → `Grapheme`; `PUT .../sounds/:soundId/audio` → `Sound`; `PUT /api/words/:id/audio` → `Word`. `PATCH /api/phonemes/:id` → `Phoneme`.
 
 ## Auth
 Reads: signed-in. Writes: `EDITOR_ROLES`. Errors use the existing `{ error: { code, message, details? } }` envelope.

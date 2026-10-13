@@ -122,7 +122,7 @@ Requirements without a scenario of their own:
 | Language added elsewhere appears in the picker | `LS` → "picks up a language added elsewhere at the next navigation" | ✅ |
 | Language refresh fails after navigation | `LS` → "keeps the last list when a refresh fails" | ✅ |
 | Contract answer of unexpected shape | `graphemes.spec.ts` → "reports a grapheme of the wrong shape…"; `words.spec.ts` → "reports a segment without its grapheme text…" | ✅ |
-| Audio upload answers of any body (contract leaves it open) | `graphemes.spec.ts` → "uploads a sound's audio … whatever the answer's body…"; `words.spec.ts` likewise | ✅ |
+| Upload answers decoded (`Sound`, `Word`) | `graphemes.spec.ts`, `words.spec.ts` (updated in T020) | ✅ |
 | Deleting a language with graphemes/phonemes/words (mock) | `lexicon.spec.ts` → "cannot be deleted (409)" | ✅ |
 
 ## 5. Manual & Exploratory Checklist
@@ -176,16 +176,14 @@ components directly.
 
 ## 7. Known Gaps & Risks
 
-- **No live backend**: the HTTP client matches the contract against a fake server. Two readings of the contract are
-  assumptions to confirm with feature 009 (reported to the orchestrator): the client adds `?v=<version>` to file
-  addresses to bypass the browser cache (the server must ignore it, or send `Cache-Control: no-cache`), and it does
-  not read the body of `PUT …/sounds/:soundId/audio` and `PUT /api/words/:id/audio` (the contract only says "same
-  semantics as image"). `PATCH /api/phonemes/:id` is read as returning the updated `Phoneme`.
+- **No live backend**: the HTTP client matches the contract against a fake server only. The contract update settled
+  the earlier open points: file GETs send `Cache-Control: private, no-cache` and ignore the client's `?v=`; the upload
+  answers are `Grapheme`, `Sound` and `Word`, and `PATCH /api/phonemes/:id` answers `Phoneme` (decoded since T020).
 - **Cross-origin files**: like content icons, images and audio load from the API's GET routes with the session
   cookie. If the API is served from another site than the CMS, third-party-cookie rules may block them; same-site
   hosting (as today's dev proxy) avoids it.
-- **Browser file types**: some browsers report WAV as `audio/x-wav`/`audio/wave`; the client accepts only the
-  contract's `audio/wav` and refuses those files with a message.
+- **Browser file types**: WAV labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave` and WebM labelled `video/webm` are
+  accepted as audio since T019 (contract update).
 - The picker's language list refreshes after each navigation (one extra `GET /api/languages` per navigation).
 - `LanguageForm.spec.tsx` "adds a language from /languages/new" was flaky under `npm run verify` before this feature;
   T017 fixed the race in the test.

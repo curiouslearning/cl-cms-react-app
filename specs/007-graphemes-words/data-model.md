@@ -56,7 +56,7 @@ interface WordPatch { text?: string; segments?: readonly string[] }
 | `graphemes.addSound(id, phonemeId)` | `POST /api/graphemes/:id/sounds` → 201 `Sound` |
 | `graphemes.updateSound(id, soundId, patch)` | `PATCH /api/graphemes/:id/sounds/:soundId` → `Sound` |
 | `graphemes.removeSound(id, soundId)` | `DELETE /api/graphemes/:id/sounds/:soundId` → 204 |
-| `graphemes.uploadSoundAudio(id, soundId, file)` | `PUT …/sounds/:soundId/audio` (multipart `file`), body not read |
+| `graphemes.uploadSoundAudio(id, soundId, file)` | `PUT …/sounds/:soundId/audio` (multipart `file`) → `Sound` |
 | `graphemes.removeSoundAudio(id, soundId)` | `DELETE …/sounds/:soundId/audio` → 204 |
 | `graphemes.soundAudioUrl(id, soundId, version?)` | synchronous: `GET …/sounds/:soundId/audio` address |
 | `phonemes.list(languageCode)` | `GET /api/phonemes?language={code}` → `Phoneme[]` |
@@ -68,12 +68,11 @@ interface WordPatch { text?: string; segments?: readonly string[] }
 | `words.create(input)` | `POST /api/words` → 201 `Word` |
 | `words.update(id, patch)` | `PATCH /api/words/:id` → `Word` |
 | `words.remove(id)` | `DELETE /api/words/:id` → 204 |
-| `words.uploadAudio(id, file)` | `PUT /api/words/:id/audio` (multipart `file`), body not read |
+| `words.uploadAudio(id, file)` | `PUT /api/words/:id/audio` (multipart `file`) → `Word` |
 | `words.removeAudio(id)` | `DELETE /api/words/:id/audio` → 204 |
 | `words.audioUrl(id, version?)` | synchronous: `GET /api/words/:id/audio` address |
 
-`PATCH /api/phonemes/:id` has no stated answer in the contract; like the other PATCHes it is read as the updated
-`Phoneme`.
+The updated contract names the answers of the uploads and of `PATCH /api/phonemes/:id` (→ `Phoneme`).
 
 ## UI state
 

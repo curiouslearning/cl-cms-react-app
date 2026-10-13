@@ -259,11 +259,14 @@ previews. Create "bat", auto-fill its segments, reorder and remove one with the 
 - The backend (cl-cms-express-api feature 009) is not built yet; the HTTP client is written to the contract and checked
   against a fake server only.
 - Files are shown and played from the contract's authenticated GET routes, loaded by the browser with the session
-  cookie, as content icons already are. The client adds a version query (`?v=…`) to these addresses so a replaced file
-  isn't served from the browser cache; the server is expected to ignore unknown query parameters.
-- The contract gives the answer of `PUT …/sounds/:soundId/audio` and `PUT /api/words/:id/audio` only as "same
-  semantics as image"; the client therefore doesn't depend on that answer's body and reloads the grapheme or word
-  after these uploads.
+  cookie, as content icons already are. The contract (updated) has the server send `Cache-Control: private, no-cache`
+  and ignore unknown query parameters; the client also adds `?v=<version>` so a replaced file is never played from
+  the browser cache.
+- The contract (updated) gives every upload's answer: `PUT …/image` → `Grapheme`, `PUT …/sounds/:soundId/audio` →
+  `Sound`, `PUT /api/words/:id/audio` → `Word`. The client decodes them and uses them instead of reading the item
+  again.
+- WAV files that browsers label `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, and WebM audio labelled `video/webm`,
+  are accepted as audio (the contract stores them as `audio/wav` and `audio/webm`).
 - Grapheme, phoneme and word changes do not count as content changes for the publishing status (the mock does not
   bump the CMS revision for them); publishing them is out of scope.
 - Reordering a grapheme's sounds, and editing or deleting phonemes from the UI, are out of scope; the API clients

@@ -50,24 +50,25 @@ compact, labelled control; a failure to play shows a toast.
 **Rejected**: fetching the bytes into object URLs (more code and memory for no gain while the icon route works the same
 way); `<audio controls>` per row (heavy, inconsistent across browsers, and harder to label per sound).
 
-**Reported to the orchestrator**: the server must ignore the `v` query parameter (Express does by default), or send
-`Cache-Control: no-cache` so the parameter isn't needed.
+**Settled by the contract update**: the server sends `Cache-Control: private, no-cache` on file GETs and ignores
+unknown query parameters, so the `v` parameter is safe.
 
-## R5. Upload answers the contract leaves open
+## R5. Upload answers
 
-The contract types `PUT /api/graphemes/:id/image` (→ `Grapheme`) but gives the two audio uploads only as "same
-semantics as image". **Decision**: `graphemes.uploadImage` decodes the `Grapheme`; `graphemes.uploadSoundAudio` and
-`words.uploadAudio` resolve to `void` (the body is not read) and the page reloads the grapheme or word. This works
-whichever entity the server returns. **Reported to the orchestrator** so the contract can name the answers (`Sound` and
-`Word` are the natural reading).
+The updated contract names every upload's answer: `PUT /api/graphemes/:id/image` → `Grapheme`,
+`PUT …/sounds/:soundId/audio` → `Sound`, `PUT /api/words/:id/audio` → `Word` (and `PATCH /api/phonemes/:id` →
+`Phoneme`). **Decision** (T020): the client decodes each answer and the pages use it directly: the sound replaces its
+entry in the grapheme's list, the word replaces the loaded word. No extra GET after an upload. (The first version,
+written before the contract named them, ignored the audio answers' bodies and read the item again.)
 
 ## R6. File checks before upload
 
 **Decision**: a pure rule in `src/shared/lib/media.ts`: images `image/png`, `image/jpeg`, `image/webp`; audio
 `audio/mpeg`, `audio/wav`, `audio/ogg`, `audio/webm`; at most 5 MB (5 × 1024 × 1024 bytes). The file picker's
 `accept` lists the same types. The mock enforces the same rules with 415 and 413, so the server-side messages are
-exercised too. Browsers sometimes report WAV as `audio/x-wav` or `audio/wave`; the client accepts only the contract's
-types, so such a file is refused with a message naming the accepted types (reported as a contract question).
+exercised too. Browsers label WAV as `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, and `.webm` audio as `video/webm`;
+the updated contract accepts these aliases for audio and stores them as `audio/wav` and `audio/webm`, so the client
+accepts them too (T019), and the mock stores them normalized.
 
 ## R7. A shared file control
 

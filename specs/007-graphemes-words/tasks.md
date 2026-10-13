@@ -124,3 +124,27 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T017 Stabilize `src/features/languages/components/LanguageForm.spec.tsx` "adds a language from /languages/new"
   (failing intermittently under `npm run verify` since T002): the form reloads the list before it navigates, so the
   new row can show while the URL is still `/languages/new`; the test now waits for the navigation.
+
+## Phase 8: QA round 1 and the contract update (2026-10-13)
+
+- [X] T018 Re-copy the updated contract (cache headers, WAV/WebM aliases, upload answers) into `contracts/`, and update
+  the wording that called those points open: spec Assumptions, research R4–R6, data-model, test-plan §7
+- [ ] T019 Fix T003/T001: accept `audio/x-wav`, `audio/wave`, `audio/vnd.wave` and `video/webm` as audio in
+  `src/shared/lib/media.ts` (`checkFile`, `acceptFor`) and the mock (`lexicon.ts`), which stores them as `audio/wav` and
+  `audio/webm`; a test per alias
+- [ ] T020 Fix T002/T008/T012: decode the upload answers (`Sound`, `Word`), type them in `CmsApi`, and use them instead
+  of reading the grapheme or word again; update the "body not read" comments
+- [ ] T021 Fix T011: auto-fill with no match keeps the existing segments and only shows the message
+- [ ] T022 Fix T006/T011: when the language changes while a create is in flight, stay on the new language's list
+  instead of opening the created item
+- [ ] T023 Fix T006/T008/T011: Save and Delete are busy while a delete is pending; when a phoneme is created but adding
+  it as a sound fails, keep it selected in the Phoneme select and clear the label, so a retry doesn't 409
+- [ ] T024 Fix T003/T004/T008/T011: focus after removing a file or a sound goes to the upload control or the section
+  heading; after removing the last chip without a "Sound to add" select, to the segments heading; the picker's load
+  error is visible text; SegmentBuilder.spec asserts focus where it didn't
+- [ ] T025 Fix T004/T005/T011: clear the oxlint warnings (refs read during render in `CurrentLanguageProvider`,
+  `setState` in an effect in `SegmentBuilder`, a non-component export in `renderSection.tsx`)
+- [ ] T026 Fix T006/T008/T011: a retry action on load errors (grapheme page, word page, AddSoundForm phoneme list); a
+  failed graphemes load on a word page still shows the word read-only, with the segment builder in an error state
+- [ ] T027 Fix T011: test the duplicate-text 409 when renaming a word
+- [ ] T028 Record QA round 1 in `test-plan.md` and `CHANGELOG.md`
