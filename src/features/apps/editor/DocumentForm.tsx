@@ -7,7 +7,7 @@ import type { JsonObject, ValidationIssue } from '@/shared/api'
 
 import { routeIssues } from '../model/documentIssues'
 import { CollectionField } from './CollectionField'
-import { FORM_TEMPLATES, FORM_UI } from './formSettings'
+import { FORM_TEMPLATES, FORM_UI, FORM_WIDGETS } from './formSettings'
 import { documentLayout, formSchema, toErrorSchema } from './schemaTools'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,6 +91,7 @@ export function DocumentForm({ schema, validator, document, onChange, problems, 
         formData={rootData}
         uiSchema={FORM_UI}
         templates={FORM_TEMPLATES}
+        widgets={FORM_WIDGETS}
         readonly={readonly}
         showErrorList={false}
         noHtml5Validate

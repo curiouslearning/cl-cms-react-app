@@ -42,6 +42,9 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
 - The hint "Not in CMS" shows only when the value is non-empty, the options are ready, and the value is not an option.
   For an audio value that is an option, the line shows its label (`From CMS: a — /a/`), because the input shows the
   URL that is written.
+- Groups are rendered as `li[role=presentation] > div[role=group][aria-labelledby=<header>]` around the options (MUI's
+  default group markup fails axe's `aria-required-children`/`aria-required-parent`). The list is portalled to the end
+  of `<body>` like every MUI popup, so the specs check it with axe on its own (no rule disabled).
 - **Rationale**: accessible combobox (ARIA 1.2 pattern) with keyboard support out of the box; MUI theme; free text.
 - **Alternatives**: a `<datalist>` (no groups, inconsistent screen-reader support, no custom option content); a
   dialog picker (heavier, two steps).

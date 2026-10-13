@@ -45,7 +45,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   no-language and failure notes; `ContentFormPage` passes its language. Spec: `cmsOptions.spec.tsx` (one request per
   language however many consumers, reuse when chosen again, reload on change, stale answer ignored, nothing requested
   without annotations, no-language and error states, Retry). (FR-005, US1 scenarios 7, 10, 11)
-- [ ] T005 [US1] The picker widget `src/features/apps/editor/CmsPickerWidget.tsx` for `grapheme`/`word` (research R1,
+- [X] T005 [US1] The picker widget `src/features/apps/editor/CmsPickerWidget.tsx` for `grapheme`/`word` (research R1,
   R3), registered as rjsf's `TextWidget` in `formSettings.ts` and passed by `DocumentForm` and `CollectionField`.
   Specs: `CmsPickerWidget.spec.tsx` (label and help from the schema, options, two groups, filtering, choose by mouse
   and by keyboard, free text, "Not in CMS" shown and not shown, no hint while loading, other fields unchanged, plain

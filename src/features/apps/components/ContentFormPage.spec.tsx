@@ -425,3 +425,28 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('re-checks the pickers against a newly chosen language, keeps the values, and saves despite "Not in CMS" (scenarios 4, 6)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const graphemes = jest.spyOn(mock.api.graphemes, 'list')
+    render(EDIT, 'user', mock)
+    await ready()
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
+    await userEvent.click(levels().getByRole('button', { name: 'Open Puzzle 1' }))
+    const prompt = levels().getByRole('combobox', { name: 'Prompt text' })
+    expect(prompt).toHaveValue('a')
+    // English has the grapheme "a"; the seeded recording is a legacy address, not one of the CMS's recordings.
+    expect(await levels().findByRole('combobox', { name: 'Prompt recording' })).toHaveAccessibleDescription(/Not in CMS/)
+    expect(prompt).not.toHaveAccessibleDescription(/Not in CMS/)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Content language' }), 'sw')
+    expect(await levels().findAllByText('Not in CMS')).toHaveLength(2)
+    expect(levels().getByRole('combobox', { name: 'Prompt text' })).toHaveValue('a')
+    expect(graphemes.mock.calls.map(([lang]) => lang)).toEqual(['en', 'sw'])
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Content saved')).toBeInTheDocument()
+    expect(mock.controls.db.appContents.find((c) => c.id === STARTER)?.langCode).toBe('sw')
+  })
+})

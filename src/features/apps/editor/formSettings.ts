@@ -1,5 +1,6 @@
-import type { RJSFSchema } from '@rjsf/utils'
+import type { RegistryWidgetsType, RJSFSchema } from '@rjsf/utils'
 
+import { CmsPickerWidget } from './CmsPickerWidget'
 import { CollapsibleArrayItem, GroupTitle, HelpText } from './templates'
 
 /** Settings every generated form shares: no own submit button (the page saves). */
@@ -10,6 +11,9 @@ export const FORM_TEMPLATES = {
   TitleFieldTemplate: GroupTitle,
   DescriptionFieldTemplate: HelpText,
 }
+
+/** String fields annotated with `x-cms-source` become CMS pickers; the others stay rjsf's text input (spec 009, R1). */
+export const FORM_WIDGETS: RegistryWidgetsType = { TextWidget: CmsPickerWidget }
 
 /** An item's label: its schema's title (else "Item"), numbered from 1. */
 export function itemLabel(schema: RJSFSchema, index: number): string {
