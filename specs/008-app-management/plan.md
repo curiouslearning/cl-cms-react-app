@@ -43,8 +43,9 @@ contract v2's content form, react-jsonschema-form 6.11 (`@rjsf/core`, `@rjsf/mui
 
 **Project Type**: single-page web app (`src/`).
 
-**Performance Goals**: start-up JS stays ≤ 150 kB gzip (currently 134.75 kB); the section is one lazy chunk and the
-document editor (rjsf + Ajv, ~150 kB gzip) another, loaded only by the content form; the seed fixtures (about 20 kB of
+**Performance Goals**: start-up JS stays ≤ 150 kB gzip (currently 135.7 kB); the section is one lazy chunk and the
+document editor another (rjsf + Ajv: ~150 kB gzip as a library build, **163 kB gzip** as the production chunk with our
+editor code; it is meant to stay that size: no budget applies to lazy chunks, and it loads only on a content page), loaded only by the content form; the seed fixtures (about 20 kB of
 JSON) live in the already-lazy mock chunk. Both tabs stay responsive with a 2 MB document (research R4, R19).
 
 **Constraints**: the contract is fixed (changes only via the orchestrator); the backend is built in parallel, so
@@ -73,7 +74,7 @@ Re-checked after design (v2 included): no violations; Complexity Tracking is emp
 
 | Library | Version | Problem solved | Alternatives considered (incl. DIY / existing deps) | Runtime or dev | Size (gzip) | License |
 | ------- | ------- | -------------- | --------------------------------------------------- | -------------- | ----------- | ------- |
-| `@rjsf/core` | 6.11.0 | Generates a nested, editable form from any JSON Schema (objects, arrays with add/remove/reorder, `$ref`, `anyOf`, `enum`, defaults), as contract v2 requires | Hand-written renderer (large, error-prone for `$ref`/`anyOf`/defaults); JSON Forms (MUI renderers lag MUI majors); no existing dependency does this | Runtime (lazy) | ~150 kB for the five together (Vite library build, React/MUI/Emotion external) | Apache-2.0 |
+| `@rjsf/core` | 6.11.0 | Generates a nested, editable form from any JSON Schema (objects, arrays with add/remove/reorder, `$ref`, `anyOf`, `enum`, defaults), as contract v2 requires | Hand-written renderer (large, error-prone for `$ref`/`anyOf`/defaults); JSON Forms (MUI renderers lag MUI majors); no existing dependency does this | Runtime (lazy) | ~150 kB for the five together (Vite library build, React/MUI/Emotion external); the production editor chunk is 163 kB with our editor code | Apache-2.0 |
 | `@rjsf/mui` | 6.11.0 | rjsf's widgets and templates as MUI components (peer `@mui/material ^7 \|\| ^9`), so the form matches the app's theme | rjsf's plain HTML theme (unstyled, off-theme) | Runtime (lazy) | (included above) | Apache-2.0 |
 | `@rjsf/utils` | 6.11.0 | rjsf's schema utilities (`getDefaultFormState` for a new content's defaults, template types); a peer of the two above | — (required peer) | Runtime (lazy) | (included above) | Apache-2.0 |
 | `@rjsf/validator-ajv8` | 6.11.0 | The validator rjsf needs to resolve `anyOf`/`oneOf` and conditionals while rendering; `customizeValidator` takes the Ajv 2020 class and the `x-schema-version` keyword | Writing an rjsf validator adapter (duplicates this package) | Runtime (lazy) | (included above) | Apache-2.0 |

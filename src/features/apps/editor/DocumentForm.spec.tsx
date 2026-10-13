@@ -169,6 +169,23 @@ describe('DocumentForm: the Form tab (spec 008, US4)', () => {
     expect(changed.title).toBe(big.title)
   })
 
+  it('stays usable with a ~1.7 MB document (600 levels): only headers exist and a change touches one level (SC-004)', async () => {
+    const big = bigDocument(600)
+    // About the size of a full FTM language as stored (indented), the contract's 1–2 MB.
+    expect(JSON.stringify(big, null, 2).length).toBeGreaterThan(1_500_000)
+    const spy = jest.fn()
+    render(<Harness initial={big} spy={spy} />)
+    expect(levels().getAllByRole('button', { name: /^Open Level \d+$/ })).toHaveLength(600)
+    expect(levels().queryAllByRole('textbox')).toHaveLength(0)
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 400' }))
+    const number = levels().getByRole('spinbutton', { name: 'Level number' })
+    await userEvent.clear(number)
+    await userEvent.type(number, '7')
+    const changed = last(spy)
+    expect(changed.Levels[399]?.LevelMeta.LevelNumber).toBe(7)
+    expect(changed.Levels.filter((level, i) => level !== big.Levels[i])).toHaveLength(1)
+  }, 60_000)
+
   it('is read-only for contributors (scenario 21)', async () => {
     render(<Harness initial={ftmEnglishStarter} readonly />)
     expect(screen.getByRole('textbox', { name: 'Game title' })).toBeDisabled()

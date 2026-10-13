@@ -105,7 +105,7 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | Case | Covered by | Status |
 | ---- | ---------- | ------ |
 | A second, invalid schema file replaces the first's version | AppFormPage.spec → "replaces a valid file's version with a second, invalid file's problem" | ✅ |
-| Large documents stay responsive | DocumentForm.spec (150 levels); §5 (0.79 MB / 450 levels in Edge) | ✅ |
+| Large documents stay responsive | DocumentForm.spec (150 and 600 levels); ContentFormPage.spec (600 levels pasted and loaded); §5 (up to 900 levels / 3.8 MB indented in Edge) | ✅ |
 | Root problems listed as `(document)` | contentRules.spec → "formats … as a path: message line"; ValidationIssues.spec | ✅ |
 | Unknown `?lang=` code kept | ContentsTable.spec → "keeps an unknown ?lang= code as an option" | ✅ |
 | Content of a deleted language shows its code | ContentsTable.spec → "shows a deleted language by its code" | ✅ |
@@ -129,6 +129,14 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
   to Form 110 ms; 10 keystrokes in level 75: 102 ms; 10 in the title: 70 ms; to JSON: 463 ms; back to Form: 93 ms;
   browser check + create: 64 ms. A 450-level document (1.9 MB indented, 0.79 MB compact): load 568 ms, to Form
   226 ms, 10 keystrokes 135 ms, to JSON 1.4 s, create 133 ms. No page errors.
+- [x] Larger documents in Edge (QA round 1, T026; same script; Apps section with the API seed's ids): 900 levels,
+  1.58 MB compact / 3.8 MB indented. Load from file into the JSON tab 2.0 s; a simulated paste (one input event)
+  1.2 s; JSON → Form 0.40 s (after the paste, 1.4 s); 10 keystrokes in level 75: 164–167 ms; 10 in the title:
+  110–117 ms; Form → JSON 2.7 s; JSON → Form 0.36 s; browser check + create 0.17 s. No page errors.
+- [x] Automated ~1.7 MB cases (600 levels, 1.66 MB indented, generated in the tests): `DocumentForm.spec` → "stays
+  usable with a ~1.7 MB document (600 levels)…" (600 closed headers, no fields, one level re-processed) and
+  `ContentFormPage.spec` → "takes a ~1.7 MB document pasted / loaded from a file into the JSON tab, shows it in the
+  Form and saves it". The three run in about 20 s together in jsdom.
 - [ ] Keyboard-only pass over the Apps pages and the Form tab (focus order through collapsible items) — automated
   role/name checks only so far.
 - [ ] Screen reader pass (NVDA) on the Form tab's generated fields and error messages.

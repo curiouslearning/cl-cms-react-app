@@ -78,6 +78,30 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(screen.getByLabelText('Document (JSON)')).toHaveAccessibleDescription(/^The document isn't valid JSON: /)
   })
 
+  it.each([
+    ['pasted', (text: string) => Promise.resolve(setJson(text))],
+    [
+      'loaded from a file',
+      (text: string) =>
+        userEvent.upload(screen.getByLabelText('Choose a JSON file'), new File([text], 'ftm.json', { type: 'application/json' })),
+    ],
+  ])('takes a ~1.7 MB document %s into the JSON tab, shows it in the Form and saves it (SC-004)', async (_, put) => {
+    const levels600 = Array.from({ length: 600 }, (__, i) => ftmEnglishStarter.Levels[i % 3]).flatMap((l) => (l ? [l] : []))
+    const text = JSON.stringify({ ...ftmEnglishStarter, Levels: levels600 }, null, 2)
+    expect(text.length).toBeGreaterThan(1_500_000)
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(EDIT, 'user', mock)
+    await ready()
+    await openJson()
+    await put(text)
+    expect((screen.getByLabelText('Document (JSON)') as HTMLTextAreaElement).value).toHaveLength(text.length)
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await levels().findAllByRole('button', { name: /^Open Level \d+$/ })).toHaveLength(600)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Content saved')).toBeInTheDocument()
+    expect(mock.controls.db.appContents[0]?.data).toMatchObject({ Levels: { length: 600 } })
+  }, 60_000)
+
   it('loads a file’s text into the JSON tab without sending anything (scenario 8)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')
