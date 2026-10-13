@@ -15,7 +15,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { fromWord, soundOptions, toSoundIds, type SegmentOption } from '../model/segments'
 import { wordPath, wordTextProblem } from '../model/wordRules'
-import { SegmentBuilder } from './SegmentBuilder'
+import { SegmentBuilder, type GraphemesFailure } from './SegmentBuilder'
 
 export interface WordFormProps {
   /** `null` on `/words/new`. */
@@ -24,11 +24,13 @@ export interface WordFormProps {
   /** The word's language's graphemes, with their sounds. */
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
+  /** Set when the language's graphemes couldn't be loaded; the segment builder shows it with a retry. */
+  readonly graphemesFailure?: GraphemesFailure | null
   readonly onSaved: (word: Word) => void
 }
 
 /** A word's text and segments (spec 007, US4): create, save, delete with confirmation; read-only for contributors. */
-export function WordForm({ word, language, graphemes, editable, onSaved }: WordFormProps) {
+export function WordForm({ word, language, graphemes, editable, graphemesFailure = null, onSaved }: WordFormProps) {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -120,7 +122,7 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
         Language:{' '}
         {!word || word.languageCode === language.code ? `${language.displayName} (${language.code})` : word.languageCode}
       </Muted>
-      {editable ? null : <Muted>Contributors have read-only access to words.</Muted>}
+      {editable || graphemesFailure ? null : <Muted>Contributors have read-only access to words.</Muted>}
       <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
         <Field>
           <Label htmlFor={`${id}-text`}>Text</Label>
@@ -135,7 +137,15 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
           />
           {textError ? <ErrorText id={`${id}-text-error`}>{textError}</ErrorText> : null}
         </Field>
-        <SegmentBuilder text={text} segments={segments} options={options} graphemes={graphemes} editable={editable} onChange={setSegments} />
+        <SegmentBuilder
+          text={text}
+          segments={segments}
+          options={options}
+          graphemes={graphemes}
+          editable={editable}
+          failure={graphemesFailure}
+          onChange={setSegments}
+        />
         {error ? <ErrorText>{error}</ErrorText> : null}
         {editable ? (
           <Row>

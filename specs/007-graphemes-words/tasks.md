@@ -144,7 +144,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   error is visible text; SegmentBuilder.spec asserts focus where it didn't
 - [X] T025 Fix T004/T005/T011: clear the oxlint warnings (refs read during render in `CurrentLanguageProvider`,
   `setState` in an effect in `SegmentBuilder`, a non-component export in `renderSection.tsx`)
-- [ ] T026 Fix T006/T008/T011: a retry action on load errors (grapheme page, word page, AddSoundForm phoneme list); a
+- [X] T026 Fix T006/T008/T011: a retry action on load errors (grapheme page, word page, AddSoundForm phoneme list); a
   failed graphemes load on a word page still shows the word read-only, with the segment builder in an error state
 - [ ] T027 Fix T011: test the duplicate-text 409 when renaming a word
 - [ ] T028 Record QA round 1 in `test-plan.md` and `CHANGELOG.md`

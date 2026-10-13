@@ -170,6 +170,32 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     expect(region.queryByRole('button', { name: /Save|Delete|Move|Remove|Add|Auto-fill/ })).not.toBeInTheDocument()
   })
 
+  it('offers to try again when the word fails to load (T026)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.words, 'get').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open(CAT, 'user', mock)
+    expect(await screen.findByText("Couldn't load the word: Gateway timeout")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await form('Word "cat"')).toBeInTheDocument()
+  })
+
+  it('shows the word read-only when the language\'s graphemes fail to load, and edits it after a retry (T026)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.graphemes, 'list').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open(CAT, 'user', mock)
+    const region = within(await form('Word "cat"'))
+    expect(region.getByLabelText('Text')).toHaveValue('cat')
+    expect(region.getByLabelText('Text')).toBeDisabled()
+    expect(chips(region)).toEqual(['segment 1, c (c)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(region.getByRole('alert')).toHaveTextContent("Couldn't load the language's graphemes, so the word is read-only: Gateway timeout")
+    expect(region.queryByRole('button', { name: /Save|Delete|Move|Auto-fill/ })).not.toBeInTheDocument()
+    expect(region.queryByText('Contributors have read-only access to words.')).not.toBeInTheDocument()
+    await userEvent.click(region.getByRole('button', { name: 'Try again to load the graphemes' }))
+    expect(await region.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(region.getByLabelText('Text')).toBeEnabled()
+    expect(region.getByLabelText('Sound to add')).toBeInTheDocument()
+  })
+
   it('says when the word does not exist', async () => {
     open('/words/nope')
     expect(await screen.findByRole('heading', { name: 'Word not found' })).toBeInTheDocument()

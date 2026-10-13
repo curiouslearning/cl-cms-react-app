@@ -71,6 +71,16 @@ describe('SoundsSection (spec 007, US3)', () => {
     expect(create).toHaveBeenCalledTimes(1)
   })
 
+  it('offers to try again when the phonemes fail to load (T026)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.phonemes, 'list').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open('c', 'user', mock)
+    const card = await sounds()
+    expect(await card.findByText("Couldn't load the phonemes: Gateway timeout")).toBeInTheDocument()
+    await userEvent.click(card.getByRole('button', { name: 'Try again to load the phonemes' }))
+    expect(await card.findByLabelText('Phoneme')).toBeInTheDocument()
+  })
+
   it('requires a label for a new phoneme', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const create = jest.spyOn(mock.api.phonemes, 'create')

@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { Grapheme } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { Field, Muted, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Notice } from '@/shared/ui/notice'
@@ -23,7 +24,14 @@ export interface SegmentBuilderProps {
   /** The language's graphemes, for auto-fill. */
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
+  /** The language's graphemes couldn't be loaded: no sounds to offer, a retry instead (T026). */
+  readonly failure?: GraphemesFailure | null
   readonly onChange: (segments: readonly SegmentOption[]) => void
+}
+
+export interface GraphemesFailure {
+  readonly message: string
+  readonly retry: () => void
 }
 
 type Action = 'earlier' | 'later' | 'remove'
@@ -39,7 +47,7 @@ const quoteAll = (chars: readonly string[]) => chars.map((c) => `"${c}"`).join('
  * movable and removable with buttons (no drag and drop), a sound picker to append one, "Auto-fill from text", and a
  * non-blocking notice when the segments don't spell the word. Focus follows the chip a button acted on.
  */
-export function SegmentBuilder({ text, segments, options, graphemes, editable, onChange }: SegmentBuilderProps) {
+export function SegmentBuilder({ text, segments, options, graphemes, editable, failure = null, onChange }: SegmentBuilderProps) {
   const id = useId()
   const [picked, setPicked] = useState('')
   const [message, setMessage] = useState('')
@@ -174,6 +182,13 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, o
         <Notice tone="info" role="note">
           The segments spell "{segments.map((s) => s.graphemeText).join('')}", not "{text.trim()}". You can still save.
         </Notice>
+      ) : null}
+      {failure ? (
+        <LoadFailure
+          message={`Couldn't load the language's graphemes, so the word is read-only: ${failure.message}`}
+          onRetry={failure.retry}
+          retryLabel="Try again to load the graphemes"
+        />
       ) : null}
       {editable ? (
         <Row>

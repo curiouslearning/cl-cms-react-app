@@ -7,9 +7,11 @@ import { useAsync } from '@/shared/hooks/useAsync'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { WordAudio } from './WordAudio'
+import type { GraphemesFailure } from './SegmentBuilder'
 import { WordForm } from './WordForm'
 
 interface EditorProps {
@@ -17,15 +19,24 @@ interface EditorProps {
   readonly language: Language
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
+  /** The language's graphemes couldn't be loaded: the word shows read-only, the builder offers a retry (T026). */
+  readonly graphemesFailure: GraphemesFailure | null
   readonly onChange: (word: Word) => void
 }
 
 /** Everything on a word's page. */
-function WordEditor({ word, language, graphemes, editable, onChange }: EditorProps) {
+function WordEditor({ word, language, graphemes, editable, graphemesFailure, onChange }: EditorProps) {
   return (
     <>
-      <WordForm word={word} language={language} graphemes={graphemes} editable={editable} onSaved={onChange} />
-      {word ? <WordAudio word={word} editable={editable} onChange={onChange} /> : null}
+      <WordForm
+        word={word}
+        language={language}
+        graphemes={graphemes}
+        editable={editable && !graphemesFailure}
+        graphemesFailure={graphemesFailure}
+        onSaved={onChange}
+      />
+      {word ? <WordAudio word={word} editable={editable && !graphemesFailure} onChange={onChange} /> : null}
     </>
   )
 }
@@ -33,13 +44,12 @@ function WordEditor({ word, language, graphemes, editable, onChange }: EditorPro
 /** Loads the word (on `/words/:id`) and its language's graphemes, which the segment builder offers. */
 function LoadedWord({ id, language, editable }: { readonly id: string | null; readonly language: Language; readonly editable: boolean }) {
   const api = useApi()
-  const result = useAsync(async () => {
-    const word = id === null ? null : await api.words.get(id)
-    const graphemes = await api.graphemes.list(word?.languageCode ?? language.code)
-    return { word, graphemes }
-  }, [api, id, language.code])
+  // Loaded apart, so a word whose language's graphemes fail to load can still be shown (T026).
+  const word = useAsync(() => (id === null ? Promise.resolve(null) : api.words.get(id)), [api, id])
+  const code = word.status === 'ready' ? (word.data?.languageCode ?? language.code) : null
+  const graphemes = useAsync(() => (code === null ? Promise.resolve([]) : api.graphemes.list(code)), [api, code])
 
-  if (result.status === 'error' && isNotFound(result.error)) {
+  if (word.status === 'error' && isNotFound(word.error)) {
     return (
       <Card aria-labelledby="word-missing">
         <CardTitle id="word-missing">Word not found</CardTitle>
@@ -48,16 +58,20 @@ function LoadedWord({ id, language, editable }: { readonly id: string | null; re
       </Card>
     )
   }
-  if (result.status !== 'ready') {
-    return <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+  if (word.status === 'error') {
+    return <LoadFailure message={`Couldn't load the word: ${errorMessage(word.error)}`} onRetry={word.reload} />
   }
+  if (word.status !== 'ready' || graphemes.status === 'loading') return <LoadState />
   return (
     <WordEditor
-      word={result.data.word}
+      word={word.data}
       language={language}
-      graphemes={result.data.graphemes}
+      graphemes={graphemes.status === 'ready' ? graphemes.data : []}
       editable={editable}
-      onChange={(word) => result.setData((data) => ({ ...data, word }))}
+      graphemesFailure={
+        graphemes.status === 'error' ? { message: errorMessage(graphemes.error), retry: graphemes.reload } : null
+      }
+      onChange={(next) => word.setData(() => next)}
     />
   )
 }

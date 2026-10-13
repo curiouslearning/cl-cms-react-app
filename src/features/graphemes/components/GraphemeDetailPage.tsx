@@ -7,6 +7,7 @@ import { useAsync } from '@/shared/hooks/useAsync'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { GraphemeForm } from './GraphemeForm'
@@ -44,7 +45,10 @@ function ExistingGrapheme({ id, language, editable }: { readonly id: string; rea
     )
   }
   if (result.status !== 'ready') {
-    return <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+    if (result.status === 'error') {
+      return <LoadFailure message={`Couldn't load the grapheme: ${errorMessage(result.error)}`} onRetry={result.reload} />
+    }
+    return <LoadState />
   }
   return <GraphemeEditor grapheme={result.data} language={language} editable={editable} onChange={(g) => result.setData(() => g)} />
 }

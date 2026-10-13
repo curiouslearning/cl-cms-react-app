@@ -182,6 +182,15 @@ describe('GraphemeDetailPage: a saved grapheme (spec 007, US2)', () => {
     expect(region.queryByRole('button', { name: /Save|Delete/ })).not.toBeInTheDocument()
   })
 
+  it('offers to try again when the grapheme fails to load (T026)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.graphemes, 'get').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open(`/graphemes/${seedIds.grapheme('c')}`, 'user', mock)
+    expect(await screen.findByText("Couldn't load the grapheme: Gateway timeout")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await form('Grapheme "c"')).toBeInTheDocument()
+  })
+
   it('says when the grapheme does not exist', async () => {
     open('/graphemes/nope')
     expect(await screen.findByRole('heading', { name: 'Grapheme not found' })).toBeInTheDocument()

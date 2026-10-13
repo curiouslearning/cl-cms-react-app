@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, FieldGrid, Muted, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
 
 import { phonemeText } from '../model/graphemeRules'
@@ -107,7 +108,15 @@ export function AddSoundForm({ grapheme, onAdded }: AddSoundFormProps) {
           <Muted>Every phoneme of this language is already a sound of "{grapheme.text}". Create a new one below.</Muted>
         )
       ) : (
-        <LoadState error={phonemes.status === 'error' ? errorMessage(phonemes.error) : undefined} />
+        phonemes.status === 'error' ? (
+          <LoadFailure
+            message={`Couldn't load the phonemes: ${errorMessage(phonemes.error)}`}
+            onRetry={phonemes.reload}
+            retryLabel="Try again to load the phonemes"
+          />
+        ) : (
+          <LoadState />
+        )
       )}
       <Stack component="form" aria-label="Create a phoneme" noValidate onSubmit={createAndAdd} sx={{ gap: 1 }}>
         <FieldGrid>
