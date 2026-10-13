@@ -176,11 +176,13 @@ function Picker({ id, label, hideLabel, required, disabled, readonly, autofocus,
 
 /**
  * rjsf's `TextWidget` for every string field of the content form (research R1): a picker when the schema annotates the
- * field with a known `x-cms-source` and the CMS's options are in play, rjsf's own text input otherwise.
+ * field with a known `x-cms-source`, the CMS's options are in play and the field is editable; rjsf's own text input
+ * otherwise.
  */
 export function CmsPickerWidget(props: WidgetProps) {
   const sources = cmsSourcesOf(props.schema)
   const state = useCmsOptions()
-  if (sources.length === 0 || state.status === 'off') return <PlainText {...props} />
+  // Contributors (read-only) see the value as plain text, not a picker (US3).
+  if (sources.length === 0 || state.status === 'off' || props.readonly || props.disabled) return <PlainText {...props} />
   return <Picker {...props} sources={sources} />
 }

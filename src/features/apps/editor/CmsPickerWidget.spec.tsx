@@ -38,10 +38,11 @@ interface HarnessProps {
   readonly api: CmsApi
   readonly langCode?: string
   readonly initial?: Data
+  readonly readonly?: boolean
   readonly spy?: (data: Data) => void
 }
 
-function Harness({ api, langCode = 'en', initial = {}, spy }: HarnessProps) {
+function Harness({ api, langCode = 'en', initial = {}, readonly = false, spy }: HarnessProps) {
   const [data, setData] = useState<Data>(initial)
   const [validator] = useState(createFormValidator)
   return (
@@ -50,9 +51,10 @@ function Harness({ api, langCode = 'en', initial = {}, spy }: HarnessProps) {
       <h1>Apps</h1>
       <h2>Content</h2>
       <ApiProvider api={api}>
-        <CmsOptionsProvider schema={schema} langCode={langCode}>
+        <CmsOptionsProvider schema={schema} langCode={langCode} readOnly={readonly}>
           <Form
             tagName="div"
+            readonly={readonly}
             schema={rjsfSchema}
             validator={validator}
             formData={data}
@@ -338,5 +340,24 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
     await screen.findByRole('group', { name: 'Words' })
     const popup = screen.getByRole('listbox').parentElement
     if (popup) expect(await axe(popup)).toHaveNoViolations()
+  })
+})
+
+describe('CmsPickerWidget for contributors (spec 009, US3)', () => {
+  it('shows annotated values as read-only text: no list, no hint, nothing requested (scenario 17)', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const graphemes = jest.spyOn(api.graphemes, 'list')
+    const words = jest.spyOn(api.words, 'list')
+    const { container } = render(<Harness api={api} readonly initial={{ stone: 'zz', prompt: 'cat' }} />)
+    const stone = screen.getByRole('textbox', { name: 'Stone text' })
+    expect(stone).toHaveValue('zz')
+    expect(stone).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Prompt text' })).toHaveValue('cat')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByText('Not in CMS')).not.toBeInTheDocument()
+    expect(graphemes).not.toHaveBeenCalled()
+    expect(words).not.toHaveBeenCalled()
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

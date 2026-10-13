@@ -65,7 +65,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 4: User Story 3 - Contributors see values, not pickers (P2)
 
-- [ ] T008 [US3] Read-only: annotated fields render as the plain read-only text field, and the provider requests
+- [X] T008 [US3] Read-only: annotated fields render as the plain read-only text field, and the provider requests
   nothing when the editor is read-only. Specs: `CmsPickerWidget.spec.tsx`, `cmsOptions.spec.tsx`. (FR-007, US3
   scenario 17)
 

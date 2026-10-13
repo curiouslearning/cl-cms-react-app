@@ -106,7 +106,7 @@ export function DocumentEditor({ ref, schema, langCode, initialDocument, readOnl
   }
 
   return (
-    <CmsOptionsProvider schema={schema} langCode={langCode}>
+    <CmsOptionsProvider schema={schema} langCode={langCode} readOnly={readOnly}>
       <Tabs value={tab} onChange={(_, next: TabName) => switchTo(next)} aria-label="Document editor">
         <Tab label="Form" value="form" id={`${id}-tab-form`} aria-controls={`${id}-panel`} disabled={!compiled.ok} />
         <Tab label="JSON" value="json" id={`${id}-tab-json`} aria-controls={`${id}-panel`} />

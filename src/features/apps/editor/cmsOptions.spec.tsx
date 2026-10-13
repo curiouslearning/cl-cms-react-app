@@ -119,6 +119,21 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     expect(words).toHaveBeenCalledTimes(1)
   })
 
+  it('requests nothing for a read-only editor: contributors get plain values (scenario 17)', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const graphemes = jest.spyOn(api.graphemes, 'list')
+    render(
+      <ApiProvider api={api}>
+        <CmsOptionsProvider schema={ftmSchemaWithSources} langCode="en" readOnly>
+          <Probe />
+        </CmsOptionsProvider>
+      </ApiProvider>,
+    )
+    expect(options()[0]).toHaveTextContent('off')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(graphemes).not.toHaveBeenCalled()
+  })
+
   it('says to choose the content language first, and requests nothing (scenario 10)', async () => {
     const { graphemes } = setup({ langCode: '' })
     expect(options()[0]).toHaveTextContent('no-language')

@@ -449,4 +449,17 @@ describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
     expect(mock.controls.db.appContents.find((c) => c.id === STARTER)?.langCode).toBe('sw')
   })
+
+  it('shows contributors plain read-only values and loads nothing from the CMS (scenario 17)', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const graphemes = jest.spyOn(mock.api.graphemes, 'list')
+    render(EDIT, 'contributor', mock)
+    await ready()
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
+    await userEvent.click(levels().getByRole('button', { name: 'Open Puzzle 1' }))
+    expect(levels().getByRole('textbox', { name: 'Prompt text' })).toBeDisabled()
+    expect(levels().queryByRole('combobox', { name: 'Prompt recording' })).not.toBeInTheDocument()
+    expect(levels().queryByText('Not in CMS')).not.toBeInTheDocument()
+    expect(graphemes).not.toHaveBeenCalled()
+  })
 })

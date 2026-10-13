@@ -16,6 +16,8 @@ export interface CmsOptionsProviderProps {
   readonly schema: JsonObject
   /** The content's language; `''` while none is chosen. */
   readonly langCode: string
+  /** Contributors see plain values (spec 009, US3): nothing is loaded. */
+  readonly readOnly?: boolean
   readonly children: ReactNode
 }
 
@@ -24,12 +26,12 @@ export interface CmsOptionsProviderProps {
  * (spec 009, research R2): one request per list and language per page, reused when a language is chosen again, and an
  * answer for a language no longer chosen is ignored.
  */
-export function CmsOptionsProvider({ schema, langCode, children }: CmsOptionsProviderProps) {
+export function CmsOptionsProvider({ schema, langCode, readOnly = false, children }: CmsOptionsProviderProps) {
   const api = useApi()
   const used = useMemo(() => sourcesUsedBy(schema), [schema])
   const needsGraphemes = used.has('grapheme') || used.has('audio')
   const needsWords = used.has('word') || used.has('audio')
-  const enabled = used.size > 0
+  const enabled = used.size > 0 && !readOnly
   // Per editor, so the lists are as fresh as the page (and don't outlive the signed-in user).
   const cache = useRef(new Map<string, Promise<CmsCatalog>>())
   const [settled, setSettled] = useState<{ readonly langCode: string; readonly outcome: Outcome } | null>(null)
