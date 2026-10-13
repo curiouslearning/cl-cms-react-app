@@ -108,7 +108,7 @@ export function mockValidate(schema: JsonObject, data: Readonly<Record<string, u
   const properties = isRecord(schema['properties']) ? schema['properties'] : {}
   if (schema['additionalProperties'] === false) {
     for (const key of Object.keys(data)) {
-      if (!(key in properties)) issues.push({ path: '/', message: `must NOT have additional properties (${key})` })
+      if (!(key in properties)) issues.push({ path: '/', message: `must NOT have additional property "${key}"` })
     }
   }
   for (const [key, value] of Object.entries(data)) {

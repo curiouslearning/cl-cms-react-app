@@ -22,7 +22,7 @@ describe('validateDocument (spec 008, research R15)', () => {
     expect(issues).toEqual(
       expect.arrayContaining([
         { path: '', message: "must have required property 'title'" },
-        { path: '', message: 'must NOT have additional properties (Extra)' },
+        { path: '', message: 'must NOT have additional property "Extra"' },
         { path: '/Levels/0/LevelMeta', message: 'must be object' },
       ]),
     )

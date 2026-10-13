@@ -96,7 +96,7 @@ changed.
 - **Decision**: the mock checks only what it can without Ajv and answers like the backend's draft (spec 010): a
   document that isn't a JSON object → 400 ("data must be a JSON object"); each missing root `required` property →
   422 issue `{ path: '/', message: "must have required property '<name>'" }`; with `additionalProperties: false` at
-  the root, each extra root property → `{ path: '/', message: "must NOT have additional properties (<name>)" }`; a
+  the root, each extra root property → `{ path: '/', message: 'must NOT have additional property "<name>"' (the API's wording, T025) }`; a
   root property whose schema says `type: string|boolean|array|object|integer|number` and whose value has another type
   → `{ path: '/<name>', message: 'must be <type>' }`. Message (the API's words): "Content does not match the app schema <version> (<n>
   problems)". An app schema that isn't an object or has no string `x-schema-version` → 400.
@@ -179,7 +179,7 @@ changed.
   (`strict: true`, `allErrors: true`, the `x-schema-version` keyword; the contract's server settings), once per schema
   object, and returns `ValidationIssue[]` in the server's shape: `path` = Ajv's `instancePath` (JSON Pointer),
   `message` = Ajv's message, with the offending property appended for `additionalProperties`
-  ("must NOT have additional properties (extra)"). Save validates first; with problems nothing is sent and they are
+  (`must NOT have additional property "extra"`, the API's wording, T025). Save validates first; with problems nothing is sent and they are
   shown like the server's 422 (R16) under "The document has <n> problems". If the schema doesn't compile in the
   browser, the Form tab says so, the JSON tab still works and save sends the document unchecked.
 - **Rationale**: one shape for browser and server problems means one display and one field mapping; compiling with the

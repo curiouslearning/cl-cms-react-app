@@ -48,10 +48,11 @@ type Check = (document: unknown) => DocumentCheck
 
 const checks = new WeakMap<JsonObject, Check>()
 
+/** Ajv's error in the server's words: an extra property reads `must NOT have additional property "x"` (the API's). */
 function issueOf(error: ErrorObject): ValidationIssue {
   const extra = error.keyword === 'additionalProperties' ? error.params['additionalProperty'] : undefined
-  const message = error.message ?? `must pass "${error.keyword}"`
-  return { path: error.instancePath, message: typeof extra === 'string' ? `${message} (${extra})` : message }
+  if (typeof extra === 'string') return { path: error.instancePath, message: `must NOT have additional property "${extra}"` }
+  return { path: error.instancePath, message: error.message ?? `must pass "${error.keyword}"` }
 }
 
 function compile(schema: JsonObject): Check {

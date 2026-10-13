@@ -188,7 +188,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   "Language" picker. Specs: `ContentsTable.spec.tsx`, `ContentFormPage.spec.tsx`, `a11y.spec.tsx`. (FR-013)
 - [X] T028 Fix T024: its accessibility check read `HTMLElement.labels`, which the type checker rejects (commit
   ce9ec70 fails `npm run typecheck`); the check now finds each select's `<label for>`. Spec: `a11y.spec.tsx`.
-- [ ] T025 Fix T002/T009: an extra property reads `must NOT have additional property "x"` (the API's wording) in the
+- [X] T025 Fix T002/T009: an extra property reads `must NOT have additional property "x"` (the API's wording) in the
   mock and the browser check. Specs: `mock/apps.spec.ts`, `schemaTools.spec.ts`. (FR-017)
 - [ ] T026 Fix T010/T016: a generated ~1–2 MB FTM-shaped document case (structure, JSON-tab load and paste), the
   timings in test-plan.md, and plan.md's editor chunk size (163 kB gzip). Specs: `DocumentForm.spec.tsx`,

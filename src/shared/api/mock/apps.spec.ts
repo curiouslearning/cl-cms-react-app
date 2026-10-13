@@ -227,7 +227,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
     await expect(api.appContents.create(FTM, { name: 'Bad', langCode: 'en', data })).rejects.toMatchObject({
       status: 422,
       issues: [
-        { path: '/', message: 'must NOT have additional properties (extra)' },
+        { path: '/', message: 'must NOT have additional property "extra"' },
         { path: '/RightToLeft', message: 'must be boolean' },
       ],
     })
