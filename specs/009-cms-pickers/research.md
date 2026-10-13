@@ -40,8 +40,8 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
 ## R3. The picker: MUI `Autocomplete` with `freeSolo`
 
 - **Decision**: `@mui/material/Autocomplete` (already a dependency; no new library) with `freeSolo`, options grouped
-  by `groupBy`, a case-insensitive "contains" filter on label and value, `autoHighlight` off, and a controlled input
-  whose text **is the field's value** (every keystroke writes it, as the plain text field did, so free text needs no
+  by `groupBy`, a case-insensitive "contains" filter on the label only (T013: an audio value is a public link whose
+  hex ids and path words matched almost any letter), `autoHighlight` off, and a controlled input whose text **is the field's value** (every keystroke writes it, as the plain text field did, so free text needs no
   Enter). Choosing an option writes its `value`. The input's label is rjsf's label (schema `title`); the description
   stays rjsf's help text, referenced by `aria-describedby` together with our hint.
 - Group labels: grapheme/word fields "Graphemes" and "Words"; audio fields "Grapheme sounds" and "Words".

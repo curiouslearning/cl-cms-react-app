@@ -45,7 +45,7 @@ interface CmsCatalog {
 
 function buildCatalog(graphemes: readonly Grapheme[], words: readonly Word[], urls: PreviewUrls): CmsCatalog
 
-/** Case-insensitive "contains" on label or value. */
+/** Case-insensitive "contains" on the label only (an audio value is a link; QA round 1, T013). */
 function matchOptions(options: readonly PickerOption[], text: string): readonly PickerOption[]
 ```
 

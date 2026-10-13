@@ -88,7 +88,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 7: QA round 1
 
-- [ ] T013 Fix T003/T007: the list narrows on what it shows: an option matches when its **label** contains the typed
+- [X] T013 Fix T003/T007: the list narrows on what it shows: an option matches when its **label** contains the typed
   text (an audio option's public link is never matched; graphemes and words have label = value). Specs:
   `cmsSources.spec.ts` with realistic links (`http://localhost:3000/api/public/graphemes/<uuid>/sounds/<uuid>/audio`):
   typing `b` keeps only the b options; `CmsPickerWidget.spec.tsx` audio list narrowed by typing. (US1 scenario 3)

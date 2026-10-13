@@ -281,6 +281,15 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
     expect(optionNames(screen.getByRole('group', { name: 'Words' }))).toEqual(['cat'])
   })
 
+  it('narrows the list on the recordings’ labels, not their links (scenario 3, QA round 1)', async () => {
+    await setupAudio()
+    await openList('Prompt recording')
+    await screen.findByRole('group', { name: 'Words' })
+    // Every link holds "c" (in "localhost", "public", "graphemes"), so matching links would keep both options.
+    await userEvent.type(picker('Prompt recording'), 'c')
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['cat'])
+  })
+
   it('writes the chosen recording’s public link and says which recording it is (scenario 13)', async () => {
     const { spy } = await setupAudio()
     await openList('Prompt recording')

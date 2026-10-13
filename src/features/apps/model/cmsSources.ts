@@ -138,9 +138,13 @@ export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Wor
   }
 }
 
-/** The options whose label or value contains `typed` (ignoring case); all of them for an empty text. */
+/**
+ * The options whose **label** contains `typed` (ignoring case); all of them for an empty text. The list narrows on what
+ * it shows: an audio option's value is a public link full of hex ids and path words, so matching it would keep nearly
+ * every option (QA round 1). A grapheme's or word's label is its value.
+ */
 export function matchOptions(options: readonly PickerOption[], typed: string): readonly PickerOption[] {
   const needle = typed.trim().toLocaleLowerCase()
   if (!needle) return options
-  return options.filter((o) => o.label.toLocaleLowerCase().includes(needle) || o.value.toLocaleLowerCase().includes(needle))
+  return options.filter((o) => o.label.toLocaleLowerCase().includes(needle))
 }

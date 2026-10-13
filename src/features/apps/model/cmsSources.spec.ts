@@ -4,32 +4,40 @@ import { buildCatalog, cmsSourcesOf, matchOptions, sourcesUsedBy, type PreviewUr
 import { ftmSchemaWithSources } from '@/test/ftmSchemaWithSources'
 
 const T = '2026-10-14T00:00:00.000Z'
-const link = (path: string) => `https://api.example.org/api/public/${path}/audio`
+const API = 'http://localhost:3000/api/public'
+
+let counter = 0
+/** A random-looking UUID, as the API's ids are: hex digits (a–f among them) in every link (QA round 1). */
+function uuid(): string {
+  counter += 1
+  return `b7e4c2a1-9d3f-4a6b-8c5e-${counter.toString(16).padStart(12, 'e')}`
+}
 
 function sound(graphemeId: string, label: string, withAudio: boolean, i = 0): Sound {
-  const id = `${graphemeId}-s${String(i)}`
+  const id = uuid()
   return {
     id,
     graphemeId,
-    phoneme: { id: `p-${label}`, label, ipa: null },
+    phoneme: { id: uuid(), label, ipa: null },
     hasAudio: withAudio,
     sortOrder: i,
-    publicAudioUrl: withAudio ? link(`graphemes/${graphemeId}/sounds/${id}`) : null,
+    publicAudioUrl: withAudio ? `${API}/graphemes/${graphemeId}/sounds/${id}/audio` : null,
   }
 }
 
-function grapheme(text: string, sounds: readonly Sound[] = []): Grapheme {
-  return { id: `g-${text}`, languageCode: 'en', text, notes: '', hasImage: false, sounds, createdAt: T, updatedAt: `${T}-${text}` }
+function grapheme(text: string, sounds: (graphemeId: string) => readonly Sound[] = () => []): Grapheme {
+  const id = uuid()
+  return { id, languageCode: 'en', text, notes: '', hasImage: false, sounds: sounds(id), createdAt: T, updatedAt: `${T}-${text}` }
 }
 
 function word(text: string, withAudio: boolean): Word {
-  const id = `w-${text}`
+  const id = uuid()
   return {
     id,
     languageCode: 'en',
     text,
     hasAudio: withAudio,
-    publicAudioUrl: withAudio ? link(`words/${id}`) : null,
+    publicAudioUrl: withAudio ? `${API}/words/${id}/audio` : null,
     segments: [],
     createdAt: T,
     updatedAt: `${T}-${text}`,
@@ -41,13 +49,28 @@ const urls: PreviewUrls = {
   word: (w, version) => `cms:word/${w}?v=${version}`,
 }
 
-const graphemes = [
-  grapheme('a', [sound('g-a', '/a/', true)]),
-  grapheme('c', [sound('g-c', '/k/', true, 0), sound('g-c', '/s/', true, 1)]),
-  grapheme('sh', [sound('g-sh', '/ʃ/', false)]),
-]
-const words = [word('a', false), word('cat', true), word('ship', false)]
+const ga = grapheme('a', (g) => [sound(g, '/a/', true)])
+const gb = grapheme('b', (g) => [sound(g, '/b/', true)])
+const gc = grapheme('c', (g) => [sound(g, '/k/', true, 0), sound(g, '/s/', true, 1)])
+const gsh = grapheme('sh', (g) => [sound(g, '/ʃ/', false)])
+const graphemes = [ga, gb, gc, gsh]
+const wbed = word('bed', true)
+const wcat = word('cat', true)
+const words = [word('a', false), wbed, wcat, word('ship', false)]
 const catalog = () => buildCatalog(graphemes, words, urls)
+
+/** The audio option of `g`'s `i`-th sound. */
+function soundOption(g: Grapheme, i = 0) {
+  const s = g.sounds[i]
+  if (!s) throw new Error('no sound')
+  return {
+    value: s.publicAudioUrl,
+    label: `${g.text} — ${s.phoneme.label}`,
+    group: 'Grapheme sounds',
+    previewUrl: `cms:sound/${g.id}/${s.id}?v=${g.updatedAt}`,
+  }
+}
+const wordOption = (w: Word) => ({ value: w.publicAudioUrl, label: w.text, group: 'Words', previewUrl: `cms:word/${w.id}?v=${w.updatedAt}` })
 
 describe('cmsSourcesOf: a field’s x-cms-source (spec 009, contract §5)', () => {
   it('reads a string or an array, in the order grapheme, word, audio, without duplicates', () => {
@@ -82,11 +105,13 @@ describe('buildCatalog: the options of a language', () => {
   it('offers graphemes’ texts for "grapheme" and words’ texts for "word"', () => {
     expect(catalog().options(['grapheme'])).toEqual([
       { value: 'a', label: 'a', group: 'Graphemes', previewUrl: null },
+      { value: 'b', label: 'b', group: 'Graphemes', previewUrl: null },
       { value: 'c', label: 'c', group: 'Graphemes', previewUrl: null },
       { value: 'sh', label: 'sh', group: 'Graphemes', previewUrl: null },
     ])
     expect(catalog().options(['word']).map((o) => [o.value, o.group])).toEqual([
       ['a', 'Words'],
+      ['bed', 'Words'],
       ['cat', 'Words'],
       ['ship', 'Words'],
     ])
@@ -96,9 +121,11 @@ describe('buildCatalog: the options of a language', () => {
     const options = catalog().options(['grapheme', 'word'])
     expect(options.map((o) => `${o.group}:${o.value}`)).toEqual([
       'Graphemes:a',
+      'Graphemes:b',
       'Graphemes:c',
       'Graphemes:sh',
       'Words:a',
+      'Words:bed',
       'Words:cat',
       'Words:ship',
     ])
@@ -106,10 +133,12 @@ describe('buildCatalog: the options of a language', () => {
 
   it('offers each sound and word with a public recording for "audio", with a CMS preview address (scenario 12)', () => {
     expect(catalog().options(['audio'])).toEqual([
-      { value: link('graphemes/g-a/sounds/g-a-s0'), label: 'a — /a/', group: 'Grapheme sounds', previewUrl: `cms:sound/g-a/g-a-s0?v=${T}-a` },
-      { value: link('graphemes/g-c/sounds/g-c-s0'), label: 'c — /k/', group: 'Grapheme sounds', previewUrl: `cms:sound/g-c/g-c-s0?v=${T}-c` },
-      { value: link('graphemes/g-c/sounds/g-c-s1'), label: 'c — /s/', group: 'Grapheme sounds', previewUrl: `cms:sound/g-c/g-c-s1?v=${T}-c` },
-      { value: link('words/w-cat'), label: 'cat', group: 'Words', previewUrl: `cms:word/w-cat?v=${T}-cat` },
+      soundOption(ga),
+      soundOption(gb),
+      soundOption(gc, 0),
+      soundOption(gc, 1),
+      wordOption(wbed),
+      wordOption(wcat),
     ])
   })
 
@@ -133,16 +162,26 @@ describe('buildCatalog: the options of a language', () => {
     expect(c.find(['grapheme'], 'cat')).toBeUndefined()
     expect(c.find(['grapheme', 'word'], 'cat')?.group).toBe('Words')
     expect(c.find(['grapheme', 'word'], 'a')?.group).toBe('Graphemes')
-    expect(c.find(['audio'], link('words/w-cat'))?.label).toBe('cat')
+    expect(c.find(['audio'], wcat.publicAudioUrl ?? '')?.label).toBe('cat')
   })
 })
 
-describe('matchOptions: the list while typing (scenario 3)', () => {
-  it('keeps options whose label or value contains the text, ignoring case', () => {
+describe('matchOptions: the list while typing (scenario 3, QA round 1)', () => {
+  it('keeps options whose label contains the text, ignoring case', () => {
     const c = catalog()
     expect(matchOptions(c.options(['grapheme', 'word']), 'A').map((o) => o.value)).toEqual(['a', 'a', 'cat'])
     expect(matchOptions(c.options(['audio']), '/k').map((o) => o.label)).toEqual(['c — /k/'])
-    expect(matchOptions(c.options(['audio']), 'words/w-cat').map((o) => o.label)).toEqual(['cat'])
+  })
+
+  it('narrows an audio list by its labels, never by the links: typing "b" keeps the b options only', () => {
+    const audio = catalog().options(['audio'])
+    // Every link holds a "b" (in its hex ids), and "public", "graphemes", "audio", "localhost" hold many letters.
+    expect(audio.every((o) => o.value.includes('b'))).toBe(true)
+    expect(matchOptions(audio, 'b').map((o) => o.label)).toEqual(['b — /b/', 'bed'])
+    expect(matchOptions(audio, 'B').map((o) => o.label)).toEqual(['b — /b/', 'bed'])
+    expect(matchOptions(audio, 'public')).toEqual([])
+    expect(matchOptions(audio, 'localhost')).toEqual([])
+    expect(matchOptions(audio, wcat.publicAudioUrl ?? 'x')).toEqual([])
   })
 
   it('keeps every option for an empty text', () => {
