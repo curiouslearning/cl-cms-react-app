@@ -35,7 +35,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   query, multipart field `file`, URL builders with the `v` query), wired into `createHttpApi.ts`; contract fixtures in
   `src/test/contractFixtures.ts`. Specs: `dto.spec.ts`, `transport.spec.ts`, `graphemes.spec.ts`, `phonemes.spec.ts`,
   `words.spec.ts`, `createHttpApi.spec.ts` (every member's request, no stubs). (FR-013, SC-003)
-- [ ] T003 [P] Shared media: file rules (`checkFile` for images and audio, 5 MB) and `playAudio` in
+- [X] T003 [P] Shared media: file rules (`checkFile` for images and audio, 5 MB) and `playAudio` in
   `src/shared/lib/media.ts`; the `MediaFile` control (image preview or Play, Upload/Replace via a hidden file input,
   Remove) in `src/shared/ui/media-file.tsx`. Specs: `media.spec.ts`, `media-file.spec.tsx`. (FR-007, FR-008, FR-012)
 
