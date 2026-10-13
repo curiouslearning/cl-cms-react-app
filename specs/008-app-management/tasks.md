@@ -196,6 +196,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T027 Fix T005: `/apps/:id/edit` as a contributor shows not authorized. Spec: `AppFormPage.spec.tsx`. (US2
   scenario 10)
 
+- [X] T029 Bring `CHANGELOG.md` and `test-plan.md` up to date with QA round 1 (Launch from `publicUrl`, new rows,
+  verify and coverage results, known gaps).
+
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.

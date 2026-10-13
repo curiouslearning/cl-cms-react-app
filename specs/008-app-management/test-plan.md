@@ -93,9 +93,9 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | US4-19 | Browser check: nothing sent, listed, on fields, counted | ContentFormPage.spec → "checks the document in the browser…", "checks a document typed on the JSON tab as well"; DocumentForm.spec → "shows problems on their fields, and counts them on a closed level"; documentIssues.spec | `ContentFormPage.tsx`, `documentIssues.ts` | ✅ Pass |
 | US4-20 | Full FTM document stays responsive | DocumentForm.spec → "stays usable with a full FTM-sized document: only headers exist and a change touches one level"; §5 browser timings | `CollectionField.tsx` | ✅ Pass |
 | US4-21 | Contributors: Form and JSON read-only | DocumentForm.spec → "is read-only for contributors"; ContentFormPage.spec → "is read-only for contributors" | `DocumentForm.tsx` | ✅ Pass |
-| US5-1 | Launch opens a new tab, noopener | ContentsTable.spec → "launches the app with the content in a new tab without a reference back, for %s" | `ContentsTable.tsx` | ✅ Pass |
-| US5-2 | Existing query kept (`&`) | ContentsTable.spec → "keeps the app URL's query when launching"; launchUrl.spec | `launchUrl.ts` | ✅ Pass |
-| US5-3 | Relative API base → absolute address | launchUrl.spec → "is absolute when the API base is empty…", "…a path on the CMS's origin"; http/apps.spec → "builds launch addresses with the API base…" | `launchUrl.ts` | ✅ Pass |
+| US5-1 | Launch opens a new tab, noopener, with the content's `publicUrl` | ContentsTable.spec → "launches the app with the content in a new tab without a reference back, for %s", "launches with the content's publicUrl as the API gave it…"; launchUrl.spec → "sets content=<publicUrl>…"; http/apps.spec → "reads each content's publicUrl…" | `ContentsTable.tsx`, `launchUrl.ts` | ✅ Pass |
+| US5-2 | Existing parameters kept | ContentsTable.spec → "keeps the app URL's query when launching"; launchUrl.spec → "keeps the existing parameters", "replaces an existing content parameter" | `launchUrl.ts` | ✅ Pass |
+| US5-3 | Hash kept at the end | ContentsTable.spec → "launches with the content's publicUrl as the API gave it, keeping the app URL's hash"; launchUrl.spec → "keeps the hash at the end" | `launchUrl.ts` | ✅ Pass |
 | FR-011 | Mock rules and seed; contract v2 | mock/apps.spec (all), db.spec (seed), schemaUrl.spec; http/apps.spec, dto.spec, createHttpApi.spec | `mock/apps.ts`, `http/apps.ts` | ✅ Pass |
 | FR-012 | Lazy, nothing at start-up | `npm run size` (chunk graph; editor in its own lazy chunk); app/startup.spec | `lazyPages.ts`, `ContentFormPage.tsx` | ✅ Pass |
 | FR-013 | Accessibility | every page spec's "has no axe violations"; a11y.spec → Apps routes for each role, forms, not-authorized screens, "a content's JSON tab and an opened level" | n/a | ✅ Pass |
@@ -119,7 +119,12 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | Outdated content can't be saved (even renamed) until it matches | ContentFormPage.spec → "explains that an outdated content must match the app's current schema, even to be renamed" | ✅ |
 | 413 (document over 5 MB) | ContentFormPage.spec → "says when the document is too large for the server (413)" | ✅ |
 | 422 lists at most 50 problems | mock/apps.spec → "lists at most 50 problems…" | ✅ |
-| Decoders reject missing `schemaUrl`, bad `schemaFetchedAt`; tolerate `publicUrl` | dto.spec → "rejects %s (spec 008)", "reads apps and contents…" | ✅ |
+| Decoders reject missing `schemaUrl`, bad `schemaFetchedAt`; read `publicUrl` | dto.spec → "rejects %s (spec 008)", "reads apps and contents…"; http/apps.spec | ✅ |
+| Schema address of a file URL, userinfo dropped; URL with credentials refused (amended §4) | schemaUrl.spec; appRules.spec; AppFormPage.spec → "shows the schema address of an app URL that names a file…", "names the problem…"; mock/apps.spec | ✅ |
+| Field problems cleared when the document is replaced | ContentFormPage.spec → "clears the problems shown on fields once %s replaces the document" | ✅ |
+| Malformed id (API 400) shown as not found | AppDetailPage.spec, AppFormPage.spec, ContentFormPage.spec → "treats the API's 400 for a malformed … id as not found" | ✅ |
+| Language selects named apart from the header's picker | a11y.spec → "names every language select on %s distinctly…" | ✅ |
+| Extra property in the API's words | schemaTools.spec, mock/apps.spec (`must NOT have additional property "x"`) | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -151,23 +156,23 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, 0 warnings |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 2279/2279 tests, 130 suites |  |
+| test        | ✅ 2301/2301 tests, 130 suites |  |
 | build       | ✅      | Apps section chunk 7.2 kB gzip; document editor chunk 163 kB gzip (lazy) |
-| size        | ✅ 135.74 kB initial JS (budget 150 kB) | was 134.68 kB before the feature: +1.1 kB for the section's routes, nav entry and the router hooks it uses; chunk graph sound (63 chunks) |
+| size        | ✅ 135.72 kB initial JS (budget 150 kB) | was 134.68 kB before the feature: +1.0 kB for the section's routes, nav entry and the router hooks it uses; chunk graph sound (62 chunks) |
 
 ### Coverage (`npm run test:coverage`, the feature's files)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| `src/features/apps/`, `src/shared/api/{mock,http}/apps.ts`, `launchUrl.ts`, `schemaUrl.ts`, `src/shared/lib/fileText.ts` | 96.81% | 90.27% | 97.87% | 98.47% |
+| `src/features/apps/`, `src/shared/api/{mock,http}/apps.ts`, `launchUrl.ts`, `schemaUrl.ts`, `src/shared/lib/fileText.ts` | 96.90% | 90.36% | 97.89% | 98.51% |
 
 ## 7. Known Gaps & Risks
 
 - SC-005 says the section adds nothing to start-up JS; it adds about 1.1 kB (route table, nav entry, React Router's
   search-params hook now shared). Within the 150 kB budget.
-- Launch addresses are built by the client (`<VITE_API_BASE_URL or CMS origin>/api/public/contents/<id>`); the API
-  also returns `publicUrl` per content, which the client ignores. They agree while the API's public base equals the
-  CMS's API base (research R3; reported to the orchestrator).
+- Settled in QA round 1 (T020): launches use the API's `publicUrl`; the client no longer builds public addresses.
+- Commit ce9ec70 (T024) fails `npm run typecheck` (its tests pass); T028 (8cbe84b) fixes it. Every other commit passes
+  `npm run verify`.
 - "Load from the app" on edit is two requests (PATCH, then reload); a failed reload leaves the name/URL saved, which
   the form says (research R17; reported as a contract question).
 - Mock mode: launched apps can fetch only the seeded English content (it has the API seed's id) and only with a local

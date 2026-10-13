@@ -24,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     from the schema's defaults. The document is checked against the schema in the browser before it is sent, and
     problems (the browser's or the server's) are listed as `path: message` and shown on their fields. A full FTM
     language document (about 150 levels) stays responsive: levels open one at a time, each its own small form.
-  - **Launch** opens the app in a new tab with the content's public address in `?content=`.
+  - **Launch** opens the app in a new tab with the content's `publicUrl` (from the API) in `?content=`, keeping the
+    app URL's other parameters and hash.
   - Both API modes support it: the mock (Feed The Monster with its content schema 2.0.0 and "English – starter
     levels") and the HTTP client for contract v2 (cl-cms-express-api spec 010).
 - Dependencies for the content Form, loaded only with the content editor (about 163 kB gzip, nothing at start-up):
