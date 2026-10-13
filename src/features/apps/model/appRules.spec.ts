@@ -43,6 +43,8 @@ describe('app rules (spec 008, US2 scenario 4)', () => {
     ['/play', NOT_A_URL],
     ['ftp://x.org/', NOT_A_URL],
     ['localhost:8080', NOT_A_URL],
+    ['https://user:pw@x.org/', 'URL must not contain a username or password.'],
+    ['https://user@x.org/', 'URL must not contain a username or password.'],
     ['http://localhost:8080/', null],
     [' https://x.org/ftm?lang=en ', null],
   ])('URL %j → %j', (url, problem) => {

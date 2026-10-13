@@ -1,6 +1,6 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { schemaUrlFor } from '../schemaUrl'
+import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
 import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
 import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
@@ -33,6 +33,7 @@ function requireName(value: string, what: string): string {
 
 function requireUrl(value: string): string {
   if (schemaUrlFor(value) === null) throw badRequest('url must be an absolute http or https URL')
+  if (hasUserinfo(value)) throw badRequest('url must not contain a username or password')
   return value
 }
 

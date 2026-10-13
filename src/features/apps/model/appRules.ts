@@ -1,5 +1,5 @@
 import type { JsonObject } from '@/shared/api'
-import { schemaUrlFor } from '@/shared/api/schemaUrl'
+import { hasUserinfo, schemaUrlFor } from '@/shared/api/schemaUrl'
 
 /** Addresses of the Apps section (spec 008). */
 export const APPS_PATH = '/apps'
@@ -20,7 +20,9 @@ export function appNameProblem(name: string): string | null {
 /** Why an app URL can't be saved, or `null` when it can: an absolute http(s) address. */
 export function appUrlProblem(url: string): string | null {
   if (!url.trim()) return 'URL is required.'
-  return schemaUrlFor(url.trim()) === null ? 'URL must be an absolute http or https address, e.g. https://example.org/.' : null
+  if (schemaUrlFor(url.trim()) === null) return 'URL must be an absolute http or https address, e.g. https://example.org/.'
+  // The API refuses credentials in an app URL (amended contract §4).
+  return hasUserinfo(url.trim()) ? 'URL must not contain a username or password.' : null
 }
 
 /** A schema file read in the browser (research R5). */

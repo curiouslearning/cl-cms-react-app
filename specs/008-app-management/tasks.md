@@ -176,7 +176,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `searchParams.set('content', …)`, keeping parameters and the hash; `appContents.launchUrl` and the client-side
   public address are removed. Specs: `launchUrl.spec.ts`, `http/apps.spec.ts`, `dto.spec.ts`, `createHttpApi.spec.ts`,
   `mock/apps.spec.ts`, `ContentsTable.spec.tsx`. (US5, FR-010)
-- [ ] T021 Fix T003/T005: `schemaUrlFor` strips userinfo and drops a last path segment containing a `.`
+- [X] T021 Fix T003/T005: `schemaUrlFor` strips userinfo and drops a last path segment containing a `.`
   (amended §4); the app form refuses a URL with a username or password, as the mock does. Specs: `schemaUrl.spec.ts`,
   `appRules.spec.ts`, `mock/apps.spec.ts`. (FR-003, FR-014)
 - [ ] T022 Fix T011: problems shown on fields are cleared when the JSON tab or Load from file replaces the document.

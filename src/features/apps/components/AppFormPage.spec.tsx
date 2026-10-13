@@ -61,6 +61,13 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     expect(mock.controls.db.apps).toHaveLength(1)
   })
 
+  it('shows the schema address of an app URL that names a file, without the file (amended contract §4)', async () => {
+    render('/apps/new')
+    await form()
+    await fill('Demo', 'http://localhost:8080/index.html?x=1#y')
+    expect(screen.getByText('The schema will be loaded from http://localhost:8080/content-schema.json when you save.')).toBeInTheDocument()
+  })
+
   it('uploads a schema file instead, showing its version before saving (scenarios 1, 6)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     const create = jest.spyOn(mock.api.apps, 'create')
@@ -124,6 +131,7 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     ['x'.repeat(101), 'https://x.org/', 'Name', 'Name must be at most 100 characters.'],
     ['Demo', '', 'URL', 'URL is required.'],
     ['Demo', '/play', 'URL', 'URL must be an absolute http or https address, e.g. https://example.org/.'],
+    ['Demo', 'https://u:p@x.org/', 'URL', 'URL must not contain a username or password.'],
   ])('names the problem next to the field and sends nothing: %j %j (scenario 4)', async (name, url, field, problem) => {
     const mock = createMockApi({ signedInAs: 'admin' })
     const create = jest.spyOn(mock.api.apps, 'create')

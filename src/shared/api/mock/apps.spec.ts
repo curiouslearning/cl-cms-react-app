@@ -51,6 +51,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     ['a name over 100 characters', { name: 'x'.repeat(101) }, 'name must be 1–100 characters'],
     ['a relative URL', { url: '/play' }, 'url must be an absolute http or https URL'],
     ['a non-http URL', { url: 'ftp://x.org/' }, 'url must be an absolute http or https URL'],
+    ['a URL with a username or password', { url: 'https://u:p@x.org/' }, 'url must not contain a username or password'],
     ['a schema without x-schema-version', { schema: { type: 'object' } }, 'schema must have a string "x-schema-version"'],
     ['a numeric x-schema-version', { schema: { 'x-schema-version': 1 } }, 'schema must have a string "x-schema-version"'],
   ])('refuses %s with 400', async (_, change, message) => {
@@ -70,6 +71,14 @@ describe('mock apps (spec 008, contract §2)', () => {
       schemaUrl: 'https://demo.example.org/play/content-schema.json',
       schemaFetchedAt: now.toISOString(),
     })
+  })
+
+  it('loads from the folder of an app URL that names a file (amended contract §4)', async () => {
+    const fetchSchema = jest.fn(() => ftmContentSchema)
+    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
+    const app = await api.apps.create({ name: 'Demo', url: 'https://x.org/a/b.html' })
+    expect(fetchSchema).toHaveBeenCalledWith('https://x.org/a/content-schema.json')
+    expect(app.schemaUrl).toBe('https://x.org/a/content-schema.json')
   })
 
   it('serves the seeded FTM schema by default, and fails to load from .invalid hosts with 422', async () => {
