@@ -26,9 +26,16 @@ user / contributor". `window.cmsMock` in the browser console simulates failures 
 
 ## 2. Local HTTP mode against cl-cms-express-api
 
-1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. Its defaults are what the CMS needs:
-   `PORT=3000`, `DATA_SOURCE=mock` (sample data) and `AUTH_PROVIDER=mock` (sign in by role, no Google). They are in
-   `cl-cms-express-api/src/config/env.ts` and its `.env.example`. Check it is up: `curl http://localhost:3000/health`.
+1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. The CMS needs `PORT=3000` and
+   `AUTH_PROVIDER=mock` (sign in by role, no Google). For its data, the API runs in one of two modes:
+   - `DATA_SOURCE=mock`: in-memory sample data, no database. This is the code default
+     (`cl-cms-express-api/src/config/env.ts`).
+   - `DATA_SOURCE=postgres`: a local PostgreSQL 16 at `DATABASE_URL` (see "Local Postgres" in the API's
+     `env.README.md`).
+
+   The API's `.env.example` sets **postgres** mode. If you copy it without a local Postgres running, the API stops at
+   start-up ("cannot reach Postgres"); set `DATA_SOURCE=mock` in its `.env` instead. Check it is up:
+   `curl http://localhost:3000/health`.
 2. **Point the CMS at it.** In `.env.local`:
 
    ```bash

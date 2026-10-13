@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Graphemes and Words** ([spec](specs/007-graphemes-words/spec.md)): a **language picker** in the header (upper
+  right) sets the language the CMS works in. It is remembered in this browser and defaults to English, else the first
+  language. Two new sections use it:
+  - **Graphemes**: the language's graphemes with their sounds, image and audio state. Editors create, rename,
+    annotate and delete graphemes (a grapheme a word uses can't be deleted), add an image, and give each grapheme its
+    sounds: an existing phoneme of the language or a new one typed in place (label, optional IPA), each with its own
+    audio to upload, play, replace or remove.
+  - **Words**: the language's words with a `c·a·t` preview. Editors build a word from the language's grapheme
+    sounds as an ordered row of chips ("c (/k/)"), reorder and remove them with buttons that work from the keyboard,
+    let "Auto-fill from text" propose them, and see a note when the segments don't spell the word. Words have audio
+    too.
+  - Picking another language on a grapheme or word page returns to that section's list. Contributors see everything
+    read-only and can play audio. Images: PNG, JPEG or WebP; audio: MP3, WAV, OGG or WebM; 5 MB at most.
+  - Both API modes support it: the mock (English a–z and the words cat, dog and map to start with) and the HTTP client
+    for the graphemes and words API contract v1, which cl-cms-express-api implements next.
 - **CircleCI pipeline and Firebase Hosting deploys** ([spec](specs/006-circleci/spec.md), [docs/deploy.md](docs/deploy.md)):
   every branch and PR runs the quality gates (`npm run verify`) and both deploy builds; every merge to `main` deploys
   the test site (`cms-test.curiouslearning.net`), then checks it live; a `vX.Y.Z` tag deploys the prod site after a
@@ -143,6 +158,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A Languages test that failed now and then under `npm run verify` waits for the page to navigate
+  ([spec 007, T017](specs/007-graphemes-words/tasks.md)).
 - From the first browser QA run ([spec 005](specs/005-qa-followups/spec.md)):
   - After someone signs out, the next person to sign in starts on Languages instead of the previous person's last
     page (which could be "Not authorized"). After a session expires, only the same person returns to their page.
