@@ -103,7 +103,8 @@ changed.
 ## R9. Seed fixtures
 
 - **Decision**: two JSON files in `src/shared/api/mock/fixtures/`: `ftm-content-schema.json` (byte copy of
-  `ftm-cms/content-schema.json`, commit de2234a1, `x-schema-version` 1.0.0) and `ftm-english-starter.json` (every
+  `ftm-cms/content-schema.json`, commit 6e50ea5d, `x-schema-version` 2.0.0, LF bytes, sha256 e9f06506…691dc0; re-synced
+  from 1.0.0 by T017) and `ftm-english-starter.json` (every
   top-level field of `FeedTheMonsterJS/lang/english/ftm_english.json` with `Levels` cut to its first three entries).
   `seed.ts` imports them statically; the mock chunk is lazy, so they don't touch the start-up bundle. Seed ids:
   app `app-ftm`, content `ac-ftm-en-starter`; language `en` (the languages fixtures' English code).
@@ -197,7 +198,7 @@ changed.
   When the update succeeds and the reload fails, the form stays open with "Saved the name and URL, but the schema
   couldn't be loaded: <server message>. The app keeps schema <version>." (a second Save retries both; the PATCH is
   idempotent). After a successful save the details page opens and a toast names the schema version
-  ("Feed The Monster saved, schema 1.0.0 loaded from the app").
+  ("Feed The Monster saved, schema 2.0.0 loaded from the app").
 - **Rationale**: the contract's PATCH doesn't load schemas and v2 adds a separate reload endpoint; two requests are
   the only contract-conformant way to make "load from the app on save" true on edit. "Keep" lets an admin rename an
   app whose host is down. A single atomic "PATCH and reload" would need a contract change (reported to the orchestrator

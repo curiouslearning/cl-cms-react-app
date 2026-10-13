@@ -100,7 +100,7 @@ schema version, number of contents and when it last changed.
 **Why this priority**: every other app task starts from this list.
 
 **Independent Test**: in mock mode, sign in as any role, choose "Apps": Feed The Monster is listed with schema version
-1.0.0 and 1 content.
+2.0.0 and 1 content.
 
 **Acceptance Scenarios**:
 
@@ -123,7 +123,7 @@ again or upload a new one, and delete an app that has no contents.
 **Why this priority**: without an app and its schema there is nothing to store contents for.
 
 **Independent Test**: as admin, create "Demo" at `https://demo.example.org/` (the mock serves the FTM schema): its page
-shows schema version 1.0.0 loaded from `https://demo.example.org/content-schema.json`; create "Gone" at
+shows schema version 2.0.0 loaded from `https://demo.example.org/content-schema.json`; create "Gone" at
 `https://gone.invalid/`: the form shows the server's "couldn't load the schema" message; create it again with a schema
 file declaring `x-schema-version` 2.0.0; as user, `/apps/new` shows not authorized.
 
@@ -172,8 +172,8 @@ when it was loaded, can read the saved schema and download it as a file. Admins 
 
 **Why this priority**: authors need the schema to write valid contents.
 
-**Independent Test**: open Feed The Monster: its URL and schema version 1.0.0 show; the schema text shows
-`"x-schema-version": "1.0.0"`; "Download schema" saves `feed-the-monster-schema-1.0.0.json`.
+**Independent Test**: open Feed The Monster: its URL and schema version 2.0.0 show; the schema text shows
+`"x-schema-version": "2.0.0"`; "Download schema" saves `feed-the-monster-schema-2.0.0.json`.
 
 **Acceptance Scenarios**:
 

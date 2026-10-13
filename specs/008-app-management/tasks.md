@@ -147,8 +147,17 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [ ] T016 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability for every acceptance scenario, coverage, `npm run verify` results).
 
+## Phase 8: Follow-ups
+
+- [X] T017 Re-sync the mock seed to FTM content schema 2.0.0 (ftm-cms commit 6e50ea5d: no `$id`, a `title` on every
+  property, defaults, `targetstones` items a plain `$ref`): `src/shared/api/mock/fixtures/ftm-content-schema.json`
+  (byte copy, sha256 e9f06506…691dc0), the seeded app's schema version 2.0.0 in specs and docs, the contract copy
+  re-taken from `docs/app-management/contract.md`. Specs: `mock/apps.spec.ts` and the Apps pages' specs (seeded
+  version). (FR-011)
+
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.
+- T017 (the seed re-sync) was taken after T006, before T007.
 - T002 → T003 → T004 → T005, T006 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014 → T015 → T016.
 - T005 and T006 touch different files but both edit `appRules.ts` and `routes.tsx`; run them in order.

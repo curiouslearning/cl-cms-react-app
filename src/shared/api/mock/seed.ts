@@ -1,6 +1,6 @@
 import type { Channel, ItemKind, Manifest, ManifestEntry } from '../types'
 import type { AppContentRecord, AppRecord, GraphemeRecord, ItemRecord, MockDb, PhonemeRecord, SoundRecord, WordRecord } from './db'
-// Copies kept in this project (spec 008, research R9): ftm-cms/content-schema.json (commit de2234a1) and
+// Copies kept in this project (spec 008, research R9): ftm-cms/content-schema.json (commit 6e50ea5d, schema 2.0.0) and
 // FeedTheMonsterJS/lang/english/ftm_english.json with every top-level field and only Levels[0..2].
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
@@ -218,7 +218,7 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
 /** Seed ids of the app management data (spec 008). */
 export const APP_SEED_IDS = { ftm: 'app-ftm', ftmEnglishStarter: 'ac-ftm-en-starter' } as const
 
-/** Feed The Monster with its content schema 1.0.0, and its English starter content (the contract's seed). */
+/** Feed The Monster with its content schema 2.0.0, and its English starter content (the contract's seed). */
 function appData(): Pick<MockDb, 'apps' | 'appContents'> {
   const stamp = at(29)
   const app: AppRecord = {

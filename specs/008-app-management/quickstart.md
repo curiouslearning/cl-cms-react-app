@@ -3,10 +3,10 @@
 ## Mock mode (no server)
 
 1. `npm run dev`, open the printed address, sign in as **admin**.
-2. Choose **Apps**: Feed The Monster is listed (schema 1.0.0, 1 content).
-3. Open it: the schema viewer shows `"x-schema-version": "1.0.0"`, the schema address
+2. Choose **Apps**: Feed The Monster is listed (schema 2.0.0, 1 content).
+3. Open it: the schema viewer shows `"x-schema-version": "2.0.0"`, the schema address
    `http://localhost:8080/content-schema.json` and "Uploaded as a file" (the seed); **Download schema** saves
-   `feed-the-monster-schema-1.0.0.json`. **Reload schema**: "Loaded from the app" with the time (the mock serves the
+   `feed-the-monster-schema-2.0.0.json`. **Reload schema**: "Loaded from the app" with the time (the mock serves the
    seeded schema).
 4. In the contents table, filter by **Swahili** (the address gets `?lang=sw`): no contents. Back to **All languages**.
 5. **New content** → name "Broken", language English; the Form tab starts from the schema's defaults (one empty
@@ -15,7 +15,7 @@
 6. Open **English – starter levels**: Form tab, three closed levels; open "Levels 1", change a prompt text; switch to
    **JSON**: the change is there. Type `{` alone and switch back to **Form** → the parser's message, and you stay on
    JSON.
-6a. **Apps → New app**: "Demo" at `https://demo.example.org/`, "Load from the app" → saved with schema 1.0.0 loaded
+6a. **Apps → New app**: "Demo" at `https://demo.example.org/`, "Load from the app" → saved with schema 2.0.0 loaded
    from `https://demo.example.org/content-schema.json`. "Gone" at `https://gone.invalid/` → the server's "Couldn't load
    the schema …" message; choose "Upload a schema file" to save it anyway.
 7. **Launch** on "English – starter levels": a new tab opens at
