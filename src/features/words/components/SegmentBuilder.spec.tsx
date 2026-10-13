@@ -108,6 +108,13 @@ describe('SegmentBuilder (spec 007, US4)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Auto-filled 2 segments. No grapheme with a sound matches "x", "i".')
   })
 
+  it('keeps the existing segments when auto-fill matches nothing (T021)', async () => {
+    render(<Harness initialText="xyz" initial={CAT} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Auto-fill from text' }))
+    expect(chips()).toEqual(['segment 1, c (/k/)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(screen.getByRole('status')).toHaveTextContent('No grapheme with a sound matches "x", "y", "z". The segments are unchanged.')
+  })
+
   it('asks for the text before auto-filling', async () => {
     render(<Harness />)
     await userEvent.click(screen.getByRole('button', { name: 'Auto-fill from text' }))

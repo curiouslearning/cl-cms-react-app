@@ -94,6 +94,11 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, o
       return
     }
     const result = autoFill(text, graphemes)
+    if (result.segments.length === 0) {
+      // Nothing matched: keep what the author built rather than wiping it (QA round 1, T021).
+      setMessage(`No grapheme with a sound matches ${quoteAll(result.unmatched)}. The segments are unchanged.`)
+      return
+    }
     onChange(result.segments)
     const filled = `Auto-filled ${String(result.segments.length)} segment${result.segments.length === 1 ? '' : 's'}.`
     setMessage(result.unmatched.length ? `${filled} No grapheme with a sound matches ${quoteAll(result.unmatched)}.` : filled)
