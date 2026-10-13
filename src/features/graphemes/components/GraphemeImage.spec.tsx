@@ -47,12 +47,15 @@ describe('GraphemeImage (spec 007, US2)', () => {
   it('removes the image after confirmation', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.graphemes.uploadImage(C, png)
+    const get = jest.spyOn(mock.api.graphemes, 'get')
     open('user', mock)
     const card = await imageCard()
     await userEvent.click(await card.findByRole('button', { name: 'Remove image of "c"' }))
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Remove the image of "c"?' })).getByRole('button', { name: 'Remove' }))
     expect(await card.findByText('No image')).toBeInTheDocument()
     expect(mock.controls.db.graphemes.find((g) => g.id === C)?.image).toBeNull()
+    // The upload answers the grapheme and the removal needs no answer: nothing is read again (T020).
+    expect(get).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a file of another type or over 5 MB before uploading', async () => {

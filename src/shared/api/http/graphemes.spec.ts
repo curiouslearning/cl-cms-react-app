@@ -149,17 +149,20 @@ describe('HTTP graphemes (spec 007, contract v1)', () => {
     ])
   })
 
-  it('uploads a sound\'s audio with PUT .../audio (multipart "file"), whatever the answer\'s body, and removes it', async () => {
+  it('uploads a sound\'s audio with PUT .../audio (multipart "file"), reads the Sound back, and removes it', async () => {
     const { fake, graphemes } = setup({
-      [`PUT /api/graphemes/${G}/sounds/${S}/audio`]: [{ json: fx.soundJson }, { json: fx.graphemeJson }, { status: 204 }],
+      [`PUT /api/graphemes/${G}/sounds/${S}/audio`]: { json: fx.soundJson },
       [`DELETE /api/graphemes/${G}/sounds/${S}/audio`]: { status: 204 },
     })
-    await expect(graphemes.uploadSoundAudio(G, S, mp3())).resolves.toBeUndefined()
-    await expect(graphemes.uploadSoundAudio(G, S, mp3())).resolves.toBeUndefined()
-    await expect(graphemes.uploadSoundAudio(G, S, mp3())).resolves.toBeUndefined()
+    await expect(graphemes.uploadSoundAudio(G, S, mp3())).resolves.toEqual(decodedSound)
     await graphemes.removeSoundAudio(G, S)
-    expect(fake.calls.map((c) => c.method)).toEqual(['PUT', 'PUT', 'PUT', 'DELETE'])
+    expect(fake.calls.map((c) => c.method)).toEqual(['PUT', 'DELETE'])
     expect([...(fake.calls[0]?.form?.keys() ?? [])]).toEqual(['file'])
+  })
+
+  it('reports a sound-audio answer that is not a Sound as an unexpected answer', async () => {
+    const { graphemes } = setup({ [`PUT /api/graphemes/${G}/sounds/${S}/audio`]: { json: { ...fx.soundJson, hasAudio: 'yes' } } })
+    await expect(graphemes.uploadSoundAudio(G, S, mp3())).rejects.toThrow('($.hasAudio: expected a boolean)')
   })
 
   it('reports a grapheme of the wrong shape as an unexpected answer, naming the field', async () => {

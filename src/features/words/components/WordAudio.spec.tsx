@@ -39,6 +39,20 @@ describe('WordAudio (spec 007, US4)', () => {
     expect(controls.db.words.find((w) => w.id === DOG)?.audio).toBeNull()
   })
 
+  it('uses the uploaded word the server answers, without reading it again (T020)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const get = jest.spyOn(mock.api.words, 'get')
+    open('user', mock)
+    const card = await audioCard()
+    const loads = get.mock.calls.length
+    await user().upload(card.getByLabelText('Choose the audio of "dog" file'), new File(['w'], 'dog.webm', { type: 'video/webm' }))
+    await card.findByRole('button', { name: 'Play audio of "dog"' })
+    await userEvent.click(card.getByRole('button', { name: 'Remove audio of "dog"' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await card.findByText('No audio')
+    expect(get).toHaveBeenCalledTimes(loads)
+  })
+
   it('asks for the audio at a new address after each change', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const url = jest.spyOn(mock.api.words, 'audioUrl')

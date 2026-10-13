@@ -12,18 +12,18 @@ export interface WordAudioProps {
 }
 
 /**
- * A word's recording (spec 007, US4): play, upload, replace, remove. After a change the word is read again (the
- * contract leaves the upload's answer open, research R5); the address carries its `updatedAt` and a counter so the
- * browser doesn't play a cached copy.
+ * A word's recording (spec 007, US4): play, upload, replace, remove. The upload answers the word (research R5), which
+ * replaces the loaded one; the address carries its `updatedAt` and a counter so the browser doesn't play a cached
+ * copy.
  */
 export function WordAudio({ word, editable, onChange }: WordAudioProps) {
   const api = useApi()
   const toast = useToast()
   const [revision, setRevision] = useState(0)
 
-  const changed = async (message: string) => {
+  const changed = (next: Word, message: string) => {
     setRevision((r) => r + 1)
-    onChange(await api.words.get(word.id))
+    onChange(next)
     toast.show(message)
   }
 
@@ -36,12 +36,11 @@ export function WordAudio({ word, editable, onChange }: WordAudioProps) {
         url={word.hasAudio ? api.words.audioUrl(word.id, `${word.updatedAt}-${String(revision)}`) : null}
         editable={editable}
         onUpload={async (file) => {
-          await api.words.uploadAudio(word.id, file)
-          await changed('Audio saved')
+          changed(await api.words.uploadAudio(word.id, file), 'Audio saved')
         }}
         onRemove={async () => {
           await api.words.removeAudio(word.id)
-          await changed('Audio removed')
+          changed({ ...word, hasAudio: false }, 'Audio removed')
         }}
       />
     </Card>

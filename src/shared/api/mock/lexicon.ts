@@ -344,6 +344,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         record.audio = stored
         record.updatedAt = rt.nowIso()
         touch(grapheme)
+        return toSound(rt.db, record)
       }),
     removeSoundAudio: (id, soundId) =>
       rt.call('editor', () => {
@@ -460,6 +461,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
         const record = findWord(rt.db, id)
         record.audio = stored
         record.updatedAt = rt.nowIso()
+        return toWord(rt.db, record)
       }),
     removeAudio: (id) =>
       rt.call('editor', () => {

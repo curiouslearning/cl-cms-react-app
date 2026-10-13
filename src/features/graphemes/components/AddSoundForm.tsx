@@ -3,7 +3,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
-import { errorMessage, useApi, type Grapheme } from '@/shared/api'
+import { errorMessage, useApi, type Grapheme, type Sound } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -16,8 +16,8 @@ import { phonemeText } from '../model/graphemeRules'
 
 export interface AddSoundFormProps {
   readonly grapheme: Grapheme
-  /** Called after a sound was added, to reload the grapheme. */
-  readonly onAdded: () => Promise<void>
+  /** Called with the sound the server added. */
+  readonly onAdded: (sound: Sound) => void
 }
 
 /**
@@ -56,8 +56,7 @@ export function AddSoundForm({ grapheme, onAdded }: AddSoundFormProps) {
     event.preventDefault()
     if (!choice) return
     void run(async () => {
-      await api.graphemes.addSound(grapheme.id, choice)
-      await onAdded()
+      onAdded(await api.graphemes.addSound(grapheme.id, choice))
     })
   }
 
@@ -73,10 +72,10 @@ export function AddSoundForm({ grapheme, onAdded }: AddSoundFormProps) {
         ...(ipa.trim() ? { ipa: ipa.trim() } : {}),
       })
       phonemes.reload()
-      await api.graphemes.addSound(grapheme.id, phoneme.id)
+      const sound = await api.graphemes.addSound(grapheme.id, phoneme.id)
       setLabel('')
       setIpa('')
-      await onAdded()
+      onAdded(sound)
     })
   }
 

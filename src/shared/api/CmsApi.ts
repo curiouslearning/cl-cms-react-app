@@ -166,8 +166,8 @@ export interface GraphemesApi {
   updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
   /** 409 while a word uses the sound. */
   removeSound(id: string, soundId: string): Promise<void>
-  /** The answer's body is not read (the contract leaves it open, research R5); reload the grapheme afterwards. */
-  uploadSoundAudio(id: string, soundId: string, file: File): Promise<void>
+  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
+  uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
   removeSoundAudio(id: string, soundId: string): Promise<void>
   soundAudioUrl(id: string, soundId: string, version?: string): string
 }
@@ -189,8 +189,8 @@ export interface WordsApi {
   create(input: WordInput): Promise<Word>
   update(id: string, patch: WordPatch): Promise<Word>
   remove(id: string): Promise<void>
-  /** The answer's body is not read (the contract leaves it open, research R5); reload the word afterwards. */
-  uploadAudio(id: string, file: File): Promise<void>
+  /** Resolves to the word, now with its audio (contract: `PUT /api/words/:id/audio` → `Word`). */
+  uploadAudio(id: string, file: File): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
 }

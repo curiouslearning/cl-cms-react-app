@@ -45,8 +45,8 @@ export function httpGraphemes(transport: Transport, baseUrl: string): GraphemesA
         },
       }),
     removeSound: (id, soundId) => transport.send('DELETE', soundPath(id, soundId)),
-    // The answer's body is not read: the contract gives it only as "same semantics as image" (research R5).
-    uploadSoundAudio: (id, soundId, file) => transport.send('PUT', `${soundPath(id, soundId)}/audio`, { form: fileForm(file) }),
+    uploadSoundAudio: (id, soundId, file) =>
+      transport.request('PUT', `${soundPath(id, soundId)}/audio`, sound, { form: fileForm(file) }),
     removeSoundAudio: (id, soundId) => transport.send('DELETE', `${soundPath(id, soundId)}/audio`),
     soundAudioUrl: (id, soundId, version) => versioned(`${baseUrl}${soundPath(id, soundId)}/audio`, version),
   }

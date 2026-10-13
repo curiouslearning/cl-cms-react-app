@@ -132,7 +132,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T019 Fix T003/T001: accept `audio/x-wav`, `audio/wave`, `audio/vnd.wave` and `video/webm` as audio in
   `src/shared/lib/media.ts` (`checkFile`, `acceptFor`) and the mock (`lexicon.ts`), which stores them as `audio/wav` and
   `audio/webm`; a test per alias
-- [ ] T020 Fix T002/T008/T012: decode the upload answers (`Sound`, `Word`), type them in `CmsApi`, and use them instead
+- [X] T020 Fix T002/T008/T012: decode the upload answers (`Sound`, `Word`), type them in `CmsApi`, and use them instead
   of reading the grapheme or word again; update the "body not read" comments
 - [ ] T021 Fix T011: auto-fill with no match keeps the existing segments and only shows the message
 - [ ] T022 Fix T006/T011: when the language changes while a create is in flight, stay on the new language's list

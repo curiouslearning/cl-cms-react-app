@@ -30,7 +30,7 @@ export function GraphemeImage({ grapheme, editable, onChange }: GraphemeImagePro
         }}
         onRemove={async () => {
           await api.graphemes.removeImage(grapheme.id)
-          onChange(await api.graphemes.get(grapheme.id))
+          onChange({ ...grapheme, hasImage: false })
           toast.show('Image removed')
         }}
       />

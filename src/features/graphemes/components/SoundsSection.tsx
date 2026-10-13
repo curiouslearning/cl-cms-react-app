@@ -30,7 +30,9 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
   const [error, setError] = useState<string | null>(null)
   const [audioRevision, setAudioRevision] = useState(0)
 
-  const refresh = async () => onChange(await api.graphemes.get(grapheme.id))
+  /** The grapheme with `sounds` changed, without reading it again (the answers carry the data, T020). */
+  const withSounds = (sounds: readonly Sound[]) => onChange({ ...grapheme, sounds })
+  const replace = (next: Sound) => withSounds(grapheme.sounds.map((s) => (s.id === next.id ? next : s)))
   const name = (sound: Sound) => `${grapheme.text} (${sound.phoneme.label})`
 
   const remove = async (sound: Sound) => {
@@ -44,16 +46,16 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
     setError(null)
     try {
       await api.graphemes.removeSound(grapheme.id, sound.id)
-      await refresh()
+      withSounds(grapheme.sounds.filter((s) => s.id !== sound.id))
       toast.show(`Sound ${name(sound)} removed`)
     } catch (e) {
       setError(errorMessage(e))
     }
   }
 
-  const audioChanged = async (message: string) => {
+  const audioChanged = (sound: Sound, message: string) => {
     setAudioRevision((r) => r + 1)
-    await refresh()
+    replace(sound)
     toast.show(message)
   }
 
@@ -89,12 +91,11 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
                 url={sound.hasAudio ? api.graphemes.soundAudioUrl(grapheme.id, sound.id, `${grapheme.updatedAt}-${String(audioRevision)}`) : null}
                 editable={editable}
                 onUpload={async (file) => {
-                  await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file)
-                  await audioChanged('Audio saved')
+                  audioChanged(await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file), 'Audio saved')
                 }}
                 onRemove={async () => {
                   await api.graphemes.removeSoundAudio(grapheme.id, sound.id)
-                  await audioChanged('Audio removed')
+                  audioChanged({ ...sound, hasAudio: false }, 'Audio removed')
                 }}
               />
             </Box>
@@ -102,7 +103,7 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
         </Box>
       )}
       {error ? <ErrorText>{error}</ErrorText> : null}
-      {editable ? <AddSoundForm grapheme={grapheme} onAdded={refresh} /> : null}
+      {editable ? <AddSoundForm grapheme={grapheme} onAdded={(sound) => withSounds([...grapheme.sounds, sound])} /> : null}
     </Card>
   )
 }

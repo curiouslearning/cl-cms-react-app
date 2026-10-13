@@ -23,8 +23,7 @@ export function httpWords(transport: Transport, baseUrl: string): WordsApi {
         },
       }),
     remove: (id) => transport.send('DELETE', path(id)),
-    // The answer's body is not read: the contract gives it only as "same semantics as image" (research R5).
-    uploadAudio: (id, file) => transport.send('PUT', `${path(id)}/audio`, { form: fileForm(file) }),
+    uploadAudio: (id, file) => transport.request('PUT', `${path(id)}/audio`, word, { form: fileForm(file) }),
     removeAudio: (id) => transport.send('DELETE', `${path(id)}/audio`),
     audioUrl: (id, version) => versioned(`${baseUrl}${path(id)}/audio`, version),
   }

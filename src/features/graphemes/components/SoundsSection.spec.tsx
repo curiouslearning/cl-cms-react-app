@@ -121,6 +121,36 @@ describe('SoundsSection (spec 007, US3)', () => {
     await waitFor(() => expect(url.mock.lastCall?.[2]).not.toBe(first))
   })
 
+  it('uses the answers of uploads, removals and additions instead of reading the grapheme again (T020)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const get = jest.spyOn(mock.api.graphemes, 'get')
+    await mock.api.phonemes.create({ languageCode: 'en', label: '/ʃ/' })
+    open('a', 'user', mock)
+    const card = await sounds()
+    await card.findByLabelText('Phoneme')
+    const loads = get.mock.calls.length
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), mp3)
+    await card.findByRole('button', { name: 'Play audio of a (a)' })
+    await userEvent.click(card.getByRole('button', { name: 'Remove audio of a (a)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await card.findByText('No audio')
+    await userEvent.selectOptions(card.getByLabelText('Phoneme'), '/ʃ/')
+    await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound a', 'Sound /ʃ/']))
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound a (/ʃ/)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound a']))
+    expect(get).toHaveBeenCalledTimes(loads)
+  })
+
+  it('accepts WAV a browser labels audio/x-wav, stored as audio/wav', async () => {
+    const { controls } = open('a')
+    const card = await sounds()
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), new File(['RIFF'], 'a.wav', { type: 'audio/x-wav' }))
+    await card.findByRole('button', { name: 'Play audio of a (a)' })
+    expect(controls.db.sounds.find((s) => s.id === seedIds.sound('a'))?.audio?.type).toBe('audio/wav')
+  })
+
   it('refuses audio of another type before uploading', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const upload = jest.spyOn(mock.api.graphemes, 'uploadSoundAudio')

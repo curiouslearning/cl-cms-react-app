@@ -82,7 +82,7 @@ describe('HTTP words (spec 007, contract v1)', () => {
     expect(fake.only()).toMatchObject({ method: 'DELETE', path: `/api/words/${W}` })
   })
 
-  it('uploads audio with PUT .../audio (multipart "file"), whatever the answer\'s body, and removes it with DELETE', async () => {
+  it('uploads audio with PUT .../audio (multipart "file"), reads the Word back, and removes it with DELETE', async () => {
     const { fake, words } = setup({
       [`PUT /api/words/${W}/audio`]: [
         { json: fx.wordJson },
@@ -91,11 +91,18 @@ describe('HTTP words (spec 007, contract v1)', () => {
       [`DELETE /api/words/${W}/audio`]: { status: 204 },
     })
     const mp3 = new File(['id3'], 'cat.mp3', { type: 'audio/mpeg' })
-    await expect(words.uploadAudio(W, mp3)).resolves.toBeUndefined()
+    await expect(words.uploadAudio(W, mp3)).resolves.toEqual(decoded)
     await expect(words.uploadAudio(W, mp3)).rejects.toEqual(new ApiError('Use MP3, WAV, OGG or WebM', 415))
     await words.removeAudio(W)
     expect(fake.calls.map((c) => c.method)).toEqual(['PUT', 'PUT', 'DELETE'])
     expect([...(fake.calls[0]?.form?.keys() ?? [])]).toEqual(['file'])
+  })
+
+  it('reports an audio answer that is not a Word as an unexpected answer', async () => {
+    const { words } = setup({ [`PUT /api/words/${W}/audio`]: { json: fx.soundJson } })
+    await expect(words.uploadAudio(W, new File(['a'], 'cat.mp3', { type: 'audio/mpeg' }))).rejects.toThrow(
+      '($.languageCode: expected a string)',
+    )
   })
 
   it('builds the authenticated audio address, with an optional cache version', () => {
