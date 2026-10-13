@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     too.
   - Picking another language on a grapheme or word page returns to that section's list. Contributors see everything
     read-only and can play audio. Images: PNG, JPEG or WebP; audio: MP3, WAV, OGG or WebM (including WAV files
-    labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave` and WebM files labelled `video/webm`); 5 MB at most.
+    labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, WebM files labelled `video/webm` and MP3 files labelled
+    `audio/mp3`); 5 MB at most.
   - Pages that fail to load say why and offer "Try again"; a word whose language's graphemes don't load is still
     shown, read-only. After removing a file, a sound or the last segment, keyboard focus moves to a nearby control.
   - Both API modes support it: the mock (English a–z and the words cat, dog and map to start with) and the HTTP client

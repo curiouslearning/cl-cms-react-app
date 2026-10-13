@@ -207,7 +207,7 @@ components directly.
   cookie. If the API is served from another site than the CMS, third-party-cookie rules may block them; same-site
   hosting (as today's dev proxy) avoids it.
 - **Browser file types**: WAV labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave` and WebM labelled `video/webm` are
-  accepted as audio since T019 (contract update).
+  accepted as audio since T019, and MP3 labelled `audio/mp3` since T033 (contract updates).
 - The picker's language list refreshes after each navigation (one extra `GET /api/languages` per navigation).
 - `LanguageForm.spec.tsx` "adds a language from /languages/new" was flaky under `npm run verify` before this feature;
   T017 fixed the race in the test.

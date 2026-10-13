@@ -53,7 +53,7 @@ describe('MediaFile (spec 007)', () => {
     const click = jest.spyOn(input, 'click')
     await userEvent.click(screen.getByRole('button', { name: 'Upload audio of c (/k/)' }))
     expect(click).toHaveBeenCalled()
-    expect(input).toHaveAttribute('accept', 'audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/x-wav,audio/wave,audio/vnd.wave,video/webm')
+    expect(input).toHaveAttribute('accept', 'audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/x-wav,audio/wave,audio/vnd.wave,video/webm,audio/mp3')
   })
 
   it('refuses a wrong type or a file over 5 MB without uploading, and says why', async () => {

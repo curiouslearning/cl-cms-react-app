@@ -29,12 +29,13 @@ const MEDIA_TYPES: Readonly<Record<MediaKind, readonly string[]>> = {
   audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm'],
 }
 const MEDIA_NAMES: Readonly<Record<MediaKind, string>> = { image: 'PNG, JPEG or WebP', audio: 'MP3, WAV, OGG or WebM' }
-/** How browsers also label WAV and WebM audio; the contract accepts them and stores the canonical type. */
+/** How browsers also label WAV, WebM and MP3 audio; the contract accepts them and stores the canonical type. */
 const AUDIO_ALIASES: Readonly<Record<string, string>> = {
   'audio/x-wav': 'audio/wav',
   'audio/wave': 'audio/wav',
   'audio/vnd.wave': 'audio/wav',
   'video/webm': 'audio/webm',
+  'audio/mp3': 'audio/mpeg',
 }
 
 /** The type the contract stores a file as: an audio alias becomes its canonical type. */

@@ -265,8 +265,9 @@ previews. Create "bat", auto-fill its segments, reorder and remove one with the 
 - The contract (updated) gives every upload's answer: `PUT …/image` → `Grapheme`, `PUT …/sounds/:soundId/audio` →
   `Sound`, `PUT /api/words/:id/audio` → `Word`. The client decodes them and uses them instead of reading the item
   again.
-- WAV files that browsers label `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, and WebM audio labelled `video/webm`,
-  are accepted as audio (the contract stores them as `audio/wav` and `audio/webm`).
+- WAV files that browsers label `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, WebM audio labelled `video/webm`, and
+  MP3 labelled `audio/mp3` are accepted as audio (the contract stores them as `audio/wav`, `audio/webm` and
+  `audio/mpeg`).
 - Grapheme, phoneme and word changes do not count as content changes for the publishing status (the mock does not
   bump the CMS revision for them); publishing them is out of scope.
 - Reordering a grapheme's sounds, and editing or deleting phonemes from the UI, are out of scope; the API clients

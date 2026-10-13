@@ -133,6 +133,7 @@ describe('mock API: audio aliases (contract update)', () => {
     ['audio/wave', 'audio/wav'],
     ['audio/vnd.wave', 'audio/wav'],
     ['video/webm', 'audio/webm'],
+    ['audio/mp3', 'audio/mpeg'],
   ])('accepts %s audio and stores it as %s', async (alias, canonical) => {
     const { api, controls } = user()
     await api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), file(alias))

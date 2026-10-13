@@ -68,7 +68,8 @@ written before the contract named them, ignored the audio answers' bodies and re
 `accept` lists the same types. The mock enforces the same rules with 415 and 413, so the server-side messages are
 exercised too. Browsers label WAV as `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, and `.webm` audio as `video/webm`;
 the updated contract accepts these aliases for audio and stores them as `audio/wav` and `audio/webm`, so the client
-accepts them too (T019), and the mock stores them normalized.
+accepts them too (T019), and the mock stores them normalized. A later contract update added `audio/mp3` (some browsers'
+label for `.mp3`), stored as `audio/mpeg` (T033).
 
 ## R7. A shared file control
 

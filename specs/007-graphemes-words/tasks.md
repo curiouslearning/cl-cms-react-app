@@ -158,3 +158,11 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   edit the text, manage the audio and delete, and saving keeps the segments loaded with the word
 - [X] T031 Fix T026: test `/words/new` when the graphemes fail: read-only, no "Create word", editable after a retry
 - [X] T032 Record QA round 2's follow-ups (T029–T031) in `test-plan.md`
+
+## Phase 10: Contract update and the real API (2026-10-13)
+
+- [X] T033 Accept `audio/mp3` as audio (contract update): `checkFile` and `acceptFor` in `src/shared/lib/media.ts`;
+  the mock stores it as `audio/mpeg`; re-copy the contract; tests
+- [ ] T034 Show the first validation detail of a 400 `VALIDATION_ERROR` whose message is generic ("Request
+  validation failed"), so the person learns which field and why (cl-cms-express-api 009 answers schema failures so)
+- [ ] T035 Mock: a list for an unknown language answers `[]`, as the real API does (a missing language stays 400)
