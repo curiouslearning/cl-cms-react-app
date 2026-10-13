@@ -130,6 +130,31 @@ describe('GraphemeDetailPage: a saved grapheme (spec 007, US2)', () => {
     expect(controls.db.graphemes.some((g) => g.id === seedIds.grapheme('z'))).toBe(false)
   })
 
+  it('keeps Save and Delete busy while a deletion is pending (T023)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.graphemes.remove
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.graphemes, 'remove').mockImplementation(async (id) => {
+      await gate
+      return real(id)
+    })
+    const update = jest.spyOn(mock.api.graphemes, 'update')
+    open(`/graphemes/${seedIds.grapheme('z')}`, 'user', mock)
+    const region = within(await form('Grapheme "z"'))
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await region.findByText('Deleting…')).toBeInTheDocument()
+    expect(region.getByRole('button', { name: 'Delete' })).toHaveAttribute('aria-disabled', 'true')
+    expect(region.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByText('graphemes list')).toBeInTheDocument()
+  })
+
   it('keeps the grapheme when the deletion is cancelled', async () => {
     const { controls } = open(`/graphemes/${seedIds.grapheme('z')}`)
     const region = within(await form('Grapheme "z"'))

@@ -55,6 +55,22 @@ describe('SoundsSection (spec 007, US3)', () => {
     expect(card.getByLabelText('New phoneme label')).toHaveValue('')
   })
 
+  it('keeps a phoneme it created selected when adding it as a sound fails, so a retry works (T023)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.phonemes, 'create')
+    jest.spyOn(mock.api.graphemes, 'addSound').mockRejectedValueOnce(new Error('Gateway timeout'))
+    open('c', 'user', mock)
+    const card = await sounds()
+    await userEvent.type(card.getByLabelText('New phoneme label'), '/s/')
+    await userEvent.click(card.getByRole('button', { name: 'Create phoneme and add' }))
+    expect(await card.findByRole('alert')).toHaveTextContent('Gateway timeout')
+    expect(card.getByLabelText('New phoneme label')).toHaveValue('')
+    await waitFor(() => expect(within(card.getByLabelText('Phoneme')).getByRole('option', { name: '/s/', selected: true })).toBeInTheDocument())
+    await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound c', 'Sound /s/']))
+    expect(create).toHaveBeenCalledTimes(1)
+  })
+
   it('requires a label for a new phoneme', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const create = jest.spyOn(mock.api.phonemes, 'create')

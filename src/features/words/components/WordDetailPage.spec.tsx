@@ -128,6 +128,29 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     expect(controls.db.words.some((w) => w.id === seedIds.word('cat'))).toBe(false)
   })
 
+  it('keeps Save and Delete busy while a deletion is pending (T023)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.words.remove
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    jest.spyOn(mock.api.words, 'remove').mockImplementation(async (id) => {
+      await gate
+      return real(id)
+    })
+    const update = jest.spyOn(mock.api.words, 'update')
+    open(CAT, 'user', mock)
+    const region = within(await form('Word "cat"'))
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await region.findByText('Deleting…')).toBeInTheDocument()
+    expect(region.getByRole('button', { name: 'Delete' })).toHaveAttribute('aria-disabled', 'true')
+    expect(region.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(update).not.toHaveBeenCalled()
+    release()
+    expect(await screen.findByText('words list')).toBeInTheDocument()
+  })
+
   it('shows a failed deletion’s message and stays', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     open(CAT, 'user', mock)

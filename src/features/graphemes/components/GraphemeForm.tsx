@@ -37,7 +37,8 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
   const [notes, setNotes] = useState(grapheme?.notes ?? '')
   const [textError, setTextError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  // One action at a time: Save and Delete are both busy while either is pending (T023).
+  const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
   const title = grapheme ? `Grapheme "${grapheme.text}"` : 'New grapheme'
 
@@ -49,7 +50,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
     setError(null)
     if (problem) return
     inFlight.current = true
-    setSaving(true)
+    setBusy('saving')
     try {
       if (grapheme) {
         onSaved(await api.graphemes.update(grapheme.id, { text: text.trim(), notes: notes.trim() }))
@@ -64,7 +65,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
       setError(errorMessage(e))
     } finally {
       inFlight.current = false
-      setSaving(false)
+      setBusy(null)
     }
   }
 
@@ -76,14 +77,19 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
       confirmLabel: 'Delete',
       destructive: true,
     })
-    if (!ok) return
+    if (!ok || inFlight.current) return
     setError(null)
+    inFlight.current = true
+    setBusy('deleting')
     try {
       await api.graphemes.remove(grapheme.id)
       toast.show(`Grapheme "${grapheme.text}" deleted`)
       await navigate('/graphemes')
     } catch (e) {
       setError(errorMessage(e))
+    } finally {
+      inFlight.current = false
+      setBusy(null)
     }
   }
 
@@ -94,7 +100,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
         <Box sx={{ ml: 'auto' }}>
           <Row>
             {grapheme && editable ? (
-              <Button variant="destructive" size="sm" onClick={() => void remove()}>
+              <Button variant="destructive" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void remove()}>
                 Delete
               </Button>
             ) : null}
@@ -131,10 +137,10 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
         {error ? <ErrorText>{error}</ErrorText> : null}
         {editable ? (
           <Row>
-            <Button type="submit" aria-disabled={saving || undefined}>
+            <Button type="submit" aria-disabled={busy !== null || undefined}>
               {grapheme ? 'Save' : 'Create grapheme'}
             </Button>
-            {saving ? <Muted>Saving…</Muted> : null}
+            {busy ? <Muted>{busy === 'saving' ? 'Saving…' : 'Deleting…'}</Muted> : null}
           </Row>
         ) : null}
       </Stack>

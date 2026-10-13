@@ -39,7 +39,8 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
   const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
   const [textError, setTextError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  // One action at a time: Save and Delete are both busy while either is pending (T023).
+  const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
   const title = word ? `Word "${word.text}"` : 'New word'
   const options = soundOptions(graphemes)
@@ -52,7 +53,7 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
     setError(null)
     if (problem) return
     inFlight.current = true
-    setSaving(true)
+    setBusy('saving')
     try {
       const soundIds = toSoundIds(segments)
       if (word) {
@@ -70,7 +71,7 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
       setError(errorMessage(e))
     } finally {
       inFlight.current = false
-      setSaving(false)
+      setBusy(null)
     }
   }
 
@@ -82,14 +83,19 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
       confirmLabel: 'Delete',
       destructive: true,
     })
-    if (!ok) return
+    if (!ok || inFlight.current) return
     setError(null)
+    inFlight.current = true
+    setBusy('deleting')
     try {
       await api.words.remove(word.id)
       toast.show(`Word "${word.text}" deleted`)
       await navigate('/words')
     } catch (e) {
       setError(errorMessage(e))
+    } finally {
+      inFlight.current = false
+      setBusy(null)
     }
   }
 
@@ -100,7 +106,7 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
         <Box sx={{ ml: 'auto' }}>
           <Row>
             {word && editable ? (
-              <Button variant="destructive" size="sm" onClick={() => void remove()}>
+              <Button variant="destructive" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void remove()}>
                 Delete
               </Button>
             ) : null}
@@ -133,10 +139,10 @@ export function WordForm({ word, language, graphemes, editable, onSaved }: WordF
         {error ? <ErrorText>{error}</ErrorText> : null}
         {editable ? (
           <Row>
-            <Button type="submit" aria-disabled={saving || undefined}>
+            <Button type="submit" aria-disabled={busy !== null || undefined}>
               {word ? 'Save' : 'Create word'}
             </Button>
-            {saving ? <Muted>Saving…</Muted> : null}
+            {busy ? <Muted>{busy === 'saving' ? 'Saving…' : 'Deleting…'}</Muted> : null}
           </Row>
         ) : null}
       </Stack>

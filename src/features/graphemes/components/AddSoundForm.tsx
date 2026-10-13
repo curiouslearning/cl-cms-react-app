@@ -71,11 +71,13 @@ export function AddSoundForm({ grapheme, onAdded }: AddSoundFormProps) {
         label: label.trim(),
         ...(ipa.trim() ? { ipa: ipa.trim() } : {}),
       })
-      phonemes.reload()
-      const sound = await api.graphemes.addSound(grapheme.id, phoneme.id)
+      // The phoneme exists now: clear the fields and select it, so if adding the sound fails, retrying with "Add
+      // sound" doesn't try to create it again (a 409) (T023).
       setLabel('')
       setIpa('')
-      onAdded(sound)
+      setPicked(phoneme.id)
+      phonemes.reload()
+      onAdded(await api.graphemes.addSound(grapheme.id, phoneme.id))
     })
   }
 
