@@ -22,7 +22,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 1: Foundational (blocks every story)
 
-- [ ] T001 [P] Validators know `x-cms-source` (research R6): register `{ keyword: 'x-cms-source' }` on both Ajv
+- [X] T001 [P] Validators know `x-cms-source` (research R6): register `{ keyword: 'x-cms-source' }` on both Ajv
   instances in `src/features/apps/editor/schemaTools.ts`; add the test schema `src/test/ftmSchemaWithSources.ts`
   (research R7). Spec: `schemaTools.spec.ts` (an annotated schema compiles in the browser check and checks a document
   exactly as the unannotated one; rjsf's validator and `formSchema` keep the keyword; unknown annotation values are

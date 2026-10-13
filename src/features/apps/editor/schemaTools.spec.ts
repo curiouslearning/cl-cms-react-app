@@ -3,6 +3,7 @@ import type { RJSFSchema } from '@rjsf/utils'
 import type { JsonObject } from '@/shared/api'
 import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.json'
 import ftmContentSchema from '@/shared/api/mock/fixtures/ftm-content-schema.json'
+import { ftmSchemaWithSources } from '@/test/ftmSchemaWithSources'
 
 import { createFormValidator, documentLayout, formSchema, resolveRef, schemaDefaults, validateDocument } from './schemaTools'
 
@@ -38,6 +39,31 @@ describe('validateDocument (spec 008, research R15)', () => {
     const b = { $id: 'https://x.org/s.json', 'x-schema-version': '2', type: 'object', required: ['b'] }
     expect(validateDocument(a, { b: 1 })).toEqual({ ok: true, issues: [{ path: '', message: "must have required property 'a'" }] })
     expect(validateDocument(b, { b: 1 })).toEqual({ ok: true, issues: [] })
+  })
+})
+
+describe('x-cms-source is an annotation (spec 009, US1 scenario 9, research R6)', () => {
+  const annotated: JsonObject = ftmSchemaWithSources
+
+  it('compiles an annotated schema in the browser check and checks documents exactly as without it', () => {
+    expect(validateDocument(annotated, ftmEnglishStarter)).toEqual({ ok: true, issues: [] })
+    const broken = { ...ftmEnglishStarter, Levels: [{ ...ftmEnglishStarter.Levels[0], LevelMeta: 3 }] }
+    expect(validateDocument(annotated, broken)).toEqual(validateDocument(ftm, broken))
+  })
+
+  it('accepts unknown annotation values and never validates with them', () => {
+    const schema = { 'x-schema-version': '1', type: 'object', properties: { a: { type: 'string', 'x-cms-source': ['nope', 7] } } }
+    expect(validateDocument(schema, { a: 'anything' })).toEqual({ ok: true, issues: [] })
+  })
+
+  it('keeps the keyword in the form schema, and rjsf’s validator renders with it', () => {
+    const schema = formSchema(annotated)
+    expect(resolveRef({ $ref: '#/$defs/prompt' }, schema).properties).toMatchObject({
+      PromptAudio: { 'x-cms-source': 'audio' },
+    })
+    const validator = createFormValidator()
+    expect(validator.isValid(schema, ftmEnglishStarter, schema)).toBe(true)
+    expect(validator.isValid(schema, {}, schema)).toBe(false)
   })
 })
 

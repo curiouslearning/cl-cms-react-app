@@ -13,6 +13,13 @@ import type { ErrorTree } from '../model/documentIssues'
 
 /** The contract's custom keyword: without it, a strict Ajv refuses the app schemas (contract §2). */
 const X_SCHEMA_VERSION = { keyword: 'x-schema-version', schemaType: 'string' } as const
+/**
+ * Where a string's value can be picked from in the CMS (contract §5, spec 009 research R6): an annotation only, with no
+ * validate function, so it never affects validation; without it a strict Ajv refuses annotated schemas.
+ */
+const X_CMS_SOURCE = { keyword: 'x-cms-source' } as const
+/** The app schemas' custom keywords, known to every validator here. */
+const KEYWORDS = [X_SCHEMA_VERSION, X_CMS_SOURCE]
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -32,9 +39,9 @@ export function formSchema(schema: JsonObject): RJSFSchema {
   return isSchema(rest) ? rest : {}
 }
 
-/** The validator rjsf renders with: Ajv draft 2020-12 with `x-schema-version`. Create one per app schema. */
+/** The validator rjsf renders with: Ajv draft 2020-12 with the custom keywords. Create one per app schema. */
 export function createFormValidator(): ValidatorType {
-  return customizeValidator({ AjvClass: Ajv2020, ajvOptionsOverrides: { keywords: [X_SCHEMA_VERSION] } })
+  return customizeValidator({ AjvClass: Ajv2020, ajvOptionsOverrides: { keywords: KEYWORDS } })
 }
 
 // ── The check before sending (research R15) ─────────────────────────────────
@@ -57,7 +64,7 @@ function issueOf(error: ErrorObject): ValidationIssue {
 
 function compile(schema: JsonObject): Check {
   // One Ajv instance per schema: the server's settings (strict, all errors), and no clash between `$id`s.
-  const ajv = new Ajv2020({ allErrors: true, keywords: [X_SCHEMA_VERSION], logger: false })
+  const ajv = new Ajv2020({ allErrors: true, keywords: KEYWORDS, logger: false })
   try {
     const validate = ajv.compile(schema)
     return (document) => {
