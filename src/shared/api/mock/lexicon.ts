@@ -15,8 +15,9 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
 
 /**
  * Graphemes, phonemes and words in memory, with the rules of the cross-project contract v1
- * (specs/007-graphemes-words/contracts/graphemes-words-contract.md): 400 for a missing or unknown language and for a
- * phoneme or sound of another language, 404, 409 for duplicates and anything still in use, 413/415 for files.
+ * (specs/007-graphemes-words/contracts/graphemes-words-contract.md): 400 for a missing language, an unknown one in a
+ * write, and a phoneme or sound of another language (a list for an unknown language is empty, as in the real API),
+ * 404, 409 for duplicates and anything still in use, 413/415 for files.
  * Uploaded files are kept as `data:` URLs so the mock can show and play them.
  */
 
@@ -74,6 +75,12 @@ async function withUpload<T>(rt: MockRuntime, file: File, kind: MediaKind, apply
     if (!stored) throw problem ?? badRequest('File refused')
     return apply(stored)
   })
+}
+
+/** A list's `language`: required (400), but an unknown one just lists nothing, as the real API does (T035). */
+function listLanguage(code: string | undefined): string {
+  if (!code) throw badRequest('language is required')
+  return code
 }
 
 function requireLanguage(db: MockDb, code: string | undefined): string {
@@ -224,7 +231,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
   return {
     list: (languageCode) =>
       rt.call('signed-in', () => {
-        const code = requireLanguage(rt.db, languageCode)
+        const code = listLanguage(languageCode)
         return rt.db.graphemes
           .filter((g) => g.languageCode === code)
           .sort(byText)
@@ -365,7 +372,7 @@ export function mockPhonemes(rt: MockRuntime): PhonemesApi {
   return {
     list: (languageCode) =>
       rt.call('signed-in', () => {
-        const code = requireLanguage(rt.db, languageCode)
+        const code = listLanguage(languageCode)
         return rt.db.phonemes
           .filter((p) => p.languageCode === code)
           .sort((a, b) => a.label.localeCompare(b.label))
@@ -414,7 +421,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
   return {
     list: (languageCode) =>
       rt.call('signed-in', () => {
-        const code = requireLanguage(rt.db, languageCode)
+        const code = listLanguage(languageCode)
         return rt.db.words
           .filter((w) => w.languageCode === code)
           .sort(byText)

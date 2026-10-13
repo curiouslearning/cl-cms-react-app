@@ -38,6 +38,15 @@ describe('mock API: graphemes (spec 007, contract v1)', () => {
     expect(await status(api.graphemes.list(''))).toBe(400)
   })
 
+  it('lists nothing for an unknown language, as the real API does (T035)', async () => {
+    const { api } = user()
+    expect(await api.graphemes.list('xx')).toEqual([])
+    expect(await api.phonemes.list('xx')).toEqual([])
+    expect(await api.words.list('xx')).toEqual([])
+    expect(await status(api.phonemes.list(''))).toBe(400)
+    expect(await status(api.words.list(''))).toBe(400)
+  })
+
   it('creates, reads, updates and deletes a grapheme', async () => {
     const { api } = user()
     const created = await api.graphemes.create({ languageCode: 'en', text: ' sh ', notes: 'digraph' })
