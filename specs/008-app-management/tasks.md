@@ -9,6 +9,10 @@ description: "Task list for App Management"
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
 [data-model.md](./data-model.md), [contracts/app-management-contract.md](./contracts/app-management-contract.md)
 
+**Amended for contract v2** (2026-10-13): T005 and T006 gain schema loading and reload; T008 becomes the content
+form with the JSON tab; T009–T011 (new) add the schema-generated Form tab; Launch and the polish tasks are renumbered
+T012–T016. T001–T003 were committed before the amendment (T003 already implements the v2 API layer).
+
 **Tests**: required by Constitution III. Each task writes its colocated `*.spec.ts(x)` cases first (named after the
 acceptance scenarios), runs them red, then implements. Test and code ship in the same commit, so every commit passes
 `npm run verify`.
@@ -59,21 +63,27 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 ## Phase 3: User Story 2 - Register and edit an app (P1)
 
 - [ ] T005 [US2] App rules in `model/appRules.ts` (`appNameProblem`, `appUrlProblem`, `readSchema`); the schema file
-  control `components/SchemaFileField.tsx` (file picker, shows the parsed version or the problem);
-  `components/AppFormPage.tsx` for `/apps/new` and `/apps/:id/edit` (filled from the app, current schema version, only
-  changed fields sent, server errors shown, details page opened after save, not-found state); admin-only routes.
-  Specs: `appRules.spec.ts`, `SchemaFileField.spec.tsx`, `AppFormPage.spec.tsx`, `routes.spec.tsx` (not authorized for
-  user). (US2 scenarios 1–10, 12, FR-003, FR-004)
+  control `components/SchemaFileField.tsx` (file picker, shows the parsed version or the problem); the schema choice
+  `components/SchemaSourceField.tsx` (radio group: "Load from the app" with the derived address from `schemaUrlFor`,
+  "Upload a schema file" with the file field, and on edit "Keep the current schema"; research R17);
+  `components/AppFormPage.tsx` for `/apps/new` and `/apps/:id/edit` (filled from the app, current schema version;
+  create sends `{ name, url }` or with the uploaded `schema`; edit sends only changed fields, then `reloadSchema` for
+  "Load from the app", reporting a reload failure after a saved PATCH; server errors incl. 422 `SCHEMA_FETCH_FAILED`
+  shown; details page opened after save with a toast naming the schema version; not-found state); admin-only routes.
+  Specs: `appRules.spec.ts`, `SchemaFileField.spec.tsx`, `SchemaSourceField.spec.tsx`, `AppFormPage.spec.tsx`,
+  `routes.spec.tsx` (not authorized for user). (US2 scenarios 1–10, 12–13, FR-003, FR-004, FR-014)
 
 ---
 
 ## Phase 4: User Story 3 - Inspect an app and its schema (P1)
 
 - [ ] T006 [US3] `components/AppDetailPage.tsx` (`/apps/:id`: name heading, URL link in a new tab, schema version,
-  updated; Edit and Delete for admins with confirmation and the server's 409; not-found state) and
-  `components/SchemaViewer.tsx` (labelled, focusable, scrollable region with indented JSON; "Download schema" via a
-  Blob, research R6); `schemaFileName` in `appRules.ts`. Specs: `AppDetailPage.spec.tsx`, `SchemaViewer.spec.tsx`,
-  `appRules.spec.ts`. (US3 scenarios 1–3, US2 scenarios 10–12, FR-005, FR-006)
+  updated, schema address and "Loaded from the app <time>" / "Uploaded as a file"; "Reload schema" for admins with a
+  busy state, a toast with the new version, and the server's 422/400 message; Edit and Delete for admins with
+  confirmation and the server's 409; not-found state) and `components/SchemaViewer.tsx` (labelled, focusable,
+  scrollable region with indented JSON; "Download schema" via a Blob, research R6); `schemaFileName` in `appRules.ts`.
+  Specs: `AppDetailPage.spec.tsx`, `SchemaViewer.spec.tsx`, `appRules.spec.ts`. (US3 scenarios 1–6, US2 scenarios
+  10–12, FR-005, FR-006, FR-015)
 
 ---
 
@@ -86,15 +96,39 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [ ] T008 [US4] `model/contentRules.ts` (`contentNameProblem`, `parseDocument`, `formatIssue`);
   `components/ValidationIssues.tsx` (the 422 list); `components/ContentFormPage.tsx` for `/apps/:id/contents/new`
   (editors) and `/apps/:id/contents/:contentId` (read-only for contributors): name, language select, uncontrolled
-  fixed-rows JSON editor with "Load from file" (research R4), client parse errors, server 422 list and other errors,
-  Delete; routes. Specs: `contentRules.spec.ts`, `ValidationIssues.spec.tsx`, `ContentFormPage.spec.tsx`. (US4
-  scenarios 7–11, 13–14, FR-008, FR-009, SC-004)
+  fixed-rows JSON editor with "Load from file" (research R4; it becomes the JSON tab in T011), client parse errors,
+  server 422 list and other errors, Delete; routes. Specs: `contentRules.spec.ts`, `ValidationIssues.spec.tsx`,
+  `ContentFormPage.spec.tsx`. (US4 scenarios 7–11, 13–14, FR-008, FR-009)
+- [ ] T009 [US4] The document model, adding the dependencies (`@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`,
+  `@rjsf/validator-ajv8`, `ajv`; plan.md's table) and the Jest mapping to rjsf's ES builds (`jest.config.js`, research
+  R14): `model/documentIssues.ts` (JSON Pointer parsing, the `required` re-pointing, resolution against the document,
+  routing problems to the root form or a collection item as rjsf `ErrorSchema`s, per-item counts; research R16) and
+  `editor/schemaTools.ts` (the rjsf validator per schema with Ajv 2020 and `x-schema-version`, `$id` stripped;
+  `validateDocument` with strict Ajv 2020 returning `ValidationIssue[]` or "can't compile"; local `$ref` resolution;
+  the root/collections split; schema defaults via `getDefaultFormState`; research R15, R19, R20). Specs:
+  `documentIssues.spec.ts`, `schemaTools.spec.ts` (with the FTM fixture schema and the seeded document). (FR-016,
+  FR-017, FR-018)
+- [ ] T010 [US4] The Form tab in the lazy `editor/` chunk: `editor/templates.tsx` (collapsible
+  `ArrayFieldItemTemplate`: object/array items closed by default, rjsf's add/remove/move buttons named after the
+  item), `editor/CollectionField.tsx` (a top-level array of objects as closed items, each opened item its own rjsf
+  form over the item; Add/Remove/Move up/Move down; stable keys; memoised rows; problem counts on headers),
+  `editor/DocumentForm.tsx` (root form + collections, read-only mode, `extraErrors` from T009's routing),
+  `editor/index.ts`. Specs: `templates.spec.tsx`, `CollectionField.spec.tsx`, `DocumentForm.spec.tsx` (labels and
+  help from title/description, controls per type, add/remove/reorder/collapse, problems on fields and counts, the full
+  FTM English-shaped document of 150 levels renders only closed headers and a change re-processes one item).
+  (US4 scenarios 15–16, 20–21, FR-016, FR-018, FR-019, SC-004)
+- [ ] T011 [US4] `editor/DocumentEditor.tsx` (Form / JSON tabs over one document, research R18) wired into
+  `ContentFormPage.tsx` behind a lazy boundary (loading state, section error boundary): new contents start from the
+  schema's defaults, save validates in the browser first (nothing sent with problems; "can't compile" sends unchecked
+  with a notice), browser and server 422 problems shown on fields and listed, Load from file on the JSON tab, invalid
+  JSON blocks switching to Form. Specs: `DocumentEditor.spec.tsx`, `ContentFormPage.spec.tsx`. (US4 scenarios 7–11,
+  17–19, 21, FR-008, FR-009, FR-016, FR-017, FR-018, FR-012)
 
 ---
 
 ## Phase 6: User Story 5 - Launch an app with a content (P2)
 
-- [ ] T009 [US5] "Launch" in each contents row: `window.open(api.appContents.launchUrl(app.url, content.id), '_blank',
+- [ ] T012 [US5] "Launch" in each contents row: `window.open(api.appContents.launchUrl(app.url, content.id), '_blank',
   'noopener,noreferrer')`, named after the content. Spec: `ContentsTable.spec.tsx` (window.open stubbed; both API
   implementations build the same address). (US5 scenario 1, FR-010)
 
@@ -102,17 +136,18 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 7: Polish
 
-- [ ] T010 Accessibility checks for every new route and role whose screen differs (`/apps`, `/apps/app-ftm`,
-  `/apps/app-ftm/contents/ac-ftm-en-starter`, the admin and editor forms, the not-authorized screens) in
-  `src/app/a11y.spec.tsx`. (FR-013, SC-002)
-- [ ] T011 README: the Apps section in Routes, and what a launched app can reach in mock mode (quickstart.md);
-  env.README.md: `VITE_API_BASE_URL` also sets launch addresses in mock mode.
-- [ ] T012 Update `CHANGELOG.md` under `[Unreleased]` (Added: App management), linking the spec folder.
-- [ ] T013 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`
+- [ ] T013 Accessibility checks for every new route and role whose screen differs (`/apps`, `/apps/app-ftm`,
+  `/apps/app-ftm/contents/ac-ftm-en-starter` with the Form tab and an opened level, the JSON tab, the admin and editor
+  forms, the not-authorized screens) in `src/app/a11y.spec.tsx`. (FR-013, SC-002)
+- [ ] T014 README: the Apps section in Routes, schema loading and the Form tab, and what a launched app can reach in
+  mock mode (quickstart.md); env.README.md: `VITE_API_BASE_URL` also sets launch addresses in mock mode.
+- [ ] T015 Update `CHANGELOG.md` under `[Unreleased]` (Added: App management; the new dependencies), linking the spec
+  folder.
+- [ ] T016 Generate `specs/008-app-management/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability for every acceptance scenario, coverage, `npm run verify` results).
 
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.
-- T002 → T004 → T005, T006 → T007 → T008, T009 → T010 → T011 → T012 → T013.
+- T002 → T003 → T004 → T005, T006 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014 → T015 → T016.
 - T005 and T006 touch different files but both edit `appRules.ts` and `routes.tsx`; run them in order.
