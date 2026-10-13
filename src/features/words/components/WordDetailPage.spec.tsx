@@ -1,0 +1,149 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import type { Role } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
+import { renderSection } from '@/test/renderSection'
+
+import { WordDetailPage } from './WordDetailPage'
+
+const routes = [
+  { path: '/words', element: <p>words list</p> },
+  { path: '/words/new', element: <WordDetailPage /> },
+  { path: '/words/:id', element: <WordDetailPage /> },
+]
+const open = (url: string, role: Role = 'user', mock = createMockApi({ signedInAs: role })) => renderSection(routes, { url, role, mock })
+const form = (name: string) => screen.findByRole('region', { name })
+const chips = (region: ReturnType<typeof within>) =>
+  region.getAllByRole('listitem').map((li: HTMLElement) => li.getAttribute('aria-label'))
+
+describe('WordDetailPage: new word (spec 007, US4)', () => {
+  it('says the text is required and sends nothing', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.words, 'create')
+    open('/words/new', 'user', mock)
+    const region = within(await form('New word'))
+    await userEvent.click(region.getByRole('button', { name: 'Create word' }))
+    expect(region.getByLabelText('Text')).toHaveAccessibleDescription('Text is required.')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('creates a word with auto-filled segments in the chosen language and opens it', async () => {
+    const { controls, router } = open('/words/new')
+    const region = within(await form('New word'))
+    expect(region.getByText('Language: English (en)')).toBeInTheDocument()
+    await userEvent.type(region.getByLabelText('Text'), 'bat')
+    await userEvent.click(region.getByRole('button', { name: 'Auto-fill from text' }))
+    expect(chips(region)).toEqual(['segment 1, b (b)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    await userEvent.click(region.getByRole('button', { name: 'Create word' }))
+    expect(await screen.findByRole('region', { name: 'Word "bat"' })).toBeInTheDocument()
+    const saved = controls.db.words.find((w) => w.text === 'bat')
+    expect(saved?.segments).toEqual(['b', 'a', 't'].map(seedIds.sound))
+    expect(saved?.languageCode).toBe('en')
+    expect(router.state.location.pathname).toBe(`/words/${saved?.id ?? ''}`)
+    expect(screen.getByText('Word "bat" created')).toBeInTheDocument()
+  })
+
+  it('shows the server’s conflict message for a duplicate text', async () => {
+    open('/words/new')
+    const region = within(await form('New word'))
+    await userEvent.type(region.getByLabelText('Text'), 'cat')
+    await userEvent.click(region.getByRole('button', { name: 'Create word' }))
+    expect(await region.findByRole('alert')).toHaveTextContent('Word "cat" already exists in this language')
+  })
+
+  it('returns to the list when the language changes', async () => {
+    const { router } = open('/words/new')
+    await form('New word')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'sw')
+    expect(await screen.findByText('words list')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/words')
+  })
+
+  it('has no axe violations', async () => {
+    const { container } = open('/words/new')
+    await form('New word')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('WordDetailPage: a saved word (spec 007, US4)', () => {
+  const CAT = `/words/${seedIds.word('cat')}`
+
+  it('shows the word’s segments in order', async () => {
+    open(CAT)
+    const region = within(await form('Word "cat"'))
+    expect(region.getByLabelText('Text')).toHaveValue('cat')
+    expect(chips(region)).toEqual(['segment 1, c (c)', 'segment 2, a (a)', 'segment 3, t (t)'])
+  })
+
+  it('saves a changed text and reordered segments, even when they no longer spell it', async () => {
+    const { controls } = open(CAT)
+    const region = within(await form('Word "cat"'))
+    await userEvent.clear(region.getByLabelText('Text'))
+    await userEvent.type(region.getByLabelText('Text'), 'act')
+    await userEvent.click(region.getByRole('button', { name: 'Move segment 2, a (a) earlier' }))
+    expect(region.queryByRole('note')).not.toBeInTheDocument()
+    await userEvent.click(region.getByRole('button', { name: 'Remove segment 3, t (t)' }))
+    expect(region.getByRole('note')).toHaveTextContent('The segments spell "ac", not "act". You can still save.')
+    await userEvent.click(region.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Word saved')).toBeInTheDocument()
+    const saved = controls.db.words.find((w) => w.id === seedIds.word('cat'))
+    expect(saved).toMatchObject({ text: 'act', segments: [seedIds.sound('a'), seedIds.sound('c')] })
+  })
+
+  it('deletes after confirmation and opens the list; cancelling keeps it', async () => {
+    const { controls, router } = open(CAT)
+    const region = within(await form('Word "cat"'))
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete word "cat"?' })).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(controls.db.words.some((w) => w.id === seedIds.word('cat'))).toBe(true)
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('words list')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/words')
+    expect(controls.db.words.some((w) => w.id === seedIds.word('cat'))).toBe(false)
+  })
+
+  it('shows a failed deletion’s message and stays', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    open(CAT, 'user', mock)
+    const region = within(await form('Word "cat"'))
+    mock.controls.failNext('Database is read-only')
+    await userEvent.click(region.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await region.findByRole('alert')).toHaveTextContent('Database is read-only')
+  })
+
+  it('is read-only for contributors', async () => {
+    open(CAT, 'contributor')
+    const region = within(await form('Word "cat"'))
+    expect(region.getByText('Contributors have read-only access to words.')).toBeInTheDocument()
+    expect(region.getByLabelText('Text')).toBeDisabled()
+    expect(chips(region)).toHaveLength(3)
+    expect(region.queryByRole('button', { name: /Save|Delete|Move|Remove|Add|Auto-fill/ })).not.toBeInTheDocument()
+  })
+
+  it('says when the word does not exist', async () => {
+    open('/words/nope')
+    expect(await screen.findByRole('heading', { name: 'Word not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to words' })).toHaveAttribute('href', '/words')
+  })
+
+  it('returns to the list when the language changes', async () => {
+    const { router } = open(CAT)
+    await form('Word "cat"')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'hi')
+    expect(await screen.findByText('words list')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/words')
+  })
+
+  it('has no axe violations', async () => {
+    const { container } = open(CAT)
+    await form('Word "cat"')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

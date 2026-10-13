@@ -19,6 +19,7 @@ import {
   TokensPage,
   UploadPage,
   UsersPage,
+  WordDetailPage,
   WordListPage,
 } from './pages/lazyPages'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
@@ -48,7 +49,14 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id', element: <GraphemeDetailPage /> },
       ],
     },
-    { path: 'words', children: [{ index: true, element: <WordListPage /> }] },
+    {
+      path: 'words',
+      children: [
+        { index: true, element: <WordListPage /> },
+        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <WordDetailPage /> }] },
+        { path: ':id', element: <WordDetailPage /> },
+      ],
+    },
     { path: 'inventory', element: <InventoryPage /> },
     {
       path: 'manifests',

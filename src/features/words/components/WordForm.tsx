@@ -1,0 +1,142 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { errorMessage, useApi, type Grapheme, type Language, type Word } from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+import { Card, CardTitle } from '@/shared/ui/card'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
+import { useToast } from '@/shared/ui/toast-context'
+
+import { fromWord, soundOptions, toSoundIds, type SegmentOption } from '../model/segments'
+import { wordPath, wordTextProblem } from '../model/wordRules'
+import { SegmentBuilder } from './SegmentBuilder'
+
+export interface WordFormProps {
+  /** `null` on `/words/new`. */
+  readonly word: Word | null
+  readonly language: Language
+  /** The word's language's graphemes, with their sounds. */
+  readonly graphemes: readonly Grapheme[]
+  readonly editable: boolean
+  readonly onSaved: (word: Word) => void
+}
+
+/** A word's text and segments (spec 007, US4): create, save, delete with confirmation; read-only for contributors. */
+export function WordForm({ word, language, graphemes, editable, onSaved }: WordFormProps) {
+  const api = useApi()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const id = useId()
+  const [text, setText] = useState(word?.text ?? '')
+  const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
+  const [textError, setTextError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const inFlight = useRef(false)
+  const title = word ? `Word "${word.text}"` : 'New word'
+  const options = soundOptions(graphemes)
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    if (inFlight.current) return
+    const problem = wordTextProblem(text)
+    setTextError(problem)
+    setError(null)
+    if (problem) return
+    inFlight.current = true
+    setSaving(true)
+    try {
+      const soundIds = toSoundIds(segments)
+      if (word) {
+        const saved = await api.words.update(word.id, { text: text.trim(), segments: soundIds })
+        setSegments(fromWord(saved))
+        onSaved(saved)
+        toast.show('Word saved')
+      } else {
+        const created = await api.words.create({ languageCode: language.code, text: text.trim(), segments: soundIds })
+        toast.show(`Word "${created.text}" created`)
+        await navigate(wordPath(created.id), { replace: true })
+      }
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!word || inFlight.current) return
+    const ok = await confirm({
+      title: `Delete word "${word.text}"?`,
+      description: 'Its audio is deleted with it. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
+    setError(null)
+    try {
+      await api.words.remove(word.id)
+      toast.show(`Word "${word.text}" deleted`)
+      await navigate('/words')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
+  return (
+    <Card aria-labelledby={`${id}-title`}>
+      <Row>
+        <CardTitle id={`${id}-title`}>{title}</CardTitle>
+        <Box sx={{ ml: 'auto' }}>
+          <Row>
+            {word && editable ? (
+              <Button variant="destructive" size="sm" onClick={() => void remove()}>
+                Delete
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" size="sm">
+              <Link to="/words">Back to words</Link>
+            </Button>
+          </Row>
+        </Box>
+      </Row>
+      <Muted>
+        Language:{' '}
+        {!word || word.languageCode === language.code ? `${language.displayName} (${language.code})` : word.languageCode}
+      </Muted>
+      {editable ? null : <Muted>Contributors have read-only access to words.</Muted>}
+      <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
+        <Field>
+          <Label htmlFor={`${id}-text`}>Text</Label>
+          <Input
+            id={`${id}-text`}
+            value={text}
+            disabled={!editable}
+            onChange={(e) => setText(e.target.value)}
+            aria-invalid={textError ? true : undefined}
+            aria-describedby={textError ? `${id}-text-error` : undefined}
+            autoComplete="off"
+          />
+          {textError ? <ErrorText id={`${id}-text-error`}>{textError}</ErrorText> : null}
+        </Field>
+        <SegmentBuilder text={text} segments={segments} options={options} graphemes={graphemes} editable={editable} onChange={setSegments} />
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        {editable ? (
+          <Row>
+            <Button type="submit" aria-disabled={saving || undefined}>
+              {word ? 'Save' : 'Create word'}
+            </Button>
+            {saving ? <Muted>Saving…</Muted> : null}
+          </Row>
+        ) : null}
+      </Stack>
+    </Card>
+  )
+}
