@@ -104,9 +104,19 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   real-browser timings, the new rows, the latest `verify` and coverage; the tolerant `publicAudioUrl` decoder as a
   known gap (make it required once API 011 is deployed); `CHANGELOG.md` unchanged in substance.
 
+## Phase 8: QA round 2
+
+- [ ] T017 Fix T005/T007 (inherited from spec 008, T010): with two levels (or puzzles) open, every per-item rjsf form
+  used the same `root_…` ids, so labels, `aria-describedby`, error ids and the pickers' hint ids pointed at the first
+  level's elements, and the second level's fields (pickers included) had no accessible name (WCAG 1.3.1, 4.1.2; axe
+  4.12's duplicate-id rules are deprecated and miss it). Each collection item's form gets its own id prefix from its
+  path (`root_Levels_3`). Specs: `DocumentForm.spec.tsx` (two levels and puzzles open: every id on the page unique,
+  every `label[for]` names one element, each input and picker has its own accessible name; a 422 on Level 2 marks
+  Level 2's field, not Level 1's); `test-plan.md` §7 and `CHANGELOG.md` updated. (FR-011)
+
 ## Dependencies
 
 - T001, T002 and T003 are independent ([P]); T004 needs T003; T005 needs T001, T004; T006 needs T005; T007 needs T002,
   T005; T008 needs T005; T009–T011 last, in order.
 - One commit per task, in ID order, except T012 (taken after T003, when the schema was released).
-- QA round 1: T013 → T014 → T015 → T016, after T011.
+- QA round 1: T013 → T014 → T015 → T016, after T011. QA round 2: T017.
