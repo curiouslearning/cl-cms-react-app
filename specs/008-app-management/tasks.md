@@ -94,7 +94,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   Actions; "Language" filter synced to `?lang=` (replace), unknown codes kept; "Outdated" badge (`isOutdated` in
   `appRules.ts`); "New content" carrying the filter's language; Edit (View for contributors) and Delete with
   confirmation. Specs: `ContentsTable.spec.tsx`, `appRules.spec.ts`. (US4 scenarios 1–6, 12, FR-007)
-- [ ] T008 [US4] `model/contentRules.ts` (`contentNameProblem`, `parseDocument`, `formatIssue`);
+- [X] T008 [US4] `model/contentRules.ts` (`contentNameProblem`, `parseDocument`, `formatIssue`);
   `components/ValidationIssues.tsx` (the 422 list); `components/ContentFormPage.tsx` for `/apps/:id/contents/new`
   (editors) and `/apps/:id/contents/:contentId` (read-only for contributors): name, language select, uncontrolled
   fixed-rows JSON editor with "Load from file" (research R4; it becomes the JSON tab in T011), client parse errors,

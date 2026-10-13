@@ -27,6 +27,7 @@ export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.Toke
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
 export const WordDetailPage = lazy(() => loadWords().then((m) => ({ default: m.WordDetailPage })))
 export const WordListPage = lazy(() => loadWords().then((m) => ({ default: m.WordListPage })))
+export const ContentFormPage = lazy(() => loadApps().then((m) => ({ default: m.ContentFormPage })))
 export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.AppDetailPage })))
 export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))
 export const AppListPage = lazy(() => loadApps().then((m) => ({ default: m.AppListPage })))
