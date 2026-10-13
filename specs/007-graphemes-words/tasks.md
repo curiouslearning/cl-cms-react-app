@@ -172,4 +172,4 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T036 Fix T004: the header's picker refreshes its language list right after a language is added, renamed or
   deleted on `/languages` (`useRefreshLanguages` from `features/current-language`, called by the languages feature);
   a deleted chosen language falls back to English, else the first language
-- [ ] T037 Record T034 (the error text change on every endpoint), T035 and T036 in `CHANGELOG.md` and `test-plan.md`
+- [X] T037 Record T034 (the error text change on every endpoint), T035 and T036 in `CHANGELOG.md` and `test-plan.md`

@@ -25,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, WebM files labelled `video/webm` and MP3 files labelled
     `audio/mp3`); 5 MB at most.
   - Pages that fail to load say why and offer "Try again"; a word whose language's graphemes don't load is still
-    shown, read-only. After removing a file, a sound or the last segment, keyboard focus moves to a nearby control.
+    shown with only its segments frozen. After removing a file, a sound or the last segment, keyboard focus moves to a
+    nearby control. The language picker updates as soon as a language is added, renamed or deleted; if the chosen
+    language is deleted, it falls back to English, else the first language.
   - Both API modes support it: the mock (English a–z and the words cat, dog and map to start with) and the HTTP client
     for the graphemes and words API contract v1, which cl-cms-express-api implements next.
 - **CircleCI pipeline and Firebase Hosting deploys** ([spec](specs/006-circleci/spec.md), [docs/deploy.md](docs/deploy.md)):
@@ -115,6 +117,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Clearer validation errors everywhere**: when the CMS API refuses a request with only "Request validation failed",
+  the message now names the field and the reason from the answer's details, for example "Request validation failed:
+  text: Too big: expected string to have <=100 characters" ([spec 007, T034](specs/007-graphemes-words/tasks.md)).
+  This applies to every section, not only Graphemes and Words.
+- Mock mode: listing graphemes, phonemes or words for a language that doesn't exist answers an empty list, as the
+  real API does, instead of an error ([spec 007, T035](specs/007-graphemes-words/tasks.md)).
 - Jest runs with 2 workers when `CI=true`: CircleCI's Docker executor reports the host's CPU count, not the job's.
 - **The CMS is built with MUI (Material UI)** instead of shadcn/ui, Radix and Tailwind
   ([spec](specs/004-mui-migration/spec.md)). Screens, texts, routes and behavior are unchanged; the look is Material:

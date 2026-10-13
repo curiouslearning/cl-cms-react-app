@@ -120,6 +120,7 @@ Requirements without a scenario of their own:
 | Focus lost after removals; picker error only in a tooltip; unasserted focus | T024 | `media-file.spec.tsx` → "moves focus to the Upload button after a removal (T024)"; `SS` → "removes a sound after confirmation…" (heading focus), "moves focus to the sound's Upload button after removing its audio (T024)"; `SB` → "moves focus to \"Auto-fill from text\" after removing the last chip…", "moves a segment … keeping focus on the moved chip" (now also on the immovable button); `LS` → "says when the languages cannot be loaded, and retries" | ✅ Pass |
 | 5 oxlint warnings | T025 | `npm run lint`: 0 warnings; `LS` provider tests (refresh, failed refresh, retry) unchanged and passing | ✅ Pass |
 | No retry on load errors; a graphemes failure hid the word | T026 | `load-failure.spec.tsx`; `GD` → "offers to try again when the grapheme fails to load (T026)"; `SS` → "offers to try again when the phonemes fail to load (T026)"; `WD` → "offers to try again when the word fails to load (T026)", "freezes only the segments when the language's graphemes fail to load, and unfreezes them after a retry (T030)" (replaced T026's read-only test, see QA round 2) | ✅ Pass |
+| No test for renaming a word onto an existing one | T027 | `WD` → "shows the server's conflict message when renaming onto an existing word, and keeps the word (T027)" | ✅ Pass |
 
 ### QA round 2 (2026-10-13): follow-ups and their tests
 
@@ -128,7 +129,15 @@ Requirements without a scenario of their own:
 | Stale state: a slow upload or removal undid a change made meanwhile (T020 regression) | T029 | `SS` → "keeps a sound added while another sound's audio upload was in flight (T029)", "keeps a sound added while an image removal was in flight (T029)"; `WA` → "keeps a rename saved while the audio upload was in flight (T029)", "keeps a rename saved while the audio removal was in flight (T029)" | ✅ Pass |
 | A graphemes failure froze the whole saved word | T030 | `WD` → "freezes only the segments when the language's graphemes fail to load, and unfreezes them after a retry (T030)" | ✅ Pass |
 | No test for `/words/new` when the graphemes fail | T031 | `WD` → "is read-only until a retry loads the graphemes when they fail (T031)" | ✅ Pass |
-| No test for renaming a word onto an existing one | T027 | `WD` → "shows the server's conflict message when renaming onto an existing word, and keeps the word (T027)" | ✅ Pass |
+
+### After the real API and final QA (2026-10-13)
+
+| Change | Task | Covered by | Status |
+| ------ | ---- | ---------- | ------ |
+| `audio/mp3` accepted as audio, stored as `audio/mpeg` (contract update) | T033 | `media.spec.ts` → "accepts audio a browser labels %s (contract alias)" (`audio/mp3`); `lexicon.spec.ts` → "accepts %s audio and stores it as %s" (`audio/mp3`); `media-file.spec.tsx` (picker `accept`) | ✅ Pass |
+| A 400 whose message is the generic "Request validation failed" now names the field from `details[0]`, **on every endpoint** (shared transport) | T034 | `transport.spec.ts` → "adds the first validation detail to a generic 400, naming the field (spec 007, T034)", "keeps a specific 400 message as it is when its detail only repeats it (spec 007, T034)" | ✅ Pass |
+| Mock lists for an unknown language answer `[]`, as the real API does | T035 | `lexicon.spec.ts` → "lists nothing for an unknown language, as the real API does (T035)" | ✅ Pass |
+| The picker kept a language deleted on `/languages` until the next navigation | T036 | `LanguagesPage.spec.tsx` → "drops a deleted language from the picker at once, without a navigation", "falls back to English when the chosen language is deleted", "shows an added or renamed language in the picker" | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
 
@@ -167,15 +176,15 @@ Browser run (Edge headless, mock-mode production build, `vite preview`), 2026-10
 
 ## 6. Results
 
-### Latest `npm run verify` (at T031, `6c0d838`)
+### Latest `npm run verify` (at T036, `3f6059f`)
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, 0 errors, 0 warnings (T025) |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 1864/1864 tests, 110 suites |  |
-| build       | ✅      | 52 chunks |
-| size        | ✅ 134.72 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
+| test        | ✅ 1872/1872 tests, 110 suites |  |
+| build       | ✅      | 51 chunks |
+| size        | ✅ 134.70 kB initial JS (budget 150 kB) | was 134.49 kB before the feature; the sections are lazy chunks |
 
 ### Coverage (`npm run test:coverage`)
 
@@ -208,7 +217,11 @@ components directly.
   hosting (as today's dev proxy) avoids it.
 - **Browser file types**: WAV labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave` and WebM labelled `video/webm` are
   accepted as audio since T019, and MP3 labelled `audio/mp3` since T033 (contract updates).
-- The picker's language list refreshes after each navigation (one extra `GET /api/languages` per navigation).
+- The picker's language list refreshes after each navigation (one extra `GET /api/languages` per navigation) and after
+  a language is added, renamed or deleted (T036).
+- **Error text on every endpoint**: since T034, any 400 whose message only says "Request validation failed" shows its
+  first detail ("text: Too big: …"); before, it showed only that generic sentence. This changes messages outside
+  spec 007 too (languages, manifests, users, tokens), for the better; no test elsewhere depended on the old text.
 - `LanguageForm.spec.tsx` "adds a language from /languages/new" was flaky under `npm run verify` before this feature;
   T017 fixed the race in the test.
 
@@ -216,5 +229,5 @@ components directly.
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | cms-app-dev (Claude) | 2026-10-13 | QA round 1 fixed (T018–T027), QA round 2 follow-ups fixed (T029–T031) |
+| Developer | cms-app-dev (Claude) | 2026-10-13 | QA rounds 1 and 2 fixed (T018–T031); real-API and final QA follow-ups (T033–T036) |
 | Reviewer  |      |      |          |
