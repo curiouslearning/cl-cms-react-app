@@ -163,6 +163,6 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 - [X] T033 Accept `audio/mp3` as audio (contract update): `checkFile` and `acceptFor` in `src/shared/lib/media.ts`;
   the mock stores it as `audio/mpeg`; re-copy the contract; tests
-- [ ] T034 Show the first validation detail of a 400 `VALIDATION_ERROR` whose message is generic ("Request
+- [X] T034 Show the first validation detail of a 400 `VALIDATION_ERROR` whose message is generic ("Request
   validation failed"), so the person learns which field and why (cl-cms-express-api 009 answers schema failures so)
 - [ ] T035 Mock: a list for an unknown language answers `[]`, as the real API does (a missing language stays 400)

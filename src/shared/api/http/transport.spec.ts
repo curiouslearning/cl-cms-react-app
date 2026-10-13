@@ -66,6 +66,44 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     await expect(failure).rejects.not.toBeInstanceOf(SessionExpiredError)
   })
 
+  it('adds the first validation detail to a generic 400, naming the field (spec 007, T034)', async () => {
+    const fake = fakeFetch({
+      'POST /api/graphemes': [
+        {
+          status: 400,
+          json: {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Request validation failed',
+              details: [
+                { code: 'too_big', path: ['text'], message: 'Too big: expected string to have <=100 characters' },
+                { code: 'too_big', path: ['notes'], message: 'Too big: expected string to have <=1000 characters' },
+              ],
+            },
+          },
+        },
+        { status: 400, json: { error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details: [{ path: [], message: 'Unrecognized key: "x"' }] } } },
+      ],
+    })
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.send('POST', '/api/graphemes', { body: {} })).rejects.toEqual(
+      new ApiError('Request validation failed: text: Too big: expected string to have <=100 characters (and 1 more)', 400),
+    )
+    await expect(transport.send('POST', '/api/graphemes', { body: {} })).rejects.toEqual(
+      new ApiError('Request validation failed: Unrecognized key: "x"', 400),
+    )
+  })
+
+  it('keeps a specific 400 message as it is when its detail only repeats it (spec 007, T034)', async () => {
+    const message = 'Segment 2 is not a sound of "en"'
+    const fake = fakeFetch({
+      'POST /api/words': { status: 400, json: { error: { code: 'VALIDATION_ERROR', message, details: [{ path: ['segments', 2], message }] } } },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/words', { body: {} })).rejects.toEqual(
+      new ApiError(message, 400),
+    )
+  })
+
   it.each([
     ['an HTML error page', { status: 502, text: '<html>Bad Gateway</html>' }],
     ['an envelope without a message', { status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }],

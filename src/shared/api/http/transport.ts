@@ -31,12 +31,29 @@ export interface TransportOptions {
 
 const UNEXPECTED = 'The CMS server sent an unexpected answer'
 
-/** `{ error: { message } }` (the contract's envelope), else `null`. */
+/**
+ * The first entry of the envelope's `details`, when it says more than `message` does (spec 007, T034): the API answers
+ * a request that fails its schema with the generic "Request validation failed" and puts the field and the reason in
+ * `details` (`{ path, message }`). Returns e.g. `text: Text is required`, plus how many more there are.
+ */
+function firstDetail(details: unknown, message: string): string | null {
+  if (!Array.isArray(details)) return null
+  const [first, ...rest]: unknown[] = details
+  if (!isRecord(first) || typeof first['message'] !== 'string' || first['message'] === message) return null
+  const path = Array.isArray(first['path']) ? first['path'].filter((p) => typeof p === 'string' || typeof p === 'number') : []
+  const where = path.length ? `${path.join('.')}: ` : ''
+  const more = rest.length ? ` (and ${String(rest.length)} more)` : ''
+  return `${where}${first['message']}${more}`
+}
+
+/** `{ error: { message, details? } }` (the contract's envelope), else `null`. */
 async function envelopeMessage(response: Response): Promise<string | null> {
   try {
     const body: unknown = JSON.parse(await response.text())
     if (isRecord(body) && isRecord(body['error']) && typeof body['error']['message'] === 'string') {
-      return body['error']['message']
+      const message = body['error']['message']
+      const detail = firstDetail(body['error']['details'], message)
+      return detail ? `${message}: ${detail}` : message
     }
   } catch {
     // Not JSON (a proxy's HTML page, an empty body).
