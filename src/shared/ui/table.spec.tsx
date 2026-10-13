@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { renderThemed } from '@/test/style'
 
@@ -31,5 +32,29 @@ describe('Table (spec 004, T008)', () => {
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Lang code', 'Display name'])
     expect(within(table).getByRole('cell', { name: 'Swahili' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: 'No more' })).toHaveAttribute('colspan', '2')
+  })
+
+  it('activates a row clicked anywhere, but leaves clicks on its link to the link (spec 007)', async () => {
+    const onActivate = jest.fn()
+    const onLink = jest.fn((event: { preventDefault: () => void }) => event.preventDefault())
+    renderThemed(
+      <Table>
+        <TableBody>
+          <TableRow onActivate={onActivate}>
+            <TableCell>
+              <a href="/graphemes/c" onClick={onLink}>
+                c
+              </a>
+            </TableCell>
+            <TableCell>/k/</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    await userEvent.click(screen.getByRole('cell', { name: '/k/' }))
+    expect(onActivate).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('link', { name: 'c' }))
+    expect(onLink).toHaveBeenCalledTimes(1)
+    expect(onActivate).toHaveBeenCalledTimes(1)
   })
 })

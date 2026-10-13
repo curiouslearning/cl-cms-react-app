@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  GraphemeListPage,
   InventoryPage,
   LanguageForm,
   LanguagesPage,
@@ -37,6 +38,7 @@ function sectionRoutes(): RouteObject[] {
         },
       ],
     },
+    { path: 'graphemes', children: [{ index: true, element: <GraphemeListPage /> }] },
     { path: 'inventory', element: <InventoryPage /> },
     {
       path: 'manifests',

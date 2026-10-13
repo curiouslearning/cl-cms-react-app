@@ -54,9 +54,10 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 3: User Story 2 - Maintain a language's graphemes (P1)
 
-- [ ] T005 [US2] Graphemes list: `src/features/graphemes/components/GraphemeListPage.tsx` (table: text, sounds as
+- [X] T005 [US2] Graphemes list: `src/features/graphemes/components/GraphemeListPage.tsx` (table: text, sounds as
   phoneme labels, image and audio indicators; row click and link to `/graphemes/:id`; "New grapheme" for editors;
-  empty and no-language states), `index.ts`; nav item in `features/auth/model/permissions.ts`; routes in
+  empty and no-language states), `index.ts`; `RequireLanguage` in `features/current-language`; row activation
+  (`onActivate`) in `src/shared/ui/table.tsx`; the `renderSection` test helper in `src/test/renderSection.tsx`; nav item in `features/auth/model/permissions.ts`; routes in
   `src/app/routes.tsx`, lazy page in `lazyPages.ts`/`sectionLoaders.ts`, prefetch target in
   `src/build/prefetchManifest.ts`. Specs: `GraphemeListPage.spec.tsx`, `permissions.spec.ts`, `prefetch.spec.ts`.
   (US2 scenarios 1–4, FR-003, FR-004, FR-014)

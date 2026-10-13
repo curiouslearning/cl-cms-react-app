@@ -1,12 +1,13 @@
 import { lazy } from 'react'
 
-import { loadInventory, loadLanguages, loadManifests, loadTokens, loadUpload, loadUsers } from './sectionLoaders'
+import { loadGraphemes, loadInventory, loadLanguages, loadManifests, loadTokens, loadUpload, loadUsers } from './sectionLoaders'
 
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
 // shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page and the delivery
 // banner are lazy in their own feature entries.
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
+export const GraphemeListPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeListPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
 export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
 export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestEditorPage })))

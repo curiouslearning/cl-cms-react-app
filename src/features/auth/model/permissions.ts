@@ -39,6 +39,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Languages', path: '/languages' },
+  { label: 'Graphemes', path: '/graphemes' },
   { label: 'Inventory', path: '/inventory' },
   { label: 'Manifests', path: '/manifests' },
   { label: 'Upload', path: '/upload' },

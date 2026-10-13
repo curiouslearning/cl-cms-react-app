@@ -18,6 +18,7 @@ export interface ManifestChunk {
 export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   confirm: 'src/shared/ui/confirm-dialog.tsx',
   '/languages': 'src/features/languages/index.ts',
+  '/graphemes': 'src/features/graphemes/index.ts',
   '/inventory': 'src/features/inventory/index.ts',
   '/manifests': 'src/features/manifests/index.ts',
   '/upload': 'src/features/upload/index.ts',

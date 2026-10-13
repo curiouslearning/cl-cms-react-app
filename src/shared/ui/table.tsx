@@ -4,7 +4,7 @@ import MuiTableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import MuiTableHead from '@mui/material/TableHead'
 import MuiTableRow from '@mui/material/TableRow'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 /**
  * Data tables on MUI `Table` (spec 004). The names follow the former primitives: `TableHeader` is the `<thead>`,
@@ -26,8 +26,27 @@ function TableBody({ children }: { readonly children: ReactNode }) {
   return <MuiTableBody>{children}</MuiTableBody>
 }
 
-function TableRow({ children }: { readonly children: ReactNode }) {
-  return <MuiTableRow hover>{children}</MuiTableRow>
+interface RowProps {
+  readonly children: ReactNode
+  /**
+   * Makes the whole row a pointer target (spec 007). The row must also hold a link or button with the same action:
+   * a row is not focusable, so keyboard and screen-reader users act through that control. Clicks on a link, button or
+   * form control inside the row are left to it.
+   */
+  readonly onActivate?: (() => void) | undefined
+}
+
+function TableRow({ children, onActivate }: RowProps) {
+  if (!onActivate) return <MuiTableRow hover>{children}</MuiTableRow>
+  const click = (event: MouseEvent<HTMLTableRowElement>) => {
+    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea, label')) return
+    onActivate()
+  }
+  return (
+    <MuiTableRow hover onClick={click} sx={{ cursor: 'pointer' }}>
+      {children}
+    </MuiTableRow>
+  )
 }
 
 interface CellProps {
