@@ -172,8 +172,6 @@ Spec files are under `src/features/apps/` unless a path is given. "AppFormPage.s
 - SC-005 says the section adds nothing to start-up JS; it adds about 1.1 kB (route table, nav entry, React Router's
   search-params hook now shared). Within the 150 kB budget.
 - Settled in QA round 1 (T020): launches use the API's `publicUrl`; the client no longer builds public addresses.
-- Commit ce9ec70 (T024) fails `npm run typecheck` (its tests pass); T028 (8cbe84b) fixes it. Every other commit passes
-  `npm run verify`.
 - "Load from the app" on edit is two requests (PATCH, then reload); a failed reload leaves the name/URL saved, which
   the form says (research R17; reported as a contract question).
 - Mock mode: launched apps can fetch only the seeded English content (it has the API seed's id) and only with a local
