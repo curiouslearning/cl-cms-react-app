@@ -138,7 +138,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 7: Polish
 
-- [ ] T013 Accessibility checks for every new route and role whose screen differs (`/apps`, `/apps/app-ftm`,
+- [X] T013 Accessibility checks for every new route and role whose screen differs (`/apps`, `/apps/app-ftm`,
   `/apps/app-ftm/contents/ac-ftm-en-starter` with the Form tab and an opened level, the JSON tab, the admin and editor
   forms, the not-authorized screens) in `src/app/a11y.spec.tsx`. (FR-013, SC-002)
 - [ ] T014 README: the Apps section in Routes, schema loading and the Form tab, and what a launched app can reach in
