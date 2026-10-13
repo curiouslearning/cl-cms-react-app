@@ -179,7 +179,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T021 Fix T003/T005: `schemaUrlFor` strips userinfo and drops a last path segment containing a `.`
   (amended §4); the app form refuses a URL with a username or password, as the mock does. Specs: `schemaUrl.spec.ts`,
   `appRules.spec.ts`, `mock/apps.spec.ts`. (FR-003, FR-014)
-- [ ] T022 Fix T011: problems shown on fields are cleared when the JSON tab or Load from file replaces the document.
+- [X] T022 Fix T011: problems shown on fields are cleared when the JSON tab or Load from file replaces the document.
   Spec: `ContentFormPage.spec.tsx`. (FR-018)
 - [ ] T023 Fix T005/T006/T008: a 400 on a malformed `id`/`contentId` is shown as "not found"; the mock's seeded app id
   is the API seed's `40000000-0000-4000-8000-000000000001`. Specs: the Apps pages' specs, `mock/apps.spec.ts`.

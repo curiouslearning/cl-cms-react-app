@@ -39,6 +39,8 @@ export interface DocumentEditorProps {
   readonly readOnly: boolean
   /** Problems to show on the Form tab's fields. */
   readonly problems: ProblemSnapshot | null
+  /** Told when the JSON tab's text or a loaded file replaced the document: shown problems are about the old one. */
+  readonly onReplaced?: () => void
 }
 
 type TabName = 'form' | 'json'
@@ -48,7 +50,7 @@ type TabName = 'form' | 'json'
  * schema and a JSON tab, over the same document. Switching carries the document over; text that isn't JSON keeps the
  * editor on the JSON tab.
  */
-export function DocumentEditor({ ref, schema, initialDocument, readOnly, problems }: DocumentEditorProps) {
+export function DocumentEditor({ ref, schema, initialDocument, readOnly, problems, onReplaced }: DocumentEditorProps) {
   const id = useId()
   // One rjsf validator per editor, and the page mounts one editor per app schema (keyed by app and version; R14).
   const [validator] = useState(createFormValidator)
@@ -59,16 +61,20 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
   const [tab, setTab] = useState<TabName>(compiled.ok ? 'form' : 'json')
   const [jsonProblem, setJsonProblem] = useState<string | null>(null)
   const json = useRef<JsonDocumentHandle>(null)
+  // The text the JSON tab opened with: an unchanged text doesn't replace the document.
+  const [jsonOpenedWith, setJsonOpenedWith] = useState('')
 
   /** The document as the active tab has it; on the JSON tab, the parsed text (or the parser's message). */
   const current = (): { ok: true; value: unknown } | { ok: false } => {
     if (tab === 'form') return { ok: true, value: document }
-    const parsed = parseDocument(json.current?.getText() ?? '')
+    const text = json.current?.getText() ?? ''
+    const parsed = parseDocument(text)
     if (!parsed.ok) {
       setJsonProblem(parsed.problem)
       return { ok: false }
     }
     setJsonProblem(null)
+    if (text !== jsonOpenedWith) onReplaced?.()
     setDocument(parsed.value)
     return { ok: true, value: parsed.value }
   }
@@ -87,6 +93,7 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
   const switchTo = (next: TabName) => {
     if (next === tab) return
     if (next === 'form' && !current().ok) return
+    if (next === 'json') setJsonOpenedWith(JSON.stringify(document, null, 2))
     setTab(next)
   }
 
@@ -100,10 +107,14 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
         {tab === 'json' ? (
           <JsonDocumentField
             ref={json}
-            initialText={JSON.stringify(document, null, 2)}
+            initialText={jsonOpenedWith || JSON.stringify(document, null, 2)}
             readOnly={readOnly}
             problem={jsonProblem}
-            onLoaded={() => setJsonProblem(null)}
+            onLoaded={() => {
+              setJsonProblem(null)
+              setJsonOpenedWith('')
+              onReplaced?.()
+            }}
           />
         ) : compiled.ok ? (
           <DocumentForm

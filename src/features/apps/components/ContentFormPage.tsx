@@ -228,6 +228,7 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
             initialDocument={content ? content.data : undefined}
             readOnly={!editable}
             problems={snapshot}
+            onReplaced={() => setSnapshot(null)}
           />
         </Suspense>
         {problems ? <ValidationIssues message={problems.message} issues={problems.issues} /> : null}

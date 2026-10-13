@@ -216,6 +216,41 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await screen.findByText('The document is too large to save: the server accepts at most 5 MB.')).toBeInTheDocument()
   })
 
+  it.each([
+    ['edited JSON text', () => setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'Replaced' }))],
+    [
+      'a loaded file',
+      () =>
+        userEvent.upload(
+          screen.getByLabelText('Choose a JSON file'),
+          new File([JSON.stringify({ ...ftmEnglishStarter, title: 'Replaced' })], 'doc.json', { type: 'application/json' }),
+        ),
+    ],
+  ])('clears the problems shown on fields once %s replaces the document (edge case)', async (_, replace) => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'update').mockRejectedValueOnce(
+      new ApiError('Content does not match the app schema 2.0.0 (1 problem)', 422, {
+        issues: [{ path: '/title', message: 'must not be "Feed The Monster"' }],
+      }),
+    )
+    render(EDIT, 'user', mock)
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('must not be "Feed The Monster"')).toHaveAttribute('id', 'root_title__error-0')
+    // Switching tabs without changing anything keeps them.
+    await openJson()
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await ready()).toBeInTheDocument()
+    expect(screen.getByText('must not be "Feed The Monster"')).toHaveAttribute('id', 'root_title__error-0')
+    await openJson()
+    await replace()
+    await userEvent.click(screen.getByRole('tab', { name: 'Form' }))
+    expect(await ready()).toHaveValue('Replaced')
+    expect(document.getElementById('root_title__error-0')).toBeNull()
+    // The list stays until the next save.
+    expect(screen.getByRole('alert')).toHaveTextContent('/title: must not be "Feed The Monster"')
+  })
+
   it('shows other refusals’ messages, e.g. a duplicate name (scenario 11)', async () => {
     render(`${NEW}?lang=en`)
     await ready()
