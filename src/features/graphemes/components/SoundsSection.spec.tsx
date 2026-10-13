@@ -1,0 +1,155 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import type { Role } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
+import { renderSection } from '@/test/renderSection'
+
+import { GraphemeDetailPage } from './GraphemeDetailPage'
+
+const routes = [{ path: '/graphemes/:id', element: <GraphemeDetailPage /> }]
+const open = (letter: string, role: Role = 'user', mock = createMockApi({ signedInAs: role })) =>
+  renderSection(routes, { url: `/graphemes/${seedIds.grapheme(letter)}`, role, mock })
+const sounds = async () => within(await screen.findByRole('region', { name: 'Sounds' }))
+const mp3 = new File(['id3'], 'k.mp3', { type: 'audio/mpeg' })
+const user = () => userEvent.setup({ applyAccept: false })
+const soundNames = (card: ReturnType<typeof within>) =>
+  card.getAllByRole('listitem').map((li: HTMLElement) => li.getAttribute('aria-label'))
+
+describe('SoundsSection (spec 007, US3)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('lists the grapheme’s sounds in order with their phoneme and audio state', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const k = await mock.api.phonemes.create({ languageCode: 'en', label: '/k/', ipa: 'k' })
+    await mock.api.graphemes.addSound(seedIds.grapheme('c'), k.id)
+    open('c', 'user', mock)
+    const card = await sounds()
+    expect(soundNames(card)).toEqual(['Sound c', 'Sound /k/ [k]'])
+    expect(card.getAllByText('No audio')).toHaveLength(2)
+  })
+
+  it('adds an existing phoneme the grapheme does not have yet', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.phonemes.create({ languageCode: 'en', label: '/s/' })
+    open('c', 'user', mock)
+    const card = await sounds()
+    const select = await card.findByLabelText('Phoneme')
+    // "c" is already a sound of "c", so it isn't offered.
+    expect(within(select).queryByRole('option', { name: 'c' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(select, '/s/')
+    await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound c', 'Sound /s/']))
+  })
+
+  it('creates a phoneme inline, with an optional IPA, and adds it', async () => {
+    const { controls } = open('c')
+    const card = await sounds()
+    await userEvent.type(card.getByLabelText('New phoneme label'), ' /s/ ')
+    await userEvent.type(card.getByLabelText('IPA (optional)'), 's')
+    await userEvent.click(card.getByRole('button', { name: 'Create phoneme and add' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound c', 'Sound /s/ [s]']))
+    expect(controls.db.phonemes.find((p) => p.label === '/s/')).toMatchObject({ languageCode: 'en', ipa: 's' })
+    expect(card.getByLabelText('New phoneme label')).toHaveValue('')
+  })
+
+  it('requires a label for a new phoneme', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.phonemes, 'create')
+    open('c', 'user', mock)
+    const card = await sounds()
+    await userEvent.click(card.getByRole('button', { name: 'Create phoneme and add' }))
+    expect(card.getByLabelText('New phoneme label')).toHaveAccessibleDescription('A label is required.')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('shows the server’s conflict message for a label the language already has', async () => {
+    open('c')
+    const card = await sounds()
+    await userEvent.type(card.getByLabelText('New phoneme label'), 'a')
+    await userEvent.click(card.getByRole('button', { name: 'Create phoneme and add' }))
+    expect(await card.findByRole('alert')).toHaveTextContent('Phoneme "a" already exists in this language')
+    expect(soundNames(card)).toEqual(['Sound c'])
+  })
+
+  it('removes a sound after confirmation, and keeps it when cancelled', async () => {
+    open('z')
+    const card = await sounds()
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound z (z)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Remove the sound z (z)?' })).getByRole('button', { name: 'Cancel' }))
+    expect(soundNames(card)).toEqual(['Sound z'])
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound z (z)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await card.findByText('No sounds yet — add one below.')).toBeInTheDocument()
+  })
+
+  it('shows the "in use" message (409) for a sound a word uses, and keeps it', async () => {
+    open('c')
+    const card = await sounds()
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound c (c)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await card.findByRole('alert')).toHaveTextContent('This sound is used by 1 word (cat) and cannot be removed')
+    expect(soundNames(card)).toEqual(['Sound c'])
+  })
+
+  it('uploads, plays, replaces and removes a sound’s audio', async () => {
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const { controls } = open('a')
+    const card = await sounds()
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), mp3)
+    await userEvent.click(await card.findByRole('button', { name: 'Play audio of a (a)' }))
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(controls.db.sounds.find((s) => s.id === seedIds.sound('a'))?.audio?.type).toBe('audio/mpeg')
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), new File(['o'], 'a.ogg', { type: 'audio/ogg' }))
+    await waitFor(() => expect(controls.db.sounds.find((s) => s.id === seedIds.sound('a'))?.audio?.type).toBe('audio/ogg'))
+    await userEvent.click(card.getByRole('button', { name: 'Remove audio of a (a)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Remove the audio of a (a)?' })).getByRole('button', { name: 'Remove' }))
+    expect(await card.findByText('No audio')).toBeInTheDocument()
+  })
+
+  it('asks for the audio at a new address after each change, so the browser cache is bypassed', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const url = jest.spyOn(mock.api.graphemes, 'soundAudioUrl')
+    open('a', 'user', mock)
+    const card = await sounds()
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), mp3)
+    await card.findByRole('button', { name: 'Play audio of a (a)' })
+    const first = url.mock.lastCall?.[2]
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), mp3)
+    await waitFor(() => expect(url.mock.lastCall?.[2]).not.toBe(first))
+  })
+
+  it('refuses audio of another type before uploading', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const upload = jest.spyOn(mock.api.graphemes, 'uploadSoundAudio')
+    open('a', 'user', mock)
+    const card = await sounds()
+    await user().upload(card.getByLabelText('Choose the audio of a (a) file'), new File(['f'], 'a.flac', { type: 'audio/flac' }))
+    expect(card.getByRole('alert')).toHaveTextContent('"a.flac" is not an MP3, WAV, OGG or WebM audio file.')
+    expect(upload).not.toHaveBeenCalled()
+  })
+
+  it('lets contributors play audio but change nothing', async () => {
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), mp3)
+    mock.controls.signInAs('contributor')
+    open('a', 'contributor', mock)
+    const card = await sounds()
+    await userEvent.click(await card.findByRole('button', { name: 'Play audio of a (a)' }))
+    expect(play).toHaveBeenCalled()
+    expect(card.queryByRole('button', { name: /Remove|Replace|Upload|Add|Create/ })).not.toBeInTheDocument()
+    expect(card.queryByRole('heading', { name: 'Add a sound' })).not.toBeInTheDocument()
+  })
+
+  it('has no axe violations', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('c'), seedIds.sound('c'), mp3)
+    const { container } = open('c', 'user', mock)
+    const card = await sounds()
+    await card.findByLabelText('Phoneme')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

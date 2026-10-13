@@ -74,7 +74,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 4: User Story 3 - Give graphemes their sounds (P2)
 
-- [ ] T008 [US3] `SoundsSection.tsx` and `AddSoundForm.tsx` on the grapheme page: list sounds (label, IPA, audio
+- [X] T008 [US3] `SoundsSection.tsx` and `AddSoundForm.tsx` on the grapheme page: list sounds (label, IPA, audio
   state), add an existing phoneme the grapheme lacks, create a phoneme inline (label required, IPA optional) and add
   it, remove a sound with confirmation (409 shown), per-sound audio upload/play/replace/remove; read-only for
   contributors (Play only). Spec: `SoundsSection.spec.tsx`. (US3 scenarios 1–10, FR-008, FR-011, FR-012)

@@ -11,6 +11,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { GraphemeForm } from './GraphemeForm'
 import { GraphemeImage } from './GraphemeImage'
+import { SoundsSection } from './SoundsSection'
 
 interface EditorProps {
   readonly grapheme: Grapheme
@@ -25,6 +26,7 @@ function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps)
     <>
       <GraphemeForm grapheme={grapheme} language={language} editable={editable} onSaved={onChange} />
       <GraphemeImage grapheme={grapheme} editable={editable} onChange={onChange} />
+      <SoundsSection grapheme={grapheme} editable={editable} onChange={onChange} />
     </>
   )
 }
