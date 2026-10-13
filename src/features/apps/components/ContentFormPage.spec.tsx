@@ -20,8 +20,11 @@ function render(url: string, role: Role = 'user', mock = createMockApi({ signedI
   const path = url.startsWith(NEW) ? '/apps/:id/contents/new' : '/apps/:id/contents/:contentId'
   return renderRoute(<ContentFormPage />, { path, url, role, api: mock.api, controls: mock.controls })
 }
-/** The Form tab, once the lazy editor has loaded. */
-const ready = () => screen.findByRole('textbox', { name: 'Game title' })
+/**
+ * The Form tab, once the lazy editor has loaded. The first load compiles react-jsonschema-form and Ajv for Jest, which
+ * can take longer than Testing Library's default wait on a busy or instrumented (coverage) run.
+ */
+const ready = () => screen.findByRole('textbox', { name: 'Game title' }, { timeout: 12_000 })
 const openJson = async () => {
   await userEvent.click(screen.getByRole('tab', { name: 'JSON' }))
   return screen.getByLabelText('Document (JSON)')

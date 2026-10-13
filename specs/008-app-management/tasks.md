@@ -165,6 +165,10 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   be saved, even renamed, and turns a 413 into "too large (at most 5 MB)". Specs: `mock/apps.spec.ts`,
   `ContentFormPage.spec.tsx`, the specs naming the messages or the seed id. (FR-009, FR-011)
 
+- [X] T019 Fix T011: the content page's specs wait up to 12 s for the editor's first lazy load (rjsf and Ajv compiled
+  for Jest), which exceeded Testing Library's 5 s default on an instrumented coverage run. Spec:
+  `ContentFormPage.spec.tsx`.
+
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.
