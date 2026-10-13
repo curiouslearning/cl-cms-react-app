@@ -173,6 +173,19 @@ describe('CmsPickerWidget: letters and words from the CMS (spec 009, US1)', () =
     expect(await screen.findByText('Not in CMS')).toBeInTheDocument()
   })
 
+  it('shows no hint when the graphemes can’t be loaded, even though the words loaded (scenario 11, QA round 1)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.graphemes, 'list').mockRejectedValue(new Error('Graphemes unavailable'))
+    const words = jest.spyOn(api.words, 'list')
+    render(<Harness api={api} initial={{ stone: 'zz', prompt: 'qq' }} />)
+    await waitFor(() => expect(words).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByText('Not in CMS')).not.toBeInTheDocument()
+    // The fields still take any text.
+    await userEvent.type(picker('Stone text'), 'x')
+    expect(picker('Stone text')).toHaveValue('zzx')
+  })
+
   it('re-checks the values against a newly chosen language, keeping them (scenario 6)', async () => {
     const { spy, rerender } = setup({ initial: { stone: 'c' } })
     await openList('Stone text')

@@ -475,4 +475,24 @@ describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
     // jest-axe turns `region` off by default (components are usually checked alone); this is the whole page.
     expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
   })
+
+  it('shows a server 422 problem on a picker field, which is marked invalid (scenario 9, QA round 1)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.appContents, 'update').mockRejectedValueOnce(
+      new ApiError('Content does not match the app schema 2.1.0 (1 problem)', 422, {
+        issues: [{ path: '/Levels/0/Puzzles/0/prompt/PromptText', message: 'must be a letter of the level' }],
+      }),
+    )
+    render(EDIT, 'user', mock)
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('/Levels/0/Puzzles/0/prompt/PromptText: must be a letter of the level')
+    expect(levels().getByText('1 problem')).toBeInTheDocument()
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
+    await userEvent.click(levels().getByRole('button', { name: 'Open Puzzle 1' }))
+    const prompt = levels().getByRole('combobox', { name: 'Prompt text' })
+    expect(prompt).toHaveAttribute('aria-invalid', 'true')
+    expect(prompt).toHaveAccessibleDescription(/must be a letter of the level/)
+    expect(levels().getByText('must be a letter of the level')).toBeInTheDocument()
+  })
 })

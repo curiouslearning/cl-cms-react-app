@@ -102,6 +102,35 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     expect(options()[0]).toHaveTextContent(/^ready:$/)
   })
 
+  it('uses a language’s pending first load when it is chosen again meanwhile (QA round 1)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const slow = deferred<Grapheme[]>()
+    const real = api.graphemes.list.bind(api.graphemes)
+    const graphemes = jest.spyOn(api.graphemes, 'list').mockImplementation((lang) => (lang === 'en' ? slow.promise : real(lang)))
+    const view = render(<Tree api={api} langCode="en" />)
+    view.rerender(<Tree api={api} langCode="sw" />)
+    await waitFor(() => expect(options()[0]).toHaveTextContent(/^ready:$/))
+    view.rerender(<Tree api={api} langCode="en" />)
+    expect(options()[0]).toHaveTextContent('loading')
+    slow.resolve(await real('en'))
+    expect(await screen.findByText(/^ready: a,/)).toBeInTheDocument()
+    expect(graphemes.mock.calls.map(([lang]) => lang)).toEqual(['en', 'sw'])
+  })
+
+  it('reports a failed graphemes list even when the words list loads, and Retry loads both (QA round 1)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const graphemes = jest.spyOn(api.graphemes, 'list').mockRejectedValueOnce(new Error('Graphemes unavailable'))
+    const words = jest.spyOn(api.words, 'list')
+    render(<Tree api={api} langCode="en" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the CMS's graphemes and words: Graphemes unavailable.")
+    expect(options()[0]).toHaveTextContent('error')
+    expect(words).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText(/^ready: a,/)).toBeInTheDocument()
+    expect(graphemes).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('requests nothing for a schema without annotations', async () => {
     const plain: JsonObject = { 'x-schema-version': '1', type: 'object', properties: { a: { type: 'string' } } }
     const { graphemes, words } = setup({ langCode: 'en', schema: plain })

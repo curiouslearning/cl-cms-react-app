@@ -96,7 +96,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   browser that it isn't clipped inside open levels, puzzles and the scrolling page; otherwise keep the portal and
   record why). Specs: `CmsPickerWidget.spec.tsx` and `ContentFormPage.spec.tsx` full-page axe with a list open and
   `region` enabled. (FR-011)
-- [ ] T015 Fix T004/T005 coverage: a server 422 problem shows on a picker field (`aria-invalid` and the message; US1
+- [X] T015 Fix T004/T005 coverage: a server 422 problem shows on a picker field (`aria-invalid` and the message; US1
   scenario 9); choosing a language again while its first load is still pending uses that load; the graphemes list
   failing while the words list succeeds shows the failure note and no hints. Specs: `ContentFormPage.spec.tsx`,
   `cmsOptions.spec.tsx`.
