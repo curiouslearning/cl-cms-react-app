@@ -28,6 +28,12 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
   identity across renders.
 - **Rationale**: FR-005, SC-002, SC-003; hundreds of stone fields may exist (only the opened puzzles' fields are
   mounted, spec 008 R19). Context crosses the memoised collection items without new props.
+- **Measured (T006, jsdom, 600 levels, one level open with all 16 stones)**: typing 4 characters took 7.4 s with
+  pickers vs 5.1 s with plain text fields; opening the level took the same (9.2 s vs 9.3 s). The extra cost is per
+  mounted picker (MUI Autocomplete renders heavier than a text field) and scales with the opened level's fields, not
+  with the document; nothing is fetched or built per field. The specs check one request per list, one catalog, and one
+  options array per source set on a 150-level document with every stone open and on a 600-level one (spec 008's
+  60 s limit).
 - **Alternatives**: `useAsync` per widget (one request per field); module-level cache (outlives sign-out, leaks
   between tests and users); a global data-fetching library (constitution VII: not needed).
 

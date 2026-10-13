@@ -52,7 +52,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   string fields unchanged, axe closed and open); `ContentFormPage.spec.tsx` (changing the content language reloads the
   options, keeps the values and updates the hints; saving with a "Not in CMS" value is not blocked). (FR-001, FR-002,
   FR-004, FR-005, FR-006, FR-011, US1 scenarios 1–6, 8)
-- [ ] T006 [US1] Performance with pickers: `DocumentForm.spec.tsx` cases with the annotated schema and a 150- and a
+- [X] T006 [US1] Performance with pickers: `DocumentForm.spec.tsx` cases with the annotated schema and a 150- and a
   600-level document: open a level and a puzzle, type in a stone picker; one graphemes and one words request in all;
   every opened field gets the same options array. (FR-010, SC-002, SC-003)
 

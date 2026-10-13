@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 import { useState } from 'react'
@@ -9,6 +9,11 @@ import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.js
 import ftmContentSchema from '@/shared/api/mock/fixtures/ftm-content-schema.json'
 import { ThemeProvider } from '@mui/material/styles'
 
+import { ApiProvider } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+
+import * as cmsSources from '../model/cmsSources'
+import { CmsOptionsProvider } from './cmsOptions'
 import { DocumentForm, type ProblemSnapshot } from './DocumentForm'
 import { createFormValidator } from './schemaTools'
 
@@ -205,4 +210,86 @@ describe('DocumentForm: the Form tab (spec 008, US4)', () => {
     await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
     expect(await axe(container)).toHaveNoViolations()
   })
+})
+
+describe('DocumentForm with CMS pickers: a full FTM document (spec 009, FR-010, SC-002, SC-003)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  /** The Form tab as the editor renders it: inside the options provider, for English. */
+  function withPickers(initial: unknown, spy: (document: unknown) => void) {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const lists = { graphemes: jest.spyOn(api.graphemes, 'list'), words: jest.spyOn(api.words, 'list') }
+    // Every options array any field got, by sources: one array per source set means nothing was built per field.
+    const handedOut = new Map<string, Set<unknown>>()
+    const build = cmsSources.buildCatalog
+    const builds = jest.spyOn(cmsSources, 'buildCatalog').mockImplementation((...args) => {
+      const catalog = build(...args)
+      return {
+        ...catalog,
+        options: (sources) => {
+          const options = catalog.options(sources)
+          const key = [...sources].sort().join('+')
+          handedOut.set(key, (handedOut.get(key) ?? new Set()).add(options))
+          return options
+        },
+      }
+    })
+    render(
+      <ApiProvider api={api}>
+        <CmsOptionsProvider schema={schema} langCode="en">
+          <Harness initial={initial} spy={spy} />
+        </CmsOptionsProvider>
+      </ApiProvider>,
+    )
+    return { lists, builds, handedOut }
+  }
+
+  /**
+   * Opens a level and its first puzzle (with `all`, every puzzle and stone of it too) and replaces the first puzzle's
+   * prompt text with `letter` in one keystroke. Answers how many stone pickers the level shows.
+   */
+  async function editAPrompt(level: number, letter: string, all: boolean) {
+    const toggle = levels().getByRole('button', { name: `Open Level ${String(level)}` })
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAccessibleName(`Close Level ${String(level)}`)
+    // Queries stay inside the opened level: role queries over hundreds of level headers are what is slow in jsdom.
+    const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    if (!body) throw new Error('no level body')
+    const inLevel = within(body)
+    const puzzles = inLevel.getAllByRole('button', { name: /^Open Puzzle \d+$/ })
+    for (const button of all ? puzzles : puzzles.slice(0, 1)) await userEvent.click(button)
+    if (all) for (const button of inLevel.getAllByRole('button', { name: /^Open Stone \d+$/ })) await userEvent.click(button)
+    const [prompt] = inLevel.getAllByRole('combobox', { name: 'Prompt text' })
+    if (!(prompt instanceof HTMLInputElement)) throw new Error('no prompt picker')
+    await userEvent.type(prompt, letter, { initialSelectionStart: 0, initialSelectionEnd: prompt.value.length })
+    return inLevel.queryAllByRole('combobox', { name: 'Stone text' }).length
+  }
+
+  it.each([
+    [150, true],
+    [600, false],
+  ])('loads the lists once and hands every picker the same options, with %i levels', async (n, all) => {
+    const big = bigDocument(n)
+    const spy = jest.fn()
+    const { lists, builds, handedOut } = withPickers(big, spy)
+    expect(levels().getAllByRole('button', { name: /^Open Level \d+$/ })).toHaveLength(n)
+    // No level has fields until opened (checked by role on the smaller document; both are the same code).
+    if (all) expect(levels().queryAllByRole('combobox')).toHaveLength(0)
+    const level = Math.floor(n / 2)
+    await waitFor(() => expect(builds).toHaveBeenCalledTimes(1))
+    const stones = await editAPrompt(level, 'q', all)
+    // With every puzzle and stone of a level open, the level holds well over ten stone pickers besides its prompts.
+    if (all) expect(stones).toBeGreaterThan(10)
+    const changed = last(spy)
+    expect(changed.Levels[level - 1]?.Puzzles[0]?.prompt.PromptText).toBe('q')
+    // Typing touched one level only.
+    expect(changed.Levels.filter((l, i) => l !== big.Levels[i])).toHaveLength(1)
+    expect(lists.graphemes).toHaveBeenCalledTimes(1)
+    expect(lists.words).toHaveBeenCalledTimes(1)
+    expect(builds).toHaveBeenCalledTimes(1)
+    // One options array per source set, however many pickers: stones (grapheme), prompts (both), recordings (audio).
+    if (all) expect(handedOut.get('grapheme')?.size).toBe(1)
+    expect(handedOut.get('grapheme+word')?.size).toBe(1)
+    expect(handedOut.get('audio')?.size).toBe(1)
+  }, 60_000)
 })
