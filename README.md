@@ -71,8 +71,10 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` ·
-`/publish` · `/tokens` · `/users` (admins only). See [contracts/routes.md](specs/001-cms-frontend/contracts/routes.md).
+`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
+`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/tokens` · `/users` (admins only). See
+[contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
+chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors.
 
 ## Scripts
 
@@ -99,13 +101,14 @@ src/
 │   ├── auth/            # Session, sign-in, route guards, role permissions
 │   ├── languages/  inventory/  preview/  manifests/
 │   ├── upload/  publish/  tokens/  users/
+│   ├── current-language/  graphemes/  words/   # The header's language picker; spec 007's sections
 │   │   ├── components/  # Pages and components, each with its *.spec.tsx beside it
 │   │   ├── model/       # Pure TypeScript domain logic (+ *.spec.ts)
 │   │   └── index.ts     # The feature's public API
 ├── shared/
 │   ├── api/             # CmsApi contract, DTOs, errors, ApiProvider, mock/ and http/
 │   ├── hooks/           # useAsync
-│   ├── lib/             # Formatting helpers
+│   ├── lib/             # Formatting and media-file helpers
 │   └── ui/              # Thin MUI-based primitives, layout pieces, toasts, confirm dialogs
 └── test/                # Jest environment, setup and render helpers
 ```

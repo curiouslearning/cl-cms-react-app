@@ -105,7 +105,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T013 Accessibility: add `/graphemes`, `/graphemes/:id`, `/words`, `/words/:id` for each role and
   `/graphemes/new`, `/words/new` for an editor (and the not-authorized screen for a contributor) to
   `src/app/a11y.spec.tsx`. (FR-015, SC-002)
-- [ ] T014 README: routes and project structure.
+- [X] T014 README: routes and project structure.
 - [ ] T015 Generate `specs/007-graphemes-words/test-plan.md` from the template (traceability for every acceptance
   scenario, coverage from `npm run test:coverage`, latest `npm run verify`).
 - [ ] T016 Update `CHANGELOG.md` under `[Unreleased]` with a link to the spec folder.
