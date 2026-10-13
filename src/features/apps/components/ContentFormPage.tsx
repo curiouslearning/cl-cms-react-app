@@ -224,6 +224,7 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
             key={`${app.id}@${app.schemaVersion}`}
             ref={editor}
             schema={app.schema}
+            langCode={langCode}
             initialDocument={content ? content.data : undefined}
             readOnly={!editable}
             problems={snapshot}

@@ -39,7 +39,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 2: User Story 1 - Pick letters and words from the CMS (P1)
 
-- [ ] T004 [US1] Options provider `src/features/apps/editor/cmsOptions.tsx` (research R2, R8): loads graphemes/words
+- [X] T004 [US1] Options provider `src/features/apps/editor/cmsOptions.tsx` (research R2, R8): loads graphemes/words
   for the content language once per language, only the lists the schema's annotations need, ignores stale responses,
   Retry after a failure; `DocumentEditor` gets `langCode`, wraps the Form tab in the provider and shows the
   no-language and failure notes; `ContentFormPage` passes its language. Spec: `cmsOptions.spec.tsx` (one request per

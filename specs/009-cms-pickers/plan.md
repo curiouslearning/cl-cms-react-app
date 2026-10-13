@@ -87,6 +87,7 @@ src/
 │   └── editor/
 │       ├── schemaTools.ts                # + x-cms-source on both Ajv instances (R6)
 │       ├── cmsOptions.tsx (+ spec)       # provider + context: load once per language (R2, R8)
+│       ├── cmsOptionsContext.ts          # the options state, its context and `useCmsOptions`
 │       ├── CmsPickerWidget.tsx (+ spec)  # the TextWidget override (R1, R3, R5)
 │       ├── formSettings.ts               # + FORM_WIDGETS
 │       ├── DocumentForm.tsx, CollectionField.tsx  # pass the widgets

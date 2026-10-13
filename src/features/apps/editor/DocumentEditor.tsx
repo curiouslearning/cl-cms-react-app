@@ -8,6 +8,7 @@ import { Muted } from '@/shared/ui/layout'
 import { Notice } from '@/shared/ui/notice'
 
 import { parseDocument } from '../model/documentText'
+import { CmsOptionsNote, CmsOptionsProvider } from './cmsOptions'
 import { DocumentForm, type ProblemSnapshot } from './DocumentForm'
 import { JsonDocumentField, type JsonDocumentHandle } from './JsonDocumentField'
 import { createFormValidator, formSchema, schemaDefaults, validateDocument } from './schemaTools'
@@ -34,6 +35,8 @@ export interface DocumentEditorProps {
   readonly ref?: Ref<DocumentEditorHandle>
   /** The app's saved schema. */
   readonly schema: JsonObject
+  /** The content's language (`''` = none chosen): the pickers offer its CMS graphemes and words (spec 009). */
+  readonly langCode: string
   /** The saved document, or `undefined` for a new content, which starts from the schema's defaults (research R20). */
   readonly initialDocument: unknown
   readonly readOnly: boolean
@@ -50,7 +53,7 @@ type TabName = 'form' | 'json'
  * schema and a JSON tab, over the same document. Switching carries the document over; text that isn't JSON keeps the
  * editor on the JSON tab.
  */
-export function DocumentEditor({ ref, schema, initialDocument, readOnly, problems, onReplaced }: DocumentEditorProps) {
+export function DocumentEditor({ ref, schema, langCode, initialDocument, readOnly, problems, onReplaced }: DocumentEditorProps) {
   const id = useId()
   // One rjsf validator per editor, and the page mounts one editor per app schema (keyed by app and version; R14).
   const [validator] = useState(createFormValidator)
@@ -103,7 +106,7 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
   }
 
   return (
-    <Box>
+    <CmsOptionsProvider schema={schema} langCode={langCode}>
       <Tabs value={tab} onChange={(_, next: TabName) => switchTo(next)} aria-label="Document editor">
         <Tab label="Form" value="form" id={`${id}-tab-form`} aria-controls={`${id}-panel`} disabled={!compiled.ok} />
         <Tab label="JSON" value="json" id={`${id}-tab-json`} aria-controls={`${id}-panel`} />
@@ -122,14 +125,17 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
             }}
           />
         ) : compiled.ok ? (
-          <DocumentForm
-            schema={schema}
-            validator={validator}
-            document={document}
-            onChange={setDocument}
-            problems={problems}
-            readonly={readOnly}
-          />
+          <>
+            <CmsOptionsNote />
+            <DocumentForm
+              schema={schema}
+              validator={validator}
+              document={document}
+              onChange={setDocument}
+              problems={problems}
+              readonly={readOnly}
+            />
+          </>
         ) : null}
         {compiled.ok ? null : (
           <Box sx={{ mt: 1 }}>
@@ -140,6 +146,6 @@ export function DocumentEditor({ ref, schema, initialDocument, readOnly, problem
         )}
         {tab === 'form' && compiled.ok ? <Muted>Problems are checked when you save.</Muted> : null}
       </Box>
-    </Box>
+    </CmsOptionsProvider>
   )
 }
