@@ -52,7 +52,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 2: User Story 1 - See the apps the CMS manages (P1)
 
-- [ ] T004 [US1] `src/features/apps/`: `components/AppListPage.tsx` (table: name link, URL, schema version, contents,
+- [X] T004 [US1] `src/features/apps/`: `components/AppListPage.tsx` (table: name link, URL, schema version, contents,
   updated; "New app" for admins; empty and error states), `model/appRules.ts` (paths), `index.ts`; nav item "Apps" in
   `features/auth/model/permissions.ts`; `loadApps` in `src/app/pages/sectionLoaders.ts`, lazy pages, `/apps` route;
   prefetch target `/apps` in `src/build/prefetchManifest.ts`. Specs: `AppListPage.spec.tsx`, `permissions.spec.ts`,

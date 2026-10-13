@@ -80,7 +80,7 @@ describe('prefetching likely-next code while idle (spec 004, T041, T049)', () =>
   })
 
   it('picks the confirmation dialog and the sections in the person’s navigation', () => {
-    expect(likelyNext('contributor')).toEqual(['confirm', '/languages', '/graphemes', '/words', '/inventory', '/manifests', '/upload', '/publish', '/tokens'])
+    expect(likelyNext('contributor')).toEqual(['confirm', '/languages', '/graphemes', '/words', '/inventory', '/manifests', '/upload', '/publish', '/apps', '/tokens'])
     expect(likelyNext('admin')).toContain('/users')
   })
 })

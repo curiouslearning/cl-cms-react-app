@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  AppListPage,
   GraphemeDetailPage,
   GraphemeListPage,
   InventoryPage,
@@ -68,6 +69,7 @@ function sectionRoutes(): RouteObject[] {
     },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
+    { path: 'apps', children: [{ index: true, element: <AppListPage /> }] },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,
