@@ -9,9 +9,8 @@ npm run verify
 
 ## Manual (mock mode, `npm run dev`)
 
-Until the mock seed carries FTM schema 2.1.0 (follow-up task), the seeded Feed The Monster app has no annotations.
-To try the pickers before then, edit the app as an admin and upload a schema file carrying `x-cms-source` (for example
-`ftm-cms/content-schema.json` from a 2.1.0 build).
+The seeded Feed The Monster app carries FTM content schema 2.1.0, whose stone text, prompt text and prompt recording
+are annotated with `x-cms-source`.
 
 1. Sign in as an editor. Open **Graphemes** (English), open `a`, upload a recording for its sound; open **Words**,
    open `cat`, upload a recording. (The seed has no recordings.)

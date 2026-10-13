@@ -88,7 +88,7 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
   registered too for parity (contract §5: every validator registers it). `formSchema()` passes the keyword through
   untouched.
 
-## R7. The test schema until FTM 2.1.0 ships
+## R7. The test schema until FTM 2.1.0 ships (resolved by T012)
 
 - **Decision**: `src/test/ftmSchemaWithSources.ts` derives, from the 2.0.0 fixture, a copy with exactly the
   contract's annotations (`stone.StoneText: "grapheme"`, `prompt.PromptText: ["grapheme","word"]`,
@@ -96,6 +96,9 @@ Decisions for spec 009. Each: Decision · Rationale · Alternatives considered.
   When ftm-cms publishes 2.1.0 (commit and sha256 from the orchestrator), a follow-up task copies it into the seed
   fixture and the helper is removed or reduced to re-exporting the fixture.
 - **Rationale**: the user allowed a local test schema; the seed must stay a byte-exact copy of a released schema.
+- **Outcome (T012)**: ftm-cms released 2.1.0 (commit 702627c9, sha256 of the LF bytes f149c308…9946ce) with exactly
+  these annotations. The seed fixture is now that byte-exact copy, and the helper re-exports it (plus `withoutSources`
+  for comparisons).
 
 ## R8. Contributors and missing languages
 

@@ -3,7 +3,7 @@ import type { RJSFSchema } from '@rjsf/utils'
 import type { JsonObject } from '@/shared/api'
 import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.json'
 import ftmContentSchema from '@/shared/api/mock/fixtures/ftm-content-schema.json'
-import { ftmSchemaWithSources } from '@/test/ftmSchemaWithSources'
+import { ftmSchemaWithSources, withoutSources } from '@/test/ftmSchemaWithSources'
 
 import { createFormValidator, documentLayout, formSchema, resolveRef, schemaDefaults, validateDocument } from './schemaTools'
 
@@ -48,7 +48,9 @@ describe('x-cms-source is an annotation (spec 009, US1 scenario 9, research R6)'
   it('compiles an annotated schema in the browser check and checks documents exactly as without it', () => {
     expect(validateDocument(annotated, ftmEnglishStarter)).toEqual({ ok: true, issues: [] })
     const broken = { ...ftmEnglishStarter, Levels: [{ ...ftmEnglishStarter.Levels[0], LevelMeta: 3 }] }
-    expect(validateDocument(annotated, broken)).toEqual(validateDocument(ftm, broken))
+    const plain = withoutSources(annotated)
+    expect(JSON.stringify(plain)).not.toContain('x-cms-source')
+    expect(validateDocument(annotated, broken)).toEqual(validateDocument(plain, broken))
   })
 
   it('accepts unknown annotation values and never validates with them', () => {

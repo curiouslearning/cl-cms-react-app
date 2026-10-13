@@ -190,6 +190,6 @@ A contributor opens a content and sees every value, including the annotated ones
   server serves the public links) and the value itself otherwise; the game uses the public link.
 - In mock mode the public audio links point at the configured API base (as the public content links do, spec 008);
   without a real API holding the same ids they don't play in the game.
-- Until ftm-cms releases content schema 2.1.0, the mock seed keeps schema 2.0.0 (no annotations); the tests use a copy
-  of it carrying the contract's annotations. Re-syncing the seed is a follow-up task once the release's commit and
-  sha256 are known.
+- The mock seed's Feed The Monster app carries FTM content schema 2.1.0 (ftm-cms 702627c9), the released schema with
+  the annotations (task T012). Its recording description says MP3 and WAV play everywhere; the Form tab shows it as the
+  prompt recording's help text.

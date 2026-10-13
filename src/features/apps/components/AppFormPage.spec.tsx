@@ -46,7 +46,7 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create app' }))
     expect(await location()).toHaveTextContent(/^\/apps\/app-/)
     expect(create).toHaveBeenCalledWith({ name: 'Demo', url: 'https://demo.example.org/play?x=1' })
-    expect(await screen.findByText('App "Demo" created, schema 2.0.0 loaded from the app')).toBeInTheDocument()
+    expect(await screen.findByText('App "Demo" created, schema 2.1.0 loaded from the app')).toBeInTheDocument()
   })
 
   it('shows the server’s message when the schema can’t be loaded, creating nothing (scenario 7)', async () => {
@@ -189,7 +189,7 @@ describe('AppFormPage: edit (spec 008, US2; contract v2)', () => {
     expect(screen.getByRole('heading', { name: 'Edit app "Feed The Monster"' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Feed The Monster')
     expect(screen.getByLabelText('URL')).toHaveValue('http://localhost:8080/')
-    expect(screen.getByText('Current schema version: 2.0.0')).toBeInTheDocument()
+    expect(screen.getByText('Current schema version: 2.1.0')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Load from the app' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Upload a schema file' })).not.toBeChecked()
     expect(screen.getByRole('radio', { name: 'Keep the current schema' })).not.toBeChecked()
@@ -230,7 +230,7 @@ describe('AppFormPage: edit (spec 008, US2; contract v2)', () => {
     await form()
     await fill('FTM', 'http://localhost:8080/')
     await userEvent.click(screen.getByRole('radio', { name: 'Keep the current schema' }))
-    expect(screen.getByText('The app keeps schema 2.0.0.')).toBeInTheDocument()
+    expect(screen.getByText('The app keeps schema 2.1.0.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await location()).toHaveTextContent(`/apps/${FTM}`)
     expect(update).toHaveBeenCalledWith(FTM, { name: 'FTM' })
@@ -262,11 +262,11 @@ describe('AppFormPage: edit (spec 008, US2; contract v2)', () => {
     expect(
       await screen.findByText(
         "Saved your changes, but the schema couldn't be loaded: Could not fetch the app schema from " +
-          'https://ftm.invalid/content-schema.json: the host could not be reached The app keeps schema 2.0.0.',
+          'https://ftm.invalid/content-schema.json: the host could not be reached The app keeps schema 2.1.0.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Current location' })).not.toBeInTheDocument()
-    expect(mock.controls.db.apps[0]).toMatchObject({ url: 'https://ftm.invalid/', schemaVersion: '2.0.0' })
+    expect(mock.controls.db.apps[0]).toMatchObject({ url: 'https://ftm.invalid/', schemaVersion: '2.1.0' })
     // A second save retries only the reload: the URL is already saved.
     const update = jest.spyOn(mock.api.apps, 'update')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))

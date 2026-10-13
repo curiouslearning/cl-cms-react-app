@@ -29,7 +29,7 @@ describe('AppDetailPage (spec 008, US3)', () => {
     expect(link).toHaveAttribute('href', 'http://localhost:8080/')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(detail('Schema version')).toBe('2.0.0')
+    expect(detail('Schema version')).toBe('2.1.0')
     expect(detail('Schema address')).toBe('http://localhost:8080/content-schema.json')
     expect(detail('Schema source')).toBe('Uploaded as a file')
     expect(detail('Updated')).toMatch(/^2026-09-29 10:00/)
@@ -85,7 +85,7 @@ describe('AppDetailPage (spec 008, US3)', () => {
     expect(
       await card.findByText("Could not fetch the app schema from https://ftm.invalid/content-schema.json: the host could not be reached"),
     ).toBeInTheDocument()
-    expect(detail('Schema version')).toBe('2.0.0')
+    expect(detail('Schema version')).toBe('2.1.0')
   })
 
   it.each<Role>(['user', 'contributor'])('offers %s no Edit, Reload schema or Delete (scenario 6; US2 scenario 10)', async (role) => {

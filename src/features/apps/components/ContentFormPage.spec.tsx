@@ -227,7 +227,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await userEvent.type(screen.getByLabelText('Name'), ' (renamed)')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This content was last validated against schema 2.0.0; the app is now on 3.0.0, and every save (even a rename) must match it.',
+      'This content was last validated against schema 2.1.0; the app is now on 3.0.0, and every save (even a rename) must match it.',
     )
   })
 

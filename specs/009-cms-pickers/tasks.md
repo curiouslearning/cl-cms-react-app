@@ -77,13 +77,17 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [ ] T011 Generate `specs/009-cms-pickers/test-plan.md` from `.specify/templates/test-plan-template.md` (traceability
   for every scenario, coverage, the latest `npm run verify`).
 
-## Pending
+## Phase 6: Follow-ups
 
-- Re-sync the mock seed schema to FTM content schema 2.1.0 (the `x-cms-source` annotations): added as a task with the
-  next free ID when the orchestrator sends the ftm-cms commit and its sha256 (research R7).
+- [X] T012 Re-sync the mock seed schema to FTM content schema 2.1.0 (ftm-cms commit 702627c9, sha256 of the LF bytes
+  f149c308…9946ce, no `$id`): the seed fixture `src/shared/api/mock/fixtures/ftm-content-schema.json` is a byte-exact
+  copy (the three `x-cms-source` annotations of contract §5 and the longer `audioUrl` description); the seeded app is on
+  2.1.0; `src/test/ftmSchemaWithSources.ts` now re-exports the fixture (research R7) and gives `withoutSources` for the
+  "checks exactly as without it" case; the contract is re-copied (its §2 reference line changed). Specs:
+  `schemaTools.spec.ts`, `AppDetailPage.spec.tsx`, `AppFormPage.spec.tsx`. Taken after T003, before T004.
 
 ## Dependencies
 
 - T001, T002 and T003 are independent ([P]); T004 needs T003; T005 needs T001, T004; T006 needs T005; T007 needs T002,
   T005; T008 needs T005; T009–T011 last, in order.
-- One commit per task, in ID order.
+- One commit per task, in ID order, except T012 (taken after T003, when the schema was released).

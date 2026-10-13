@@ -31,7 +31,7 @@ describe('AppListPage (spec 008, US1)', () => {
     const cells = row('Feed The Monster')
       .getAllByRole('cell')
       .map((c) => c.textContent)
-    expect(cells.slice(0, 4)).toEqual(['Feed The Monster', 'http://localhost:8080/', '2.0.0', '1'])
+    expect(cells.slice(0, 4)).toEqual(['Feed The Monster', 'http://localhost:8080/', '2.1.0', '1'])
     // The local time (Jest runs in UTC), then its full form, the time's description.
     expect(cells[4]).toMatch(/^2026-09-29 10:00/)
     expect(screen.getByRole('link', { name: 'Feed The Monster' })).toHaveAttribute('href', `/apps/${APP_SEED_IDS.ftm}`)

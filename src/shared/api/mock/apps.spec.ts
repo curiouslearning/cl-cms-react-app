@@ -11,14 +11,14 @@ const STARTER = APP_SEED_IDS.ftmEnglishStarter
 const schema = (version: string, extra: JsonObject = {}): JsonObject => ({ type: 'object', 'x-schema-version': version, ...extra })
 
 describe('mock apps (spec 008, contract §2)', () => {
-  it('seeds Feed The Monster with the FTM schema 2.0.0 and one content', async () => {
+  it('seeds Feed The Monster with the FTM schema 2.1.0 and one content', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     expect(await api.apps.list()).toEqual([
       {
         id: FTM,
         name: 'Feed The Monster',
         url: 'http://localhost:8080/',
-        schemaVersion: '2.0.0',
+        schemaVersion: '2.1.0',
         contentCount: 1,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
@@ -27,7 +27,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     const app = await api.apps.get(FTM)
     expect(app.schema).toEqual(ftmContentSchema)
     expect(app).toMatchObject({
-      schemaVersion: '2.0.0',
+      schemaVersion: '2.1.0',
       schemaUrl: 'http://localhost:8080/content-schema.json',
       schemaFetchedAt: null,
     })
@@ -83,7 +83,7 @@ describe('mock apps (spec 008, contract §2)', () => {
 
   it('serves the seeded FTM schema by default, and fails to load from .invalid hosts with 422', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/' })).resolves.toMatchObject({ schemaVersion: '2.0.0' })
+    await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/' })).resolves.toMatchObject({ schemaVersion: '2.1.0' })
     await expect(api.apps.create({ name: 'Gone', url: 'https://gone.invalid/' })).rejects.toEqual(
       new ApiError("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached", 422),
     )
@@ -115,7 +115,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     const app = await api.apps.reloadSchema(FTM)
     expect(app).toMatchObject({ schemaVersion: '1.1.0', schemaFetchedAt: expect.any(String) })
     expect(app.schema['x-schema-version']).toBe('1.1.0')
-    expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.0.0')
+    expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.1.0')
     version = ''
     await expect(api.apps.reloadSchema(FTM)).rejects.toMatchObject({ status: 400 })
     await expect(api.apps.get(FTM)).resolves.toMatchObject({ schemaVersion: '1.1.0' })
@@ -149,7 +149,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const app = await api.apps.update(FTM, { url: 'https://ftm.example.org/?a=1', schema: { ...ftmContentSchema, 'x-schema-version': '1.1.0' } })
     expect(app).toMatchObject({ name: 'Feed The Monster', url: 'https://ftm.example.org/?a=1', schemaVersion: '1.1.0' })
-    expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.0.0')
+    expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.1.0')
   })
 
   it('refuses app writes from non-admins with 403, and lets every role read', async () => {
@@ -184,7 +184,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
         appId: FTM,
         name: 'English – starter levels',
         langCode: 'en',
-        schemaVersion: '2.0.0',
+        schemaVersion: '2.1.0',
         publicUrl: `${window.location.origin}/api/public/contents/${STARTER}`,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
@@ -205,7 +205,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
   it('creates a valid content for editors, stamped with the app’s schema version', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     const created = await api.appContents.create(FTM, { name: ' Swahili ', langCode: 'sw', data: ftmEnglishStarter })
-    expect(created).toMatchObject({ appId: FTM, name: 'Swahili', langCode: 'sw', schemaVersion: '2.0.0', data: ftmEnglishStarter })
+    expect(created).toMatchObject({ appId: FTM, name: 'Swahili', langCode: 'sw', schemaVersion: '2.1.0', data: ftmEnglishStarter })
     expect((await api.appContents.list(FTM)).map((c) => c.name)).toEqual(['English – starter levels', 'Swahili'])
     expect((await api.apps.list())[0]?.contentCount).toBe(2)
   })
@@ -216,7 +216,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
     expect(error).toBeInstanceOf(ApiError)
     if (!(error instanceof ApiError)) return
     expect(error.status).toBe(422)
-    expect(error.message).toBe("Content does not match the app schema 2.0.0 (8 problems)")
+    expect(error.message).toBe("Content does not match the app schema 2.1.0 (8 problems)")
     expect(error.issues[0]).toEqual({ path: '/', message: "must have required property 'title'" })
     expect(error.issues).toHaveLength(8)
   })
@@ -293,7 +293,7 @@ describe('mock 422 like the API (cl-cms-express-api 010)', () => {
     const error: unknown = await api.appContents
       .update(FTM, STARTER, { data: { ...ftmEnglishStarter, ...extra } })
       .catch((e: unknown) => e)
-    expect(error).toMatchObject({ status: 422, message: 'Content does not match the app schema 2.0.0 (60 problems)' })
+    expect(error).toMatchObject({ status: 422, message: 'Content does not match the app schema 2.1.0 (60 problems)' })
     expect(error instanceof ApiError ? error.issues : []).toHaveLength(50)
   })
 })

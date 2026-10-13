@@ -38,7 +38,7 @@ combination, never per field (research R2). Start-up JS unchanged (135.7 kB of 1
 `editor` chunk.
 
 **Constraints**: contract v3 §5 is fixed; the API's `publicAudioUrl` and public audio routes are built in parallel
-(cl-cms-express-api 011); FTM schema 2.1.0 isn't released yet (research R7). Every task commit passes `npm run verify`.
+(cl-cms-express-api 011); FTM schema 2.1.0 was released during the work and re-synced into the seed (T012, research R7). Every task commit passes `npm run verify`.
 
 **Scale/Scope**: ~100 graphemes and words per language; hundreds of annotated fields in a full FTM document (only the
 opened puzzles' fields are mounted).
@@ -80,7 +80,7 @@ specs/009-cms-pickers/
 
 ```text
 src/
-├── test/ftmSchemaWithSources.ts          # the 2.0.0 fixture + the contract's annotations (until 2.1.0, R7)
+├── test/ftmSchemaWithSources.ts          # the seeded 2.1.0 schema for tests, + withoutSources (R7, T012)
 ├── features/apps/
 │   ├── model/cmsSources.ts (+ spec)      # sources, catalog, matching (pure)
 │   ├── components/ContentFormPage.tsx    # passes the content language to the editor
@@ -103,8 +103,8 @@ src/
   and on `Word` in all grapheme/word responses (lists, get, create/update, audio upload answers), absolute, `null`
   without audio; the public routes `GET /api/public/graphemes/:gid/sounds/:sid/audio` and
   `GET /api/public/words/:wid/audio` with CORS `*`. The frontend tolerates the field's absence meanwhile (R4).
-- **ftm-cms (schema 2.1.0)**: the three annotations exactly as contract §5; the orchestrator sends the commit and
-  sha256 to re-sync the mock seed (follow-up task).
+- **ftm-cms (schema 2.1.0)**: released as commit 702627c9 with the three annotations exactly as contract §5; the mock
+  seed is re-synced (T012).
 
 ## Complexity Tracking
 
