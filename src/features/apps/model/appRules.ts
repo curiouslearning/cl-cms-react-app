@@ -1,5 +1,50 @@
+import type { JsonObject } from '@/shared/api'
+import { schemaUrlFor } from '@/shared/api/schemaUrl'
+
 /** Addresses of the Apps section (spec 008). */
 export const APPS_PATH = '/apps'
 export const NEW_APP_PATH = '/apps/new'
 export const appPath = (id: string) => `/apps/${encodeURIComponent(id)}`
 export const appEditPath = (id: string) => `${appPath(id)}/edit`
+
+export const APP_NAME_MAX = 100
+
+/** Why an app name can't be saved, or `null` when it can (it is trimmed). */
+export function appNameProblem(name: string): string | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'Name is required.'
+  if (trimmed.length > APP_NAME_MAX) return `Name must be at most ${String(APP_NAME_MAX)} characters.`
+  return null
+}
+
+/** Why an app URL can't be saved, or `null` when it can: an absolute http(s) address. */
+export function appUrlProblem(url: string): string | null {
+  if (!url.trim()) return 'URL is required.'
+  return schemaUrlFor(url.trim()) === null ? 'URL must be an absolute http or https address, e.g. https://example.org/.' : null
+}
+
+/** A schema file read in the browser (research R5). */
+export type SchemaReading =
+  | { readonly ok: true; readonly schema: JsonObject; readonly version: string }
+  | { readonly ok: false; readonly problem: string }
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Reads a schema file's text: a JSON object with a string `x-schema-version`, or why it can't be used. */
+export function readSchema(text: string): SchemaReading {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch (error) {
+    return { ok: false, problem: `The file isn't valid JSON: ${error instanceof Error ? error.message : String(error)}` }
+  }
+  if (!isJsonObject(value)) return { ok: false, problem: 'The schema must be a JSON object.' }
+  const version = value['x-schema-version']
+  if (typeof version !== 'string' || !version) return { ok: false, problem: 'The schema has no string "x-schema-version".' }
+  return { ok: true, schema: value, version }
+}
+
+/** Where an app's schema comes from on save (research R17). `keep` is offered on edit only. */
+export type SchemaSource = 'app' | 'file' | 'keep'

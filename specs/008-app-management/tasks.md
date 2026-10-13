@@ -62,7 +62,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 3: User Story 2 - Register and edit an app (P1)
 
-- [ ] T005 [US2] App rules in `model/appRules.ts` (`appNameProblem`, `appUrlProblem`, `readSchema`); the schema file
+- [X] T005 [US2] App rules in `model/appRules.ts` (`appNameProblem`, `appUrlProblem`, `readSchema`); the schema file
   control `components/SchemaFileField.tsx` (file picker, shows the parsed version or the problem); the schema choice
   `components/SchemaSourceField.tsx` (radio group: "Load from the app" with the derived address from `schemaUrlFor`,
   "Upload a schema file" with the file field, and on edit "Keep the current schema"; research R17);
@@ -70,8 +70,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   create sends `{ name, url }` or with the uploaded `schema`; edit sends only changed fields, then `reloadSchema` for
   "Load from the app", reporting a reload failure after a saved PATCH; server errors incl. 422 `SCHEMA_FETCH_FAILED`
   shown; details page opened after save with a toast naming the schema version; not-found state); admin-only routes.
-  Specs: `appRules.spec.ts`, `SchemaFileField.spec.tsx`, `SchemaSourceField.spec.tsx`, `AppFormPage.spec.tsx`,
-  `routes.spec.tsx` (not authorized for user). (US2 scenarios 1–10, 12–13, FR-003, FR-004, FR-014)
+  `fileText` in `src/shared/lib/fileText.ts` (jsdom has no `Blob.text()`). Specs: `appRules.spec.ts`,
+  `SchemaFileField.spec.tsx`, `AppFormPage.spec.tsx` (also the schema choice and the not-authorized routes),
+  `fileText.spec.ts`. (US2 scenarios 1–10, 12–13, FR-003, FR-004, FR-014)
 
 ---
 
