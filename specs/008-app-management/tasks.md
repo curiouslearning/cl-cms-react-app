@@ -199,6 +199,12 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T029 Bring `CHANGELOG.md` and `test-plan.md` up to date with QA round 1 (Launch from `publicUrl`, new rows,
   verify and coverage results, known gaps).
 
+## Phase 10: QA round 2
+
+- [ ] T030 Fix T022: after the JSON tab's text replaced the document (or a file was loaded), its text becomes the new
+  baseline, so a later tab switch doesn't clear the problems a save from the JSON tab just set (browser check or
+  server 422). Spec: `ContentFormPage.spec.tsx`. (FR-018)
+
 ## Dependencies
 
 - T001 → T002 (the mock's `launchUrl`) → T003.

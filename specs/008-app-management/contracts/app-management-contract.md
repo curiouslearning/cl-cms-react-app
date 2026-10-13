@@ -44,7 +44,7 @@ Reference schema: `ftm-cms/content-schema.json` (commit 6e50ea5d, x-schema-versi
 | GET | `/apps/:id` | any signed-in | full app incl. `schema`. 404 |
 | PATCH | `/apps/:id` | admin | any of `{name,url,schema}`. Existing contents are NOT re-validated; they keep their own `schemaVersion` |
 | DELETE | `/apps/:id` | admin | 409 if it still has contents, 204 otherwise |
-| GET | `/apps/:id/contents?lang=<code>` | any signed-in | list without `data`: `{id,appId,name,langCode,schemaVersion,createdAt,updatedAt}`. `lang` optional filter |
+| GET | `/apps/:id/contents?lang=<code>` | any signed-in | list without `data`: `{id,appId,name,langCode,schemaVersion,publicUrl,createdAt,updatedAt}` (full content adds `data`). `lang` optional filter |
 | POST | `/apps/:id/contents` | editor roles | `{name,langCode,data}`. `data` validated against the app schema → 422 with `errors:[{path,message}]` inside the project's error envelope. 201 full content |
 | GET | `/apps/:id/contents/:contentId` | any signed-in | full content incl. `data` |
 | PATCH | `/apps/:id/contents/:contentId` | editor roles | any of `{name,langCode,data}`; revalidates `data` and stamps the current app schemaVersion |
