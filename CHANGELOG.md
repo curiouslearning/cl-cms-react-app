@@ -206,6 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Content Form with several levels open**: each open level (or other list item) now has its own field ids. Before,
+  a second open level's fields had no accessible name, and their labels, help, problems and "Not in CMS" hints pointed
+  at the first level's fields for screen readers ([spec 009, T017](specs/009-cms-pickers/tasks.md)).
 - A Languages test that failed now and then under `npm run verify` waits for the page to navigate
   ([spec 007, T017](specs/007-graphemes-words/tasks.md)).
 - From the first browser QA run ([spec 005](specs/005-qa-followups/spec.md)):

@@ -2,7 +2,7 @@
 
 **Feature**: `specs/009-cms-pickers/` | **Branch**: `009-cms-pickers` (from `008-app-management` at ccc4595) | **Date**: 2026-10-14
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Ready for sign-off (updated for QA round 1)
+**Status**: Ready for sign-off (updated for QA rounds 1 and 2)
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`).
 
@@ -66,7 +66,7 @@ axe 4.12 check); QA round 1: headless Edge against cl-cms-express-api 011 and th
 | — | FR-008 validators | see scenario 9 | `schemaTools.ts` | ✅ Pass |
 | — | FR-009 `publicAudioUrl` | `dto.spec.ts` → "reads graphemes, sounds, phonemes and words (spec 007), …", "reads a missing publicAudioUrl as null while the API catches up (spec 009, research R4)", "rejects a sound / word whose public audio link is not text"; `graphemes.spec.ts`, `words.spec.ts` (decoded shapes); `lexicon.spec.ts` → "gives a sound with audio its public audio link, on the configured API base (spec 009, research R4)", "gives a word with audio its public audio link, resolved against the CMS origin by default (spec 009)" | `dto.ts`, `lexicon.ts` | ✅ Pass |
 | — | FR-010 / SC-003 responsiveness | `DocumentForm.spec.tsx` → "loads the lists once and hands every picker the same options, with 150 levels" / "… with 600 levels" (60 s limit as spec 008), plus spec 008's 150/600-level cases unchanged | `DocumentForm.tsx`, `cmsOptions.tsx` | ✅ Pass |
-| — | FR-011 accessibility (the open list inside the page's landmarks) | `CmsPickerWidget.spec.tsx` → both "has no axe violations, …" cases (whole page, list open, `region` enabled), the keyboard cases; `ContentFormPage.spec.tsx` → "passes axe on the whole page with a picker’s list open, the list inside the page’s landmarks (FR-011, QA round 1)" (the app shell, `region` enabled); `cmsOptions.spec.tsx` (axe on the failure note); headless Edge + axe 4.12 on the whole page (T014, research R3) | `CmsPickerWidget.tsx` | ✅ Pass |
+| — | FR-011 accessibility (the open list inside the page's landmarks) | `CmsPickerWidget.spec.tsx` → both "has no axe violations, …" cases (whole page, list open, `region` enabled), the keyboard cases; `ContentFormPage.spec.tsx` → "passes axe on the whole page with a picker’s list open, the list inside the page’s landmarks (FR-011, QA round 1)" (the app shell, `region` enabled); `cmsOptions.spec.tsx` (axe on the failure note); headless Edge + axe 4.12 on the whole page (T014, research R3); `DocumentForm.spec.tsx` → "gives every element on the page its own id, and every label one field", "gives each level’s inputs and pickers their own accessible name", "marks Level 2’s field for a server problem in Level 2, not Level 1’s" (T017); `formSettings.spec.ts` (`itemIdPrefix`) | `CmsPickerWidget.tsx`, `CollectionField.tsx`, `formSettings.ts` | ✅ Pass |
 | — | SC-001 pick without typing the whole value | Covered by scenarios 3 and 13 (a few characters, then choose) | — | ✅ Pass |
 | — | SC-005 start-up budget | `npm run size`: 135.78 kB initial JS (150 kB budget) | — | ✅ Pass |
 
@@ -108,9 +108,9 @@ axe 4.12 check); QA round 1: headless Edge against cl-cms-express-api 011 and th
 | ----------- | ------ | ----- |
 | lint        | ✅      | 0 errors |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 2386/2386 (133 suites) | |
+| test        | ✅ 2392/2392 (134 suites) | |
 | build       | ✅      | editor chunk 174.0 kB gzip (lazy; was 163.4 kB) |
-| size        | ✅ 135.78 kB initial JS | budget 150 kB; chunk graph sound |
+| size        | ✅ 135.77 kB initial JS | budget 150 kB; chunk graph sound |
 
 ### QA round 1 (independent QA agent, 2026-10-14)
 
@@ -130,6 +130,11 @@ axe 4.12 check); QA round 1: headless Edge against cl-cms-express-api 011 and th
   | ----- | ------------------------- | --------------- |
   | Picker fields (stone text, prompt text, prompt recording) | about +0–40% (+3–9 ms) | 96 ms (spec 008: 56 ms) |
   | Plain fields | unchanged | unchanged |
+
+### QA round 2 (independent QA agent, 2026-10-14)
+
+- **Verdict**: passed, with one real accessibility bug inherited from spec 008 and made worse by the pickers: ids
+  shared between per-item forms (fixed in T017, §7).
 
 ### Coverage (`npm run test:coverage`)
 
@@ -159,14 +164,21 @@ in `asText`.
 - **Per-keystroke cost** grows with the pickers mounted in the opened level: in jsdom 7.4 s vs 5.1 s for 4 characters
   with 16 stones open (research R2); in a real browser +3–9 ms per keystroke, worst 96 ms vs 56 ms on spec 008 (QA
   round 1). It doesn't grow with the document.
-- **Pre-existing, outside spec 009** (seen while checking T014 with the project's older axe-core 3.5.6, not with 4.12):
-  rjsf's per-item forms reuse the same `root_…` ids when two levels are open (`duplicate-id-aria`), and MUI selects for
-  enums report `aria-required-children`. axe 4.12, the version the specs use, reports none of these; noted for review.
+- **Fixed in T017 (QA round 2), inherited from spec 008**: every per-item rjsf form used the same `root_…` ids, so with
+  two levels or puzzles open, labels, `aria-describedby`, error ids and the pickers' hint ids pointed at the first
+  item's elements and the second item's fields had no accessible name (WCAG 1.3.1, 4.1.2). axe 4.12 misses this (its
+  duplicate-id rules are deprecated). Each item's form now has its own id prefix from its path (`root_Levels_1`); the
+  specs check that every id on the page is unique, every label names one field and each field has its own name, and
+  QA's repro in headless Edge now shows no duplicate ids and one label per input.
+- **False positives from axe-core 3.5.6** (the project's top-level copy; the specs use jest-axe's 4.12):
+  `aria-required-children` on MUI's selects and `scrollable-region-focusable` on the picker's listbox follow the ARIA
+  1.1 combobox model, where focus stays on the input and the listbox is driven by `aria-activedescendant`; axe 4.12
+  reports neither.
 - In mock mode the seed has no recordings, and the public links point at `VITE_API_BASE_URL` (no server behind them).
 
 ## 8. Sign-off
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | cms-app-dev (Claude) | 2026-10-14 | Ready for QA (round 2: T013–T016) |
+| Developer | cms-app-dev (Claude) | 2026-10-14 | Ready for QA (round 3: T017) |
 | Reviewer  |      |      |          |

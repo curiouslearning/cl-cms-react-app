@@ -106,7 +106,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 8: QA round 2
 
-- [ ] T017 Fix T005/T007 (inherited from spec 008, T010): with two levels (or puzzles) open, every per-item rjsf form
+- [X] T017 Fix T005/T007 (inherited from spec 008, T010): with two levels (or puzzles) open, every per-item rjsf form
   used the same `root_…` ids, so labels, `aria-describedby`, error ids and the pickers' hint ids pointed at the first
   level's elements, and the second level's fields (pickers included) had no accessible name (WCAG 1.3.1, 4.1.2; axe
   4.12's duplicate-id rules are deprecated and miss it). Each collection item's form gets its own id prefix from its

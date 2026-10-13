@@ -293,3 +293,61 @@ describe('DocumentForm with CMS pickers: a full FTM document (spec 009, FR-010, 
     expect(handedOut.get('audio')?.size).toBe(1)
   }, 60_000)
 })
+
+describe('DocumentForm with several items open: ids and names (spec 009, T017, QA round 2)', () => {
+  /** The Form tab as the editor renders it, pickers included (English). */
+  function renderWithPickers(issues: readonly ValidationIssue[] = []) {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    return render(
+      <ApiProvider api={api}>
+        <CmsOptionsProvider schema={schema} langCode="en">
+          <Harness initial={ftmEnglishStarter} issues={issues} />
+        </CmsOptionsProvider>
+      </ApiProvider>,
+    )
+  }
+
+  /** Opens Level 1 and Level 2, then Puzzle 1 of each. */
+  async function openTwoLevels() {
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 1' }))
+    await userEvent.click(levels().getByRole('button', { name: 'Open Level 2' }))
+    for (const button of levels().getAllByRole('button', { name: 'Open Puzzle 1' })) await userEvent.click(button)
+    expect(levels().getAllByRole('button', { name: 'Close Puzzle 1' })).toHaveLength(2)
+  }
+
+  it('gives every element on the page its own id, and every label one field', async () => {
+    renderWithPickers()
+    await openTwoLevels()
+    // The seeded recordings aren't the CMS's: each open puzzle shows a hint, with its own id.
+    expect(await levels().findAllByText('Not in CMS')).toHaveLength(2)
+    const ids = [...document.querySelectorAll('[id]')].map((element) => element.id)
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+    for (const label of document.querySelectorAll('label[for]')) {
+      expect(label instanceof HTMLLabelElement && document.querySelectorAll(`[id="${label.htmlFor}"]`).length).toBe(1)
+    }
+  })
+
+  it('gives each level’s inputs and pickers their own accessible name', async () => {
+    renderWithPickers()
+    await openTwoLevels()
+    for (const number of levels().getAllByRole('spinbutton', { name: 'Level number' })) {
+      expect(number).toHaveAccessibleName('Level number')
+    }
+    expect(levels().getAllByRole('spinbutton', { name: 'Level number' })).toHaveLength(2)
+    expect(levels().getAllByRole('combobox', { name: 'Prompt text' })).toHaveLength(2)
+    expect(levels().getAllByRole('combobox', { name: 'Prompt recording' })).toHaveLength(2)
+    for (const role of ['textbox', 'spinbutton', 'combobox'] as const) {
+      for (const field of levels().queryAllByRole(role)) expect(field).toHaveAccessibleName()
+    }
+  })
+
+  it('marks Level 2’s field for a server problem in Level 2, not Level 1’s', async () => {
+    renderWithPickers([{ path: '/Levels/1/Puzzles/0/prompt/PromptText', message: 'must be a letter of level 2' }])
+    await openTwoLevels()
+    const [first, second] = levels().getAllByRole('combobox', { name: 'Prompt text' })
+    expect(second).toHaveAttribute('aria-invalid', 'true')
+    expect(second).toHaveAccessibleDescription(/must be a letter of level 2/)
+    expect(first).not.toHaveAttribute('aria-invalid', 'true')
+    expect(first).not.toHaveAccessibleDescription(/must be a letter of level 2/)
+  })
+})

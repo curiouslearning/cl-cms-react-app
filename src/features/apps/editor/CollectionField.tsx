@@ -10,12 +10,14 @@ import { ErrorText, Muted } from '@/shared/ui/layout'
 
 import { countErrors, type CollectionIssues, type ErrorTree } from '../model/documentIssues'
 import { schemaDefaults, toErrorSchema, type Collection } from './schemaTools'
-import { FORM_TEMPLATES, FORM_UI, FORM_WIDGETS } from './formSettings'
+import { FORM_TEMPLATES, FORM_UI, FORM_WIDGETS, itemIdPrefix } from './formSettings'
 import { Collapsible, ItemButtons } from './templates'
 
 const problems = (n: number) => `${String(n)} problem${n === 1 ? '' : 's'}`
 
 interface ItemProps {
+  /** The collection's key (`Levels`): with the index, the item form's id prefix. */
+  readonly collectionKey: string
   readonly index: number
   readonly total: number
   readonly item: unknown
@@ -36,6 +38,7 @@ interface ItemProps {
  * so typing re-processes this item, not the document (research R19). Memoised: other items don't re-render.
  */
 const CollectionItem = memo(function CollectionItem({
+  collectionKey,
   index,
   total,
   item,
@@ -73,6 +76,7 @@ const CollectionItem = memo(function CollectionItem({
       {() => (
         <Form
           tagName="div"
+          idPrefix={itemIdPrefix(collectionKey, index)}
           schema={schema}
           validator={validator}
           formData={item}
@@ -174,6 +178,7 @@ export function CollectionField({ collection, items, validator, issues, readonly
           return (
             <CollectionItem
               key={key}
+              collectionKey={collection.key}
               index={index}
               total={items.length}
               item={item}
