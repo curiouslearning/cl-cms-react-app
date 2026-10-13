@@ -13,6 +13,7 @@ import {
   type ItemRecord,
   type MockDb,
 } from './db'
+import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
 const ALL_DEVELOPMENT = 'all-development'
@@ -81,6 +82,9 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
             `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted`,
           )
         }
+        // Contract v1 (spec 007) extends the server's guard: a language with graphemes, phonemes or words → 409.
+        const lexicon = lexiconUsage(rt.db, code)
+        if (lexicon) throw new ApiError(`Language "${code}" has ${lexicon} and cannot be deleted`, 409)
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         rt.touch()
       }),

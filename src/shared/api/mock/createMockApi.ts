@@ -3,6 +3,7 @@ import type { Role } from '../types'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb } from './db'
+import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { defaultSeed } from './seed'
 
@@ -56,6 +57,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     publish: mockPublish(rt),
     tokens: mockTokens(rt),
     users: mockUsers(rt),
+    graphemes: mockGraphemes(rt),
+    phonemes: mockPhonemes(rt),
+    words: mockWords(rt),
   }
 
   const controls: MockControls = {

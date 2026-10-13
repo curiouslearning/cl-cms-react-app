@@ -7,6 +7,9 @@ import type {
   DeliveryStatus,
   Engine,
   EngineUpload,
+  Grapheme,
+  GraphemeInput,
+  GraphemePatch,
   InventoryItem,
   Language,
   LanguageInput,
@@ -19,14 +22,22 @@ import type {
   McpToken,
   NewAllowedUser,
   Orientation,
+  Phoneme,
+  PhonemeInput,
+  PhonemePatch,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
   ResolvedEntry,
   SessionInfo,
   SignInMethod,
+  Sound,
+  SoundPatch,
   StaticChanges,
   TokenPermission,
+  Word,
+  WordInput,
+  WordPatch,
 } from './types'
 
 /**
@@ -48,6 +59,9 @@ export interface CmsApi {
   readonly publish: PublishApi
   readonly tokens: TokensApi
   readonly users: UsersApi
+  readonly graphemes: GraphemesApi
+  readonly phonemes: PhonemesApi
+  readonly words: WordsApi
 }
 
 export interface SessionApi {
@@ -129,4 +143,54 @@ export interface UsersApi {
   add(input: NewAllowedUser): Promise<void>
   update(email: string, patch: AllowedUserPatch): Promise<AllowedUser>
   remove(email: string): Promise<void>
+}
+
+/**
+ * Graphemes and their sounds (spec 007; specs/007-graphemes-words/contracts/graphemes-words-contract.md). Files are
+ * read through the synchronous URL builders; `version` (an `updatedAt`, or any counter) is added as `?v=` so a
+ * replaced file isn't served from the browser cache.
+ */
+export interface GraphemesApi {
+  /** The language's graphemes, sorted by text. */
+  list(languageCode: string): Promise<Grapheme[]>
+  /** Rejects with `ApiError` status 404 when the grapheme does not exist. */
+  get(id: string): Promise<Grapheme>
+  create(input: GraphemeInput): Promise<Grapheme>
+  update(id: string, patch: GraphemePatch): Promise<Grapheme>
+  /** 409 while a word uses one of its sounds. */
+  remove(id: string): Promise<void>
+  uploadImage(id: string, file: File): Promise<Grapheme>
+  removeImage(id: string): Promise<void>
+  imageUrl(id: string, version?: string): string
+  addSound(id: string, phonemeId: string): Promise<Sound>
+  updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
+  /** 409 while a word uses the sound. */
+  removeSound(id: string, soundId: string): Promise<void>
+  /** The answer's body is not read (the contract leaves it open, research R5); reload the grapheme afterwards. */
+  uploadSoundAudio(id: string, soundId: string, file: File): Promise<void>
+  removeSoundAudio(id: string, soundId: string): Promise<void>
+  soundAudioUrl(id: string, soundId: string, version?: string): string
+}
+
+export interface PhonemesApi {
+  /** The language's phonemes, sorted by label. */
+  list(languageCode: string): Promise<Phoneme[]>
+  create(input: PhonemeInput): Promise<Phoneme>
+  update(id: string, patch: PhonemePatch): Promise<Phoneme>
+  /** 409 while a sound uses the phoneme. */
+  remove(id: string): Promise<void>
+}
+
+export interface WordsApi {
+  /** The language's words, sorted by text. */
+  list(languageCode: string): Promise<Word[]>
+  /** Rejects with `ApiError` status 404 when the word does not exist. */
+  get(id: string): Promise<Word>
+  create(input: WordInput): Promise<Word>
+  update(id: string, patch: WordPatch): Promise<Word>
+  remove(id: string): Promise<void>
+  /** The answer's body is not read (the contract leaves it open, research R5); reload the word afterwards. */
+  uploadAudio(id: string, file: File): Promise<void>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
 }

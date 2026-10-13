@@ -86,6 +86,15 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
 /** Members that send no request of their own. */
 const SYNCHRONOUS = ['session.signIn', 'manifests.publicUrl', 'content.iconUrl'] as const
 
+/** Spec 007's members, stubbed until its HTTP namespaces land (T002). */
+const PENDING = [
+  ...['list', 'get', 'create', 'update', 'remove', 'uploadImage', 'removeImage', 'imageUrl', 'addSound', 'updateSound']
+    .concat(['removeSound', 'uploadSoundAudio', 'removeSoundAudio', 'soundAudioUrl'])
+    .map((m) => `graphemes.${m}`),
+  ...['list', 'create', 'update', 'remove'].map((m) => `phonemes.${m}`),
+  ...['list', 'get', 'create', 'update', 'remove', 'uploadAudio', 'removeAudio', 'audioUrl'].map((m) => `words.${m}`),
+]
+
 
 function memberNames(api: CmsApi): string[] {
   return Object.entries(api).flatMap(([namespace, members]: [string, object]) =>
@@ -94,10 +103,10 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 44 CmsApi members: 41 requests and 3 synchronous ones, with no stubs', () => {
+  it('covers all 70 CmsApi members: 41 requests, 3 synchronous ones and 26 of spec 007 still pending', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(44)
-    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
+    expect(names).toHaveLength(70)
+    const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS, ...PENDING])]
     expect([...listed].sort()).toEqual([...names].sort())
     expect(REQUESTS).toHaveLength(41)
   })

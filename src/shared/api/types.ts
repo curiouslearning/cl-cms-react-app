@@ -347,3 +347,100 @@ export interface AllowedUserPatch {
   readonly role?: Role
   readonly autoAddManifest?: string | null
 }
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+/** A phoneme as a sound carries it. */
+export interface PhonemeRef {
+  readonly id: string
+  /** e.g. "c" or "/k/". */
+  readonly label: string
+  readonly ipa: string | null
+}
+
+/** A sound of a language. */
+export interface Phoneme extends PhonemeRef {
+  readonly languageCode: string
+}
+
+/** One grapheme making one phoneme (a grapheme–phoneme correspondence); holds the audio. */
+export interface Sound {
+  readonly id: string
+  readonly graphemeId: string
+  readonly phoneme: PhonemeRef
+  readonly hasAudio: boolean
+  readonly sortOrder: number
+}
+
+/** A written unit of a language ("c", "sh", "ane"). */
+export interface Grapheme {
+  readonly id: string
+  readonly languageCode: string
+  readonly text: string
+  readonly notes: string
+  readonly hasImage: boolean
+  /** Ordered by `sortOrder`. */
+  readonly sounds: readonly Sound[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A sound as a word segment carries it, with its grapheme's text. */
+export interface SegmentSound extends Sound {
+  readonly graphemeText: string
+}
+
+export interface WordSegment {
+  readonly position: number
+  readonly sound: SegmentSound
+}
+
+export interface Word {
+  readonly id: string
+  readonly languageCode: string
+  readonly text: string
+  readonly hasAudio: boolean
+  readonly segments: readonly WordSegment[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface GraphemeInput {
+  readonly languageCode: string
+  readonly text: string
+  readonly notes?: string
+}
+
+export interface GraphemePatch {
+  readonly text?: string
+  readonly notes?: string
+}
+
+export interface SoundPatch {
+  readonly phonemeId?: string
+  readonly sortOrder?: number
+}
+
+export interface PhonemeInput {
+  readonly languageCode: string
+  readonly label: string
+  readonly ipa?: string
+}
+
+export interface PhonemePatch {
+  readonly label?: string
+  readonly ipa?: string | null
+}
+
+export interface WordInput {
+  readonly languageCode: string
+  readonly text: string
+  /** Sound ids, in order. */
+  readonly segments: readonly string[]
+}
+
+export interface WordPatch {
+  readonly text?: string
+  /** Replaces the whole list. */
+  readonly segments?: readonly string[]
+}

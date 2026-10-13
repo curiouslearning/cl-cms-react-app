@@ -61,6 +61,52 @@ export interface DeliveryRecord {
   publishError: string | null
 }
 
+/** An uploaded file, kept as a `data:` URL so the mock can show and play it. */
+export interface StoredFile {
+  readonly dataUrl: string
+  readonly type: string
+}
+
+export interface GraphemeRecord {
+  readonly id: string
+  readonly languageCode: string
+  text: string
+  notes: string
+  image: StoredFile | null
+  readonly createdAt: string
+  updatedAt: string
+}
+
+export interface PhonemeRecord {
+  readonly id: string
+  readonly languageCode: string
+  label: string
+  ipa: string | null
+  readonly createdAt: string
+  updatedAt: string
+}
+
+export interface SoundRecord {
+  readonly id: string
+  readonly graphemeId: string
+  phonemeId: string
+  audio: StoredFile | null
+  sortOrder: number
+  readonly createdAt: string
+  updatedAt: string
+}
+
+export interface WordRecord {
+  readonly id: string
+  readonly languageCode: string
+  text: string
+  audio: StoredFile | null
+  /** Sound ids, in order. */
+  segments: string[]
+  readonly createdAt: string
+  updatedAt: string
+}
+
 export interface MockDb {
   session: { configured: boolean; user: SessionUser | null }
   languages: LanguageRecord[]
@@ -72,6 +118,10 @@ export interface MockDb {
   users: AllowedUser[]
   tokens: McpToken[]
   delivery: DeliveryRecord
+  graphemes: GraphemeRecord[]
+  phonemes: PhonemeRecord[]
+  sounds: SoundRecord[]
+  words: WordRecord[]
   nextId: number
 }
 

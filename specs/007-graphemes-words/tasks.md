@@ -22,7 +22,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 1: Foundational: the API (blocks every story)
 
-- [ ] T001 Lexicon types (`Phoneme`, `PhonemeRef`, `Sound`, `Grapheme`, `Word`, `WordSegment`, inputs and patches) in
+- [X] T001 Lexicon types (`Phoneme`, `PhonemeRef`, `Sound`, `Grapheme`, `Word`, `WordSegment`, inputs and patches) in
   `src/shared/api/types.ts`; `GraphemesApi`, `PhonemesApi`, `WordsApi` in `src/shared/api/CmsApi.ts`
   (data-model.md); the mock: tables in `src/shared/api/mock/db.ts`, the English a–z seed and the words cat, dog, map in
   `seed.ts`, the contract's rules in a new `src/shared/api/mock/lexicon.ts` (400/404/409/413/415, 403 for
