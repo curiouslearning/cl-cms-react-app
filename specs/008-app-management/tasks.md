@@ -90,7 +90,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 5: User Story 4 - Manage an app's contents (P1)
 
-- [ ] T007 [US4] `components/ContentsTable.tsx` on the details page: columns Name, Language, Schema version, Updated,
+- [X] T007 [US4] `components/ContentsTable.tsx` on the details page: columns Name, Language, Schema version, Updated,
   Actions; "Language" filter synced to `?lang=` (replace), unknown codes kept; "Outdated" badge (`isOutdated` in
   `appRules.ts`); "New content" carrying the filter's language; Edit (View for contributors) and Delete with
   confirmation. Specs: `ContentsTable.spec.tsx`, `appRules.spec.ts`. (US4 scenarios 1–6, 12, FR-007)

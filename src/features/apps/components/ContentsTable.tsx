@@ -1,0 +1,184 @@
+import Box from '@mui/material/Box'
+import { useId, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { errorMessage, useApi, type App, type ContentSummary, type Language } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card, CardTitle } from '@/shared/ui/card'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { Label } from '@/shared/ui/label'
+import { ErrorText, Muted, Row } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
+import { LocalTime } from '@/shared/ui/local-time'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { LoadState } from '@/shared/ui/page'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { useToast } from '@/shared/ui/toast-context'
+
+import { contentPath, isOutdated, newContentPath } from '../model/appRules'
+
+/** The filter's options: every CMS language, plus the filtered code when the CMS doesn't know it (research R7). */
+function languageOptions(languages: readonly Language[], selected: string): { code: string; label: string }[] {
+  const options = languages.map((l) => ({ code: l.code, label: `${l.displayName} (${l.code})` }))
+  if (selected && !languages.some((l) => l.code === selected)) options.push({ code: selected, label: selected })
+  return options
+}
+
+
+/**
+ * An app's contents (spec 008, US4 scenarios 1–6, 12): a language filter kept in `?lang=`, an "Outdated" badge when a
+ * content was validated against another schema version, Edit (View for contributors) and Delete with confirmation.
+ */
+export function ContentsTable({ app }: { readonly app: App }) {
+  const api = useApi()
+  const user = useCurrentUser()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const id = useId()
+  const editor = canEdit(user.role)
+  const [params, setParams] = useSearchParams()
+  const lang = params.get('lang') ?? ''
+  const languages = useAsync(() => api.languages.list(), [api])
+  const contents = useAsync(() => api.appContents.list(app.id, lang || undefined), [api, app.id, lang])
+  const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const inFlight = useRef(false)
+  const known = languages.status === 'ready' ? languages.data : []
+  const languageName = (code: string) => known.find((l) => l.code === code)?.displayName ?? code
+
+  const filter = (code: string) => {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (code) next.set('lang', code)
+        else next.delete('lang')
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  const remove = async (content: ContentSummary) => {
+    if (inFlight.current) return
+    const ok = await confirm({
+      title: `Delete content "${content.name}"?`,
+      description: 'Its document is deleted with it. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok || inFlight.current) return
+    inFlight.current = true
+    setDeleting(content.id)
+    setError(null)
+    try {
+      await api.appContents.remove(app.id, content.id)
+      contents.setData((list) => list.filter((c) => c.id !== content.id))
+      toast.show(`Content "${content.name}" deleted`)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      inFlight.current = false
+      setDeleting(null)
+    }
+  }
+
+  return (
+    <Card aria-labelledby={`${id}-title`}>
+      <CardTitle id={`${id}-title`}>Contents</CardTitle>
+      <Row gap={1.5}>
+        <Box sx={{ minWidth: 220 }}>
+          <Label htmlFor={`${id}-lang`}>Language</Label>
+          <NativeSelect id={`${id}-lang`} value={lang} onChange={(e) => filter(e.target.value)}>
+            <option value="">All languages</option>
+            {languageOptions(known, lang).map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Box>
+        {editor ? (
+          <Box sx={{ alignSelf: 'flex-end' }}>
+            <Button asChild>
+              <Link to={newContentPath(app.id, lang)}>New content</Link>
+            </Button>
+          </Box>
+        ) : null}
+      </Row>
+      {editor ? null : <Muted>Contributors have read-only access to contents.</Muted>}
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      {contents.status === 'ready' ? (
+        contents.data.length === 0 ? (
+          <Muted>{lang ? `No contents in ${languageName(lang)}.` : 'No contents yet.'}</Muted>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Language</TableHead>
+                <TableHead>Schema version</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {contents.data.map((content) => (
+                <TableRow key={content.id}>
+                  <TableCell>
+                    <RouterLink to={contentPath(app.id, content.id)} underline="hover">
+                      {content.name}
+                    </RouterLink>
+                  </TableCell>
+                  <TableCell>{languageName(content.langCode)}</TableCell>
+                  <TableCell>
+                    <Row gap={0.5}>
+                      {content.schemaVersion}
+                      {isOutdated(content, app) ? (
+                        <Badge variant="warning">{`Outdated: the app is on ${app.schemaVersion}`}</Badge>
+                      ) : null}
+                    </Row>
+                  </TableCell>
+                  <TableCell>
+                    <LocalTime value={content.updatedAt} />
+                  </TableCell>
+                  <TableCell>
+                    <Row gap={0.5}>
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={contentPath(app.id, content.id)} aria-label={`${editor ? 'Edit' : 'View'} ${content.name}`}>
+                          {editor ? 'Edit' : 'View'}
+                        </Link>
+                      </Button>
+                      {editor ? (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          aria-label={`Delete ${content.name}`}
+                          aria-disabled={deleting !== null || undefined}
+                          onClick={() => void remove(content)}
+                        >
+                          {deleting === content.id ? 'Deleting…' : 'Delete'}
+                        </Button>
+                      ) : null}
+                    </Row>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      ) : contents.status === 'error' ? (
+        <LoadFailure
+          message={`Couldn't load the contents: ${errorMessage(contents.error)}`}
+          onRetry={contents.reload}
+          retryLabel="Try again to load the contents"
+        />
+      ) : (
+        <LoadState />
+      )}
+    </Card>
+  )
+}

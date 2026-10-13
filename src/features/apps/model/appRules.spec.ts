@@ -1,10 +1,28 @@
-import { appEditPath, appNameProblem, appPath, appUrlProblem, readSchema, schemaFileName } from './appRules'
+import {
+  appEditPath,
+  appNameProblem,
+  appPath,
+  appUrlProblem,
+  contentPath,
+  isOutdated,
+  newContentPath,
+  readSchema,
+  schemaFileName,
+} from './appRules'
 
 describe('app addresses (spec 008)', () => {
   it('encodes ids', () => {
     expect(appPath('app-ftm')).toBe('/apps/app-ftm')
     expect(appPath('a/b')).toBe('/apps/a%2Fb')
     expect(appEditPath('a b')).toBe('/apps/a%20b/edit')
+    expect(contentPath('app-ftm', 'c/1')).toBe('/apps/app-ftm/contents/c%2F1')
+    expect(newContentPath('app-ftm')).toBe('/apps/app-ftm/contents/new')
+    expect(newContentPath('app-ftm', 'sw')).toBe('/apps/app-ftm/contents/new?lang=sw')
+  })
+
+  it('flags a content validated against another schema version as outdated', () => {
+    expect(isOutdated({ schemaVersion: '1.0.0' }, { schemaVersion: '2.0.0' })).toBe(true)
+    expect(isOutdated({ schemaVersion: '2.0.0' }, { schemaVersion: '2.0.0' })).toBe(false)
   })
 })
 

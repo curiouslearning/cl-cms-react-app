@@ -19,6 +19,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { appEditPath, APPS_PATH } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
+import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
 
 function Detail({ term, children }: { readonly term: string; readonly children: ReactNode }) {
@@ -143,6 +144,7 @@ function AppDetail({ app, onChange }: { readonly app: App; readonly onChange: (a
   return (
     <Stack sx={{ gap: 2 }}>
       <AppInfo app={app} onChange={onChange} />
+      <ContentsTable app={app} />
       <SchemaViewer app={app} />
     </Stack>
   )

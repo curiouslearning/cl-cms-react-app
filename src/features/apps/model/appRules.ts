@@ -62,3 +62,13 @@ export function slug(name: string): string {
 export function schemaFileName(appName: string, version: string): string {
   return `${slug(appName)}-schema-${version.replace(/[^A-Za-z0-9.-]+/g, '-')}.json`
 }
+
+/** An app's content page, and the new-content page (carrying a language filter as `?lang=`). */
+export const contentPath = (appId: string, contentId: string) => `${appPath(appId)}/contents/${encodeURIComponent(contentId)}`
+export const newContentPath = (appId: string, langCode = '') =>
+  `${appPath(appId)}/contents/new${langCode ? `?lang=${encodeURIComponent(langCode)}` : ''}`
+
+/** A content validated against another schema version than its app's current one (US4 scenario 4). */
+export function isOutdated(content: { readonly schemaVersion: string }, app: { readonly schemaVersion: string }): boolean {
+  return content.schemaVersion !== app.schemaVersion
+}
