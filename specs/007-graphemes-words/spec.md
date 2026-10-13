@@ -30,10 +30,11 @@ The authoritative API contract is copied verbatim to [contracts/graphemes-words-
   added.
 - Q: How does "Auto-fill from text" match? → A: Greedy longest match from the left, comparing letters without regard
   to case. At each position it takes the longest grapheme text of the language that matches and has at least one
-  sound, and uses that grapheme's first sound. A character that no grapheme matches is skipped and named in a notice.
+  sound, and uses that grapheme's first sound. Spaces are skipped; any other character that no grapheme matches is
+  skipped and named in a notice.
   The result replaces the current segments; the author can then adjust them.
 - Q: When does the "segments don't spell the word" notice show? → A: When the segments' grapheme texts, joined in
-  order, differ from the word's text (again without regard to case). It never blocks saving.
+  order, differ from the word's text (again without regard to case or spaces). It never blocks saving.
 
 ## User Scenarios & Testing *(mandatory)*
 

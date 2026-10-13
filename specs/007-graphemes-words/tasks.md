@@ -83,7 +83,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 5: User Story 4 - Build words from sounds (P2)
 
-- [ ] T009 [P] [US4] Segment model `src/features/words/model/segments.ts`: `soundOptions`, `autoFill` (greedy longest
+- [X] T009 [P] [US4] Segment model `src/features/words/model/segments.ts`: `soundOptions`, `autoFill` (greedy longest
   match, case-insensitive, first sound, unmatched characters), `spells`, `preview`, `move`, `removeAt`, `fromWord`,
   `toSoundIds`. Spec: `segments.spec.ts`. (US4 scenarios 1, 5–8, FR-010)
 - [ ] T010 [US4] Words list: `WordListPage.tsx` (text, segment preview, audio indicator, row click, "New word" for
