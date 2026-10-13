@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  AppDetailPage,
   AppFormPage,
   AppListPage,
   GraphemeDetailPage,
@@ -81,6 +82,7 @@ function sectionRoutes(): RouteObject[] {
             { path: ':id/edit', element: <AppFormPage /> },
           ],
         },
+        { path: ':id', element: <AppDetailPage /> },
       ],
     },
     { path: 'tokens', element: <TokensPage /> },

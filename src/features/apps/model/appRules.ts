@@ -48,3 +48,17 @@ export function readSchema(text: string): SchemaReading {
 
 /** Where an app's schema comes from on save (research R17). `keep` is offered on edit only. */
 export type SchemaSource = 'app' | 'file' | 'keep'
+
+/** A file-name-safe form of an app name: lower case, runs of other characters as `-` (`app` when nothing is left). */
+export function slug(name: string): string {
+  const s = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return s || 'app'
+}
+
+/** The downloaded schema's file name (research R6): `<slug>-schema-<version>.json`. */
+export function schemaFileName(appName: string, version: string): string {
+  return `${slug(appName)}-schema-${version.replace(/[^A-Za-z0-9.-]+/g, '-')}.json`
+}

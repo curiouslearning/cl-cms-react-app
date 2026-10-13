@@ -78,7 +78,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 4: User Story 3 - Inspect an app and its schema (P1)
 
-- [ ] T006 [US3] `components/AppDetailPage.tsx` (`/apps/:id`: name heading, URL link in a new tab, schema version,
+- [X] T006 [US3] `components/AppDetailPage.tsx` (`/apps/:id`: name heading, URL link in a new tab, schema version,
   updated, schema address and "Loaded from the app <time>" / "Uploaded as a file"; "Reload schema" for admins with a
   busy state, a toast with the new version, and the server's 422/400 message; Edit and Delete for admins with
   confirmation and the server's 409; not-found state) and `components/SchemaViewer.tsx` (labelled, focusable,

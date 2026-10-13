@@ -1,4 +1,4 @@
-import { appEditPath, appNameProblem, appPath, appUrlProblem, readSchema } from './appRules'
+import { appEditPath, appNameProblem, appPath, appUrlProblem, readSchema, schemaFileName } from './appRules'
 
 describe('app addresses (spec 008)', () => {
   it('encodes ids', () => {
@@ -52,5 +52,16 @@ describe('readSchema (spec 008, research R5; US2 scenarios 1–3)', () => {
     ['an empty version', '{"x-schema-version":""}', 'The schema has no string "x-schema-version".'],
   ])('refuses %s', (_, text, problem) => {
     expect(readSchema(text)).toEqual({ ok: false, problem })
+  })
+})
+
+describe('schemaFileName (spec 008, research R6)', () => {
+  it.each([
+    ['Feed The Monster', '1.0.0', 'feed-the-monster-schema-1.0.0.json'],
+    ['  Ünïcode App!! ', '2.0.0-beta.1', 'n-code-app-schema-2.0.0-beta.1.json'],
+    ['***', '1', 'app-schema-1.json'],
+    ['Demo', '1/2', 'demo-schema-1-2.json'],
+  ])('%j %j → %s', (name, version, file) => {
+    expect(schemaFileName(name, version)).toBe(file)
   })
 })
