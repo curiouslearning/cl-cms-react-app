@@ -1,19 +1,35 @@
+import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { RouterLink } from '@/shared/ui/link'
 
 import { bannerMeta, deliveryError, OVERALL_LABEL, overallState, publicState, type OverallState } from '../model/deliveryModel'
 import { useDelivery } from './delivery-context'
 import { useDeliveryActions } from './useDeliveryActions'
 
-const TONE: Record<OverallState, string> = {
-  current: 'border-l-success',
-  queued: 'border-l-warning',
-  rebuilding: 'border-l-primary',
-  failed: 'border-l-destructive bg-destructive/5',
+type Tone = OverallState | 'loading' | 'unavailable'
+
+/** The banner's left edge, in the theme's semantic colors. */
+const EDGE: Record<Tone, string> = {
+  current: 'success.main',
+  queued: 'warning.main',
+  rebuilding: 'primary.main',
+  failed: 'error.main',
+  loading: 'text.secondary',
+  unavailable: 'error.main',
+}
+
+function Label({ children }: { readonly children: ReactNode }) {
+  return (
+    <Box component="strong" sx={{ mr: 1 }}>
+      {children}
+    </Box>
+  )
 }
 
 /** Delivery status on every section (US6 scenarios 1–3). */
@@ -22,34 +38,55 @@ export function DeliveryBanner() {
   const user = useCurrentUser()
   const actions = useDeliveryActions()
 
-  const frame = (tone: string, body: ReactNode, extra?: ReactNode) => (
-    <section
+  const frame = (tone: Tone, body: ReactNode, extra?: ReactNode) => (
+    <Paper
+      component="section"
       aria-label="Delivery status"
-      className={cn('bg-card mb-4 flex items-start justify-between gap-3 rounded-lg border border-l-4 px-3 py-2 text-xs', tone)}
+      variant="outlined"
+      sx={{
+        mb: 2,
+        px: 1.5,
+        py: 1,
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 1.5,
+        typography: 'caption',
+        borderLeftWidth: 4,
+        borderLeftColor: EDGE[tone],
+        ...(tone === 'failed' ? { borderColor: 'error.main' } : {}),
+      }}
     >
-      <div role="status" aria-live="polite" className="min-w-0">
+      <Box role="status" aria-live="polite" sx={{ minWidth: 0 }}>
         {body}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
+      </Box>
+      <Stack direction="row" sx={{ flexShrink: 0, alignItems: 'center', gap: 1 }}>
         {extra}
-        <Link to="/publish" className="text-primary underline underline-offset-2">
+        <RouterLink to="/publish" variant="caption">
           Publish detail
-        </Link>
-      </div>
-    </section>
+        </RouterLink>
+      </Stack>
+    </Paper>
   )
 
   switch (state.status) {
     case 'loading':
-      return frame('border-l-muted-foreground', <span className="text-muted-foreground">Loading delivery status…</span>)
+      return frame(
+        'loading',
+        <Typography component="span" variant="caption" color="textSecondary">
+          Loading delivery status…
+        </Typography>,
+      )
     case 'error':
       return frame(
-        'border-l-destructive',
+        'unavailable',
         <>
-          <strong className="mr-2">Delivery status unavailable</strong>
-          <span className="text-destructive">{state.message}</span>
+          <Label>Delivery status unavailable</Label>
+          <Typography component="span" variant="caption" color="error">
+            {state.message}
+          </Typography>
         </>,
-        <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={refresh}>
+        <Button variant="link" size="sm" onClick={refresh}>
           Retry
         </Button>,
       )
@@ -61,18 +98,23 @@ export function DeliveryBanner() {
           <Button
             variant="destructive"
             size="sm"
-            className="h-7"
             onClick={() => void (publicState(state.data.publish) === 'failed' ? actions.publish() : actions.rebuild())}
           >
             Retry
           </Button>
         ) : null
       return frame(
-        TONE[overall],
+        overall,
         <>
-          <strong className="mr-2">{OVERALL_LABEL[overall]}</strong>
-          <span className="text-muted-foreground break-words">{bannerMeta(state.data)}</span>
-          {error ? <p className="text-destructive mt-1 break-words">{error}</p> : null}
+          <Label>{OVERALL_LABEL[overall]}</Label>
+          <Typography component="span" variant="caption" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
+            {bannerMeta(state.data)}
+          </Typography>
+          {error ? (
+            <Typography component="p" variant="caption" color="error" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>
+              {error}
+            </Typography>
+          ) : null}
         </>,
         retry,
       )

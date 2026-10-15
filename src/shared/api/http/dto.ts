@@ -1,5 +1,5 @@
 /**
- * Decoders for the contract's DTOs (cl-express-api docs/openapi.yaml v0.3.0), mapped onto the `CmsApi` types. Fields
+ * Decoders for the contract's DTOs (cl-cms-express-api docs/openapi.yaml v0.3.0), mapped onto the `CmsApi` types. Fields
  * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation, channel) fall back like spec 001
  * required; the free-text `userType` is kept as it is, known or not (contracts/http-mapping.md, mismatch 5).
  */
@@ -7,11 +7,17 @@ import {
   ORIENTATIONS,
   ROLES,
   type AllowedUser,
+  type App,
+  type AppContent,
+  type AppSummary,
+  type ContentSummary,
+  type JsonObject,
   type Channel,
   type ContentRef,
   type CreatedToken,
   type DeliveryStatus,
   type Engine,
+  type Grapheme,
   type InventoryItem,
   type ItemKind,
   type Language,
@@ -20,16 +26,34 @@ import {
   type ManifestSummary,
   type ManifestType,
   type McpToken,
+  type Phoneme,
+  type PhonemeRef,
   type PublishStateName,
   type RebuildStateName,
   type ReservedCore,
   type ReservedEngine,
   type ResolvedEntry,
   type SessionInfo,
+  type Sound,
   type StaticChanges,
   type TokenPermission,
+  type Word,
+  type WordSegment,
 } from '../types'
-import { array, boolean, knownOr, nullable, number, object, oneOf, string, type Decoded, type Decoder } from './decode'
+import {
+  array,
+  boolean,
+  DecodeError,
+  isRecord,
+  knownOr,
+  nullable,
+  number,
+  object,
+  oneOf,
+  string,
+  type Decoded,
+  type Decoder,
+} from './decode'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -335,3 +359,105 @@ export const allowedUser: Decoder<AllowedUser> = object({
   note: optionalString,
   addedBy: optionalString,
 })
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+const phonemeRef: Decoder<PhonemeRef> = object({ id: string, label: string, ipa: optionalString })
+
+export const phoneme: Decoder<Phoneme> = object({ id: string, languageCode: string, label: string, ipa: optionalString })
+
+/**
+ * A recording's public link (contract v3 §5): text or `null`. A **missing** field also reads as `null`, because the API
+ * adds it in parallel (cl-cms-express-api spec 011): without it, graphemes and words still load and simply offer no
+ * public recording (spec 009, research R4). Any other value is a malformed answer.
+ */
+const publicAudioUrl: Decoder<string | null> = (value, path) => (value === undefined ? null : optionalString(value, path))
+
+const soundFields = {
+  id: string,
+  graphemeId: string,
+  phoneme: phonemeRef,
+  hasAudio: boolean,
+  sortOrder: number,
+  publicAudioUrl,
+}
+
+export const sound: Decoder<Sound> = object(soundFields)
+
+export const grapheme: Decoder<Grapheme> = object({
+  id: string,
+  languageCode: string,
+  text: string,
+  notes: string,
+  hasImage: boolean,
+  sounds: array(sound),
+  createdAt: string,
+  updatedAt: string,
+})
+
+const wordSegment: Decoder<WordSegment> = object({
+  position: number,
+  sound: object({ ...soundFields, graphemeText: string }),
+})
+
+export const word: Decoder<Word> = object({
+  id: string,
+  languageCode: string,
+  text: string,
+  hasAudio: boolean,
+  publicAudioUrl,
+  segments: array(wordSegment),
+  createdAt: string,
+  updatedAt: string,
+})
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ─────
+
+/** A JSON object kept as it is (an app's schema). */
+const jsonObject: Decoder<JsonObject> = (value, path) => {
+  if (!isRecord(value)) throw new DecodeError(path, 'a JSON object')
+  return value
+}
+
+/** Any JSON value, kept as it is (a content's document); only a missing field fails. */
+const jsonValue: Decoder<unknown> = (value, path) => {
+  if (value === undefined) throw new DecodeError(path, 'a JSON value')
+  return value
+}
+
+export const appSummary: Decoder<AppSummary> = object({
+  id: string,
+  name: string,
+  url: string,
+  schemaVersion: string,
+  contentCount: number,
+  createdAt: string,
+  updatedAt: string,
+})
+
+export const app: Decoder<App> = object({
+  id: string,
+  name: string,
+  url: string,
+  schema: jsonObject,
+  schemaVersion: string,
+  schemaUrl: string,
+  schemaFetchedAt: nullable(string),
+  createdAt: string,
+  updatedAt: string,
+})
+
+const contentFields = {
+  id: string,
+  appId: string,
+  name: string,
+  langCode: string,
+  schemaVersion: string,
+  publicUrl: string,
+  createdAt: string,
+  updatedAt: string,
+}
+
+export const contentSummary: Decoder<ContentSummary> = object(contentFields)
+
+export const appContent: Decoder<AppContent> = object({ ...contentFields, data: jsonValue })

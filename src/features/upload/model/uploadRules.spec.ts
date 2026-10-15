@@ -1,4 +1,5 @@
-import { createMockApi, type ReservedEngine } from '@/shared/api'
+import { type ReservedEngine } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import {
   coreLevelEngines,

@@ -1,0 +1,194 @@
+# Deploying cl-cms-app
+
+The CMS web app is a static single-page app on **Firebase Hosting**. CircleCI checks every change, deploys `main` to
+the test site, and deploys a tagged release to the prod site after a manual approval. Google Cloud access is keyless:
+no service-account key, no Firebase token, and no secret in CircleCI or in this repo.
+
+Spec and design notes: [specs/006-circleci](../specs/006-circleci/spec.md) (decisions in
+[research.md](../specs/006-circleci/research.md)). Infrastructure setup: `ai-workspaces/cms.md` §3 and §7.
+
+| | Test | Prod (phase C) |
+| --- | --- | --- |
+| Address | `https://cms-test.curiouslearning.net` | `https://cms-next.curiouslearning.net` (later `cms`) |
+| GCP / Firebase project | `cl-cms-test` | `crparent-cms` |
+| Hosting site (`FIREBASE_SITE`) | `cl-cms-test` (the project's default site) | `cl-cms-prod` (an additional site) |
+| Deployed from | every merge to `main` | a `vX.Y.Z` tag, after approval |
+| CircleCI context | `cl-cms-test` (all org members) | `cl-cms-prod` (restricted security group) |
+| Build settings | [.env.cms-test](../.env.cms-test): mock mode for now | [.env.cms-prod](../.env.cms-prod): http only |
+
+## 1. The pipeline
+
+Config: [.circleci/config.yml](../.circleci/config.yml). Shell lives in [scripts/ci](../scripts/ci).
+
+```text
+every branch / PR ...... gates
+main ................... gates → deploy-test
+tag vX.Y.Z ............. gates → hold-prod (approval) → deploy-prod
+```
+
+| Job | Runs on | Context | What it does |
+| --- | --- | --- | --- |
+| `gates` | every branch and PR, and `vX.Y.Z` tags | none | In order: `npm ci`; install shellcheck 0.11.0 (release tarball, SHA-256 checked); `bash -n` and `shellcheck -x` on `scripts/ci/*.sh` (both required); `bash scripts/ci/test-ci.sh` (self-tests of the settings reader, the prod guard, the debug-log scrubber and the deploy cleanup); `npm run verify` (lint, typecheck, test, build, size); then both deploy builds (`build.sh test`, `build.sh prod`) with their bundle checks, so a change that would break a deploy fails on the PR. Not `smoke:prod` (it needs a desktop browser) |
+| `deploy-test` | `main` only | `cl-cms-test` | `build.sh test` → `deploy.sh test` → `smoke.sh` |
+| `hold-prod` | `vX.Y.Z` tags only | — | `type: approval`: waits for someone to click **Approve** |
+| `deploy-prod` | `vX.Y.Z` tags only, after `hold-prod` | `cl-cms-prod` | `build.sh prod` → `deploy.sh prod` → `smoke.sh`, from the tagged commit, which must be on `main` |
+
+- Tags must match `^v\d+\.\d+\.\d+$` exactly: `v1.4.0` deploys; `v1.4`, `v1.4.0-rc1` and `release-1` don't.
+- The real prod gate is the **restricted context**, not the approval. Anyone who can see the workflow can click
+  **Approve** on `hold-prod`; the jobs after it that use `cl-cms-prod` (here `deploy-prod`) then fail at once, without
+  running, unless the person who approved is in that context's security group. Google adds a second check: it only
+  trusts tokens that carry the prod context's ID (cms.md §7.7). Until someone tags a release, the prod path never
+  runs.
+- **Serial deploys**: `deploy-test` and `deploy-prod` each run in a CircleCI serial group
+  (`<< pipeline.project.slug >>/deploy-test`, `…/deploy-prod`): two merges in quick succession deploy one after the
+  other, in pipeline order, and each smoke test checks its own release.
+- Pinned versions: image `cimg/node:22.23.3`; `firebase-tools@15.32.1` (in [scripts/ci/lib.sh](../scripts/ci/lib.sh),
+  run with `npx`, not a project dependency). The npm cache is keyed on `package-lock.json`; the `npx` copy of
+  firebase-tools is cached on `scripts/ci/lib.sh`.
+- **Failed deploys** keep firebase-tools' `firebase-debug.log` as a job artifact (**Artifacts** tab), but only a copy
+  with every token removed (the OIDC token, JWT-shaped strings, `ya29.` access tokens, `Bearer` values, and any
+  field whose name contains `token`, `secret` or `password`, in any case); if scrubbing fails, nothing is kept (research R10).
+- Jest runs with 2 workers when `CI=true` (`jest.config.js`): the Docker executor reports the host's CPU count.
+
+### What each script does
+
+| Script | Purpose |
+| --- | --- |
+| [build.sh](../scripts/ci/build.sh) `test\|prod` | Clears `VITE_*` shell variables, refuses a `.env.cms-<env>.local` override, refuses a prod settings file that isn't `http`, runs `npm run build -- --mode cms-<env>`, then reads the values baked into the entry script and fails unless they match the committed file (prod: `http` only) |
+| [deploy.sh](../scripts/ci/deploy.sh) `test\|prod` | Checks the context variables and `CIRCLE_OIDC_TOKEN`; for prod, fetches `main` and refuses a commit that isn't on it (an ancestor of `origin/main`); re-checks the bundle (a mock build can never be deployed to prod); maps hosting target `app` to `$FIREBASE_SITE`; writes the OIDC token and an external-account credential file to a private temporary directory (removed on exit) and points `GOOGLE_APPLICATION_CREDENTIALS` at it; runs `firebase deploy --only hosting:app --project $GOOGLE_PROJECT_ID --non-interactive --message "cl-cms-app <sha> …"` |
+| [smoke.sh](../scripts/ci/smoke.sh) | Checks the live site against the build just deployed: `/` answers 200 with `no-cache` and `nosniff` and references the new entry script; that script answers 200 as JavaScript, cached for at most 10 minutes; `/languages` (a deep link) answers 200 with the same `index.html`; a missing `/assets/` file answers 404. Tries `$APP_URL` and falls back to `https://$FIREBASE_SITE.web.app` (with a warning) while the custom domain isn't connected. Retries 3 times, 10 s apart, for CDN propagation only: deploys are serialized, so another release being live is a real failure |
+| [test-ci.sh](../scripts/ci/test-ci.sh) | Self-tests, run by `gates`: settings spellings read as Vite reads them, the prod `http` guard, refused expansions, the debug-log scrubber's redaction, and that the deploy cleanup leaves no token, credentials or unscrubbed log even when scrubbing fails |
+
+### Hosting configuration
+
+[firebase.json](../firebase.json) serves `dist` through the hosting target `app`, so one file serves both the test
+project's default site and the prod project's additional site (`firebase target:apply hosting app $FIREBASE_SITE` runs
+in CI; `.firebaserc` isn't committed).
+
+- Every path **outside `/assets/`** without a file falls back to `/index.html` (client-side routes). A missing file
+  under `/assets/` answers 404 (Hosting's 404 page), never `index.html` with 200: a browser that asked an older or
+  newer release for a chunk gets a clear failure, and the app's error screen offers **Reload page**.
+- `index.html`, `prefetch.json`, deep links and the other unhashed files: `Cache-Control: no-cache` (revalidated on
+  every load, so a new release is picked up at once).
+- Hashed files under `/assets/`: `public, max-age=600` (10 minutes; then a cheap `304` revalidation). Not a year and
+  not `immutable`, on purpose: Hosting matches header rules on the request path, so the same rule can attach to a 404
+  for a missing asset, and a browser would keep that 404. A rollback brings back exactly the old file names, so a
+  year-long 404 would break the rolled-back release for that browser. Ten minutes bounds that (the same time Hosting's
+  CDN keeps a 404). The `404.html` rule (`no-cache`) covers the case where Hosting applies that rule to 404s instead.
+  Details and evidence: research R5.
+- Everywhere: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `X-Frame-Options: SAMEORIGIN` (the mock build frames its own `mock-preview.html`), and a `Permissions-Policy` that
+  turns off camera, microphone, geolocation, payment and USB. HSTS is left to Firebase Hosting, which serves HTTPS only. There is no
+  Content-Security-Policy yet: MUI injects styles at run time, so one needs testing in a browser against both builds
+  (research R5).
+
+## 2. CircleCI context variables
+
+Both contexts hold the same names (cms.md §7.8.4, §7.12). All are non-secret. The API's pipeline uses the same contexts,
+so some variables are only for it.
+
+| Variable | Used by this repo | Example (test) |
+| --- | --- | --- |
+| `GOOGLE_PROJECT_ID` | yes: `--project` for every firebase command | `cl-cms-test` |
+| `GOOGLE_PROJECT_NUMBER` | yes: Workload Identity pool path | `123456789012` |
+| `OIDC_WIP_ID` | yes: pool ID | `circleci` |
+| `OIDC_WIP_PROVIDER_ID` | yes: provider ID | `circleci` |
+| `OIDC_SERVICE_ACCOUNT_EMAIL` | yes: the deployer account impersonated | `cl-cms-deployer@cl-cms-test.iam.gserviceaccount.com` |
+| `FIREBASE_SITE` | yes: hosting site, and the smoke test's fallback address | `cl-cms-test` |
+| `APP_URL` | yes: the smoke test's address | `https://cms-test.curiouslearning.net` |
+| `GOOGLE_COMPUTE_REGION`, `AR_REPO`, `SOURCE_AR_REPO`, `CLOUD_RUN_SERVICE`, `RUNTIME_SERVICE_ACCOUNT`, `API_URL` | no: API pipeline only (`SOURCE_AR_REPO` is used only by its prod jobs) | |
+
+From CircleCI itself: `CIRCLE_OIDC_TOKEN` (issued only to jobs that use a context; its audience is the CircleCI
+organization ID), `CIRCLE_SHA1`, `CIRCLE_TAG`, `CIRCLE_BUILD_NUM`.
+
+The build settings (`VITE_API_MODE`, `VITE_API_BASE_URL`) are **not** context variables: they are committed in
+`.env.cms-test` / `.env.cms-prod` ([env.README.md](../env.README.md) §3). Don't add `VITE_*` variables to a context;
+the build script clears them anyway.
+
+## 3. Google Cloud: what the deployer needs
+
+How the login works: the job's `CIRCLE_OIDC_TOKEN` → Security Token Service, through the Workload Identity provider
+`projects/$GOOGLE_PROJECT_NUMBER/locations/global/workloadIdentityPools/$OIDC_WIP_ID/providers/$OIDC_WIP_PROVIDER_ID`
+→ a short-lived token for `$OIDC_SERVICE_ACCOUNT_EMAIL` (impersonation). firebase-tools picks this up from
+`GOOGLE_APPLICATION_CREDENTIALS`.
+
+In each project (test, and prod in phase C):
+
+| Grant | On | Why |
+| --- | --- | --- |
+| `roles/firebasehosting.admin` to the deployer | the project | Create versions, upload files, release to the site (cms.md §7.6). firebase-tools also needs `firebase.projects.get` to look up the project; Firebase's product admin roles normally include it, but this hasn't been tested live. If a deploy reports it missing, add `roles/firebase.viewer` |
+| `roles/iam.workloadIdentityUser` to `principalSet://…/attribute.project_id/<SPA CircleCI project ID>` | the deployer service account | Lets this repo's CircleCI jobs impersonate the deployer (cms.md §7.7) |
+| `roles/serviceusage.serviceUsageConsumer` to the deployer | the project | Granted in cms.md §7.6. This pipeline doesn't strictly need it (firebase-tools sends no quota-project header unless `GOOGLE_CLOUD_QUOTA_PROJECT` is set), but it is harmless and the API pipeline may |
+
+APIs that must be enabled: `firebase.googleapis.com`, `firebasehosting.googleapis.com`, `sts.googleapis.com`,
+`iamcredentials.googleapis.com` (cms.md §7.5.2). `cloudresourcemanager.googleapis.com` is used by firebase-tools'
+permission pre-check; if it is off, the check is skipped with a debug message and the deploy goes on.
+
+Not needed: a service-account key, a Firebase CI token, `roles/serviceusage.apiKeysViewer` and `roles/run.viewer`
+(used by `firebase init hosting:github` setups for preview channels and Cloud Run rewrites, which this config doesn't
+have), or permission to create sites (the site must exist; a non-interactive deploy won't create one).
+
+## 4. Outside the repo (once)
+
+Covered step by step in cms.md §7: the CircleCI project and contexts (§7.4), the test project and APIs (§7.5), the
+deployer account and roles (§7.6), the Workload Identity pool and provider (§7.7), the Firebase project, Hosting site
+and custom domain (§7.8.2), the context variables (§7.8.4), and the prod equivalents (§7.12). Also worth doing:
+
+- **GitHub branch protection** on `main`: require the `ci/circleci: gates` status check before merging, so nothing
+  reaches `deploy-test` without passing the gates on its PR.
+- **Prod site**: `cl-cms-prod` must exist in `crparent-cms` (Hosting → **Add another site**) before the first
+  `deploy-prod`, with the custom domain `cms-next.curiouslearning.net` (DNS only in Cloudflare).
+
+## 5. Releasing to prod
+
+1. Make sure the commit is on `main`, `deploy-test` passed for it, and it was checked on the test site. `deploy-prod`
+   refuses a tagged commit that isn't on `main`, so a hotfix also goes through a PR to `main` first.
+2. Record the release: move `## [Unreleased]` in `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, set `version` in
+   `package.json` to `x.y.z` (constitution, Delivery Artifacts), and merge that to `main`.
+3. Tag that commit and push the tag:
+   ```bash
+   git checkout main && git pull
+   git tag -a v1.4.0 -m "cl-cms-app 1.4.0"
+   git push origin v1.4.0
+   ```
+4. In CircleCI, the tag's pipeline runs `gates`, then stops at `hold-prod`. Someone in the `cl-cms-prod` security group
+   opens the workflow and clicks **Approve**. (Anyone can click it, but if the approver isn't in the group,
+   `deploy-prod` fails without running; ask someone in the group to choose **Rerun workflow from start** and approve.)
+5. `deploy-prod` rebuilds that commit with `.env.cms-prod`, deploys to `cl-cms-prod`, and smoke-tests
+   `https://cms-next.curiouslearning.net`.
+
+**Rolling back** goes through the pipeline only, so every live release is one the pipeline built, checked and
+smoke-tested:
+
+- **Prod**: in CircleCI, open the earlier tag's pipeline and choose **Rerun workflow from start**. It rebuilds that tag
+  with the prod settings and redeploys it after a new approval (the tag is already on `main`, so the `main` check
+  passes).
+- **Test**: revert the change on `main` (`git revert`, PR, merge); `deploy-test` deploys the result.
+
+Don't use **Roll back** in the Firebase console's release history: it skips the build checks and the smoke test,
+isn't recorded in git, and the next pipeline deploy silently replaces it. Browsers that met a 404 for a missing chunk
+during the bad release recover within 10 minutes, or at once with a hard reload (research R5).
+
+## 6. Common changes and troubleshooting
+
+- **Switch the test site to the real API** (phase B): set `VITE_API_MODE=http` in `.env.cms-test` and merge.
+- **Upgrade firebase-tools**: change `FIREBASE_TOOLS_VERSION` in `scripts/ci/lib.sh` (the cache key follows).
+- **Try a deploy build locally**: `bash scripts/ci/build.sh test` (or `prod`), then `npm run preview -- --mode cms-test`.
+  `vite preview` doesn't apply `firebase.json`, so to check the hosting rules locally use the Firebase emulator
+  (`npx firebase-tools@15.32.1 target:apply hosting app demo-cms --project demo-cms`, then `npx
+  firebase-tools@15.32.1 emulators:start --only hosting --project demo-cms`) and
+  `APP_URL=http://127.0.0.1:5000 bash scripts/ci/smoke.sh`. On Windows the emulator serves the rewrites but not the
+  header rules (research R5); Linux and Firebase itself are fine.
+
+| Error in the job log | Meaning |
+| --- | --- |
+| `missing required environment variable(s): …` | A context variable is empty or the job isn't using the context |
+| `CIRCLE_OIDC_TOKEN is not set` | The job has no context, so CircleCI issued no OIDC token |
+| `… prod only takes http builds` | `.env.cms-prod` (or the built bundle) says mock: fix the file; nothing was deployed |
+| `commit … is not on main; prod only deploys commits on main` | The tag points at a commit that was never merged to `main`. Merge it, then tag a commit on `main` (delete the wrong tag) |
+| `could not read one VITE_API_MODE value …` | The bundle's shape changed (for example `main.tsx` no longer passes `import.meta.env` whole); update `baked_setting` in `scripts/ci/lib.sh` |
+| `Failed to authenticate, have you run firebase login?` | The token exchange failed: check the pool/provider IDs and project number, the provider's attribute condition (CircleCI project and context IDs), and the `workloadIdentityUser` binding |
+| `HTTP Error: 403 … firebasehosting` | The deployer lacks `roles/firebasehosting.admin` in that project |
+| `Unable to deploy to Hosting as there is no Hosting site` | Hosting isn't set up in that project, or `FIREBASE_SITE` names a site that doesn't exist |
+| `smoke test failed … another release is live` | The site serves a different `index.html` than the one just built. Deploys are serialized, so the release didn't take effect or someone deployed outside the pipeline (console or CLI); check the site's release history in the Firebase console |
+| `WARNING: … not answering 200 (custom domain not connected yet?)` | `APP_URL` didn't answer; the deploy was checked on `*.web.app` instead. Finish the custom domain (cms.md §7.8.2) |

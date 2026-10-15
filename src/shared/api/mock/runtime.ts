@@ -14,6 +14,16 @@ export interface MockRuntimeOptions {
   readonly rebuildMs: number
   /** Base URL of static assets (the demo preview page). */
   readonly assetBase: string
+  /**
+   * The API base URL the public addresses point at (launch: spec 008, research R3; recordings: spec 009); `''` = the
+   * CMS's own origin.
+   */
+  readonly apiBaseUrl: string
+  /**
+   * Stands in for the API's server-side fetch of an app's schema (contract v2 §4): the parsed answer of `schemaUrl`, or
+   * an `Error` whose message is why it couldn't be loaded.
+   */
+  readonly fetchSchema: (schemaUrl: string) => unknown
   /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */
   readonly onSessionChange: (role: Role | null) => void
 }
@@ -123,6 +133,14 @@ export class MockRuntime {
 }
 
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/
+
+/**
+ * A public address as the API builds it (`<public base><path>`): the mock stands in for the server with
+ * `VITE_API_BASE_URL`, resolved against the CMS's origin when relative (spec 008 research R3, spec 009 research R4).
+ */
+export function publicApiUrl(apiBaseUrl: string, path: string, origin: string): string {
+  return new URL(`${apiBaseUrl}${path}`, origin).href
+}
 
 export function badRequest(message: string): ApiError {
   return new ApiError(message, 400)

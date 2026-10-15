@@ -1,9 +1,11 @@
+import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 
 import { errorMessage, useApi, type InventoryItem } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
+import { Field } from '@/shared/ui/layout'
 import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -51,15 +53,15 @@ function NotesForm({ item, onClose, onSaved }: { readonly item: InventoryItem } 
 
   return (
     <DialogContent>
-      <form className="grid gap-4" onSubmit={(e) => void submit(e)}>
+      <Stack component="form" onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>Version notes</DialogTitle>
           <DialogDescription>{describeItem(item)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-1.5">
+        <Field>
           <Label htmlFor="notes-text">Notes</Label>
           <Textarea id="notes-text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />
-        </div>
+        </Field>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
@@ -68,7 +70,7 @@ function NotesForm({ item, onClose, onSaved }: { readonly item: InventoryItem } 
             Save notes
           </Button>
         </DialogFooter>
-      </form>
+      </Stack>
     </DialogContent>
   )
 }

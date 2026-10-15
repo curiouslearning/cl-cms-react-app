@@ -1,12 +1,23 @@
 import type {
   AllowedUser,
+  App,
+  AppContent,
+  AppInput,
+  AppPatch,
+  AppSummary,
   AllowedUserPatch,
+  ContentInput,
+  ContentPatch,
   ContentRef,
+  ContentSummary,
   CoreUpload,
   CreatedToken,
   DeliveryStatus,
   Engine,
   EngineUpload,
+  Grapheme,
+  GraphemeInput,
+  GraphemePatch,
   InventoryItem,
   Language,
   LanguageInput,
@@ -19,14 +30,22 @@ import type {
   McpToken,
   NewAllowedUser,
   Orientation,
+  Phoneme,
+  PhonemeInput,
+  PhonemePatch,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
   ResolvedEntry,
   SessionInfo,
   SignInMethod,
+  Sound,
+  SoundPatch,
   StaticChanges,
   TokenPermission,
+  Word,
+  WordInput,
+  WordPatch,
 } from './types'
 
 /**
@@ -48,6 +67,11 @@ export interface CmsApi {
   readonly publish: PublishApi
   readonly tokens: TokensApi
   readonly users: UsersApi
+  readonly graphemes: GraphemesApi
+  readonly phonemes: PhonemesApi
+  readonly words: WordsApi
+  readonly apps: AppsApi
+  readonly appContents: AppContentsApi
 }
 
 export interface SessionApi {
@@ -129,4 +153,89 @@ export interface UsersApi {
   add(input: NewAllowedUser): Promise<void>
   update(email: string, patch: AllowedUserPatch): Promise<AllowedUser>
   remove(email: string): Promise<void>
+}
+
+/**
+ * Graphemes and their sounds (spec 007; specs/007-graphemes-words/contracts/graphemes-words-contract.md). Files are
+ * read through the synchronous URL builders; `version` (an `updatedAt`, or any counter) is added as `?v=` so a
+ * replaced file isn't served from the browser cache.
+ */
+export interface GraphemesApi {
+  /** The language's graphemes, sorted by text. */
+  list(languageCode: string): Promise<Grapheme[]>
+  /** Rejects with `ApiError` status 404 when the grapheme does not exist. */
+  get(id: string): Promise<Grapheme>
+  create(input: GraphemeInput): Promise<Grapheme>
+  update(id: string, patch: GraphemePatch): Promise<Grapheme>
+  /** 409 while a word uses one of its sounds. */
+  remove(id: string): Promise<void>
+  uploadImage(id: string, file: File): Promise<Grapheme>
+  removeImage(id: string): Promise<void>
+  imageUrl(id: string, version?: string): string
+  addSound(id: string, phonemeId: string): Promise<Sound>
+  updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
+  /** 409 while a word uses the sound. */
+  removeSound(id: string, soundId: string): Promise<void>
+  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
+  uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
+  removeSoundAudio(id: string, soundId: string): Promise<void>
+  soundAudioUrl(id: string, soundId: string, version?: string): string
+}
+
+export interface PhonemesApi {
+  /** The language's phonemes, sorted by label. */
+  list(languageCode: string): Promise<Phoneme[]>
+  create(input: PhonemeInput): Promise<Phoneme>
+  update(id: string, patch: PhonemePatch): Promise<Phoneme>
+  /** 409 while a sound uses the phoneme. */
+  remove(id: string): Promise<void>
+}
+
+export interface WordsApi {
+  /** The language's words, sorted by text. */
+  list(languageCode: string): Promise<Word[]>
+  /** Rejects with `ApiError` status 404 when the word does not exist. */
+  get(id: string): Promise<Word>
+  create(input: WordInput): Promise<Word>
+  update(id: string, patch: WordPatch): Promise<Word>
+  remove(id: string): Promise<void>
+  /** Resolves to the word, now with its audio (contract: `PUT /api/words/:id/audio` → `Word`). */
+  uploadAudio(id: string, file: File): Promise<Word>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
+}
+
+/** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
+export interface AppsApi {
+  /** Sorted by name. */
+  list(): Promise<AppSummary[]>
+  /** Rejects with `ApiError` status 404 when the app does not exist. */
+  get(id: string): Promise<App>
+  /**
+   * 400 for an invalid name, URL or schema; 409 for a name another app has. Without `input.schema` the API loads it
+   * from the app (contract v2 §4): 422 `SCHEMA_FETCH_FAILED` when it can't.
+   */
+  create(input: AppInput): Promise<App>
+  /** Existing contents are not re-validated; they keep their own `schemaVersion`. */
+  update(id: string, patch: AppPatch): Promise<App>
+  /** 409 while the app still has contents. */
+  remove(id: string): Promise<void>
+  /**
+   * Loads the schema again from the app's `schemaUrl` and stores it like an update of `schema` (contract v2 §4). 422
+   * `SCHEMA_FETCH_FAILED` when it can't be loaded, 400 when it doesn't compile.
+   */
+  reloadSchema(id: string): Promise<App>
+}
+
+/** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
+export interface AppContentsApi {
+  /** The app's contents without their documents, optionally only those of one language. */
+  list(appId: string, langCode?: string): Promise<ContentSummary[]>
+  /** Rejects with `ApiError` status 404 when the content does not exist. */
+  get(appId: string, contentId: string): Promise<AppContent>
+  /** 422 with `ApiError.issues` when `data` doesn't match the app's schema; 409 for a name taken in that language. */
+  create(appId: string, input: ContentInput): Promise<AppContent>
+  /** Re-validates the document and stamps the app's current schema version. */
+  update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
+  remove(appId: string, contentId: string): Promise<void>
 }

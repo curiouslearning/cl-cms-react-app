@@ -26,11 +26,6 @@ describe('describeRouteError (US2)', () => {
     })
   })
 
-  it('describes a router error response by its status', () => {
-    const response = { status: 404, statusText: 'Not Found', internal: true, data: null }
-    expect(describeRouteError(response)).toEqual({ kind: 'render', message: '404 Not Found' })
-  })
-
   it('falls back to a generic message for values that are not errors', () => {
     expect(isChunkLoadError('Failed to fetch dynamically imported module')).toBe(false)
     expect(describeRouteError(undefined)).toEqual({ kind: 'render', message: 'Something went wrong' })

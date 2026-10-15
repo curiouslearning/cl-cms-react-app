@@ -15,6 +15,12 @@ describe('API errors', () => {
     expect(new ApiError('Busy', 409).retryAfter).toBeNull()
   })
 
+  it('keeps the problems the server listed, none by default (spec 008)', () => {
+    const issues = [{ path: '/Levels/0', message: 'must be object' }]
+    expect(new ApiError('Invalid', 422, { issues }).issues).toEqual(issues)
+    expect(new ApiError('Boom', 500).issues).toEqual([])
+  })
+
   it('treats a session expiry as a 401 ApiError', () => {
     const error = new SessionExpiredError()
     expect(error).toBeInstanceOf(ApiError)

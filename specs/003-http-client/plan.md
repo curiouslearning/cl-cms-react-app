@@ -6,7 +6,7 @@
 
 ## Summary
 
-Replace the placeholder `createHttpApi` with a real client for `cl-express-api` contract v0.3.0 (first planned
+Replace the placeholder `createHttpApi` with a real client for `cl-cms-express-api` contract v0.3.0 (first planned
 against v0.2.0; the update added uploads, icons, previews, rate limits and request ids). It is built in three
 layers under `src/shared/api/http/`:
 

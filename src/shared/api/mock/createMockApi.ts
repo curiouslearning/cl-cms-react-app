@@ -1,8 +1,10 @@
 import type { CmsApi } from '../CmsApi'
 import type { Role } from '../types'
+import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb } from './db'
+import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { defaultSeed } from './seed'
 
@@ -38,6 +40,8 @@ const DEFAULTS: MockRuntimeOptions = {
   publishMs: 3000,
   rebuildMs: 1500,
   assetBase: '/',
+  apiBaseUrl: '',
+  fetchSchema: mockSchemaFetcher,
   onSessionChange: () => undefined,
 }
 
@@ -56,6 +60,11 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     publish: mockPublish(rt),
     tokens: mockTokens(rt),
     users: mockUsers(rt),
+    graphemes: mockGraphemes(rt),
+    phonemes: mockPhonemes(rt),
+    words: mockWords(rt),
+    apps: mockApps(rt),
+    appContents: mockAppContents(rt),
   }
 
   const controls: MockControls = {

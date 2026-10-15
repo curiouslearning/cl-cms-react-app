@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack'
 import { useId, useState, type FormEvent } from 'react'
 
 import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
@@ -7,6 +8,7 @@ import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Field, FieldGrid, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -47,17 +49,17 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
   return (
     <Card aria-label="Add user">
       <CardTitle>Add user</CardTitle>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)} noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
+      <Stack component="form" onSubmit={(e) => void submit(e)} noValidate sx={{ gap: 1.5 }}>
+        <FieldGrid>
+          <Field>
             <Label htmlFor={`${id}-email`}>Email</Label>
             <Input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="person@example.org" />
-          </div>
-          <div className="grid gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor={`${id}-note`}>Note</Label>
             <Input id={`${id}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reviewer" />
-          </div>
-          <div className="grid gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor={`${id}-role`}>Permission level</Label>
             <NativeSelect id={`${id}-role`} value={role} onChange={(e) => setRole(roleOf(e.target.value))}>
               {ROLE_OPTIONS.map((o) => (
@@ -66,13 +68,13 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
                 </option>
               ))}
             </NativeSelect>
-          </div>
-        </div>
-        <Button type="submit" className="self-start justify-self-start">
-          Add user
-        </Button>
+          </Field>
+        </FieldGrid>
+        <Row>
+          <Button type="submit">Add user</Button>
+        </Row>
         <CardDescription>Only users listed here can sign in. Roles come solely from this list.</CardDescription>
-      </form>
+      </Stack>
     </Card>
   )
 }
@@ -131,7 +133,7 @@ export function UsersPage() {
                 <TableHead>Note</TableHead>
                 <TableHead>Added by</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <VisuallyHidden>Actions</VisuallyHidden>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -142,7 +144,7 @@ export function UsersPage() {
                   <TableCell>
                     <NativeSelect
                       aria-label={`Role of ${u.email}`}
-                      className="w-auto"
+                      compact
                       value={u.role}
                       onChange={(e) => void update(u, { role: roleOf(e.target.value) }, 'Role updated')}
                     >
@@ -156,7 +158,7 @@ export function UsersPage() {
                   <TableCell>
                     <NativeSelect
                       aria-label={`Auto-add manifest of ${u.email}`}
-                      className="w-auto max-w-56"
+                      compact
                       value={u.autoAddManifest ?? ''}
                       onChange={(e) => void update(u, { autoAddManifest: e.target.value || null }, 'Auto-add manifest updated')}
                     >
@@ -169,8 +171,12 @@ export function UsersPage() {
                       ))}
                     </NativeSelect>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{u.note ?? ''}</TableCell>
-                  <TableCell className="text-muted-foreground">{u.addedBy ?? ''}</TableCell>
+                  <TableCell>
+                    <Muted>{u.note ?? ''}</Muted>
+                  </TableCell>
+                  <TableCell>
+                    <Muted>{u.addedBy ?? ''}</Muted>
+                  </TableCell>
                   <TableCell>
                     <Button variant="destructive" size="sm" aria-label={`Remove ${u.email}`} onClick={() => void remove(u)}>
                       Remove

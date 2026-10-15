@@ -1,4 +1,4 @@
-import { fmtBytes, fmtShortTime, fmtTime, relativeDays, shortId } from './format'
+import { fmtBytes, fmtFullTime, fmtShortTime, fmtTime, relativeDays, shortId } from './format'
 
 describe('fmtBytes', () => {
   it.each([
@@ -27,10 +27,27 @@ describe('fmtTime', () => {
   })
 })
 
-describe('fmtShortTime', () => {
-  it('keeps date and minutes', () => {
-    expect(fmtShortTime('2026-09-30T12:34:56.000Z')).toBe('2026-09-30 12:34')
+describe('fmtShortTime (spec 005, D-2)', () => {
+  it('shows date and minutes in local time, like the rest of the CMS', () => {
+    expect(fmtShortTime('2026-10-06T04:41:00.000Z', 'Asia/Manila')).toBe('2026-10-06 12:41')
+    expect(fmtShortTime('2026-10-06T04:41:00.000Z', 'America/New_York')).toBe('2026-10-06 00:41')
+    expect(fmtShortTime('2026-10-06T23:59:00.000Z', 'Asia/Manila')).toBe('2026-10-07 07:59')
+    expect(fmtShortTime('2026-09-30T12:34:56.000Z')).toBe('2026-09-30 12:34') // the browser's zone: Jest runs in UTC
+  })
+
+  it('shows nothing for a missing time and the raw value for an unparseable one', () => {
     expect(fmtShortTime(null)).toBe('')
+    expect(fmtShortTime('soon')).toBe('soon')
+  })
+})
+
+describe('fmtFullTime (spec 005, D-2)', () => {
+  it('gives the full local date and time with the time zone', () => {
+    const full = fmtFullTime('2026-10-06T04:41:00.000Z', 'Asia/Manila')
+    expect(full).toMatch(/October 6, 2026/)
+    expect(full).toMatch(/12:41:00/)
+    expect(full).toMatch(/GMT\+8/)
+    expect(fmtFullTime(null)).toBe('')
   })
 })
 

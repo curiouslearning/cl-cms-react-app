@@ -1,7 +1,8 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 
 import type { CreatedToken } from '@/shared/api'
-import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useToast } from '@/shared/ui/toast-context'
@@ -68,7 +69,7 @@ export function TokenRevealDialog({ created, onClose }: { readonly created: Crea
   return (
     <Dialog open={created !== null} onOpenChange={(open) => !open && close()}>
       {created ? (
-        <DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogContent showCloseButton={false} dismissOnBackdrop={false}>
           <DialogHeader>
             <DialogTitle>New MCP token — {created.record.name}</DialogTitle>
             <DialogDescription>
@@ -76,17 +77,22 @@ export function TokenRevealDialog({ created, onClose }: { readonly created: Crea
               never be viewed again (only its last 4 characters are kept).
             </DialogDescription>
           </DialogHeader>
-          <code ref={valueRef} aria-label="Token value" className="bg-muted block rounded-md px-3 py-2 text-sm break-all">
+          <Box
+            component="code"
+            ref={valueRef}
+            aria-label="Token value"
+            sx={{ display: 'block', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1, typography: 'body2', fontFamily: 'monospace', wordBreak: 'break-all' }}
+          >
             {created.token}
-          </code>
-          <p role="status" aria-live="polite" className={cn('min-h-5 text-sm', copy === 'failed' ? 'text-destructive' : 'text-success')}>
+          </Box>
+          <Typography role="status" aria-live="polite" variant="body2" color={copy === 'failed' ? 'error' : 'success'} sx={{ minHeight: 20 }}>
             {copy === 'copied' ? 'Token copied to clipboard' : copy === 'failed' ? 'Copy failed — the token is selected, press Ctrl+C / ⌘C to copy it' : ''}
-          </p>
+          </Typography>
           <DialogFooter>
             <Button variant="outline" onClick={close}>
               I've saved it — close
             </Button>
-            <Button className={cn(copy === 'copied' && 'bg-success hover:bg-success/90')} onClick={() => void onCopy()}>
+            <Button variant={copy === 'copied' ? 'success' : 'default'} onClick={() => void onCopy()}>
               {copy === 'copied' ? '✓ Copied!' : 'Copy token'}
             </Button>
           </DialogFooter>

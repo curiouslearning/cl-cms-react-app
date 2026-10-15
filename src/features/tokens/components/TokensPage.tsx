@@ -1,15 +1,23 @@
+import FormControl from '@mui/material/FormControl'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormLabel from '@mui/material/FormLabel'
+import Radio from '@mui/material/Radio'
+import RadioGroup from '@mui/material/RadioGroup'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
 import { canEdit, isAdmin, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type CreatedToken, type McpToken, type TokenPermission } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtShortTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Code, ErrorText, Field, FieldGrid, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
+import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
@@ -38,7 +46,7 @@ function TokenTable({ tokens, onDelete }: { readonly tokens: readonly McpToken[]
           <TableHead>Token</TableHead>
           <TableHead>Created</TableHead>
           <TableHead>
-            <span className="sr-only">Actions</span>
+            <VisuallyHidden>Actions</VisuallyHidden>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -50,9 +58,13 @@ function TokenTable({ tokens, onDelete }: { readonly tokens: readonly McpToken[]
               <PermissionBadge permission={t.permission} />
             </TableCell>
             <TableCell>
-              <code className="bg-muted rounded px-1.5 text-xs">crmcp_…{t.last4}</code>
+              <Code>crmcp_…{t.last4}</Code>
             </TableCell>
-            <TableCell className="text-muted-foreground">{fmtShortTime(t.createdAt)}</TableCell>
+            <TableCell>
+              <Muted>
+                <LocalTime value={t.createdAt} />
+              </Muted>
+            </TableCell>
             <TableCell>
               <Button variant="destructive" size="sm" aria-label={`Delete token ${t.name}`} onClick={() => onDelete(t)}>
                 Delete
@@ -62,6 +74,17 @@ function TokenTable({ tokens, onDelete }: { readonly tokens: readonly McpToken[]
         ))}
       </TableBody>
     </Table>
+  )
+}
+
+function PermissionLabel({ name, detail }: { readonly name: string; readonly detail: string }) {
+  return (
+    <Typography variant="body2">
+      {name}{' '}
+      <Typography component="span" variant="body2" color="textSecondary">
+        {detail}
+      </Typography>
+    </Typography>
   )
 }
 
@@ -99,9 +122,9 @@ function CreateTokenCard({ allowEdit, onCreated }: { readonly allowEdit: boolean
         <code>x-api-key</code>). Actions performed with a token are attributed to you. The token value is shown <strong>once</strong>{' '}
         at creation — store it safely.
       </CardDescription>
-      <form className="grid gap-3" onSubmit={(e) => void submit(e)} noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
+      <Stack component="form" onSubmit={(e) => void submit(e)} noValidate sx={{ gap: 1.5 }}>
+        <FieldGrid>
+          <Field>
             <Label htmlFor={`${id}-name`}>Token name</Label>
             <Input
               id={`${id}-name`}
@@ -115,28 +138,34 @@ function CreateTokenCard({ allowEdit, onCreated }: { readonly allowEdit: boolean
               }}
               placeholder="e.g. wordgarden upload bot"
             />
-          </div>
-          <fieldset className="grid gap-1.5">
-            <legend className="text-muted-foreground mb-1.5 text-xs font-medium">Permission</legend>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name={`${id}-perm`} value="upload" checked={permission === 'upload'} onChange={() => setPermission('upload')} />
-              Upload only <span className="text-muted-foreground">(uploads + read tools)</span>
-            </label>
-            {allowEdit ? (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name={`${id}-perm`} value="edit" checked={permission === 'edit'} onChange={() => setPermission('edit')} />
-                Edit <span className="text-muted-foreground">(also promote/demote, notes, manifests)</span>
-              </label>
-            ) : null}
-          </fieldset>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+          </Field>
+          <FormControl component="fieldset">
+            <FormLabel component="legend" sx={{ fontSize: '0.75rem', fontWeight: 500, mb: 0.5 }}>
+              Permission
+            </FormLabel>
+            <RadioGroup name={`${id}-perm`} value={permission} onChange={(e) => setPermission(e.target.value === 'edit' ? 'edit' : 'upload')}>
+              <FormControlLabel
+                value="upload"
+                control={<Radio size="small" />}
+                label={<PermissionLabel name="Upload only" detail="(uploads + read tools)" />}
+              />
+              {allowEdit ? (
+                <FormControlLabel
+                  value="edit"
+                  control={<Radio size="small" />}
+                  label={<PermissionLabel name="Edit" detail="(also promote/demote, notes, manifests)" />}
+                />
+              ) : null}
+            </RadioGroup>
+          </FormControl>
+        </FieldGrid>
+        <Row gap={1.5}>
           <Button type="submit">Create token</Button>
-          <span id={`${id}-error`} role="alert" className="text-destructive text-sm font-semibold">
+          <ErrorText id={`${id}-error`}>
             {error}
-          </span>
-        </div>
-      </form>
+          </ErrorText>
+        </Row>
+      </Stack>
     </Card>
   )
 }
@@ -190,7 +219,7 @@ export function TokensPage() {
         <CardTitle>Your tokens</CardTitle>
         {result.status === 'ready' ? (
           result.data.own.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No tokens yet — create one above.</p>
+            <Muted>No tokens yet — create one above.</Muted>
           ) : (
             <TokenTable tokens={result.data.own} onDelete={(t) => void remove(t, false)} />
           )
@@ -201,14 +230,14 @@ export function TokensPage() {
       {admin && result.status === 'ready' ? (
         <Card aria-label="All tokens (admin)">
           <CardTitle>All tokens (admin)</CardTitle>
-          {byOwner.size === 0 ? <p className="text-muted-foreground text-sm">No tokens exist.</p> : null}
+          {byOwner.size === 0 ? <Muted>No tokens exist.</Muted> : null}
           {[...byOwner.entries()]
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([owner, tokens]) => (
               <section key={owner} aria-label={`Tokens of ${owner}`}>
-                <h3 className="mt-2 text-sm font-semibold">
-                  {owner} <span className="text-muted-foreground font-normal">({tokens.length})</span>
-                </h3>
+                <Typography component="h3" variant="body2" sx={{ fontWeight: 600, mt: 1 }}>
+                  {owner} <Typography component="span" variant="body2" color="textSecondary">({tokens.length})</Typography>
+                </Typography>
                 <TokenTable tokens={tokens} onDelete={(t) => void remove(t, true)} />
               </section>
             ))}

@@ -1,8 +1,8 @@
 # Quickstart: HTTP Client for the CMS API
 
-## Against a local cl-express-api
+## Against a local cl-cms-express-api
 
-1. In `cl-express-api`: `npm run dev`. Its defaults are `PORT=3000`, `DATA_SOURCE=mock` and `AUTH_PROVIDER=mock`
+1. In `cl-cms-express-api`: `npm run dev`. Its defaults are `PORT=3000`, `DATA_SOURCE=mock` and `AUTH_PROVIDER=mock`
    (`src/config/env.ts`), which is what this guide needs.
 2. In `cl-cms-app`: `cp .env.example .env.local`, set `VITE_API_MODE=http`, leave `VITE_API_BASE_URL` empty (the dev
    proxy forwards `/api` and `/health` to `CMS_API_PROXY_TARGET`, default `http://localhost:3000`).

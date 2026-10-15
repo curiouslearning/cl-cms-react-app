@@ -1,13 +1,18 @@
-import { Link } from 'react-router'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+
+import { RouterLink } from '@/shared/ui/link'
 
 export function NotFoundPage() {
   return (
-    <section className="flex flex-col items-start gap-2">
-      <h1 className="text-lg font-semibold">Page not found</h1>
-      <p className="text-muted-foreground text-sm">There is no CMS page at this address.</p>
-      <Link to="/" className="text-primary text-sm underline underline-offset-4">
-        Go to the CMS home
-      </Link>
-    </section>
+    <Stack component="section" sx={{ alignItems: 'flex-start', gap: 1 }}>
+      <Typography component="h1" variant="h6" sx={{ fontWeight: 600 }}>
+        Page not found
+      </Typography>
+      <Typography variant="body2" color="textSecondary">
+        There is no CMS page at this address.
+      </Typography>
+      <RouterLink to="/">Go to the CMS home</RouterLink>
+    </Stack>
   )
 }

@@ -347,3 +347,187 @@ export interface AllowedUserPatch {
   readonly role?: Role
   readonly autoAddManifest?: string | null
 }
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+/** A phoneme as a sound carries it. */
+export interface PhonemeRef {
+  readonly id: string
+  /** e.g. "c" or "/k/". */
+  readonly label: string
+  readonly ipa: string | null
+}
+
+/** A sound of a language. */
+export interface Phoneme extends PhonemeRef {
+  readonly languageCode: string
+}
+
+/** One grapheme making one phoneme (a grapheme–phoneme correspondence); holds the audio. */
+export interface Sound {
+  readonly id: string
+  readonly graphemeId: string
+  readonly phoneme: PhonemeRef
+  readonly hasAudio: boolean
+  readonly sortOrder: number
+  /** Absolute public link to the recording, fetchable without signing in; `null` without one (contract v3 §5). */
+  readonly publicAudioUrl: string | null
+}
+
+/** A written unit of a language ("c", "sh", "ane"). */
+export interface Grapheme {
+  readonly id: string
+  readonly languageCode: string
+  readonly text: string
+  readonly notes: string
+  readonly hasImage: boolean
+  /** Ordered by `sortOrder`. */
+  readonly sounds: readonly Sound[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A sound as a word segment carries it, with its grapheme's text. */
+export interface SegmentSound extends Sound {
+  readonly graphemeText: string
+}
+
+export interface WordSegment {
+  readonly position: number
+  readonly sound: SegmentSound
+}
+
+export interface Word {
+  readonly id: string
+  readonly languageCode: string
+  readonly text: string
+  readonly hasAudio: boolean
+  /** Absolute public link to the recording, fetchable without signing in; `null` without one (contract v3 §5). */
+  readonly publicAudioUrl: string | null
+  readonly segments: readonly WordSegment[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface GraphemeInput {
+  readonly languageCode: string
+  readonly text: string
+  readonly notes?: string
+}
+
+export interface GraphemePatch {
+  readonly text?: string
+  readonly notes?: string
+}
+
+export interface SoundPatch {
+  readonly phonemeId?: string
+  readonly sortOrder?: number
+}
+
+export interface PhonemeInput {
+  readonly languageCode: string
+  readonly label: string
+  readonly ipa?: string
+}
+
+export interface PhonemePatch {
+  readonly label?: string
+  readonly ipa?: string | null
+}
+
+export interface WordInput {
+  readonly languageCode: string
+  readonly text: string
+  /** Sound ids, in order. */
+  readonly segments: readonly string[]
+}
+
+export interface WordPatch {
+  readonly text?: string
+  /** Replaces the whole list. */
+  readonly segments?: readonly string[]
+}
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ──────
+
+/** A JSON object as parsed from JSON (a schema's root). */
+export type JsonObject = Readonly<Record<string, unknown>>
+
+/** One reason the server rejected a document (422). `path` is a JSON pointer; `''` or `/` is the whole document. */
+export interface ValidationIssue {
+  readonly path: string
+  readonly message: string
+}
+
+/** An app as the list shows it. */
+export interface AppSummary {
+  readonly id: string
+  readonly name: string
+  readonly url: string
+  readonly schemaVersion: string
+  readonly contentCount: number
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A game the CMS manages, with its saved content schema (JSON Schema). */
+export interface App {
+  readonly id: string
+  readonly name: string
+  readonly url: string
+  readonly schema: JsonObject
+  /** The schema's `x-schema-version`. */
+  readonly schemaVersion: string
+  /** Where the app serves its schema (contract v2 §4): `content-schema.json` next to `url`. */
+  readonly schemaUrl: string
+  /** When the schema was last loaded from `schemaUrl` (ISO); `null` when it was uploaded as a file. */
+  readonly schemaFetchedAt: string | null
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface AppInput {
+  readonly name: string
+  readonly url: string
+  /** An uploaded schema (the fallback); without it the API loads the schema from the app's `schemaUrl` (contract v2). */
+  readonly schema?: JsonObject
+}
+
+export interface AppPatch {
+  readonly name?: string
+  readonly url?: string
+  readonly schema?: JsonObject
+}
+
+/** A content as the list shows it (without its document). */
+export interface ContentSummary {
+  readonly id: string
+  readonly appId: string
+  readonly name: string
+  readonly langCode: string
+  /** The app's schema version when this content was last validated. */
+  readonly schemaVersion: string
+  /** The absolute address the launched app fetches the document from (the API's; amended contract). */
+  readonly publicUrl: string
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** A JSON document for one app in one language. */
+export interface AppContent extends ContentSummary {
+  /** The document (any JSON value). */
+  readonly data: unknown
+}
+
+export interface ContentInput {
+  readonly name: string
+  readonly langCode: string
+  readonly data: unknown
+}
+
+export interface ContentPatch {
+  readonly name?: string
+  readonly langCode?: string
+  readonly data?: unknown
+}

@@ -1,4 +1,5 @@
-import { createMockApi, type InventoryItem, type ManifestEntry } from '@/shared/api'
+import { type InventoryItem, type ManifestEntry } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import {
   allCombos,

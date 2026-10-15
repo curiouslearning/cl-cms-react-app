@@ -186,8 +186,76 @@ describe('contract DTO decoders', () => {
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
     ['a manifest without entries', dto.manifestDetail, fx.manifestSummaryJson, '$.entries'],
     ['a status with an unknown rebuild state', dto.deliveryStatus, { ...fx.deliveryStatusJson, rebuild: { ...fx.deliveryStatusJson.rebuild, state: 'sleeping' } }, '$.rebuild.state'],
+    ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
+    ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
+    ['a sound without its audio flag', dto.sound, { ...fx.soundJson, hasAudio: undefined }, '$.hasAudio'],
+    ['a sound whose public audio link is not text', dto.sound, { ...fx.soundJson, publicAudioUrl: 7 }, '$.publicAudioUrl'],
+    ['a word whose public audio link is not text', dto.word, { ...fx.wordJson, publicAudioUrl: false }, '$.publicAudioUrl'],
+    ['a sound whose phoneme has no id', dto.sound, { ...fx.soundJson, phoneme: { label: '/k/', ipa: null } }, '$.phoneme.id'],
+    ['a grapheme without sounds', dto.grapheme, { ...fx.graphemeJson, sounds: undefined }, '$.sounds'],
+    ['a grapheme whose image flag is not a boolean', dto.grapheme, { ...fx.graphemeJson, hasImage: 'no' }, '$.hasImage'],
+    ['a word segment without a position', dto.word, { ...fx.wordJson, segments: [{ sound: { ...fx.soundJson, graphemeText: 'c' } }] }, '$.segments[0].position'],
   ])('rejects %s', (_, decoder, json, path) => {
     expect(() => decode(decoder, json)).toThrow(DecodeError)
+    expect(() => decode(decoder, json)).toThrow(path)
+  })
+
+  it('reads graphemes, sounds, phonemes and words (spec 007), dropping fields the SPA does not use', () => {
+    expect(decode(dto.phoneme, fx.phonemeJson)).toEqual({ id: fx.phonemeJson.id, languageCode: 'en', label: '/k/', ipa: 'k' })
+    const sound = decode(dto.sound, fx.soundJson)
+    expect(sound).toEqual({
+      id: fx.soundJson.id,
+      graphemeId: fx.graphemeJson.id,
+      phoneme: { id: fx.phonemeJson.id, label: '/k/', ipa: 'k' },
+      hasAudio: true,
+      sortOrder: 0,
+      publicAudioUrl: fx.soundJson.publicAudioUrl,
+    })
+    expect(decode(dto.grapheme, fx.graphemeJson)).toEqual({
+      id: fx.graphemeJson.id,
+      languageCode: 'en',
+      text: 'c',
+      notes: 'hard and soft',
+      hasImage: false,
+      sounds: [sound],
+      createdAt: fx.T,
+      updatedAt: fx.T,
+    })
+    expect(decode(dto.word, fx.wordJson).segments).toEqual([{ position: 0, sound: { ...sound, graphemeText: 'c' } }])
+    expect(decode(dto.word, fx.wordJson).publicAudioUrl).toBeNull()
+  })
+
+  it('reads a missing publicAudioUrl as null while the API catches up (spec 009, research R4)', () => {
+    const { publicAudioUrl: _sound, ...oldSound } = fx.soundJson
+    const { publicAudioUrl: _word, ...oldWord } = fx.wordJson
+    expect(decode(dto.sound, oldSound).publicAudioUrl).toBeNull()
+    const word = decode(dto.word, { ...oldWord, hasAudio: true, segments: [{ position: 0, sound: { ...oldSound, graphemeText: 'c' } }] })
+    expect(word.publicAudioUrl).toBeNull()
+    expect(word.segments[0]?.sound.publicAudioUrl).toBeNull()
+    expect(decode(dto.word, { ...fx.wordJson, publicAudioUrl: 'https://api.example.org/api/public/words/w/audio' }).publicAudioUrl).toBe(
+      'https://api.example.org/api/public/words/w/audio',
+    )
+  })
+
+  it('reads apps and contents (spec 008), keeping schemas and documents as they are and dropping audit fields', () => {
+    expect(decode(dto.appSummary, fx.appSummaryJson)).toEqual(fx.appSummaryJson)
+    const app = decode(dto.app, fx.appJson)
+    expect(app.schema).toEqual(fx.appSchemaJson)
+    expect(app).not.toHaveProperty('createdBy')
+    expect(decode(dto.contentSummary, fx.contentSummaryJson)).not.toHaveProperty('updatedBy')
+    expect(decode(dto.appContent, fx.appContentJson).data).toEqual(fx.appContentJson.data)
+    // A document may be any JSON value, null and arrays included.
+    expect(decode(dto.appContent, { ...fx.appContentJson, data: null }).data).toBeNull()
+    expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
+  })
+
+  it.each([
+    ['an app whose schema is an array', dto.app, { ...fx.appJson, schema: [] }, '$.schema'],
+    ['an app without its schema address (contract v2)', dto.app, { ...fx.appJson, schemaUrl: undefined }, '$.schemaUrl'],
+    ['an app whose schemaFetchedAt is a number', dto.app, { ...fx.appJson, schemaFetchedAt: 1 }, '$.schemaFetchedAt'],
+    ['an app summary without a content count', dto.appSummary, { ...fx.appSummaryJson, contentCount: undefined }, '$.contentCount'],
+    ['a content without a language', dto.contentSummary, { ...fx.contentSummaryJson, langCode: null }, '$.langCode'],
+  ])('rejects %s (spec 008)', (_, decoder: Decoder<unknown>, json, path) => {
     expect(() => decode(decoder, json)).toThrow(path)
   })
 })

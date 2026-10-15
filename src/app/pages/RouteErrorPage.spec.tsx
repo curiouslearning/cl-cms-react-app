@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
+
+import { RouterSpy, type RouterRecord } from '../test/RouterSpy'
 
 import { reloadPage } from './reload'
-import { RouteErrorPage, type RouteErrorVariant } from './RouteErrorPage'
+import { RouteErrorBoundary } from './RouteErrorBoundary'
+import type { RouteErrorVariant } from './RouteErrorPage'
 
 jest.mock('./reload', () => ({ reloadPage: jest.fn() }))
 
@@ -17,12 +20,23 @@ function Section() {
 
 function renderFailing(error: Error, variant: RouteErrorVariant) {
   failure = error
-  const router = createMemoryRouter(
-    [{ path: '/inventory', element: <Section />, errorElement: <RouteErrorPage variant={variant} /> }],
-    { initialEntries: ['/inventory?tab=1'] },
+  const record: RouterRecord = {}
+  render(
+    <MemoryRouter initialEntries={['/inventory?tab=1']}>
+      <Routes>
+        <Route
+          path="/inventory"
+          element={
+            <RouteErrorBoundary variant={variant}>
+              <Section />
+            </RouteErrorBoundary>
+          }
+        />
+      </Routes>
+      <RouterSpy record={record} />
+    </MemoryRouter>,
   )
-  render(<RouterProvider router={router} />)
-  return router
+  return record
 }
 
 describe('RouteErrorPage (US2)', () => {
@@ -61,7 +75,7 @@ describe('RouteErrorPage (US2)', () => {
     failure = null
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { name: 'Section content' })).toBeInTheDocument()
-    expect(router.state.location).toMatchObject({ pathname: '/inventory', search: '?tab=1' })
+    expect(router.location).toMatchObject({ pathname: '/inventory', search: '?tab=1' })
     expect(reloadPage).not.toHaveBeenCalled()
   })
 

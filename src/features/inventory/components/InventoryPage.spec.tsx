@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
-import { createMockApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
@@ -21,6 +22,30 @@ describe('InventoryPage (US3)', () => {
       'Story Reader story-reader · 1 core',
       'Word Garden word-garden · 2 core',
     ])
+  })
+
+  it('marks every engine and book as expandable with a chevron that turns when it opens (QA MUI-4, T035)', async () => {
+    render()
+    const groups = await screen.findAllByRole('group')
+    // The <summary> row's decorative chevron: points right when closed, down when open.
+    const chevron = (group: HTMLElement) => group.querySelector(':scope > summary > svg[aria-hidden="true"]')
+    const turn = (group: HTMLElement) => {
+      const icon = chevron(group)
+      return icon ? getComputedStyle(icon).transform || 'none' : 'missing'
+    }
+    for (const group of groups) expect(chevron(group)).not.toBeNull()
+
+    const engine = groups.find((g) => g.parentElement?.closest('details') === null && g.textContent?.startsWith('Word Garden'))
+    const book = groups.find((g): g is HTMLDetailsElement => g instanceof HTMLDetailsElement && g.parentElement?.closest('details') !== null && !g.open)
+    if (!engine || !book) throw new Error('expected an open engine and a closed book')
+    expect(turn(engine)).toBe('rotate(90deg)')
+    expect(turn(book)).toBe('none')
+
+    const summary = book.querySelector(':scope > summary')
+    if (!(summary instanceof HTMLElement)) throw new Error('no summary')
+    await userEvent.click(summary)
+    expect(book.open).toBe(true)
+    expect(turn(book)).toBe('rotate(90deg)')
   })
 
   it('lists engine runtimes, then cores with their packs, with version, channel and size', async () => {

@@ -9,7 +9,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The CMS runs against the real CMS API** (`cl-express-api`, contract v0.3.0) with `VITE_API_MODE=http`
+- **CMS pickers in the content Form** ([spec](specs/009-cms-pickers/spec.md), contract
+  [v3 §5](specs/009-cms-pickers/contracts/app-management-contract.md)): fields the app's schema marks with
+  `x-cms-source` let editors pick from the CMS instead of typing. A stone's letter offers the content language's
+  graphemes; a prompt's text offers its graphemes and words in two groups; a prompt's recording offers every grapheme
+  sound and word that has a recording, writes its public audio link, and can be played (each option in the list, and
+  the chosen one with **Play**). Any other text is still accepted and marked "Not in CMS", which never blocks saving.
+  Picking a value never fills another field. The lists load once per language and follow the content's language;
+  contributors see plain values. The editor's lazy chunk grows by about 11 kB gzip (MUI Autocomplete); nothing at
+  start-up. No new dependency.
+- **App management** ([spec](specs/008-app-management/spec.md), contract
+  [v2](specs/008-app-management/contracts/app-management-contract.md)): a new **Apps** section for the games the CMS
+  manages (Feed The Monster to start with).
+  - **Apps**: every app with its URL, schema version, number of contents and last update. Admins register an app by
+    name and URL; on save the API loads its content schema from `<app URL>/content-schema.json` (the form shows that
+    address), or the admin uploads the schema file and sees its `x-schema-version` before saving. Editing can load the
+    schema again, upload a new one or keep it. An app's page shows where its schema comes from and when it was
+    loaded, the schema itself (with Download), **Reload schema** for admins, and Delete (refused while it has contents).
+  - **Contents**: one JSON document per app and language, listed with a language filter kept in the address
+    (`?lang=`) and an "Outdated" badge when a content was validated against an older schema. Editors write a content
+    in a **Form** generated from the app's schema (labels and help from the schema, lists that can be added to,
+    reordered, removed from and collapsed) or as **JSON** (typed, pasted or loaded from a file). New contents start
+    from the schema's defaults. The document is checked against the schema in the browser before it is sent, and
+    problems (the browser's or the server's) are listed as `path: message` and shown on their fields. A full FTM
+    language document (about 150 levels) stays responsive: levels open one at a time, each its own small form.
+  - **Launch** opens the app in a new tab with the content's `publicUrl` (from the API) in `?content=`, keeping the
+    app URL's other parameters and hash.
+  - Both API modes support it: the mock (Feed The Monster with its content schema 2.0.0 and "English – starter
+    levels") and the HTTP client for contract v2 (cl-cms-express-api spec 010).
+- Dependencies for the content Form, loaded only with the content editor (about 163 kB gzip, nothing at start-up):
+  react-jsonschema-form 6.11 (`@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8`) and `ajv` 8.20
+  (JSON Schema draft 2020-12). Justified in [plan.md](specs/008-app-management/plan.md#dependencies-principle-ix-contract-v2).
+- **Graphemes and Words** ([spec](specs/007-graphemes-words/spec.md)): a **language picker** in the header (upper
+  right) sets the language the CMS works in. It is remembered in this browser and defaults to English, else the first
+  language. Two new sections use it:
+  - **Graphemes**: the language's graphemes with their sounds, image and audio state. Editors create, rename,
+    annotate and delete graphemes (a grapheme a word uses can't be deleted), add an image, and give each grapheme its
+    sounds: an existing phoneme of the language or a new one typed in place (label, optional IPA), each with its own
+    audio to upload, play, replace or remove.
+  - **Words**: the language's words with a `c·a·t` preview. Editors build a word from the language's grapheme
+    sounds as an ordered row of chips ("c (/k/)"), reorder and remove them with buttons that work from the keyboard,
+    let "Auto-fill from text" propose them, and see a note when the segments don't spell the word. Words have audio
+    too.
+  - Picking another language on a grapheme or word page returns to that section's list. Contributors see everything
+    read-only and can play audio. Images: PNG, JPEG or WebP; audio: MP3, WAV, OGG or WebM (including WAV files
+    labelled `audio/x-wav`, `audio/wave` or `audio/vnd.wave`, WebM files labelled `video/webm` and MP3 files labelled
+    `audio/mp3`); 5 MB at most.
+  - Pages that fail to load say why and offer "Try again"; a word whose language's graphemes don't load is still
+    shown with only its segments frozen. After removing a file, a sound or the last segment, keyboard focus moves to a
+    nearby control. The language picker updates as soon as a language is added, renamed or deleted; if the chosen
+    language is deleted, it falls back to English, else the first language.
+  - Both API modes support it: the mock (English a–z and the words cat, dog and map to start with) and the HTTP client
+    for the graphemes and words API contract v1, which cl-cms-express-api implements next.
+- **CircleCI pipeline and Firebase Hosting deploys** ([spec](specs/006-circleci/spec.md), [docs/deploy.md](docs/deploy.md)):
+  every branch and PR runs the quality gates (`npm run verify`) and both deploy builds; every merge to `main` deploys
+  the test site (`cms-test.curiouslearning.net`), then checks it live; a `vX.Y.Z` tag deploys the prod site after a
+  manual approval, with the restricted `cl-cms-prod` context, and only for a commit that is on `main`. Deploys to one
+  site never overlap (CircleCI serial groups). Google Cloud access is keyless (CircleCI OIDC through Workload
+  Identity Federation): no key or token is stored anywhere. A failed deploy keeps firebase-tools' debug log, with
+  every token removed, as a job artifact. The CI scripts are checked with shellcheck and self-tests.
+- Committed per-environment build settings, `.env.cms-test` (mock for now) and `.env.cms-prod` (http), read exactly as
+  Vite reads them and required to be literal (no variable expansion). The build refuses a mock prod build, before building and again before deploying.
+- `firebase.json`: client-side routes outside `/assets/` fall back to `index.html`, and a missing file under `/assets/`
+  answers 404; `index.html` and deep links are revalidated on every load; hashed assets are cached for 10 minutes (kept
+  short so a cached 404 can't outlive a rollback); `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and
+  `Permissions-Policy` on every response.
+- CI tool, not a project dependency: `firebase-tools` 15.32.1, run with `npx` in the deploy jobs only
+  ([research R3](specs/006-circleci/research.md)); shellcheck 0.11.0, installed by the `gates` job only.
+- **Accessibility checks** ([spec](specs/004-mui-migration/spec.md)): axe (`jest-axe`) runs on every page for each
+  role, the sign-in, server-unavailable, not-found, not-authorized and error screens, and the notes, confirmation,
+  token and preview dialogs. In jsdom it finds no violations; jsdom can't paint, so axe's color rules are off there
+  and every theme text color is instead tested for WCAG AA on every surface it sits on, in light and dark. A test
+  tabs through five pages and checks that every stop shows the focus ring. In Edge, axe with all rules (color
+  contrast included) finds no violations, light and dark.
+- **Dark mode**: the CMS follows the operating system's light or dark setting.
+- `npm run size` (gate 5 of `npm run verify`): builds, checks the chunk graph, and sums Vite's gzip sizes of the code
+  every first visit downloads (initial JS) against the 150 kB budget: 134.45 kB on a clean checkout.
+- `npm run smoke:prod`: an optional check of the production build in the installed Edge or Chrome (dev dependency
+  `playwright-core` 1.63, justified in [plan.md](specs/004-mui-migration/plan.md)).
+- Dependencies: `@mui/material` and `@mui/icons-material` 9.4, `@emotion/react` 11.14 and `@emotion/styled` 11.14;
+  dev: `jest-axe` 11 and `@types/jest-axe` 3.5 (justified in [plan.md](specs/004-mui-migration/plan.md)).
+- **The CMS runs against the real CMS API** (`cl-cms-express-api`, contract v0.3.0) with `VITE_API_MODE=http`
   ([spec](specs/003-http-client/spec.md)):
   - All 44 data operations over HTTP: REST paths, the session cookie on every request, and every answer checked
     against the contract before a page sees it. A wrong-shaped answer shows "The CMS server sent an unexpected
@@ -68,7 +148,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Both projects now follow the API's contract (`cl-express-api/docs/openapi.yaml`); the POC endpoint table in
+- Grapheme sounds and words carry their **public audio link** (`publicAudioUrl`, contract v3 §5;
+  [spec 009](specs/009-cms-pickers/spec.md)). The client accepts answers without it (read as no link) while
+  cl-cms-express-api adds it; the mock sends it.
+- Mock mode: Feed The Monster's seeded content schema is now **2.1.0** (ftm-cms 702627c9), which marks the stone text,
+  prompt text and prompt recording for the CMS pickers ([spec 009, T012](specs/009-cms-pickers/tasks.md)).
+- **Clearer validation errors everywhere**: when the CMS API refuses a request with only "Request validation failed",
+  the message now names the field and the reason from the answer's details, for example "Request validation failed:
+  text: Too big: expected string to have <=100 characters" ([spec 007, T034](specs/007-graphemes-words/tasks.md)).
+  This applies to every section, not only Graphemes and Words.
+- Mock mode: listing graphemes, phonemes or words for a language that doesn't exist answers an empty list, as the
+  real API does, instead of an error ([spec 007, T035](specs/007-graphemes-words/tasks.md)).
+- Jest runs with 2 workers when `CI=true`: CircleCI's Docker executor reports the host's CPU count, not the job's.
+- **The CMS is built with MUI (Material UI)** instead of shadcn/ui, Radix and Tailwind
+  ([spec](specs/004-mui-migration/spec.md)). Screens, texts, routes and behavior are unchanged; the look is Material:
+  - one theme (`src/app/theme.ts`) carries the former color tokens, light and dark;
+  - toasts are small cards in the corner, still announced politely; the sign-in and "Can't reach the CMS server"
+    notices are outlined boxes;
+  - an editor's engine orientation selector moved from the engine's title row to the top of its content (a control
+    inside the title row's disclosure button was an accessibility violation);
+  - only what the first screen needs loads at start-up (133 kB gzip, within the 150 kB budget): the signed-in
+    shell, the sign-in page, sections, dialogs and the delivery banner load on demand, each with a loading line and,
+    if its code can't be downloaded, an error with Reload page; likely-next code is fetched while the browser is
+    idle. After signing in a brief "Loading…" shows while the shell arrives, and moving to another section keeps the
+    current one on screen until the next is ready;
+  - routing is declarative (React Router `BrowserRouter`), with the CMS's own error boundaries;
+  - inventory engine and book rows lead with a chevron that turns down when the row is open;
+  - light secondary text is slightly darker (`#6d6d6d`) and light error red slightly deeper (`#dd000a`), and hover
+    and selected tints are lighter, so text stays AA on tinted areas; raised dark surfaces (dialogs, toasts) use
+    the plain paper color.
+- Both projects now follow the API's contract (`cl-cms-express-api/docs/openapi.yaml`); the POC endpoint table in
   [001 contracts/cms-api.md](specs/001-cms-frontend/contracts/cms-api.md) is kept for history only.
 - The CmsApi contract now requires a rejected request to be reported as `NetworkError`, and the session check to
   answer "no user" (not an error) when nobody is signed in ([errors contract](specs/002-resilience/contracts/errors.md)).
@@ -81,6 +190,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stop and ask on a real spec gap or product decision); review now relies on per-task commits, an independent QA
   verification pass and human review of the PR or branch before merge (Principle VIII). Task commits must each be
   revertable on their own, keep every gate green, and must not be squashed or rewritten before review.
+- Constitution 4.2.0: gate 5 (`npm run size`) also fails on an import cycle between built chunks or a chunk that
+  statically imports a lazy one; prefetching may only hint the browser, never import code.
+- Constitution 4.1.0: `npm run verify` adds a fifth gate, `npm run size` (at most 150 kB gzip of start-up JavaScript,
+  as Vite's build report measures it), and Principle VII says how the budget is kept: load on demand, shared lazy
+  chunks, idle prefetching, a loading state and error boundary at every lazy boundary.
+- Constitution 4.0.0: MUI (Material UI) with one typed theme replaces shadcn/ui, Radix and Tailwind (Principle V),
+  and every page and dialog needs a zero-violation `jest-axe` check plus theme contrast tests (Principle VI).
 - Constitution 3.1.0: a defect in an already-committed task is now fixed as a new task appended to `tasks.md`, with
   its own commit under the new task ID, instead of a new commit citing the original task ID.
 - Project renamed from `cl-react-app` to `cl-cms-app`.
@@ -90,6 +206,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Content Form with several levels open**: each open level (or other list item) now has its own field ids. Before,
+  a second open level's fields had no accessible name, and their labels, help, problems and "Not in CMS" hints pointed
+  at the first level's fields for screen readers ([spec 009, T017](specs/009-cms-pickers/tasks.md)).
+- A Languages test that failed now and then under `npm run verify` waits for the page to navigate
+  ([spec 007, T017](specs/007-graphemes-words/tasks.md)).
+- From the first browser QA run ([spec 005](specs/005-qa-followups/spec.md)):
+  - After someone signs out, the next person to sign in starts on Languages instead of the previous person's last
+    page (which could be "Not authorized"). After a session expires, only the same person returns to their page.
+  - MCP token "Created" and manifest "Last edited" show local time, like the rest of the CMS, with the full date,
+    time and time zone on hover.
+  - Every error message from the server that carries a request id shows it, refusals (4xx) included.
+  - "Can't reach the CMS server" explains what happened in plain words (for example "The CMS server isn't responding
+    right now"), with the technical detail in small print.
+  - An upload in progress shows a spinner and "Uploading…".
+  - After the final QA round: a request from the previous session that fails late no longer signs the next person
+    out; table times are read once and their tooltip isn't cut off; the outage heading fits the reason (a busy or
+    refusing server isn't "unreachable").
+  - After the second browser run: the right landing page also when a page's requests fail together after a session
+    ends; the full time in tables is reachable by keyboard and screen reader; the outage screen no longer repeats
+    itself and explains 429 (too many requests) and 403 (refused).
+- Found by the final QA round, before release: "Reload page" after a failed confirmation threw instead of
+  reloading; hovered or pressed filled buttons in dark mode (error, success) were below AA contrast.
+- Found by the second browser QA run, before release: the production build crashed on first render (a chunk
+  cycle from chunk grouping, now reverted and checked by gate 5); a failed background prefetch could break a section
+  until a reload (prefetching now only hints the browser); the confirmation's retry after a failed download couldn't
+  work (it now asks for a reload); page-level loading showed a bare "Loading…" (now centred, with a placeholder
+  before the app starts).
+- Found by the browser QA run of the MUI build, before release: buttons, navigation links, badges and text links
+  showed no keyboard focus ring; muted text showed in the full text color and OK marks lost their green; some text
+  on tinted areas (Inventory, light) and in dark dialogs was below AA contrast; collapsed inventory books had no
+  expand marker; and the whole app went blank if the confirmation dialog's code failed to download (it now says so,
+  changes nothing, and retries next time).
 - A manifest entry's user type that the CMS doesn't know is kept, shown as "(unknown: <value>)" and saved back
   unchanged, instead of being erased on save.
 - A trailing slash on `VITE_API_BASE_URL` is ignored.
@@ -108,5 +256,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),
+  `cn()` with `clsx` and `tailwind-merge`, `class-variance-authority`, `lucide-react`, `@radix-ui/react-dialog`,
+  `@radix-ui/react-alert-dialog`, `@radix-ui/react-slot`, and the Jest CSS stub `identity-obj-proxy`.
 - `jest-cucumber` dev dependency, replaced by plain Jest spec files.
 - The example `counter` feature, replaced by the CMS.

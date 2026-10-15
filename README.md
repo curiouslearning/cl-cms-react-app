@@ -4,11 +4,12 @@ The Curious Reader **content CMS** as a single-page app: languages, the content 
 notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
-Built with React 19, TypeScript (strict), Vite, React Router 7, Tailwind CSS v4 and shadcn/ui. Tests are Jest spec
-files kept next to the code they test. Development follows [Spec Kit](https://github.com/github/spec-kit)
-spec-driven development. The feature specs are [specs/001-cms-frontend](specs/001-cms-frontend/spec.md),
-[specs/002-resilience](specs/002-resilience/spec.md) (error screens, unreachable server, keyboard checks) and
-[specs/003-http-client](specs/003-http-client/spec.md) (the client for cl-express-api).
+Built with React 19, TypeScript (strict), Vite, React Router 7 and MUI (Material UI) with Emotion. Tests are Jest
+spec files kept next to the code they test, with `jest-axe` accessibility checks. Development follows
+[Spec Kit](https://github.com/github/spec-kit) spec-driven development. The feature specs are
+[specs/001-cms-frontend](specs/001-cms-frontend/spec.md), [specs/002-resilience](specs/002-resilience/spec.md) (error
+screens, unreachable server, keyboard checks), [specs/003-http-client](specs/003-http-client/spec.md) (the client for
+cl-cms-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
 
 ## Running it
 
@@ -31,11 +32,11 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.reset()` | Restores the seed data |
 
-### Against the CMS API (cl-express-api)
+### Against the CMS API (cl-cms-express-api)
 
 ```bash
 cp .env.example .env.local   # then set VITE_API_MODE=http
-npm run dev                  # with cl-express-api running on http://localhost:3000
+npm run dev                  # with cl-cms-express-api running on http://localhost:3000
 ```
 
 | Variable | Values | Default |
@@ -47,7 +48,7 @@ npm run dev                  # with cl-express-api running on http://localhost:3
 Every setting, and where its value comes from (mock, local, production), is in [.env.example](.env.example) and
 [env.README.md](env.README.md). `VITE_*` values end up in the browser bundle: never put a secret in one.
 
-The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-express-api/docs/openapi.yaml`, as mapped in
+The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-cms-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
 sign-in, the sign-in screen shows the same role picker as mock mode. All 44 `CmsApi` operations work over HTTP:
 uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it
@@ -70,8 +71,35 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` ·
-`/publish` · `/tokens` · `/users` (admins only). See [contracts/routes.md](specs/001-cms-frontend/contracts/routes.md).
+`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
+`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
+`/:id/contents/new`, `/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
+[contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
+chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors;
+`/apps/new` and `/apps/:id/edit` for admins.
+
+### Apps ([spec 008](specs/008-app-management/spec.md))
+
+- **Apps** lists the games the CMS manages. Registering an app takes its name and URL; on save the API loads the
+  app's content schema from `<app URL>/content-schema.json` (or the admin uploads the schema file instead). An app's
+  page shows where the schema comes from and offers **Reload schema**.
+- A content is one JSON document per language, edited in a **Form** generated from the app's schema
+  (react-jsonschema-form; levels and other lists of objects open one item at a time, so a full FTM language stays
+  responsive) or as **JSON**. It is checked against the schema in the browser before it is sent.
+- **CMS pickers** ([spec 009](specs/009-cms-pickers/spec.md)): a string field the schema marks with `x-cms-source`
+  (`"grapheme"`, `"word"`, `"audio"` or a list of them; FTM 2.1.0 marks the stone text, the prompt text and the prompt
+  recording) offers the content language's CMS graphemes and/or words, or, for `"audio"`, the grapheme sounds and words
+  that have a recording, whose public audio link is written and can be played. Any other text is still accepted and
+  marked "Not in CMS"; it never blocks saving. Picking one field never fills another. The lists load once per language
+  and follow the **Content language** select; contributors see plain values. In mock mode the seed has no recordings:
+  upload one on a grapheme or word page to see it offered (its public link points at `VITE_API_BASE_URL`).
+- **Launch** opens the app in a new tab with `?content=<the content's public address>`
+  (`<VITE_API_BASE_URL or the CMS's own address>/api/public/contents/<id>`).
+- **Mock mode**: every app URL "serves" the seeded Feed The Monster schema, except hosts under `.invalid`
+  (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's documents over HTTP:
+  a launched app opens with the right `content` address, and only the seeded English content (it has the API seed's
+  id) can be fetched, from a running cl-cms-express-api; see
+  [quickstart.md](specs/008-app-management/quickstart.md).
 
 ## Scripts
 
@@ -85,7 +113,9 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 | `npm run test:coverage` | Run tests with a coverage report                  |
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
-| `npm run verify`        | lint → typecheck → test → build (all gates)       |
+| `npm run verify`        | lint → typecheck → test → build → size (all gates) |
+| `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
+| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
 
 ## Project structure (feature-driven)
 
@@ -96,14 +126,15 @@ src/
 │   ├── auth/            # Session, sign-in, route guards, role permissions
 │   ├── languages/  inventory/  preview/  manifests/
 │   ├── upload/  publish/  tokens/  users/
+│   ├── current-language/  graphemes/  words/   # The header's language picker; spec 007's sections
 │   │   ├── components/  # Pages and components, each with its *.spec.tsx beside it
 │   │   ├── model/       # Pure TypeScript domain logic (+ *.spec.ts)
 │   │   └── index.ts     # The feature's public API
 ├── shared/
 │   ├── api/             # CmsApi contract, DTOs, errors, ApiProvider, mock/ and http/
 │   ├── hooks/           # useAsync
-│   ├── lib/             # cn(), formatting helpers
-│   └── ui/              # shadcn/ui primitives, toasts, confirm dialogs
+│   ├── lib/             # Formatting and media-file helpers
+│   └── ui/              # Thin MUI-based primitives, layout pieces, toasts, confirm dialogs
 └── test/                # Jest environment, setup and render helpers
 ```
 
@@ -118,13 +149,46 @@ a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mount
 `beforeRender` option sets up the mock first, e.g. `(c) => c.setOffline(true)`). For keyboard-only checks, `tabTo()`
 (`src/test/keyboard.ts`) presses Tab until an element has focus.
 
-## Adding UI components
+Accessibility: `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on every page for each role, the start-up and error
+screens, and every dialog while open; it must find zero violations. jsdom can't paint, so jest-axe skips axe's color
+rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast in light and dark instead.
 
-```bash
-npx shadcn@latest add dialog
-```
+## Styling and UI components
 
-`components.json` puts new components in `src/shared/ui`.
+- Screens use MUI components, imported one per path (`import Button from '@mui/material/Button'`), never from the
+  `@mui/material` barrel; icons likewise (`@mui/icons-material/Close`).
+- The theme is `src/app/theme.ts`: palette (light and dark, following the operating system's setting through CSS
+  variables), shape, typography and focus ring. Colors come only from the theme (`'error.main'`, `'text.secondary'`),
+  through `sx` or `styled`; there are no utility classes or `className` strings.
+- `src/shared/ui` holds thin wrappers the pages share (`Button` variants, `Card`, `Badge`, `Dialog`, form fields,
+  `Table`, layout pieces such as `Field`, `Row`, `Muted`, `ErrorText`). Use them first; add a wrapper there when
+  several screens need the same MUI setup, with its `*.spec.tsx`.
+- Start-up budget (gate 5 of `npm run verify`): the code every first visit loads (the entry chunk and its static
+  imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`), and the built chunk graph must be sound:
+  no import cycle between chunks, no chunk statically importing a lazy one (`src/build/chunkGraph.ts`). Only the providers, the session check,
+  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections,
+  dialogs and the delivery banner load on demand, each behind a loading state and an error boundary, and the shell
+  prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.
+  `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
+- Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
+  `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).
+
+## Deploying
+
+CircleCI runs the quality gates on every branch and PR, deploys `main` to the test site
+(`https://cms-test.curiouslearning.net`, Firebase Hosting), and deploys a `vX.Y.Z` tag to prod after a manual
+approval. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see
+[env.README.md](env.README.md)), and a mock-mode build can never reach prod. The pipeline, its CircleCI context
+variables, the Google Cloud roles it needs and the release steps are in [docs/deploy.md](docs/deploy.md)
+([specs/006-circleci](specs/006-circleci/spec.md)).
+
+## Production smoke check
+
+`npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
+Microsoft Edge (or Google Chrome) headless through `playwright-core`: `/sign-in` must show its heading, signing in as
+admin must load the signed-in shell and Languages, and the page must report no uncaught errors. It is not part of
+`npm run verify` (it needs a desktop browser); run it before handing over a build. It catches failures only a real
+browser running the built files shows, such as the chunk cycle that once crashed the production build.
 
 ## Spec-driven development
 

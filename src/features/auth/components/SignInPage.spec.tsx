@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { createMockApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { createHttpApi } from '@/shared/api/http/createHttpApi'
 import { renderRoute } from '@/test/render'
 

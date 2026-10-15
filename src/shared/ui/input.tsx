@@ -1,20 +1,27 @@
-import type { ComponentProps } from 'react'
+import OutlinedInput from '@mui/material/OutlinedInput'
+import type { ChangeEvent, ComponentProps } from 'react'
 
-import { cn } from '@/shared/lib/utils'
+function isInputChange(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): event is ChangeEvent<HTMLInputElement> {
+  return event.target instanceof HTMLInputElement
+}
 
-function Input({ className, type, ...props }: ComponentProps<'input'>) {
+/**
+ * A single-line text (or file) field on MUI `OutlinedInput` (spec 004). The value and change handler go through MUI
+ * (it calls only its own `onChange` prop); every other native attribute (id, type, ARIA, …) goes to the `<input>`
+ * itself, and `ref` reaches it, so labels, focus and tests work as before.
+ */
+function Input({ ref, disabled, value, onChange, ...inputProps }: Omit<ComponentProps<'input'>, 'className' | 'style'>) {
   return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        'placeholder:text-muted-foreground border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50',
-        'file:text-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
-        className,
-      )}
-      {...props}
+    <OutlinedInput
+      size="small"
+      fullWidth
+      inputRef={ref}
+      value={value}
+      disabled={disabled ?? false}
+      onChange={(event) => {
+        if (onChange && isInputChange(event)) onChange(event)
+      }}
+      slotProps={{ input: { ...inputProps, disabled } }}
     />
   )
 }

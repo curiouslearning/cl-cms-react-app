@@ -27,7 +27,7 @@ Test and code ship in the same commit, so every commit passes `npm run verify`.
   outside Jest's `src` root, so the proxy is checked by the type check, the build and the quickstart; the env typing
   by `createApi.spec.ts`
 - [X] T002 [US3] Annotated `.env.example` (every variable: purpose, required, default, example; the `VITE_*` = public
-  warning) and `env.README.md` (mock mode, local HTTP mode against `cl-express-api`, production per decision M1)
+  warning) and `env.README.md` (mock mode, local HTTP mode against `cl-cms-express-api`, production per decision M1)
 
 ---
 
@@ -193,7 +193,7 @@ Unblocked by contract v0.3.0 (2026-10-02; the API finished its specs 002–004).
 
 - T001 → T002 (setup). T003 → T004 → T005 (foundation).
 - T006 → T007 (US1). T008–T014 depend on T004/T005 and are independent of each other; T015 wires them.
-- T016 after T015. T017–T021 waited for cl-express-api spec 003; contract v0.3.0 unblocked them:
+- T016 after T015. T017–T021 waited for cl-cms-express-api spec 003; contract v0.3.0 unblocked them:
   T027 → T017 → T018 → T019 → T020 → T021 → T028.
 - Polish last: T022 → T023 (v0.2.0 scope) → T029 → T024 → T025.
 

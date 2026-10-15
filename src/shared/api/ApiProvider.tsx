@@ -12,8 +12,19 @@ interface ApiProviderProps {
 export function ApiProvider({ api, children }: ApiProviderProps) {
   const value = useMemo<ApiContextValue>(() => {
     const listeners = new Set<() => void>()
+    const session = { generation: 0 }
     return {
-      api: withSessionGuard(api, () => listeners.forEach((listener) => listener())),
+      // A 401 only counts for the session its request was made in (spec 005, T012).
+      api: withSessionGuard(
+        api,
+        { current: () => session.generation },
+        (madeIn) => {
+          if (madeIn === session.generation) listeners.forEach((listener) => listener())
+        },
+      ),
+      newSession: () => {
+        session.generation += 1
+      },
       onSessionExpired: (listener) => {
         listeners.add(listener)
         return () => {

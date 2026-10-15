@@ -1,12 +1,40 @@
 import { lazy } from 'react'
 
-// Sections load on first visit, keeping the entry chunk small (Constitution VII). The publish feature is already in
-// the entry chunk because the layout's delivery banner uses it.
-export const LanguagesPage = lazy(() => import('@/features/languages').then((m) => ({ default: m.LanguagesPage })))
-export const LanguageForm = lazy(() => import('@/features/languages').then((m) => ({ default: m.LanguageForm })))
-export const InventoryPage = lazy(() => import('@/features/inventory').then((m) => ({ default: m.InventoryPage })))
-export const ManifestListPage = lazy(() => import('@/features/manifests').then((m) => ({ default: m.ManifestListPage })))
-export const ManifestEditorPage = lazy(() => import('@/features/manifests').then((m) => ({ default: m.ManifestEditorPage })))
-export const UploadPage = lazy(() => import('@/features/upload').then((m) => ({ default: m.UploadPage })))
-export const TokensPage = lazy(() => import('@/features/tokens').then((m) => ({ default: m.TokensPage })))
-export const UsersPage = lazy(() => import('@/features/users').then((m) => ({ default: m.UsersPage })))
+import {
+  loadApps,
+  loadGraphemes,
+  loadInventory,
+  loadLanguages,
+  loadManifests,
+  loadTokens,
+  loadUpload,
+  loadUsers,
+  loadWords,
+} from './sectionLoaders'
+
+// Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
+// shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page and the delivery
+// banner are lazy in their own feature entries.
+export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
+export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
+export const GraphemeDetailPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeDetailPage })))
+export const GraphemeListPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeListPage })))
+export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
+export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
+export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestEditorPage })))
+export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
+export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
+export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
+export const WordDetailPage = lazy(() => loadWords().then((m) => ({ default: m.WordDetailPage })))
+export const WordListPage = lazy(() => loadWords().then((m) => ({ default: m.WordListPage })))
+export const ContentFormPage = lazy(() => loadApps().then((m) => ({ default: m.ContentFormPage })))
+export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.AppDetailPage })))
+export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))
+export const AppListPage = lazy(() => loadApps().then((m) => ({ default: m.AppListPage })))
+export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
+
+/**
+ * The signed-in shell (header, navigation, delivery status, toasts, confirmations), loaded after the session check
+ * (T038). If its code can't be downloaded, the page-level error screen offers a reload.
+ */
+export const SignedInShell = lazy(() => import('../layout/SignedInShell'))

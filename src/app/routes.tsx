@@ -1,21 +1,32 @@
-import { Navigate, type RouteObject } from 'react-router'
+import { Suspense } from 'react'
+import { Navigate, Outlet, type RouteObject } from 'react-router'
 
 import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
+// The publish feature's index exports its page lazily (T051), so this import adds no publish code at start-up.
 import { PublishPage } from '@/features/publish'
+import { PageLoadState } from '@/shared/ui/page'
 
-import { AppLayout } from './layout/AppLayout'
 import {
+  AppDetailPage,
+  AppFormPage,
+  AppListPage,
+  ContentFormPage,
+  GraphemeDetailPage,
+  GraphemeListPage,
   InventoryPage,
   LanguageForm,
   LanguagesPage,
   ManifestEditorPage,
   ManifestListPage,
+  NotFoundPage,
+  SignedInShell,
   TokensPage,
   UploadPage,
   UsersPage,
+  WordDetailPage,
+  WordListPage,
 } from './pages/lazyPages'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { RouteErrorPage } from './pages/RouteErrorPage'
+import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
 function sectionRoutes(): RouteObject[] {
@@ -34,6 +45,22 @@ function sectionRoutes(): RouteObject[] {
         },
       ],
     },
+    {
+      path: 'graphemes',
+      children: [
+        { index: true, element: <GraphemeListPage /> },
+        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <GraphemeDetailPage /> }] },
+        { path: ':id', element: <GraphemeDetailPage /> },
+      ],
+    },
+    {
+      path: 'words',
+      children: [
+        { index: true, element: <WordListPage /> },
+        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <WordDetailPage /> }] },
+        { path: ':id', element: <WordDetailPage /> },
+      ],
+    },
     { path: 'inventory', element: <InventoryPage /> },
     {
       path: 'manifests',
@@ -45,6 +72,22 @@ function sectionRoutes(): RouteObject[] {
     },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
+    {
+      path: 'apps',
+      children: [
+        { index: true, element: <AppListPage /> },
+        {
+          element: <RequireRole requires="admin" />,
+          children: [
+            { path: 'new', element: <AppFormPage /> },
+            { path: ':id/edit', element: <AppFormPage /> },
+          ],
+        },
+        { path: ':id', element: <AppDetailPage /> },
+        { element: <RequireRole requires="editor" />, children: [{ path: ':id/contents/new', element: <ContentFormPage /> }] },
+        { path: ':id/contents/:contentId', element: <ContentFormPage /> },
+      ],
+    },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,
@@ -54,27 +97,48 @@ function sectionRoutes(): RouteObject[] {
   ]
 }
 
-/** The URL map (specs/001-cms-frontend/contracts/routes.md), shared by the browser router and tests. */
+/** The URL map (specs/001-cms-frontend/contracts/routes.md), rendered by `AppRoutes` with `useRoutes`. */
 export function createRoutes(): RouteObject[] {
   return [
     {
       // Last resort for failures outside any section (layout, guards, sign-in): a full-page message (FR-006).
-      errorElement: <RouteErrorPage variant="page" />,
+      element: (
+        <RouteErrorBoundary variant="page">
+          <Outlet />
+        </RouteErrorBoundary>
+      ),
       children: [
         {
           element: <RedirectIfSignedIn />,
-          children: [{ path: 'sign-in', element: <SignInPage /> }],
+          children: [
+            {
+              path: 'sign-in',
+              element: (
+                <Suspense fallback={<PageLoadState />}>
+                  <SignInPage />
+                </Suspense>
+              ),
+            },
+          ],
         },
         {
           element: <RequireSession />,
           children: [
             {
-              element: <AppLayout />,
+              element: (
+                <Suspense fallback={<PageLoadState />}>
+                  <SignedInShell />
+                </Suspense>
+              ),
               children: [
                 {
                   // A section that crashes or whose code can't be downloaded keeps the header and nav usable
                   // (FR-004, FR-005). Choosing another section is a navigation, which clears the error.
-                  errorElement: <RouteErrorPage variant="section" />,
+                  element: (
+                    <RouteErrorBoundary variant="section">
+                      <Outlet />
+                    </RouteErrorBoundary>
+                  ),
                   children: sectionRoutes(),
                 },
               ],

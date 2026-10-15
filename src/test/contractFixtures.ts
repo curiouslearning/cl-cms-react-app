@@ -1,5 +1,5 @@
 /**
- * Answers shaped exactly like cl-express-api's contract (docs/openapi.yaml v0.3.0), including the fields the SPA
+ * Answers shaped exactly like cl-cms-express-api's contract (docs/openapi.yaml v0.3.0), including the fields the SPA
  * ignores, for the HTTP client's contract specs.
  */
 
@@ -202,4 +202,117 @@ export const userJson = {
 /** The contract's error envelope. */
 export function errorJson(code: string, message: string) {
   return { error: { code, message } }
+}
+
+// ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
+
+export const phonemeJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000101',
+  languageCode: 'en',
+  label: '/k/',
+  ipa: 'k',
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const soundJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000201',
+  graphemeId: '0b9d7c1e-0000-4000-8000-000000000301',
+  phoneme: { id: phonemeJson.id, label: '/k/', ipa: 'k' },
+  hasAudio: true,
+  sortOrder: 0,
+  publicAudioUrl:
+    'https://api.example.org/api/public/graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio',
+  audioKey: 'graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio.mp3',
+}
+
+export const graphemeJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000301',
+  languageCode: 'en',
+  text: 'c',
+  notes: 'hard and soft',
+  hasImage: false,
+  sounds: [soundJson],
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const wordJson = {
+  id: '0b9d7c1e-0000-4000-8000-000000000401',
+  languageCode: 'en',
+  text: 'cat',
+  hasAudio: false,
+  publicAudioUrl: null,
+  segments: [{ position: 0, sound: { ...soundJson, graphemeText: 'c' } }],
+  createdAt: T,
+  updatedAt: T,
+}
+
+// ── Apps and their contents (spec 008, docs/app-management/contract.md) ─────
+
+export const appSchemaJson = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  'x-schema-version': '1.0.0',
+  type: 'object',
+  required: ['title'],
+  properties: { title: { type: 'string' } },
+}
+
+export const appSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000501',
+  name: 'Feed The Monster',
+  url: 'http://localhost:8080/',
+  schemaVersion: '1.0.0',
+  contentCount: 1,
+  createdAt: T,
+  updatedAt: T,
+}
+
+export const appJson = {
+  id: appSummaryJson.id,
+  name: 'Feed The Monster',
+  url: 'http://localhost:8080/',
+  schema: appSchemaJson,
+  schemaVersion: '1.0.0',
+  schemaUrl: 'http://localhost:8080/content-schema.json',
+  schemaFetchedAt: T,
+  createdAt: T,
+  updatedAt: T,
+  createdBy: 'admin@curiouslearning.org',
+}
+
+export const contentSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000601',
+  appId: appSummaryJson.id,
+  name: 'English – starter levels',
+  langCode: 'en',
+  schemaVersion: '1.0.0',
+  createdAt: T,
+  updatedAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  updatedBy: 'editor@curiouslearning.org',
+  // The API adds the content's public address; the client builds launch addresses itself (research R3).
+  publicUrl: 'http://localhost:3000/api/public/contents/6f1c2a3b-0000-4000-8000-000000000601',
+}
+
+export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the Monster', Levels: [] } }
+
+/** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
+export const schemaFetchFailedJson = {
+  error: {
+    code: 'SCHEMA_FETCH_FAILED',
+    message: 'Could not fetch the app schema from http://localhost:8080/content-schema.json: HTTP 404',
+  },
+}
+
+/** The backend's 422 for a document that doesn't match its app's schema (draft spec 010: problems in `details`). */
+export const contentInvalidJson = {
+  error: {
+    code: 'CONTENT_INVALID',
+    message: 'Content does not match the app schema (2 problems)',
+    details: [
+      { path: '/', message: "must have required property 'title'" },
+      { path: '/Levels/0/LevelMeta', message: 'must be object' },
+    ],
+  },
 }

@@ -13,6 +13,8 @@ import {
   type ItemRecord,
   type MockDb,
 } from './db'
+import { appContentUsage } from './apps'
+import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
 const ALL_DEVELOPMENT = 'all-development'
@@ -80,6 +82,14 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           throw badRequest(
             `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted`,
           )
+        }
+        // Contract v1 (spec 007) extends the server's guard: a language with graphemes, phonemes or words → 409.
+        const lexicon = lexiconUsage(rt.db, code)
+        if (lexicon) throw new ApiError(`Language "${code}" has ${lexicon} and cannot be deleted`, 409)
+        // Spec 008: app contents reference their language too.
+        const contents = appContentUsage(rt.db, code)
+        if (contents) {
+          throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted`, 409)
         }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         rt.touch()

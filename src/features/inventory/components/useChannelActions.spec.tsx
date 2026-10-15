@@ -17,7 +17,7 @@ describe('promote and demote (US3)', () => {
   it('promotes a development item after confirmation', async () => {
     const { controls } = await setup()
     await userEvent.click(screen.getByRole('button', { name: 'development: promote to production — Engine runtime v2' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Promote to production?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Promote to production?' })
     expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v2)')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Promote' }))
     expect(await screen.findByText('Promoted to production')).toBeInTheDocument()
@@ -29,7 +29,7 @@ describe('promote and demote (US3)', () => {
     const { controls } = await setup()
     const wg = within(screen.getByRole('list', { name: 'Word Garden content' }))
     await userEvent.click(wg.getByRole('button', { name: 'production: demote to development — Engine runtime v1' }))
-    const first = screen.getByRole('alertdialog', { name: 'Demote to development?' })
+    const first = await screen.findByRole('alertdialog', { name: 'Demote to development?' })
     expect(first).toHaveTextContent('It will be removed from the production manifest and the APK pre-load bundle.')
     await userEvent.click(within(first).getByRole('button', { name: 'Demote' }))
 

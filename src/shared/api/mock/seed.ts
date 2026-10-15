@@ -1,5 +1,9 @@
 import type { Channel, ItemKind, Manifest, ManifestEntry } from '../types'
-import type { ItemRecord, MockDb } from './db'
+import type { AppContentRecord, AppRecord, GraphemeRecord, ItemRecord, MockDb, PhonemeRecord, SoundRecord, WordRecord } from './db'
+// Copies kept in this project (spec 008, research R9): ftm-cms/content-schema.json (commit 6e50ea5d, schema 2.0.0) and
+// FeedTheMonsterJS/lang/english/ftm_english.json with every top-level field and only Levels[0..2].
+import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
+import ftmContentSchema from './fixtures/ftm-content-schema.json'
 
 /** Mock "now" used by the seed: the delivery status reads "3 days ago" for the last publish. */
 export const SEED_NOW = '2026-09-30T09:00:00.000Z'
@@ -157,6 +161,92 @@ const MANIFESTS: readonly Manifest[] = [
   },
 ]
 
+/** The English letters a–z, each with one phoneme (label = the letter, no IPA) and one sound, no files (contract v1). */
+const LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
+
+/** Seed ids: readable and stable, so tests and manual QA can address them (`/graphemes/gr-en-c`). */
+export const seedIds = {
+  grapheme: (letter: string) => `gr-en-${letter}`,
+  phoneme: (letter: string) => `ph-en-${letter}`,
+  sound: (letter: string) => `snd-en-${letter}`,
+  word: (text: string) => `wd-en-${text}`,
+} as const
+
+/** English words built from the seeded letters, with their segments. */
+const WORDS = ['cat', 'dog', 'map']
+
+function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> {
+  const stamp = at(2)
+  const graphemes: GraphemeRecord[] = LETTERS.map((letter) => ({
+    id: seedIds.grapheme(letter),
+    languageCode: 'en',
+    text: letter,
+    notes: '',
+    image: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  const phonemes: PhonemeRecord[] = LETTERS.map((letter) => ({
+    id: seedIds.phoneme(letter),
+    languageCode: 'en',
+    label: letter,
+    ipa: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  const sounds: SoundRecord[] = LETTERS.map((letter) => ({
+    id: seedIds.sound(letter),
+    graphemeId: seedIds.grapheme(letter),
+    phonemeId: seedIds.phoneme(letter),
+    audio: null,
+    sortOrder: 0,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  const words: WordRecord[] = WORDS.map((text) => ({
+    id: seedIds.word(text),
+    languageCode: 'en',
+    text,
+    audio: null,
+    segments: [...text].map(seedIds.sound),
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  return { graphemes, phonemes, sounds, words }
+}
+
+/** Seed ids of the app management data (spec 008). */
+export const APP_SEED_IDS = { ftm: '40000000-0000-4000-8000-000000000001', ftmEnglishStarter: '50000000-0000-4000-8000-000000000001' } as const
+
+/** Feed The Monster with its content schema 2.1.0 (ftm-cms 702627c9), and its English starter content (the contract's seed). */
+function appData(): Pick<MockDb, 'apps' | 'appContents'> {
+  const stamp = at(29)
+  const app: AppRecord = {
+    id: APP_SEED_IDS.ftm,
+    name: 'Feed The Monster',
+    url: 'http://localhost:8080/',
+    schema: structuredClone(ftmContentSchema),
+    schemaVersion: ftmContentSchema['x-schema-version'],
+    schemaFetchedAt: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    createdBy: MOCK_EMAILS.admin,
+  }
+  const content: AppContentRecord = {
+    id: APP_SEED_IDS.ftmEnglishStarter,
+    appId: app.id,
+    name: 'English – starter levels',
+    langCode: 'en',
+    schemaVersion: app.schemaVersion,
+    data: structuredClone(ftmEnglishStarter),
+    createdAt: stamp,
+    updatedAt: stamp,
+    createdBy: MOCK_EMAILS.user,
+    updatedBy: MOCK_EMAILS.user,
+  }
+  return { apps: [app], appContents: [content] }
+}
+
 export function defaultSeed(): MockDb {
   return {
     session: { configured: true, user: null },
@@ -218,6 +308,8 @@ export function defaultSeed(): MockDb {
       publishFailure: null,
       publishError: null,
     },
+    ...lexicon(),
+    ...appData(),
     nextId: 100,
   }
 }

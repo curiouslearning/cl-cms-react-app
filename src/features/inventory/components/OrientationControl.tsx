@@ -1,4 +1,5 @@
 import { ORIENTATIONS, type Orientation } from '@/shared/api'
+import { Badge } from '@/shared/ui/badge'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 interface OrientationControlProps {
@@ -8,10 +9,10 @@ interface OrientationControlProps {
   readonly onChange?: (orientation: Orientation) => void
 }
 
-/** The per-engine screen orientation, shown in the engine's summary line (US3 scenario 8). */
+/** The per-engine screen orientation, shown at the top of the engine's content (US3 scenario 8). */
 export function OrientationControl({ engineTitle, value, onChange }: OrientationControlProps) {
   if (!onChange) {
-    return <span className="text-muted-foreground rounded-md border px-1.5 py-0.5 text-xs">{value}</span>
+    return <Badge variant="outline">{value}</Badge>
   }
   // Keep clicks and keys on the select from toggling the surrounding <details>.
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
@@ -19,7 +20,7 @@ export function OrientationControl({ engineTitle, value, onChange }: Orientation
     <NativeSelect
       aria-label={`Screen orientation for ${engineTitle}`}
       title="Screen orientation"
-      className="h-7 w-auto px-1.5 text-xs"
+      compact
       value={value}
       onClick={stop}
       onKeyDown={stop}

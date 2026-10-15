@@ -1,7 +1,7 @@
 /**
- * Reloads the page, fetching the current `index.html` and chunk names. `target` exists for tests: jsdom does not
- * implement navigation, and its `window.location` cannot be replaced.
+ * Reloads the page, fetching the current `index.html` and chunk names. It takes no parameters on purpose: passed
+ * straight to `onClick`, an optional parameter would receive the click event (QA, T054).
  */
-export function reloadPage(target: Pick<Location, 'reload'> = window.location): void {
-  target.reload()
+export function reloadPage(): void {
+  window.location.reload()
 }

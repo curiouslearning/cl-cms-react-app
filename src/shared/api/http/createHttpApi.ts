@@ -1,8 +1,11 @@
 import type { CmsApi } from '../CmsApi'
+import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
+import { httpGraphemes } from './graphemes'
 import { httpLanguages } from './languages'
 import { httpManifests } from './manifests'
 import { createClientMemory } from './memory'
+import { httpPhonemes } from './phonemes'
 import { httpPublish } from './publish'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
@@ -10,6 +13,7 @@ import { httpTokens } from './tokens'
 import { createTransport, type FetchLike } from './transport'
 import { httpUploads } from './uploads'
 import { httpUsers } from './users'
+import { httpWords } from './words'
 
 export interface HttpApiOptions {
   /** Origin (and optional path) of the CMS API; `''` means same origin (the dev proxy). `createApi` strips a trailing slash. */
@@ -20,11 +24,10 @@ export interface HttpApiOptions {
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
-
-
 /**
- * The client for cl-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md): all 44 `CmsApi`
- * members. No page or component changes.
+ * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
+ * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
+ * (specs/008-app-management/contracts/app-management-contract.md): all 81 `CmsApi` members.
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
@@ -39,5 +42,10 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     publish: httpPublish(transport, memory),
     tokens: httpTokens(transport),
     users: httpUsers(transport),
+    graphemes: httpGraphemes(transport, baseUrl),
+    phonemes: httpPhonemes(transport),
+    words: httpWords(transport, baseUrl),
+    apps: httpApps(transport),
+    appContents: httpAppContents(transport),
   }
 }

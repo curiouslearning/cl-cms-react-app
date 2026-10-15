@@ -241,10 +241,9 @@ describe('PreviewDialog (US9)', () => {
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('warn', 'Audio context suspended')
     gameSays('info', '[CR-load] DOMContentLoaded')
-    expect(dialog.getByText('Audio context suspended').closest('li')).toHaveClass('text-warning')
-    const info = dialog.getByText('[CR-load] DOMContentLoaded').closest('li')
-    expect(info).not.toHaveClass('text-warning')
-    expect(info).not.toHaveClass('text-destructive')
+    // The line's level drives its color (the theme's warning / error palette); spec 004 marks it with data-level.
+    expect(dialog.getByText('Audio context suspended').closest('li')).toHaveAttribute('data-level', 'warn')
+    expect(dialog.getByText('[CR-load] DOMContentLoaded').closest('li')).toHaveAttribute('data-level', 'log')
   })
 })
 

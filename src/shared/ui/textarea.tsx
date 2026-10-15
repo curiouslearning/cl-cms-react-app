@@ -1,17 +1,26 @@
-import type { ComponentProps } from 'react'
+import OutlinedInput from '@mui/material/OutlinedInput'
+import type { ChangeEvent, ComponentProps } from 'react'
 
-import { cn } from '@/shared/lib/utils'
+function isTextareaChange(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): event is ChangeEvent<HTMLTextAreaElement> {
+  return event.target instanceof HTMLTextAreaElement
+}
 
-function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
+/** A multi-line field on MUI `OutlinedInput` (spec 004); attributes go to the `<textarea>`. */
+function Textarea({ ref, disabled, value, onChange, id, rows, ...rest }: Omit<ComponentProps<'textarea'>, 'className' | 'style'>) {
   return (
-    <textarea
-      data-slot="textarea"
-      className={cn(
-        'placeholder:text-muted-foreground border-input flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none disabled:cursor-not-allowed disabled:opacity-50',
-        'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-        className,
-      )}
-      {...props}
+    <OutlinedInput
+      multiline
+      minRows={rows ?? 3}
+      fullWidth
+      size="small"
+      inputRef={ref}
+      id={id}
+      value={value}
+      disabled={disabled ?? false}
+      onChange={(event) => {
+        if (onChange && isTextareaChange(event)) onChange(event)
+      }}
+      inputProps={rest}
     />
   )
 }

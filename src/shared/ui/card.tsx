@@ -1,23 +1,36 @@
+import Paper from '@mui/material/Paper'
+import Typography from '@mui/material/Typography'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/shared/lib/utils'
-
-function Card({ className, ...props }: ComponentProps<'section'>) {
+/** A titled section of a page: an outlined MUI surface rendered as `<section>` (named by `aria-label`/`labelledby`). */
+function Card({ children, ...props }: Omit<ComponentProps<'section'>, 'color' | 'ref'>) {
   return (
-    <section
-      data-slot="card"
-      className={cn('bg-card text-card-foreground mb-4 flex flex-col gap-3 rounded-xl border p-4 shadow-xs', className)}
+    <Paper
+      component="section"
+      variant="outlined"
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: 2, mb: 2, borderRadius: 3 }}
       {...props}
-    />
+    >
+      {children}
+    </Paper>
   )
 }
 
-function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return <h2 data-slot="card-title" className={cn('text-base font-semibold', className)} {...props} />
+/** `ref` and `tabIndex={-1}` let a page move focus to the title, e.g. after removing an item the focus was on. */
+function CardTitle({ children, id, ref, tabIndex }: Pick<ComponentProps<'h2'>, 'children' | 'id' | 'ref' | 'tabIndex'>) {
+  return (
+    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }} id={id} ref={ref} tabIndex={tabIndex}>
+      {children}
+    </Typography>
+  )
 }
 
-function CardDescription({ className, ...props }: ComponentProps<'p'>) {
-  return <p data-slot="card-description" className={cn('text-muted-foreground text-sm', className)} {...props} />
+function CardDescription({ children }: Pick<ComponentProps<'p'>, 'children'>) {
+  return (
+    <Typography variant="body2" color="textSecondary">
+      {children}
+    </Typography>
+  )
 }
 
 export { Card, CardDescription, CardTitle }

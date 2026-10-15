@@ -3,7 +3,8 @@ import type { ReactElement } from 'react'
 import { createMemoryRouter, parsePath, RouterProvider, type RouteObject } from 'react-router'
 
 import { RequireSession } from '@/features/auth'
-import { createMockApi, type CmsApi, type MockControls, type Role } from '@/shared/api'
+import { type CmsApi, type Role } from '@/shared/api'
+import { createMockApi, type MockControls } from '@/shared/api/mock/createMockApi'
 
 import { LocationProbe, TestProviders } from './providers'
 

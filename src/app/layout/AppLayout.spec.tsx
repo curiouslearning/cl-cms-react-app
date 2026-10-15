@@ -1,13 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
 
-import { createMockApi, SessionExpiredError, type CmsApi } from '@/shared/api'
+import { SessionExpiredError, type CmsApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
-import { App } from '../App'
-import { createRoutes } from '../routes'
-import { renderApp } from '../test/renderApp'
+import { renderApp, renderAppWithApi } from '../test/renderApp'
 
 describe('AppLayout: signing out (US3)', () => {
   it("says signing out failed, with the reason, and keeps me signed in on the same page", async () => {
@@ -43,8 +41,7 @@ describe('AppLayout: signing out (US3)', () => {
         }),
     )
     const api: CmsApi = { ...mock, session: { ...mock.session, signOut } }
-    const router = createMemoryRouter(createRoutes(), { initialEntries: ['/languages'] })
-    render(<App api={api} router={router} />)
+    renderAppWithApi(api, { url: '/languages' })
     await screen.findByRole('heading', { name: 'Languages' })
     const button = screen.getByRole('button', { name: 'Sign out' })
     await userEvent.click(button)
@@ -73,8 +70,7 @@ describe('AppLayout: signing out (US3)', () => {
       ...mock,
       session: { ...mock.session, signOut: () => Promise.reject(new SessionExpiredError()) },
     }
-    const router = createMemoryRouter(createRoutes(), { initialEntries: ['/languages'] })
-    render(<App api={api} router={router} />)
+    const { router } = renderAppWithApi(api, { url: '/languages' })
     await screen.findByRole('heading', { name: 'Languages' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Sign in again to continue.')
@@ -92,6 +88,19 @@ describe('AppLayout: header', () => {
     // The picture is decorative (the email says who it is), so it has no accessible name.
     expect(container.querySelector('header img')).toHaveAttribute('src', 'https://example.org/ada.png')
     expect(container.querySelector('header img')).toHaveAttribute('alt', '')
+  })
+
+  it('has a language picker in its upper right, English by default, kept across a reload (spec 007, US1)', async () => {
+    window.localStorage.clear()
+    const first = renderApp({ url: '/inventory', signedInAs: 'user' })
+    const header = within(first.container.querySelector('header') ?? document.body)
+    const picker = await header.findByRole('combobox', { name: 'Language' })
+    expect(picker).toHaveValue('en')
+    await userEvent.selectOptions(picker, 'sw')
+    first.unmount()
+    renderApp({ url: '/inventory', signedInAs: 'user' })
+    expect(await screen.findByRole('combobox', { name: 'Language' })).toHaveValue('sw')
+    window.localStorage.clear()
   })
 
   it('shows no picture when the person has none', async () => {

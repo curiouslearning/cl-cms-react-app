@@ -1,30 +1,37 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { errorMessage, useApi, type Orientation } from '@/shared/api'
-import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 
-import { HUNG_MESSAGE, initialPreviewLog, parsePreviewMessage, previewLogReducer, statusLabel, WATCHDOG_MS } from '../model/previewLog'
+import { HUNG_MESSAGE, initialPreviewLog, type LogLevel, parsePreviewMessage, previewLogReducer, statusLabel, WATCHDOG_MS } from '../model/previewLog'
 
 type Load =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly title: string; readonly orientation: Orientation; readonly entryUrl: string }
   | { readonly status: 'error'; readonly message: string }
 
-const PILL: Record<'wait' | 'boot' | 'run' | 'err', string> = {
-  wait: 'text-muted-foreground',
-  boot: 'text-warning border-warning/40',
-  run: 'text-success border-success/40',
-  err: 'text-destructive border-destructive/50',
+type Tone = 'wait' | 'boot' | 'run' | 'err'
+
+/** The status pill's text and border colors, from the theme's semantic palette. */
+const PILL: Record<Tone, { readonly color: string; readonly borderColor: string }> = {
+  wait: { color: 'text.secondary', borderColor: 'divider' },
+  boot: { color: 'warning.main', borderColor: 'warning.main' },
+  run: { color: 'success.main', borderColor: 'success.main' },
+  err: { color: 'error.main', borderColor: 'error.main' },
 }
 
-const DOT: Record<'wait' | 'boot' | 'run' | 'err', string> = {
-  wait: 'bg-muted-foreground',
-  boot: 'bg-warning animate-pulse',
-  run: 'bg-success',
-  err: 'bg-destructive',
+const DOT: Record<Tone, string> = {
+  wait: 'text.secondary',
+  boot: 'warning.main',
+  run: 'success.main',
+  err: 'error.main',
 }
+
+const LINE_COLOR: Record<LogLevel, string | undefined> = { log: undefined, warn: 'warning.main', error: 'error.main' }
 
 interface PreviewDialogProps {
   /** The language pack to preview; `null` closes the dialog. */
@@ -92,85 +99,152 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
   const title = load.status === 'ready' ? load.title : load.status === 'error' ? 'Preview unavailable' : 'Loading preview…'
 
   return (
-    <DialogContent showCloseButton={false} className="flex h-[min(840px,94vh)] w-[min(1240px,97vw)] max-w-none flex-col gap-0 p-0 sm:max-w-none">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <DialogTitle className="truncate text-sm">{title}</DialogTitle>
-        <DialogDescription className="sr-only">Game preview with its console output</DialogDescription>
-        <div className="flex shrink-0 items-center gap-2">
-          <span role="status" className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', PILL[log.status])}>
-            <span aria-hidden="true" className={cn('size-2 rounded-full', DOT[log.status])} />
-            {statusLabel(log)}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const status = log.status
-              dispatch({ type: 'reset' })
-              dispatch({ type: 'status', status })
+    <DialogContent showCloseButton={false} wide>
+      <Stack sx={{ height: '100%', minHeight: 0 }}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1.5, borderBottom: 1, borderColor: 'divider', px: 2, py: 1.5 }}
+        >
+          <DialogTitle compact>{title}</DialogTitle>
+          <DialogDescription visuallyHidden>Game preview with its console output</DialogDescription>
+          <Stack direction="row" sx={{ flexShrink: 0, alignItems: 'center', gap: 1 }}>
+            <Box
+              component="span"
+              role="status"
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.75,
+                border: 1,
+                borderRadius: 999,
+                px: 1.25,
+                py: 0.5,
+                typography: 'caption',
+                fontWeight: 600,
+                ...PILL[log.status],
+              }}
+            >
+              <Box component="span" aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: DOT[log.status] }} />
+              {statusLabel(log)}
+            </Box>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const status = log.status
+                dispatch({ type: 'reset' })
+                dispatch({ type: 'status', status })
+              }}
+            >
+              Clear log
+            </Button>
+            <Button variant="outline" size="sm" onClick={onClose}>
+              Close
+            </Button>
+          </Stack>
+        </Stack>
+        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ flex: 1, minHeight: 0 }}>
+          <Stack
+            sx={{ position: 'relative', flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 1.5, p: 2.5, bgcolor: 'action.hover' }}
+          >
+            {load.status === 'error' || hung ? (
+              <Typography role="alert" variant="body2" color="error" sx={{ maxWidth: 448, textAlign: 'center' }}>
+                {load.status === 'error'
+                  ? load.message
+                  : 'The game loaded no content within 25 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for details.'}
+              </Typography>
+            ) : null}
+            {/* The frame stays after the watchdog fires, as in the POC: a slow game can still boot (T033). */}
+            {load.status === 'ready' ? (
+              <Box
+                data-orientation={landscape ? 'landscape' : 'portrait'}
+                sx={{
+                  position: 'relative',
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  overflow: 'hidden',
+                  borderRadius: '38px',
+                  border: '12px solid',
+                  borderColor: 'grey.800',
+                  bgcolor: 'common.black',
+                  boxShadow: 24,
+                  ...(landscape ? { aspectRatio: '19.5 / 9', width: '100%' } : { aspectRatio: '9 / 19.5', height: '100%' }),
+                }}
+              >
+                <Box
+                  component="iframe"
+                  ref={frame}
+                  title={`Preview: ${load.title}`}
+                  src={load.entryUrl}
+                  // Defense in depth: the same sandbox the API's CSP applies to preview entries (an opaque origin, no
+                  // cookies). The `allow` list matches the POC's preview frame.
+                  sandbox="allow-scripts allow-pointer-lock allow-popups"
+                  allow="autoplay; fullscreen; microphone"
+                  allowFullScreen
+                  sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, bgcolor: 'common.black' }}
+                />
+              </Box>
+            ) : null}
+          </Stack>
+          <Stack
+            component="section"
+            aria-label="Console"
+            sx={{
+              minHeight: 0,
+              bgcolor: 'background.default',
+              borderTop: { xs: 1, md: 0 },
+              borderLeft: { xs: 0, md: 1 },
+              borderColor: 'divider',
+              width: { md: 384 },
             }}
           >
-            Clear log
-          </Button>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="bg-muted relative flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-5">
-          {load.status === 'error' || hung ? (
-            <p role="alert" className="text-destructive max-w-md text-center text-sm">
-              {load.status === 'error'
-                ? load.message
-                : 'The game loaded no content within 25 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for details.'}
-            </p>
-          ) : null}
-          {/* The frame stays after the watchdog fires, as in the POC: a slow game can still boot (T033). */}
-          {load.status === 'ready' ? (
-            <div
-              data-orientation={landscape ? 'landscape' : 'portrait'}
-              className={cn(
-                'relative max-h-full max-w-full overflow-hidden rounded-[38px] border-[12px] border-slate-700 bg-black shadow-2xl',
-                landscape ? 'aspect-[19.5/9] w-full' : 'aspect-[9/19.5] h-full',
-              )}
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderBottom: 1,
+                borderColor: 'divider',
+                px: 1.5,
+                py: 1,
+                color: 'text.secondary',
+                fontSize: 11,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+              }}
             >
-              <iframe
-                ref={frame}
-                title={`Preview: ${load.title}`}
-                src={load.entryUrl}
-                // Defense in depth: the same sandbox the API's CSP applies to preview entries (an opaque origin, no
-                // cookies). The `allow` list matches the POC's preview frame.
-                sandbox="allow-scripts allow-pointer-lock allow-popups"
-                allow="autoplay; fullscreen; microphone"
-                allowFullScreen
-                className="absolute inset-0 size-full border-0 bg-black"
-              />
-            </div>
-          ) : null}
-        </div>
-        <section aria-label="Console" className="bg-background flex min-h-0 flex-col border-t md:w-96 md:border-t-0 md:border-l">
-          <div className="text-muted-foreground flex items-center justify-between border-b px-3 py-2 text-[11px] tracking-wider uppercase">
-            <span>Console</span>
-            <span>
-              {log.lines.length} {log.lines.length === 1 ? 'line' : 'lines'}
-            </span>
-          </div>
-          <ol className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
-            {log.lines.length === 0 ? <li className="text-muted-foreground italic">Waiting for the game to boot…</li> : null}
-            {log.lines.map((l) => (
-              <li
-                key={l.id}
-                className={cn('border-b border-black/5 py-px break-words whitespace-pre-wrap', l.level === 'warn' && 'text-warning', l.level === 'error' && 'text-destructive')}
-              >
-                <span className="text-muted-foreground mr-1.5">{l.time}</span>
-                {l.msg}
-              </li>
-            ))}
-            <li ref={consoleEnd} aria-hidden="true" />
-          </ol>
-        </section>
-      </div>
+              <span>Console</span>
+              <span>
+                {log.lines.length} {log.lines.length === 1 ? 'line' : 'lines'}
+              </span>
+            </Stack>
+            <Box
+              component="ol"
+              sx={{ minHeight: 0, flex: 1, overflow: 'auto', m: 0, px: 1.5, py: 1, listStyle: 'none', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.6 }}
+            >
+              {log.lines.length === 0 ? (
+                <Box component="li" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                  Waiting for the game to boot…
+                </Box>
+              ) : null}
+              {log.lines.map((l) => (
+                <Box
+                  component="li"
+                  key={l.id}
+                  data-level={l.level}
+                  sx={{ borderBottom: 1, borderColor: 'divider', py: '1px', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', color: LINE_COLOR[l.level] }}
+                >
+                  <Box component="span" sx={{ color: 'text.secondary', mr: 0.75 }}>
+                    {l.time}
+                  </Box>
+                  {l.msg}
+                </Box>
+              ))}
+              <li ref={consoleEnd} aria-hidden="true" />
+            </Box>
+          </Stack>
+        </Stack>
+      </Stack>
     </DialogContent>
   )
 }

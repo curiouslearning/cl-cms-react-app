@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { createMockApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
@@ -20,7 +20,10 @@ describe('ManifestListPage (US4)', () => {
     const cells = rowOf('English')
       .getAllByRole('cell')
       .map((c) => c.textContent)
-    expect(cells).toEqual(['English', 'language', 'en', '3', 'ok', 'yes', '2026-09-28 10:00 · editor@curiouslearning.org'])
+    expect(cells.slice(0, 6)).toEqual(['English', 'language', 'en', '3', 'ok', 'yes'])
+    // Last edit: local time (Jest runs in UTC) and who; the full local time is the time's description (spec 005, T008).
+    expect(cells[6]).toMatch(/^2026-09-28 10:00.* · editor@curiouslearning\.org$/)
+    expect(rowOf('English').getByText('2026-09-28 10:00')).toHaveAccessibleDescription(expect.stringMatching(/September 28, 2026.*UTC/))
     expect(rowOf('hindi-pilot').getByText('1 broken')).toBeInTheDocument()
     expect(rowOf('hindi-pilot').getByText('1 dev')).toBeInTheDocument()
     expect(rowOf('hindi-pilot').getByText('dev-only')).toBeInTheDocument()
@@ -30,7 +33,8 @@ describe('ManifestListPage (US4)', () => {
   it('marks the protected manifest', async () => {
     renderRoute(<ManifestListPage />, { path: '/manifests', role: 'user' })
     await screen.findByRole('table')
-    expect(rowOf('all-development').getByText('protected')).toHaveAttribute('title', 'Protected: cannot be edited or deleted')
+    // The title sits on the badge (an MUI chip), around its text label.
+    expect(rowOf('all-development').getByText('protected').closest('[title]')).toHaveAttribute('title', 'Protected: cannot be edited or deleted')
   })
 
   it('opens a manifest from its row', async () => {

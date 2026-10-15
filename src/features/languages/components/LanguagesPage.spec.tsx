@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { ApiError, createMockApi } from '@/shared/api'
+import { renderApp } from '@/app/test/renderApp'
+import { ApiError } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { LanguagesPage } from './LanguagesPage'
@@ -42,7 +44,7 @@ describe('LanguagesPage (US2)', () => {
     render('user')
     await screen.findByRole('table')
     await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
     expect(screen.getByText('Language "zu" deleted')).toBeInTheDocument()
@@ -85,5 +87,42 @@ describe('LanguagesPage (US2)', () => {
     renderRoute(<LanguagesPage />, { path: '/languages', api: failing, controls, requireSession: true })
     expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+})
+
+describe('LanguagesPage and the header\'s language picker (spec 007, T036)', () => {
+  beforeEach(() => window.localStorage.clear())
+  afterAll(() => window.localStorage.clear())
+
+  const picker = () => screen.findByRole('combobox', { name: 'Language' })
+  const deleteZulu = async () => {
+    await screen.findByRole('table')
+    await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
+  }
+
+  it('drops a deleted language from the picker at once, without a navigation', async () => {
+    const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
+    expect(within(await picker()).getByRole('option', { name: 'Zulu (zu)' })).toBeInTheDocument()
+    await deleteZulu()
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Zulu (zu)' })).not.toBeInTheDocument())
+    expect(router.state.location.pathname).toBe('/languages')
+  })
+
+  it('falls back to English when the chosen language is deleted', async () => {
+    renderApp({ url: '/languages', signedInAs: 'user' })
+    await userEvent.selectOptions(await picker(), 'zu')
+    await deleteZulu()
+    await waitFor(async () => expect(await picker()).toHaveValue('en'))
+  })
+
+  it('shows an added or renamed language in the picker', async () => {
+    renderApp({ url: '/languages/new', signedInAs: 'user' })
+    const card = within(await screen.findByRole('region', { name: 'Add language' }))
+    await userEvent.type(card.getByLabelText('Lang code'), 'yo')
+    await userEvent.type(card.getByLabelText('Display name'), 'Yoruba')
+    await userEvent.click(card.getByRole('button', { name: 'Add language' }))
+    expect(await within(await picker()).findByRole('option', { name: 'Yoruba (yo)' })).toBeInTheDocument()
   })
 })

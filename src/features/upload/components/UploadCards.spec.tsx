@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { createMockApi, type EngineUpload, type InventoryItem } from '@/shared/api'
+import { type EngineUpload, type InventoryItem } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { UploadPage } from './UploadPage'
@@ -60,7 +61,7 @@ describe('upload forms (US5)', () => {
     const reserve = await card('Create engine slug')
     await userEvent.type(reserve.getByLabelText('New engine slug'), 'math-race')
     await userEvent.click(reserve.getByRole('button', { name: 'Create engine slug' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Reserve' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reserve' }))
     const engine = await card('Upload engine game ZIP')
     await waitFor(() => expect(engine.getByLabelText('Reserved engine slug')).toHaveValue('math-race'))
     expect(within(engine.getByLabelText('Reserved engine slug')).getByRole('option', { name: 'math-race — reserved, first upload needed' })).toBeInTheDocument()
@@ -135,9 +136,15 @@ describe('upload forms: one upload at a time per card (T040)', () => {
     expect(uploadEngine).toHaveBeenCalledTimes(1)
     expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveFocus()
+    // Visibly busy (spec 005, US5): a spinner in the button, whose name stays, and a polite "Uploading…" status.
+    expect(button.querySelector('[role="progressbar"]')).not.toBeNull()
+    expect(button).toHaveAccessibleName('Upload engine')
+    expect(engine.getByRole('status')).toHaveTextContent('Uploading…')
     act(() => finish())
     expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
     expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button.querySelector('[role="progressbar"]')).toBeNull()
+    expect(engine.getByRole('status')).toHaveTextContent('')
   })
 })
 

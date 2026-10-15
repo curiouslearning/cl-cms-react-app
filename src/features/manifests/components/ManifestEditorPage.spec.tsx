@@ -38,7 +38,8 @@ describe('ManifestEditorPage (US4)', () => {
     expect(await screen.findByText('Manifest saved')).toBeInTheDocument()
     const created = controls.db.manifests.find((m) => m.name === 'Hindi')
     expect(created).toMatchObject({ type: 'language', langCode: 'hi', displayNameNative: 'हिन्दी' })
-    expect(router.state.location.pathname).toBe(`/manifests/${created?.id ?? ''}`)
+    // The app routes declaratively (T039): the move to the new address commits just after the toast.
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/manifests/${created?.id ?? ''}`))
     // Saving re-mounts the editor at its new address, so query afresh instead of holding the first match.
     await waitFor(() => expect(screen.getByRole('region', { name: 'Edit manifest' })).toBeInTheDocument())
   })
@@ -76,7 +77,7 @@ describe('ManifestEditorPage (US4)', () => {
   it('deletes a manifest after confirmation', async () => {
     const { router, controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     await userEvent.click(within(await editor()).getByRole('button', { name: 'Delete' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete manifest "hindi-pilot"?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete manifest "hindi-pilot"?' })
     expect(dialog).toHaveTextContent('Devices pointed at its URL will get a 404.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('region', { name: 'All manifests' })).toBeInTheDocument()

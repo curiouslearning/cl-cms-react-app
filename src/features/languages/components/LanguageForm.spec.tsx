@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp } from '@/app/test/renderApp'
@@ -15,7 +15,8 @@ describe('LanguageForm (US2)', () => {
     await userEvent.click(card.getByRole('button', { name: 'Add language' }))
     expect(await screen.findByText('yo', { selector: 'code' })).toBeInTheDocument()
     expect(screen.getByText('Language added — it can now receive content uploads')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    // The list reloads before the form navigates away, so the new row can show while the URL is still /languages/new.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
   })
 
   it('names the missing field and saves nothing', async () => {

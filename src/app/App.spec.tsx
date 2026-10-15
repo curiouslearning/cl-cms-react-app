@@ -25,8 +25,9 @@ describe('App shell and routing (US1)', () => {
   it('navigates by address and marks the current section', async () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Inventory' }))
-    expect(router.state.location.pathname).toBe('/inventory')
+    // Declarative routing navigates in a transition (T039): the location commits once the section's code is loaded.
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/inventory')
     expect(within(nav()).getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav()).getByRole('link', { name: 'Languages' })).not.toHaveAttribute('aria-current')
   })
@@ -88,7 +89,7 @@ describe('Server unavailable vs signed out (US1)', () => {
   it('shows the unavailable message, not sign-in or any section, when the server cannot be reached', async () => {
     renderApp({ url: '/inventory', signedInAs: 'admin', beforeRender: (c) => c.setOffline(true) })
     expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server. Check your connection and try again.")
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server didn't answer. Check your connection.")
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
@@ -96,8 +97,11 @@ describe('Server unavailable vs signed out (US1)', () => {
 
   it('shows the unavailable message when the server answers with an error at start-up', async () => {
     renderApp({ url: '/languages', beforeRender: (c) => c.failNext('Internal Server Error') })
-    expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Internal Server Error')
+    // The server answered, so the heading doesn't claim it was unreachable (spec 005, T013).
+    expect(await screen.findByRole('heading', { name: "The CMS can't check your session" })).toBeInTheDocument()
+    // A plain reason in the alert, the server's own text as detail (spec 005, US4).
+    expect(screen.getByRole('alert')).toHaveTextContent('The CMS server ran into a problem on its side.')
+    expect(screen.getByText('Details: Internal Server Error')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
   })
 
@@ -125,7 +129,7 @@ describe('Server unavailable vs signed out (US1)', () => {
     await unavailable()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await unavailable()).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent("Can't reach the CMS server.")
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server didn't answer.")
   })
 
   it('shows sign-in as before when the server says nobody is signed in', async () => {
@@ -286,6 +290,13 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/session')).toBe(true)
   })
 
+  it('explains a gateway error in plain words, with the status and request id as detail (spec 005, US4)', async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { status: 502, headers: { 'X-Request-Id': 'gw-1' }, text: 'Bad Gateway' } } })
+    expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent("The CMS server isn't responding right now.")
+    expect(screen.getByText('Details: HTTP 502 (request gw-1)')).toBeInTheDocument()
+  })
+
   it("shows Can't reach the CMS server when the API does not answer", async () => {
     renderHttpApp({ routes: { 'GET /api/me': { reject: new TypeError('Failed to fetch') } } })
     expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
@@ -358,6 +369,24 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete zu' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Language "zu" is still in use')).toBeInTheDocument()
+  })
+
+  it('ends a refusal toast with the request id, so it can be quoted in a report (spec 005, US3)', async () => {
+    renderHttpApp({
+      url: '/languages',
+      routes: {
+        ...server,
+        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'DELETE /api/languages/zu': {
+          status: 409,
+          headers: { 'X-Request-Id': 'fd142c5e' },
+          json: fx.errorJson('CONFLICT', 'Language "zu" is still in use'),
+        },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Language "zu" is still in use (request fd142c5e)')).toBeInTheDocument()
   })
 
   it('returns to sign-in with the expired notice when the server says the session ended', async () => {
@@ -546,6 +575,20 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
     expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+})
+
+describe('Theme (spec 004, US4)', () => {
+  it('styles the app with the CMS theme, switching palettes with the OS color-scheme preference', async () => {
+    renderApp({ url: '/languages', signedInAs: 'admin' })
+    await screen.findByRole('heading', { name: 'Languages' })
+    // Emotion inserts rules through the CSSOM, so read the style sheets' rules rather than the elements' text.
+    const css = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+      .join(' ')
+    expect(css).toContain('@media (prefers-color-scheme: dark)')
+    // Both palettes are emitted as CSS variables: the dark success color is there for the media query to switch to.
+    expect(css.toLowerCase()).toContain('#43c07a')
   })
 })
 

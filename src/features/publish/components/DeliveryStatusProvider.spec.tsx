@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 
-import { ApiProvider, createMockApi, NetworkError, type CmsApi, type DeliveryStatus } from '@/shared/api'
+import { ApiProvider, NetworkError, type CmsApi, type DeliveryStatus } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { overallState, pollInterval } from '../model/deliveryModel'
 import { useDelivery } from './delivery-context'

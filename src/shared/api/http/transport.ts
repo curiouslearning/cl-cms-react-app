@@ -1,10 +1,11 @@
 import { ApiError, NetworkError, SessionExpiredError } from '../errors'
+import type { ValidationIssue } from '../types'
 import { decode, DecodeError, isRecord, type Decoder } from './decode'
 
 /** The part of `fetch` the client uses; injectable for tests. */
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>
 
-export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export interface SendOptions {
   readonly query?: Readonly<Record<string, string>>
@@ -31,12 +32,62 @@ export interface TransportOptions {
 
 const UNEXPECTED = 'The CMS server sent an unexpected answer'
 
-/** `{ error: { message } }` (the contract's envelope), else `null`. */
-async function envelopeMessage(response: Response): Promise<string | null> {
+/**
+ * The first entry of the envelope's `details`, when it says more than `message` does (spec 007, T034): the API answers
+ * a request that fails its schema with the generic "Request validation failed" and puts the field and the reason in
+ * `details` (`{ path, message }`). Returns e.g. `text: Text is required`, plus how many more there are.
+ */
+function firstDetail(details: unknown, message: string): string | null {
+  if (!Array.isArray(details)) return null
+  const [first, ...rest]: unknown[] = details
+  if (!isRecord(first) || typeof first['message'] !== 'string' || first['message'] === message) return null
+  const path = Array.isArray(first['path']) ? first['path'].filter((p) => typeof p === 'string' || typeof p === 'number') : []
+  const where = path.length ? `${path.join('.')}: ` : ''
+  const more = rest.length ? ` (and ${String(rest.length)} more)` : ''
+  return `${where}${first['message']}${more}`
+}
+
+/** A JSON pointer for a Zod-style path array: `['Levels', 0]` → `/Levels/0` (`~` and `/` escaped). */
+function pointer(path: readonly (string | number)[]): string {
+  return path.map((part) => `/${String(part).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('')
+}
+
+/**
+ * The problems of a document the server rejected (spec 008, research R2): the contract's `error.errors`, else the
+ * project's `error.details`, keeping the `{ path, message }` entries; `path` a JSON pointer or a Zod-style array.
+ */
+function issuesOf(error: Record<string, unknown>): ValidationIssue[] {
+  const list: unknown = Array.isArray(error['errors']) ? error['errors'] : error['details']
+  if (!Array.isArray(list)) return []
+  return list.flatMap((entry: unknown): ValidationIssue[] => {
+    if (!isRecord(entry) || typeof entry['message'] !== 'string') return []
+    const path: unknown = entry['path']
+    if (typeof path === 'string') return [{ path, message: entry['message'] }]
+    if (Array.isArray(path)) {
+      const parts = path.filter((p): p is string | number => typeof p === 'string' || typeof p === 'number')
+      return [{ path: pointer(parts), message: entry['message'] }]
+    }
+    return []
+  })
+}
+
+interface Envelope {
+  readonly message: string
+  readonly issues: readonly ValidationIssue[]
+}
+
+/**
+ * `{ error: { message, details? } }` (the contract's envelope), else `null`. A 422 keeps its message and lists its
+ * problems apart (spec 008); other answers add their first detail to the message (spec 007, T034).
+ */
+async function envelopeOf(response: Response): Promise<Envelope | null> {
   try {
     const body: unknown = JSON.parse(await response.text())
     if (isRecord(body) && isRecord(body['error']) && typeof body['error']['message'] === 'string') {
-      return body['error']['message']
+      const message = body['error']['message']
+      if (response.status === 422) return { message, issues: issuesOf(body['error']) }
+      const detail = firstDetail(body['error']['details'], message)
+      return { message: detail ? `${message}: ${detail}` : message, issues: [] }
     }
   } catch {
     // Not JSON (a proxy's HTML page, an empty body).
@@ -51,23 +102,24 @@ function retryAfterSeconds(response: Response): number | null {
   return Number(value.trim())
 }
 
-/** Server errors, rate limits and unexpected answers are worth reporting, so their messages carry the request id. */
+/** Every error answer that has a request id shows it, so the person can quote it in a report (spec 005, FR-004). */
 function withRequestId(message: string, requestId: string | null): string {
   return requestId ? `${message} (request ${requestId})` : message
 }
 
 /**
  * The message for a non-2xx answer (research §R12): the envelope's message (or a fallback), when to try again for
- * 429 and an in-progress 409, and the request id for 5xx and 429.
+ * 429 and an in-progress 409, and the request id when the answer has one (spec 005 widened this from 5xx and 429).
  */
 async function failure(response: Response): Promise<ApiError> {
   const status = response.status
   const requestId = response.headers.get('X-Request-Id')
-  let message = (await envelopeMessage(response)) ?? (status === 429 ? 'Too many requests.' : `HTTP ${String(status)}`)
+  const envelope = await envelopeOf(response)
+  let message = envelope?.message ?? (status === 429 ? 'Too many requests.' : `HTTP ${String(status)}`)
   const retryAfter = retryAfterSeconds(response)
   if (retryAfter !== null && (status === 429 || status === 409)) message = `${message} Try again in ${String(retryAfter)} s.`
-  if (status >= 500 || status === 429) message = withRequestId(message, requestId)
-  return new ApiError(message, status, { requestId, retryAfter })
+  message = withRequestId(message, requestId)
+  return new ApiError(message, status, { requestId, retryAfter, ...(envelope?.issues.length ? { issues: envelope.issues } : {}) })
 }
 
 /**

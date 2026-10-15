@@ -1,4 +1,5 @@
 import { apiMode, createApi, mockSessionStore, type ApiEnv } from './createApi'
+import { APP_SEED_IDS } from './mock/seed'
 
 // Typed like import.meta.env (src/vite-env.d.ts), so a renamed or mistyped setting fails the type check.
 const env: ApiEnv = { BASE_URL: '/', DEV: false }
@@ -10,15 +11,20 @@ describe('createApi', () => {
     expect(apiMode({ ...env, VITE_API_MODE: 'http' })).toBe('http')
   })
 
+  it('loads the data layer on demand, so neither implementation is in the entry chunk (spec 004, T003)', () => {
+    // Async: the mock or the HTTP client is imported only once the mode is known.
+    expect(createApi(env)).toBeInstanceOf(Promise)
+  })
+
   it('returns a working mock with controls', async () => {
-    const created = createApi(env)
+    const created = await createApi(env)
     expect(created.mode).toBe('mock')
     expect(created.mockControls).not.toBeNull()
     await expect(created.api.session.getSession()).resolves.toEqual({ configured: true, user: null })
   })
 
-  it('returns the HTTP client for the configured API origin', () => {
-    const created = createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: 'https://cms.example.org' })
+  it('returns the HTTP client for the configured API origin', async () => {
+    const created = await createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: 'https://cms.example.org' })
     expect(created.mode).toBe('http')
     expect(created.mockControls).toBeNull()
     // Until a session answer names the provider, sign-in is the (Google) redirect.
@@ -27,22 +33,29 @@ describe('createApi', () => {
 
   it.each(['https://cms.example.org/', 'https://cms.example.org//'])(
     'drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //',
-    (base) => {
-      const created = createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: base })
+    async (base) => {
+      const created = await createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: base })
       expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
       expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
     },
   )
 
+  it('points the mock’s public content addresses at the configured API too (spec 008, research R3)', async () => {
+    const created = await createApi({ ...env, VITE_API_BASE_URL: 'https://api.example.org/' })
+    created.mockControls?.signInAs('user')
+    const [content] = await created.api.appContents.list(APP_SEED_IDS.ftm)
+    expect(content?.publicUrl).toMatch(/^https:\/\/api\.example\.org\/api\/public\/contents\//)
+  })
+
   it('keeps the mock sign-in across page loads, but not the data', async () => {
     window.sessionStorage.clear()
-    const first = createApi(env)
+    const first = await createApi(env)
     if (first.api.session.signIn.kind !== 'mock') throw new Error('expected mock sign-in')
     await first.api.session.signIn.signInAs('user')
     await first.api.languages.remove('zu')
     expect(mockSessionStore.load()).toBe('user')
 
-    const reloaded = createApi(env)
+    const reloaded = await createApi(env)
     expect((await reloaded.api.session.getSession()).user?.role).toBe('user')
     expect((await reloaded.api.languages.list()).map((l) => l.code)).toContain('zu')
     await reloaded.api.session.signOut()

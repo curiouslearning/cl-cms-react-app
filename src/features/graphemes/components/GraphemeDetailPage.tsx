@@ -1,0 +1,82 @@
+import { useParams } from 'react-router'
+
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { RequireLanguage, useListOnLanguageChange } from '@/features/current-language'
+import { errorMessage, isNotFound, useApi, type Grapheme, type Language } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
+import { Card, CardTitle } from '@/shared/ui/card'
+import { Muted } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
+import { LoadState, PageHeader } from '@/shared/ui/page'
+
+import { GraphemeForm } from './GraphemeForm'
+import { GraphemeImage } from './GraphemeImage'
+import { SoundsSection } from './SoundsSection'
+
+interface EditorProps {
+  readonly grapheme: Grapheme
+  readonly language: Language
+  readonly editable: boolean
+  /** Applies a change to the latest grapheme, so actions that finish in any order don't undo each other (T029). */
+  readonly onChange: (update: (current: Grapheme) => Grapheme) => void
+}
+
+/** Everything on a saved grapheme's page. */
+function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps) {
+  return (
+    <>
+      <GraphemeForm
+        grapheme={grapheme}
+        language={language}
+        editable={editable}
+        onSaved={(saved) => onChange((g) => ({ ...g, text: saved.text, notes: saved.notes, updatedAt: saved.updatedAt }))}
+      />
+      <GraphemeImage grapheme={grapheme} editable={editable} onChange={onChange} />
+      <SoundsSection grapheme={grapheme} editable={editable} onChange={onChange} />
+    </>
+  )
+}
+
+function ExistingGrapheme({ id, language, editable }: { readonly id: string; readonly language: Language; readonly editable: boolean }) {
+  const api = useApi()
+  const result = useAsync(() => api.graphemes.get(id), [api, id])
+  if (result.status === 'error' && isNotFound(result.error)) {
+    return (
+      <Card aria-labelledby="grapheme-missing">
+        <CardTitle id="grapheme-missing">Grapheme not found</CardTitle>
+        <Muted>There is no grapheme with the id "{id}".</Muted>
+        <RouterLink to="/graphemes">Back to graphemes</RouterLink>
+      </Card>
+    )
+  }
+  if (result.status !== 'ready') {
+    if (result.status === 'error') {
+      return <LoadFailure message={`Couldn't load the grapheme: ${errorMessage(result.error)}`} onRetry={result.reload} />
+    }
+    return <LoadState />
+  }
+  return <GraphemeEditor grapheme={result.data} language={language} editable={editable} onChange={result.setData} />
+}
+
+/** `/graphemes/new` and `/graphemes/:id` (spec 007, US2, US3). */
+export function GraphemeDetailPage() {
+  const { id } = useParams()
+  const user = useCurrentUser()
+  const editable = canEdit(user.role)
+  useListOnLanguageChange('/graphemes')
+  return (
+    <>
+      <PageHeader title="Graphemes" />
+      <RequireLanguage>
+        {(language) =>
+          id === undefined ? (
+            <GraphemeForm grapheme={null} language={language} editable={editable} onSaved={() => undefined} />
+          ) : (
+            <ExistingGrapheme key={id} id={id} language={language} editable={editable} />
+          )
+        }
+      </RequireLanguage>
+    </>
+  )
+}

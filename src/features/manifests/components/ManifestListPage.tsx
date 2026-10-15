@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type ManifestSummary } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtShortTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
+import { Muted, Row } from '@/shared/ui/layout'
+import { LocalTime } from '@/shared/ui/local-time'
+import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
@@ -16,10 +18,10 @@ function StatusBadges({ summary }: { readonly summary: ManifestSummary }) {
   const status = summaryStatus(summary)
   if (status.kind === 'ok') return <Badge variant="success">ok</Badge>
   return (
-    <span className="flex gap-1">
+    <Row gap={0.5}>
       {status.broken ? <Badge variant="destructive">{status.broken} broken</Badge> : null}
       {status.dev ? <Badge variant="warning">{status.dev} dev</Badge> : null}
-    </span>
+    </Row>
   )
 }
 
@@ -34,15 +36,17 @@ export function ManifestListPage() {
       <Card aria-labelledby="manifests-title">
         <CardTitle id="manifests-title">All manifests</CardTitle>
         {canEdit(user.role) ? (
-          <Button asChild className="self-start justify-self-start">
-            <Link to="/manifests/new">New manifest</Link>
-          </Button>
+          <Row>
+            <Button asChild>
+              <Link to="/manifests/new">New manifest</Link>
+            </Button>
+          </Row>
         ) : (
-          <p className="text-muted-foreground text-sm">Contributors have read-only access to manifests.</p>
+          <Muted>Contributors have read-only access to manifests.</Muted>
         )}
         {result.status === 'ready' ? (
           result.data.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No manifests yet — create one with "New manifest".</p>
+            <Muted>No manifests yet — create one with "New manifest".</Muted>
           ) : (
             <Table>
               <TableHeader>
@@ -60,32 +64,34 @@ export function ManifestListPage() {
                 {result.data.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell>
-                      <span className="flex items-center gap-2">
-                        <Link to={`/manifests/${encodeURIComponent(m.id)}`} className="font-medium underline-offset-4 hover:underline">
+                      <Row>
+                        <RouterLink to={`/manifests/${encodeURIComponent(m.id)}`} underline="hover">
                           {m.name}
-                        </Link>
+                        </RouterLink>
                         {isProtected(m) ? (
                           <Badge variant="outline" title="Protected: cannot be edited or deleted">
                             protected
                           </Badge>
                         ) : null}
-                      </span>
+                      </Row>
                     </TableCell>
                     <TableCell>
-                      <span className="flex items-center gap-2">
+                      <Row>
                         {m.type}
                         {m.devOnly ? <Badge variant="warning">dev-only</Badge> : null}
-                      </span>
+                      </Row>
                     </TableCell>
                     <TableCell>{m.langCode ?? '—'}</TableCell>
                     <TableCell>{m.entryCount}</TableCell>
                     <TableCell>
                       <StatusBadges summary={m} />
                     </TableCell>
-                    <TableCell>{m.enabled ? 'yes' : <span className="text-muted-foreground">no</span>}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {fmtShortTime(m.updatedAt)}
-                      {m.updatedBy ? ` · ${m.updatedBy}` : ''}
+                    <TableCell>{m.enabled ? 'yes' : <Muted>no</Muted>}</TableCell>
+                    <TableCell>
+                      <Muted>
+                        <LocalTime value={m.updatedAt} />
+                        {m.updatedBy ? ` · ${m.updatedBy}` : ''}
+                      </Muted>
                     </TableCell>
                   </TableRow>
                 ))}

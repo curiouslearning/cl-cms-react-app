@@ -1,4 +1,6 @@
-import { useLocation, useNavigate, useRouteError } from 'react-router'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
 
@@ -27,24 +29,24 @@ function heading(info: RouteErrorInfo, variant: RouteErrorVariant): string {
   }
 }
 
-/** The router's `errorElement` (FR-004 to FR-007): explains the failure and offers a way out. */
-export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVariant }) {
-  const info = describeRouteError(useRouteError())
+/** Shown by `RouteErrorBoundary` (FR-004 to FR-007): explains the failure and offers a way out. */
+export function RouteErrorPage({ variant, error }: { readonly variant: RouteErrorVariant; readonly error: unknown }) {
+  const info = describeRouteError(error)
   const navigate = useNavigate()
   const location = useLocation()
-  // A same-address navigation clears the router's error and renders the section again without a reload (research
+  // A same-address navigation clears the boundary's error and renders the section again without a reload (research
   // §R3). A failed chunk can't be retried in place, because React.lazy keeps the rejected import.
   const canTryAgain = variant === 'section' && info.kind === 'render'
 
   const body = (
-    <section aria-labelledby="route-error-title" className="flex flex-col items-start gap-3">
-      <h1 id="route-error-title" className="text-lg font-semibold">
+    <Box component="section" aria-labelledby="route-error-title" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
+      <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
         {heading(info, variant)}
-      </h1>
-      <p role="alert" className="text-muted-foreground text-sm">
+      </Typography>
+      <Typography role="alert" variant="body2" color="textSecondary">
         {info.kind === 'chunk' ? CHUNK_TEXT : info.message}
-      </p>
-      <div className="flex flex-wrap gap-2">
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {canTryAgain ? (
           <Button
             onClick={() => void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true })}
@@ -55,15 +57,17 @@ export function RouteErrorPage({ variant }: { readonly variant: RouteErrorVarian
         <Button variant={canTryAgain ? 'outline' : 'default'} onClick={() => reloadPage()}>
           Reload page
         </Button>
-      </div>
-    </section>
+      </Box>
+    </Box>
   )
 
   if (variant === 'section') return body
   return (
-    <main className="mx-auto flex max-w-lg flex-col gap-4 px-6 py-16">
-      <p className="text-muted-foreground text-sm font-semibold">Curious Reader · Content CMS</p>
+    <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
+        Curious Reader · Content CMS
+      </Typography>
       {body}
-    </main>
+    </Box>
   )
 }

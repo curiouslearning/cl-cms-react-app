@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -6,6 +9,7 @@ import { fmtTime, relativeDays } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
+import { Muted, Row } from '@/shared/ui/layout'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
@@ -21,7 +25,9 @@ function Rows({ rows }: { readonly rows: readonly (readonly [string, ReactNode] 
           row
             ? [
                 <TableRow key={row[0]}>
-                  <TableCell className="text-muted-foreground w-64">{row[0]}</TableCell>
+                  <TableCell>
+                    <Muted>{row[0]}</Muted>
+                  </TableCell>
                   <TableCell>{row[1]}</TableCell>
                 </TableRow>,
               ]
@@ -36,9 +42,9 @@ function DeliveryDetail({ status }: { readonly status: DeliveryStatus }) {
   const r = status.rebuild
   const p = status.publish
   return (
-    <div className="grid gap-4">
+    <Stack sx={{ gap: 2 }}>
       <section aria-label="CMS reconciliation">
-        <h3 className="mb-1 text-sm font-semibold">CMS reconciliation</h3>
+        <Typography component="h3" variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>CMS reconciliation</Typography>
         <Rows
           rows={[
             ['Status', <strong key="s">{CMS_LABEL[cmsState(r)]}</strong>],
@@ -48,12 +54,12 @@ function DeliveryDetail({ status }: { readonly status: DeliveryStatus }) {
             ['Pending reasons', r.pendingReasons.join(', ') || '—'],
             ['Started / finished', `${fmtTime(r.startedAt)} / ${fmtTime(r.finishedAt)}`],
             ['Latest DB revision represented', String(r.completionId)],
-            r.error ? ['Error', <span key="e" className="text-destructive">{r.error}</span>] : null,
+            r.error ? ['Error', <Typography component="span" variant="body2" color="error" key="e">{r.error}</Typography>] : null,
           ]}
         />
       </section>
       <section aria-label="PUBLIC publishing">
-        <h3 className="mb-1 text-sm font-semibold">PUBLIC publishing</h3>
+        <Typography component="h3" variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>PUBLIC publishing</Typography>
         <Rows
           rows={[
             ['Status', <strong key="s">{PUBLIC_LABEL[publicState(p)]}</strong>],
@@ -61,21 +67,21 @@ function DeliveryDetail({ status }: { readonly status: DeliveryStatus }) {
             ['Running revision', p.runningRevision === null ? '—' : String(p.runningRevision)],
             ['Started / finished', `${fmtTime(p.startedAt)} / ${fmtTime(p.finishedAt)}`],
             p.failedAt ? ['Failed', fmtTime(p.failedAt)] : null,
-            p.error ? ['Error', <span key="e" className="text-destructive">{p.error}</span>] : null,
+            p.error ? ['Error', <Typography component="span" variant="body2" color="error" key="e">{p.error}</Typography>] : null,
           ]}
         />
       </section>
-    </div>
+    </Stack>
   )
 }
 
 function LastPublish({ status }: { readonly status: DeliveryStatus }) {
-  if (!status.lastPublishAt) return <p className="text-muted-foreground text-sm">No publish to the PUBLIC bucket has been recorded yet.</p>
+  if (!status.lastPublishAt) return <Muted>No publish to the PUBLIC bucket has been recorded yet.</Muted>
   return (
-    <p className="text-sm">
+    <Typography variant="body2">
       Last publish to PUBLIC bucket: <strong>{fmtTime(status.lastPublishAt)}</strong>{' '}
       {status.daysSincePublish !== null ? <Badge variant="outline">{relativeDays(status.daysSincePublish)}</Badge> : null}
-    </p>
+    </Typography>
   )
 }
 
@@ -83,18 +89,18 @@ function ChangeSection({ title, rows }: { readonly title: string; readonly rows:
   if (rows.length === 0) return null
   return (
     <section aria-label={title}>
-      <h4 className="mt-3 text-sm font-semibold">
+      <Typography component="h4" variant="body2" sx={{ fontWeight: 600, mt: 1.5 }}>
         {title} ({rows.length})
-      </h4>
-      <ul className="list-disc pl-5 text-sm">{rows}</ul>
+      </Typography>
+      <Box component="ul" sx={{ pl: 2.5, my: 0.5, typography: 'body2' }}>{rows}</Box>
     </section>
   )
 }
 
 function ChangesList({ changes }: { readonly changes: StaticChanges }) {
-  if (!changes.since || !changes.changes) return <p className="text-muted-foreground text-sm">No publish recorded yet — everything is unpublished.</p>
+  if (!changes.since || !changes.changes) return <Muted>No publish recorded yet — everything is unpublished.</Muted>
   const c = changes.changes
-  const meta = (text: string) => <span className="text-muted-foreground"> {text}</span>
+  const meta = (text: string) => <Typography component="span" variant="body2" color="textSecondary"> {text}</Typography>
   const sections = [
     ['Uploaded content', c.uploaded.map((u) => <li key={`${u.label}${u.at}`}>{u.label}{meta(`by ${u.by ?? '?'} · ${fmtTime(u.at)} · ${u.status}`)}</li>)],
     [
@@ -118,7 +124,7 @@ function ChangesList({ changes }: { readonly changes: StaticChanges }) {
     ],
     ['New languages', c.languages.map((l) => <li key={l.code}>{l.displayName}{meta(`(${l.code}) added ${fmtTime(l.createdAt)}`)}</li>)],
   ] as const
-  if (sections.every(([, rows]) => rows.length === 0)) return <p className="text-muted-foreground text-sm">No changes since the last publish.</p>
+  if (sections.every(([, rows]) => rows.length === 0)) return <Muted>No changes since the last publish.</Muted>
   return (
     <div>
       {sections.map(([title, rows]) => (
@@ -149,7 +155,7 @@ function JobResult({ job }: { readonly job: LastJob }) {
           ['Deleted', job.result.deleted],
           [
             job.result.cdnInvalidated === null ? 'CDN purge' : 'CDN paths purged',
-            job.result.cdnError ? <span key="cdn" className="text-destructive">Failed: {job.result.cdnError}</span> : (job.result.cdnInvalidated ?? '—'),
+            job.result.cdnError ? <Typography component="span" variant="body2" color="error" key="cdn">Failed: {job.result.cdnError}</Typography> : (job.result.cdnInvalidated ?? '—'),
           ],
         ]
       : [
@@ -159,11 +165,11 @@ function JobResult({ job }: { readonly job: LastJob }) {
         ]
   const error = job.kind === 'publish' ? job.result.error : job.result.errors.join('; ') || null
   return (
-    <Card aria-label="Last job result" className="mt-3">
+    <Card aria-label="Last job result">
       <CardTitle>
-        {title} {r.ok ? <span className="text-success">✓ OK</span> : <span className="text-destructive">✗ FAILED</span>}
+        {title} {r.ok ? <Typography component="span" variant="body2" color="success">✓ OK</Typography> : <Typography component="span" variant="body2" color="error">✗ FAILED</Typography>}
       </CardTitle>
-      <Rows rows={[...rows, ['Total artifacts', r.total], ['Duration', `${(r.ms / 1000).toFixed(1)}s`], error ? ['Error', <span key="e" className="text-destructive">{error}</span>] : null]} />
+      <Rows rows={[...rows, ['Total artifacts', r.total], ['Duration', `${(r.ms / 1000).toFixed(1)}s`], error ? ['Error', <Typography component="span" variant="body2" color="error" key="e">{error}</Typography>] : null]} />
     </Card>
   )
 }
@@ -207,9 +213,11 @@ export function PublishPage() {
         <CardTitle>Publish status</CardTitle>
         <DeliveryDetail status={s} />
         <LastPublish status={s} />
-        <Button variant="outline" className="self-start justify-self-start" onClick={() => void loadChanges()}>
-          What changed since last publish?
-        </Button>
+        <Row>
+          <Button variant="outline" onClick={() => void loadChanges()}>
+            What changed since last publish?
+          </Button>
+        </Row>
         {changes.status === 'ready' ? <ChangesList changes={changes.data} /> : null}
         {changes.status === 'loading' || changes.status === 'error' ? (
           <LoadState error={changes.status === 'error' ? changes.message : undefined} />
@@ -252,26 +260,26 @@ export function PublishPage() {
               <TableCell colSpan={2}>
                 {s.cdnEnabled ? (
                   <>
-                    Cloudflare Zone API <span className="text-success">✓ configured</span>
+                    Cloudflare Zone API <Typography component="span" variant="body2" color="success">✓ configured</Typography>
                   </>
                 ) : (
-                  <span className="text-muted-foreground text-xs">
+                  <Typography component="span" variant="caption" color="textSecondary">
                     not configured — requires a custom domain + Cloudflare zone. Until then, manifest/icon TTLs expire naturally
                     (60 s for manifests, 24 h for icons).
-                  </span>
+                  </Typography>
                 )}
               </TableCell>
             </TableRow>
           </TableBody>
         </Table>
         {s.publicBaseUrl ? (
-          <p className="text-muted-foreground text-xs">
+          <Typography variant="caption" color="textSecondary" component="p">
             PUBLIC URL: <code>{s.publicBaseUrl}</code>
-          </p>
+          </Typography>
         ) : null}
-        <p className="text-muted-foreground text-xs">CMS static URL base: {s.baseUrl || '(relative)'}</p>
+        <Typography variant="caption" color="textSecondary" component="p">CMS static URL base: {s.baseUrl || '(relative)'}</Typography>
         {canEdit(user.role) ? (
-          <div className="flex flex-wrap gap-2">
+          <Row>
             <Button
               variant="outline"
               disabled={rebuilding}
@@ -287,9 +295,9 @@ export function PublishPage() {
             >
               {publishing ? 'Publishing…' : 'Publish to PUBLIC bucket'}
             </Button>
-          </div>
+          </Row>
         ) : null}
-        {note && (rebuilding || publishing) ? <p className="text-muted-foreground text-sm">{note}</p> : null}
+        {note && (rebuilding || publishing) ? <Muted>{note}</Muted> : null}
         {job ? <JobResult job={job.job} /> : null}
       </Card>
     </>

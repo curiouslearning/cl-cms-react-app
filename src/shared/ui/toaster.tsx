@@ -1,6 +1,6 @@
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-
-import { cn } from '@/shared/lib/utils'
 
 import { ToastContext, type ToastApi, type ToastTone } from './toast-context'
 
@@ -39,23 +39,44 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div
+      {/*
+        One polite live region (WCAG 4.1.3). MUI's Snackbar would announce each toast as role="alert" (assertive), so
+        the toasts are plain MUI surfaces inside this region instead (spec 004, clarifications).
+      */}
+      <Stack
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed bottom-5 left-1/2 z-[100] flex -translate-x-1/2 flex-col items-center gap-2"
+        sx={{
+          pointerEvents: 'none',
+          position: 'fixed',
+          bottom: 20,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 'snackbar',
+          alignItems: 'center',
+          gap: 1,
+        }}
       >
         {toasts.map((toast) => (
-          <p
+          <Paper
             key={toast.id}
-            className={cn(
-              'bg-background rounded-md border px-4 py-2 text-sm shadow-lg',
-              toast.tone === 'error' && 'border-destructive text-destructive',
-            )}
+            component="p"
+            elevation={6}
+            data-tone={toast.tone}
+            sx={{
+              m: 0,
+              px: 2,
+              py: 1,
+              typography: 'body2',
+              border: 1,
+              borderColor: toast.tone === 'error' ? 'error.main' : 'divider',
+              color: toast.tone === 'error' ? 'error.main' : 'text.primary',
+            }}
           >
             {toast.message}
-          </p>
+          </Paper>
         ))}
-      </div>
+      </Stack>
     </ToastContext.Provider>
   )
 }

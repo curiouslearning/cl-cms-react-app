@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { ApiError, ApiProvider, createMockApi, NetworkError, SessionExpiredError, useApi, type CmsApi } from '@/shared/api'
+import { ApiError, ApiProvider, NetworkError, SessionExpiredError, useApi, type CmsApi } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { useSession } from './session-context'
 import { SessionProvider } from './SessionProvider'

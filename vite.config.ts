@@ -1,10 +1,30 @@
 import { fileURLToPath, URL } from 'node:url'
-import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
+
+import { prefetchManifest } from './src/build/prefetchManifest.ts'
 
 /** Where the dev and preview servers forward API calls (decision D4). Not `VITE_`-prefixed: it never reaches the bundle. */
 const DEFAULT_API_PROXY_TARGET = 'http://localhost:3000'
+
+/**
+ * Writes `prefetch.json`: for each prefetch target, the built files to hint with `<link rel="prefetch">` (spec 004,
+ * T049; `src/build/prefetchManifest.ts`). The app reads it while idle instead of calling `import()`.
+ */
+function prefetchManifestPlugin(): Plugin {
+  return {
+    name: 'cms-prefetch-manifest',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).flatMap((output) =>
+        output.type === 'chunk'
+          ? [{ fileName: output.fileName, imports: output.imports, facadeModuleId: output.facadeModuleId, isDynamicEntry: output.isDynamicEntry }]
+          : [],
+      )
+      this.emitFile({ type: 'asset', fileName: 'prefetch.json', source: JSON.stringify(prefetchManifest(chunks)) })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -16,7 +36,7 @@ export default defineConfig(({ mode }) => {
     '/health': { target, changeOrigin: true },
   }
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), prefetchManifestPlugin()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -24,5 +44,28 @@ export default defineConfig(({ mode }) => {
     },
     server: { proxy },
     preview: { proxy },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // React and the other CommonJS packages every page needs share one chunk. Left alone, Rolldown put its
+            // CommonJS helpers into the first lazy chunk that needed them (the mock data layer), and the entry then
+            // imported that chunk statically, defeating its lazy loading (spec 004, T026).
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules\/(react|react-dom|scheduler|react-is|hoist-non-react-statics|prop-types|use-sync-external-store)\//,
+              },
+              {
+                // Shared by the Apps section and its lazily loaded document editor only: left alone, Rolldown keeps it
+                // in the section's chunk and the editor's chunk imports that lazy chunk statically (spec 008, T011).
+                name: 'file-text',
+                test: /src\/shared\/lib\/fileText\.ts$/,
+              },
+            ],
+          },
+        },
+      },
+    },
   }
 })

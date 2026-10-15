@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { useId } from 'react'
 
 import { USER_TYPES, type InventoryItem, type ManifestEntry, type ResolvedEntry, type EntryUserType } from '@/shared/api'
@@ -5,12 +7,13 @@ import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Field, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 /** Channel, broken and dev-pack badges of an included entry. */
 export function EntryBadges({ entry, resolved }: { readonly entry: ManifestEntry; readonly resolved: ResolvedEntry | undefined }) {
   return (
-    <span className="flex items-center gap-1.5">
+    <Row gap={0.75}>
       <Badge variant={entry.channel === 'development' ? 'warning' : 'success'}>{entry.channel}</Badge>
       {resolved && !resolved.valid ? (
         <Badge variant="destructive" title={resolved.problems.join('; ')}>
@@ -22,14 +25,14 @@ export function EntryBadges({ entry, resolved }: { readonly entry: ManifestEntry
           dev pack
         </Badge>
       ) : null}
-    </span>
+    </Row>
   )
 }
 
 /** The packs an entry resolves to, and its problems. */
 export function PackSummary({ resolved }: { readonly resolved: ResolvedEntry | undefined }) {
   return (
-    <div className="text-muted-foreground text-xs">
+    <Typography component="div" variant="caption" color="textSecondary">
       {resolved && resolved.packs.length > 0 ? (
         <p>
           {resolved.packs
@@ -39,8 +42,8 @@ export function PackSummary({ resolved }: { readonly resolved: ResolvedEntry | u
       ) : (
         <p>no packs resolved</p>
       )}
-      {resolved && !resolved.valid ? <p className="text-destructive">{resolved.problems.join(' · ')}</p> : null}
-    </div>
+      {resolved && !resolved.valid ? <Typography component="span" variant="caption" color="error" sx={{ display: 'block' }}>{resolved.problems.join(' · ')}</Typography> : null}
+    </Typography>
   )
 }
 
@@ -64,8 +67,8 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
   const set = (patch: Partial<ManifestEntry>) => onChange({ ...entry, ...patch })
   const pinnedMissing = entry.pinnedVersion !== null && !versions.some((v) => v.version === entry.pinnedVersion)
   return (
-    <fieldset disabled={disabled} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-      <div className="grid gap-1">
+    <Box component="fieldset" disabled={disabled} sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr 1fr 1fr 1fr' }, border: 0, m: 0, p: 0, minWidth: 0 }}>
+      <Field>
         <Label htmlFor={`${id}-title`}>Title override</Label>
         <Input
           id={`${id}-title`}
@@ -73,8 +76,8 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
           placeholder={defaultTitle || '(default)'}
           onChange={(e) => set({ title: e.target.value || null })}
         />
-      </div>
-      <div className="grid gap-1">
+      </Field>
+      <Field>
         <Label htmlFor={`${id}-user`}>User type</Label>
         <NativeSelect id={`${id}-user`} value={entry.userType ?? ''} onChange={(e) => set({ userType: userTypeOf(e.target.value) })}>
           <option value="">engine default</option>
@@ -88,8 +91,8 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
             <option value={entry.userType}>(unknown: {entry.userType})</option>
           ) : null}
         </NativeSelect>
-      </div>
-      <div className="grid gap-1">
+      </Field>
+      <Field>
         <Label htmlFor={`${id}-channel`}>Channel</Label>
         <NativeSelect
           id={`${id}-channel`}
@@ -99,8 +102,8 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
           <option value="production">production</option>
           <option value="development">development</option>
         </NativeSelect>
-      </div>
-      <div className="grid gap-1">
+      </Field>
+      <Field>
         <Label htmlFor={`${id}-pin`}>Pinned lang version</Label>
         <NativeSelect
           id={`${id}-pin`}
@@ -118,14 +121,14 @@ export function EntryFields({ entry, versions, defaultTitle, disabled = false, o
           ))}
           {pinnedMissing ? <option value={String(entry.pinnedVersion)}>v{entry.pinnedVersion} (missing!)</option> : null}
         </NativeSelect>
-      </div>
-      <div className="grid gap-1">
+      </Field>
+      <Field>
         <Label htmlFor={`${id}-cache`}>Cacheable</Label>
         <NativeSelect id={`${id}-cache`} value={entry.cacheable ? 'true' : 'false'} onChange={(e) => set({ cacheable: e.target.value === 'true' })}>
           <option value="true">yes</option>
           <option value="false">no</option>
         </NativeSelect>
-      </div>
-    </fieldset>
+      </Field>
+    </Box>
   )
 }

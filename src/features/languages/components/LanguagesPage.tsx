@@ -1,10 +1,12 @@
 import { Link, Outlet, useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
+import { useRefreshLanguages } from '@/features/current-language'
 import { errorMessage, useApi, type LanguageWithCounts } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
+import { Code, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -18,6 +20,7 @@ export function LanguagesPage() {
   const user = useCurrentUser()
   const confirm = useConfirm()
   const toast = useToast()
+  const refreshLanguages = useRefreshLanguages()
   const navigate = useNavigate()
   const editing = useMatch('/languages/:code/edit')?.params.code
   const result = useAsync(() => api.languages.listWithCounts(), [api])
@@ -37,6 +40,8 @@ export function LanguagesPage() {
       toast.show(`Language "${language.code}" deleted`)
       if (editing === language.code) await navigate('/languages')
       result.reload()
+      // The header's picker drops it now, not at the next navigation (spec 007, T036).
+      refreshLanguages()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     }
@@ -52,15 +57,17 @@ export function LanguagesPage() {
           editing languages is a human-only activity.
         </CardDescription>
         {staff ? (
-          <Button asChild className="self-start justify-self-start">
-            <Link to="/languages/new">Add language</Link>
-          </Button>
+          <Row>
+            <Button asChild>
+              <Link to="/languages/new">Add language</Link>
+            </Button>
+          </Row>
         ) : (
-          <p className="text-muted-foreground text-sm">Contributors have read-only access to languages.</p>
+          <Muted>Contributors have read-only access to languages.</Muted>
         )}
         {result.status === 'ready' ? (
           result.data.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No languages yet.</p>
+            <Muted>No languages yet.</Muted>
           ) : (
             <Table>
               <TableHeader>
@@ -73,7 +80,7 @@ export function LanguagesPage() {
                   <TableHead>In development</TableHead>
                   {staff ? (
                     <TableHead>
-                      <span className="sr-only">Actions</span>
+                      <VisuallyHidden>Actions</VisuallyHidden>
                     </TableHead>
                   ) : null}
                 </TableRow>
@@ -84,16 +91,18 @@ export function LanguagesPage() {
                   return (
                     <TableRow key={language.code}>
                       <TableCell>
-                        <code className="bg-muted rounded px-1.5 text-xs">{language.code}</code>
+                        <Code>{language.code}</Code>
                       </TableCell>
                       <TableCell>{language.displayName}</TableCell>
                       <TableCell>{language.displayNameNative}</TableCell>
-                      <TableCell className="text-muted-foreground">{language.description}</TableCell>
+                      <TableCell>
+                        <Muted>{language.description}</Muted>
+                      </TableCell>
                       <TableCell>{language.gamesInProduction}</TableCell>
                       <TableCell>{language.gamesInDevelopment}</TableCell>
                       {staff ? (
-                        <TableCell className="whitespace-nowrap">
-                          <div className="flex gap-2">
+                        <TableCell>
+                          <Row>
                             <Button asChild variant="outline" size="sm">
                               <Link
                                 to={`/languages/${encodeURIComponent(language.code)}/edit`}
@@ -112,7 +121,7 @@ export function LanguagesPage() {
                             >
                               Delete
                             </Button>
-                          </div>
+                          </Row>
                         </TableCell>
                       ) : null}
                     </TableRow>

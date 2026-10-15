@@ -1,6 +1,6 @@
 # Contract: `CmsApi` over HTTP (as implemented)
 
-**Normative contract**: `cl-express-api/docs/openapi.yaml` v0.3.0 (branch `004-production-hardening`, commit `6317388`),
+**Normative contract**: `cl-cms-express-api/docs/openapi.yaml` v0.3.0 (branch `004-production-hardening`, commit `6317388`),
 with its SPA mapping `specs/002-cms-api-contract/contracts/spa-cmsapi-mapping.md`. Both projects follow it (D1). If
 this file and the API's contract disagree, the API's contract wins and this file is out of date.
 
@@ -16,7 +16,7 @@ this file and the API's contract disagree, the API's contract wins and this file
 | 401 on `GET /api/me` (never expected) | read as signed out |
 | Other non-2xx | `ApiError(body.error.message, status)`, or `HTTP <status>` without the envelope |
 | 429, or 409 with `Retry-After` | the message plus "Try again in N s." (no automatic retry) |
-| 5xx, 429, unexpected answer | the message ends with `(request <X-Request-Id>)`; `ApiError.requestId` is set on every failure that has one |
+| Any error answer or unexpected answer with an `X-Request-Id` | the message ends with `(request <X-Request-Id>)` (spec 005 widened this from 5xx, 429 and unexpected answers to every error answer); `ApiError.requestId` is set on every failure that has one |
 | 204 | success, no value |
 | 2xx that isn't JSON or fails its decoder | `ApiError("The CMS server sent an unexpected answer (<field>: expected <type>).", status)` |
 

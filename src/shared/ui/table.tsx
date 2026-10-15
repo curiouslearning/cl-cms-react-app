@@ -1,39 +1,74 @@
-import type { ComponentProps } from 'react'
+import MuiTable from '@mui/material/Table'
+import MuiTableBody from '@mui/material/TableBody'
+import MuiTableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import MuiTableHead from '@mui/material/TableHead'
+import MuiTableRow from '@mui/material/TableRow'
+import type { MouseEvent, ReactNode } from 'react'
 
-import { cn } from '@/shared/lib/utils'
-
-function Table({ className, ...props }: ComponentProps<'table'>) {
+/**
+ * Data tables on MUI `Table` (spec 004). The names follow the former primitives: `TableHeader` is the `<thead>`,
+ * `TableHead` a header cell. Wide tables scroll inside their container.
+ */
+function Table({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="relative w-full overflow-x-auto">
-      <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
+    <TableContainer>
+      <MuiTable size="small">{children}</MuiTable>
+    </TableContainer>
   )
 }
 
-function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
+function TableHeader({ children }: { readonly children: ReactNode }) {
+  return <MuiTableHead>{children}</MuiTableHead>
 }
 
-function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return <tbody data-slot="table-body" className={cn('[&_tr:last-child]:border-0', className)} {...props} />
+function TableBody({ children }: { readonly children: ReactNode }) {
+  return <MuiTableBody>{children}</MuiTableBody>
 }
 
-function TableRow({ className, ...props }: ComponentProps<'tr'>) {
-  return <tr data-slot="table-row" className={cn('hover:bg-muted/50 border-b transition-colors', className)} {...props} />
+interface RowProps {
+  readonly children: ReactNode
+  /**
+   * Makes the whole row a pointer target (spec 007). The row must also hold a link or button with the same action:
+   * a row is not focusable, so keyboard and screen-reader users act through that control. Clicks on a link, button or
+   * form control inside the row are left to it.
+   */
+  readonly onActivate?: (() => void) | undefined
 }
 
-function TableHead({ className, ...props }: ComponentProps<'th'>) {
+function TableRow({ children, onActivate }: RowProps) {
+  if (!onActivate) return <MuiTableRow hover>{children}</MuiTableRow>
+  const click = (event: MouseEvent<HTMLTableRowElement>) => {
+    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea, label')) return
+    onActivate()
+  }
   return (
-    <th
-      data-slot="table-head"
-      className={cn('text-muted-foreground h-9 px-2 text-left align-middle font-medium whitespace-nowrap', className)}
-      {...props}
-    />
+    <MuiTableRow hover onClick={click} sx={{ cursor: 'pointer' }}>
+      {children}
+    </MuiTableRow>
   )
 }
 
-function TableCell({ className, ...props }: ComponentProps<'td'>) {
-  return <td data-slot="table-cell" className={cn('p-2 align-middle', className)} {...props} />
+interface CellProps {
+  readonly children?: ReactNode
+  readonly colSpan?: number | undefined
+}
+
+/** A header cell (`<th>`), inside `TableHeader`. */
+function TableHead({ children }: Pick<CellProps, 'children'>) {
+  return (
+    <MuiTableCell sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap' }}>
+      {children}
+    </MuiTableCell>
+  )
+}
+
+function TableCell({ children, colSpan }: CellProps) {
+  return (
+    <MuiTableCell colSpan={colSpan}>
+      {children}
+    </MuiTableCell>
+  )
 }
 
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow }

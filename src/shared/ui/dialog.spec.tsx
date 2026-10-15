@@ -4,8 +4,8 @@ import { useState } from 'react'
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 
-/** A dialog opened from code, as the CMS does (no Radix trigger). */
-function Opener({ onCloseAutoFocus }: { readonly onCloseAutoFocus?: (event: Event) => void }) {
+/** A dialog opened from code, as the CMS does. */
+function Opener({ dismissOnBackdrop = true }: { readonly dismissOnBackdrop?: boolean }) {
   const [open, setOpen] = useState(false)
   const [removed, setRemoved] = useState(false)
   return (
@@ -16,7 +16,7 @@ function Opener({ onCloseAutoFocus }: { readonly onCloseAutoFocus?: (event: Even
         </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
+        <DialogContent dismissOnBackdrop={dismissOnBackdrop}>
           <DialogTitle>Notes</DialogTitle>
           <DialogDescription>Edit the notes.</DialogDescription>
           <button type="button" onClick={() => setOpen(false)}>
@@ -64,18 +64,44 @@ describe('DialogContent: focus', () => {
     expect(screen.queryByRole('button', { name: 'Open notes' })).not.toBeInTheDocument()
   })
 
-  it('lets the caller take over focus on close', async () => {
+  it('is a modal dialog named by its title and described by its description, with a Close button (spec 004, T010)', async () => {
     const user = userEvent.setup()
-    render(
-      <Opener
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          screen.getByRole('button', { name: 'Elsewhere' }).focus()
-        }}
-      />,
-    )
+    render(<Opener />)
     await user.click(screen.getByRole('button', { name: 'Open notes' }))
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus())
+    const dialog = await screen.findByRole('dialog', { name: 'Notes' })
+    expect(dialog).toHaveAccessibleDescription('Edit the notes.')
+    // Modal: the page behind it is hidden from assistive technology.
+    expect(screen.queryByRole('button', { name: 'Elsewhere' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('keeps a compact title and a visually hidden description in the accessible name and description (spec 004, T018)', async () => {
+    render(
+      <Dialog open onOpenChange={() => undefined}>
+        <DialogContent showCloseButton={false} wide>
+          <DialogTitle compact>Feed The Monster · production</DialogTitle>
+          <DialogDescription visuallyHidden>Game preview with its console output</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Feed The Monster · production' })
+    expect(dialog).toHaveAccessibleDescription('Game preview with its console output')
+    // Compact: one line, cut with an ellipsis rather than wrapping.
+    const title = getComputedStyle(screen.getByRole('heading', { name: 'Feed The Monster · production' }))
+    expect(title.whiteSpace).toBe('nowrap')
+    expect(title.textOverflow).toBe('ellipsis')
+  })
+
+  it('can refuse to close on a click outside it', async () => {
+    const user = userEvent.setup()
+    render(<Opener dismissOnBackdrop={false} />)
+    await user.click(screen.getByRole('button', { name: 'Open notes' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Notes' })
+    // The area around the dialog, where a click outside it lands.
+    const outside = dialog.parentElement
+    if (!outside) throw new Error('no area around the dialog')
+    await user.click(outside)
+    expect(screen.getByRole('dialog', { name: 'Notes' })).toBeInTheDocument()
   })
 })

@@ -66,6 +66,99 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     await expect(failure).rejects.not.toBeInstanceOf(SessionExpiredError)
   })
 
+  it('adds the first validation detail to a generic 400, naming the field (spec 007, T034)', async () => {
+    const fake = fakeFetch({
+      'POST /api/graphemes': [
+        {
+          status: 400,
+          json: {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Request validation failed',
+              details: [
+                { code: 'too_big', path: ['text'], message: 'Too big: expected string to have <=100 characters' },
+                { code: 'too_big', path: ['notes'], message: 'Too big: expected string to have <=1000 characters' },
+              ],
+            },
+          },
+        },
+        { status: 400, json: { error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details: [{ path: [], message: 'Unrecognized key: "x"' }] } } },
+      ],
+    })
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.send('POST', '/api/graphemes', { body: {} })).rejects.toEqual(
+      new ApiError('Request validation failed: text: Too big: expected string to have <=100 characters (and 1 more)', 400),
+    )
+    await expect(transport.send('POST', '/api/graphemes', { body: {} })).rejects.toEqual(
+      new ApiError('Request validation failed: Unrecognized key: "x"', 400),
+    )
+  })
+
+  it('keeps a 422’s message and lists its problems from error.details (spec 008, research R2)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': {
+        status: 422,
+        json: {
+          error: {
+            code: 'CONTENT_INVALID',
+            message: 'Content does not match the app schema (3 problems)',
+            details: [
+              { path: '/', message: "must have required property 'title'" },
+              { path: ['Levels', 0, 'a/b~c'], message: 'must be object' },
+              { path: 7, message: 'ignored: a path that is neither text nor a list' },
+              'ignored: not a record',
+            ],
+          },
+        },
+      },
+    })
+    const error: unknown = await createTransport({ baseUrl: '', fetch: fake.fetch })
+      .send('POST', '/api/things', { body: {} })
+      .catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 422,
+      message: 'Content does not match the app schema (3 problems)',
+      issues: [
+        { path: '/', message: "must have required property 'title'" },
+        { path: '/Levels/0/a~1b~0c', message: 'must be object' },
+      ],
+    })
+  })
+
+  it('reads a 422’s problems from the contract’s error.errors first (spec 008, research R2)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': {
+        status: 422,
+        json: { error: { code: 'X', message: 'Invalid', errors: [{ path: '', message: 'must be object' }], details: [{ path: '/x', message: 'other' }] } },
+      },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/things')).rejects.toMatchObject({
+      message: 'Invalid',
+      issues: [{ path: '', message: 'must be object' }],
+    })
+  })
+
+  it('lists no problems for other statuses (spec 008)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': { status: 400, json: { error: { code: 'V', message: 'Bad', details: [{ path: ['data'], message: 'Expected object' }] } } },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/things')).rejects.toMatchObject({
+      message: 'Bad: data: Expected object',
+      issues: [],
+    })
+  })
+
+  it('keeps a specific 400 message as it is when its detail only repeats it (spec 007, T034)', async () => {
+    const message = 'Segment 2 is not a sound of "en"'
+    const fake = fakeFetch({
+      'POST /api/words': { status: 400, json: { error: { code: 'VALIDATION_ERROR', message, details: [{ path: ['segments', 2], message }] } } },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/words', { body: {} })).rejects.toEqual(
+      new ApiError(message, 400),
+    )
+  })
+
   it.each([
     ['an HTML error page', { status: 502, text: '<html>Bad Gateway</html>' }],
     ['an envelope without a message', { status: 500, json: { error: { code: 'INTERNAL_ERROR' } } }],
@@ -115,6 +208,18 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     expect(call.headers['idempotency-key']).toBe('k-1')
   })
 
+  it('sends PUT with a multipart body (spec 007 file uploads)', async () => {
+    const fake = fakeFetch({ 'PUT /api/things/t1/file': { json: { id: 't1', size: 9 } } })
+    const form = new FormData()
+    form.append('file', new File(['x'], 'x.png', { type: 'image/png' }), 'x.png')
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.request('PUT', '/api/things/t1/file', thing, { form })).resolves.toEqual({ id: 't1', size: 9 })
+    const call = fake.only()
+    expect(call.method).toBe('PUT')
+    expect(call.credentials).toBe('include')
+    expect(call.form?.get('file')).toBeInstanceOf(File)
+  })
+
   it('says when to try again after a rate limit, with the request id, and does not retry', async () => {
     const fake = fakeFetch({
       'GET /api/things': {
@@ -138,7 +243,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     )
   })
 
-  it('says when to try again for an upload still in progress (409 + Retry-After), without the request id', async () => {
+  it('says when to try again for an upload still in progress (409 + Retry-After), with the request id (spec 005)', async () => {
     const fake = fakeFetch({
       'POST /api/content-items': {
         status: 409,
@@ -147,7 +252,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
       },
     })
     const failure = createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/content-items')
-    await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s.', 409))
+    await expect(failure).rejects.toEqual(new ApiError('This upload is still in progress. Try again in 2 s. (request req-409)', 409))
     await expect(failure).rejects.toMatchObject({ requestId: 'req-409', retryAfter: 2 })
   })
 
@@ -158,7 +263,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     )
   })
 
-  it('adds the request id to server errors and unexpected answers, not to validation errors', async () => {
+  it('adds the request id to every error answer that has one, refusals included (spec 005, FR-004)', async () => {
     const fake = fakeFetch({
       'GET /api/a': { status: 500, headers: { 'X-Request-Id': 'r5' }, json: { error: { code: 'INTERNAL_ERROR', message: 'Internal error' } } },
       'GET /api/b': { status: 200, headers: { 'X-Request-Id': 'r2' }, json: { id: 1 } },
@@ -170,8 +275,15 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
       new ApiError('The CMS server sent an unexpected answer ($.id: expected a string). (request r2)', 200),
     )
     const validation = transport.send('GET', '/api/c')
-    await expect(validation).rejects.toEqual(new ApiError('Name is required', 400))
+    await expect(validation).rejects.toEqual(new ApiError('Name is required (request r4)', 400))
     await expect(validation).rejects.toMatchObject({ requestId: 'r4' })
+  })
+
+  it('shows no request id when the answer has none', async () => {
+    const fake = fakeFetch({ 'GET /api/c': { status: 409, json: { error: { code: 'CONFLICT', message: 'Already reserved' } } } })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('GET', '/api/c')).rejects.toEqual(
+      new ApiError('Already reserved', 409),
+    )
   })
 
   it('lets errors that are not decode errors through unchanged', async () => {

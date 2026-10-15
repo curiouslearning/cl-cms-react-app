@@ -1,8 +1,10 @@
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { errorMessage, isNotFound, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Card, CardTitle } from '@/shared/ui/card'
+import { Muted } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { ManifestEditor } from './ManifestEditor'
@@ -26,10 +28,8 @@ export function ManifestEditorPage() {
         <PageHeader title="Manifests" />
         <Card>
           <CardTitle>Manifest not found</CardTitle>
-          <p className="text-muted-foreground text-sm">There is no manifest with the id "{id}".</p>
-          <Link to="/manifests" className="text-primary text-sm underline underline-offset-4">
-            Back to manifests
-          </Link>
+          <Muted>There is no manifest with the id "{id}".</Muted>
+          <RouterLink to="/manifests">Back to manifests</RouterLink>
         </Card>
       </>
     )
