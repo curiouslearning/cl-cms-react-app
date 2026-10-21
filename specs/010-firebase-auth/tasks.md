@@ -113,7 +113,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   app already initialized under that name is reused. Spec: `firebaseGoogleSignIn.spec.ts`.
 - [X] T016 Fix T004: a failure to get the ID token after a successful popup ends the Firebase sign-in and reports a
   retryable failure (network for a network code, otherwise failed). Spec: `firebaseGoogleSignIn.spec.ts`.
-- [ ] T017 Fix T005: a sign-in answer of 200 with `authenticated: false` is an unexpected answer (a retryable failure
+- [X] T017 Fix T005: a sign-in answer of 200 with `authenticated: false` is an unexpected answer (a retryable failure
   that ends the Google sign-in), not a silent no-op. Specs: `http/session.spec.ts`, `SignInPage.spec.tsx`.
 - [ ] T018 Coverage for T005 (QA): app-level tests that `provider: "google"` and a malformed `firebase` reach "server
   unavailable" and that a 401 from `POST /api/session` never shows "session expired" (`App.spec.tsx`); a

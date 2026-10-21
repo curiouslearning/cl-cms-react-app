@@ -21,6 +21,19 @@ describe('SignInPage', () => {
     expect(screen.queryByRole('button', { name: /Sign in as/ })).not.toBeInTheDocument()
   })
 
+  it('says so when the server answers a Google sign-in without signing in (T017)', async () => {
+    const { fetch } = fakeFetch({
+      'GET /api/me': { json: fx.firebaseSignedOutJson },
+      'POST /api/session': { status: 200, json: fx.firebaseSignedOutJson },
+    })
+    const api = createHttpApi({ baseUrl: '', fetch, googleSignIn: testGoogleSignIn })
+    const { controls } = createMockApi()
+    renderRoute(<SignInPage />, { path: '/sign-in', api, controls })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-in failed: The CMS server sent an unexpected answer (not signed in). Try again.')
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
+  })
+
   it('explains when Google sign-in is not configured: a mock-auth server offers the role picker', async () => {
     const { fetch } = fakeFetch({ 'GET /api/me': { json: fx.signedOutJson } })
     const api = createHttpApi({ baseUrl: '', fetch, googleSignIn: testGoogleSignIn })

@@ -1,5 +1,5 @@
 import type { SessionApi } from '../CmsApi'
-import { SessionExpiredError } from '../errors'
+import { ApiError, SessionExpiredError } from '../errors'
 import { signInWithGoogle, type GoogleSignIn } from '../googleSignIn'
 import type { FirebaseWebConfig, Role, SessionInfo, SignInMethod } from '../types'
 import { sessionAnswer, type Provider, type SessionAnswer } from './dto'
@@ -33,9 +33,15 @@ export function httpSession(transport: Transport, google: GoogleSignIn): Session
   const signInAs = async (role: Role): Promise<SessionInfo> =>
     remember(await transport.request('POST', '/api/session', sessionAnswer, { body: { role } }))
 
-  /** The Google ID token for a CMS session (spec 010, FR-003); the answer is the new session. */
-  const exchange = async (idToken: string): Promise<SessionInfo> =>
-    remember(await transport.request('POST', '/api/session', sessionAnswer, { body: { idToken } }))
+  /**
+   * The Google ID token for a CMS session (spec 010, FR-003); the answer is the new session. A success that isn't
+   * signed in is an unexpected answer, reported as a failure rather than leaving the person on the page (T017).
+   */
+  const exchange = async (idToken: string): Promise<SessionInfo> => {
+    const info = remember(await transport.request('POST', '/api/session', sessionAnswer, { body: { idToken } }))
+    if (info.user === null) throw new ApiError('The CMS server sent an unexpected answer (not signed in). Try again.')
+    return info
+  }
 
   const byRole: SignInMethod = { kind: 'mock', signInAs }
 

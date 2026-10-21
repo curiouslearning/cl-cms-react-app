@@ -125,6 +125,18 @@ describe('HTTP session (US1, FR-007)', () => {
       expect(google.signOut).toHaveBeenCalledTimes(1)
     })
 
+    it('reports a success that is not signed in as an unexpected answer, and ends the Google sign-in (T017)', async () => {
+      const { session, google } = setup({
+        'GET /api/me': { json: fx.firebaseSignedOutJson },
+        'POST /api/session': { status: 200, json: fx.firebaseSignedOutJson },
+      })
+      await expect(googleSignIn(session)).rejects.toMatchObject({
+        reason: 'failed',
+        message: 'The CMS server sent an unexpected answer (not signed in). Try again.',
+      })
+      expect(google.signOut).toHaveBeenCalledTimes(1)
+    })
+
     it('shows the email Google returned when the account is not allowed', async () => {
       const { session } = setup({
         'GET /api/me': { json: fx.firebaseSignedOutJson },
