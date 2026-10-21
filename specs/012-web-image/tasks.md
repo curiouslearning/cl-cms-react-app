@@ -41,6 +41,22 @@ them red, then implements. Every commit passes `npm run verify`.
 - [X] T004 Generate `specs/012-web-image/test-plan.md` (traceability, the binary check's output, gates, what only
   `docker build` proves).
 
+## Phase 4: QA round 1 (2026-10-21, PASS WITH ISSUES)
+
+- [ ] T007 Fix T002: the `.dockerignore` check evaluates the patterns (last match wins) over sample paths (`.env`,
+  `.env.local`, `.env.cms-test.local`, `node_modules/x`, `dist/index.html`, `.git/HEAD` excluded; the build's files
+  included) and requires the `!` lines to be exactly the allowlist, so `!node_modules/`, `!.env*` or `!**` fail.
+- [ ] T008 Fix T001: `grace_period 5s` in the Caddyfile's global options, so the server exits cleanly well within the
+  10 s SIGTERM budget of the infra contract. Spec: `webImage.spec.ts`.
+- [ ] T009 Fix T002: `RUN setcap -r /usr/bin/caddy` before `USER`. The official image gives the binary
+  `cap_net_bind_service=+ep`, which would stop it starting as UID 10001 under `cap_drop: [ALL]`, and :8080 doesn't need
+  it. Spec: `webImage.spec.ts`.
+- [ ] T010 More config-text checks (QA): `no-store` on error answers, `encode` present, `/healthz` answered inline
+  (`respond`, no file), and the `CMD` runs `/etc/caddy/Caddyfile`, the path the config is copied to.
+- [ ] T011 Docs: `docs/deploy.md` §7 notes what the Caddy base image adds that this image doesn't use (`VOLUME /config
+  /data` as anonymous volumes, `EXPOSE 80 443 2019` in the metadata), the shutdown grace and the dropped file
+  capability.
+
 ## Dependencies
 
-T001 → T002 → T005 → T006 → T003 → T004.
+T001 → T002 → T005 → T006 → T003 → T004 → T007 → T008 → T009 → T010 → T011.
