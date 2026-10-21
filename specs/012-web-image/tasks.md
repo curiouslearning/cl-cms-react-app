@@ -26,6 +26,11 @@ them red, then implements. Every commit passes `npm run verify`.
   engines, default mode `cms-test`, non-root, port, health check, the build context excludes `.env.local`,
   `node_modules`, `dist`). (FR-001, FR-007, FR-008)
 
+- [ ] T005 Fix T001 (user decision: no server binaries on the development machine; checks run in Docker later):
+  `check-server.mjs` checks a running container only (`--url`), and the Caddyfile drops the `WEB_ROOT` / `WEB_PORT`
+  test knobs (fixed `:8080`, `/srv`). Spec: `src/app/webImage.spec.ts` (no environment placeholders in the Caddyfile;
+  the check script never spawns a process).
+
 ## Phase 3: Polish
 
 - [ ] T003 Docs: `docs/deploy.md` "The web image" (build, run locally, what it expects from the edge, checks) and a
@@ -35,4 +40,4 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004.
+T001 → T002 → T005 → T003 → T004.

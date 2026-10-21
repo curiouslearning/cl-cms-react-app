@@ -7,9 +7,9 @@
   - The whole behaviour fits a short config: `try_files {path} /index.html` for the SPA, `handle` blocks per path,
     a `file` matcher so the immutable header is set only on files that exist, and `respond` for `/healthz` and
     `/api`.
-  - It's one static binary that also exists for Windows. The exact Caddyfile is therefore run and checked on the
-    development machine (no Docker) against a built site, with the release's SHA-512-verified binary
-    (`caddy_2.11.7_windows_amd64.zip`; the release publishes SHA-512 checksums).
+  - It's one static binary. T001 first checked the exact Caddyfile with the release's SHA-512-verified Windows binary
+    (25/25 on a fixture site and a real `cms-test` build). Since then the user decided that no server binaries run on
+    the development machine (T005): behaviour checks run against the container, in Docker, once Docker is available.
   - It's Apache-2.0, actively maintained, and the edge already uses Caddy, so operators read one config language.
 - **Rejected**: `nginx-unprivileged` (its config can't be run here; `add_header` in a `location` drops the inherited
   security headers, a classic trap); `busybox httpd` (no per-path headers, no SPA fallback); a Node server (our own
@@ -59,5 +59,5 @@
 - `npm ci` and the build succeed inside Alpine (musl).
 - The `COPY --from` paths, `USER`, `EXPOSE`, `HEALTHCHECK` (busybox `wget` exists in the Caddy image), and Caddy
   starting as UID 10001 with `/tmp` writable.
-- That the Linux Caddy behaves like the Windows one (same version; Caddy's matching is OS-independent apart from file
-  paths). Run `node scripts/web-image/check-server.mjs --url http://localhost:8080` against the started container.
+- The serving behaviour itself: run `node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080` against the
+  started container (the exact commands are in `docs/deploy.md`, "The web image").
