@@ -14,7 +14,7 @@ Spec and design notes: [specs/006-circleci](../specs/006-circleci/spec.md) (deci
 | Hosting site (`FIREBASE_SITE`) | `cl-cms-test` (the project's default site) | `cl-cms-prod` (an additional site) |
 | Deployed from | every merge to `main` | a `vX.Y.Z` tag, after approval |
 | CircleCI context | `cl-cms-test` (all org members) | `cl-cms-prod` (restricted security group) |
-| Build settings | [.env.cms-test](../.env.cms-test): mock mode for now | [.env.cms-prod](../.env.cms-prod): http only |
+| Build settings | [.env.cms-test](../.env.cms-test): http, same origin (empty `VITE_API_BASE_URL`; `/api/**` → Cloud Run `cl-cms-api` through the Hosting rewrite in `firebase.json`) | [.env.cms-prod](../.env.cms-prod): http only |
 
 ## 1. The pipeline
 
@@ -171,7 +171,10 @@ during the bad release recover within 10 minutes, or at once with a hard reload 
 
 ## 6. Common changes and troubleshooting
 
-- **Switch the test site to the real API** (phase B): set `VITE_API_MODE=http` in `.env.cms-test` and merge.
+- **The test site uses the real API, same origin** (spec 010, T020): `firebase.json` rewrites `/api/**` to the Cloud
+  Run service `cl-cms-api` in `us-central1`, so deploying Hosting needs that service to exist, and the deployer needs
+  `run.services.get` on it. `.env.cms-test` sets an empty `VITE_API_BASE_URL`, which `check_settings` must accept
+  (runbook F5). See [env.README.md](../env.README.md) §3.
 - **Upgrade firebase-tools**: change `FIREBASE_TOOLS_VERSION` in `scripts/ci/lib.sh` (the cache key follows).
 - **Try a deploy build locally**: `bash scripts/ci/build.sh test` (or `prod`), then `npm run preview -- --mode cms-test`.
   `vite preview` doesn't apply `firebase.json`, so to check the hosting rules locally use the Firebase emulator
