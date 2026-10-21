@@ -91,7 +91,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   section and `cmsMock` handles). (FR-012)
 - [X] T009 Update `CHANGELOG.md` under `[Unreleased]`: Google sign-in, the mock Firebase provider, the new dependencies
   and why the umbrella package wasn't used; link to the spec folder.
-- [ ] T010 Generate `specs/010-firebase-auth/test-plan.md` from `.specify/templates/test-plan-template.md`
+- [X] T010 Generate `specs/010-firebase-auth/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability of every acceptance scenario, coverage from `npm run test:coverage`, `npm run verify` results with
   the start-up JS figure and the SDK chunk size, manual checks against a real Firebase project).
 
