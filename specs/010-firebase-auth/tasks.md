@@ -106,7 +106,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T013 Fix T002: the mock's remembered provider is read only by the development server (`env.DEV`), so a
   deployed mock-mode build keeps the role picker whatever sessionStorage holds (spec clarification). Spec:
   `createApi.spec.ts`.
-- [ ] T014 Fix T005: the Firebase settings must be non-empty (`apiKey`, `authDomain`, `projectId`; `tenantId` null or
+- [X] T014 Fix T005: the Firebase settings must be non-empty (`apiKey`, `authDomain`, `projectId`; `tenantId` null or
   non-empty), so a misconfigured API gets the "server unavailable" screen (FR-011). Spec: `dto.spec.ts`.
 - [ ] T015 Fix T004: switching Firebase project no longer gets stuck when deleting the previous app fails (the next
   `initializeApp('cl-cms')` threw `app/duplicate-app` until a reload): each project gets its own app name, and an

@@ -36,6 +36,10 @@ describe('contract DTO decoders', () => {
     ['missing', undefined, '$.firebase'],
     ['without a project', { ...fx.firebaseConfigJson, projectId: undefined }, '$.firebase.projectId'],
     ['with a numeric tenant', { ...fx.firebaseConfigJson, tenantId: 7 }, '$.firebase.tenantId'],
+    ['with an empty API key (T014)', { ...fx.firebaseConfigJson, apiKey: '' }, '$.firebase.apiKey'],
+    ['with a blank auth domain (T014)', { ...fx.firebaseConfigJson, authDomain: '  ' }, '$.firebase.authDomain'],
+    ['with an empty project (T014)', { ...fx.firebaseConfigJson, projectId: '' }, '$.firebase.projectId'],
+    ['with an empty tenant (T014)', { ...fx.firebaseConfigJson, tenantId: '' }, '$.firebase.tenantId'],
   ])('rejects a firebase session whose settings are %s (FR-011)', (_name, firebase, path) => {
     expect(() => decode(dto.sessionAnswer, { ...fx.firebaseSignedOutJson, firebase })).toThrow(path)
   })

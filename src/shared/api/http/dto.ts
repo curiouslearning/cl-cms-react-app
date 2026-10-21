@@ -89,12 +89,22 @@ const session = object({
   user: nullable(sessionUser),
 })
 
-/** The Firebase web settings (spec 010, contract A2): all four keys, `tenantId` a string or `null`. */
+/** A string with something in it: an empty setting is a misconfigured server, not a value (spec 010, T014). */
+const nonEmptyString: Decoder<string> = (value, path) => {
+  const text = string(value, path)
+  if (text.trim() === '') throw new DecodeError(path, 'a non-empty string')
+  return text
+}
+
+/**
+ * The Firebase web settings (spec 010, contract A2): all four keys, non-empty, `tenantId` non-empty or `null`. A
+ * misconfigured API therefore gets the "server unavailable" screen (FR-011).
+ */
 export const firebaseWebConfig: Decoder<FirebaseWebConfig> = object({
-  apiKey: string,
-  authDomain: string,
-  projectId: string,
-  tenantId: optionalString,
+  apiKey: nonEmptyString,
+  authDomain: nonEmptyString,
+  projectId: nonEmptyString,
+  tenantId: nullable(nonEmptyString),
 })
 
 export interface SessionAnswer {
