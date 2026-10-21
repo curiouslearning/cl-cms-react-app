@@ -51,6 +51,15 @@ describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
     expect(caddyfile).toMatch(/^\troot \* \/srv$/m)
   })
 
+  it('answers errors with no-store, compresses, and answers /healthz inline without a file (T010)', () => {
+    const errors = caddyfile.slice(at('handle_errors {'))
+    expect(errors).toContain('header Cache-Control no-store')
+    expect(caddyfile).toMatch(/^\tencode zstd gzip$/m)
+    const health = caddyfile.slice(at('handle /healthz {'), at('@api path'))
+    expect(health).toContain('respond "ok" 200')
+    expect(health).not.toMatch(/file_server|try_files|rewrite/)
+  })
+
   it('stops within the 10 s SIGTERM budget: a 5 s grace period in the global options (T008)', () => {
     const globals = caddyfile.slice(0, at('(security_headers)'))
     expect(globals).toMatch(/^\tgrace_period 5s$/m)
@@ -138,6 +147,8 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
     expect(dockerfile).toContain('XDG_CONFIG_HOME=/tmp')
     expect(dockerfile).toContain('XDG_DATA_HOME=/tmp')
     expect(dockerfile).toContain('COPY docker/web/Caddyfile /etc/caddy/Caddyfile')
+    // The server runs the config the image copies (T010).
+    expect(dockerfile).toMatch(/^CMD \["caddy", "run", "--config", "\/etc\/caddy\/Caddyfile", "--adapter", "caddyfile"\]$/m)
     expect(dockerfile).toMatch(/COPY --from=build \/app\/dist \/srv/)
   })
 

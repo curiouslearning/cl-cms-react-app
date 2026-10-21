@@ -51,7 +51,7 @@ them red, then implements. Every commit passes `npm run verify`.
 - [X] T009 Fix T002: `RUN setcap -r /usr/bin/caddy` before `USER`. The official image gives the binary
   `cap_net_bind_service=+ep`, which would stop it starting as UID 10001 under `cap_drop: [ALL]`, and :8080 doesn't need
   it. Spec: `webImage.spec.ts`.
-- [ ] T010 More config-text checks (QA): `no-store` on error answers, `encode` present, `/healthz` answered inline
+- [X] T010 More config-text checks (QA): `no-store` on error answers, `encode` present, `/healthz` answered inline
   (`respond`, no file), and the `CMD` runs `/etc/caddy/Caddyfile`, the path the config is copied to.
 - [ ] T011 Docs: `docs/deploy.md` §7 notes what the Caddy base image adds that this image doesn't use (`VOLUME /config
   /data` as anonymous volumes, `EXPOSE 80 443 2019` in the metadata), the shutdown grace and the dropped file
