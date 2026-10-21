@@ -46,7 +46,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 
 - [X] T012 [US6] `docs/deploy.md`: GitHub Actions pipeline, variables, settings, release/promote/rollback; CircleCI
   marked as kept until the first green GitHub deploy
-- [ ] T013 Generate `specs/011-github-actions/test-plan.md`
+- [X] T013 Generate `specs/011-github-actions/test-plan.md`
 - [ ] T014 Update `CHANGELOG.md` (`[Unreleased]`)
 
 ## Later (not in this feature)
