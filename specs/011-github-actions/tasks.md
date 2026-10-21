@@ -14,7 +14,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 
 ## Phase 1: Scripts
 
-- [ ] T001 [US2][US4] F5 + development: `scripts/ci/lib.sh` `setting_assigned`; `check_settings` accepts a present
+- [X] T001 [US2][US4] F5 + development: `scripts/ci/lib.sh` `setting_assigned`; `check_settings` accepts a present
   but empty `VITE_API_BASE_URL` (same origin) and still refuses a missing key or an empty `VITE_API_MODE`;
   `mode_for development` (`.env.cms-development`). `test-ci.sh`: empty-base cases (test and prod), missing key,
   `development` mode; the committed `.env.cms-test` (T020) passes again

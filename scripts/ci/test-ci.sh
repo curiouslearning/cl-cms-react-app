@@ -85,6 +85,33 @@ expect_check 'expansion with export and spaces' prod $'export VITE_API_MODE = ${
 expect_check 'expansion in a later override' prod $'VITE_API_MODE=http\n'"$url"$'\nVITE_API_MODE=$X' fail "must be literal"
 expect_check 'a dollar sign in another key is fine' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cms-api-test.curiouslearning.net\nVITE_OTHER=${X}' pass
 
+# Same origin (spec 011, runbook F5): VITE_API_BASE_URL may be present and empty, never missing.
+expect_check 'test same origin (empty URL)' test $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+expect_check 'prod same origin (empty URL)' prod $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+expect_check 'empty URL with export and spaces' prod $'VITE_API_MODE=http\nexport VITE_API_BASE_URL = ' pass
+expect_check 'empty URL in quotes' test $'VITE_API_MODE=http\nVITE_API_BASE_URL=""' pass
+expect_check 'URL only in a comment' test $'VITE_API_MODE=http\n# VITE_API_BASE_URL=' fail "must set VITE_API_BASE_URL"
+expect_check 'URL key with a longer name only' test $'VITE_API_MODE=http\nVITE_API_BASE_URL_OLD=' fail "must set VITE_API_BASE_URL"
+expect_check 'empty mode' test $'VITE_API_MODE=\nVITE_API_BASE_URL=' fail "must set VITE_API_MODE"
+expect_check 'development same origin' development $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+
+# The environments mode_for knows.
+expect_mode() {
+  local env_name=$1 expected=$2 got status=0
+  cases=$((cases + 1))
+  got=$( (mode_for "$env_name") 2>&1) || status=$?
+  if [ "$expected" = 'fail' ]; then
+    if [ "$status" -ne 0 ] && [[ "$got" == *'expected development, test or prod'* ]]; then pass "mode_for $env_name refused"
+    else fail "mode_for $env_name: expected a refusal, got status $status: $got"; fi
+  elif [ "$status" -eq 0 ] && [ "$got" = "$expected" ]; then pass "mode_for $env_name"
+  else fail "mode_for $env_name: expected $expected, got status $status: $got"; fi
+}
+expect_mode development cms-development
+expect_mode test cms-test
+expect_mode prod cms-prod
+expect_mode staging fail
+expect_mode production fail
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
