@@ -41,7 +41,15 @@ export function httpSession(transport: Transport, google: GoogleSignIn): Session
 
   return {
     getSession,
-    signOut: () => transport.send('DELETE', '/api/session'),
+    // Ends the CMS session, then the tab's Google sign-in, even when the server can't be reached (research R8), so the
+    // next person picks their own account. The adapter never downloads the SDK just for this.
+    async signOut() {
+      try {
+        await transport.send('DELETE', '/api/session')
+      } finally {
+        await google.signOut()
+      }
+    },
     get signIn(): SignInMethod {
       const config = firebase
       if (provider !== 'firebase' || config === null) return byRole

@@ -139,4 +139,21 @@ describe('HTTP session (US1, FR-007)', () => {
     await expect(session.signOut()).resolves.toBeUndefined()
     expect(fake.only()).toMatchObject({ method: 'DELETE', path: '/api/session' })
   })
+
+  it('ends the Google sign-in after the CMS session (spec 010, US3 scenario 1)', async () => {
+    const order: string[] = []
+    const { fake, session, google } = setup({ 'DELETE /api/session': { status: 204 } })
+    google.signOut.mockImplementation(() => {
+      order.push(`google after ${String(fake.calls.length)} request`)
+      return Promise.resolve()
+    })
+    await session.signOut()
+    expect(order).toEqual(['google after 1 request'])
+  })
+
+  it('ends the Google sign-in even when the server cannot be reached, and reports the failure (research R8)', async () => {
+    const { session, google } = setup({ 'DELETE /api/session': { reject: new TypeError('Failed to fetch') } })
+    await expect(session.signOut()).rejects.toThrow("Can't reach the CMS server")
+    expect(google.signOut).toHaveBeenCalledTimes(1)
+  })
 })

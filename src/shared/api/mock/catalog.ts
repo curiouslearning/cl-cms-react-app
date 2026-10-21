@@ -39,7 +39,14 @@ export function mockSession(rt: MockRuntime, google: FakeGoogle): SessionApi {
   }
   return {
     getSession: () => rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.user })),
-    signOut: () => rt.call('public', () => rt.signOut()),
+    // Like the HTTP client: the session ends, then the (fake) Google sign-in (spec 010, research R8).
+    async signOut() {
+      try {
+        await rt.call('public', () => rt.signOut())
+      } finally {
+        await google.signOut()
+      }
+    },
     get signIn(): SignInMethod {
       return rt.db.session.provider === 'firebase' ? byGoogle : byRole
     },

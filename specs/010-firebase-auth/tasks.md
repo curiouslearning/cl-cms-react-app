@@ -77,7 +77,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 4: User Story 3 - Sign out for the next person (P2)
 
-- [ ] T007 [US3] Sign-out ends the Google sign-in (research R8, R9): `http/session.ts` signs out with `DELETE
+- [X] T007 [US3] Sign-out ends the Google sign-in (research R8, R9): `http/session.ts` signs out with `DELETE
   /api/session`, then `google.signOut()` in `finally`; the mock's sign-out ends the fake Google sign-in. Specs:
   `session.spec.ts` (DELETE then Google sign-out; Google ended even when DELETE fails; no Google sign-out call
   needed for the role picker), `createMockApi.spec.ts`, `src/app/signInLanding.spec.tsx` (US3 scenarios 1–3 on the

@@ -67,6 +67,14 @@ describe('mock API: session', () => {
       expect((await api.session.getSession()).user).toBeNull()
     })
 
+    it('signing out ends the fake Google sign-in too (US3 scenario 1)', async () => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      await googleOf(api).signIn()
+      await api.session.signOut()
+      expect(controls.googleSignedIn).toBe(false)
+      expect((await api.session.getSession()).user).toBeNull()
+    })
+
     it('reports a server it cannot reach as a network failure', async () => {
       const { api, controls } = createMockApi({ provider: 'firebase' })
       controls.failNextNetwork()
