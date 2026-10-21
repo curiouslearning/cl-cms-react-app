@@ -50,6 +50,7 @@ Exchange failure → `SignInError`:
 | --------------------- | ------ |
 | `SessionExpiredError` (401) | `rejected` |
 | `ApiError` status 403 | `not-allowed` (with the account's email) |
+| `ApiError` status 503 | `unavailable` (T005, research R12) |
 | `NetworkError` | `network` |
 | `SignInError` | as it is |
 | any other `ApiError` / error | `failed` (its message) |
@@ -59,7 +60,7 @@ After any exchange failure, `google.signOut()` runs.
 ## Errors (`errors.ts`)
 
 ```ts
-type SignInFailure = 'not-allowed' | 'rejected' | 'cancelled' | 'popup-blocked' | 'network' | 'failed'
+type SignInFailure = 'not-allowed' | 'rejected' | 'unavailable' | 'cancelled' | 'popup-blocked' | 'network' | 'failed'
 
 class SignInError extends ApiError {
   readonly reason: SignInFailure

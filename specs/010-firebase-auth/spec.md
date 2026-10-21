@@ -14,6 +14,16 @@ contract ([contracts/session-contract.md](./contracts/session-contract.md)).
 
 ## Clarifications
 
+### Session 2026-10-21, resume (answers from the orchestrator and cl-cms-express-api 012)
+
+- Q: Which endpoint reads the session? → A: `GET /api/me`, as today; the API returns the `firebase` settings there and
+  on the sign-in answer.
+- Q: What if the server can't check Google sign-ins right now (it can't fetch Google's public keys)? → A: It answers
+  503 `SERVICE_UNAVAILABLE`; the CMS says Google sign-in is temporarily unavailable and to try again in a moment, not
+  that the token was refused.
+- Q: The umbrella `firebase` package or the scoped `@firebase/app` + `@firebase/auth`? → A: The scoped packages
+  (accepted: clean audit, same modular API).
+
 ### Session 2026-10-21 (settled from the task and the existing specs; no human questions were needed)
 
 - Q: How does the CMS know whether to show the role picker or Google sign-in? → A: From the session answer's
@@ -30,7 +40,8 @@ contract ([contracts/session-contract.md](./contracts/session-contract.md)).
   (its email shown) isn't allowed in the CMS and how to get access (ask a CMS admin to add it under Users), and lets
   the person try a different account. The account picker always opens, so another account can be chosen.
 - Q: Which failures can be retried? → A: A rejected or expired Google token, a sign-in window closed before finishing,
-  a sign-in window blocked by the browser, and a network failure. Each shows its own plain message and the "Sign in
+  a sign-in window blocked by the browser, a network failure, and the server being temporarily unable to check Google
+  sign-ins (503, it can't fetch Google's keys). Each shows its own plain message and the "Sign in
   with Google" button stays available.
 - Q: Does signing out end the Google sign-in too? → A: Yes. Signing out ends the CMS session and the Google sign-in in
   the tab, so the next person picks their own account. As today (spec 005, D-1), the next person starts on the CMS
@@ -99,6 +110,8 @@ message shown and that "Sign in with Google" still works afterwards.
    fails, **Then** the page says the connection failed and to try again.
 6. **Given** any of these failures, **When** the person clicks "Sign in with Google" again, **Then** sign-in starts
    afresh, and a successful attempt signs them in and clears the message.
+7. **Given** the server can't check Google sign-ins right now (503), **When** sign-in finishes, **Then** the page says
+   Google sign-in is temporarily unavailable and to try again in a moment, and doesn't say the token was refused.
 
 ---
 
@@ -173,7 +186,8 @@ and a not-allowed email.
 - **FR-003**: After Google returns, the CMS MUST send the Google ID token to the server's session endpoint and treat
   the server's answer as the new session; it MUST then continue to the return page as the existing sign-in does.
 - **FR-004**: The CMS MUST show distinct messages for: account not allowed (403, with the email and how to get access),
-  token refused (401), window closed, window blocked, network failure, and any other server message; every one of them
+  token refused (401), sign-in temporarily unavailable (503), window closed, window blocked, network failure, and any
+  other server message; every one of them
   leaves "Sign in with Google" usable.
 - **FR-005**: A 401 from the sign-in call MUST NOT be treated as an expired session.
 - **FR-006**: Signing out MUST end the CMS session and the tab's Google sign-in. It MUST NOT download the Google sign-in
@@ -197,7 +211,8 @@ and a not-allowed email.
 - **Session answer**: as today (`authenticated`, `provider`, `user`), with `provider` now `mock` or `firebase`, and for
   `firebase` the Firebase web settings (`apiKey`, `authDomain`, `projectId`, `tenantId` or none).
 - **Google account result**: the ID token handed to the server once, and the account's email for messages.
-- **Sign-in failure**: one of not allowed, refused, cancelled, blocked, network, other; with the email when known.
+- **Sign-in failure**: one of not allowed, refused, unavailable, cancelled, blocked, network, other; with the email
+  when known.
 
 ## Success Criteria *(mandatory)*
 
@@ -205,7 +220,7 @@ and a not-allowed email.
 
 - **SC-001**: An allowed editor goes from the sign-in page to the page they asked for in one click plus Google's
   account choice.
-- **SC-002**: Each of the 6 failure kinds shows its own message, and a retry after it can succeed, in 100% of the
+- **SC-002**: Each of the 7 failure kinds shows its own message, and a retry after it can succeed, in 100% of the
   automated cases.
 - **SC-003**: Start-up JavaScript stays within 150 kB gzip, with none of the Google sign-in code in it.
 - **SC-004**: The same build signs in against a mock-auth API and a Firebase API (dedicated or common) with no rebuild.
@@ -213,10 +228,10 @@ and a not-allowed email.
 
 ## Assumptions
 
-- The session is read with `GET /api/me`, as the client and the API's OpenAPI do today; the task's "`GET
-  /api/session`" names the same `Session` answer (see the contract's assumption A1). Sign-in and sign-out stay on
+- The session is read with `GET /api/me`, as the client and the API's OpenAPI do today (confirmed by the API,
+  contract A1). Sign-in and sign-out stay on
   `POST` / `DELETE /api/session`.
-- The API answers a successful token sign-in with 200 or 201 and a `Session`; both are accepted.
+- The API answers a successful token sign-in with 200 (the role picker's sign-in keeps 201); both are accepted.
 - The allowlist refusal (403) may not name the email; the CMS shows the email Google returned.
 - Firebase is used through its modular JavaScript SDK, in a popup (the redirect flow would need persistent storage
   and a return route).

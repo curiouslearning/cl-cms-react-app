@@ -33,11 +33,12 @@ Request (provider `firebase`): `{ "idToken": "<Firebase ID token>" }`
 
 | Answer | Meaning | What the CMS shows |
 | ------ | ------- | ------------------ |
-| `200` (or `201`) `Session` + session cookie | signed in | continues to the return page |
+| `200` `Session` + session cookie (confirmed; mock sign-in keeps `201`) | signed in | continues to the return page |
 | `400` | malformed request | the server's message, retryable |
 | `401` | invalid, expired or unverified token | "couldn't be verified, try again" (not "session expired") |
 | `403` | valid Google account, not on the CMS allowlist | "<email> isn't allowed in the CMS" + how to get access |
 | `429` | rate limited | the server's message with "try again in N s" |
+| `503` `SERVICE_UNAVAILABLE` | the API can't fetch Google's public keys | "Google sign-in is temporarily unavailable, try again in a moment" (retryable, not a refused token) |
 
 Mock provider: `{ "role": "admin" | "user" | "contributor" }` → `201 Session`, unchanged.
 
@@ -47,15 +48,15 @@ Mock provider: `{ "role": "admin" | "user" | "contributor" }` → `201 Session`,
 
 ## Assumptions the API must match
 
-- **A1.** The task names the read as `GET /api/session`. Today the API serves it at `GET /api/me` (OpenAPI
-  `/api/me`), and `/api/session` only has `POST` and `DELETE`. The client keeps `GET /api/me`. If the API moves the read
-  to `GET /api/session`, the client changes one path (`src/shared/api/http/session.ts`).
-- **A2.** `firebase` is sent on **every** `GET /api/me` answer while the provider is firebase, signed in or not, and
-  on the `POST /api/session` success answer (the client reads it from either).
+- **A1. Confirmed.** The read stays `GET /api/me` (the API chose the same); `/api/session` has `POST` and `DELETE`.
+- **A2. Confirmed.** `firebase` is sent on **every** `GET /api/me` answer while the provider is firebase, signed in or
+  not, and on the `POST /api/session` success answer (the client reads it from either). `name` and `picture` are kept
+  on the server session, so they survive reloads.
 - **A3.** The 403 body is the usual error envelope; the client doesn't need the email in it (it shows the email Google
   returned).
 - **A4.** CORS for separate origins (deployed sites) is unchanged: `POST /api/session` with a JSON body is a
   credentialed CORS request from the app's origin.
 - **A5.** The Firebase project must list the CMS's origins (`cms-test.…`, `cms-next.…`, `localhost` for development)
   as authorized domains, and its `authDomain` must serve Firebase's auth handler. That is project configuration, not
-  CMS code.
+  CMS code. For the test environment the devops Firebase module sets them (localhost, the test Hosting domain,
+  cms-test).

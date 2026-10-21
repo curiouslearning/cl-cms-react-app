@@ -2,6 +2,8 @@
 
 ## R1. Which packages: the scoped `@firebase/app` + `@firebase/auth`, not the umbrella `firebase`
 
+**Accepted by the orchestrator (2026-10-21)** in place of the task's "pin the `firebase` package".
+
 - **Decision**: depend on `@firebase/app@0.16.2` and `@firebase/auth@1.13.6`, pinned exactly. These are the packages
   (and versions) that `firebase@12.19.0` re-exports as `firebase/app` and `firebase/auth`, so the API is the same
   modular SDK. Both were published 2026-09-09 (six weeks before this work).
@@ -68,8 +70,7 @@
 
 ## R6. Endpoint for reading the session
 
-- The client keeps `GET /api/me` (contract A1). The task's `GET /api/session` is the same `Session` answer. The API's
-  OpenAPI has no `GET /api/session`. Flagged for the orchestrator.
+- The client keeps `GET /api/me` (contract A1, confirmed by the orchestrator and cl-cms-express-api 012).
 
 ## R7. One Firebase app per configuration
 
@@ -112,3 +113,10 @@
 - `startup.spec.ts` asserts that `@firebase/*` is imported only by `sdk.ts`, and that neither `sdk.ts` nor the
   adapter is in the start-up graph. `npm run size` (gate 5) proves the chunk graph is sound and initial JS is within
   150 kB.
+
+## R12. 503 from the token exchange
+
+- cl-cms-express-api 012 answers 503 `SERVICE_UNAVAILABLE` when it can't fetch Google's public keys. That is neither
+  a refused token nor the person's network: `SignInFailure` gains `unavailable`, mapped from an `ApiError` with status
+  503, with a "temporarily unavailable, try again in a moment" message (FR-004, US2 scenario 7). Delivered in T005 with
+  the rest of the HTTP contract.

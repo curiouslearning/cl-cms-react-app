@@ -64,8 +64,9 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `types.ts` and `SignInPage` (its "not configured" note now names the server's mock sign-in); fixtures in
   `src/test/contractFixtures.ts`; `startup.spec.ts` proves `@firebase/*` and the adapter stay out of the start-up graph.
   Specs: `dto.spec.ts`, `session.spec.ts` (firebase answer read with its config; missing or malformed config rejected;
-  Google offered; token posted and the answer used as the session; 401 refused not expired; 403 not allowed; 400 and 429
-  messages; mock provider unchanged), `createHttpApi.spec.ts`, `SignInPage.spec.tsx`, `startup.spec.ts`. (FR-001,
+  Google offered; token posted and the answer used as the session; 401 refused not expired; 403 not allowed; 503
+  unavailable; 400 and 429 messages; mock provider unchanged), `googleSignIn.spec.ts` and `SignInPage.spec.tsx` (503 →
+  `unavailable` reason and its "temporarily unavailable" message, research R12, US2 scenario 7), `createHttpApi.spec.ts`, `SignInPage.spec.tsx`, `startup.spec.ts`. (FR-001,
   FR-002, FR-003, FR-005, FR-009, FR-011, US1 scenario 6)
 - [ ] T006 [US1] Early download hint (research R3): prefetch key `google-sign-in` → `src/shared/api/firebase/sdk.ts` in
   `src/build/prefetchManifest.ts`; `src/app/routes.tsx` passes `onGoogleOffered={() => prefetch(['google-sign-in'])}`
