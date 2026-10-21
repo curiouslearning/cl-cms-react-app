@@ -31,7 +31,7 @@ them red, then implements. Every commit passes `npm run verify`.
   test knobs (fixed `:8080`, `/srv`). Spec: `src/app/webImage.spec.ts` (no environment placeholders in the Caddyfile;
   the check script never spawns a process).
 
-- [ ] T006 Keep LF line endings for the image files on every checkout (`.gitattributes`: `Dockerfile`, `.dockerignore`,
+- [X] T006 Keep LF line endings for the image files on every checkout (`.gitattributes`: `Dockerfile`, `.dockerignore`,
   `docker/**`), so a Windows checkout can't feed CRLF continuations to `docker build`. Spec: `webImage.spec.ts`.
 
 ## Phase 3: Polish

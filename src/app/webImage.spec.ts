@@ -143,3 +143,9 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
     for (const leak of ['!node_modules', '!dist', '!.env.local', '!.env']) expect(lines).not.toContain(leak)
   })
 })
+
+describe('web image files keep LF endings on every checkout (spec 012, T006)', () => {
+  it.each(['Dockerfile', '.dockerignore', 'docker/**'])('.gitattributes pins %s to LF', (pattern) => {
+    expect(read('.gitattributes')).toMatch(new RegExp(`^${pattern.replaceAll('.', '[.]').replaceAll('*', '[*]')}[ \\t]+text eol=lf\\r?$`, 'm'))
+  })
+})
