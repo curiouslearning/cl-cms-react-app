@@ -95,6 +95,31 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   (traceability of every acceptance scenario, coverage from `npm run test:coverage`, `npm run verify` results with
   the start-up JS figure and the SDK chunk size, manual checks against a real Firebase project).
 
+## Phase 6: QA round 1 (2026-10-21, PASS WITH ISSUES)
+
+- [ ] T011 Fix T003: keep focus on "Sign in with Google" while it runs. The button stays focusable (`aria-disabled`
+  plus the existing one-at-a-time guard) instead of `disabled`, which sent focus to `<body>` and never returned it
+  after a failure. Spec: `SignInPage.spec.tsx` (focus stays on the button while busy and after a failure; a click
+  while busy does nothing). (Constitution VI)
+- [ ] T012 Fix T003: axe checks in `src/app/a11y.spec.tsx` for the busy state and for each failure notice (not
+  allowed, refused, unavailable, cancelled, blocked, network, other). (SC-005)
+- [ ] T013 Fix T002: the mock's remembered provider is read only by the development server (`env.DEV`), so a
+  deployed mock-mode build keeps the role picker whatever sessionStorage holds (spec clarification). Spec:
+  `createApi.spec.ts`.
+- [ ] T014 Fix T005: the Firebase settings must be non-empty (`apiKey`, `authDomain`, `projectId`; `tenantId` null or
+  non-empty), so a misconfigured API gets the "server unavailable" screen (FR-011). Spec: `dto.spec.ts`.
+- [ ] T015 Fix T004: switching Firebase project no longer gets stuck when deleting the previous app fails (the next
+  `initializeApp('cl-cms')` threw `app/duplicate-app` until a reload): each project gets its own app name, and an
+  app already initialized under that name is reused. Spec: `firebaseGoogleSignIn.spec.ts`.
+- [ ] T016 Fix T004: a failure to get the ID token after a successful popup ends the Firebase sign-in and reports a
+  retryable failure (network for a network code, otherwise failed). Spec: `firebaseGoogleSignIn.spec.ts`.
+- [ ] T017 Fix T005: a sign-in answer of 200 with `authenticated: false` is an unexpected answer (a retryable failure
+  that ends the Google sign-in), not a silent no-op. Specs: `http/session.spec.ts`, `SignInPage.spec.tsx`.
+- [ ] T018 Coverage for T005 (QA): app-level tests that `provider: "google"` and a malformed `firebase` reach "server
+  unavailable" and that a 401 from `POST /api/session` never shows "session expired" (`App.spec.tsx`); a
+  `session.spec.ts` test that a changed `GET /api/me` config is the one passed to Google sign-in.
+
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006, T007 → T008, T009 → T010. T008 can start after T005.
+T001 → T002 → T003 → T004 → T005 → T006, T007 → T008, T009 → T010. T008 can start after T005. QA fixes T011–T018
+follow T010, in order.
