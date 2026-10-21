@@ -11,7 +11,7 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Phase 1: User Story 1 - Serve the SPA from the web container (P1)
 
-- [ ] T001 [US1] The server config `docker/web/Caddyfile` (research R1–R4) and its behaviour check
+- [X] T001 [US1] The server config `docker/web/Caddyfile` (research R1–R4) and its behaviour check
   `scripts/web-image/check-server.mjs` (`--caddy <binary>`: builds a fixture site, starts Caddy on a free port, checks
   US1 scenarios 1–6 and the edge cases; `--url <base>`: the same checks against a running container, finding an asset
   in its `index.html`). Spec: `src/app/webImage.spec.ts` (Caddyfile contract: listens on 8080 by default, `admin off`,
