@@ -1,5 +1,8 @@
 # Deploying cl-cms-app
 
+> **Moving to GitHub Actions (spec 011).** Section 0 describes the GitHub Actions pipeline. The CircleCI pipeline
+> (sections 1–6) stays until the first green GitHub deploy, then a later task retires it.
+
 The CMS web app is a static single-page app on **Firebase Hosting**. CircleCI checks every change, deploys `main` to
 the test site, and deploys a tagged release to the prod site after a manual approval. Google Cloud access is keyless:
 no service-account key, no Firebase token, and no secret in CircleCI or in this repo.
@@ -15,6 +18,78 @@ Spec and design notes: [specs/006-circleci](../specs/006-circleci/spec.md) (deci
 | Deployed from | every merge to `main` | a `vX.Y.Z` tag, after approval |
 | CircleCI context | `cl-cms-test` (all org members) | `cl-cms-prod` (restricted security group) |
 | Build settings | [.env.cms-test](../.env.cms-test): http, same origin (empty `VITE_API_BASE_URL`; `/api/**` → Cloud Run `cl-cms-api` through the Hosting rewrite in `firebase.json`) | [.env.cms-prod](../.env.cms-prod): http only |
+
+## 0. GitHub Actions (spec 011)
+
+Workflows: [.github/workflows](../.github/workflows). Shell: [scripts/ci](../scripts/ci), self-tested by
+`scripts/ci/test-ci.sh`. Design: [specs/011-github-actions](../specs/011-github-actions/spec.md) (decisions in
+[research.md](../specs/011-github-actions/research.md)); GitHub settings to make:
+[contracts/github-settings.md](../specs/011-github-actions/contracts/github-settings.md); what infra must provide:
+[contracts/infra-contract.md](../specs/011-github-actions/contracts/infra-contract.md).
+
+| Environment | Trigger | Gate | What is deployed |
+|---|---|---|---|
+| (none) | every PR into `develop` or `main` | required checks `verify`, `ci-scripts`, `workflows` | nothing |
+| `development` | push to `develop` | CI green, repository variable `DEVELOPMENT_DEPLOY_ENABLED=true` (else skipped) | a build of that commit with `.env.cms-development` |
+| `test` | a release is created (the release PR is merged): `release.yml` starts **Deploy release** on the tag | `check` + the `test` environment's reviewer; `v*` tags only | the release's bundle, attached to the GitHub Release |
+| `production` | **by hand**: Deploy release on the tag, environment `production`, the version typed again | `check` (also: the newest `test` deployment of that commit succeeded) + `production` reviewers (no self-review); `v*` tags only | the bundle `BUNDLES` names for prod; never rebuilt |
+
+Every deploy: keyless login (`google-github-actions/auth`, GitHub OIDC → Workload Identity Federation → the
+environment's deployer), `hosting-release.sh before`, `deploy.sh`, `hosting-release.sh after`, `smoke.sh`, and on any
+failure `hosting-release.sh rollback` (the previous Hosting release is made live again if this deploy is still the live
+one). One deploy per environment at a time; an in-progress deploy is never cancelled. Each deploy is a GitHub
+deployment with the site URL (repository → Environments).
+
+### Releasing
+
+1. Merge `develop` into `main` through a reviewed PR (merge commit). release-please opens or updates the release PR
+   (`chore: release X.Y.Z`): it bumps `package.json`, and the release workflow moves the `[Unreleased]` entries of
+   `CHANGELOG.md` under `## [X.Y.Z] - date` on that PR. Check the CHANGELOG section reads well for users.
+2. Merge the release PR. That creates the tag `vX.Y.Z`, a GitHub Release with generated notes, the bundle(s) with
+   `BUNDLES` and `SHA256SUMS` on the release, a PR merging `main` back into `develop` (merge it), and a **Deploy
+   release** run for `test` waiting for its reviewer.
+3. Approve the `test` deployment. When it is green, the release is eligible for production.
+4. **Promote**: Actions → Deploy release → Run workflow → "Use workflow from": **Tags → vX.Y.Z**; environment
+   `production`; version `vX.Y.Z`. A production reviewer (not you) approves.
+
+Versions follow Conventional Commits: `fix` → patch, `feat` → minor, a breaking change (`!` or `BREAKING CHANGE:`)
+→ major from `1.0.0` on (below `1.0.0` it bumps the minor: `bump-minor-pre-major`). A footer `Release-As: 1.0.0` in a
+commit on `main` sets the next version.
+
+**One bundle or two.** When `.env.cms-test` and `.env.cms-prod` set the same `VITE_API_MODE` and `VITE_API_BASE_URL`
+(the same-origin layout), the release has one bundle and production deploys the very file test ran. While they
+differ (today `.env.cms-prod` still names `cms-api-next`), the release has one bundle per environment, both built at
+release time, and the production log says so (decision D2 in the spec).
+
+### Rolling back
+
+- Automatic: a failed smoke test restores the previous Hosting release in that same job.
+- By hand: run Deploy release for the earlier tag (it must still have a successful `test` deployment for production),
+  or roll back in the Firebase console (Hosting → Release history).
+
+### Environment variables (Settings → Environments → each environment)
+
+`GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOYER_SERVICE_ACCOUNT`, `GOOGLE_PROJECT_ID`, `FIREBASE_SITE`, and optionally
+`APP_URL` (custom domain; the smoke test falls back to `https://<site>.web.app`). None is secret. Values: the infra
+outputs (contract §4). Each environment's Firebase project needs the Cloud Run service `cl-cms-api` in `us-central1`,
+deployed and public, before its first SPA deploy, because of the `/api/**` rewrite (contract §3.1).
+
+### Checking changes locally
+
+```bash
+for f in scripts/ci/*.sh; do bash -n "$f"; done && shellcheck -x scripts/ci/*.sh
+bash scripts/ci/test-ci.sh          # needs npm ci
+actionlint && zizmor --offline .github
+```
+
+`scripts/ci/install-ci-tools.sh <dir> shellcheck actionlint zizmor` installs the pinned tools (Linux x86_64).
+
+### Only a real run proves
+
+The OIDC exchange with the new provider and its condition; that environment protection holds the token until
+approval; `firebase deploy` with the auth action's credentials file; the Hosting REST rollback (`releases.create` with
+`versionName`); release-please's PR, tag and release, and the extra CHANGELOG commit on its branch surviving until the
+merge; `gh workflow run` on a tag; `gh release download` from this private repository; the deployment-status check.
 
 ## 1. The pipeline
 
