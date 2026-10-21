@@ -51,7 +51,6 @@ export interface FirebaseWebConfig {
 
 /** How the sign-in screen starts a session. */
 export type SignInMethod =
-  | { readonly kind: 'redirect'; readonly url: string }
   | { readonly kind: 'mock'; readonly signInAs: (role: Role) => Promise<SessionInfo> }
   /** Google sign-in (spec 010): resolves to the new session or rejects with `SignInError`. */
   | { readonly kind: 'google'; readonly signIn: () => Promise<SessionInfo> }

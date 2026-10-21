@@ -46,6 +46,10 @@ function exchangeFailure(error: unknown, email: string | null): SignInError {
     if (error.status === 403) {
       return new SignInError('not-allowed', error.message, { status: 403, email, requestId: error.requestId })
     }
+    // The server can't fetch Google's keys right now (research R12): retryable, and not the token's fault.
+    if (error.status === 503) {
+      return new SignInError('unavailable', error.message, { status: 503, requestId: error.requestId, retryAfter: error.retryAfter })
+    }
     return new SignInError('failed', error.message, { status: error.status, requestId: error.requestId, retryAfter: error.retryAfter })
   }
   // Not a server answer: its text could echo the request, so it is neither shown nor kept (FR-008).

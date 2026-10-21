@@ -4,26 +4,31 @@ import userEvent from '@testing-library/user-event'
 import { SignInError, type SessionInfo } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { createHttpApi } from '@/shared/api/http/createHttpApi'
+import * as fx from '@/test/contractFixtures'
+import { fakeFetch } from '@/test/fakeFetch'
 import { renderRoute } from '@/test/render'
+import { testGoogleSignIn } from '@/test/googleSignIn'
 
 import { SignInPage } from './SignInPage'
 
 describe('SignInPage', () => {
-  it('offers Google sign-in against the real server', async () => {
-    const api = createHttpApi({ baseUrl: '' })
+  it('offers Google sign-in against a Firebase server (spec 010)', async () => {
+    const { fetch } = fakeFetch({ 'GET /api/me': { json: fx.firebaseSignedOutJson } })
+    const api = createHttpApi({ baseUrl: '', fetch, googleSignIn: testGoogleSignIn })
     const { controls } = createMockApi()
-    renderRoute(<SignInPage />, { path: '/sign-in', api: { ...api, session: { ...api.session, getSession: () => Promise.resolve({ configured: true, user: null }) } }, controls })
-    // The HTTP client's Google address is a placeholder until the API contract defines one (spec 003, mismatch 1).
-    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/api/session/google')
+    renderRoute(<SignInPage />, { path: '/sign-in', api, controls })
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Sign in as/ })).not.toBeInTheDocument()
   })
 
-  it('explains when Google sign-in is not configured', async () => {
-    const api = createHttpApi({ baseUrl: '' })
+  it('explains when Google sign-in is not configured: a mock-auth server offers the role picker', async () => {
+    const { fetch } = fakeFetch({ 'GET /api/me': { json: fx.signedOutJson } })
+    const api = createHttpApi({ baseUrl: '', fetch, googleSignIn: testGoogleSignIn })
     const { controls } = createMockApi()
-    renderRoute(<SignInPage />, { path: '/sign-in', api: { ...api, session: { ...api.session, getSession: () => Promise.resolve({ configured: false, user: null }) } }, controls })
-    expect(await screen.findByRole('note')).toHaveTextContent('Google sign-in is not configured')
-    expect(screen.queryByRole('link', { name: 'Sign in with Google' })).not.toBeInTheDocument()
+    renderRoute(<SignInPage />, { path: '/sign-in', api, controls })
+    expect(await screen.findByRole('note')).toHaveTextContent('Google sign-in is not configured on this CMS server')
+    expect(screen.getByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in with Google' })).not.toBeInTheDocument()
   })
 
   it('lets you sign in as any role in mock mode', async () => {
@@ -113,6 +118,7 @@ describe('SignInPage', () => {
 
     it.each([
       ['a refused token (US2 scenario 2)', new SignInError('rejected', 'x', { status: 401 }), "Google sign-in couldn't be verified. Try again."],
+      ['a server that cannot check sign-ins (US2 scenario 7)', new SignInError('unavailable', 'x', { status: 503 }), 'Google sign-in is temporarily unavailable on the CMS server. Try again in a moment.'],
       ['a closed window (US2 scenario 3)', new SignInError('cancelled', 'x'), 'Sign-in was cancelled: the Google window was closed before you finished. Try again.'],
       ['a blocked window (US2 scenario 4)', new SignInError('popup-blocked', 'x'), 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'],
       ['a network failure (US2 scenario 5)', new SignInError('network', 'x'), "Can't reach Google sign-in or the CMS server. Check your connection and try again."],

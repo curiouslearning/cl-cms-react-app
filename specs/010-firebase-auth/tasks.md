@@ -57,7 +57,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   given and cleared when not; `prompt: select_account`; returns the ID token and email; reuses one app for the same
   config and re-initializes for another; Firebase codes → reasons; loader failure → network; sign-out ends Firebase
   when loaded and never loads the SDK otherwise; sign-out never rejects). (FR-002, FR-006, FR-008, US1 scenario 2)
-- [ ] T005 [US1] [US2] HTTP client for the Firebase provider (contract): `Provider = 'mock' | 'firebase'` and the
+- [X] T005 [US1] [US2] HTTP client for the Firebase provider (contract): `Provider = 'mock' | 'firebase'` and the
   `firebase` config decoder in `http/dto.ts` (required for firebase; malformed → unexpected answer); `http/session.ts`
   offers `{ kind: 'google' }` for firebase and exchanges `POST /api/session { idToken }` through `signInWithGoogle`;
   `createHttpApi` takes a `googleSignIn` option (default: the real adapter); the `redirect` placeholder is removed from

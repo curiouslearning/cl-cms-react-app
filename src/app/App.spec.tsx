@@ -302,10 +302,26 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
     expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
   })
 
-  it('offers Sign in with Google, and no role picker, when the server uses Google', async () => {
-    renderHttpApp({ routes: { 'GET /api/me': { json: { ...fx.signedOutJson, provider: 'google' } } } })
-    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument()
+  it('offers Sign in with Google, and no role picker, when the server uses Firebase (spec 010)', async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { json: fx.firebaseSignedOutJson } } })
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+  })
+
+  it('signs in with Google against the server and opens the CMS (spec 010, US1 scenario 3)', async () => {
+    const { server } = renderHttpApp({
+      url: '/languages',
+      routes: {
+        'GET /api/me': { json: fx.firebaseSignedOutJson },
+        'POST /api/session': { status: 200, json: fx.firebaseSignedInJson },
+        'GET /api/languages': { json: [fx.languageJson] },
+        'GET /api/publishing': { json: fx.deliveryStatusJson },
+        'GET /api/publishing/changes': { json: fx.changesJson },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/session', body: { idToken: 'test-google-id-token' } })
   })
 })
 

@@ -59,8 +59,8 @@ parallel (cl-cms-express-api 012). Every task commit passes `npm run verify`. No
 
 | Library | Version | Problem solved | Alternatives considered (incl. DIY / existing deps) | Runtime or dev | Size (gzip) | License |
 | ------- | ------- | -------------- | --------------------------------------------------- | -------------- | ----------- | ------- |
-| `@firebase/app` | 0.16.2 (exact) | Firebase app initialization (needed by auth) | Umbrella `firebase@12.19.0`: same code, but installs Firestore → `@grpc/grpc-js` (4 high advisories) (R1); DIY REST: rejected (R1) | Runtime, lazy chunk | in the SDK chunk, measured in T004 | Apache-2.0 |
-| `@firebase/auth` | 1.13.6 (exact) | Google popup sign-in, tenants, ID tokens, error codes | Google Identity Services + REST `signInWithIdp` by hand (owning popup protocol, tenants, errors); no existing dependency does it | Runtime, lazy chunk | in the SDK chunk, measured in T004 | Apache-2.0 |
+| `@firebase/app` | 0.16.2 (exact) | Firebase app initialization (needed by auth) | Umbrella `firebase@12.19.0`: same code, but installs Firestore → `@grpc/grpc-js` (4 high advisories) (R1); DIY REST: rejected (R1) | Runtime, lazy chunk | with `@firebase/auth`: one lazy `sdk` chunk, 26.06 kB gzip (86.44 kB raw), not in the start-up set | Apache-2.0 |
+| `@firebase/auth` | 1.13.6 (exact) | Google popup sign-in, tenants, ID tokens, error codes | Google Identity Services + REST `signInWithIdp` by hand (owning popup protocol, tenants, errors); no existing dependency does it | Runtime, lazy chunk | with `@firebase/auth`: one lazy `sdk` chunk, 26.06 kB gzip (86.44 kB raw), not in the start-up set | Apache-2.0 |
 
 Checklist: the platform can't do Firebase sign-in on its own; DIY costs clearly more (popup or iframe protocol,
 tenant-scoped `signInWithIdp`, token refresh, error mapping); no duplicate library; both are maintained by Google,

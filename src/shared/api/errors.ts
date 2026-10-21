@@ -48,9 +48,10 @@ export class SessionExpiredError extends ApiError {
 
 /**
  * Why a Google sign-in failed (spec 010): the account isn't on the CMS allowlist (403), the server refused the token
- * (401), the Google window was closed or blocked, the network failed, or anything else.
+ * (401), the server can't check Google sign-ins right now (503), the Google window was closed or blocked, the network
+ * failed, or anything else.
  */
-export type SignInFailure = 'not-allowed' | 'rejected' | 'cancelled' | 'popup-blocked' | 'network' | 'failed'
+export type SignInFailure = 'not-allowed' | 'rejected' | 'unavailable' | 'cancelled' | 'popup-blocked' | 'network' | 'failed'
 
 /** A failed Google sign-in. Its message is plain text and never contains the Google ID token. */
 export class SignInError extends ApiError {

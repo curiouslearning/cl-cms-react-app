@@ -160,7 +160,7 @@ describe('createHttpApi (FR-001, SC-001)', () => {
   it('serves the synchronous members without a request', async () => {
     const fake = fakeFetch({ 'GET /api/manifests': { json: [fx.manifestSummaryJson] } })
     const api = createHttpApi({ baseUrl: '', fetch: fake.fetch })
-    expect(api.session.signIn.kind).toBe('redirect')
+    expect(api.session.signIn.kind).toBe('mock')
     await api.manifests.list()
     expect(api.manifests.publicUrl(fx.manifestSummaryJson.id)).toBe(fx.manifestSummaryJson.publicUrl)
     expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')

@@ -51,6 +51,13 @@ describe('signInWithGoogle (spec 010, FR-003, FR-004, FR-005)', () => {
     expect(error.reason).toBe('network')
   })
 
+  it('reports a server that cannot check Google sign-ins right now (503) as unavailable (research R12)', async () => {
+    const error = await failureOf(
+      signInWithGoogle(fakeGoogle(), config, () => Promise.reject(new ApiError('Sign-in is temporarily unavailable', 503))),
+    )
+    expect(error).toMatchObject({ reason: 'unavailable', status: 503 })
+  })
+
   it("reports any other server answer as failed, with the server's message", async () => {
     const error = await failureOf(
       signInWithGoogle(fakeGoogle(), config, () => Promise.reject(new ApiError('Too many requests. Try again in 30 s.', 429))),

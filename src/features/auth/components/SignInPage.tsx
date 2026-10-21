@@ -26,6 +26,12 @@ function GoogleFailure({ error }: { readonly error: SignInError }) {
           Google sign-in couldn't be verified. Try again.
         </Notice>
       )
+    case 'unavailable':
+      return (
+        <Notice tone="error" role="alert">
+          Google sign-in is temporarily unavailable on the CMS server. Try again in a moment.
+        </Notice>
+      )
     case 'cancelled':
       return (
         <Notice tone="error" role="alert">
@@ -123,10 +129,10 @@ export function SignInPage({ onGoogleOffered }: SignInPageProps = {}) {
           Your session has expired. Sign in again to continue.
         </Notice>
       ) : null}
-      {!configured && method.kind !== 'google' ? (
+      {!configured && method.kind === 'mock' ? (
         <Notice tone="info" role="note">
-          Google sign-in is not configured. Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> (and
-          redirect URI <code>/admin/auth/callback</code>) to enable the admin login.
+          Google sign-in is not configured on this CMS server: it uses mock sign-in by role. The sign-in provider is
+          chosen in the CMS API's settings.
         </Notice>
       ) : null}
       <Typography variant="body2" color="textSecondary">
@@ -141,14 +147,6 @@ export function SignInPage({ onGoogleOffered }: SignInPageProps = {}) {
             </Button>
           </Stack>
         </>
-      ) : method.kind === 'redirect' ? (
-        configured ? (
-          <Stack sx={{ alignItems: 'center' }}>
-            <Button asChild>
-              <a href={method.url}>Sign in with Google</a>
-            </Button>
-          </Stack>
-        ) : null
       ) : (
         <Card>
           <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'left' }}>

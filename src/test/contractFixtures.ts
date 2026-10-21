@@ -16,6 +16,11 @@ export const sessionUserJson = {
 export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
 export const signedInJson = { authenticated: true, provider: 'mock', user: sessionUserJson }
 
+/** Spec 010: a Firebase server's settings, as on every `GET /api/me` and sign-in answer (contract A2). */
+export const firebaseConfigJson = { apiKey: 'AIza-test', authDomain: 'cms-auth.firebaseapp.com', projectId: 'cms-auth', tenantId: null }
+export const firebaseSignedOutJson = { authenticated: false, provider: 'firebase', user: null, firebase: firebaseConfigJson }
+export const firebaseSignedInJson = { authenticated: true, provider: 'firebase', user: sessionUserJson, firebase: firebaseConfigJson }
+
 export const languageJson = {
   code: 'sw',
   tagId: 'Swahili',

@@ -27,15 +27,15 @@ describe('createApi', () => {
     const created = await createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: 'https://cms.example.org' })
     expect(created.mode).toBe('http')
     expect(created.mockControls).toBeNull()
-    // Until a session answer names the provider, sign-in is the (Google) redirect.
-    expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
+    // Until a session answer names the provider, sign-in is the role picker (spec 010: Google needs the server's settings).
+    expect(created.api.session.signIn.kind).toBe('mock')
+    expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
   })
 
   it.each(['https://cms.example.org/', 'https://cms.example.org//'])(
     'drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //',
     async (base) => {
       const created = await createApi({ ...env, VITE_API_MODE: 'http', VITE_API_BASE_URL: base })
-      expect(created.api.session.signIn).toEqual({ kind: 'redirect', url: 'https://cms.example.org/api/session/google' })
       expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
     },
   )

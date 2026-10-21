@@ -15,6 +15,7 @@ import {
   type Channel,
   type ContentRef,
   type CreatedToken,
+  type FirebaseWebConfig,
   type DeliveryStatus,
   type Engine,
   type Grapheme,
@@ -77,26 +78,45 @@ function map<A, B>(decoder: Decoder<A>, f: (a: A) => B): Decoder<B> {
 
 // ── Session ──────────────────────────────────────────────────────────────────
 
-export type Provider = 'mock' | 'google'
+/** Which sign-in the server uses (spec 010): the role picker, or Google through Firebase. */
+export type Provider = 'mock' | 'firebase'
 
 const sessionUser = object({ email: string, name: optionalString, picture: optionalString, role })
 
 const session = object({
   authenticated: boolean,
-  provider: oneOf<Provider>(['mock', 'google']),
+  provider: oneOf<Provider>(['mock', 'firebase']),
   user: nullable(sessionUser),
+})
+
+/** The Firebase web settings (spec 010, contract A2): all four keys, `tenantId` a string or `null`. */
+export const firebaseWebConfig: Decoder<FirebaseWebConfig> = object({
+  apiKey: string,
+  authDomain: string,
+  projectId: string,
+  tenantId: optionalString,
 })
 
 export interface SessionAnswer {
   readonly provider: Provider
+  /** The Firebase settings when the provider is `firebase`; `null` otherwise. */
+  readonly firebase: FirebaseWebConfig | null
   readonly info: SessionInfo
 }
 
-/** `Session` → the provider plus `SessionInfo` (`configured` = the server uses Google sign-in). */
-export const sessionAnswer: Decoder<SessionAnswer> = map(session, (s) => ({
-  provider: s.provider,
-  info: { configured: s.provider === 'google', user: s.authenticated ? s.user : null },
-}))
+/**
+ * `Session` → the provider, its Firebase settings and `SessionInfo` (`configured` = the server uses Google sign-in). A
+ * `firebase` provider without valid settings is a malformed answer (FR-011); with `mock`, a `firebase` key is ignored.
+ */
+export const sessionAnswer: Decoder<SessionAnswer> = (value, path) => {
+  const s = session(value, path)
+  const firebase = s.provider === 'firebase' && isRecord(value) ? firebaseWebConfig(value['firebase'], `${path}.firebase`) : null
+  return {
+    provider: s.provider,
+    firebase,
+    info: { configured: s.provider === 'firebase', user: s.authenticated ? s.user : null },
+  }
+}
 
 // ── Languages and content ────────────────────────────────────────────────────
 

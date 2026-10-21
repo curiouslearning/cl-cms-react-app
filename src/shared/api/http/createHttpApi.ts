@@ -1,4 +1,6 @@
 import type { CmsApi } from '../CmsApi'
+import { firebaseGoogleSignIn } from '../firebase/firebaseGoogleSignIn'
+import type { GoogleSignIn } from '../googleSignIn'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
@@ -20,6 +22,8 @@ export interface HttpApiOptions {
   readonly baseUrl: string
   /** Defaults to the browser's `fetch`; injectable for tests. */
   readonly fetch?: FetchLike
+  /** Google sign-in for a Firebase server (spec 010); defaults to Firebase's, loaded on first use. Injectable for tests. */
+  readonly googleSignIn?: GoogleSignIn
 }
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
@@ -29,11 +33,11 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
  * (specs/008-app-management/contracts/app-management-contract.md): all 81 `CmsApi` members.
  */
-export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
+export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = firebaseGoogleSignIn() }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
   const memory = createClientMemory()
   return {
-    session: httpSession(transport, baseUrl),
+    session: httpSession(transport, googleSignIn),
     languages: httpLanguages(transport),
     content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
