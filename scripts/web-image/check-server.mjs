@@ -1,19 +1,11 @@
-// Behaviour check of the web image's server config (spec 012, US1), against the real Caddy binary or a running container.
+// Behaviour check of the web image's server (spec 012, US1) against a RUNNING container, e.g. in Docker:
 //
-//   node scripts/web-image/check-server.mjs --caddy <path to caddy binary>   builds a fixture site, runs
-//        docker/web/Caddyfile with it on a free port, checks every behaviour, stops Caddy
-//        add --root <dir> to serve a real build instead of the fixture (e.g. --root dist after npm run build)
-//   node scripts/web-image/check-server.mjs --url http://localhost:8080      checks a running container (the real
-//        build: an existing asset is read from its index.html)
+//   docker run -d --rm --name cl-cms-web -p 127.0.0.1:8080:8080 cl-cms-web
+//   node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080
 //
-// Exits 1 on any failed check. Not part of `npm run verify`: it needs the binary or a container.
-import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+// It only sends HTTP requests: it never starts a server or any other process (T005). An existing asset is read from the
+// served index.html. Exits 1 on any failed check. Not part of `npm run verify`: it needs a running container.
 
-const CADDYFILE = resolve('docker/web/Caddyfile')
 const SECURITY = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -26,55 +18,6 @@ const args = process.argv.slice(2)
 const option = (name) => {
   const i = args.indexOf(name)
   return i === -1 ? null : (args[i + 1] ?? null)
-}
-
-const freePort = () =>
-  new Promise((done, fail) => {
-    const server = createServer()
-    server.once('error', fail)
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address()
-      server.close(() => done(port))
-    })
-  })
-
-/** A built site's shape: index.html referencing a hashed entry, the asset, and a public file. */
-function fixtureSite() {
-  const root = mkdtempSync(join(tmpdir(), 'web-image-site-'))
-  mkdirSync(join(root, 'assets'))
-  writeFileSync(join(root, 'index.html'), '<!doctype html><html><head><script type="module" src="/assets/index-Ab12Cd34.js"></script></head><body><div id="root"></div></body></html>\n')
-  writeFileSync(join(root, 'assets', 'index-Ab12Cd34.js'), 'console.log("app")\n'.repeat(200))
-  writeFileSync(join(root, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
-  return root
-}
-
-async function startCaddy(binary, siteRoot) {
-  const valid = spawnSync(binary, ['validate', '--config', CADDYFILE, '--adapter', 'caddyfile'], {
-    encoding: 'utf8',
-    env: { ...process.env, WEB_ROOT: tmpdir() },
-  })
-  if (valid.status !== 0) throw new Error(`caddy validate failed:\n${valid.stdout}${valid.stderr}`)
-  const root = siteRoot ? resolve(siteRoot) : fixtureSite()
-  const port = await freePort()
-  const state = mkdtempSync(join(tmpdir(), 'web-image-state-'))
-  const child = spawn(binary, ['run', '--config', CADDYFILE, '--adapter', 'caddyfile'], {
-    env: { ...process.env, WEB_ROOT: root, WEB_PORT: String(port), XDG_CONFIG_HOME: state, XDG_DATA_HOME: state },
-    stdio: ['ignore', 'ignore', 'pipe'],
-  })
-  let log = ''
-  child.stderr.on('data', (chunk) => (log += chunk))
-  const base = `http://127.0.0.1:${port}`
-  for (let i = 0; i < 100; i += 1) {
-    try {
-      await fetch(`${base}/healthz`)
-      return { base, stop: () => (child.kill(), siteRoot || rmSync(root, { recursive: true, force: true })) }
-    } catch {
-      if (child.exitCode !== null) throw new Error(`caddy exited:\n${log}`)
-      await new Promise((r) => setTimeout(r, 100))
-    }
-  }
-  child.kill()
-  throw new Error(`caddy did not start:\n${log}`)
 }
 
 const results = []
@@ -140,22 +83,16 @@ async function run(base) {
   check('no Server header', s.headers.get('server') === null, String(s.headers.get('server')))
 }
 
-const caddy = option('--caddy')
 const url = option('--url')
-if (!caddy && !url) {
-  console.error('usage: check-server.mjs --caddy <binary> | --url <base URL>')
+if (!url) {
+  console.error('usage: check-server.mjs --url <base URL of a running web container>')
   process.exit(2)
 }
-let stop = () => undefined
 try {
-  let base = url?.replace(/\/+$/, '')
-  if (caddy) ({ base, stop } = await startCaddy(caddy, option('--root')))
-  await run(base)
+  await run(url.replace(/\/+$/, ''))
 } catch (error) {
   console.error(String(error instanceof Error ? error.message : error))
   results.push(false)
-} finally {
-  stop()
 }
 const failed = results.filter((ok) => !ok).length
 console.log(`${results.length} checks, ${failed} failed`)

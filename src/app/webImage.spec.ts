@@ -44,11 +44,21 @@ const at = (text: string) => {
 
 describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
   it('listens on plain HTTP :8080 by default, with no admin API, no automatic HTTPS and no saved state', () => {
-    expect(caddyfile).toContain(':{$WEB_PORT:8080} {')
+    expect(caddyfile).toMatch(/^:8080 \{$/m)
     expect(caddyfile).toMatch(/^\s*admin off$/m)
     expect(caddyfile).toMatch(/^\s*auto_https off$/m)
     expect(caddyfile).toMatch(/^\s*persist_config off$/m)
-    expect(caddyfile).toContain('root * {$WEB_ROOT:/srv}')
+    expect(caddyfile).toMatch(/^\troot \* \/srv$/m)
+  })
+
+  it('needs no runtime settings: no environment placeholders (FR-007, T005)', () => {
+    expect(caddyfile).not.toContain('{$')
+  })
+
+  it('is checked against a running container only; the check never starts a process (T005)', () => {
+    const check = read('scripts/web-image/check-server.mjs')
+    expect(check).not.toMatch(/child_process|spawn|exec\(/)
+    expect(check).toContain("option('--url')")
   })
 
   it('sends the same security headers as firebase.json’s pages, and drops the Server header (FR-004)', () => {
@@ -59,7 +69,7 @@ describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
 
   it('sends them on error answers too (handle_errors starts with fresh headers)', () => {
     expect(caddyfile.slice(at('handle_errors {'))).toContain('import security_headers')
-    expect(caddyfile.slice(at(':{$WEB_PORT:8080} {'), at('handle /healthz'))).toContain('import security_headers')
+    expect(caddyfile.slice(at(':8080 {'), at('handle /healthz'))).toContain('import security_headers')
   })
 
   it('answers /healthz and refuses /api before any file lookup (FR-005, FR-006)', () => {

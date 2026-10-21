@@ -26,7 +26,7 @@ them red, then implements. Every commit passes `npm run verify`.
   engines, default mode `cms-test`, non-root, port, health check, the build context excludes `.env.local`,
   `node_modules`, `dist`). (FR-001, FR-007, FR-008)
 
-- [ ] T005 Fix T001 (user decision: no server binaries on the development machine; checks run in Docker later):
+- [X] T005 Fix T001 (user decision: no server binaries on the development machine; checks run in Docker later):
   `check-server.mjs` checks a running container only (`--url`), and the Caddyfile drops the `WEB_ROOT` / `WEB_PORT`
   test knobs (fixed `:8080`, `/srv`). Spec: `src/app/webImage.spec.ts` (no environment placeholders in the Caddyfile;
   the check script never spawns a process).
