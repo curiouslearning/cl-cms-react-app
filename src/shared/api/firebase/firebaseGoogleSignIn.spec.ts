@@ -175,4 +175,14 @@ describe('Firebase Google sign-in adapter (spec 010, FR-002, research R2, R7)', 
     await google.signIn(dedicated)
     await expect(google.signOut()).resolves.toBeUndefined()
   })
+
+  it.each([
+    ['auth/network-request-failed', 'network'],
+    ['auth/internal-error', 'failed'],
+  ])('ends the Google sign-in when the ID token can’t be read after the popup (%s → %s, T016)', async (code, reason) => {
+    const fake = fakeSdk(() => Promise.resolve({ user: { email: 'ed@curiouslearning.org', getIdToken: () => Promise.reject(firebaseError(code)) } }))
+    const google = createFirebaseGoogleSignIn(fake.load)
+    await expect(reasonOf(google.signIn(dedicated))).resolves.toBe(reason)
+    expect(fake.sdk.signOut).toHaveBeenCalledWith(fake.auths[0])
+  })
 })

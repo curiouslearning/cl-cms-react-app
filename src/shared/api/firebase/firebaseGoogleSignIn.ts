@@ -134,14 +134,22 @@ export function createFirebaseGoogleSignIn<
       } catch (cause) {
         throw googleWindowFailure('network', { cause })
       }
+      let auth: Auth
+      let credential: FirebaseCredential
       try {
-        const auth = await authFor(sdk, config)
+        auth = await authFor(sdk, config)
         auth.tenantId = config.tenantId
         const provider = sdk.newGoogleProvider()
         provider.setCustomParameters({ prompt: 'select_account' })
-        const credential = await sdk.signInWithPopup(auth, provider)
+        credential = await sdk.signInWithPopup(auth, provider)
+      } catch (error) {
+        throw failureOf(error)
+      }
+      try {
         return { idToken: await credential.user.getIdToken(), email: credential.user.email }
       } catch (error) {
+        // Signed in to Google but without a token to show the server: end it, so a retry starts clean (T016).
+        await sdk.signOut(auth).catch(() => undefined)
         throw failureOf(error)
       }
     },

@@ -111,7 +111,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T015 Fix T004: switching Firebase project no longer gets stuck when deleting the previous app fails (the next
   `initializeApp('cl-cms')` threw `app/duplicate-app` until a reload): each project gets its own app name, and an
   app already initialized under that name is reused. Spec: `firebaseGoogleSignIn.spec.ts`.
-- [ ] T016 Fix T004: a failure to get the ID token after a successful popup ends the Firebase sign-in and reports a
+- [X] T016 Fix T004: a failure to get the ID token after a successful popup ends the Firebase sign-in and reports a
   retryable failure (network for a network code, otherwise failed). Spec: `firebaseGoogleSignIn.spec.ts`.
 - [ ] T017 Fix T005: a sign-in answer of 200 with `authenticated: false` is an unexpected answer (a retryable failure
   that ends the Google sign-in), not a silent no-op. Specs: `http/session.spec.ts`, `SignInPage.spec.tsx`.
