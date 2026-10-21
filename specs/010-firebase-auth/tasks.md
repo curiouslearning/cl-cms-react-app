@@ -119,7 +119,13 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   unavailable" and that a 401 from `POST /api/session` never shows "session expired" (`App.spec.tsx`); a
   `session.spec.ts` test that a changed `GET /api/me` config is the one passed to Google sign-in.
 
+## Phase 7: QA round 2 (2026-10-21, PASS WITH ISSUES)
+
+- [ ] T019 Fix T015: signing out ends the Firebase sign-in of every app the adapter still holds (the current one and
+  any kept after a failed `deleteApp`), in parallel and never rejecting, so no earlier project's user survives a
+  sign-out (FR-006). Spec: `firebaseGoogleSignIn.spec.ts`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 → T006, T007 → T008, T009 → T010. T008 can start after T005. QA fixes T011–T018
-follow T010, in order.
+follow T010, in order; T019 follows T018.
