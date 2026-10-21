@@ -168,6 +168,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The test site uses the real API on its own origin** ([spec 010](specs/010-firebase-auth/tasks.md), T020):
+  Firebase Hosting forwards `/api/**` to the Cloud Run service `cl-cms-api`, and `.env.cms-test` builds `http` with an
+  empty `VITE_API_BASE_URL`. Sign-in cookies and previews work in every browser, the `*.web.app` address is usable,
+  and the test bundle holds no environment-specific address. Hosting's page headers no longer apply to `/api/**`.
+
 - Sign-in follows the API's `provider: "mock" | "firebase"`; the retired `"google"` placeholder and its
   `/api/session/google` link are gone. A mock-auth API's sign-in screen now says that Google sign-in isn't configured
   on the server (instead of naming the POC's OAuth settings). The prefetch helper now loads on demand from both the

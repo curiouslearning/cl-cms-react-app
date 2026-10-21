@@ -81,15 +81,26 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
 
 | File | Built by | Site | Values |
 | ---- | -------- | ---- | ------ |
-| [.env.cms-test](.env.cms-test) | `bash scripts/ci/build.sh test` (`vite build --mode cms-test`) | `https://cms-test.curiouslearning.net`, on every merge to `main` | `VITE_API_MODE=mock` for now (the site runs on the built-in sample data and needs no backend); `VITE_API_BASE_URL=https://cms-api-test.curiouslearning.net`, ready for `http` |
+| [.env.cms-test](.env.cms-test) | `bash scripts/ci/build.sh test` (`vite build --mode cms-test`) | `https://cl-cms-test.web.app` (later `https://cms-test.curiouslearning.net`), on every merge to `main` | `VITE_API_MODE=http`; `VITE_API_BASE_URL=` **empty**: same origin, through the Hosting rewrite below |
 | [.env.cms-prod](.env.cms-prod) | `bash scripts/ci/build.sh prod` (`vite build --mode cms-prod`) | `https://cms-next.curiouslearning.net` (later `cms`), from a `vX.Y.Z` tag after approval | `VITE_API_MODE=http`; `VITE_API_BASE_URL=https://cms-api-next.curiouslearning.net` |
 
-- **Separate origins.** The app and the API are sibling subdomains of `curiouslearning.net`, so browsers treat them as
-  the same *site*: the API's `SameSite=Lax` session cookie is sent on the app's `fetch(..., { credentials: 'include' })`
-  calls. The API must list the app's origin in its `CORS_ORIGINS` (with credentials). Never use the `*.web.app`
-  address for real work: it is a different site, and browsers block the cookie there.
-- **To switch the test site to the real API** (phase B), change `VITE_API_MODE=mock` to `http` in `.env.cms-test` and
-  merge; the next deploy from `main` uses it.
+- **Same origin (test; spec 010, T020).** Firebase Hosting serves the app and forwards every `/api/**` request to the
+  Cloud Run service `cl-cms-api` (`firebase.json`: the `run` rewrite comes before the SPA fallback, because rewrites
+  are first-match). The app calls `/api/...` on its own address, so:
+  - the API's session cookie is first-party and is sent on every call in every browser, with third-party cookies
+    blocked or not. Hosting forwards only a cookie named `__session`, which is why the API names its cookie that way;
+  - previews (`/api/previews/...`) pass the API's `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN`, because
+    the page that frames them has the same origin;
+  - there is no CORS, and the `*.web.app` address works (with a cross-site API it couldn't: `web.app` and `run.app`
+    are different sites, and browsers never send a `SameSite=Lax` cookie on a cross-site `fetch`);
+  - the build holds no environment-specific address (`VITE_API_BASE_URL` empty), so one bundle can be promoted from
+    test to prod. A custom domain later is a DNS change on the Hosting site; the rewrite stays.
+
+  The `**` header block (`no-cache`, `X-Frame-Options`, …) is scoped to `!/api/**`: API responses keep the API's own
+  caching and framing headers. The rewrite pins no revision, so an API redeploy needs no Hosting redeploy.
+- **Separate origins (prod, until it moves to the same layout).** `.env.cms-prod` still points at
+  `https://cms-api-next.curiouslearning.net`. That only works because the app and the API are sibling subdomains of
+  `curiouslearning.net`, the same *site*; the API must list the app's origin in its `CORS_ORIGINS` (with credentials).
 - **What the build script guarantees.** It clears every `VITE_*` shell variable (they would beat the files), refuses
   to build when a `.env.cms-test.local` / `.env.cms-prod.local` override exists, reads the file with Vite's own
   parser (so `KEY = value`, `export`, quotes and comments mean what they mean to Vite), requires both keys in it,

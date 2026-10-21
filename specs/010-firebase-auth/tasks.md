@@ -127,7 +127,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 8: Same-origin deployment (runbook F4, orchestrator decision 2026-10-21)
 
-- [ ] T020 Serve the API same-origin through Firebase Hosting: `firebase.json` gets the `/api/**` → Cloud Run
+- [X] T020 Serve the API same-origin through Firebase Hosting: `firebase.json` gets the `/api/**` → Cloud Run
   `cl-cms-api` (`us-central1`) rewrite before the SPA fallback, and the `**` header block no longer applies to
   `/api/**` (the API sends its own caching and framing headers); `.env.cms-test` builds `http` with an empty
   `VITE_API_BASE_URL` (same origin, nothing environment-specific baked in); `env.README.md` §3 and `docs/deploy.md`

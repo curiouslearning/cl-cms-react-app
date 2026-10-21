@@ -11,13 +11,20 @@
     "trailingSlash": false,
     "rewrites": [
       {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "cl-cms-api",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "!/assets/**",
         "destination": "/index.html"
       }
     ],
     "headers": [
       {
-        "source": "**",
+        "source": "!/api/**",
         "headers": [
           {
             "key": "Cache-Control",

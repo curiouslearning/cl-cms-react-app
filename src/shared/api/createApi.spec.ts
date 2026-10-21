@@ -32,6 +32,36 @@ describe('createApi', () => {
     expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
   })
 
+  describe('same origin: an empty or absent VITE_API_BASE_URL (spec 010, T020; Hosting rewrite)', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    it.each([
+      ['empty', ''],
+      ['absent', undefined],
+    ])('makes every request and every built URL relative /api/... when it is %s', async (_name, base) => {
+      const urls: string[] = []
+      const preview = { title: 'P', channel: 'development', orientation: 'portrait', entryUrl: '/api/previews/tok/?cr_lang=sw' }
+      jest.spyOn(window, 'fetch').mockImplementation((input: RequestInfo | URL) => {
+        const url = String(input)
+        urls.push(url)
+        const body = url.endsWith('/previews') ? preview : url.startsWith('/api/me') ? { authenticated: false, provider: 'mock', user: null } : {}
+        return Promise.resolve(new Response(JSON.stringify(body), { status: url.endsWith('/previews') ? 201 : 200 }))
+      })
+      const { api } = await createApi({ ...env, VITE_API_MODE: 'http', ...(base === undefined ? {} : { VITE_API_BASE_URL: base }) })
+      await api.session.getSession()
+      const info = await api.content.previewInfo('i1')
+      await api.uploads
+        .uploadEngine({ engineSlug: 'wg', file: new File(['z'], 'e.zip'), versionNotes: '', meta: null })
+        .catch(() => undefined)
+      expect(urls).toEqual(['/api/me', '/api/content-items/i1/previews', '/api/previews/tok/?cr_lang=sw', expect.stringMatching(/^\/api\//)])
+      expect(info.entryUrl).toBe('/api/previews/tok/?cr_lang=sw')
+      expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')
+      expect(api.graphemes.imageUrl('g1')).toBe('/api/graphemes/g1/image')
+      expect(api.graphemes.soundAudioUrl('g1', 's1')).toBe('/api/graphemes/g1/sounds/s1/audio')
+      expect(api.words.audioUrl('w1')).toBe('/api/words/w1/audio')
+    })
+  })
+
   it.each(['https://cms.example.org/', 'https://cms.example.org//'])(
     'drops a trailing slash from VITE_API_BASE_URL (%s), so paths never start with //',
     async (base) => {
