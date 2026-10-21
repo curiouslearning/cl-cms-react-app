@@ -214,6 +214,14 @@ Spec: [specs/012-web-image](../specs/012-web-image/spec.md).
 | Runtime settings | none, and no secrets: the API sends the Firebase settings (spec 010) |
 | State | none: admin API off, no saved config, no automatic HTTPS; Caddy's config and data dirs are `/tmp`, so `--read-only` with a tmpfs on `/tmp` works |
 | Health | `GET /healthz` → `200 ok`; the image's `HEALTHCHECK` calls it with busybox `wget` |
+| Shutdown | On SIGTERM, open requests get at most 5 s (`grace_period 5s`), well within a 10 s stop timeout |
+| Capabilities | None needed. The base image's file capability on `/usr/bin/caddy` (`cap_net_bind_service`) is removed (`setcap -r`), so the container also starts with `cap_drop: [ALL]` |
+
+Inherited from the `caddy` base image and **not used** here (harmless, listed so they don't surprise anyone):
+- `VOLUME /config /data`: Docker creates an anonymous volume for each on every `docker run` / Compose start. Caddy
+  writes nothing there (its dirs are `/tmp`). Remove them with `docker run --rm` or `docker compose down -v`, or
+  mount a tmpfs over them if a read-only policy forbids volumes.
+- `EXPOSE 80 443 2019`: metadata only. The server listens on 8080 alone (no TLS, admin API off); publish `8080` only.
 
 How it serves, mirroring `firebase.json`:
 

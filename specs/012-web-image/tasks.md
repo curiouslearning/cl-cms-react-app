@@ -53,7 +53,7 @@ them red, then implements. Every commit passes `npm run verify`.
   it. Spec: `webImage.spec.ts`.
 - [X] T010 More config-text checks (QA): `no-store` on error answers, `encode` present, `/healthz` answered inline
   (`respond`, no file), and the `CMD` runs `/etc/caddy/Caddyfile`, the path the config is copied to.
-- [ ] T011 Docs: `docs/deploy.md` §7 notes what the Caddy base image adds that this image doesn't use (`VOLUME /config
+- [X] T011 Docs: `docs/deploy.md` §7 notes what the Caddy base image adds that this image doesn't use (`VOLUME /config
   /data` as anonymous volumes, `EXPOSE 80 443 2019` in the metadata), the shutdown grace and the dropped file
   capability.
 
