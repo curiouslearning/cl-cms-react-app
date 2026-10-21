@@ -32,7 +32,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
   throwaway git repository
 - [X] T006 [US3] `scripts/ci/changelog.sh release <version> [date]` and `check`. `test-ci.sh` cases (move, idempotent,
   missing section refused, `0.0.0` passes)
-- [ ] T007 [US4] `smoke.sh`: when `firebase.json` has a `run` rewrite, `/api/me` through Hosting answers 200 JSON (never
+- [X] T007 [US4] `smoke.sh`: when `firebase.json` has a `run` rewrite, `/api/me` through Hosting answers 200 JSON (never
   `index.html`). `test-ci.sh` case with a stub `curl`
 
 ## Phase 2: Workflows

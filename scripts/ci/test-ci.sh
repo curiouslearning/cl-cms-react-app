@@ -397,6 +397,70 @@ changelog_case 'changelog: a bad date is refused' fail 'is not YYYY-MM-DD' relea
 cases=$((cases + 1))
 if output=$(bash scripts/ci/changelog.sh check 2>&1); then pass 'changelog: the committed CHANGELOG.md passes'; else fail "changelog: committed: $output"; fi
 
+# smoke.sh's /api checks (spec 011 FR-009) in a scratch copy, with a stub curl serving the routes in $SMOKE_ROUTES:
+# "<path> <status> <content-type> <cache-control, _ for spaces> <body: index | text> [location]".
+smoke_root="$tmp/smoke"
+mkdir -p "$smoke_root/scripts" "$smoke_root/dist/assets" "$smoke_root/bin"
+cp -R scripts/ci "$smoke_root/scripts/ci"
+printf '<script type="module" crossorigin src="/assets/index-smoke.js"></script>\n' > "$smoke_root/dist/index.html"
+cat > "$smoke_root/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+out='' headers='' url=''
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    -D) headers=$2; shift ;;
+    -w | --max-time) shift ;;
+    http*) url=$1 ;;
+  esac
+  shift
+done
+path=/${url#*://*/}
+line=$(awk -v p="$path" '$1 == p' "$SMOKE_ROUTES")
+[ -n "$line" ] || line='* 404 text/plain no-cache text'
+read -r _ status type cache body location <<< "$line"
+{
+  printf 'HTTP/2 %s\r\ncontent-type: %s\r\ncache-control: %s\r\nx-content-type-options: nosniff\r\n' "$status" "$type" "${cache//_/ }"
+  if [ -n "$location" ]; then printf 'location: %s\r\n' "$location"; fi
+} > "$headers"
+if [ "$body" = index ]; then cat "$SMOKE_INDEX" > "$out"; else printf '%s' "$body" > "$out"; fi
+printf '%s' "$status"
+STUB
+chmod +x "$smoke_root/bin/curl"
+site_routes='/ 200 text/html no-cache index
+/assets/index-smoke.js 200 text/javascript public,_max-age=600 text
+/assets/__smoke-missing-local.js 404 text/html no-cache text
+/languages 200 text/html no-cache index'
+api_ok='/api/me 200 application/json private,_no-store {"authenticated":false}
+/api/previews/x/ 404 application/json no-store {"error":{"code":"not_found"}}'
+
+# smoke_case NAME FIREBASE_JSON ROUTES pass|fail MESSAGE
+smoke_case() {
+  local name=$1 firebase=$2 routes=$3 outcome=$4 message=$5 output status=0
+  cases=$((cases + 1))
+  printf '%s\n' "$firebase" > "$smoke_root/firebase.json"
+  printf '%s\n' "$routes" > "$smoke_root/routes"
+  output=$(env -u APP_URL -u CIRCLE_SHA1 PATH="$smoke_root/bin:$PATH" SMOKE_ROUTES="$smoke_root/routes" \
+    SMOKE_INDEX="$smoke_root/dist/index.html" SMOKE_FALLBACK_URL=https://site.test SMOKE_ATTEMPTS=1 SMOKE_DELAY_SECONDS=0 \
+    bash "$smoke_root/scripts/ci/smoke.sh" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+with_rewrite='{"hosting":{"rewrites":[{"source":"/api/**","run":{"serviceId":"cl-cms-api","region":"us-central1"}},{"source":"!/assets/**","destination":"/index.html"}]}}'
+without_rewrite='{"hosting":{"rewrites":[{"source":"!/assets/**","destination":"/index.html"}]}}'
+smoke_case 'smoke: the site and the API through the rewrite' "$with_rewrite" "$site_routes"$'\n'"$api_ok" pass 'Smoke test passed'
+smoke_case 'smoke: no rewrite, no /api checks' "$without_rewrite" "$site_routes" pass 'Smoke test passed'
+smoke_case 'smoke: /api/me served by the SPA fallback' "$with_rewrite" "$site_routes"$'\n/api/me 200 text/html no-cache index\n/api/previews/x/ 404 application/json no-store {}' \
+  fail 'expected JSON from the API'
+smoke_case 'smoke: /api/me unreachable' "$with_rewrite" "$site_routes"$'\n/api/me 502 text/html no-cache text\n/api/previews/x/ 404 application/json no-store {}' \
+  fail 'GET /api/me (Hosting → Cloud Run) answered 502'
+smoke_case 'smoke: a trailing slash redirected away from the API' "$with_rewrite" "$site_routes"$'\n/api/me 200 application/json no-store {}\n/api/previews/x/ 301 text/html no-cache text /api/previews/x' \
+  fail "answered 301 to '/api/previews/x'"
+smoke_case 'smoke: a trailing slash served index.html' "$with_rewrite" "$site_routes"$'\n/api/me 200 application/json no-store {}\n/api/previews/x/ 200 text/html no-cache index' \
+  fail 'served index.html instead of the API'
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
