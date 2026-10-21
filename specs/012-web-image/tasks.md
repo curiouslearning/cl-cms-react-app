@@ -31,6 +31,9 @@ them red, then implements. Every commit passes `npm run verify`.
   test knobs (fixed `:8080`, `/srv`). Spec: `src/app/webImage.spec.ts` (no environment placeholders in the Caddyfile;
   the check script never spawns a process).
 
+- [ ] T006 Keep LF line endings for the image files on every checkout (`.gitattributes`: `Dockerfile`, `.dockerignore`,
+  `docker/**`), so a Windows checkout can't feed CRLF continuations to `docker build`. Spec: `webImage.spec.ts`.
+
 ## Phase 3: Polish
 
 - [ ] T003 Docs: `docs/deploy.md` "The web image" (build, run locally, what it expects from the edge, checks) and a
@@ -40,4 +43,4 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Dependencies
 
-T001 → T002 → T005 → T003 → T004.
+T001 → T002 → T005 → T006 → T003 → T004.
