@@ -135,7 +135,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `src/app/hosting.spec.ts` (rewrite order, header scope), `createApi.spec.ts` (an empty or absent base URL makes every
   request, preview, icon, image and audio URL relative `/api/...`).
 
-- [ ] T021 Fix T020 (QA round 4): pin the `trailingSlash: false` decision against previews. Firebase documents that
+- [X] T021 Fix T020 (QA round 4): pin the `trailingSlash: false` decision against previews. Firebase documents that
   "The `trailingSlash` attribute does not affect rewrites to dynamic content served by Cloud Functions or Cloud Run"
   (Hosting full-config, "Control trailing slashes"), so the API's `/api/previews/<token>/` entry keeps its slash and
   the setting stays for the SPA's own URLs. `hosting.spec.ts` pins that `/api/**` is a Cloud Run rewrite (the
