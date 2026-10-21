@@ -22,6 +22,9 @@ FROM caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f43
 ENV XDG_CONFIG_HOME=/tmp XDG_DATA_HOME=/tmp
 COPY docker/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
+# The base image grants caddy cap_net_bind_service=+ep (for ports below 1024). :8080 doesn't need it, and with the file
+# capability set the binary can't start as a non-root user whose capabilities are dropped (cap_drop: [ALL]).
+RUN setcap -r /usr/bin/caddy
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

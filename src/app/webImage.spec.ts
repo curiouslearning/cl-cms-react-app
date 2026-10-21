@@ -127,6 +127,10 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
   it('serves with Caddy as a non-root user on :8080, with a health check and no writable state outside /tmp (FR-001)', () => {
     expect(froms[1]).toMatch(/^caddy:2\.\d+\.\d+-alpine@/)
     expect(dockerfile).toMatch(/^USER 10001:10001$/m)
+    // The official image gives caddy cap_net_bind_service=+ep; with cap_drop: [ALL] it then can't start as 10001 (T009).
+    const setcap = dockerfile.search(/^RUN setcap -r \/usr\/bin\/caddy$/m)
+    expect(setcap).toBeGreaterThan(-1)
+    expect(setcap).toBeLessThan(dockerfile.search(/^USER /m))
     expect(dockerfile).toMatch(/^EXPOSE 8080$/m)
     // Instructions may continue over lines ending in a backslash.
     const joined = dockerfile.replace(/\\\r?\n\s*/g, ' ')
