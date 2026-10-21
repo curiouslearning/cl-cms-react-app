@@ -51,6 +51,11 @@ describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
     expect(caddyfile).toMatch(/^\troot \* \/srv$/m)
   })
 
+  it('stops within the 10 s SIGTERM budget: a 5 s grace period in the global options (T008)', () => {
+    const globals = caddyfile.slice(0, at('(security_headers)'))
+    expect(globals).toMatch(/^\tgrace_period 5s$/m)
+  })
+
   it('needs no runtime settings: no environment placeholders (FR-007, T005)', () => {
     expect(caddyfile).not.toContain('{$')
   })

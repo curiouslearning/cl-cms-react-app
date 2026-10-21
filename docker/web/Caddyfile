@@ -5,6 +5,8 @@
 	admin off
 	persist_config off
 	auto_https off
+	# On SIGTERM, let open requests finish for at most 5 s: well within the stack's 10 s stop budget.
+	grace_period 5s
 	log {
 		output stdout
 		format json

@@ -46,7 +46,7 @@ them red, then implements. Every commit passes `npm run verify`.
 - [X] T007 Fix T002: the `.dockerignore` check evaluates the patterns (last match wins) over sample paths (`.env`,
   `.env.local`, `.env.cms-test.local`, `node_modules/x`, `dist/index.html`, `.git/HEAD` excluded; the build's files
   included) and requires the `!` lines to be exactly the allowlist, so `!node_modules/`, `!.env*` or `!**` fail.
-- [ ] T008 Fix T001: `grace_period 5s` in the Caddyfile's global options, so the server exits cleanly well within the
+- [X] T008 Fix T001: `grace_period 5s` in the Caddyfile's global options, so the server exits cleanly well within the
   10 s SIGTERM budget of the infra contract. Spec: `webImage.spec.ts`.
 - [ ] T009 Fix T002: `RUN setcap -r /usr/bin/caddy` before `USER`. The official image gives the binary
   `cap_net_bind_service=+ep`, which would stop it starting as UID 10001 under `cap_drop: [ALL]`, and :8080 doesn't need
