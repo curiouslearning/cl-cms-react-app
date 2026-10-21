@@ -125,7 +125,17 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   any kept after a failed `deleteApp`), in parallel and never rejecting, so no earlier project's user survives a
   sign-out (FR-006). Spec: `firebaseGoogleSignIn.spec.ts`.
 
+## Phase 8: Same-origin deployment (runbook F4, orchestrator decision 2026-10-21)
+
+- [ ] T020 Serve the API same-origin through Firebase Hosting: `firebase.json` gets the `/api/**` → Cloud Run
+  `cl-cms-api` (`us-central1`) rewrite before the SPA fallback, and the `**` header block no longer applies to
+  `/api/**` (the API sends its own caching and framing headers); `.env.cms-test` builds `http` with an empty
+  `VITE_API_BASE_URL` (same origin, nothing environment-specific baked in); `env.README.md` §3 and `docs/deploy.md`
+  explain the same-origin layout (the `__session` cookie, previews' `frame-ancestors 'self'`). Specs:
+  `src/app/hosting.spec.ts` (rewrite order, header scope), `createApi.spec.ts` (an empty or absent base URL makes every
+  request, preview, icon, image and audio URL relative `/api/...`).
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 → T006, T007 → T008, T009 → T010. T008 can start after T005. QA fixes T011–T018
-follow T010, in order; T019 follows T018.
+follow T010, in order; T019 follows T018; T020 follows T019.
