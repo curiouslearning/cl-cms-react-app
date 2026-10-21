@@ -195,3 +195,87 @@ during the bad release recover within 10 minutes, or at once with a hard reload 
 | `Unable to deploy to Hosting as there is no Hosting site` | Hosting isn't set up in that project, or `FIREBASE_SITE` names a site that doesn't exist |
 | `smoke test failed … another release is live` | The site serves a different `index.html` than the one just built. Deploys are serialized, so the release didn't take effect or someone deployed outside the pipeline (console or CLI); check the site's release history in the Firebase console |
 | `WARNING: … not answering 200 (custom domain not connected yet?)` | `APP_URL` didn't answer; the deploy was checked on `*.web.app` instead. Finish the custom domain (cms.md §7.8.2) |
+
+## 7. The web image (test VM, spec 012)
+
+On the test VM (`cl-cms-test`, one Compute Engine VM with Docker Compose) the CMS runs as containers: an edge Caddy
+(TLS for the `sslip.io` host; `/api/*` → the API container; everything else → this **web** container), the API and
+Postgres. Firebase Hosting isn't used there, and `firebase.json` stays as it is for Hosting.
+Spec: [specs/012-web-image](../specs/012-web-image/spec.md).
+
+### What the image is
+
+| | |
+| --- | --- |
+| Files | [Dockerfile](../Dockerfile), [.dockerignore](../.dockerignore) (an allowlist), [docker/web/Caddyfile](../docker/web/Caddyfile) |
+| Build stage | `node:22.23.3-alpine` (CI's Node), pinned by digest: `npm ci`, then `npm run build -- --mode "$BUILD_MODE"` |
+| Build argument | `BUILD_MODE`, default `cms-test`: reads `.env.cms-test` (`VITE_API_MODE=http`, empty `VITE_API_BASE_URL`: the app calls `/api/...` on its own origin) |
+| Runtime | `caddy:2.11.7-alpine`, pinned by digest; UID `10001` (non-root); **HTTP on :8080**; site in `/srv` |
+| Runtime settings | none, and no secrets: the API sends the Firebase settings (spec 010) |
+| State | none: admin API off, no saved config, no automatic HTTPS; Caddy's config and data dirs are `/tmp`, so `--read-only` with a tmpfs on `/tmp` works |
+| Health | `GET /healthz` → `200 ok`; the image's `HEALTHCHECK` calls it with busybox `wget` |
+
+How it serves, mirroring `firebase.json`:
+
+| Request | Answer |
+| --- | --- |
+| `/`, any app route (`/languages`, `/apps/x/contents/y/`, with or without a trailing slash) | `200` with `index.html`, `Cache-Control: no-cache` |
+| An existing `/assets/*` file (content-hashed) | `200`, `Cache-Control: public, max-age=31536000, immutable` |
+| A missing `/assets/*` file | `404`, `no-store`: never `index.html`, never cached as immutable |
+| Other site files (`/favicon.svg`, `/prefetch.json`) | `200`, `no-cache` |
+| `/api`, `/api/*` | `404 Not found`, `no-store`. The edge must send these to the API; this container never serves them |
+| `/healthz` | `200 ok`, `no-store` |
+| Every answer, errors included | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`; no `Server` header; gzip or zstd when asked |
+
+Not mirrored: Hosting's trailing-slash redirect (the app accepts both forms).
+
+### What the edge must do
+
+- Terminate TLS for the public host, and set HSTS there if wanted.
+- Route `/api/*` (and `/api`) to the API container, and everything else to `web:8080` over plain HTTP.
+- Pass the `Host` through. The web container doesn't care about it; the API builds its public links from its own
+  settings.
+- The API's session cookie works as-is on the one origin. It is first-party, so its name doesn't matter here (the
+  `__session` name is a Firebase Hosting requirement only).
+
+### Build and run
+
+```bash
+docker build -t cl-cms-web .                                   # cms-test settings (http, same origin)
+docker build --build-arg BUILD_MODE=cms-prod -t cl-cms-web:prod .
+docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 cl-cms-web
+```
+
+Alone, without the edge, the app loads but its `/api` calls get the container's 404, so sign-in shows the "can't
+check your session" screen. That's expected.
+
+### Checks to run where Docker is available
+
+Docker isn't on the development machine, so these haven't run yet. The gates only check the config text
+(`src/app/webImage.spec.ts`).
+
+```bash
+# 1. Lint the Dockerfile (hadolint v2.15.1, pinned)
+docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
+
+# 2. Validate and format-check the Caddyfile with the image's own Caddy
+docker run --rm -v "$PWD/docker/web/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f \
+  sh -c 'caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && caddy fmt --diff /etc/caddy/Caddyfile'
+
+# 3. Build, start read-only and wait for the health check
+docker build -t cl-cms-web .
+docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 cl-cms-web
+until [ "$(docker inspect -f '{{.State.Health.Status}}' cl-cms-web)" = healthy ]; do sleep 1; done
+docker exec cl-cms-web id -u                                   # expect 10001
+
+# 4. The behaviour check: every row of the table above (25 checks), then stop the container
+node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080
+docker stop cl-cms-web
+
+# 5. Spot checks by hand
+curl -sI http://127.0.0.1:8080/languages | grep -i -E '^(HTTP|cache-control|x-frame-options)'   # 200, no-cache, SAMEORIGIN
+curl -sI http://127.0.0.1:8080/assets/nope.js | head -1                                         # 404
+curl -s  -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/api/me                          # 404
+curl -s  http://127.0.0.1:8080/healthz                                                          # ok
+```

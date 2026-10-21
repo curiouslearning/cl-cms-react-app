@@ -36,7 +36,7 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Phase 3: Polish
 
-- [ ] T003 Docs: `docs/deploy.md` "The web image" (build, run locally, what it expects from the edge, checks) and a
+- [X] T003 Docs: `docs/deploy.md` "The web image" (build, run locally, what it expects from the edge, checks) and a
   CHANGELOG entry (the image, the two base images). (FR-009)
 - [ ] T004 Generate `specs/012-web-image/test-plan.md` (traceability, the binary check's output, gates, what only
   `docker build` proves).

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md) §7): a `Dockerfile` that
+  builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
+  non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s
+  behaviour: `index.html` for app routes, immutable caching for existing hashed assets, a 404 for missing ones,
+  `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
+  runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
+  `caddy:2.11.7-alpine` (runtime, Apache-2.0).
+
 - **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
   [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the
   `firebase` provider, the sign-in screen offers **Sign in with Google**. Google's account chooser opens in a popup
