@@ -24,14 +24,22 @@ Values are read when `npm run dev` starts or when `npm run build` runs. Restart 
 Nothing to configure: `npm run dev` uses the in-memory mock by default. The sign-in screen offers "Sign in as admin /
 user / contributor". `window.cmsMock` in the browser console simulates failures (README → Running it).
 
+To try Google sign-in without Google (spec 010), run `cmsMock.setProvider('firebase')` in the console and reload: the
+sign-in screen shows "Sign in with Google", and a fake Google sign-in signs in as the mock's first admin.
+`cmsMock.nextGoogleSignIn({ email: 'stranger@example.org' })` tries an account that isn't allowed, and
+`cmsMock.nextGoogleSignIn({ failure: 'cancelled' | 'popup-blocked' | 'network' })` tries a failure. The setting lasts
+for the tab; `cmsMock.setProvider('mock')` brings the role picker back. The real Google sign-in code is never loaded in
+mock mode.
+
 `VITE_API_BASE_URL` still sets where **Launch** points a launched app for its content (Apps, spec 008):
 `<VITE_API_BASE_URL>/api/public/contents/<id>`, or the CMS's own address when it is empty, the same address HTTP mode
 builds. The mock serves nothing there, so the app can only load the content if a real API with that content answers.
 
 ## 2. Local HTTP mode against cl-cms-express-api
 
-1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. The CMS needs `PORT=3000` and
-   `AUTH_PROVIDER=mock` (sign in by role, no Google). For its data, the API runs in one of two modes:
+1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. The CMS needs `PORT=3000`, and
+   `AUTH_PROVIDER=mock` for sign-in by role, or `AUTH_PROVIDER=firebase` with a Firebase project for Google sign-in
+   (section 4). For its data, the API runs in one of two modes:
    - `DATA_SOURCE=mock`: in-memory sample data, no database. This is the code default
      (`cl-cms-express-api/src/config/env.ts`).
    - `DATA_SOURCE=postgres`: a local PostgreSQL 16 at `DATABASE_URL` (see "Local Postgres" in the API's
@@ -96,5 +104,26 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
 If the CMS is served under a sub-path (for example `/cms/`), build with Vite's base option:
 `npm run build -- --base=/cms/`. Routing follows it automatically (`import.meta.env.BASE_URL`).
 
-Google sign-in (F-LATER-1) will need no CMS setting: the server reports `provider: "google"` and the sign-in screen
-switches to "Sign in with Google". Its OAuth client ID and secret belong to the API's configuration, never here.
+## 4. Sign-in: mock, a dedicated Firebase project, or a common Firebase project (spec 010)
+
+Which sign-in the CMS shows is decided by the **API**, not by this app's build: one build serves all three modes, and
+switching needs no rebuild and no `VITE_*` setting. On every session check (`GET /api/me`) the API reports its
+`provider`, and for Firebase it also sends the project's web settings (`apiKey`, `authDomain`, `projectId`,
+`tenantId`). These are public by design: they name the Firebase project, they authorize nothing.
+
+| Mode | API setting | What the sign-in screen shows |
+| ---- | ----------- | ----------------------------- |
+| **Mock auth** | `AUTH_PROVIDER=mock` | The role picker ("Sign in as admin / user / contributor") and a note that Google sign-in isn't configured |
+| **Dedicated Firebase project** (one project just for the CMS) | `AUTH_PROVIDER=firebase` with that project's settings, no tenant | "Sign in with Google" |
+| **Common Firebase project** (shared with other apps, the CMS in its own tenant) | `AUTH_PROVIDER=firebase` with the shared project's settings and the CMS tenant | "Sign in with Google", signing in to the tenant |
+
+The API's Firebase settings are listed in `../cl-cms-express-api/env.README.md`.
+
+How Google sign-in works: clicking "Sign in with Google" downloads the Firebase sign-in code (a separate file, never
+part of the start-up download), opens Google's account chooser in a popup, and hands the resulting ID token to the
+API (`POST /api/session`). The API checks it and its allowlist and sets the usual `cl_cms_session` cookie. Firebase
+keeps its own sign-in in memory only, and signing out ends it too, so the next person chooses their own account.
+
+For Google sign-in to open, the Firebase project must list the CMS's address as an **authorized domain**: `localhost`
+for local development, and the test and prod sites (the devops Firebase module sets them for test). The browser must
+allow pop-ups for the CMS; when it blocks one, the sign-in screen says so.

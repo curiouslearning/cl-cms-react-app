@@ -86,7 +86,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 5: Polish
 
-- [ ] T008 [P] Docs: `env.README.md` (the three modes: mock auth, dedicated Firebase project, common project with
+- [X] T008 [P] Docs: `env.README.md` (the three modes: mock auth, dedicated Firebase project, common project with
   tenant; switched on the API; no `VITE_*` setting; authorized domains; the mock's `setProvider`), `README.md` (sign-in
   section and `cmsMock` handles). (FR-012)
 - [ ] T009 Update `CHANGELOG.md` under `[Unreleased]`: Google sign-in, the mock Firebase provider, the new dependencies

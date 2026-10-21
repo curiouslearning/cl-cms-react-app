@@ -30,6 +30,9 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.setOffline(true)` | Every API call fails as if the server were down, until `cmsMock.setOffline(false)` |
 | `cmsMock.failNextPublish('R2 down')` | The next publish to PUBLIC fails |
 | `cmsMock.expireSession()` | The next call reports an expired session |
+| `cmsMock.setProvider('firebase')` + reload | The sign-in screen shows "Sign in with Google" (a fake; `'mock'` brings the role picker back) |
+| `cmsMock.nextGoogleSignIn({ email: 'stranger@example.org' })` | The next Google sign-in uses that account (not on the list: "isn't allowed") |
+| `cmsMock.nextGoogleSignIn({ failure: 'popup-blocked' })` | The next Google sign-in fails: `'cancelled'`, `'popup-blocked'` or `'network'` |
 | `cmsMock.reset()` | Restores the seed data |
 
 ### Against the CMS API (cl-cms-express-api)
@@ -50,7 +53,8 @@ Every setting, and where its value comes from (mock, local, production), is in [
 
 The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-cms-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
-sign-in, the sign-in screen shows the same role picker as mock mode. All 44 `CmsApi` operations work over HTTP:
+sign-in, the sign-in screen shows the same role picker as mock mode; with its Firebase sign-in it shows "Sign in
+with Google" (spec 010; the three sign-in modes are in [env.README.md](env.README.md) §4). All 44 `CmsApi` operations work over HTTP:
 uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it
 twice), icons load same-origin, and previews play from the API's sandboxed capability URLs. Rate limits and in-progress
 uploads say when to try again, and server errors end with the request id to quote in a bug report. Pages only use
