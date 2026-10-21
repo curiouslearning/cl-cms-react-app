@@ -18,7 +18,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
   but empty `VITE_API_BASE_URL` (same origin) and still refuses a missing key or an empty `VITE_API_MODE`;
   `mode_for development` (`.env.cms-development`). `test-ci.sh`: empty-base cases (test and prod), missing key,
   `development` mode; the committed `.env.cms-test` (T020) passes again
-- [ ] T002 [US4][US5] `deploy.sh` on GitHub Actions: `lib.sh credentials_source` (CircleCI token, else a readable
+- [X] T002 [US4][US5] `deploy.sh` on GitHub Actions: `lib.sh credentials_source` (CircleCI token, else a readable
   `GOOGLE_APPLICATION_CREDENTIALS` file, else fail naming both); CircleCI-only variables required only on CircleCI; run
   label from `DEPLOY_RUN_LABEL`. `test-ci.sh` cases for `credentials_source`
 - [ ] T003 [US4][US5] `scripts/ci/hosting-release.sh before|after|rollback <workspace>` (Hosting REST, token in a

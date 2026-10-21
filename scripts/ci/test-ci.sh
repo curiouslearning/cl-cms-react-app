@@ -112,6 +112,24 @@ expect_mode prod cms-prod
 expect_mode staging fail
 expect_mode production fail
 
+# credentials_source (spec 011, research R5): CircleCI token first, else a readable credentials file, else a refusal.
+expect_credentials() {
+  local name=$1 expected=$2 token=$3 file=$4 got status=0
+  cases=$((cases + 1))
+  got=$( (CIRCLE_OIDC_TOKEN="$token" GOOGLE_APPLICATION_CREDENTIALS="$file" credentials_source) 2>&1) || status=$?
+  case $expected in
+    circleci | file)
+      if [ "$status" -eq 0 ] && [ "$got" = "$expected" ]; then pass "$name"; else fail "$name: got status $status: $got"; fi ;;
+    *)
+      if [ "$status" -ne 0 ] && [[ "$got" == *"$expected"* ]]; then pass "$name"; else fail "$name: expected '$expected', got status $status: $got"; fi ;;
+  esac
+}
+printf '{}' > "$tmp/gha-creds.json"
+expect_credentials 'credentials: CircleCI token wins' circleci 'eyJ.token.sig' "$tmp/gha-creds.json"
+expect_credentials 'credentials: GitHub Actions file' file '' "$tmp/gha-creds.json"
+expect_credentials 'credentials: unreadable file' "which can't be read" '' "$tmp/missing.json"
+expect_credentials 'credentials: none' 'run google-github-actions/auth first' '' ''
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass

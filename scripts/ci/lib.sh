@@ -153,6 +153,21 @@ require_on_main() {
   printf 'Commit %s is on origin/main\n' "$head"
 }
 
+# Where deploy.sh's Google credentials come from (spec 011, research R5). Prints "circleci" when CIRCLE_OIDC_TOKEN is
+# set (deploy.sh writes the external-account file itself), else "file" when GOOGLE_APPLICATION_CREDENTIALS names a
+# readable file (GitHub Actions: google-github-actions/auth wrote it). Fails otherwise. Never prints a credential.
+credentials_source() {
+  if [ -n "${CIRCLE_OIDC_TOKEN:-}" ]; then
+    echo 'circleci'
+  elif [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
+    [ -r "$GOOGLE_APPLICATION_CREDENTIALS" ] ||
+      die "GOOGLE_APPLICATION_CREDENTIALS names $GOOGLE_APPLICATION_CREDENTIALS, which can't be read"
+    echo 'file'
+  else
+    die 'no Google credentials: on CircleCI the job must use a context (CIRCLE_OIDC_TOKEN); on GitHub Actions run google-github-actions/auth first (GOOGLE_APPLICATION_CREDENTIALS)'
+  fi
+}
+
 # A path Node can open: Git Bash on Windows (local runs) needs a Windows path; on CircleCI this is a no-op.
 node_path() {
   if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
