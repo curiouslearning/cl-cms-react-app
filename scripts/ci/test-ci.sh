@@ -130,6 +130,80 @@ expect_credentials 'credentials: GitHub Actions file' file '' "$tmp/gha-creds.js
 expect_credentials 'credentials: unreadable file' "which can't be read" '' "$tmp/missing.json"
 expect_credentials 'credentials: none' 'run google-github-actions/auth first' '' ''
 
+# hosting-release.sh (spec 011, research R8) against stub gcloud and curl. The stub curl keeps the live version in
+# $STUB_STATE, answers GET .../channels/live with it and makes a POST .../releases?versionName=X live; it logs its
+# arguments, so the test can check that the token never appears on a command line.
+stubs="$tmp/stub-bin"
+mkdir -p "$stubs"
+cat > "$stubs/gcloud" <<'STUB'
+#!/usr/bin/env bash
+[ "$*" = 'auth print-access-token' ] && [ -z "${STUB_NO_TOKEN:-}" ] && { echo 'fake-access-token'; exit 0; }
+exit 1
+STUB
+cat > "$stubs/curl" <<'STUB'
+#!/usr/bin/env bash
+out='' url='' post=no
+printf '%s\n' "$*" >> "$STUB_LOG"
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    -X) [ "$2" = POST ] && post=yes; shift ;;
+    -H | --data | --max-time) shift ;;
+    http*) url=$1 ;;
+  esac
+  shift
+done
+if [ "$post" = yes ]; then
+  [ -z "${STUB_POST_FAIL:-}" ] || exit 22
+  printf '%s' "${url#*versionName=}" > "$STUB_STATE"
+  printf '{}' > "$out"
+  exit 0
+fi
+live=$(cat "$STUB_STATE")
+if [ -n "$live" ]; then printf '{"release":{"version":{"name":"%s"}}}' "$live" > "$out"; else printf '{}' > "$out"; fi
+STUB
+chmod +x "$stubs/gcloud" "$stubs/curl"
+
+# hosting_case NAME VERB LIVE PREVIOUS DEPLOYED EXPECT(pass|fail) MESSAGE EXPECT_LIVE [EXTRA_ENV]
+# PREVIOUS/DEPLOYED: a version, '' (recorded empty) or '-' (no file).
+hosting_case() {
+  local name=$1 verb=$2 live=$3 previous=$4 deployed=$5 outcome=$6 message=$7 expect_live=$8 extra=${9:-} dir output status=0 problems=''
+  cases=$((cases + 1))
+  dir="$tmp/hosting-$cases"
+  mkdir -p "$dir/ws"
+  printf '%s' "$live" > "$dir/state"
+  : > "$dir/log"
+  if [ "$previous" != '-' ]; then printf '%s\n' "$previous" > "$dir/ws/previous-version"; fi
+  if [ "$deployed" != '-' ]; then printf '%s\n' "$deployed" > "$dir/ws/deployed-version"; fi
+  output=$(env ${extra:+"$extra"} PATH="$stubs:$PATH" STUB_STATE="$dir/state" STUB_LOG="$dir/log" FIREBASE_SITE=demo \
+    bash scripts/ci/hosting-release.sh "$verb" "$dir/ws" 2>&1) || status=$?
+  if [ "$outcome" = 'pass' ] && [ "$status" -ne 0 ]; then problems+=" failed ($status): $output;"; fi
+  if [ "$outcome" = 'fail' ] && [ "$status" -eq 0 ]; then problems+=" passed: $output;"; fi
+  if [ -n "$message" ] && [[ "$output" != *"$message"* ]]; then problems+=" output lacks '$message': $output;"; fi
+  if [ "$(cat "$dir/state")" != "$expect_live" ]; then problems+=" live is '$(cat "$dir/state")', expected '$expect_live';"; fi
+  if grep -q 'fake-access-token' "$dir/log"; then problems+=' token on a curl command line;'; fi
+  case $verb in
+    before) [ "$outcome" = fail ] || [ "$(cat "$dir/ws/previous-version")" = "$live" ] || problems+=' previous-version not recorded;' ;;
+    after) [ "$outcome" = fail ] || [ "$(cat "$dir/ws/deployed-version")" = "$live" ] || problems+=' deployed-version not recorded;' ;;
+  esac
+  if [ -z "$problems" ]; then pass "$name"; else fail "$name:$problems"; fi
+}
+v1=sites/demo/versions/v1
+v2=sites/demo/versions/v2
+v3=sites/demo/versions/v3
+hosting_case 'hosting: before records the live version' before "$v1" - - pass "Live on demo (before): $v1" "$v1"
+hosting_case 'hosting: before on a never-released site' before '' - - pass 'nothing yet' ''
+hosting_case 'hosting: after records the deployed version' after "$v2" "$v1" - pass "$v2" "$v2"
+hosting_case 'hosting: rollback restores the previous version' rollback "$v2" "$v1" "$v2" pass "serves $v1 again" "$v1"
+hosting_case 'hosting: rollback without an after record' rollback "$v2" "$v1" - pass "serves $v1 again" "$v1"
+hosting_case 'hosting: rollback leaves another deploy alone' rollback "$v3" "$v1" "$v2" fail 'another deploy is live' "$v3"
+hosting_case 'hosting: rollback when the deploy never went live' rollback "$v1" "$v1" - pass 'nothing to roll back' "$v1"
+hosting_case 'hosting: rollback with no earlier release' rollback "$v2" '' "$v2" fail 'no live release before this deploy' "$v2"
+hosting_case 'hosting: rollback without a before record' rollback "$v2" - "$v2" fail 'previous-version not found' "$v2"
+hosting_case 'hosting: rollback refused by the API' rollback "$v2" "$v1" "$v2" fail 'refused to release' "$v2" STUB_POST_FAIL=1
+hosting_case 'hosting: a foreign version name is refused' rollback "$v2" 'sites/other/versions/x' "$v2" fail 'unexpected previous version' "$v2"
+hosting_case 'hosting: no access token' before "$v1" - - fail 'could not get an access token' "$v1" STUB_NO_TOKEN=1
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass

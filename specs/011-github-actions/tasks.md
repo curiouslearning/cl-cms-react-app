@@ -21,7 +21,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 - [X] T002 [US4][US5] `deploy.sh` on GitHub Actions: `lib.sh credentials_source` (CircleCI token, else a readable
   `GOOGLE_APPLICATION_CREDENTIALS` file, else fail naming both); CircleCI-only variables required only on CircleCI; run
   label from `DEPLOY_RUN_LABEL`. `test-ci.sh` cases for `credentials_source`
-- [ ] T003 [US4][US5] `scripts/ci/hosting-release.sh before|after|rollback <workspace>` (Hosting REST, token in a
+- [X] T003 [US4][US5] `scripts/ci/hosting-release.sh before|after|rollback <workspace>` (Hosting REST, token in a
   header file); rollback only when the live version is still the one recorded by `after`, then verified. `test-ci.sh`
   cases with stub `gcloud`/`curl`
 - [ ] T004 [US3] `scripts/ci/release-bundle.sh build <version> <out>` / `unpack <dir> <env>` (one or two bundles,
