@@ -293,6 +293,72 @@ expect_bundle_refusal() {
 expect_bundle_refusal 'bundle: a version that is not vX.Y.Z' 1.2.3 'is not vX.Y.Z'
 expect_bundle_refusal 'bundle: a prerelease version' v1.2.3-rc.1 'is not vX.Y.Z'
 
+# check-release.sh (spec 011, research R9) in a throwaway clone: v1.0.0 on main, v1.1.0 on a side branch; a stub gh
+# answers the deployments API from STUB_DEPLOYMENT and STUB_DEPLOY_STATE.
+release_dir="$tmp/release"
+mkdir -p "$release_dir"
+(
+  cd "$release_dir"
+  git init --quiet --initial-branch=main origin
+  cd origin
+  git -c user.name=ci -c user.email=ci@example.org commit --quiet --allow-empty -m one
+  git tag v1.0.0
+  git checkout --quiet -b side
+  git -c user.name=ci -c user.email=ci@example.org commit --quiet --allow-empty -m two
+  git tag v1.1.0
+  git checkout --quiet main
+  cd ..
+  git clone --quiet origin clone
+) > /dev/null 2>&1
+cat > "$stubs/gh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$STUB_LOG"
+case $2 in
+  *'/statuses?'*) printf '%s\n' "${STUB_DEPLOY_STATE:-}" ;;
+  *'deployments?environment=test&sha='*) printf '%s\n' "${STUB_DEPLOYMENT:-}" ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$stubs/gh"
+script_dir=$PWD/scripts/ci
+
+# release_case NAME ENV VERSION CHECKOUT_REF GITHUB_REF pass|fail MESSAGE [EXTRA_ENV...]
+release_case() {
+  local name=$1 environment=$2 version=$3 checkout=$4 ref=$5 outcome=$6 message=$7 output status=0
+  shift 7
+  cases=$((cases + 1))
+  : > "$tmp/gh.log"
+  output=$( cd "$release_dir/clone" && git checkout --quiet "$checkout" &&
+    env "$@" PATH="$stubs:$PATH" STUB_LOG="$tmp/gh.log" GITHUB_REF="$ref" GITHUB_REPOSITORY=org/repo GH_TOKEN=t \
+      GITHUB_OUTPUT="$tmp/gh-output" bash "$script_dir/check-release.sh" "$environment" "$version" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+release_case 'release: test deploys a tag on main' test v1.0.0 v1.0.0 refs/tags/v1.0.0 pass 'on main'
+release_case 'release: a run started on a branch is refused' test v1.0.0 v1.0.0 refs/heads/main fail 'start'
+release_case 'release: the version must be the tag of the run' test v1.0.0 v1.0.0 refs/tags/v1.1.0 fail 'from the tag v1.0.0'
+release_case 'release: a tag off main is refused' test v1.1.0 v1.1.0 refs/tags/v1.1.0 fail 'is not on main'
+release_case 'release: a non-SemVer version is refused' test 1.0.0 v1.0.0 refs/tags/1.0.0 fail 'is not vX.Y.Z'
+release_case 'release: an unknown tag is refused' test v9.9.9 v1.0.0 refs/tags/v9.9.9 fail 'tag v9.9.9 not found'
+release_case 'release: the checkout must be the tag' test v1.0.0 side refs/tags/v1.0.0 fail 'not at tag v1.0.0'
+release_case 'release: production after a successful test deploy' production v1.0.0 v1.0.0 refs/tags/v1.0.0 pass \
+  'Test deployment 42 of v1.0.0: success' STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=success
+release_case 'release: production never deployed to test' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  'never deployed to test' STUB_DEPLOYMENT=
+release_case 'release: production after a failed test deploy' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  "is 'failure', not success" STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=failure
+release_case 'release: production while test waits for approval' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  "is 'waiting', not success" STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=waiting
+release_case 'release: an unknown environment' staging v1.0.0 v1.0.0 refs/tags/v1.0.0 fail 'usage'
+cases=$((cases + 1))
+if grep -q "sha=$(git -C "$release_dir/clone" rev-parse v1.0.0)" "$tmp/gh-output" 2> /dev/null; then
+  pass 'release: the commit goes to GITHUB_OUTPUT'
+else
+  fail 'release: no sha in GITHUB_OUTPUT'
+fi
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
