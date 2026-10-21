@@ -137,6 +137,17 @@ describe('HTTP session (US1, FR-007)', () => {
       expect(google.signOut).toHaveBeenCalledTimes(1)
     })
 
+    it('signs in with the settings of the latest session answer when the server changed project (T018)', async () => {
+      const shared = { ...fx.firebaseConfigJson, apiKey: 'AIza-shared', projectId: 'shared', tenantId: 'cms-x1' }
+      const { session, google } = setup({
+        'GET /api/me': [{ json: fx.firebaseSignedOutJson }, { json: { ...fx.firebaseSignedOutJson, firebase: shared } }],
+        'POST /api/session': { status: 200, json: fx.firebaseSignedInJson },
+      })
+      await session.getSession()
+      await googleSignIn(session)
+      expect(google.signIn).toHaveBeenLastCalledWith(shared)
+    })
+
     it('shows the email Google returned when the account is not allowed', async () => {
       const { session } = setup({
         'GET /api/me': { json: fx.firebaseSignedOutJson },
