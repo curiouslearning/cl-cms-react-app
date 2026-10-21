@@ -142,7 +142,9 @@ export function SignInPage({ onGoogleOffered }: SignInPageProps = {}) {
         <>
           {googleError ? <GoogleFailure error={googleError} /> : null}
           <Stack sx={{ alignItems: 'center' }}>
-            <Button disabled={busy} aria-busy={busy} onClick={() => void signInWithGoogle()}>
+            {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> (QA round 1, T011). The
+                one-at-a-time guard in signInWithGoogle ignores clicks while busy. */}
+            <Button aria-disabled={busy} aria-busy={busy} onClick={() => void signInWithGoogle()}>
               {googleLabel}
             </Button>
           </Stack>

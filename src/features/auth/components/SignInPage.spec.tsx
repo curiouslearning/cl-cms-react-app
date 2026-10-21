@@ -88,11 +88,32 @@ describe('SignInPage', () => {
       const button = await google()
       await userEvent.dblClick(button)
       const busy = screen.getByRole('button', { name: 'Signing in…' })
-      expect(busy).toBeDisabled()
+      expect(busy).toHaveAttribute('aria-disabled', 'true')
       expect(busy).toHaveAttribute('aria-busy', 'true')
       expect(signIn).toHaveBeenCalledTimes(1)
       finish({ configured: true, user: null })
       expect(await google()).toBeEnabled()
+    })
+
+    it('keeps keyboard focus on the button while signing in and after a failure (QA round 1, T011)', async () => {
+      const mock = firebase()
+      let fail: (error: unknown) => void = () => undefined
+      const signIn = jest.fn(() => new Promise<SessionInfo>((_resolve, reject) => (fail = reject)))
+      const api = { ...mock.api, session: { ...mock.api.session, signIn: { kind: 'google' as const, signIn } } }
+      renderRoute(<SignInPage />, { path: '/sign-in', api, controls: mock.controls })
+      const button = await google()
+      button.focus()
+      await userEvent.keyboard('{Enter}')
+      const busy = screen.getByRole('button', { name: 'Signing in…' })
+      // Browsers blur a disabled element (jsdom doesn't), so the busy button must stay enabled and only aria-disabled.
+      expect(busy).toBeEnabled()
+      expect(busy).toHaveAttribute('aria-disabled', 'true')
+      expect(busy).toHaveFocus()
+      await userEvent.keyboard('{Enter}')
+      expect(signIn).toHaveBeenCalledTimes(1)
+      fail(new SignInError('cancelled', 'x'))
+      await screen.findByRole('alert')
+      expect(await google()).toHaveFocus()
     })
 
     it('tells a person whose account is not allowed which email it was and how to get access (US2 scenario 1)', async () => {

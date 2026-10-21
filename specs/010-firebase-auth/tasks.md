@@ -97,7 +97,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 6: QA round 1 (2026-10-21, PASS WITH ISSUES)
 
-- [ ] T011 Fix T003: keep focus on "Sign in with Google" while it runs. The button stays focusable (`aria-disabled`
+- [X] T011 Fix T003: keep focus on "Sign in with Google" while it runs. The button stays focusable (`aria-disabled`
   plus the existing one-at-a-time guard) instead of `disabled`, which sent focus to `<body>` and never returned it
   after a failure. Spec: `SignInPage.spec.tsx` (focus stays on the button while busy and after a failure; a click
   while busy does nothing). (Constitution VI)
