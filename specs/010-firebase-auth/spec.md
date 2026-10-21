@@ -35,10 +35,11 @@ contract ([contracts/session-contract.md](./contracts/session-contract.md)).
 - Q: Does signing out end the Google sign-in too? → A: Yes. Signing out ends the CMS session and the Google sign-in in
   the tab, so the next person picks their own account. As today (spec 005, D-1), the next person starts on the CMS
   home page, never on the page the previous person was on.
-- Q: How can the firebase path be used without a real Google account (tests, local development, the mock-mode test
-  site)? → A: The in-browser mock can report `provider: firebase` and uses a fake Google sign-in that signs in as an
-  account on the mock's allowed-users list (or any email set from the console), including its failures. The real
-  Google sign-in code is never loaded in mock mode.
+- Q: How can the firebase path be used without a real Google account (tests, local development)? → A: The in-browser
+  mock can report `provider: firebase` and uses a fake Google sign-in that signs in as an account on the mock's
+  allowed-users list (or any email set from the console), including its failures. The console handle (`cmsMock`) is
+  only exposed by the development server, as today, so the deployed mock-mode test site keeps the role picker. The
+  real Google sign-in code is never loaded in mock mode.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -126,8 +127,8 @@ account, and check the Google sign-in was ended and the second person lands on t
 
 ### User Story 4 - Use the Google path with the in-browser mock (Priority: P3)
 
-Developers, testers and the mock-mode test site can switch the in-browser mock to the Firebase provider and walk
-through Google sign-in, including its failures, without a real Google account.
+Developers and testers (the development server and the automated tests) can switch the in-browser mock to the
+Firebase provider and walk through Google sign-in, including its failures, without a real Google account.
 
 **Why this priority**: keeps mock mode fully usable for the new screens; it isn't needed by real users.
 

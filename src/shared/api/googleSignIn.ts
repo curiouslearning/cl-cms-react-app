@@ -19,6 +19,19 @@ export interface GoogleSignIn {
   signOut(): Promise<void>
 }
 
+/** A failure of Google's window itself, as both adapters report it. */
+export type GoogleWindowFailure = 'cancelled' | 'popup-blocked' | 'network'
+
+const WINDOW_FAILURES: Readonly<Record<GoogleWindowFailure, string>> = {
+  cancelled: 'The Google sign-in window was closed before sign-in finished.',
+  'popup-blocked': 'The browser blocked the Google sign-in window.',
+  network: "Can't reach Google sign-in. Check your connection and try again.",
+}
+
+export function googleWindowFailure(reason: GoogleWindowFailure, options?: ErrorOptions): SignInError {
+  return new SignInError(reason, WINDOW_FAILURES[reason], options)
+}
+
 /** The server's refusal of a Google account (or any failure of the token exchange) as a `SignInError`. */
 function exchangeFailure(error: unknown, email: string | null): SignInError {
   if (error instanceof SignInError) return error

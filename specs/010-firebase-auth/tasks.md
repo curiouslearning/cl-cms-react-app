@@ -33,7 +33,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 2: User Story 4 - Google path in the in-browser mock (P3, needed by US1/US2 tests)
 
-- [ ] T002 [US4] The mock's Firebase provider (research R10): `db.session.provider` (seed `mock`), fake Google adapter
+- [X] T002 [US4] The mock's Firebase provider (research R10): `db.session.provider` (seed `mock`), fake Google adapter
   `src/shared/api/mock/fakeGoogle.ts` (default first listed admin, queued outcomes, `mock-google:` tokens), mock
   exchange (401 for a foreign token, 403 off the allowlist, the listed role otherwise), `session.signIn` as a getter
   (role picker or Google), controls `setProvider` / `nextGoogleSignIn` / `googleSignedIn`, `MockApiOptions.provider`;

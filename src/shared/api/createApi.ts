@@ -1,6 +1,7 @@
 import type { CmsApi } from './CmsApi'
 import { ROLES, type Role } from './types'
 import type { MockControls } from './mock/createMockApi'
+import type { MockProvider } from './mock/db'
 
 export type ApiMode = 'mock' | 'http'
 
@@ -43,6 +44,30 @@ export const mockSessionStore = {
   },
 }
 
+const MOCK_PROVIDER_KEY = 'cms.mock.provider'
+
+/**
+ * Remembers the mock's sign-in provider for the tab (spec 010, FR-010): `cmsMock.setProvider('firebase')` then a reload
+ * shows Google sign-in. Guarded like the role store.
+ */
+export const mockProviderStore = {
+  load(): MockProvider | null {
+    try {
+      const value = window.sessionStorage.getItem(MOCK_PROVIDER_KEY)
+      return value === 'mock' || value === 'firebase' ? value : null
+    } catch {
+      return null
+    }
+  },
+  save(provider: MockProvider): void {
+    try {
+      window.sessionStorage.setItem(MOCK_PROVIDER_KEY, provider)
+    } catch {
+      // Not remembering it only means switching again after a reload.
+    }
+  },
+}
+
 /** `VITE_API_BASE_URL` without a trailing slash: `https://api.example.org/` and `https://api.example.org` mean the same. */
 function apiBaseUrl(env: ApiEnv): string {
   return (env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
@@ -62,13 +87,16 @@ export async function createApi(env: ApiEnv): Promise<CreatedApi> {
     case 'mock': {
       const { createMockApi } = await import('./mock/createMockApi')
       const role = mockSessionStore.load()
+      const provider = mockProviderStore.load()
       const { api, controls } = createMockApi({
         delayMs: env.DEV ? 250 : 0,
         assetBase: env.BASE_URL,
         // Launch addresses point at the configured API in mock mode too (spec 008, research R3).
         apiBaseUrl: apiBaseUrl(env),
         onSessionChange: mockSessionStore.save,
+        onProviderChange: mockProviderStore.save,
         ...(role ? { signedInAs: role } : {}),
+        ...(provider ? { provider } : {}),
       })
       return { mode, api, mockControls: controls }
     }

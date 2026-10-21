@@ -249,7 +249,7 @@ function appData(): Pick<MockDb, 'apps' | 'appContents'> {
 
 export function defaultSeed(): MockDb {
   return {
-    session: { configured: true, user: null },
+    session: { configured: true, provider: 'mock', user: null },
     languages: [
       { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', createdAt: at(1) },
       { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', createdAt: at(1) },

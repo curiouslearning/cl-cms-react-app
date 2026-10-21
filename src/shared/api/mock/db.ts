@@ -136,8 +136,11 @@ export interface AppContentRecord {
   updatedBy: string | null
 }
 
+/** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
+export type MockProvider = 'mock' | 'firebase'
+
 export interface MockDb {
-  session: { configured: boolean; user: SessionUser | null }
+  session: { configured: boolean; provider: MockProvider; user: SessionUser | null }
   languages: LanguageRecord[]
   engineSlugs: string[]
   engines: Engine[]

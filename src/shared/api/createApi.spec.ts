@@ -1,4 +1,4 @@
-import { apiMode, createApi, mockSessionStore, type ApiEnv } from './createApi'
+import { apiMode, createApi, mockProviderStore, mockSessionStore, type ApiEnv } from './createApi'
 import { APP_SEED_IDS } from './mock/seed'
 
 // Typed like import.meta.env (src/vite-env.d.ts), so a renamed or mistyped setting fails the type check.
@@ -60,6 +60,26 @@ describe('createApi', () => {
     expect((await reloaded.api.languages.list()).map((l) => l.code)).toContain('zu')
     await reloaded.api.session.signOut()
     expect(mockSessionStore.load()).toBeNull()
+  })
+
+  it('keeps the mock’s Firebase provider across page loads in the tab (spec 010, US4 scenario 1)', async () => {
+    window.sessionStorage.clear()
+    const first = await createApi(env)
+    expect(first.api.session.signIn.kind).toBe('mock')
+    first.mockControls?.setProvider('firebase')
+    expect(mockProviderStore.load()).toBe('firebase')
+
+    const reloaded = await createApi(env)
+    expect(reloaded.api.session.signIn.kind).toBe('google')
+    reloaded.mockControls?.setProvider('mock')
+    expect((await createApi(env)).api.session.signIn.kind).toBe('mock')
+    window.sessionStorage.clear()
+  })
+
+  it('ignores an unknown stored provider', () => {
+    window.sessionStorage.setItem('cms.mock.provider', 'saml')
+    expect(mockProviderStore.load()).toBeNull()
+    window.sessionStorage.clear()
   })
 
   it('ignores unknown stored roles', () => {
