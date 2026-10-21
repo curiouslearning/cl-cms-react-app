@@ -74,8 +74,11 @@
 
 ## R7. One Firebase app per configuration
 
-- The adapter initializes a named app (`cl-cms`) on first use. When a later call brings a different configuration
-  (the server switched project or tenant), it deletes the old app and initializes again. `tenantId` is set on the `Auth`
+- The adapter initializes a named app on first use, one name per project (`cl-cms-1`, `cl-cms-2`, …). When a later
+  call brings a different project it deletes the old app and initializes a new one. If that deletion fails, the old
+  app stays registered with Firebase, so the adapter keeps it and reuses it should that project come back (QA round
+  1, T015: a single fixed name hit `app/duplicate-app` until a reload). A failure to read the ID token after a
+  successful popup ends the Firebase sign-in (T016). `tenantId` is set on the `Auth`
   instance before each popup (`auth.tenantId = config.tenantId`, `null` for a dedicated project).
 - `GoogleAuthProvider` gets `setCustomParameters({ prompt: 'select_account' })` (FR-002), so a second person never
   silently reuses the first person's Google account.

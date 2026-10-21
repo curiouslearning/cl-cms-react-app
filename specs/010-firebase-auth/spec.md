@@ -162,8 +162,13 @@ and a not-allowed email.
 
 ### Edge Cases
 
-- The server's session answer says `firebase` but its Firebase settings are missing or malformed: the answer is
-  treated as unexpected (the "server unavailable" screen with Retry, spec 005), not as signed out.
+- The server's session answer says `firebase` but its Firebase settings are missing, malformed or empty: the answer
+  is treated as unexpected (the "server unavailable" screen with Retry, spec 005), not as signed out.
+- The server accepts the token but answers that nobody is signed in: an unexpected answer, shown as a retryable
+  failure (QA round 1).
+- Google returns from the popup but its ID token can't be read: the Google sign-in is ended and a retryable failure
+  shows (QA round 1).
+- The busy "Signing in…" button keeps keyboard focus, and keeps it after a failure (QA round 1).
 - The server switches provider or Firebase project between visits: each sign-in uses the settings from the latest
   session answer.
 - Two quick clicks on "Sign in with Google": one sign-in runs.

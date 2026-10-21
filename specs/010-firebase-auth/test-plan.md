@@ -82,6 +82,19 @@
 | Unexpected Firebase codes named | `firebaseGoogleSignIn.spec.ts` → "names the Firebase code in an unexpected failure", `auth/unauthorized-domain`, `auth/invalid-api-key` → failed | ✅ |
 | Download hint only when Google is offered; shell hints kept | `SignInPage.spec.tsx` → "asks once for the early download of Google sign-in, only when it is offered (FR-009)"; `routes.spec.tsx` → "hints the Firebase SDK while a Firebase server’s sign-in page offers Google", "hints nothing for the role picker", "still hints the signed-in person’s likely-next sections from the shell (spec 004, T041)"; `prefetchManifest.spec.ts` → "hints the Firebase SDK chunk for Google sign-in (spec 010, research R3)" | ✅ |
 
+### QA round 1 (2026-10-21, PASS WITH ISSUES) → T011–T018
+
+| Finding | Fix | Covered by | Status |
+| ------- | --- | ---------- | ------ |
+| Focus fell to `<body>` on the disabled busy button | T011: `aria-disabled` + one-at-a-time guard | `SignInPage.spec.tsx` → "keeps keyboard focus on the button while signing in and after a failure (QA round 1, T011)" | ✅ |
+| Axe not run on the busy state and each notice (SC-005) | T012 | `a11y.spec.tsx` → "the Google sign-in screen in each state … while signing in", "with the %s notice" (7 reasons) | ✅ |
+| Deployed mock build honoured a stored provider | T013: only `env.DEV` reads it | `createApi.spec.ts` → "keeps the role picker in a deployed mock-mode build whatever the tab stored (spec 010, T013)" | ✅ |
+| Empty Firebase settings accepted | T014: non-empty strings | `dto.spec.ts` → "rejects a firebase session whose settings are with an empty API key (T014)" (and blank domain, empty project, empty tenant); `App.spec.tsx` → "… a firebase answer with an empty project …" | ✅ |
+| Project switch stuck after a failed `deleteApp` | T015: one app name per project, failed deletions kept and reused | `firebaseGoogleSignIn.spec.ts` → "switches project even when deleting the previous app fails, and reuses that app if it comes back (T015)" | ✅ |
+| `getIdToken()` failure after the popup | T016: Firebase sign-out + retryable failure | `firebaseGoogleSignIn.spec.ts` → "ends the Google sign-in when the ID token can’t be read after the popup (%s → %s, T016)" | ✅ |
+| 200 with `authenticated:false` silently ignored | T017: unexpected answer, retryable | `http/session.spec.ts` → "reports a success that is not signed in as an unexpected answer, and ends the Google sign-in (T017)"; `SignInPage.spec.tsx` → "says so when the server answers a Google sign-in without signing in (T017)" | ✅ |
+| Coverage gaps | T018 | `App.spec.tsx` → "shows the session-check failure screen, not a sign-in screen, for %s …", "never says the session expired when the server refuses the Google token (401) …"; `http/session.spec.ts` → "signs in with the settings of the latest session answer when the server changed project (T018)" | ✅ |
+
 ## 5. Manual & Exploratory Checklist
 
 Against cl-cms-express-api 012 with `AUTH_PROVIDER=firebase` ([quickstart.md](./quickstart.md)):
@@ -99,7 +112,12 @@ Against cl-cms-express-api 012 with `AUTH_PROVIDER=firebase` ([quickstart.md](./
 
 ## 6. Results
 
-### Latest `npm run verify` (branch tip after T009, 2026-10-21)
+### Latest gates (after T018, 2026-10-21)
+
+Lint ✅, typecheck ✅, test ✅ 2527/2527 (137 suites, Jest at half the cores), build ✅, size ✅ 135.99 kB of 150 kB with
+a sound chunk graph. Each of T011–T018 passed all five gates before its commit.
+
+### `npm run verify` (branch tip after T009, 2026-10-21)
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |

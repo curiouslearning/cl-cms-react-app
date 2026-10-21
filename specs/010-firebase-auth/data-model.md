@@ -82,7 +82,8 @@ The message is plain text for the UI. It never contains the token.
 ## HTTP decoding (`http/dto.ts`)
 
 `Provider = 'mock' | 'firebase'`. `SessionAnswer { provider; firebase: FirebaseWebConfig | null; info }`. `firebase` is
-required (all four keys, `tenantId` string or null) when the provider is `firebase`, and ignored otherwise.
+required (all four keys, non-empty; `tenantId` non-empty or null, T014) when the provider is `firebase`, and ignored
+otherwise. A sign-in answer that isn't authenticated is an unexpected answer (`failed`, T017).
 `info.configured = provider === 'firebase'`.
 
 ## Mock (`mock/db.ts`, `mock/fakeGoogle.ts`)
