@@ -185,4 +185,17 @@ describe('Firebase Google sign-in adapter (spec 010, FR-002, research R2, R7)', 
     await expect(reasonOf(google.signIn(dedicated))).resolves.toBe(reason)
     expect(fake.sdk.signOut).toHaveBeenCalledWith(fake.auths[0])
   })
+
+  it('signs out of every app it still holds, including one kept after a failed deleteApp (T019)', async () => {
+    const fake = fakeSdk()
+    fake.sdk.deleteApp.mockRejectedValue(new Error('delete failed'))
+    const google = createFirebaseGoogleSignIn(fake.load)
+    await google.signIn(dedicated)
+    await google.signIn(common)
+    fake.sdk.signOut.mockRejectedValueOnce(firebaseError('auth/network-request-failed'))
+    await expect(google.signOut()).resolves.toBeUndefined()
+    expect(fake.sdk.signOut).toHaveBeenCalledWith(fake.auths[0])
+    expect(fake.sdk.signOut).toHaveBeenCalledWith(fake.auths[1])
+    expect(fake.sdk.signOut).toHaveBeenCalledTimes(2)
+  })
 })

@@ -154,9 +154,10 @@ export function createFirebaseGoogleSignIn<
       }
     },
     async signOut(): Promise<void> {
-      // Never loads the SDK just to sign out (FR-006).
-      if (!current) return
-      await current.sdk.signOut(current.auth).catch(() => undefined)
+      // Never loads the SDK just to sign out (FR-006). Ends every app still held, including one kept after a failed
+      // deleteApp, so no earlier project's user survives (T019); in parallel, and never rejecting.
+      const held = [...(current ? [current] : []), ...kept.values()]
+      await Promise.allSettled(held.map((app) => app.sdk.signOut(app.auth)))
     },
   }
 }

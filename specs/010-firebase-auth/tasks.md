@@ -121,7 +121,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 7: QA round 2 (2026-10-21, PASS WITH ISSUES)
 
-- [ ] T019 Fix T015: signing out ends the Firebase sign-in of every app the adapter still holds (the current one and
+- [X] T019 Fix T015: signing out ends the Firebase sign-in of every app the adapter still holds (the current one and
   any kept after a failed `deleteApp`), in parallel and never rejecting, so no earlier project's user survives a
   sign-out (FR-006). Spec: `firebaseGoogleSignIn.spec.ts`.
 
