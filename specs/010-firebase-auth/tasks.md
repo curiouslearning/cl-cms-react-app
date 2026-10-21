@@ -101,7 +101,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   plus the existing one-at-a-time guard) instead of `disabled`, which sent focus to `<body>` and never returned it
   after a failure. Spec: `SignInPage.spec.tsx` (focus stays on the button while busy and after a failure; a click
   while busy does nothing). (Constitution VI)
-- [ ] T012 Fix T003: axe checks in `src/app/a11y.spec.tsx` for the busy state and for each failure notice (not
+- [X] T012 Fix T003: axe checks in `src/app/a11y.spec.tsx` for the busy state and for each failure notice (not
   allowed, refused, unavailable, cancelled, blocked, network, other). (SC-005)
 - [ ] T013 Fix T002: the mock's remembered provider is read only by the development server (`env.DEV`), so a
   deployed mock-mode build keeps the role picker whatever sessionStorage holds (spec clarification). Spec:

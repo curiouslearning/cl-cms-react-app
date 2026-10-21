@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 import { MemoryRouter } from 'react-router'
 
-import type { Role } from '@/shared/api'
+import { SignInError, type Role, type SessionInfo, type SignInFailure } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 import type { RouteErrorVariant } from './pages/RouteErrorPage'
-import { renderApp } from './test/renderApp'
+import { renderApp, renderAppWithApi } from './test/renderApp'
 
 /**
  * Automated accessibility checks (spec 004, FR-005 / SC-002): every route for each role whose screen differs, the
@@ -126,6 +127,31 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     renderApp({ url: '/sign-in' })
     await screen.findByRole('heading', { level: 1 })
     await expectNoViolations()
+  })
+
+  describe('the Google sign-in screen in each state (spec 010, SC-005, T012)', () => {
+    /** The app on /sign-in with a Firebase server whose Google sign-in does what `signIn` does. */
+    function renderGoogleSignIn(signIn: () => Promise<SessionInfo>) {
+      const { api } = createMockApi({ provider: 'firebase' })
+      renderAppWithApi({ ...api, session: { ...api.session, signIn: { kind: 'google', signIn } } }, { url: '/sign-in' })
+    }
+
+    it('while signing in', async () => {
+      renderGoogleSignIn(() => new Promise<SessionInfo>(() => undefined))
+      await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+      await screen.findByRole('button', { name: 'Signing in…' })
+      await expectNoViolations()
+    })
+
+    it.each<SignInFailure>(['not-allowed', 'rejected', 'unavailable', 'cancelled', 'popup-blocked', 'network', 'failed'])(
+      'with the %s notice',
+      async (reason) => {
+        renderGoogleSignIn(() => Promise.reject(new SignInError(reason, 'Server message.', { email: 'stranger@example.org' })))
+        await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+        await screen.findByRole('alert')
+        await expectNoViolations()
+      },
+    )
   })
 
   it('the Google sign-in screen, and its not-allowed message (spec 010)', async () => {
