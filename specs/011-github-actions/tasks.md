@@ -38,7 +38,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 ## Phase 2: Workflows
 
 - [X] T008 [US1] `.github/workflows/ci.yml` (`verify`, `ci-scripts`, `workflows`) and `.github/dependabot.yml`
-- [ ] T009 [US3] `.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json`
+- [X] T009 [US3] `.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json`
 - [ ] T010 [US4][US5] `.github/workflows/deploy.yml` (`check`, `deploy` with environment, concurrency, rollback)
 - [ ] T011 [US2] `.github/workflows/develop.yml` (`ci`, `deploy-development` behind `DEVELOPMENT_DEPLOY_ENABLED`)
 
