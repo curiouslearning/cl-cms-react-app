@@ -43,7 +43,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 3: User Stories 1 and 2 - Sign in with Google, understand failures (P1)
 
-- [ ] T003 [US1] [US2] Sign-in page for Google (`src/features/auth/components/SignInPage.tsx`): "Sign in with Google"
+- [X] T003 [US1] [US2] Sign-in page for Google (`src/features/auth/components/SignInPage.tsx`): "Sign in with Google"
   for the `google` method (no role picker), busy state (disabled, "Signing in…", `aria-busy`), one sign-in at a time,
   the six failure messages (not allowed with email and how to get access, refused, cancelled, blocked, network, other)
   with the button still usable, message cleared on success; optional `onGoogleOffered` prop called once when Google

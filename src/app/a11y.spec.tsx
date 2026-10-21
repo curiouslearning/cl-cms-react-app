@@ -128,6 +128,13 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     await expectNoViolations()
   })
 
+  it('the Google sign-in screen, and its not-allowed message (spec 010)', async () => {
+    renderApp({ url: '/sign-in', provider: 'firebase', beforeRender: (controls) => controls.nextGoogleSignIn({ email: 'stranger@example.org' }) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    await screen.findByRole('alert')
+    await expectNoViolations()
+  })
+
   it('the server-unavailable screen', async () => {
     renderApp({ url: '/languages', signedInAs: 'user', beforeRender: (controls) => controls.setOffline(true) })
     await screen.findByRole('heading', { name: "Can't reach the CMS server" })

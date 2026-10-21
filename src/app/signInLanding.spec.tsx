@@ -47,6 +47,13 @@ describe('landing after sign-in (spec 005, T001)', () => {
     expect(router.state.location.pathname).toBe('/manifests')
   })
 
+  it('opens a bookmarked address after signing in with Google (spec 010, US1 scenario 3)', async () => {
+    const { router } = renderApp({ url: '/manifests', provider: 'firebase' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/manifests')
+  })
+
   // Pages load several things at once, so a session that ended answers 401 to all of them (QA: User Management sends
   // 2 requests, Upload 3). Only the first 401 may record whose session it was (spec 005, T007).
   it.each([
