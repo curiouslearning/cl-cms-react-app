@@ -24,4 +24,12 @@ describe('prefetch manifest (spec 004, T049)', () => {
       confirm: ['assets/confirm-dialog-5.js'],
     })
   })
+
+  it('hints the Firebase SDK chunk for Google sign-in (spec 010, research R3)', () => {
+    const manifest = prefetchManifest([
+      chunk('assets/index-1.js'),
+      chunk('assets/sdk-7.js', [], '/app/src/shared/api/firebase/sdk.ts'),
+    ])
+    expect(manifest['google-sign-in']).toEqual(['assets/sdk-7.js'])
+  })
 })

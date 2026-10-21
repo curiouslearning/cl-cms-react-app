@@ -97,6 +97,14 @@ function sectionRoutes(): RouteObject[] {
   ]
 }
 
+/**
+ * Hints the browser to download Google sign-in's code while the sign-in page offers it (spec 010, research R3), so the
+ * popup opens right after the click. `prefetch` itself is loaded on demand: it stays out of the start-up bundle.
+ */
+function hintGoogleSignIn(): void {
+  void import('./prefetch').then((m) => m.prefetch(['google-sign-in'])).catch(() => undefined)
+}
+
 /** The URL map (specs/001-cms-frontend/contracts/routes.md), rendered by `AppRoutes` with `useRoutes`. */
 export function createRoutes(): RouteObject[] {
   return [
@@ -115,7 +123,7 @@ export function createRoutes(): RouteObject[] {
               path: 'sign-in',
               element: (
                 <Suspense fallback={<PageLoadState />}>
-                  <SignInPage />
+                  <SignInPage onGoogleOffered={hintGoogleSignIn} />
                 </Suspense>
               ),
             },

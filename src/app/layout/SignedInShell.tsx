@@ -6,7 +6,6 @@ import { ConfirmProvider } from '@/shared/ui/confirm'
 import { ToastProvider } from '@/shared/ui/toaster'
 
 import { reloadPage } from '../pages/reload'
-import { likelyNext, prefetch } from '../prefetch'
 import { AppLayout } from './AppLayout'
 
 /**
@@ -17,8 +16,12 @@ import { AppLayout } from './AppLayout'
  */
 export default function SignedInShell() {
   const { role } = useCurrentUser()
-  // Once the shell is up, fetch the likely-next code while the browser is idle (T041).
-  useEffect(() => prefetch(likelyNext(role)), [role])
+  // Once the shell is up, fetch the likely-next code while the browser is idle (T041). `prefetch` is loaded with
+  // `import()`, as the sign-in page's Google hint loads it (spec 010): a static import here would make this chunk
+  // import a lazily loaded one.
+  useEffect(() => {
+    void import('../prefetch').then((m) => m.prefetch(m.likelyNext(role))).catch(() => undefined)
+  }, [role])
   return (
     <ToastProvider>
       <ConfirmProvider onReload={reloadPage}>

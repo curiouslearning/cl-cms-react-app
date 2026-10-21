@@ -68,10 +68,12 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   unavailable; 400 and 429 messages; mock provider unchanged), `googleSignIn.spec.ts` and `SignInPage.spec.tsx` (503 →
   `unavailable` reason and its "temporarily unavailable" message, research R12, US2 scenario 7), `createHttpApi.spec.ts`, `SignInPage.spec.tsx`, `startup.spec.ts`. (FR-001,
   FR-002, FR-003, FR-005, FR-009, FR-011, US1 scenario 6)
-- [ ] T006 [US1] Early download hint (research R3): prefetch key `google-sign-in` → `src/shared/api/firebase/sdk.ts` in
+- [X] T006 [US1] Early download hint (research R3): prefetch key `google-sign-in` → `src/shared/api/firebase/sdk.ts` in
   `src/build/prefetchManifest.ts`; `src/app/routes.tsx` passes `onGoogleOffered={() => prefetch(['google-sign-in'])}`
-  to the sign-in page. Specs: `prefetchManifest.spec.ts` (the key lists the SDK chunk), `routes.spec.tsx` (a Firebase
-  server's sign-in page asks for the hint; the role picker doesn't). (FR-009)
+  to the sign-in page, loading `prefetch.ts` with `import()`; `SignedInShell` loads it with `import()` too, so the
+  prefetch chunk has no static importer (gate 5's chunk graph). Specs: `prefetchManifest.spec.ts` (the key lists the
+  SDK chunk), `routes.spec.tsx` (a Firebase server's sign-in page asks for the hint; the role picker doesn't; the shell
+  still hints the likely-next sections). (FR-009)
 
 ## Phase 4: User Story 3 - Sign out for the next person (P2)
 
