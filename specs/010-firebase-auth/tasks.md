@@ -103,7 +103,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   while busy does nothing). (Constitution VI)
 - [X] T012 Fix T003: axe checks in `src/app/a11y.spec.tsx` for the busy state and for each failure notice (not
   allowed, refused, unavailable, cancelled, blocked, network, other). (SC-005)
-- [ ] T013 Fix T002: the mock's remembered provider is read only by the development server (`env.DEV`), so a
+- [X] T013 Fix T002: the mock's remembered provider is read only by the development server (`env.DEV`), so a
   deployed mock-mode build keeps the role picker whatever sessionStorage holds (spec clarification). Spec:
   `createApi.spec.ts`.
 - [ ] T014 Fix T005: the Firebase settings must be non-empty (`apiKey`, `authDomain`, `projectId`; `tenantId` null or

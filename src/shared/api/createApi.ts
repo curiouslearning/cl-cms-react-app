@@ -87,7 +87,9 @@ export async function createApi(env: ApiEnv): Promise<CreatedApi> {
     case 'mock': {
       const { createMockApi } = await import('./mock/createMockApi')
       const role = mockSessionStore.load()
-      const provider = mockProviderStore.load()
+      // Only the development server, where `cmsMock` is exposed, honours a switched provider: a deployed mock-mode
+      // build keeps the role picker whatever the tab's storage holds (spec 010, T013).
+      const provider = env.DEV ? mockProviderStore.load() : null
       const { api, controls } = createMockApi({
         delayMs: env.DEV ? 250 : 0,
         assetBase: env.BASE_URL,

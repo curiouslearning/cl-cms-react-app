@@ -62,17 +62,24 @@ describe('createApi', () => {
     expect(mockSessionStore.load()).toBeNull()
   })
 
-  it('keeps the mock’s Firebase provider across page loads in the tab (spec 010, US4 scenario 1)', async () => {
+  it('keeps the mock’s Firebase provider across page loads in the tab on the development server (spec 010, US4 scenario 1)', async () => {
     window.sessionStorage.clear()
-    const first = await createApi(env)
+    const dev: ApiEnv = { ...env, DEV: true }
+    const first = await createApi(dev)
     expect(first.api.session.signIn.kind).toBe('mock')
     first.mockControls?.setProvider('firebase')
     expect(mockProviderStore.load()).toBe('firebase')
 
-    const reloaded = await createApi(env)
+    const reloaded = await createApi(dev)
     expect(reloaded.api.session.signIn.kind).toBe('google')
     reloaded.mockControls?.setProvider('mock')
-    expect((await createApi(env)).api.session.signIn.kind).toBe('mock')
+    expect((await createApi(dev)).api.session.signIn.kind).toBe('mock')
+    window.sessionStorage.clear()
+  })
+
+  it('keeps the role picker in a deployed mock-mode build whatever the tab stored (spec 010, T013)', async () => {
+    window.sessionStorage.setItem('cms.mock.provider', 'firebase')
+    expect((await createApi({ ...env, DEV: false })).api.session.signIn.kind).toBe('mock')
     window.sessionStorage.clear()
   })
 
