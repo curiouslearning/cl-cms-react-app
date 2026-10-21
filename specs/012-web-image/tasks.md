@@ -43,7 +43,7 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Phase 4: QA round 1 (2026-10-21, PASS WITH ISSUES)
 
-- [ ] T007 Fix T002: the `.dockerignore` check evaluates the patterns (last match wins) over sample paths (`.env`,
+- [X] T007 Fix T002: the `.dockerignore` check evaluates the patterns (last match wins) over sample paths (`.env`,
   `.env.local`, `.env.cms-test.local`, `node_modules/x`, `dist/index.html`, `.git/HEAD` excluded; the build's files
   included) and requires the `!` lines to be exactly the allowlist, so `!node_modules/`, `!.env*` or `!**` fail.
 - [ ] T008 Fix T001: `grace_period 5s` in the Caddyfile's global options, so the server exits cleanly well within the

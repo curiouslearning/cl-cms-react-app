@@ -142,6 +142,82 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
     expect(lines.indexOf('.env.*.local')).toBeGreaterThan(lines.indexOf('!.env.cms-*'))
     for (const leak of ['!node_modules', '!dist', '!.env.local', '!.env']) expect(lines).not.toContain(leak)
   })
+
+  describe('evaluated as Docker does: the last matching pattern wins (T007)', () => {
+    const lines = ignore.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('#'))
+
+    /** A .dockerignore pattern as a regex over a context path: `**` any depth, `*` within a segment, a match covers the subtree. */
+    const toRegex = (pattern: string) => {
+      const body = pattern
+        .replace(/^\/+|\/+$/g, '')
+        .split('')
+        .map((ch, i, all) => {
+          if (ch === '*') return all[i + 1] === '*' ? '' : all[i - 1] === '*' ? '.*' : '[^/]*'
+          if (ch === '?') return '[^/]'
+          return ch.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        })
+        .join('')
+      return new RegExp(`^${body}(/.*)?$`)
+    }
+    const rules = lines.map((line) => ({ exclude: !line.startsWith('!'), regex: toRegex(line.replace(/^!/, '')) }))
+    const sent = (path: string) => rules.reduce((included, rule) => (rule.regex.test(path) ? !rule.exclude : included), true)
+
+    it('re-includes exactly the build’s files, nothing broader', () => {
+      expect(lines.filter((l) => l.startsWith('!'))).toEqual([
+        '!package.json',
+        '!package-lock.json',
+        '!index.html',
+        '!public/',
+        '!src/',
+        '!vite.config.ts',
+        '!tsconfig*.json',
+        '!.env.cms-*',
+        '!docker/web/Caddyfile',
+      ])
+    })
+
+    it.each([
+      '.env',
+      '.env.local',
+      '.env.cms-test.local',
+      '.env.cms-prod.local',
+      'node_modules/react/index.js',
+      'dist/index.html',
+      '.git/HEAD',
+      'coverage/lcov.info',
+      'specs/012-web-image/spec.md',
+      'scripts/ci/lib.sh',
+      'firebase.json',
+    ])('never sends %s', (path) => {
+      expect(sent(path)).toBe(false)
+    })
+
+    it.each([
+      'package.json',
+      'package-lock.json',
+      'index.html',
+      'public/favicon.svg',
+      'src/main.tsx',
+      'src/build/prefetchManifest.ts',
+      'vite.config.ts',
+      'tsconfig.app.json',
+      '.env.cms-test',
+      '.env.cms-prod',
+      'docker/web/Caddyfile',
+    ])('sends %s', (path) => {
+      expect(sent(path)).toBe(true)
+    })
+
+    it('would catch a broad re-include such as !** or !.env* (the evaluator itself)', () => {
+      const broad = (extra: string) => {
+        const all = [...rules, { exclude: false, regex: toRegex(extra) }]
+        return (path: string) => all.reduce((included, rule) => (rule.regex.test(path) ? !rule.exclude : included), true)
+      }
+      expect(broad('**')('node_modules/react/index.js')).toBe(true)
+      expect(broad('.env*')('.env.local')).toBe(true)
+      expect(broad('node_modules/')('node_modules/react/index.js')).toBe(true)
+    })
+  })
 })
 
 describe('web image files keep LF endings on every checkout (spec 012, T006)', () => {
