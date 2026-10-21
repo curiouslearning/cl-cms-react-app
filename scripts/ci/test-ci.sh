@@ -359,6 +359,44 @@ else
   fail 'release: no sha in GITHUB_OUTPUT'
 fi
 
+# changelog.sh (spec 011, research R2) on throwaway files.
+cl="$tmp/CHANGELOG.md"
+pkg="$tmp/package.json"
+changelog_case() {
+  local name=$1 outcome=$2 message=$3 output status=0
+  shift 3
+  cases=$((cases + 1))
+  output=$(CHANGELOG="$cl" PACKAGE_JSON="$pkg" bash scripts/ci/changelog.sh "$@" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n' > "$cl"
+printf '{"version":"0.1.0"}\n' > "$pkg"
+changelog_case 'changelog: check refuses a version without a section' fail "has no '## [0.1.0] - YYYY-MM-DD' section" check
+changelog_case 'changelog: release moves Unreleased under the version' pass 'is now ## [0.1.0] - 2026-10-21' release v0.1.0 2026-10-21
+cases=$((cases + 1))
+if [ "$(cat "$cl")" = "$(printf '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-10-21\n\n### Added\n\n- A thing.')" ]; then
+  pass 'changelog: the entries now sit under the version'
+else
+  fail "changelog: unexpected result: $(cat "$cl")"
+fi
+changelog_case 'changelog: release again changes nothing' pass 'nothing to do' release 0.1.0 2026-10-22
+changelog_case 'changelog: check passes with the section' pass 'has the section for 0.1.0' check
+printf '{"version":"0.0.0"}\n' > "$pkg"
+changelog_case 'changelog: 0.0.0 needs no section' pass 'nothing released yet' check
+printf '{"version":"0.2.0"}\n' > "$pkg"
+printf '# Changelog\n\n## [0.2.0] - 2026-10-21\n\n## [Unreleased]\n' > "$cl"
+changelog_case 'changelog: Unreleased must come first' fail 'must come before' check
+printf '# Changelog\n\n## [0.2.0] - 2026-10-21\n' > "$cl"
+changelog_case 'changelog: Unreleased is required' fail "exactly one '## [Unreleased]'" check
+printf '# Changelog\n\n## [Unreleased]\n' > "$cl"
+changelog_case 'changelog: a bad version is refused' fail 'is not X.Y.Z' release 1.2 2026-10-21
+changelog_case 'changelog: a bad date is refused' fail 'is not YYYY-MM-DD' release 1.2.0 21/10/2026
+cases=$((cases + 1))
+if output=$(bash scripts/ci/changelog.sh check 2>&1); then pass 'changelog: the committed CHANGELOG.md passes'; else fail "changelog: committed: $output"; fi
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass

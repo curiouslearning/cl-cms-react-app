@@ -30,7 +30,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 - [X] T005 [US4][US5] `scripts/ci/check-release.sh <test|production> <version>`: ref/tag/version match, SemVer, tag
   commit on `origin/main`; production: newest `test` deployment `success`. `test-ci.sh` cases with a stub `gh` and a
   throwaway git repository
-- [ ] T006 [US3] `scripts/ci/changelog.sh release <version> [date]` and `check`. `test-ci.sh` cases (move, idempotent,
+- [X] T006 [US3] `scripts/ci/changelog.sh release <version> [date]` and `check`. `test-ci.sh` cases (move, idempotent,
   missing section refused, `0.0.0` passes)
 - [ ] T007 [US4] `smoke.sh`: when `firebase.json` has a `run` rewrite, `/api/me` through Hosting answers 200 JSON (never
   `index.html`). `test-ci.sh` case with a stub `curl`
