@@ -108,7 +108,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   `createApi.spec.ts`.
 - [X] T014 Fix T005: the Firebase settings must be non-empty (`apiKey`, `authDomain`, `projectId`; `tenantId` null or
   non-empty), so a misconfigured API gets the "server unavailable" screen (FR-011). Spec: `dto.spec.ts`.
-- [ ] T015 Fix T004: switching Firebase project no longer gets stuck when deleting the previous app fails (the next
+- [X] T015 Fix T004: switching Firebase project no longer gets stuck when deleting the previous app fails (the next
   `initializeApp('cl-cms')` threw `app/duplicate-app` until a reload): each project gets its own app name, and an
   app already initialized under that name is reused. Spec: `firebaseGoogleSignIn.spec.ts`.
 - [ ] T016 Fix T004: a failure to get the ID token after a successful popup ends the Firebase sign-in and reports a

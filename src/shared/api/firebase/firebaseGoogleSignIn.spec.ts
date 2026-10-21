@@ -21,9 +21,18 @@ function fakeSdk(popup: () => Promise<FirebaseCredential> = () => Promise.resolv
   const auths: FirebaseAuthHandle[] = []
   const providers: { params: Record<string, string> | null }[] = []
   const tenantsAtPopup: (string | null)[] = []
+  const registered = new Set<string>()
   const sdk = {
-    initializeApp: jest.fn((options: { apiKey: string; authDomain: string; projectId: string }, name: string): object => ({ options, name })),
-    deleteApp: jest.fn((_app: object) => Promise.resolve()),
+    // Like Firebase: a name can't be initialized twice until its app is deleted (app/duplicate-app).
+    initializeApp: jest.fn((options: { apiKey: string; authDomain: string; projectId: string }, name: string): object => {
+      if (registered.has(name)) throw Object.assign(new Error(`Firebase: App named '${name}' already exists`), { code: 'app/duplicate-app' })
+      registered.add(name)
+      return { options, name }
+    }),
+    deleteApp: jest.fn((app: object) => {
+      if ('name' in app && typeof app.name === 'string') registered.delete(app.name)
+      return Promise.resolve()
+    }),
     initializeAuth: jest.fn((_app: object, _deps: { persistence: object; popupRedirectResolver: object }): FirebaseAuthHandle => {
       const auth: FirebaseAuthHandle = { tenantId: null }
       auths.push(auth)
@@ -65,7 +74,7 @@ describe('Firebase Google sign-in adapter (spec 010, FR-002, research R2, R7)', 
   it('initializes Firebase with the server’s settings, in-memory persistence and the popup resolver', async () => {
     const fake = fakeSdk()
     await createFirebaseGoogleSignIn(fake.load).signIn(dedicated)
-    expect(fake.sdk.initializeApp).toHaveBeenCalledWith({ apiKey: 'key-1', authDomain: 'cms.firebaseapp.com', projectId: 'cms' }, 'cl-cms')
+    expect(fake.sdk.initializeApp).toHaveBeenCalledWith({ apiKey: 'key-1', authDomain: 'cms.firebaseapp.com', projectId: 'cms' }, 'cl-cms-1')
     expect(fake.sdk.initializeAuth).toHaveBeenCalledWith(expect.anything(), { persistence: PERSISTENCE, popupRedirectResolver: RESOLVER })
   })
 
@@ -103,7 +112,19 @@ describe('Firebase Google sign-in adapter (spec 010, FR-002, research R2, R7)', 
     await google.signIn(dedicated)
     await google.signIn(common)
     expect(fake.sdk.deleteApp).toHaveBeenCalledTimes(1)
-    expect(fake.sdk.initializeApp).toHaveBeenLastCalledWith({ apiKey: 'key-2', authDomain: 'shared.firebaseapp.com', projectId: 'shared' }, 'cl-cms')
+    expect(fake.sdk.initializeApp).toHaveBeenLastCalledWith({ apiKey: 'key-2', authDomain: 'shared.firebaseapp.com', projectId: 'shared' }, 'cl-cms-2')
+  })
+
+  it('switches project even when deleting the previous app fails, and reuses that app if it comes back (T015)', async () => {
+    const fake = fakeSdk()
+    fake.sdk.deleteApp.mockRejectedValue(new Error('delete failed'))
+    const google = createFirebaseGoogleSignIn(fake.load)
+    await google.signIn(dedicated)
+    await expect(google.signIn(common)).resolves.toMatchObject({ idToken: 'id-token-1' })
+    await expect(google.signIn(dedicated)).resolves.toMatchObject({ idToken: 'id-token-1' })
+    await expect(google.signIn(common)).resolves.toMatchObject({ idToken: 'id-token-1' })
+    expect(fake.sdk.initializeApp).toHaveBeenCalledTimes(2)
+    expect(fake.tenantsAtPopup).toEqual([null, 'cms-tenant-x1', null, 'cms-tenant-x1'])
   })
 
   it.each([

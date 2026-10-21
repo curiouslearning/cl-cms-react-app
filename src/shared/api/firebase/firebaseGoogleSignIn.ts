@@ -37,6 +37,7 @@ export interface FirebaseSdk<
   signOut(auth: Auth): Promise<void>
 }
 
+/** Each project gets its own app name (`cl-cms-1`, `cl-cms-2`, …), so a switch never collides with an app that failed to delete (T015). */
 const APP_NAME = 'cl-cms'
 
 const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'])
@@ -75,7 +76,11 @@ export function createFirebaseGoogleSignIn<
 >(load: () => Promise<FirebaseSdk<App, Auth, Provider, Persistence, Resolver>>): GoogleSignIn {
   type Sdk = FirebaseSdk<App, Auth, Provider, Persistence, Resolver>
   let loading: Promise<Sdk> | null = null
-  let current: { readonly sdk: Sdk; readonly key: string; readonly app: App; readonly auth: Auth } | null = null
+  type Initialized = { readonly sdk: Sdk; readonly key: string; readonly app: App; readonly auth: Auth }
+  let current: Initialized | null = null
+  /** Apps still registered with Firebase (an earlier project whose deletion failed), reused if it comes back. */
+  const kept = new Map<string, Initialized>()
+  let created = 0
 
   const sdkOnce = (): Promise<Sdk> => {
     loading ??= load().catch((error: unknown) => {
@@ -86,16 +91,33 @@ export function createFirebaseGoogleSignIn<
     return loading
   }
 
-  /** The `Auth` for this configuration; a different project replaces the previous app (research R7). */
+  /**
+   * The `Auth` for this configuration; a different project replaces the previous app (research R7). If deleting the
+   * previous app fails it stays registered, so it is kept and reused should that project come back (T015).
+   */
   const authFor = async (sdk: Sdk, config: FirebaseWebConfig): Promise<Auth> => {
     const key = projectKey(config)
     if (current?.key === key) return current.auth
     if (current) {
-      const previous = current.app
+      const previous = current
       current = null
-      await sdk.deleteApp(previous).catch(() => undefined)
+      kept.set(previous.key, previous)
+      await sdk.deleteApp(previous.app).then(
+        () => kept.delete(previous.key),
+        () => undefined,
+      )
     }
-    const app = sdk.initializeApp({ apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId }, APP_NAME)
+    const reused = kept.get(key)
+    if (reused) {
+      kept.delete(key)
+      current = reused
+      return reused.auth
+    }
+    created += 1
+    const app = sdk.initializeApp(
+      { apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId },
+      `${APP_NAME}-${String(created)}`,
+    )
     const auth = sdk.initializeAuth(app, {
       persistence: sdk.inMemoryPersistence,
       popupRedirectResolver: sdk.browserPopupRedirectResolver,
