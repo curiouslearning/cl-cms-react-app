@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
+  [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the
+  `firebase` provider, the sign-in screen offers **Sign in with Google**. Google's account chooser opens in a popup
+  (always asking which account), and the CMS hands the ID token to the API, which sets the usual session cookie. The
+  person then continues to the page they asked for. The same build works with mock auth, a dedicated Firebase project
+  or a common Firebase project with a tenant: the API decides and sends the Firebase web settings, so there is no
+  rebuild and no new `VITE_*` setting ([env.README.md](env.README.md) §4). Each failure says what happened and what to
+  do: an account that isn't allowed (with its email, and to ask a CMS admin to add it under Users), a token the server
+  refused, the server temporarily unable to check sign-ins (503), the Google window closed or blocked, or a network
+  failure. Each one can be retried. Signing out also ends the Google sign-in, so the next person picks their own
+  account and starts on the home page (D-1 stays fixed). The Firebase code is a separate 26 kB gzip download, fetched
+  only for a Firebase server's sign-in (and hinted while that page shows). Start-up JS is unchanged at about 136 kB of
+  150 kB. Firebase keeps its sign-in in memory only, and the app never stores or logs the Google ID token.
+- **Google sign-in in the in-browser mock**: `cmsMock.setProvider('firebase')` (remembered for the tab) switches the
+  mock to Google sign-in with a fake account chooser. `cmsMock.nextGoogleSignIn(...)` picks the account or a failure.
+- Dependencies: `@firebase/app` 0.16.2 and `@firebase/auth` 1.13.6, pinned exactly and loaded lazily. These are the
+  modular SDK packages that `firebase` 12.19.0 ships. The umbrella `firebase` package was not used: it also installs
+  Firestore, whose gRPC dependency has high-severity advisories (`npm audit` is clean with the two packages)
+  ([research R1](specs/010-firebase-auth/research.md)).
+
 - **CMS pickers in the content Form** ([spec](specs/009-cms-pickers/spec.md), contract
   [v3 §5](specs/009-cms-pickers/contracts/app-management-contract.md)): fields the app's schema marks with
   `x-cms-source` let editors pick from the CMS instead of typing. A stone's letter offers the content language's
@@ -147,6 +167,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run verify`, which runs lint, typecheck, test and build.
 
 ### Changed
+
+- Sign-in follows the API's `provider: "mock" | "firebase"`; the retired `"google"` placeholder and its
+  `/api/session/google` link are gone. A mock-auth API's sign-in screen now says that Google sign-in isn't configured
+  on the server (instead of naming the POC's OAuth settings). The prefetch helper now loads on demand from both the
+  sign-in page and the signed-in shell ([spec 010](specs/010-firebase-auth/spec.md)).
 
 - Grapheme sounds and words carry their **public audio link** (`publicAudioUrl`, contract v3 §5;
   [spec 009](specs/009-cms-pickers/spec.md)). The client accepts answers without it (read as no link) while

@@ -89,7 +89,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 - [X] T008 [P] Docs: `env.README.md` (the three modes: mock auth, dedicated Firebase project, common project with
   tenant; switched on the API; no `VITE_*` setting; authorized domains; the mock's `setProvider`), `README.md` (sign-in
   section and `cmsMock` handles). (FR-012)
-- [ ] T009 Update `CHANGELOG.md` under `[Unreleased]`: Google sign-in, the mock Firebase provider, the new dependencies
+- [X] T009 Update `CHANGELOG.md` under `[Unreleased]`: Google sign-in, the mock Firebase provider, the new dependencies
   and why the umbrella package wasn't used; link to the spec folder.
 - [ ] T010 Generate `specs/010-firebase-auth/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability of every acceptance scenario, coverage from `npm run test:coverage`, `npm run verify` results with
