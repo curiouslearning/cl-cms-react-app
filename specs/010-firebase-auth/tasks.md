@@ -22,7 +22,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
 
 ## Phase 1: Foundational (blocks every story)
 
-- [ ] T001 The Google sign-in seam (data-model, research R4, R5): `FirebaseWebConfig` and the `google` kind of
+- [X] T001 The Google sign-in seam (data-model, research R4, R5): `FirebaseWebConfig` and the `google` kind of
   `SignInMethod` in `src/shared/api/types.ts`; `SignInError` / `SignInFailure` in `src/shared/api/errors.ts` (exported
   from `index.ts`); `src/shared/api/googleSignIn.ts` with `GoogleSignIn`, `GoogleAccount` and `signInWithGoogle`
   (exchange failures → reasons; Google sign-in ended after a failed exchange; adapter failures passed on). Spec:

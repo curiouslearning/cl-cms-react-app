@@ -37,10 +37,24 @@ export interface SessionInfo {
   readonly user: SessionUser | null
 }
 
+/**
+ * The Firebase web settings the server reports for Google sign-in (spec 010). Public by design: they identify the
+ * Firebase project, they don't authorize anything.
+ */
+export interface FirebaseWebConfig {
+  readonly apiKey: string
+  readonly authDomain: string
+  readonly projectId: string
+  /** The tenant of a common (multi-tenant) project; `null` for a dedicated project. */
+  readonly tenantId: string | null
+}
+
 /** How the sign-in screen starts a session. */
 export type SignInMethod =
   | { readonly kind: 'redirect'; readonly url: string }
   | { readonly kind: 'mock'; readonly signInAs: (role: Role) => Promise<SessionInfo> }
+  /** Google sign-in (spec 010): resolves to the new session or rejects with `SignInError`. */
+  | { readonly kind: 'google'; readonly signIn: () => Promise<SessionInfo> }
 
 // ── Languages ────────────────────────────────────────────────────────────────
 

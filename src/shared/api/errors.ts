@@ -46,6 +46,26 @@ export class SessionExpiredError extends ApiError {
   }
 }
 
+/**
+ * Why a Google sign-in failed (spec 010): the account isn't on the CMS allowlist (403), the server refused the token
+ * (401), the Google window was closed or blocked, the network failed, or anything else.
+ */
+export type SignInFailure = 'not-allowed' | 'rejected' | 'cancelled' | 'popup-blocked' | 'network' | 'failed'
+
+/** A failed Google sign-in. Its message is plain text and never contains the Google ID token. */
+export class SignInError extends ApiError {
+  readonly reason: SignInFailure
+  /** The Google account's email, when known (shown for `not-allowed`). */
+  readonly email: string | null
+
+  constructor(reason: SignInFailure, message: string, options?: ApiErrorOptions & { readonly status?: number | null; readonly email?: string | null }) {
+    super(message, options?.status ?? null, options)
+    this.name = 'SignInError'
+    this.reason = reason
+    this.email = options?.email ?? null
+  }
+}
+
 /** Thrown by API methods that an implementation does not provide yet. */
 export class NotImplementedError extends ApiError {
   constructor(operation: string) {
