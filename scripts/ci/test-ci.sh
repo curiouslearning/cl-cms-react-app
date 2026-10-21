@@ -204,6 +204,95 @@ hosting_case 'hosting: rollback refused by the API' rollback "$v2" "$v1" "$v2" f
 hosting_case 'hosting: a foreign version name is refused' rollback "$v2" 'sites/other/versions/x' "$v2" fail 'unexpected previous version' "$v2"
 hosting_case 'hosting: no access token' before "$v1" - - fail 'could not get an access token' "$v1" STUB_NO_TOKEN=1
 
+# release-bundle.sh (spec 011, research R7) in a scratch copy of the repository: under node_modules/.cache so Vite
+# (read by vite_setting) still resolves, with a stub npm whose "build" writes a bundle baking the mode file's settings.
+mkdir -p node_modules/.cache
+bundle_root=$(mktemp -d "$PWD/node_modules/.cache/ci-test-bundle.XXXXXX")
+# shellcheck disable=SC2064 # expand now: both directories are known
+trap "rm -rf '$tmp' '$bundle_root'" EXIT
+mkdir -p "$bundle_root/scripts" "$bundle_root/bin"
+cp -R scripts/ci "$bundle_root/scripts/ci"
+cat > "$bundle_root/bin/npm" <<'STUB'
+#!/usr/bin/env bash
+# npm run build -- --mode <mode>: a fake dist/ whose entry chunk bakes the settings file's two values (no expansion).
+mode=${!#}
+value() { grep -E "^$1=" ".env.$mode" | tail -n 1 | cut -d= -f2-; }
+printf 'build %s\n' "$mode" >> "$NPM_LOG"
+rm -rf dist && mkdir -p dist/assets
+printf '<script type="module" crossorigin src="/assets/index-%s.js"></script>\n' "$mode" > dist/index.html
+printf 'const e={VITE_API_MODE:"%s",VITE_API_BASE_URL:"%s"};\n' "$(value VITE_API_MODE)" "$(value VITE_API_BASE_URL)" > "dist/assets/index-$mode.js"
+STUB
+chmod +x "$bundle_root/bin/npm"
+
+# bundle_build NAME TEST_SETTINGS PROD_SETTINGS EXPECTED_FILES EXPECTED_BUILDS: build into a fresh out dir.
+bundle_build() {
+  local name=$1 test_settings=$2 prod_settings=$3 files=$4 builds=$5 out output status=0 problems=''
+  cases=$((cases + 1))
+  out="$bundle_root/out-$cases"
+  printf '%s\n' "$test_settings" > "$bundle_root/.env.cms-test"
+  printf '%s\n' "$prod_settings" > "$bundle_root/.env.cms-prod"
+  : > "$bundle_root/npm.log"
+  output=$( cd "$bundle_root" && PATH="$bundle_root/bin:$PATH" NPM_LOG="$bundle_root/npm.log" SOURCE_DATE_EPOCH=1700000000 \
+    bash scripts/ci/release-bundle.sh build v1.2.3 "$out" 2>&1) || status=$?
+  [ "$status" -eq 0 ] || problems+=" failed ($status): $output;"
+  [ "$(cd "$out" 2> /dev/null && printf '%s ' ./*.tar.gz)" = "$files" ] || problems+=" files: $(cd "$out" 2> /dev/null && printf '%s ' ./*);"
+  [ "$(tr '\n' ' ' < "$bundle_root/npm.log")" = "$builds" ] || problems+=" builds: $(tr '\n' ' ' < "$bundle_root/npm.log");"
+  (cd "$out" && sha256sum --check --strict --quiet SHA256SUMS) || problems+=' SHA256SUMS does not verify;'
+  if [ -z "$problems" ]; then pass "$name"; else fail "$name:$problems"; fi
+}
+same=$'VITE_API_MODE=http\nVITE_API_BASE_URL='
+bundle_build 'bundle: same settings build one bundle once' "$same" "$same" './cl-cms-app-v1.2.3.tar.gz ' 'build cms-prod '
+bundle_build 'bundle: different settings build one each' "$same" $'VITE_API_MODE=http\nVITE_API_BASE_URL=https://api.example.org' \
+  './cl-cms-app-v1.2.3-prod.tar.gz ./cl-cms-app-v1.2.3-test.tar.gz ' 'build cms-test build cms-prod '
+
+# bundle_unpack NAME OUT_DIR ENV pass|fail MESSAGE
+bundle_unpack() {
+  local name=$1 out=$2 env_name=$3 outcome=$4 message=$5 output status=0
+  cases=$((cases + 1))
+  rm -rf "$bundle_root/dist"
+  output=$( cd "$bundle_root" && bash scripts/ci/release-bundle.sh unpack "$out" "$env_name" 2>&1) || status=$?
+  if [ "$outcome" = pass ] && [ "$status" -eq 0 ] && [[ "$output" == *"$message"* ]] && [ -f "$bundle_root/dist/index.html" ]; then
+    pass "$name"
+  elif [ "$outcome" = fail ] && [ "$status" -ne 0 ] && [[ "$output" == *"$message"* ]] && [ ! -e "$bundle_root/dist" ]; then
+    pass "$name"
+  else
+    fail "$name: expected $outcome ($message), got status $status: $output"
+  fi
+}
+one="$bundle_root/out-$((cases - 1))"
+two="$bundle_root/out-$cases"
+bundle_unpack 'bundle: prod gets the file test ran' "$one" prod pass 'same file test deployed'
+bundle_unpack 'bundle: test unpacks its bundle' "$two" test pass 'cl-cms-app-v1.2.3-test.tar.gz for test'
+bundle_unpack 'bundle: prod says its bundle differs' "$two" prod pass "prod's bundle is not the one test ran"
+cp -R "$two" "$bundle_root/tampered"
+printf 'x' >> "$bundle_root/tampered/cl-cms-app-v1.2.3-prod.tar.gz"
+bundle_unpack 'bundle: a changed asset is refused' "$bundle_root/tampered" prod fail 'does not match SHA256SUMS'
+cp -R "$two" "$bundle_root/edited"
+sed -i 's/-prod\.tar\.gz/-test.tar.gz/' "$bundle_root/edited/BUNDLES"
+bundle_unpack 'bundle: an edited BUNDLES is refused' "$bundle_root/edited" prod fail 'does not match SHA256SUMS'
+bundle_unpack 'bundle: development is not a release environment' "$two" development fail 'usage'
+
+# Reproducible: the same inputs give the same bytes.
+cases=$((cases + 1))
+again="$bundle_root/again"
+printf '%s\n' "$same" > "$bundle_root/.env.cms-test"
+printf '%s\n' "$same" > "$bundle_root/.env.cms-prod"
+if (cd "$bundle_root" && PATH="$bundle_root/bin:$PATH" NPM_LOG=/dev/null SOURCE_DATE_EPOCH=1700000000 \
+  bash scripts/ci/release-bundle.sh build v1.2.3 "$again" > /dev/null 2>&1) &&
+  [ "$(cut -d' ' -f1 < "$again/SHA256SUMS")" = "$(cut -d' ' -f1 < "$one/SHA256SUMS")" ]; then
+  pass 'bundle: rebuilding gives the same bytes'
+else
+  fail 'bundle: rebuilding gave different bytes'
+fi
+expect_bundle_refusal() {
+  local name=$1 version=$2 message=$3 output status=0
+  cases=$((cases + 1))
+  output=$( cd "$bundle_root" && bash scripts/ci/release-bundle.sh build "$version" "$bundle_root/refused-$cases" 2>&1) || status=$?
+  if [ "$status" -ne 0 ] && [[ "$output" == *"$message"* ]]; then pass "$name"; else fail "$name: got status $status: $output"; fi
+}
+expect_bundle_refusal 'bundle: a version that is not vX.Y.Z' 1.2.3 'is not vX.Y.Z'
+expect_bundle_refusal 'bundle: a prerelease version' v1.2.3-rc.1 'is not vX.Y.Z'
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass

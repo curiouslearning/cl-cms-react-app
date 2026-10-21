@@ -24,7 +24,7 @@ and zizmor. `npm run verify` passes at every commit. Real runs are listed in `te
 - [X] T003 [US4][US5] `scripts/ci/hosting-release.sh before|after|rollback <workspace>` (Hosting REST, token in a
   header file); rollback only when the live version is still the one recorded by `after`, then verified. `test-ci.sh`
   cases with stub `gcloud`/`curl`
-- [ ] T004 [US3] `scripts/ci/release-bundle.sh build <version> <out>` / `unpack <dir> <env>` (one or two bundles,
+- [X] T004 [US3] `scripts/ci/release-bundle.sh build <version> <out>` / `unpack <dir> <env>` (one or two bundles,
   reproducible tar.gz, `BUNDLES`, `SHA256SUMS`; research R7). `test-ci.sh` cases with a stub `npm`: same settings → one
   file for both, different → two, tampered file refused
 - [ ] T005 [US4][US5] `scripts/ci/check-release.sh <test|production> <version>`: ref/tag/version match, SemVer, tag
