@@ -88,7 +88,8 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
   Cloud Run service `cl-cms-api` (`firebase.json`: the `run` rewrite comes before the SPA fallback, because rewrites
   are first-match). The app calls `/api/...` on its own address, so:
   - the API's session cookie is first-party and is sent on every call in every browser, with third-party cookies
-    blocked or not. Hosting forwards only a cookie named `__session`, which is why the API names its cookie that way;
+    blocked or not. Hosting forwards only a cookie named `__session` to Cloud Run, so **the API must name its session
+    cookie `__session`** (deploy runbook F1, an API change; until it lands, sign-in through Hosting doesn't persist);
   - previews (`/api/previews/...`) pass the API's `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN`, because
     the page that frames them has the same origin;
   - there is no CORS, and the `*.web.app` address works (with a cross-site API it couldn't: `web.app` and `run.app`
@@ -98,6 +99,10 @@ reviewed like code. CircleCI holds no build settings. The pipeline itself is des
 
   The `**` header block (`no-cache`, `X-Frame-Options`, …) is scoped to `!/api/**`: API responses keep the API's own
   caching and framing headers. The rewrite pins no revision, so an API redeploy needs no Hosting redeploy.
+  `trailingSlash: false` (which redirects the SPA's own URLs to drop a trailing slash) leaves `/api/**` alone: Firebase
+  documents that it "does not affect rewrites to dynamic content served by Cloud Functions or Cloud Run", so a preview
+  entered at `/api/previews/<token>/` keeps its slash and its document-relative assets. Keep `/api/**` a `run`
+  rewrite for that reason (`src/app/hosting.spec.ts` checks it).
 - **Separate origins (prod, until it moves to the same layout).** `.env.cms-prod` still points at
   `https://cms-api-next.curiouslearning.net`. That only works because the app and the API are sibling subdomains of
   `curiouslearning.net`, the same *site*; the API must list the app's origin in its `CORS_ORIGINS` (with credentials).

@@ -3,8 +3,9 @@ import { join } from 'node:path'
 
 /**
  * Firebase Hosting serves the SPA and, through a rewrite, the API on the same origin (spec 010, T020; deploy runbook
- * F4). Same origin is what lets the API's `__session` cookie (SameSite=Lax) reach every request and lets previews pass
- * the API's `frame-ancestors 'self'`.
+ * F4). Same origin is what lets the API's SameSite=Lax session cookie reach every request and lets previews pass the
+ * API's `frame-ancestors 'self'`. Hosting forwards only a cookie named `__session` to Cloud Run, so the API must name
+ * its session cookie that way (runbook F1, an API change).
  */
 interface Rewrite {
   readonly source: string
@@ -16,7 +17,12 @@ interface HeaderBlock {
   readonly headers: readonly { readonly key: string; readonly value: string }[]
 }
 interface FirebaseJson {
-  readonly hosting: { readonly rewrites: readonly Rewrite[]; readonly headers: readonly HeaderBlock[] }
+  readonly hosting: {
+    readonly rewrites: readonly Rewrite[]
+    readonly headers: readonly HeaderBlock[]
+    readonly trailingSlash?: boolean
+    readonly cleanUrls?: boolean
+  }
 }
 
 function readHosting(): FirebaseJson['hosting'] {
@@ -36,6 +42,25 @@ describe('Firebase Hosting: the API on the same origin (spec 010, T020)', () => 
 
   it('pins no Cloud Run revision, so an API redeploy needs no Hosting redeploy', () => {
     expect(JSON.stringify(hosting.rewrites[0])).not.toContain('pinTag')
+  })
+
+  it('keeps the trailing slash of /api/** paths: trailingSlash is set only with /api/** as a Cloud Run rewrite (T021)', () => {
+    // Previews are entered at /api/previews/<token>/ and load document-relative assets, so the slash must survive.
+    // Firebase: "The trailingSlash attribute does not affect rewrites to dynamic content served by Cloud Functions or
+    // Cloud Run" (Hosting full-config, "Control trailing slashes"). That exemption covers /api/** only while it is a
+    // `run` rewrite; a static or redirect rule for /api/** would lose it.
+    if (hosting.trailingSlash !== undefined) {
+      const api = hosting.rewrites.find((r) => r.source === '/api/**')
+      expect(api?.run).toBeDefined()
+      expect(api?.destination).toBeUndefined()
+    }
+    expect(JSON.stringify(hosting)).not.toMatch(/"redirects"/)
+  })
+
+  it('serves the SPA for every other non-asset path, with or without a trailing slash (deep links)', () => {
+    const fallback = hosting.rewrites.find((r) => r.destination === '/index.html')
+    expect(fallback?.source).toBe('!/assets/**')
+    expect(hosting.cleanUrls).toBe(false)
   })
 
   it('keeps the SPA’s caching and framing headers off API responses (the API sends its own)', () => {
