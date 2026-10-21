@@ -20,7 +20,7 @@ them red, then implements. Every commit passes `npm run verify`.
 
 ## Phase 2: User Story 2 - Build the image (P1)
 
-- [ ] T002 [US2] `Dockerfile` (node 22.23.3-alpine → caddy 2.11.7-alpine, both by digest; `ARG BUILD_MODE=cms-test`;
+- [X] T002 [US2] `Dockerfile` (node 22.23.3-alpine → caddy 2.11.7-alpine, both by digest; `ARG BUILD_MODE=cms-test`;
   `npm ci`; `npm run build -- --mode`; non-root `USER 10001`; `EXPOSE 8080`; `/tmp` XDG dirs; `HEALTHCHECK` on
   `/healthz`) and the allowlist `.dockerignore`. Spec: `src/app/webImage.spec.ts` (digest pins, Node matches CI and
   engines, default mode `cms-test`, non-root, port, health check, the build context excludes `.env.local`,

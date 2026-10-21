@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -81,5 +81,55 @@ describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
     const rest = caddyfile.slice(at('# Everything else'), at('handle_errors {'))
     expect(rest).toContain('header Cache-Control no-cache')
     expect(rest).toContain('try_files {path} /index.html')
+  })
+})
+
+describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
+  const dockerfile = existsSync(join(root, 'Dockerfile')) ? read('Dockerfile') : ''
+  const ignore = existsSync(join(root, '.dockerignore')) ? read('.dockerignore') : ''
+  const froms = [...dockerfile.matchAll(/^FROM\s+(\S+)/gm)].map((m) => m[1] ?? '')
+
+  it('pins both base images by digest (FR-008)', () => {
+    expect(froms).toHaveLength(2)
+    for (const image of froms) expect(image).toMatch(/^[a-z0-9./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/)
+  })
+
+  it('builds with the Node version CI uses, within the engines range', () => {
+    const ci = read('.circleci/config.yml').match(/cimg\/node:(\d+\.\d+\.\d+)/)?.[1]
+    expect(ci).toBeDefined()
+    expect(froms[0]?.startsWith(`node:${String(ci)}-alpine@`)).toBe(true)
+    const engines: unknown = JSON.parse(read('package.json'))
+    expect(JSON.stringify(engines)).toContain('"node":">=22.18"')
+  })
+
+  it('builds from the lockfile in the settings mode of a build argument, cms-test by default (FR-007)', () => {
+    expect(dockerfile).toMatch(/^ARG BUILD_MODE=cms-test$/m)
+    expect(dockerfile).toMatch(/^RUN npm ci\b/m)
+    expect(dockerfile).toContain('npm run build -- --mode "${BUILD_MODE}"')
+    expect(dockerfile).not.toMatch(/^(ENV|ARG) VITE_/m)
+  })
+
+  it('serves with Caddy as a non-root user on :8080, with a health check and no writable state outside /tmp (FR-001)', () => {
+    expect(froms[1]).toMatch(/^caddy:2\.\d+\.\d+-alpine@/)
+    expect(dockerfile).toMatch(/^USER 10001:10001$/m)
+    expect(dockerfile).toMatch(/^EXPOSE 8080$/m)
+    // Instructions may continue over lines ending in a backslash.
+    const joined = dockerfile.replace(/\\\r?\n\s*/g, ' ')
+    expect(joined).toMatch(/^HEALTHCHECK .*CMD wget -q -O \/dev\/null http:\/\/127\.0\.0\.1:8080\/healthz/m)
+    expect(dockerfile).toContain('XDG_CONFIG_HOME=/tmp')
+    expect(dockerfile).toContain('XDG_DATA_HOME=/tmp')
+    expect(dockerfile).toContain('COPY docker/web/Caddyfile /etc/caddy/Caddyfile')
+    expect(dockerfile).toMatch(/COPY --from=build \/app\/dist \/srv/)
+  })
+
+  it('sends only what the build needs: an allowlist without local overrides, node_modules or dist (FR-008)', () => {
+    const lines = ignore.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('#'))
+    expect(lines[0]).toBe('*')
+    for (const needed of ['!package.json', '!package-lock.json', '!index.html', '!public/', '!src/', '!vite.config.ts', '!tsconfig*.json', '!.env.cms-*', '!docker/web/Caddyfile']) {
+      expect(lines).toContain(needed)
+    }
+    expect(lines).toContain('.env.*.local')
+    expect(lines.indexOf('.env.*.local')).toBeGreaterThan(lines.indexOf('!.env.cms-*'))
+    for (const leak of ['!node_modules', '!dist', '!.env.local', '!.env']) expect(lines).not.toContain(leak)
   })
 })
