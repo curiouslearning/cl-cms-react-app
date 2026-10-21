@@ -50,7 +50,7 @@ acceptance scenarios), runs them red, then implements. Test and code ship in the
   is offered. Spec: `SignInPage.spec.tsx` against the mock's Firebase provider (US1 scenarios 1, 3, 4, 5; US2 scenarios
   1–6; edge cases double click, no email, 429 message; axe for the Google, busy and not-allowed states). (FR-001,
   FR-004)
-- [ ] T004 [US1] The real Firebase adapter (research R1–R3, R7, R11): add `@firebase/app@0.16.2` and
+- [X] T004 [US1] The real Firebase adapter (research R1–R3, R7, R11): add `@firebase/app@0.16.2` and
   `@firebase/auth@1.13.6` (exact); `src/shared/api/firebase/sdk.ts` (the only `@firebase/*` importer);
   `src/shared/api/firebase/firebaseGoogleSignIn.ts` with an injectable loader. Spec: `firebaseGoogleSignIn.spec.ts`
   with a fake SDK (initializes with the server's config; in-memory persistence and the popup resolver; tenant set when

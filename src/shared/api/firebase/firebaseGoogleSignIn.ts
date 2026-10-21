@@ -1,0 +1,137 @@
+import { SignInError } from '../errors'
+import { googleWindowFailure, type GoogleAccount, type GoogleSignIn } from '../googleSignIn'
+import type { FirebaseWebConfig } from '../types'
+import type { RealFirebaseSdk } from './sdk'
+
+/** The `Auth` instance as the adapter uses it: the tenant is set before each sign-in (research R7). */
+export interface FirebaseAuthHandle {
+  tenantId: string | null
+}
+
+export interface FirebaseGoogleProvider {
+  setCustomParameters(parameters: Record<string, string>): unknown
+}
+
+export interface FirebaseCredential {
+  readonly user: { readonly email: string | null; getIdToken(): Promise<string> }
+}
+
+/**
+ * The part of the modular Firebase SDK the adapter uses (`./sdk.ts` supplies the real one with the SDK's own types;
+ * tests pass a fake, research R11). Generic over the SDK's handle types, so neither side needs a cast.
+ */
+export interface FirebaseSdk<
+  App,
+  Auth extends FirebaseAuthHandle,
+  Provider extends FirebaseGoogleProvider,
+  Persistence,
+  Resolver,
+> {
+  initializeApp(options: { apiKey: string; authDomain: string; projectId: string }, name: string): App
+  deleteApp(app: App): Promise<void>
+  initializeAuth(app: App, deps: { persistence: Persistence; popupRedirectResolver: Resolver }): Auth
+  readonly inMemoryPersistence: Persistence
+  readonly browserPopupRedirectResolver: Resolver
+  newGoogleProvider(): Provider
+  signInWithPopup(auth: Auth, provider: Provider): Promise<FirebaseCredential>
+  signOut(auth: Auth): Promise<void>
+}
+
+const APP_NAME = 'cl-cms'
+
+const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'])
+const NETWORK = new Set(['auth/network-request-failed', 'auth/timeout'])
+
+function codeOf(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return null
+  return typeof error.code === 'string' ? error.code : null
+}
+
+/** A Firebase error as a `SignInError` (data-model: error codes → reason). */
+function failureOf(error: unknown): SignInError {
+  const code = codeOf(error)
+  if (code !== null && CANCELLED.has(code)) return googleWindowFailure('cancelled')
+  if (code === 'auth/popup-blocked') return googleWindowFailure('popup-blocked')
+  if (code !== null && NETWORK.has(code)) return googleWindowFailure('network')
+  return new SignInError('failed', `Google couldn't start sign-in (${code ?? 'unknown error'}).`)
+}
+
+/** Which Firebase project a configuration names; the tenant is per sign-in, not per app. */
+function projectKey(config: FirebaseWebConfig): string {
+  return JSON.stringify([config.apiKey, config.authDomain, config.projectId])
+}
+
+/**
+ * Google sign-in through Firebase (spec 010, FR-002): the SDK is loaded on the first sign-in and kept, the app is
+ * initialized with the server's settings and in-memory persistence (research R2), the tenant is set when the server
+ * names one, and Google always asks which account to use.
+ */
+export function createFirebaseGoogleSignIn<
+  App,
+  Auth extends FirebaseAuthHandle,
+  Provider extends FirebaseGoogleProvider,
+  Persistence,
+  Resolver,
+>(load: () => Promise<FirebaseSdk<App, Auth, Provider, Persistence, Resolver>>): GoogleSignIn {
+  type Sdk = FirebaseSdk<App, Auth, Provider, Persistence, Resolver>
+  let loading: Promise<Sdk> | null = null
+  let current: { readonly sdk: Sdk; readonly key: string; readonly app: App; readonly auth: Auth } | null = null
+
+  const sdkOnce = (): Promise<Sdk> => {
+    loading ??= load().catch((error: unknown) => {
+      // Let the next click try again.
+      loading = null
+      throw error
+    })
+    return loading
+  }
+
+  /** The `Auth` for this configuration; a different project replaces the previous app (research R7). */
+  const authFor = async (sdk: Sdk, config: FirebaseWebConfig): Promise<Auth> => {
+    const key = projectKey(config)
+    if (current?.key === key) return current.auth
+    if (current) {
+      const previous = current.app
+      current = null
+      await sdk.deleteApp(previous).catch(() => undefined)
+    }
+    const app = sdk.initializeApp({ apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId }, APP_NAME)
+    const auth = sdk.initializeAuth(app, {
+      persistence: sdk.inMemoryPersistence,
+      popupRedirectResolver: sdk.browserPopupRedirectResolver,
+    })
+    current = { sdk, key, app, auth }
+    return auth
+  }
+
+  return {
+    async signIn(config): Promise<GoogleAccount> {
+      let sdk: Sdk
+      try {
+        sdk = await sdkOnce()
+      } catch (cause) {
+        throw googleWindowFailure('network', { cause })
+      }
+      try {
+        const auth = await authFor(sdk, config)
+        auth.tenantId = config.tenantId
+        const provider = sdk.newGoogleProvider()
+        provider.setCustomParameters({ prompt: 'select_account' })
+        const credential = await sdk.signInWithPopup(auth, provider)
+        return { idToken: await credential.user.getIdToken(), email: credential.user.email }
+      } catch (error) {
+        throw failureOf(error)
+      }
+    },
+    async signOut(): Promise<void> {
+      // Never loads the SDK just to sign out (FR-006).
+      if (!current) return
+      await current.sdk.signOut(current.auth).catch(() => undefined)
+    },
+  }
+}
+
+/** The real adapter: the SDK is downloaded, as its own lazy chunk, on the first Google sign-in (research R3). */
+export function firebaseGoogleSignIn(): GoogleSignIn {
+  return createFirebaseGoogleSignIn((): Promise<RealFirebaseSdk> => import('./sdk').then((m) => m.sdk))
+}
