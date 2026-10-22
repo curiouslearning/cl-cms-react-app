@@ -203,6 +203,7 @@ code. Each task is one commit with `npm run verify` green.
   apps as the API does (omitted for current apps) and reads them with the same decoder; `fx.appJson` is contract-shaped
   (no `schemaProblems`, with the deprecated `schemaUrl`/`schemaFetchedAt`); `data-model.md` corrected. Every other
   `App`/`AppSummary` field is required by the OpenAPI document (checked; only `schemaProblems` is conditional)
+- [X] T044 Record QA's end-to-end run against cl-cms-express-api 017 in `test-plan.md` (§5, §6, §7) with verify and coverage at T043
 
 ## Dependencies
 

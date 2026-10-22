@@ -3,10 +3,10 @@
 **Feature**: `specs/013-schema-builder/` | **Branch**: `013-schema-builder` | **Date**: 2026-10-23
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md) |
 **Contract**: [v5.1](./contracts/schema-builder-contract.md)
-**Status**: Ready for sign-off (automated; the manual checks in §5 and the run against cl-cms-express-api 017 are
-still open)
+**Status**: Ready for sign-off (automated, and run end to end against cl-cms-express-api 017 by QA; the other manual
+checks in §5 are still open)
 
-> Generated when all tasks in `tasks.md` were complete (T001–T039); updated for contract v5.1 after T040–T042. Test names are quoted as written in the specs;
+> Generated when all tasks in `tasks.md` were complete (T001–T039); updated for contract v5.1 after T040–T042 and for the end-to-end run after T043–T044. Test names are quoted as written in the specs;
 > paths are under `src/`.
 
 ## 1. Scope
@@ -223,34 +223,56 @@ Follow [quickstart.md](./quickstart.md) in mock mode (`npm run dev`, <http://loc
 - [ ] Responsive layout of the builder (tree, settings, preview) at 360px, 768px and 1280px
 - [ ] Cross-browser: Chrome, Firefox, Safari, Edge (latest)
 - [ ] FTM references preview: give the waiting content a 3.0.0 version, activate 3.0.0, Launch opens the 3.0.0 document
-- [ ] HTTP mode against cl-cms-express-api 017 (`CMS_API_PROXY_TARGET=http://localhost:5713`): create an app with the
-  builder (no `content-schema.json` served by the app), save, activate, content versions, usages
+- [x] HTTP mode against cl-cms-express-api 017 (`CMS_API_PROXY_TARGET=http://localhost:5713`): create an app with the
+  builder (no `content-schema.json` served by the app), save, activate, content versions, usages. Done by QA, see
+  "End-to-end run against the real API" in §6
+
+### End-to-end run against the real API (QA, 2026-10-22 22:12–22:18 UTC, contract v5.1)
+
+QA ran the SPA in HTTP mode against cl-cms-express-api 017 and captured the screens and the API's answers.
+
+| Flow | Result |
+| ---- | ------ |
+| App without a schema (`{ name, url }`): app page prompt, builder note, Import dialog | ✅ |
+| New app with the builder (`{ name, url, definition }`) | ❌ before T043: the server answered 201, then the page showed "$.schemaProblems: expected an array" (a second click got 409). Fixed by T043 |
+| Every app with a schema (detail, versions, builder, content pages; FTM included) | ❌ before T043: the same decode error. Fixed by T043 |
+| Save a version, versions list and page, readiness (blocked), activation, activation history | ✅ |
+| Content create, versions per schema version, prepare, re-resolve, the content-version history | ✅ |
+| Strict reference refusals (free text), a content write to an app without a schema (422 `SCHEMA_REVISION_UNKNOWN`) | ✅ |
+| Grapheme, sound and word usages; grapheme delete refused (409 `REFERENCED`) | ✅ |
+| Import by upload; the app URL is fetched only on the admin's import or the deprecated reload | ✅ |
+
+The only defect was the `schemaProblems` BLOCKER (T043). Everything else worked against the real API. After T043, all
+31 captured API answers (apps, summaries, versions, check and import results, readiness, activations, contents,
+content versions, prepared versions, usages, graphemes, words) decode with the client's decoders. That check was run
+offline on the captured answers and has not been committed. A live HTTP-mode re-run on a build with T043 is the next
+check. Screens and answers: `/tmp/claude-1000/-home-miguel-projects-curiouslearning/849d3bb9-4e28-4fce-893f-b879023aec71/scratchpad/e2e/out/`.
 
 ## 6. Results
 
-### Latest `npm run verify` (at T041 `80d6a94`, 2026-10-23, `node:22-bookworm-slim`, `CI=true`)
+### Latest `npm run verify` (at T043 `8526ec9`, 2026-10-23, `node:22-bookworm-slim`, `CI=true`)
 
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
 | lint | ✅ | oxlint: 0 warnings, 0 errors |
 | typecheck | ✅ | `tsc -b` (app, node and test configs) |
-| test | ✅ 3055/3055 tests, 174/174 suites | Under heavy host load (other agents' containers) single tests in unrelated suites hit the 15 s timeout on some earlier runs (`SchemaBuilderPage` scenario 5, `LanguagesPage`, `GraphemeImage`, `EntryList`); each passed alone and on the re-run. See §7 |
+| test | ✅ 3056/3056 tests, 174/174 suites | Under heavy host load (other agents' containers) single tests in unrelated suites hit the 15 s timeout on some earlier runs (`SchemaBuilderPage` scenario 5, `LanguagesPage`, `GraphemeImage`, `EntryList`); each passed alone and on the re-run. See §7 |
 | build | ✅ | Vite production build |
-| size | ✅ 135.76 kB initial JS (budget 150 kB) | 65 chunks, no cycles, lazy chunks only loaded lazily |
+| size | ✅ 135.75 kB initial JS (budget 150 kB) | 65 chunks, no cycles, lazy chunks only loaded lazily |
 
-The T042 commit (this plan and the changelog) changes no code; `npm run verify` passes on it as well.
+The T044 commit (this plan) changes no code; `npm run verify` passes on it as well.
 
-### Coverage (`jest --coverage`, 3055 tests, at `80d6a94`)
+### Coverage (`jest --coverage`, 3056 tests, at `8526ec9`)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| All of `src/` | 94.09% | 86.68% | 96.88% | 96.41% |
+| All of `src/` | 94.10% | 86.68% | 96.88% | 96.41% |
 | `src/features/apps/` | 94.60% | 87.39% | 96.13% | 96.03% |
 | `src/features/apps/builder/` | 94.16% | 86.82% | 94.23% | 94.17% |
 | `src/features/apps/versions/` | 92.24% | 79.70% | 89.47% | 95.92% |
 | `src/features/apps/model/definition/` | 91.09% | 78.92% | 100.00% | 93.53% |
-| `src/shared/api/http/` | 97.33% | 91.46% | 99.52% | 98.96% |
-| `src/shared/api/mock/` | 91.84% | 82.65% | 97.62% | 95.63% |
+| `src/shared/api/http/` | 97.34% | 91.52% | 99.52% | 98.96% |
+| `src/shared/api/mock/` | 91.85% | 82.65% | 97.62% | 95.63% |
 | `src/shared/api/mock/schema/` | 88.92% | 83.52% | 97.54% | 94.25% |
 | `src/shared/ui/usage-list.tsx` | 100.00% | 90.91% | 100.00% | 100.00% |
 
@@ -259,9 +281,11 @@ Lowest line coverage among the feature's files: `builder/CheckStatus.tsx` 70% (s
 
 ## 7. Known Gaps & Risks
 
-- **Not run against the real API yet.** Everything here runs against the mock and the HTTP client with a stubbed
-  `fetch`. cl-cms-express-api 017 (contract v5.1) is done but this SPA has not been run against it; the HTTP-mode run in §5 is the check
-  that the server's answers decode as the client expects. Risk: a field name or error detail that differs from v5.
+- **The real API run predates T043.** QA's HTTP-mode run found one BLOCKER: the decoder required `schemaProblems`,
+  which the API sends only for `needs-import`. The defect was hidden by the mock (it always sent `[]`), by the fixture
+  and by the data model. T043 fixes all four. To keep this from happening again, the mock now reads its apps with the
+  HTTP decoder, and a spec checks that each optional `App` field is optional in the decoder. The captured answers
+  decode after the fix. A live re-run on the fixed build is still to do.
 - **G1 (contract gap)**: a new app cannot be live-checked or created from an import (the check and import endpoints
   need an existing app). New app shows the server's problems from the create 422 only; import is offered once the app
   exists.
