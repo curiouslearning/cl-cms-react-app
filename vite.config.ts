@@ -67,6 +67,12 @@ export default defineConfig(({ mode }) => {
                 name: 'file-text',
                 test: /src\/shared\/lib\/fileText\.ts$/,
               },
+              {
+                // Icons the schema builder (Apps section) and the document editor (rjsf) both use: the same problem as
+                // above, so they get a lazy chunk of their own (spec 013, T016).
+                name: 'list-icons',
+                test: /node_modules\/@mui\/icons-material\/(esm\/)?(Add|DeleteOutlined|ArrowUpward|ArrowDownward)\.m?js$/,
+              },
             ],
           },
         },

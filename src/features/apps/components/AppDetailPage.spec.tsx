@@ -94,12 +94,14 @@ describe('AppDetailPage (spec 008, US3)', () => {
     expect(card.queryByRole('button', { name: 'Reload schema' })).not.toBeInTheDocument()
     expect(card.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(card.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(card.queryByRole('link', { name: 'Edit schema' })).not.toBeInTheDocument()
   })
 
-  it('links admins to the edit form', async () => {
+  it('links admins to the edit form and to the schema builder (spec 013, US1 scenario 11)', async () => {
     render('admin')
     const card = await info()
     expect(card.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/apps/${FTM}/edit`)
+    expect(card.getByRole('link', { name: 'Edit schema' })).toHaveAttribute('href', `/apps/${FTM}/schema`)
   })
 
   it('refuses to delete an app with contents with the server’s 409, and keeps it (US2 scenario 11)', async () => {

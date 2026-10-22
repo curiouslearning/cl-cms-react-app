@@ -19,6 +19,7 @@ import {
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
+  SchemaBuilderPage,
   SignedInShell,
   TokensPage,
   UploadPage,
@@ -81,6 +82,7 @@ function sectionRoutes(): RouteObject[] {
           children: [
             { path: 'new', element: <AppFormPage /> },
             { path: ':id/edit', element: <AppFormPage /> },
+            { path: ':id/schema', element: <SchemaBuilderPage /> },
           ],
         },
         { path: ':id', element: <AppDetailPage /> },

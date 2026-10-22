@@ -69,3 +69,8 @@ export function changeType(node: DefinitionNode, type: ChoosableType, definition
 /** Whether fields can live in this node (an object, or a map's named fields). */
 export const hasFields = (node: DefinitionNode): node is Extract<DefinitionNode, { type: 'object' | 'map' }> =>
   node.type === 'object' || node.type === 'map'
+
+/** What a new schema starts from: an empty root object, version 1.0.0 (spec 013, US4 scenario 1; edge case). */
+export function starterDefinition(): Definition {
+  return { format: 'cms-definition/1', schemaVersion: '1.0.0', root: { type: 'object', fields: [] }, definitions: {} }
+}

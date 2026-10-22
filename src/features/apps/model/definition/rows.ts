@@ -47,6 +47,27 @@ function childRows(node: DefinitionNode, pointer: string, id: string, level: num
   }
 }
 
+/** How a row is named in buttons: the field key in quotes, or the row's own name. */
+export function rowName(row: Row, rows: readonly Row[]): string {
+  switch (row.kind) {
+    case 'field':
+      return `"${row.label}"`
+    case 'root':
+      return 'Document'
+    case 'definition':
+      return `definition "${row.label}"`
+    case 'items':
+    case 'values': {
+      const parent = rows.find((r) => r.pointer === row.pointer.replace(/\/(items|values)$/, ''))
+      return `${row.label} of ${parent ? rowName(parent, rows) : 'the list'}`
+    }
+    default: {
+      const unknown: never = row.kind
+      return unknown
+    }
+  }
+}
+
 /** Every row of the definition, root tree first, then the named definitions in their order. */
 export function rowsOf(definition: Definition): Row[] {
   const rows: Row[] = [{ id: 'root', kind: 'root', pointer: ROOT, level: 0, label: 'Document', node: definition.root, definitionName: null }]

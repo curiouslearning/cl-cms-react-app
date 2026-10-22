@@ -6,6 +6,8 @@ export const APPS_PATH = '/apps'
 export const NEW_APP_PATH = '/apps/new'
 export const appPath = (id: string) => `/apps/${encodeURIComponent(id)}`
 export const appEditPath = (id: string) => `${appPath(id)}/edit`
+/** The schema builder (spec 013); `from` opens an older revision's definition (research R18). */
+export const appSchemaPath = (id: string, from?: number) => `${appPath(id)}/schema${from === undefined ? '' : `?from=${String(from)}`}`
 
 export const APP_NAME_MAX = 100
 

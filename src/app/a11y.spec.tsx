@@ -69,6 +69,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/words/new', 'user'],
     ['/apps/new', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
+    // Spec 013: the schema builder.
+    ['/apps/40000000-0000-4000-8000-000000000001/schema', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })

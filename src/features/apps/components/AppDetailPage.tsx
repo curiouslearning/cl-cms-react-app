@@ -17,7 +17,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appEditPath, APPS_PATH, isMissing } from '../model/appRules'
+import { appEditPath, appSchemaPath, APPS_PATH, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
@@ -98,6 +98,9 @@ function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app
               <>
                 <Button asChild variant="outline" size="sm">
                   <RouterDomLink to={appEditPath(app.id)}>Edit</RouterDomLink>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <RouterDomLink to={appSchemaPath(app.id)}>Edit schema</RouterDomLink>
                 </Button>
                 <Button variant="outline" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void reload()}>
                   {busy === 'reloading' ? 'Reloading schema…' : 'Reload schema'}
