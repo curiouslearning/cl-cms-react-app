@@ -206,6 +206,29 @@ describe('SchemaBuilderPage: versions and saving (spec 013, US2)', () => {
     await expect(mock.api.schemas.active(FTM)).resolves.toMatchObject({ revision: 1 })
   })
 
+  it('saves a version that understates the change, its warning shown next to the version (scenario 8)', async () => {
+    const { save } = await setupSave()
+    await userEvent.clear(versionField())
+    await userEvent.type(versionField(), '3.5.0')
+    await makeRequired()
+    expect(await panel().findByText(/is a minor version after 3\.0\.0/)).toBeInTheDocument()
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText('Revision 3 (version 3.5.0) saved. It is not active yet.')).toBeInTheDocument()
+    expect(save).toHaveBeenCalledWith(FTM, { definition: named('3.5.0', true), baseRevision: 2 })
+  })
+
+  it('starts from an older revision with ?from=N and still saves with the latest revision as base (scenario 11)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.schemas.save(FTM, { definition: named('3.0.0'), baseRevision: 1 })
+    const save = jest.spyOn(mock.api.schemas, 'save')
+    render(`/apps/${FTM}/schema?from=1`, mock)
+    expect((await tree()).getByRole('button', { name: /^Levels/ })).toBeInTheDocument()
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText(/^Revision 3 \(version .+\) saved\. It is not active yet\.$/)).toBeInTheDocument()
+    expect(save).toHaveBeenCalledWith(FTM, expect.objectContaining({ baseRevision: 2 }))
+  })
+
   it('says nothing changed when the definition and version equal the latest (scenario 4)', async () => {
     await setupSave()
     await userEvent.click(panel().getByRole('button', { name: 'Save version' }))

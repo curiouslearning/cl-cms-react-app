@@ -179,6 +179,8 @@ code. Each task is one commit with `npm run verify` green.
   schema fetch; they now describe the builder schema on create, name/URL-only edits, the schema routes, and the
   fetch as the builder's one-time import only (no code path changed: none fetched a schema on create or edit); a
   mock spec now guards that creating or editing an app never calls the schema fetch
+- [X] T039 Fix T024: US2 scenarios 8 and 11 had no test of their save (SC-006): a version that understates the change
+  saves with its warning shown, and the builder opened with `?from=N` saves with the latest revision as `baseRevision`
 
 ## Dependencies
 
