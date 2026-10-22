@@ -27,4 +27,9 @@ describe('ValidationIssues (spec 008, US4 scenario 11)', () => {
     render(<ValidationIssues message="Bad request" issues={[]} />)
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
+
+  it('explains reference codes in the list (spec 013, US5 scenario 6)', () => {
+    render(<ValidationIssues message="Refused" issues={[{ path: '/StoneText', message: 'Gone.', code: 'REFERENCE_NOT_FOUND' }]} />)
+    expect(screen.getByText('/StoneText: The chosen item no longer exists in the CMS. Choose another. (Gone.)')).toBeInTheDocument()
+  })
 })

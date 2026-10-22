@@ -6,7 +6,7 @@ import IconButton from '@mui/material/IconButton'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { getDefaultRegistry } from '@rjsf/core'
-import type { FieldProps } from '@rjsf/utils'
+import { ariaDescribedByIds, type FieldProps } from '@rjsf/utils'
 import { useId, useState } from 'react'
 
 import { errorMessage, type ReferenceKind } from '@/shared/api'
@@ -29,7 +29,7 @@ interface RefFieldProps extends FieldProps {
  * field's kinds, grouped, writing `{ type, id }`. Typing filters; text that matches nothing is never kept. A stored
  * reference the language doesn't have shows as unknown and is flagged. A chosen sound or word with a recording plays.
  */
-export function CmsRefField({ fieldPathId, schema, name, formData, onChange, required, readonly, disabled, errorSchema, kinds }: RefFieldProps) {
+export function CmsRefField({ fieldPathId, schema, name, formData, onChange, required, readonly, disabled, errorSchema, rawErrors, kinds }: RefFieldProps) {
   const state = useCmsOptions()
   const groupId = useId()
   const [typed, setTyped] = useState<string | null>(null)
@@ -41,8 +41,9 @@ export function CmsRefField({ fieldPathId, schema, name, formData, onChange, req
   const chosen = value && ready ? (state.catalog.findReference(value) ?? null) : null
   const unknown = value !== null && ready && chosen === null
   const label = typeof schema.title === 'string' && schema.title ? schema.title : name
-  const errors = errorSchema?.__errors ?? []
-  const describedBy = `${id}__kinds${unknown ? ` ${id}__unknown` : ''}${errors.length ? ` ${id}__error` : ''}`
+  // rjsf's field template shows the field's errors (as `${id}__error`); they also mark the input invalid.
+  const errors = rawErrors ?? errorSchema?.__errors ?? []
+  const describedBy = `${ariaDescribedByIds(id)} ${id}__kinds${unknown ? ` ${id}__unknown` : ''}`
   const kindsText = `Pick a ${kinds.map((k) => KIND_WORDS[k]).join(', ').replace(/, ([^,]*)$/, ' or $1')} of the content’s language.`
   const write = (option: RefOption | null) => {
     setPlayProblem(null)
@@ -135,11 +136,6 @@ export function CmsRefField({ fieldPathId, schema, name, formData, onChange, req
       {unknown && value ? (
         <FormHelperText id={`${id}__unknown`} error>
           Unknown {KIND_WORDS[value.type]} {value.id}: the content’s language has no such item. Choose another.
-        </FormHelperText>
-      ) : null}
-      {errors.length ? (
-        <FormHelperText id={`${id}__error`} error>
-          {errors.join(' ')}
         </FormHelperText>
       ) : null}
       {playProblem ? (

@@ -68,6 +68,11 @@ export default defineConfig(({ mode }) => {
                 test: /src\/shared\/lib\/fileText\.ts$/,
               },
               {
+                // Spec 013: the words for reference problems, used by the content page and the document editor.
+                name: 'reference-issues',
+                test: /src\/features\/apps\/model\/referenceIssues\.ts$/,
+              },
+              {
                 // Icons the schema builder (Apps section) and the document editor (rjsf) both use: the same problem as
                 // above, so they get a lazy chunk of their own (spec 013, T016).
                 name: 'list-icons',

@@ -141,7 +141,7 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T029 [US5] Strict reference picker (US5 scenarios 1–5, 7, 8): `x-cms-ref` keyword in `schemaTools.ts`,
   `CmsRefField.tsx`/`CmsObjectField` registered in `DocumentForm` and `CollectionField`, options for references in
   `cmsOptions.tsx`/`cmsSources.ts`; specs
-- [ ] T030 [US5] Reference issues on fields (US5 scenario 6): codes explained on the field and in `ValidationIssues.tsx`;
+- [X] T030 [US5] Reference issues on fields (US5 scenario 6): codes explained on the field and in `ValidationIssues.tsx`;
   specs
 
 ## Phase 10: User Story 9 - Content versions (P1)

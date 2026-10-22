@@ -11,7 +11,7 @@ import { compileDefinition } from '@/shared/api/mock/schema/compile'
 import { seedIds } from '@/shared/api/mock/seed'
 
 import { CmsOptionsProvider } from './cmsOptions'
-import { DocumentForm } from './DocumentForm'
+import { DocumentForm, type ProblemSnapshot } from './DocumentForm'
 import { createFormValidator, validateDocument } from './schemaTools'
 
 const definition: Definition = {
@@ -37,7 +37,7 @@ let latest: unknown = null
 const track = (value: unknown) => {
   latest = value
 }
-function Harness({ api, initial = {}, langCode = 'en', readonly = false }: { readonly api: CmsApi; readonly initial?: unknown; readonly langCode?: string; readonly readonly?: boolean }) {
+function Harness({ api, initial = {}, langCode = 'en', readonly = false, problems = null }: { readonly api: CmsApi; readonly initial?: unknown; readonly langCode?: string; readonly readonly?: boolean; readonly problems?: ProblemSnapshot | null }) {
   const [document, setDocument] = useState<unknown>(initial)
   const [validator] = useState(createFormValidator)
   return (
@@ -57,7 +57,7 @@ function Harness({ api, initial = {}, langCode = 'en', readonly = false }: { rea
                   return next
                 })
               }
-              problems={null}
+              problems={problems}
               readonly={readonly}
             />
           </CmsOptionsProvider>
@@ -159,6 +159,16 @@ describe('CmsRefField: strict references in the content form (spec 013, US5)', (
     expect(validateDocument(schema, { StoneText: { type: 'grapheme', id: C } })).toEqual({ ok: true, issues: [] })
     const bad = validateDocument(schema, { StoneText: 'c' })
     expect(bad.ok && bad.issues.length).toBeGreaterThan(0)
+  })
+
+  it('shows a refused reference’s code explained on its field (scenario 6)', async () => {
+    const doc = { StoneText: { type: 'grapheme', id: C } }
+    const problems = { document: doc, issues: [{ path: '/StoneText', code: 'REFERENCE_WRONG_LANGUAGE', message: 'In en, not sw.' }] }
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(<Harness api={mock.api} initial={doc} problems={problems} />)
+    const stone = await picker('Stone text')
+    expect(stone).toHaveAccessibleDescription(/The chosen item belongs to another language\. Choose one of the content’s language\. \(In en, not sw\.\)/)
+    expect(stone).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('has no accessibility violations, with the list open', async () => {
