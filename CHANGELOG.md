@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
   runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
   `caddy:2.11.7-alpine` (runtime, Apache-2.0).
-- **GitHub Actions CI/CD for the test VM** ([tasks](specs/014-env-pipeline/tasks.md), [deploy guide](docs/deploy.md);
+- **GitHub Actions CI/CD for the test VM** ([spec](specs/014-env-pipeline/spec.md), [deploy guide](docs/deploy.md);
   the model: cl-cms-infra-tofu `docs/ENV-PIPELINE.md`): pull requests into `main` run the required checks `verify`,
   `ci-scripts`, `workflows` (actionlint, zizmor) and `image` (the web image build). A merge to `main` builds the web
   image once, pushes `web:<commit>` with a keyless Google login, and opens a pull request on cl-cms-infra-tofu that pins
@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   placeholders. The Firebase Hosting deploys and the release-please/`develop` flow of spec 011 are removed, and
   CircleCI is retired: `.circleci/config.yml`, `firebase.json` and its test `src/app/hosting.spec.ts` are deleted
   (the web image's tests now pin its security headers and CI's Node version directly). Third-party actions are pinned to commit SHAs and kept current by Dependabot.
+  `src/app/workflows.spec.ts` checks the workflows' structure in the gates (who may log in to Google, the triggers,
+  Environments, permissions and the dev placeholder) with a small YAML reader for tests; no dependency is added.
 
 - **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
   [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the

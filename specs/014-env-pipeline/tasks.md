@@ -34,7 +34,7 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       cl-cms-express-api `src/shared/runtime/__tests__/workflows.service.feature`; `src/test/workflowYaml.ts` reads the
       YAML subset without a new dependency (plan.md)
 - [X] T009 Fix T003: `scripts/ci/publish-image.sh` cites ENV-PIPELINE.md open decision 6 (one web image), not 7
-- [ ] T010 Delivery: `test-plan.md` (every acceptance criterion traced to its tests, gate results) and `CHANGELOG.md`
+- [X] T010 Delivery: `test-plan.md` (every acceptance criterion traced to its tests, gate results) and `CHANGELOG.md`
 
 **Follow-up for cms-app-dev** (product test; not changed here):
 1. Done in T005. `src/app/webImage.spec.ts` ("builds with the Node version CI uses"): read the version from
