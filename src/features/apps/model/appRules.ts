@@ -51,11 +51,6 @@ export const contentPath = (appId: string, contentId: string, schemaRevision?: n
 export const newContentPath = (appId: string, langCode = '') =>
   `${appPath(appId)}/contents/new${langCode ? `?lang=${encodeURIComponent(langCode)}` : ''}`
 
-/** A content validated against another schema version than its app's current one (US4 scenario 4). */
-export function isOutdated(content: { readonly schemaVersion: string }, app: { readonly schemaVersion: string }): boolean {
-  return content.schemaVersion !== app.schemaVersion
-}
-
 /**
  * Whether loading an app or content by the id in the address failed because there is no such thing: a 404, or the
  * API's 400 for an id that isn't a valid one (a GET has no body, so its 400 is about the id).

@@ -155,7 +155,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 11: User Story 6 - Flags, re-resolve and launch (P2)
 
-- [ ] T033 [US6] Flags, re-resolve and launch (US6 scenarios 1–5): badges in `ContentsTable.tsx` (`schemaOutdated`,
+- [X] T033 [US6] Flags, re-resolve and launch (US6 scenarios 1–5): badges in `ContentsTable.tsx` (`schemaOutdated`,
   `referencesOutdated`, `previousReleaseEdit`, `publicStatus`), Launch disabled with the reason, the schema-outdated note
   and the outdated references list with Re-resolve (shown revision) in `ContentFormPage.tsx`; specs
 

@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
 import { AppDetailPage } from './AppDetailPage'
@@ -12,6 +13,7 @@ import { AppDetailPage } from './AppDetailPage'
 const FTM = APP_SEED_IDS.ftm
 const STARTER = APP_SEED_IDS.ftmEnglishStarter
 const STARTER_NAME = 'English – starter levels'
+const PREVIEW = PREVIEW_SEED_IDS.app
 
 function render(role: Role = 'user', mock = createMockApi({ signedInAs: role }), url = `/apps/${FTM}`) {
   return renderRoute(<AppDetailPage />, { path: '/apps/:id', url, role, api: mock.api, controls: mock.controls })
@@ -81,20 +83,42 @@ describe('ContentsTable (spec 008, US4)', () => {
     expect(await (await contents()).findByText('No contents yet.')).toBeInTheDocument()
   })
 
-  it('flags contents validated against another schema version, naming the app’s (scenario 4)', async () => {
+  it('shows the server’s flags as badges and disables Launch when the app would get nothing (spec 013, US6 scenarios 1, 5)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
-    await addContent(mock, 'Current', 'en')
-    // Revision 2 = the same definition as 3.0.0, made active (spec 013: an admin's activation).
-    const rev1 = await mock.api.schemas.version(FTM, 1)
-    const rev2 = await mock.api.schemas.save(FTM, { definition: { ...rev1.definition, schemaVersion: '3.0.0' }, baseRevision: 1 })
-    const app = mock.controls.db.apps[0]
-    if (app) Object.assign(app, { activeRevision: 2, schema: rev2.compiled, schemaVersion: '3.0.0' })
-    await addContent(mock, 'Newer', 'en')
-    render('user', mock)
+    const ready = await mock.api.appContents.get(PREVIEW, PREVIEW_SEED_IDS.moved, { schemaRevision: 2 })
+    await mock.api.appContents.create(PREVIEW, { name: 'Only for 3.0.0', langCode: 'en', data: ready.data, schemaRevision: 2 })
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null)
+    render('user', mock, `/apps/${PREVIEW}`)
     await table()
-    expect(row(STARTER_NAME).getByText('Outdated: the app is on 3.0.0')).toBeInTheDocument()
-    expect(row('Current').getByText('Outdated: the app is on 3.0.0')).toBeInTheDocument()
-    expect(row('Newer').queryByText(/Outdated/)).not.toBeInTheDocument()
+    const only = row('Only for 3.0.0')
+    expect(only.getByText('Not published: no version for the active schema')).toBeInTheDocument()
+    expect(only.getByText('Schema outdated')).toBeInTheDocument()
+    const launch = only.getByRole('button', { name: 'Launch Only for 3.0.0' })
+    expect(launch).toHaveAttribute('aria-disabled', 'true')
+    expect(launch).toHaveAccessibleDescription('It has no version for the active schema version, so the app gets nothing to load.')
+    await userEvent.click(launch)
+    expect(open).not.toHaveBeenCalled()
+    expect(row('English – ready for 3.0.0').queryByText(/outdated|Not published/)).not.toBeInTheDocument()
+  })
+
+  it('flags the served version’s outdated references once their schema version is active (US6 scenario 1)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const ready = await mock.api.appContents.get(PREVIEW, PREVIEW_SEED_IDS.moved, { schemaRevision: 2 })
+    await mock.api.appContents.update(PREVIEW, PREVIEW_SEED_IDS.waiting, { data: ready.data, schemaRevision: 2 })
+    await mock.api.schemas.activate(PREVIEW, 2)
+    render('user', mock, `/apps/${PREVIEW}`)
+    await table()
+    expect(row('English – outdated letters').getByText('References outdated')).toBeInTheDocument()
+    expect(row('English – ready for 3.0.0').queryByText('References outdated')).not.toBeInTheDocument()
+  })
+
+  it('marks a legacy content and one edited by the previous release (US6 scenario 1)', async () => {
+    render('user', createMockApi({ signedInAs: 'user' }), `/apps/${APP_SEED_IDS.wordGarden}`)
+    await table()
+    const legacy = row('English – the big tree')
+    expect(legacy.getByText('Legacy document')).toBeInTheDocument()
+    expect(legacy.getByText('Edited by the previous release')).toBeInTheDocument()
+    expect(legacy.getByRole('button', { name: 'Launch English – the big tree' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('offers editors New content (carrying the filter), Edit and Delete (scenario 6)', async () => {

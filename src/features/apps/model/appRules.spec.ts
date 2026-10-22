@@ -4,7 +4,6 @@ import {
   appPath,
   appUrlProblem,
   contentPath,
-  isOutdated,
   newContentPath,
   schemaFileName,
 } from './appRules'
@@ -17,11 +16,6 @@ describe('app addresses (spec 008)', () => {
     expect(contentPath('app-ftm', 'c/1')).toBe('/apps/app-ftm/contents/c%2F1')
     expect(newContentPath('app-ftm')).toBe('/apps/app-ftm/contents/new')
     expect(newContentPath('app-ftm', 'sw')).toBe('/apps/app-ftm/contents/new?lang=sw')
-  })
-
-  it('flags a content validated against another schema version as outdated', () => {
-    expect(isOutdated({ schemaVersion: '1.0.0' }, { schemaVersion: '2.0.0' })).toBe(true)
-    expect(isOutdated({ schemaVersion: '2.0.0' }, { schemaVersion: '2.0.0' })).toBe(false)
   })
 })
 

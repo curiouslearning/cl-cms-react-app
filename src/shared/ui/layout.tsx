@@ -62,10 +62,11 @@ export function Code({ children }: { readonly children: ReactNode }) {
 }
 
 /** Text for assistive technology only. */
-export function VisuallyHidden({ children }: { readonly children: ReactNode }) {
+export function VisuallyHidden({ children, id }: { readonly children: ReactNode; readonly id?: string | undefined }) {
   return (
     <Box
       component="span"
+      id={id}
       sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -0.125, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}
     >
       {children}

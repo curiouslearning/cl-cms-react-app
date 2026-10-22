@@ -34,6 +34,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { appPath, contentPath, isMissing } from '../model/appRules'
 import { ContentVersionHistory } from '../versions/ContentVersionHistory'
+import { ContentVersionStatus } from '../versions/ContentVersionStatus'
 import { ContentVersionSwitcher } from '../versions/ContentVersionSwitcher'
 import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
 import { contentNameProblem } from '../model/contentRules'
@@ -262,6 +263,20 @@ function ContentForm({ app, content: loaded, schemaVersions, targetRevision, sch
           onSwitch={(to) => {
             if (to.kind === 'open') void navigate(contentPath(app.id, content.id, to.revision))
             else onCreateVersion(to.revision)
+          }}
+        />
+      ) : null}
+      {content && !prepared ? (
+        <ContentVersionStatus
+          app={app}
+          content={content}
+          schemaVersions={schemaVersions}
+          editable={editable}
+          onOpen={(revision) => void navigate(contentPath(app.id, content.id, revision))}
+          onCreate={(revision) => onCreateVersion(revision)}
+          onResolved={() => {
+            toast.show('References re-resolved')
+            onDiscardPrepared(true)
           }}
         />
       ) : null}
