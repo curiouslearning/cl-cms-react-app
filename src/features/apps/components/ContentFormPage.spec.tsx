@@ -176,6 +176,19 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(mock.controls.db.appContents.find((c) => c.name === 'Swahili starter')).toMatchObject({ langCode: 'sw', data: ftmEnglishStarter })
   })
 
+  it('explains that an app without a schema takes no content until it has a first version (422 SCHEMA_REVISION_UNKNOWN, contract v5.1)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    renderRoute(<ContentFormPage />, { path: '/apps/:id/contents/new', url: `/apps/${blank.id}/contents/new?lang=en`, role: 'admin', api: mock.api, controls: mock.controls })
+    await userEvent.type(await screen.findByLabelText('Name'), 'First')
+    await screen.findByRole('tab', { name: 'JSON' }, { timeout: 12_000 })
+    await openJson()
+    setJson('{}')
+    await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
+    expect(await screen.findByText('This app has no schema yet: an admin has to build or import its first version before contents can be saved.')).toBeInTheDocument()
+    expect(mock.controls.db.appContents.some((c) => c.name === 'First')).toBe(false)
+  })
+
   it('saves an existing content edited in the Form tab, and confirms (scenario 10)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')

@@ -57,6 +57,24 @@ describe('SchemaBuilderPage (spec 013, US1; research R18)', () => {
     expect(screen.getByText(/has no schema version yet/)).toBeInTheDocument()
   })
 
+  it('says an app without a schema has none yet, starts empty and offers Import (contract v5.1 §10)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    render(`/apps/${blank.id}/schema`, mock)
+    expect((await tree()).getAllByRole('listitem')).toHaveLength(1)
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('This app has no schema yet: build its first version here, or import a JSON Schema.')
+    await userEvent.click(within(note).getByRole('button', { name: 'Import a JSON Schema' }))
+    expect(await screen.findByRole('dialog', { name: 'Import a JSON Schema' })).toBeInTheDocument()
+  })
+
+  it('opens Import at once from ?import=1', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    render(`/apps/${blank.id}/schema?import=1`, mock)
+    expect(await screen.findByRole('dialog', { name: 'Import a JSON Schema' })).toBeInTheDocument()
+  })
+
   it('says when the app does not exist', async () => {
     render('/apps/40000000-0000-4000-8000-000000000999/schema')
     expect(await screen.findByText(/not found|doesn’t exist|does not exist/i)).toBeInTheDocument()

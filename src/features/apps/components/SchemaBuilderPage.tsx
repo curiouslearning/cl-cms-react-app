@@ -23,7 +23,7 @@ import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilde
 import { checkAllowsSave, useSchemaCheck } from '../builder/useSchemaCheck'
 import { VersionPanel } from '../builder/VersionPanel'
 import { place, rowFor, rowsOf, starterDefinition } from '../model/definition'
-import { appPath, appSchemaVersionPath, isMissing } from '../model/appRules'
+import { appPath, appSchemaVersionPath, hasNoSchema, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 
 interface Loaded {
@@ -65,7 +65,7 @@ function StartInfo({ start, latest }: { readonly start: Start | null; readonly l
 const startOf = (v: SchemaVersionSummary): Start => ({ revision: v.revision, schemaVersion: v.schemaVersion, active: v.active, latest: v.latest })
 
 /** The builder over the loaded definition; it keeps the admin's edits in page state (research R10). */
-function Builder({ loaded }: { readonly loaded: Loaded }) {
+function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; readonly openImport?: boolean }) {
   const api = useApi()
   const confirm = useConfirm()
   const navigate = useNavigate()
@@ -86,7 +86,8 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
   // After an import: where it came from (sent with the save) and the import's own notes (US3 scenarios 1, 5).
   const [importedFrom, setImportedFrom] = useState<{ readonly source: ImportedFrom; readonly sourceUrl?: string } | null>(null)
   const [importNotes, setImportNotes] = useState<readonly Problem[]>([])
-  const [importing, setImporting] = useState(false)
+  // `?import=1` (from the app page of an app without a schema) opens the Import dialog (contract v5.1 §10).
+  const [importing, setImporting] = useState(openImport)
   const builder = useRef<SchemaBuilderHandle>(null)
 
   // The version saved: the admin's own, else the latest suggestion, else the tree's (US2 scenarios 1–2).
@@ -240,7 +241,19 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
           </Stack>
         </Row>
         <StartInfo start={start} latest={latest} />
-        {loaded.app.schemaStatus === 'needs-import' && start === null ? (
+        {hasNoSchema(loaded.app) && start === null ? (
+          <Stack role="note" sx={{ gap: 0.5 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              This app has no schema yet: build its first version here, or import a JSON Schema.
+            </Typography>
+            <Typography variant="body2">Its first saved version becomes active.</Typography>
+            <Row>
+              <Button size="sm" onClick={() => setImporting(true)}>
+                Import a JSON Schema
+              </Button>
+            </Row>
+          </Stack>
+        ) : loaded.app.schemaStatus === 'needs-import' && start === null ? (
           <Stack role="note" sx={{ gap: 0.5 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               This app needs an import: its stored schema could not become a version.
@@ -373,7 +386,7 @@ export function SchemaBuilderPage() {
   else if (loaded.status === 'error') {
     body = <LoadFailure message={`Couldn't load the schema: ${errorMessage(loaded.error)}`} onRetry={loaded.reload} />
   } else if (loaded.status === 'ready') {
-    body = <Builder key={`${loaded.data.app.id}:${String(loaded.data.start?.revision ?? 0)}`} loaded={loaded.data} />
+    body = <Builder key={`${loaded.data.app.id}:${String(loaded.data.start?.revision ?? 0)}`} loaded={loaded.data} openImport={search.get('import') === '1'} />
   } else body = <LoadState />
   return (
     <>

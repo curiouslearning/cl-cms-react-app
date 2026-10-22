@@ -1,4 +1,4 @@
-import { ApiError } from '@/shared/api'
+import { ApiError, SCHEMA_MISSING } from '@/shared/api'
 import { hasUserinfo, schemaUrlFor } from '@/shared/api/schemaUrl'
 
 /** Addresses of the Apps section (spec 008). */
@@ -8,6 +8,12 @@ export const appPath = (id: string) => `/apps/${encodeURIComponent(id)}`
 export const appEditPath = (id: string) => `${appPath(id)}/edit`
 /** The schema builder (spec 013); `from` opens an older revision's definition (research R18). */
 export const appSchemaPath = (id: string, from?: number) => `${appPath(id)}/schema${from === undefined ? '' : `?from=${String(from)}`}`
+/** The schema builder with its Import dialog open (contract v5.1 §10: an app without a schema offers importing one). */
+export const appSchemaImportPath = (id: string) => `${appPath(id)}/schema?import=1`
+
+/** Whether an app was created without a schema (contract v5.1 §7.1 `SCHEMA_MISSING`): it needs a first version. */
+export const hasNoSchema = (app: { readonly schemaProblems: readonly { readonly code: string }[] }) =>
+  app.schemaProblems.some((p) => p.code === SCHEMA_MISSING)
 
 /** The versions list and one version's page (spec 013, US2 scenarios 9–10). */
 export const appSchemaVersionsPath = (id: string) => `${appPath(id)}/schema/versions`

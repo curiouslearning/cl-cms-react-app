@@ -56,6 +56,31 @@ describe('AppDetailPage (spec 008, US3)', () => {
     expect(within(note).getByRole('link', { name: 'Import a schema in the builder' })).toHaveAttribute('href', `/apps/${WG}/schema`)
   })
 
+  it('offers admins to build or import the first version of an app without a schema (contract v5.1 §10)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    const { container } = render('admin', mock, `/apps/${blank.id}`)
+    await screen.findByRole('region', { name: 'Blank' })
+    expect(detail('Schema version')).toBe('None yet')
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('This app has no schema yet.')
+    expect(note).not.toHaveTextContent('needs an import')
+    expect(within(note).getByRole('link', { name: 'Build the first version' })).toHaveAttribute('href', `/apps/${blank.id}/schema`)
+    expect(within(note).getByRole('link', { name: 'Import a JSON Schema' })).toHaveAttribute('href', `/apps/${blank.id}/schema?import=1`)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('tells editors that an admin has to give an app without a schema its first version', async () => {
+    const admin = createMockApi({ signedInAs: 'admin' })
+    const blank = await admin.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    admin.controls.signInAs('user')
+    render('user', admin, `/apps/${blank.id}`)
+    await screen.findByRole('region', { name: 'Blank' })
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('An admin has to build or import its first version before contents can be added.')
+    expect(within(note).queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it.each<Role>(['user', 'contributor'])('offers %s no Edit, Edit schema or Delete (scenario 6; US2 scenario 10)', async (role) => {
     render(role)
     const card = await info()

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import type { Role } from '@/shared/api'
+import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
@@ -272,6 +272,18 @@ describe('WordDetailPage: where it is used (spec 013, US7)', () => {
   it('says "Not used" for an item no content references (scenarios 1, 2)', async () => {
     open(`/words/${seedIds.word('cat')}`)
     expect(await within(await screen.findByRole('region', { name: 'Used in' })).findByText('Not used by any content.')).toBeInTheDocument()
+  })
+
+  it('explains a delete refused because contents reference the word (409 REFERENCED, scenario 3)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.words, 'remove').mockRejectedValue(new ApiError('Word cat is used by 2 contents; see its usages', 409, { code: 'REFERENCED', details: { contentCount: 2 } }))
+    open(`/words/${seedIds.word('cat')}`, 'user', mock)
+    const word = within(await form('Word "cat"'))
+    await userEvent.click(word.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await word.findByText('Word "cat" is used by 2 contents and can’t be deleted while they reference it.')).toBeInTheDocument()
+    await userEvent.click(word.getByRole('button', { name: 'Show where' }))
+    expect(screen.getByRole('heading', { name: 'Used in' })).toHaveFocus()
   })
 
 })

@@ -17,7 +17,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appEditPath, appSchemaPath, appSchemaVersionPath, appSchemaVersionsPath, APPS_PATH, isMissing } from '../model/appRules'
+import { appEditPath, appSchemaImportPath, appSchemaPath, appSchemaVersionPath, appSchemaVersionsPath, APPS_PATH, hasNoSchema, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
@@ -116,7 +116,7 @@ function AppInfo({ app }: { readonly app: App }) {
           </Link>
         </Detail>
         <Detail term="Schema version">
-          {app.schemaRevision === null ? 'Needs import' : `${app.schemaVersion} (revision ${String(app.schemaRevision)}, active)`}
+          {app.schemaRevision === null ? (hasNoSchema(app) ? 'None yet' : 'Needs import') : `${app.schemaVersion} (revision ${String(app.schemaRevision)}, active)`}
         </Detail>
         {app.latestSchemaRevision !== null && app.latestSchemaRevision !== app.schemaRevision ? (
           <Detail term="Latest revision">
@@ -127,7 +127,28 @@ function AppInfo({ app }: { readonly app: App }) {
           <LocalTime value={app.updatedAt} />
         </Detail>
       </Stack>
-      {app.schemaStatus === 'needs-import' ? (
+      {hasNoSchema(app) ? (
+        <Stack role="note" sx={{ gap: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            This app has no schema yet.
+          </Typography>
+          <Typography variant="body2">
+            {admin
+              ? 'Build its first version in the schema builder, or import a JSON Schema. Contents can be added once it has one.'
+              : 'An admin has to build or import its first version before contents can be added.'}
+          </Typography>
+          {admin ? (
+            <Row>
+              <Button asChild size="sm">
+                <RouterDomLink to={appSchemaPath(app.id)}>Build the first version</RouterDomLink>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <RouterDomLink to={appSchemaImportPath(app.id)}>Import a JSON Schema</RouterDomLink>
+              </Button>
+            </Row>
+          ) : null}
+        </Stack>
+      ) : app.schemaStatus === 'needs-import' ? (
         <Stack role="note" sx={{ gap: 0.5 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             This app needs an import: its stored schema could not become a version.

@@ -190,6 +190,12 @@ code. Each task is one commit with `npm run verify` green.
   `[SCHEMA_MISSING]`), refuses its content writes with 422 `SCHEMA_REVISION_UNKNOWN` `{ schemaRevision: null }`,
   gives each outdated reference one reason in the §9 order (`missing`/`wrong-language` before `snapshot-stale`), and
   adopts without re-validating, recording unresolvable references with an empty fingerprint (§8.3.4); specs
+- [X] T041 Contract v5.1 §10 prompts: an app whose `schemaProblems` has `SCHEMA_MISSING` says it has no schema yet
+  (schema version "None yet"); admins get "Build the first version" (the builder) and "Import a JSON Schema" (the
+  builder with `?import=1`, which opens the Import dialog), others are told an admin has to; the builder says the same
+  with Import; a content write refused with 422 `SCHEMA_REVISION_UNKNOWN` `{ schemaRevision: null }` explains it (the
+  content-version refusals are now shown before a 422's problem list); the word page's 409 `REFERENCED` gets a spec
+  like the grapheme's; specs with axe
 
 ## Dependencies
 

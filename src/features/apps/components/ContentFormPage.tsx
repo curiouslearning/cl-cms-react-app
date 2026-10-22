@@ -91,7 +91,10 @@ function versionFailureText(error: unknown): string | null {
   const failure = contentVersionFailureOf(error)
   switch (failure?.kind) {
     case 'schema-revision-unknown':
-      return `The app has no schema revision ${String(failure.schemaRevision ?? '')} any more. Reload the page to see its versions.`
+      // `null`: the app was created without a schema (contract v5.1 §8.2).
+      return failure.schemaRevision === null
+        ? 'This app has no schema yet: an admin has to build or import its first version before contents can be saved.'
+        : `The app has no schema revision ${String(failure.schemaRevision)} any more. Reload the page to see its versions.`
     case 'content-version-unknown':
       return 'The version this copy was based on is not a version of this content. Reload the page to see its versions.'
     case 'content-version-missing':
@@ -196,11 +199,13 @@ function ContentForm({ app, content: loaded, schemaVersions, targetRevision, sch
         await navigate(appPath(app.id))
       }
     } catch (e) {
-      if (e instanceof ApiError && e.status === 422) {
+      // The content-version refusals first: some are 422s, which otherwise list the document's problems (US9 scenario 6).
+      const versionText = versionFailureText(e)
+      if (versionText) {
+        setError(versionText)
+      } else if (e instanceof ApiError && e.status === 422) {
         setProblems({ message: e.message, issues: e.issues })
         setSnapshot({ issues: e.issues, document: checked.document })
-      } else if (versionFailureText(e)) {
-        setError(versionFailureText(e))
       } else if (e instanceof ApiError && e.status === 413) {
         setError(`The document is too large to save: the server accepts at most ${TOO_LARGE}.`)
       } else setError(errorMessage(e))
