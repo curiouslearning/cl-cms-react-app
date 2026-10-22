@@ -1,7 +1,7 @@
 import { ApiError } from '../../errors'
 import { decode } from '../../http/decode'
 import { definition as definitionDecoder } from '../../http/schemaDto'
-import type { Definition } from '../../types'
+import { PICK_FROM, REFERENCE_KINDS, type Definition } from '../../types'
 
 /**
  * The shape of a definition (contract §7.1, last paragraph): unknown node types, missing keys, wrong value types and
@@ -83,7 +83,11 @@ function scalar(value: unknown, path: Path, issues: Issues): void {
   }
 }
 
-function strings(record: Record<string, unknown>, key: string, path: Path, issues: Issues, required: boolean): void {
+/**
+ * A list of names from `allowed`. Unknown names are shape errors here (the typed definition can't hold them); empty
+ * lists and duplicates are the checks' `REFERENCE_TYPES_INVALID` / `PICK_FROM_INVALID`.
+ */
+function names(record: Record<string, unknown>, key: string, allowed: readonly string[], path: Path, issues: Issues, required: boolean): void {
   const value = record[key]
   if (value === undefined && !required) return
   if (!Array.isArray(value)) {
@@ -91,7 +95,7 @@ function strings(record: Record<string, unknown>, key: string, path: Path, issue
     return
   }
   value.forEach((item: unknown, i) => {
-    if (typeof item !== 'string') issues.push({ path: [...path, key, i], message: expected('string', item) })
+    if (typeof item !== 'string' || !allowed.includes(item)) issues.push({ path: [...path, key, i], message: enumMessage(allowed, item) })
   })
 }
 
@@ -170,7 +174,7 @@ function node(value: unknown, path: Path, issues: Issues): void {
       numeric(value, 'minLength', path, issues, 'count')
       numeric(value, 'maxLength', path, issues, 'count')
       text(value, 'pattern', path, issues)
-      strings(value, 'pickFrom', path, issues, false)
+      names(value, 'pickFrom', PICK_FROM, path, issues, false)
       break
     case 'integer':
     case 'number':
@@ -196,7 +200,7 @@ function node(value: unknown, path: Path, issues: Issues): void {
       numeric(value, 'maxItems', path, issues, 'count')
       break
     case 'reference':
-      strings(value, 'to', path, issues, true)
+      names(value, 'to', REFERENCE_KINDS, path, issues, true)
       break
     case 'union': {
       const options = value['options']
@@ -206,7 +210,7 @@ function node(value: unknown, path: Path, issues: Issues): void {
     }
     case 'ref':
       if (typeof value['definition'] !== 'string') issues.push({ path: [...path, 'definition'], message: expected('string', value['definition']) })
-      strings(value, 'pickFrom', path, issues, false)
+      names(value, 'pickFrom', PICK_FROM, path, issues, false)
       break
     default:
       break

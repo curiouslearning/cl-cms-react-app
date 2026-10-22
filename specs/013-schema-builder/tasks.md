@@ -37,7 +37,7 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T007 Mock importer (contract §4): `src/shared/api/mock/schema/importer.ts`; `fixtures/ftm-definition.json` = the
   import of FTM 2.1.0; spec: the mapping table, raw fragments with `IMPORTED_AS_RAW`, dropped annotations, refusals
   (`IMPORT_FAILED`), and the FTM round trip (same verdicts on a corpus, 0 raw nodes, fixture equality)
-- [ ] T008 Mock checks and guardrails (contract §3.1–§3.3, §7.1): `checks.ts`, `guardrails.ts`; spec covers every
+- [X] T008 Mock checks and guardrails (contract §3.1–§3.3, §7.1): `checks.ts`, `guardrails.ts`; spec covers every
   error/warning code and the exact FTM 2.1.0 warning table of §3.2
 - [ ] T009 Mock version suggestion (contract §3.4): `versioning.ts` (expand, compare, bump, suggested, understated);
   spec covers every breaking and additive code, `patch`, `none`, `initial`

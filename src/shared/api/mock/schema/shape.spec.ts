@@ -40,6 +40,8 @@ describe('definition shape (contract §7.1: 400 VALIDATION_ERROR)', () => {
       { path: ['root', 'type'], message: expect.stringContaining("Expected 'object' | 'map'") },
     ])
     expect(shapeIssues({ ...base, format: 'x' })[0]?.path).toEqual(['format'])
+    expect(shapeIssues(withField({ type: 'reference', to: ['letter'] }))[0]?.path).toEqual(['root', 'fields', 0, 'node', 'to', 0])
+    expect(shapeIssues(withField({ type: 'string', pickFrom: ['colour'] }))[0]?.path).toEqual(['root', 'fields', 0, 'node', 'pickFrom', 0])
     expect(shapeIssues({ ...base, root: { type: 'object', fields: [{ node: { type: 'string' } }] } })[0]).toEqual({
       path: ['root', 'fields', 0, 'key'],
       message: 'Required',
