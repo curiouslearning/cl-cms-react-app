@@ -1,7 +1,8 @@
 # Research: CMS Schema Builder
 
-Technical decisions for [spec.md](./spec.md). U1–U10 are the user's decisions; R1–R16 implement them against
-[contract v4](./contracts/schema-builder-contract.md).
+Technical decisions for [spec.md](./spec.md). U1–U15 are the user's decisions; R1–R22 implement them against
+[contract v5](./contracts/schema-builder-contract.md) (R17–R22 and the v5 notes in R9, R12–R15 were added with the
+requirement change).
 
 ## R1. Where the code lives
 
@@ -104,10 +105,10 @@ kept while the schema changes (rjsf drops what no longer fits).
 
 ## R9. Revision conflicts ("reload and merge")
 
-**Decision**: on 409 `SCHEMA_REVISION_CONFLICT`, the builder loads the current version and offers **Keep my edits**
-(the base revision becomes the current one; the next check compares with it, so the change list shows what saving would
-change, including undoing the other admin's work) or **Load revision N** (replace the tree, after confirmation). No
-node-level merge (the change list is the review).
+**Decision**: on 409 `SCHEMA_REVISION_CONFLICT` (`details.latestRevision`, v5), the builder loads the latest version
+and offers **Keep my edits** (the base revision becomes the latest one; the next check compares with it, so the change
+list shows what saving would change, including undoing the other admin's work) or **Load revision N** (replace the
+tree, after confirmation). No node-level merge (the change list is the review).
 
 ## R10. Unsaved edits
 
@@ -131,31 +132,44 @@ signed in. The view shows the definition with the builder's tree in read-only mo
 see settings), the saved warnings and change list, and both compiled schemas with the existing JSON viewer
 (generalised to any schema and file name).
 
+**v5**: the list shows **Active** and **Latest** badges, `contentCount` and `missingContentCount`; the view of an
+admin adds readiness and Activate (R17); the builder can be opened from a version ("Start from revision N",
+`/apps/:id/schema?from=N`).
+
 ## R13. Content flags and re-resolve
 
 **Decision**: the contents table replaces its version-string comparison with the server's `schemaOutdated` and adds
-`referencesOutdated`. The content page lists `outdatedReferences` (path, kind, id, reason in words) and offers editors
-**Re-resolve** (`POST …/resolve`), which updates the page's content; a 422 lists its issues with the existing problem
-list.
+`referencesOutdated`, `previousReleaseEdit` and the `publicStatus` badge (v5). The content page lists the **shown**
+version's `outdatedReferences` (path, kind, id, reason in words) and offers editors **Re-resolve**
+(`POST …/resolve` with the shown version's `schemaRevision`), which shows the new content version; a 422 lists its
+issues with the existing problem list. Launch is disabled with the reason for `missing-version` and `not-resolved`
+(U13): the button stays focusable (`aria-disabled` with a description), so keyboard users hear why.
 
 ## R14. "Used in" and refused deletes
 
 **Decision**: `UsageList` (shared UI) renders `Usage[]`: one entry per content (app — content (language), linked to the
-content page) with its references (`path` and whether it names the grapheme, a sound or the word). Grapheme and word
+content page) with its references (`path` and whether it names the grapheme, a sound or the word). v5: one entry per
+**live content version** (`contentVersionId`), with its schema version and an "active" marker; the link opens the content
+at that schema revision (`?schemaRevision=N`). Grapheme and word
 pages load their usages; a refused delete (`REFERENCED`) shows "Used by N contents" with a "Show where" link that moves
 focus to the list (graphemes, words) or loads the sound's usages under the sound.
 
 ## R15. Seed
 
 **Decision**: grapheme, sound and word seed ids become UUIDs (`seedIds` keeps the readable helpers), and phoneme
-labels become IPA-like (`/k/`). Apps:
+labels become IPA-like (`/k/`). Apps (v5: with content versions):
 
-- **Feed The Monster**: revision 1 = the FTM 2.1.0 import (`legacy`), current; its English starter pinned to it.
-- **FTM references preview**: revision 1 = FTM 2.1.0 import, revision 2 = `3.0.0` built in the builder with
+- **Feed The Monster** (URL `http://localhost:5720/`, contract §12): revision 1 = the FTM 2.1.0 import (`legacy`),
+  active; its English starter has one content version for it.
+- **FTM references preview**: revision 1 = FTM 2.1.0 import, **active**; revision 2 = `3.0.0` built in the builder with
   `StoneText` → reference `["grapheme"]`, `PromptText` → `["grapheme","word"]`, `PromptAudio` → `["sound"]` (contract
-  §11's suggested shape). Contents: one pinned to revision 1 (schema outdated), one resolving, one whose references are
-  outdated (`changed`).
-- **Word Garden (legacy)**: a stored legacy schema with a definition cycle → `needs-import` with its problem.
+  §11's suggested shape), **latest, not active**. Contents:
+  - one with versions for 2.1.0 and 3.0.0 (the 3.0.0 one resolving);
+  - one with a 2.1.0 version only (it blocks activating 3.0.0: `missing-version`);
+  - one with versions for both whose 3.0.0 references are outdated (`changed`).
+  Activating 3.0.0 is blocked until an editor creates the missing version (that is the walk-through).
+- **Word Garden (legacy)**: a stored legacy schema with a definition cycle → `needs-import` with its problem; one
+  unversioned content, flagged `previousReleaseEdit` (A6).
 
 `fixtures/ftm-definition.json` is the mock importer's output for `ftm-content-schema.json`, committed and checked equal
 by a test (like the API's fixture).
@@ -163,3 +177,67 @@ by a test (like the API's fixture).
 ## R16. No new dependencies
 
 Everything uses React, MUI, rjsf and Ajv already in the project. No library table needed.
+
+## R17. Activation (U11)
+
+**Decision**: the version page (`/apps/:id/schema/versions/:revision`) shows, for a version that is not active, its
+readiness from `GET …/readiness` (loaded with the page): "Ready to activate" or the blocking contents (name, language,
+reason in words, linked to the content page at that revision). Admins get **Activate** (a confirmation dialog: "Every
+content of <app> switches to its version for <X>; the game receives these documents from now on"), then
+`POST …/activate`; a 409 `ACTIVATION_BLOCKED` replaces the readiness with `details.blocking`. Switching back is the same
+action on an older version. The versions page lists the activation history (`GET …/schema/activations`) under the
+versions. After an activation the page reloads the version, its readiness and the app.
+
+Why: the blocking list is what the admin must act on, so it sits next to the action; no extra route.
+
+## R18. The builder's baseline is the latest version (U14)
+
+**Decision**: the builder loads `GET …/schema/versions` (the summaries name the latest revision) and then the latest
+version (`GET …/schema/versions/:latest`); `?from=N` loads revision N's definition instead, keeping `baseRevision` =
+the latest revision. The header says "Editing from revision N (version X)" and whether N is active and latest. After a
+save (201) of a version that is not the app's first, the status says "Revision N saved. It is not active yet." with a
+link to its version page (R17).
+
+Why: contract §8.1/§10: suggestions and save rules compare with the latest version; `GET …/schema` is the active one.
+
+## R19. Content versions on the content page (U12)
+
+**Decision**: `/apps/:id/contents/:contentId` accepts `?schemaRevision=N` (the live version for N; without it the
+detail's default: the served version, else the newest live one). The page header has a **schema-version switcher**
+(a select listing `versions` as "X (active)", "X", with their flags, then "Create version for Y" for every schema
+version of the app the content has no live version for). The form renders the shown version's schema: the active
+revision → `app.schema`; any other → `schemas.version(appId, N).compiled` (loaded on demand). Saving sends
+`{ name?, langCode?, data, schemaRevision: N, basedOnVersionId: <shown version id> }`; a rename-only save sends no
+`data` (the form tracks whether the document changed).
+
+"Create version for Y" calls `prepare({ schemaRevision: Y, fromVersionId? })`, then shows Y's form in a **prepared**
+state: the copy as the document, its `issues` routed to fields with the existing issue routing, a note ("Not saved
+yet"), Save and Discard. The history (`GET …/versions`) is a disclosure section on the page listing every version;
+each opens read-only in a dialog (`GET …/versions/:versionId`) with "Create version from this" (prepare with
+`fromVersionId`).
+
+Why: one page per content keeps the URL the editors share; the switcher is the one place where schema versions meet
+contents. A dialog for history keeps superseded versions clearly read-only.
+
+## R20. New error readers (v5)
+
+**Decision**: `schemaErrors.ts` gains `activationBlockedOf(error)` (`ACTIVATION_BLOCKED` → `{ revision, blocking }`)
+and `contentVersionFailureOf(error)` (`SCHEMA_REVISION_UNKNOWN`, `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`
+→ a discriminated union with the detail), next to the renamed `saveFailureOf` (`latestRevision`,
+`latestSchemaVersion`).
+
+## R21. Local ports (U15)
+
+**Decision**: `vite.config.ts` sets `server.port: 5712` with `strictPort: true` (a busy port fails instead of moving
+silently) and the default proxy target `http://localhost:5713`; `.env.example` and the README say so. `vite preview`
+keeps its default port (not part of §12).
+
+## R22. Compiler fix (contract §5.1 key order, §5.3)
+
+**Decision**: `compile.ts` builds every schema object in the §5.1 key order and takes the reserved `cms-*` definitions
+from one module holding §5.3's JSON verbatim (`cmsDefs.ts`), appended after the app's definitions in the order
+`cms-grapheme`, `cms-word`, `cms-sound`, `cms-grapheme-sound` as used. A spec compares
+`JSON.stringify(schema, null, 2) + "\n"` with the contract's text for the FTM 3.0.0 shape.
+
+Why: T006 was built from the v4 text before the API pinned these bytes; ftm-cms and the API test the same JSON.
+

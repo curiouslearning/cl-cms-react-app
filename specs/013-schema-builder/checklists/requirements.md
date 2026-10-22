@@ -34,3 +34,5 @@
 
 - G1 (contract gap: no check/import before an app exists) is reported to the orchestrator; the spec settles the UI
   within the contract.
+- 2026-10-22 amendment (contract v5): U11–U15 added with their stories (US8 activation, US9 content versions) and
+  FR-017–FR-020; the items above re-checked and still hold. G1 is still open in v5.

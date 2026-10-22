@@ -5,7 +5,11 @@ description: "Task list for the CMS schema builder"
 # Tasks: CMS Schema Builder
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md), [data-model.md](./data-model.md),
-[contracts/schema-builder-contract.md](./contracts/schema-builder-contract.md)
+[contracts/schema-builder-contract.md](./contracts/schema-builder-contract.md) (v5)
+
+**Amended 2026-10-22 for contract v5** (active schema version, content versions, launch preview, ports): T001–T010 are
+done and unchanged; the tasks from T011 on were renumbered and re-planned so the builder UI (US1) comes before content
+versions and activation. Checkpoint for the user after T019 (the builder usable in mock mode).
 
 **Tests**: required (constitution III). In every task the `it(...)` cases are written first, seen failing, then the
 code. Each task is one commit with `npm run verify` green.
@@ -43,74 +47,131 @@ code. Each task is one commit with `npm run verify` green.
   spec covers every breaking and additive code, `patch`, `none`, `initial`
 - [X] T010 Mock references (contract §6, §9): `references.ts` (collect from a document, public projections, fingerprints,
   resolve, outdated reasons); spec
-- [ ] T011 Schema versions end to end (contract §8.1, §8.2 fields): `CmsApi.schemas` and `AppSummary`/`App` fields in
-  `src/shared/api/CmsApi.ts`/`types.ts`; HTTP `src/shared/api/http/schemas.ts` (+ app decoders); mock
-  `src/shared/api/mock/schemas.ts` (current, versions, version, save rules, check, import) with version records in
-  `db.ts`; seed FTM as revision 1 and the `Word Garden (legacy)` needs-import app (`seedApps.ts`); specs for the HTTP
+- [ ] T011 Fix T006: compiler output to contract §5.1/§5.3 (research R22): every compiled node in the §5.1 key order
+  (`title`, `description`, then the table's keywords; `reference` as listed; document `$schema`, `title`,
+  `description`, `x-schema-version`, root keywords, `$defs`); the reserved `cms-*` definitions verbatim from §5.3 in
+  `src/shared/api/mock/schema/cmsDefs.ts`, appended after the app's definitions in the order `cms-grapheme`,
+  `cms-word`, `cms-sound`, `cms-grapheme-sound` (the last only with grapheme or word); spec compares
+  `JSON.stringify(…, null, 2) + "\n"` with the contract's JSON and checks key orders
+- [ ] T012 Contract v5 renames on T004/T009 (contract §0 rows 3–4, §3.4, §7.2): `VersionSuggestion.latest` (was
+  `current`) in `types.ts`, `http/schemaDto.ts` and `mock/schema/versioning.ts`; `SchemaVersionSummary` `active`,
+  `latest`, `missingContentCount` (was `current`); `saveFailureOf` reads `latestRevision` / `latestSchemaVersion`;
+  update the specs
+- [ ] T013 Local ports (contract §12, U15, research R21): `vite.config.ts` dev server on 5712 (`strictPort`) and default
+  proxy target `http://localhost:5713`; `.env.example` and README; seeded FTM app URL `http://localhost:5720/`
+  (`seed.ts`); a spec for the config values
+- [ ] T014 Schema versions end to end (contract §8.1 without activation, §8.2 fields, §3.4 save rules): `CmsApi.schemas`
+  `active`, `versions`, `version`, `save`, `check`, `importSchema`; `AppSummary`/`App` `schemaRevision` (active),
+  `latestSchemaRevision`, `schemaStatus`, `schemaProblems` in `CmsApi.ts`/`types.ts`; HTTP `http/schemas.ts` (+ app
+  decoders); mock `mock/schemas.ts` with version records in `db.ts` (save rules against the **latest** version, the
+  first version activated, the 200 no-op, every 409/422), `contentCount`/`missingContentCount` from the contents'
+  pinned revision (until T020); seed FTM as revision 1 and `Word Garden (legacy)` needing an import; specs for the HTTP
   mapping and the mock rules
-- [ ] T012 Contents with references (contract §6.5, §8.3, §9): `ContentSummary`/`AppContent` flags,
-  `appContents.resolve`; mock content saves validate with Ajv against the current version, check references, store the
-  resolved snapshot and fingerprints, compute flags and re-resolve; HTTP mapping; seed the `FTM references preview` app
-  (2.1.0 → 3.0.0) with a schema-outdated, a resolving and a references-outdated content; specs
-- [ ] T013 Phonics usages and delete guards (contract §8.5): `graphemes.usages`, `graphemes.soundUsages`,
-  `words.usages`; 409 `REFERENCED` with `contentCount` in the mock's deletes; HTTP mapping; specs
 
 ## Phase 3: User Story 1 - Design a schema in the builder (P1) 🎯 MVP
 
-- [ ] T014 [US1] Definition tree model (research R5, R6): `src/features/apps/model/definition/` pointers, node factories,
+- [ ] T015 [US1] Definition tree model (research R5, R6): `src/features/apps/model/definition/` pointers, node factories,
   field add/delete/move/indent/outdent, type change, definition add/rename/delete, row list and problem placement; specs
-- [ ] T015 [US1] Builder tree and reorder (US1 scenarios 1, 3, 4, 6, 11): `src/features/apps/builder/FieldTree.tsx`,
-  `SchemaBuilder.tsx`, `src/features/apps/components/SchemaBuilderPage.tsx`, route `/apps/:id/schema` (admin) in
-  `src/app/routes.tsx`/`lazyPages.ts`; specs (keyboard reorder with focus kept, key with spaces, raw read-only, axe)
-- [ ] T016 [US1] Node editor and named definitions (US1 scenarios 2, 5): `src/features/apps/builder/NodeEditor.tsx` for every
+- [ ] T016 [US1] Builder tree and reorder (US1 scenarios 1, 3, 4, 6, 11; research R18 loading): `src/features/apps/builder/FieldTree.tsx`,
+  `SchemaBuilder.tsx`, `src/features/apps/components/SchemaBuilderPage.tsx` (loads the latest version, `?from=N`,
+  header with revision, active and latest), route `/apps/:id/schema` (admin) in `src/app/routes.tsx`/`lazyPages.ts`,
+  "Edit schema" link on the app page (admins); specs (keyboard reorder with focus kept, key with spaces, raw read-only,
+  axe)
+- [ ] T017 [US1] Node editor and named definitions (US1 scenarios 2, 5): `src/features/apps/builder/NodeEditor.tsx` for every
   type and option; definitions section (add, rename with refs, delete); specs
-- [ ] T017 [US1] Live check and problems (US1 scenarios 7, 8, 10; US2 scenario 8): `useSchemaCheck.ts` (debounce,
+- [ ] T018 [US1] Live check and problems (US1 scenarios 7, 8, 10; US2 scenario 8): `useSchemaCheck.ts` (debounce,
   latest wins), problems at rows, `ProblemSummary.tsx`, Save gating, Retry; specs with the FTM warnings
-- [ ] T018 [US1] Live preview (US1 scenario 9): `src/features/apps/builder/PreviewPanel.tsx` (lazy editor chunk); spec
+- [ ] T019 [US1] Live preview (US1 scenario 9): `src/features/apps/builder/PreviewPanel.tsx` (lazy editor chunk); spec.
+  **Checkpoint**: the builder is usable in mock mode; stop and report
 
-## Phase 4: User Story 2 - Versions (P1)
+## Phase 4: Foundational for content versions and activation
 
-- [ ] T019 [US2] Version panel and save (US2 scenarios 1–8, US1 scenario 12): `VersionPanel.tsx`, save with
-  `baseRevision`, the 200 no-op, every 409/422 case, conflict choices, unsaved-edits guard; specs
-- [ ] T020 [US2] Versions pages (US2 scenarios 9–10): `SchemaVersionsPage.tsx`, `SchemaVersionPage.tsx` (read-only tree,
-  warnings, changes, compiled schemas via a generalised `SchemaViewer`), routes; specs with axe
+- [ ] T020 Content versions in the mock and the client (contract §8.3, §6.5, §9, §6.6 status; research R19, A6):
+  types (`LiveContentVersion`, `ContentVersionSummary`, `ContentVersion`, `PreparedContentVersion`, `PublicStatus`,
+  the new `ContentSummary`/`AppContent` keys, `ContentInput.schemaRevision`, `ContentPatch`); `CmsApi.appContents`
+  `get(…, { schemaRevision })`, `create`, `update` (PATCH rules: data → new version for the target, language change
+  without data, rename only, 400 for `schemaRevision`/`basedOnVersionId` alone), `versions`, `version`, `prepare`,
+  `resolve(…, { schemaRevision })`; mock `mock/contentVersions.ts` (records in `db.ts`, Ajv validation against the
+  target version's compiled schema, references via T010, live/served, per-version flags, `schemaOutdated` against the
+  active version, `publicStatus`, the mirror, `SCHEMA_REVISION_UNKNOWN`, `CONTENT_VERSION_UNKNOWN`,
+  `CONTENT_VERSION_MISSING`); `contentCount`/`missingContentCount` from live versions; `contentVersionFailureOf` in
+  `schemaErrors.ts`; HTTP mapping and decoders; specs
+- [ ] T021 Activation (contract §8.1a; research R17, R20): `schemas.activate`, `readiness`, `activations`; mock blocking
+  (`missing-version`, `previous-release-edit`), the app's schema and every content's mirror switched, activation
+  records (the first version's with `previousRevision: null`); `activationBlockedOf`; HTTP mapping; specs
+- [ ] T022 Seed with versions (research R15): `FTM references preview` (2.1.0 active, 3.0.0 latest inactive; the three
+  contents of R15), the Feed The Monster starter's content version, Word Garden's unversioned content flagged
+  `previousReleaseEdit`; `seedApps.ts` (+ spec checking every state R15 promises)
+- [ ] T023 Phonics usages and delete guards (contract §8.5 v5): `graphemes.usages`, `graphemes.soundUsages`,
+  `words.usages` (one `Usage` per live content version of any schema version, `contentVersionId`, `schemaRevision`,
+  `schemaVersion`, `active`); 409 `REFERENCED` with `contentCount` (distinct contents) in the mock's deletes; HTTP
+  mapping; specs
 
-## Phase 5: User Story 3 - Import (P1)
+## Phase 5: User Story 2 - Versions (P1)
 
-- [ ] T021 [US3] Import dialog and needs-import prompt (US3 scenarios 1–6): `ImportDialog.tsx` (upload, fetch once,
+- [ ] T024 [US2] Version panel and save (US2 scenarios 1–8, 11, US1 scenario 12): `VersionPanel.tsx`, save with
+  `baseRevision` = latest, "saved, not active" with the link, the 200 no-op, every 409/422 case (`latestRevision`,
+  `latestSchemaVersion`), conflict choices, unsaved-edits guard; specs
+- [ ] T025 [US2] Versions pages (US2 scenarios 9–10): `SchemaVersionsPage.tsx` (Active/Latest badges, `contentCount`,
+  `missingContentCount`), `SchemaVersionPage.tsx` (read-only tree, warnings, changes, compiled schemas via a
+  generalised `SchemaViewer`, "Start from this revision"), routes; specs with axe
+
+## Phase 6: User Story 8 - Activation (P1)
+
+- [ ] T026 [US8] Readiness, activate, switch back and history (US8 scenarios 1–6): `src/features/apps/versions/ActivationPanel.tsx`
+  on the version page (readiness, confirmation dialog, 409 `ACTIVATION_BLOCKED`), `ActivationHistory.tsx` on the
+  versions page; specs with axe (page and dialog)
+
+## Phase 7: User Story 3 - Import (P1)
+
+- [ ] T027 [US3] Import dialog and needs-import prompt (US3 scenarios 1–6): `ImportDialog.tsx` (upload, fetch once,
   confirm replace, browser refusal, server refusal), `importedFrom` on save, needs-import notice in the builder; specs
 
-## Phase 6: User Story 4 - App pages (P1)
+## Phase 8: User Story 4 - App pages (P1)
 
-- [ ] T022 [US4] App pages on versions (US4 scenarios 1–4): new app with the builder (no live check, G1), app page without
-  Reload schema (revision, status, links, needs-import prompt), edit form without schema, list marker; remove
-  `reloadSchema`, schema create/patch and `SchemaSourceField` from client, mock and UI; specs; routes in `src/app/a11y.spec.tsx`
+- [ ] T028 [US4] App pages on versions (US4 scenarios 1–4): new app with the builder (no live check, G1), app page without
+  Reload schema (active revision, latest revision when it differs, status, links, needs-import prompt), edit form
+  without schema, list marker; remove `reloadSchema`, schema create/patch and `SchemaSourceField` from client, mock and
+  UI; specs; routes in `src/app/a11y.spec.tsx`
 
-## Phase 7: User Story 5 - Reference picker (P1)
+## Phase 9: User Story 5 - Reference picker (P1)
 
-- [ ] T023 [US5] Strict reference picker (US5 scenarios 1–5, 7, 8): `x-cms-ref` keyword in `schemaTools.ts`,
+- [ ] T029 [US5] Strict reference picker (US5 scenarios 1–5, 7, 8): `x-cms-ref` keyword in `schemaTools.ts`,
   `CmsRefField.tsx`/`CmsObjectField` registered in `DocumentForm` and `CollectionField`, options for references in
   `cmsOptions.tsx`/`cmsSources.ts`; specs
-- [ ] T024 [US5] Reference issues on fields (US5 scenario 6): codes explained on the field and in `ValidationIssues.tsx`;
+- [ ] T030 [US5] Reference issues on fields (US5 scenario 6): codes explained on the field and in `ValidationIssues.tsx`;
   specs
 
-## Phase 8: User Story 6 - Flags and re-resolve (P2)
+## Phase 10: User Story 9 - Content versions (P1)
 
-- [ ] T025 [US6] Flags and re-resolve (US6 scenarios 1–4): badges in `ContentsTable.tsx`, the outdated-schema note and the
-  outdated references list with Re-resolve in `ContentFormPage.tsx`; specs
+- [ ] T031 [US9] Switcher and target form (US9 scenarios 1, 4; US5 scenario 9): `?schemaRevision=` on the content page,
+  `ContentVersionSwitcher.tsx`, the form from the shown version's schema revision, saves with `schemaRevision` and
+  `basedOnVersionId`, rename-only without `data`; specs with axe
+- [ ] T032 [US9] Create a version and the history (US9 scenarios 2, 3, 5, 6): prepare → prepared form with issues →
+  save; `ContentVersionHistory.tsx` with the read-only version dialog and "Create version from this"; the
+  `contentVersionFailureOf` messages; specs with axe (dialog)
 
-## Phase 9: User Story 7 - Usage on phonics pages (P2)
+## Phase 11: User Story 6 - Flags, re-resolve and launch (P2)
 
-- [ ] T026 [US7] "Used in" and refused deletes (US7 scenarios 1–4): `src/shared/ui/usage-list.tsx`, grapheme and word
-  pages, sound delete in `SoundsSection.tsx`; specs with axe
+- [ ] T033 [US6] Flags, re-resolve and launch (US6 scenarios 1–5): badges in `ContentsTable.tsx` (`schemaOutdated`,
+  `referencesOutdated`, `previousReleaseEdit`, `publicStatus`), Launch disabled with the reason, the schema-outdated note
+  and the outdated references list with Re-resolve (shown revision) in `ContentFormPage.tsx`; specs
 
-## Phase 10: Polish
+## Phase 12: User Story 7 - Usage on phonics pages (P2)
 
-- [ ] T027 Update `CHANGELOG.md` (Added/Changed/Removed, link to the spec folder)
-- [ ] T028 Generate `specs/013-schema-builder/test-plan.md` (traceability, coverage, verify results)
+- [ ] T034 [US7] "Used in" and refused deletes (US7 scenarios 1–4): `src/shared/ui/usage-list.tsx` (one entry per live
+  content version, schema version, active marker, link with `?schemaRevision=`), grapheme and word pages, sound delete
+  in `SoundsSection.tsx`; specs with axe
+
+## Phase 13: Polish
+
+- [ ] T035 Update `CHANGELOG.md` (Added/Changed/Removed, ports, link to the spec folder) and `quickstart.md`
+- [ ] T036 Generate `specs/013-schema-builder/test-plan.md` (traceability, coverage, verify results)
 
 ## Dependencies
 
-- T002–T013 in order (each builds on the previous types/mock); T005 can start right after T004.
-- US1 (T014–T018) needs T011. US2 needs US1. US3 needs T017. US4 needs T015 and T019. US5 needs T012. US6 needs T012.
-  US7 needs T013. Polish last.
+- T011–T014 in order (T011 and T013 are independent of the others and may run first). US1 (T015–T019) needs T014.
+- T020 needs T014 (and T010); T021 needs T020; T022 needs T021; T023 needs T020.
+- US2 (T024–T025) needs US1; US8 (T026) needs T021 and T025; US3 (T027) needs T018; US4 (T028) needs T016 and T024;
+  US5 (T029–T030) needs T020; US9 (T031–T032) needs T020 and T029; US6 (T033) needs T020; US7 (T034) needs T023.
+  Polish last.

@@ -1,6 +1,6 @@
 # Data Model: CMS Schema Builder
 
-Frontend types (`src/shared/api/types.ts`) for contract v4. Field names follow the server's JSON.
+Frontend types (`src/shared/api/types.ts`) for contract v5. Field names follow the server's JSON.
 
 ## Definition (contract §2)
 
@@ -52,7 +52,8 @@ type Severity = 'error' | 'warning' | 'strong-warning'
 interface Problem { code: string; severity: Severity; message: string; path?: string; at?: string; depth?: number }
 type Bump = 'initial' | 'none' | 'patch' | 'minor' | 'major'
 interface Change { code: string; path: string; at?: string; message: string }
-interface VersionSuggestion { current: string | null; bump: Bump; suggested: string; breakingChanges: Change[]; additiveChanges: Change[] }
+interface VersionSuggestion { latest: string | null; bump: Bump;   // v5: was `current`
+  suggested: string; breakingChanges: Change[]; additiveChanges: Change[] }
 ```
 
 ## Versions (§8.1)
@@ -60,7 +61,10 @@ interface VersionSuggestion { current: string | null; bump: Bump; suggested: str
 ```ts
 type SchemaSource = 'builder' | 'import-upload' | 'import-app-url' | 'legacy'
 interface SchemaVersionSummary { id; appId; revision: number; schemaVersion; source: SchemaSource; sourceUrl: string | null;
-  createdAt; createdBy: string; contentCount: number; current: boolean }
+  createdAt; createdBy: string;
+  contentCount: number          // contents with a live content version for it
+  missingContentCount: number   // contents without one (what blocks activating it)
+  active: boolean; latest: boolean }   // v5: replace `current`
 interface SchemaVersion extends SchemaVersionSummary { definition: Definition; compiled: JsonObject; publicSchema: JsonObject;
   warnings: Problem[]; versionSuggestion: VersionSuggestion }
 interface CheckResult { ok: boolean; errors: Problem[]; warnings: Problem[]; compiled: JsonObject | null;
@@ -71,19 +75,51 @@ interface SaveVersionInput { definition: Definition; baseRevision: number | null
 type ImportSource = { from: 'upload'; schema: JsonObject } | { from: 'app-url' }
 ```
 
+## Activation (§8.1a)
+
+```ts
+type BlockingReason = 'missing-version' | 'previous-release-edit'
+interface BlockingContent { contentId; name; langCode; reason: BlockingReason }
+interface ActivationReadiness { revision: number; active: boolean; ready: boolean; blocking: BlockingContent[] }
+interface SchemaActivation { id; appId; revision: number; schemaVersion; previousRevision: number | null;
+  activatedAt; activatedBy: string }
+```
+
 ## Apps (§8.2), contents (§8.3), usages (§8.5)
 
 ```ts
 type SchemaStatus = 'current' | 'needs-import'
-AppSummary += { schemaRevision: number | null; schemaStatus: SchemaStatus }          // schemaUrl, schemaFetchedAt dropped
-App        += { schemaRevision; schemaStatus; schemaProblems: Problem[] }            // [] unless needs-import
+AppSummary += { schemaRevision: number | null       // the ACTIVE revision (schemaVersion is the active version's)
+                latestSchemaRevision: number | null; schemaStatus: SchemaStatus }   // schemaUrl, schemaFetchedAt dropped
+App        += { schemaRevision; latestSchemaRevision; schemaStatus; schemaProblems: Problem[] }   // [] unless needs-import
 AppInput    = { name; url; definition: Definition }
 AppPatch    = { name?; url? }
-ContentSummary += { schemaRevision: number | null; schemaOutdated: boolean; referencesOutdated: boolean }
-AppContent     += { resolvedAt: string | null; outdatedReferences: OutdatedReference[] }
+
+type PublicStatus = 'served' | 'legacy' | 'not-resolved' | 'missing-version'
+interface LiveContentVersion { id; schemaRevision: number; schemaVersion; createdAt; createdBy;
+  active: boolean; schemaOutdated: boolean; referencesOutdated: boolean }
+ContentSummary += { schemaRevision: number | null          // the served version's
+                    versions: LiveContentVersion[]          // by schemaRevision ascending; [] when unversioned
+                    schemaOutdated: boolean                  // no live version for the ACTIVE schema version
+                    referencesOutdated: boolean              // the served version's
+                    previousReleaseEdit: boolean; publicStatus: PublicStatus }
+AppContent     += { version: ContentVersionSummary | null; resolvedAt: string | null;
+                    outdatedReferences: OutdatedReference[] }   // all of the SHOWN version
+type ContentVersionSource = 'editor' | 're-resolve' | 'adopted'
+interface ContentVersionSummary { id; contentId; schemaRevision: number; schemaVersion; source: ContentVersionSource;
+  basedOnVersionId: string | null; createdAt; createdBy; live: boolean; served: boolean; schemaOutdated: boolean;
+  hasReferences: boolean; resolvedAt: string | null }
+interface ContentVersion extends ContentVersionSummary { data: JsonObject; referencesOutdated: boolean;
+  outdatedReferences: OutdatedReference[] }
+interface PreparedContentVersion { schemaRevision: number; schemaVersion; basedOnVersionId: string | null;
+  data: JsonObject; ok: boolean; issues: ValidationIssue[] }
+ContentInput += { schemaRevision?: number }                          // POST
+ContentPatch  = { name?; langCode?; data?; schemaRevision?; basedOnVersionId? }   // PATCH (rules §8.3)
 interface OutdatedReference { path; type: ReferenceKind; id; reason: 'changed' | 'missing' | 'wrong-language' | 'snapshot-stale' }
 ValidationIssue += { code?: string }
-interface Usage { appId; appName; contentId; contentName; langCode; references: { path; type: ReferenceKind; id }[] }
+interface Usage { appId; appName; contentId; contentName; langCode;
+  contentVersionId; schemaRevision: number; schemaVersion; active: boolean;   // v5
+  references: { path; type: ReferenceKind; id }[] }
 ```
 
 ## Errors (R3)
@@ -92,23 +128,33 @@ interface Usage { appId; appName; contentId; contentName; langCode; references: 
 ApiError += { code: string | null; details: unknown }
 type SaveFailure =
   | { kind: 'definition-invalid'; errors: Problem[]; warnings: Problem[]; versionSuggestion: VersionSuggestion | null }
-  | { kind: 'revision-conflict'; currentRevision: number }
+  | { kind: 'revision-conflict'; latestRevision: number }                        // v5: was currentRevision
   | { kind: 'version-taken'; revision: number | null }
-  | { kind: 'version-not-greater'; currentSchemaVersion: string; suggested: string }
+  | { kind: 'version-not-greater'; latestSchemaVersion: string; suggested: string } // v5: was currentSchemaVersion
+// v5 readers: activationBlockedOf (ACTIVATION_BLOCKED → { revision, blocking }), contentVersionFailureOf
+// (SCHEMA_REVISION_UNKNOWN → schemaRevision, CONTENT_VERSION_UNKNOWN → contentVersionId, CONTENT_VERSION_MISSING → schemaRevision)
 ```
 
 ## CmsApi changes
 
 - `apps`: `create(AppInput)`, `update(id, AppPatch)`; `reloadSchema` removed.
-- `schemas` (new): `current(appId)`, `versions(appId)`, `version(appId, revision)`, `save(appId, SaveVersionInput)`,
-  `check(appId, definition)`, `importSchema(appId, ImportSource)`.
-- `appContents`: `resolve(appId, contentId)`.
+- `schemas` (new): `active(appId)` (`GET …/schema`), `versions(appId)`, `version(appId, revision)`,
+  `save(appId, SaveVersionInput)`, `check(appId, definition)`, `importSchema(appId, ImportSource)`,
+  `activate(appId, revision)`, `readiness(appId, revision)`, `activations(appId)`.
+- `appContents`: `get(appId, contentId, { schemaRevision? })`, `create(appId, ContentInput)`,
+  `update(appId, contentId, ContentPatch)`, `versions(appId, contentId)`, `version(appId, contentId, versionId)`,
+  `prepare(appId, contentId, { schemaRevision, fromVersionId? })`, `resolve(appId, contentId, { schemaRevision? })`.
 - `graphemes`: `usages(id)`, `soundUsages(id, soundId)`; `words`: `usages(id)`.
 
 ## Mock records (`src/shared/api/mock/db.ts`)
 
-- `SchemaVersionRecord`: the `SchemaVersion` fields minus `contentCount`/`current` (computed on read).
-- `AppRecord` += `currentRevision: number | null`, `legacyProblems: Problem[]` (needs-import reasons); `schema` and
-  `schemaVersion` stay the current compiled authoring schema and its version (or the legacy ones).
-- `AppContentRecord` += `schemaRevision: number | null`, `resolved: unknown | null`, `resolvedAt: string | null`,
-  `references: { path, type, id, fingerprint }[]` (fingerprint = canonical JSON of the projection without the URL base).
+- `SchemaVersionRecord`: the `SchemaVersion` fields minus `contentCount`/`missingContentCount`/`active`/`latest`
+  (computed on read).
+- `SchemaActivationRecord`: the `SchemaActivation` fields.
+- `AppRecord` += `activeRevision: number | null`, `legacyProblems: Problem[]` (needs-import reasons); `schema` and
+  `schemaVersion` stay the active compiled authoring schema and its version (or the legacy ones).
+- `ContentVersionRecord`: `id`, `contentId`, `schemaRevision`, `source`, `basedOnVersionId`, `createdAt`, `createdBy`,
+  `data`, `resolved: unknown | null`, `resolvedAt: string | null`, `references: { path, type, id, fingerprint }[]`
+  (fingerprint = canonical JSON of the projection without the URL base, T010). Immutable once stored.
+- `AppContentRecord` keeps `data`/`schemaVersion` as the **mirror** (the served version's, else the newest live one's),
+  += `previousReleaseEdit: boolean` (seed only, A6). Live, served and the flags are computed on read.
