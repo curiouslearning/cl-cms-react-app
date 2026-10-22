@@ -68,7 +68,10 @@ them red, then implements. Every commit passes `npm run verify`.
   the `Dockerfile` comment, `check-server.mjs` usage, `research.md`) publish host port `127.0.0.1:5714` (the CMS
   block 5710–5719; 8080 belongs to the user) with `--cap-drop ALL`, and show how to run the check in a Node
   container when the host has no Node.
+- [X] T014 Fix T004: regenerate `test-plan.md` with real results: both build modes built and run in Docker
+  (read-only, tmpfs `/tmp`, `--cap-drop ALL`, host port 5714, cleaned up afterwards), `check-server.mjs` 25/25 for
+  each, `caddy validate` / `fmt`, every behaviour row resolved, and the current gate and coverage figures.
 
 ## Dependencies
 
-T001 → T002 → T005 → T006 → T003 → T004 → T007 → T008 → T009 → T010 → T011 → T012 → T013.
+T001 → T002 → T005 → T006 → T003 → T004 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014.
