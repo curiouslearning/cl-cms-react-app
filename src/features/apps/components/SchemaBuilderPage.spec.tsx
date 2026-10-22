@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import type { Definition } from '@/shared/api'
+import type { Definition, DefinitionNode } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS, defaultSeed, legacyApp, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHEMA } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -59,6 +60,62 @@ describe('SchemaBuilderPage (spec 013, US1; research R18)', () => {
   it('says when the app does not exist', async () => {
     render('/apps/40000000-0000-4000-8000-000000000999/schema')
     expect(await screen.findByText(/not found|doesn’t exist|does not exist/i)).toBeInTheDocument()
+  })
+
+  it('shows the server’s FTM 2.1.0 warnings at their rows and in the summary, strong ones marked (scenarios 7, 8; SC-002)', async () => {
+    render(`/apps/${FTM}/schema`)
+    expect(await screen.findByText('Checked: 0 errors, 11 warnings. Ready to save.')).toBeInTheDocument()
+    const summary = within(screen.getByRole('region', { name: 'Problems' }))
+    const entries = summary.getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(entries.filter((t) => t.startsWith('Warning:'))).toHaveLength(8)
+    expect(entries.filter((t) => t.startsWith('Strong warning:'))).toHaveLength(3)
+    const rows = await tree()
+    // `Puzzles` (/definitions/level/fields/1/node) has a NESTING_DEEP and a NESTED_OBJECT_LISTS.
+    expect(rows.getByRole('button', { name: /^Puzzles.*1 strong warning.*1 warning/ })).toBeInTheDocument()
+    // `stone` is used by targetstones and foilstones: one NESTING_DEEP at each place.
+    expect(rows.getByRole('button', { name: /^stone.*2 warnings/ })).toBeInTheDocument()
+  })
+
+  it('selects a problem’s row from the summary, showing the row’s problems with its settings', async () => {
+    render(`/apps/${FTM}/schema`)
+    await screen.findByText(/^Checked:/)
+    const summary = within(screen.getByRole('region', { name: 'Problems' }))
+    await userEvent.click(summary.getAllByRole('button', { name: /^Strong warning:.*\/Levels\/\[\]\/Puzzles$/ })[0] ?? document.body)
+    const puzzles = (await tree()).getByRole('button', { name: /^Puzzles/ })
+    expect(puzzles).toHaveAttribute('aria-pressed', 'true')
+    expect(puzzles).toHaveFocus()
+    expect(within(screen.getByRole('list', { name: 'Problems here' })).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('says "Checking…" after an edit until its check answers, and refuses depth 9 (scenarios 7, 8; SC-003)', async () => {
+    const deep = (levels: number): DefinitionNode => {
+      let node: DefinitionNode = { type: 'string' }
+      for (let i = 0; i < levels; i += 1) node = { type: 'object', fields: [{ key: 'child', required: false, node }] }
+      return node
+    }
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.schemas.save(FTM, { definition: { ...tiny('3.0.0'), root: { type: 'object', fields: [{ key: 'a', required: false, node: deep(7) }] } }, baseRevision: 1 })
+    render(`/apps/${FTM}/schema`, mock)
+    expect(await screen.findByText(/^Checked: 0 errors/)).toBeInTheDocument()
+    const rows = await tree()
+    const deepest = rows.getAllByRole('button', { name: /^Add field to "child"/ }).at(-1)
+    if (!deepest) throw new Error('no deepest object')
+    // The innermost object is at depth 8; a new object field inside it is at depth 9.
+    await userEvent.click(deepest)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'Object')
+    expect(screen.getByText('Checking…')).toBeInTheDocument()
+    expect(await screen.findByText(/^Checked: 1 error, .* Fix the errors before saving\.$/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Problems' })).getByText('Nested 9 levels deep: at most 8 levels are allowed.')).toBeInTheDocument()
+  })
+
+  it('says when the check fails, with Retry (scenario 10)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const check = jest.spyOn(mock.api.schemas, 'check').mockRejectedValueOnce(new Error('The server is down.'))
+    render(`/apps/${FTM}/schema`, mock)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check failed: The server is down. Saving waits for a successful check.')
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText(/^Checked:/)).toBeInTheDocument()
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(2))
   })
 
   it('has no accessibility violations', async () => {

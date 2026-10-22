@@ -28,8 +28,10 @@ export interface SchemaBuilderProps {
   readonly onChange: (definition: Definition) => void
   /** Shows the tree without editing buttons (the versions pages, task T025). */
   readonly readOnly?: boolean
-  /** Markers after a row's label (task T018). */
+  /** Markers after a row's label (problems, task T018). */
   readonly decorate?: (row: Row) => ReactNode
+  /** Shown with the selected row's settings (its problems, task T018). */
+  readonly rowDetails?: (row: Row) => ReactNode
   /** Lets the page select a row from outside (a problem in the summary, task T018). */
   readonly ref?: Ref<SchemaBuilderHandle>
 }
@@ -48,7 +50,7 @@ const fieldRow = (rows: readonly Row[], place: FieldPlace) =>
  * (`model/definition`) and is reported with `onChange`; after a move, focus stays on the button that was used, on the
  * moved row (U5, research R6).
  */
-export function SchemaBuilder({ definition, onChange, readOnly = false, decorate, ref }: SchemaBuilderProps) {
+export function SchemaBuilder({ definition, onChange, readOnly = false, decorate, rowDetails, ref }: SchemaBuilderProps) {
   const id = useId()
   const rows = rowsOf(definition)
   const [selected, setSelected] = useState(ROOT)
@@ -146,6 +148,7 @@ export function SchemaBuilder({ definition, onChange, readOnly = false, decorate
           <Typography variant="caption" color="textSecondary" component="p" sx={{ m: 0, overflowWrap: 'anywhere' }}>
             {selectedRow.pointer}
           </Typography>
+          {rowDetails?.(selectedRow)}
           <RowSettings definition={definition} row={selectedRow} readOnly={readOnly} onChange={onChange}>
             {readOnly ? null : <NodeEditor definition={definition} row={selectedRow} onChange={onChange} />}
           </RowSettings>

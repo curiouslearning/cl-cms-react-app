@@ -80,7 +80,7 @@ code. Each task is one commit with `npm run verify` green.
   axe)
 - [X] T017 [US1] Node editor and named definitions (US1 scenarios 2, 5): `src/features/apps/builder/NodeEditor.tsx` for every
   type and option; definitions section (add, rename with refs, delete); specs
-- [ ] T018 [US1] Live check and problems (US1 scenarios 7, 8, 10; US2 scenario 8): `useSchemaCheck.ts` (debounce,
+- [X] T018 [US1] Live check and problems (US1 scenarios 7, 8, 10; US2 scenario 8): `useSchemaCheck.ts` (debounce,
   latest wins), problems at rows, `ProblemSummary.tsx`, Save gating, Retry; specs with the FTM warnings
 - [ ] T019 [US1] Live preview (US1 scenario 9): `src/features/apps/builder/PreviewPanel.tsx` (lazy editor chunk); spec.
   **Checkpoint**: the builder is usable in mock mode; stop and report

@@ -1,5 +1,5 @@
 import Stack from '@mui/material/Stack'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
 
 import { errorMessage, useApi, type App, type Definition, type SchemaVersion, type SchemaVersionSummary } from '@/shared/api'
@@ -11,8 +11,11 @@ import { Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
-import { SchemaBuilder } from '../builder/SchemaBuilder'
-import { starterDefinition } from '../model/definition'
+import { CheckStatus } from '../builder/CheckStatus'
+import { ProblemMarker, ProblemSummary, ProblemText } from '../builder/ProblemSummary'
+import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilder'
+import { useSchemaCheck } from '../builder/useSchemaCheck'
+import { place, rowsOf, starterDefinition } from '../model/definition'
 import { appPath, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 
@@ -48,6 +51,12 @@ function StartInfo({ loaded }: { readonly loaded: Loaded }) {
 /** The builder over the loaded definition; it keeps the admin's edits in page state (research R10). */
 function Builder({ loaded }: { readonly loaded: Loaded }) {
   const [definition, setDefinition] = useState<Definition>(() => loaded.start?.definition ?? starterDefinition())
+  const check = useSchemaCheck(loaded.app.id, definition)
+  const builder = useRef<SchemaBuilderHandle>(null)
+  const rows = rowsOf(definition)
+  // Problems are shown only for the definition they were computed for (U4): the hook answers `checking` otherwise.
+  const problems = check.state.status === 'ready' ? [...check.state.result.errors, ...check.state.result.warnings] : []
+  const placed = place(rows, problems)
   return (
     <Stack sx={{ gap: 2 }}>
       <Card aria-labelledby="schema-builder-title">
@@ -60,8 +69,27 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
           </Stack>
         </Row>
         <StartInfo loaded={loaded} />
+        <CheckStatus state={check.state} onRetry={check.retry} />
       </Card>
-      <SchemaBuilder definition={definition} onChange={setDefinition} />
+      <SchemaBuilder
+        ref={builder}
+        definition={definition}
+        onChange={setDefinition}
+        decorate={(row) => <ProblemMarker problems={placed.byRow.get(row.pointer) ?? []} />}
+        rowDetails={(row) => {
+          const here = placed.byRow.get(row.pointer) ?? []
+          return here.length ? (
+            <Stack component="ul" aria-label="Problems here" sx={{ listStyle: 'none', m: 0, p: 0, gap: 0.5 }}>
+              {here.map((problem, i) => (
+                <li key={i}>
+                  <ProblemText problem={problem} />
+                </li>
+              ))}
+            </Stack>
+          ) : null
+        }}
+      />
+      {check.state.status === 'ready' ? <ProblemSummary problems={problems} rows={rows} onSelect={(pointer) => builder.current?.select(pointer)} /> : null}
     </Stack>
   )
 }
