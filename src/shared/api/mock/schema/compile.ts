@@ -1,4 +1,5 @@
 import type { Definition, DefinitionNode, Field, JsonObject, PickFrom, ReferenceKind, UnionOption } from '../../types'
+import { CMS_DEFS } from './cmsDefs'
 
 /**
  * Compiles a definition to its two JSON Schema 2020-12 documents (contract §5): the **authoring** schema (the content
@@ -130,61 +131,16 @@ function node(n: DefinitionNode, ctx: Context): Schema {
   }
 }
 
-const nullableString = { type: ['string', 'null'] }
-const idText = { type: 'object', required: ['id', 'text'], properties: { id: { type: 'string' }, text: { type: 'string' } } }
-const phoneme = { type: 'object', required: ['label', 'ipa'], properties: { label: { type: 'string' }, ipa: nullableString } }
-
-/** The public objects of contract §6 as open schemas (readers ignore unknown keys; the CMS may add some). */
-const PUBLIC_DEFS: Readonly<Record<string, Schema>> = {
-  'cms-grapheme-sound': {
-    title: 'CMS grapheme sound',
-    type: 'object',
-    required: ['id', 'phoneme', 'audioUrl'],
-    properties: { id: { type: 'string' }, phoneme, audioUrl: nullableString },
-  },
-  'cms-grapheme': {
-    title: 'CMS grapheme',
-    type: 'object',
-    required: ['type', 'id', 'text', 'imageUrl', 'sounds'],
-    properties: {
-      type: { const: 'grapheme' },
-      id: { type: 'string' },
-      text: { type: 'string' },
-      imageUrl: nullableString,
-      sounds: { type: 'array', items: { $ref: '#/$defs/cms-grapheme-sound' } },
-    },
-  },
-  'cms-word': {
-    title: 'CMS word',
-    type: 'object',
-    required: ['type', 'id', 'text', 'audioUrl', 'segments'],
-    properties: {
-      type: { const: 'word' },
-      id: { type: 'string' },
-      text: { type: 'string' },
-      audioUrl: nullableString,
-      segments: {
-        type: 'array',
-        items: { type: 'object', required: ['grapheme', 'sound'], properties: { grapheme: idText, sound: { $ref: '#/$defs/cms-grapheme-sound' } } },
-      },
-    },
-  },
-  'cms-sound': {
-    title: 'CMS sound',
-    type: 'object',
-    required: ['type', 'id', 'phoneme', 'audioUrl', 'grapheme'],
-    properties: { type: { const: 'sound' }, id: { type: 'string' }, phoneme, audioUrl: nullableString, grapheme: idText },
-  },
-}
-
 function document(definition: Definition, mode: Mode): JsonObject {
   const ctx: Context = { mode, kinds: new Set() }
   const { title, description, ...rootKeywords } = node(definition.root, ctx)
   const defs: Schema = {}
   for (const [name, n] of Object.entries(definition.definitions)) defs[name] = node(n, ctx)
   if (mode === 'public') {
-    for (const kind of KIND_ORDER) if (ctx.kinds.has(kind)) defs[`cms-${kind}`] = PUBLIC_DEFS[`cms-${kind}`]
-    if (ctx.kinds.has('grapheme') || ctx.kinds.has('word')) defs['cms-grapheme-sound'] = PUBLIC_DEFS['cms-grapheme-sound']
+    // Contract §5.2/§5.3: after the app's own definitions, in this order, each only when used; copies, so a caller
+    // changing a compiled schema never changes the pinned JSON.
+    for (const kind of KIND_ORDER) if (ctx.kinds.has(kind)) defs[`cms-${kind}`] = structuredClone(CMS_DEFS[`cms-${kind}`])
+    if (ctx.kinds.has('grapheme') || ctx.kinds.has('word')) defs['cms-grapheme-sound'] = structuredClone(CMS_DEFS['cms-grapheme-sound'])
   }
   return {
     $schema: SCHEMA_DIALECT,

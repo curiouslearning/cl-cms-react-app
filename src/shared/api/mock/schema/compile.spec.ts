@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Definition, DefinitionNode } from '../../types'
 import { authoringAjv, publicAjv } from './ajv'
 import { compileDefinition, UUID_PATTERN } from './compile'
@@ -100,6 +102,50 @@ describe('compiled schemas (contract §5)', () => {
     const grapheme = { type: 'grapheme', id: ID, text: 'c', imageUrl: null, sounds: [{ id: ID, phoneme: { label: '/k/', ipa: 'k' }, audioUrl: null }], extra: 1 }
     expect(resolved({ stone: grapheme })).toBe(true)
     expect(resolved({ stone: { type: 'grapheme', id: ID } })).toBe(false)
+  })
+
+  it('emits the reserved cms-* definitions exactly as contract §5.3, after the app’s own, in the fixed order', () => {
+    const contract = readFileSync(join(process.cwd(), 'specs/013-schema-builder/contracts/schema-builder-contract.md'), 'utf8')
+    const section = contract.slice(contract.indexOf('### 5.3 The reserved public definitions'))
+    const start = section.indexOf('```json\n') + '```json\n'.length
+    const expected = section.slice(start, section.indexOf('```', start))
+    const { publicSchema } = compileDefinition(
+      withRoot([{ key: 'x', required: false, node: { type: 'reference', to: ['sound', 'word', 'grapheme'] } }], { mine: { type: 'string' } }),
+    )
+    const defs = Reflect.get(publicSchema, '$defs') as Record<string, unknown> // built by compileDefinition as an object
+    expect(Object.keys(defs)).toEqual(['mine', 'cms-grapheme', 'cms-word', 'cms-sound', 'cms-grapheme-sound'])
+    const { mine: _mine, ...reserved } = defs
+    expect(JSON.stringify(reserved, null, 2) + '\n').toBe(expected)
+    const soundOnly = compileDefinition(withRoot([{ key: 'x', required: false, node: { type: 'reference', to: ['sound'] } }])).publicSchema
+    expect(Object.keys(Reflect.get(soundOnly, '$defs') ?? {})).toEqual(['cms-sound'])
+  })
+
+  it('writes every schema in the contract’s key order (§5.1), so compiled schemas compare byte for byte', () => {
+    const { compiled } = compileDefinition(
+      withRoot(
+        [
+          { key: 's', required: true, node: { type: 'string', pickFrom: ['grapheme'], default: 'a', pattern: '^a', maxLength: 3, minLength: 1, description: 'D', title: 'T' } },
+          { key: 'r', required: false, node: { type: 'reference', to: ['word'], description: 'D', title: 'T' } },
+          { key: 'f', required: false, node: { type: 'ref', definition: 'a', pickFrom: ['audio'], title: 'T' } },
+          { key: 'm', required: false, node: { type: 'map', values: { type: 'boolean' }, fields: [{ key: 'k', required: true, node: { type: 'integer', default: 1, maximum: 2, minimum: 0 } }] } },
+          { key: 'l', required: false, node: { type: 'array', items: { type: 'number' }, maxItems: 2, minItems: 1 } },
+          { key: 'u', required: false, node: { type: 'union', default: 1, options: [{ type: 'string', pattern: 'x', maxLength: 2, minLength: 1 }, { type: 'number' }] } },
+        ],
+        { a: { type: 'string' } },
+      ),
+    )
+    const keys = (value: unknown): string[] => (typeof value === 'object' && value !== null ? Object.keys(value) : [])
+    const props = Reflect.get(compiled, 'properties') as Record<string, unknown> // an object literal from compile.ts
+    expect(keys(compiled)).toEqual(['$schema', 'title', 'description', 'x-schema-version', 'type', 'required', 'additionalProperties', 'properties', '$defs'])
+    expect(keys(props['s'])).toEqual(['title', 'description', 'type', 'minLength', 'maxLength', 'pattern', 'default', 'x-cms-source'])
+    expect(keys(props['r'])).toEqual(['title', 'description', 'type', 'x-cms-ref', 'required', 'additionalProperties', 'properties'])
+    expect(JSON.stringify(Reflect.get(props['r'] as object, 'properties'))).toBe(`{"type":{"enum":["word"]},"id":{"type":"string","pattern":"${UUID_PATTERN.replaceAll('\\', '\\\\')}"}}`)
+    expect(keys(props['f'])).toEqual(['title', '$ref', 'x-cms-source'])
+    expect(keys(props['m'])).toEqual(['type', 'required', 'properties', 'additionalProperties'])
+    expect(keys(Reflect.get(Reflect.get(props['m'] as object, 'properties') as object, 'k'))).toEqual(['type', 'minimum', 'maximum', 'default'])
+    expect(keys(props['l'])).toEqual(['type', 'minItems', 'maxItems', 'items'])
+    expect(keys(props['u'])).toEqual(['anyOf', 'default'])
+    expect(keys((Reflect.get(props['u'] as object, 'anyOf') as unknown[])[0])).toEqual(['type', 'minLength', 'maxLength', 'pattern'])
   })
 
   it('is deterministic', () => {

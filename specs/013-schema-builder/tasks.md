@@ -47,7 +47,7 @@ code. Each task is one commit with `npm run verify` green.
   spec covers every breaking and additive code, `patch`, `none`, `initial`
 - [X] T010 Mock references (contract §6, §9): `references.ts` (collect from a document, public projections, fingerprints,
   resolve, outdated reasons); spec
-- [ ] T011 Fix T006: compiler output to contract §5.1/§5.3 (research R22): every compiled node in the §5.1 key order
+- [X] T011 Fix T006: compiler output to contract §5.1/§5.3 (research R22): every compiled node in the §5.1 key order
   (`title`, `description`, then the table's keywords; `reference` as listed; document `$schema`, `title`,
   `description`, `x-schema-version`, root keywords, `$defs`); the reserved `cms-*` definitions verbatim from §5.3 in
   `src/shared/api/mock/schema/cmsDefs.ts`, appended after the app's definitions in the order `cms-grapheme`,
