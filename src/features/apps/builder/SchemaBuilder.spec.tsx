@@ -25,18 +25,31 @@ const start: Definition = {
   definitions: { stone: { type: 'object', fields: [f('StoneText')] } },
 }
 
+/** The definition after the last edit. */
 let latest: Definition = start
+const track = (definition: Definition) => {
+  latest = definition
+}
 function Harness({ initial = start }: { readonly initial?: Definition }) {
   const [definition, setDefinition] = useState(initial)
-  latest = definition
-  return <SchemaBuilder definition={definition} onChange={setDefinition} />
+  return (
+    <SchemaBuilder
+      definition={definition}
+      onChange={(next) => {
+        track(next)
+        setDefinition(next)
+      }}
+    />
+  )
 }
-const setup = (initial?: Definition) =>
-  render(
+const setup = (initial?: Definition) => {
+  track(initial ?? start)
+  return render(
     <ThemeProvider theme={theme}>
       <Harness {...(initial ? { initial } : {})} />
     </ThemeProvider>,
   )
+}
 const tree = () => within(screen.getByRole('list', { name: 'Schema fields' }))
 const labels = () => tree().getAllByRole('button', { pressed: false }).concat(tree().getAllByRole('button', { pressed: true }))
 const rootKeys = () => (latest.root.fields ?? []).map((x) => x.key)
