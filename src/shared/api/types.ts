@@ -471,6 +471,8 @@ export type JsonObject = Readonly<Record<string, unknown>>
 export interface ValidationIssue {
   readonly path: string
   readonly message: string
+  /** Why, as a code, when the server says (spec 013: `REFERENCE_NOT_FOUND`, `REFERENCE_WRONG_LANGUAGE`). */
+  readonly code?: string
 }
 
 /** An app as the list shows it. */
