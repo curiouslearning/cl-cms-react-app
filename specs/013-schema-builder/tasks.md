@@ -111,7 +111,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 5: User Story 2 - Versions (P1)
 
-- [ ] T024 [US2] Version panel and save (US2 scenarios 1–8, 11, US1 scenario 12): `VersionPanel.tsx`, save with
+- [X] T024 [US2] Version panel and save (US2 scenarios 1–8, 11, US1 scenario 12): `VersionPanel.tsx`, save with
   `baseRevision` = latest, "saved, not active" with the link, the 200 no-op, every 409/422 case (`latestRevision`,
   `latestSchemaVersion`), conflict choices, unsaved-edits guard; specs
 - [ ] T025 [US2] Versions pages (US2 scenarios 9–10): `SchemaVersionsPage.tsx` (Active/Latest badges, `contentCount`,
@@ -178,6 +178,7 @@ code. Each task is one commit with `npm run verify` green.
 ## Dependencies
 
 - T011–T014 in order (T011 and T013 are independent of the others and may run first). US1 (T015–T019) needs T014.
+- T024 (save) was done right after T019, before T020, so the user can save early (its dependencies, US1, were met).
 - T020 needs T014 (and T010); T021 needs T020; T022 needs T021; T023 needs T020.
 - US2 (T024–T025) needs US1; US8 (T026) needs T021 and T025; US3 (T027) needs T018; US4 (T028) needs T016 and T024;
   US5 (T029–T030) needs T020; US9 (T031–T032) needs T020 and T029; US6 (T033) needs T020; US7 (T034) needs T023.

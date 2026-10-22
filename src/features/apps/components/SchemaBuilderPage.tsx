@@ -1,13 +1,17 @@
+import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
-import { useRef, useState, type ReactNode } from 'react'
-import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
+import Typography from '@mui/material/Typography'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link as RouterDomLink, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { errorMessage, useApi, type App, type Definition, type SchemaVersion, type SchemaVersionSummary } from '@/shared/api'
+import { errorMessage, useApi, type App, type Definition, type Problem, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
+import { saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
-import { Muted, Row } from '@/shared/ui/layout'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
@@ -15,9 +19,10 @@ import { CheckStatus } from '../builder/CheckStatus'
 import { PreviewPanel } from '../builder/PreviewPanel'
 import { ProblemMarker, ProblemSummary, ProblemText } from '../builder/ProblemSummary'
 import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilder'
-import { useSchemaCheck } from '../builder/useSchemaCheck'
-import { place, rowsOf, starterDefinition } from '../model/definition'
-import { appPath, isMissing } from '../model/appRules'
+import { checkAllowsSave, useSchemaCheck } from '../builder/useSchemaCheck'
+import { VersionPanel } from '../builder/VersionPanel'
+import { place, rowFor, rowsOf, starterDefinition } from '../model/definition'
+import { appPath, appSchemaVersionPath, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 
 interface Loaded {
@@ -34,8 +39,15 @@ function fromParam(value: string | null): number | undefined {
   return Number(value)
 }
 
-function StartInfo({ loaded }: { readonly loaded: Loaded }) {
-  const { start, latest } = loaded
+/** What the builder edits from: a version's facts (after a save, the saved one). */
+interface Start {
+  readonly revision: number
+  readonly schemaVersion: string
+  readonly active: boolean
+  readonly latest: boolean
+}
+
+function StartInfo({ start, latest }: { readonly start: Start | null; readonly latest: SchemaVersionSummary | null }) {
   if (start === null) return <Muted>This app has no schema version yet: the builder starts from an empty document, version 1.0.0.</Muted>
   return (
     <Row>
@@ -49,15 +61,148 @@ function StartInfo({ loaded }: { readonly loaded: Loaded }) {
   )
 }
 
+const startOf = (v: SchemaVersionSummary): Start => ({ revision: v.revision, schemaVersion: v.schemaVersion, active: v.active, latest: v.latest })
+
 /** The builder over the loaded definition; it keeps the admin's edits in page state (research R10). */
 function Builder({ loaded }: { readonly loaded: Loaded }) {
+  const api = useApi()
+  const confirm = useConfirm()
+  const navigate = useNavigate()
+  const appId = loaded.app.id
   const [definition, setDefinition] = useState<Definition>(() => loaded.start?.definition ?? starterDefinition())
-  const check = useSchemaCheck(loaded.app.id, definition)
+  // The tree as last loaded or saved: leaving with anything else asks first (US1 scenario 12).
+  const [saved, setSaved] = useState<Definition>(definition)
+  const [start, setStart] = useState<Start | null>(loaded.start ? startOf(loaded.start) : null)
+  const [latest, setLatest] = useState<SchemaVersionSummary | null>(loaded.latest)
+  // Saves send the latest revision the builder has seen, whatever it started from (contract v5 §8.1).
+  const [baseRevision, setBaseRevision] = useState<number | null>(loaded.latest?.revision ?? null)
+  const [typed, setTyped] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [outcome, setOutcome] = useState<ReactNode>(null)
+  const [versionError, setVersionError] = useState<ReactNode>(null)
+  const [refused, setRefused] = useState<readonly Problem[]>([])
+  const [conflict, setConflict] = useState<number | null>(null)
   const builder = useRef<SchemaBuilderHandle>(null)
+
+  // The version saved: the admin's own, else the latest suggestion, else the tree's (US2 scenarios 1–2).
+  const [suggestionSeen, setSuggestionSeen] = useState<VersionSuggestion | null>(null)
+  const version = typed ?? suggestionSeen?.suggested ?? definition.schemaVersion
+  const checked = useMemo(() => (definition.schemaVersion === version ? definition : { ...definition, schemaVersion: version }), [definition, version])
+  const check = useSchemaCheck(appId, checked)
+  if (check.lastSuggestion !== suggestionSeen) setSuggestionSeen(check.lastSuggestion)
+  const suggestion = check.lastSuggestion
+
   const rows = rowsOf(definition)
   // Problems are shown only for the definition they were computed for (U4): the hook answers `checking` otherwise.
   const problems = check.state.status === 'ready' ? [...check.state.result.errors, ...check.state.result.warnings] : []
   const placed = place(rows, problems)
+  const versionProblems = placed.unplaced.filter((p) => p.code.startsWith('SCHEMA_VERSION'))
+  const dirty = definition !== saved || typed !== null
+
+  useEffect(() => {
+    if (!dirty) return undefined
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const edit = (next: Definition) => {
+    setDefinition(next)
+    setOutcome(null)
+    setRefused([])
+  }
+
+  const loadRevision = async (revision: number) => {
+    const v = await api.schemas.version(appId, revision)
+    setDefinition(v.definition)
+    setSaved(v.definition)
+    setTyped(null)
+    setStart(startOf(v))
+    setLatest(v)
+    setBaseRevision(v.revision)
+    setConflict(null)
+    setOutcome(<Muted>Loaded revision {v.revision} (version {v.schemaVersion}); your edits were discarded.</Muted>)
+  }
+
+  const save = async () => {
+    setSaving(true)
+    setOutcome(null)
+    setVersionError(null)
+    setRefused([])
+    setConflict(null)
+    try {
+      const result = await api.schemas.save(appId, { definition: checked, baseRevision })
+      if (baseRevision !== null && result.revision === baseRevision) {
+        setOutcome(<Muted>Nothing changed: revision {result.revision} (version {result.schemaVersion}) is still the latest.</Muted>)
+      } else {
+        setOutcome(
+          <Row>
+            <Typography role="status" variant="body2">
+              {result.active
+                ? `Revision ${String(result.revision)} (version ${result.schemaVersion}) saved. It is the active version.`
+                : `Revision ${String(result.revision)} (version ${result.schemaVersion}) saved. It is not active yet.`}
+            </Typography>
+            {result.active ? null : (
+              <Link component={RouterDomLink} to={appSchemaVersionPath(appId, result.revision)}>
+                Open revision {result.revision} to activate it
+              </Link>
+            )}
+          </Row>,
+        )
+      }
+      setDefinition(checked)
+      setSaved(checked)
+      setTyped(null)
+      setStart(startOf(result))
+      setLatest(result)
+      setBaseRevision(result.revision)
+    } catch (error) {
+      const failure = saveFailureOf(error)
+      switch (failure?.kind) {
+        case 'definition-invalid':
+          setRefused([...failure.errors, ...failure.warnings])
+          setOutcome(<ErrorText>The server refused the definition: fix the errors listed below.</ErrorText>)
+          break
+        case 'version-taken':
+          setVersionError(`Version ${version} is already used by revision ${String(failure.revision ?? '?')}. Choose another version.`)
+          break
+        case 'version-not-greater': {
+          const suggested = failure.suggested
+          setVersionError(
+            <>
+              The version must be greater than the latest version{failure.latestSchemaVersion ? `, ${failure.latestSchemaVersion}` : ''}.{' '}
+              {suggested ? (
+                <Button variant="link" size="sm" onClick={() => setTyped(suggested)}>
+                  Use {suggested}
+                </Button>
+              ) : null}
+            </>,
+          )
+          break
+        }
+        case 'revision-conflict':
+          setConflict(failure.latestRevision)
+          break
+        case undefined:
+          setOutcome(<ErrorText>{errorMessage(error)}</ErrorText>)
+          break
+        default: {
+          const unknown: never = failure
+          return unknown
+        }
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const back = async (event: MouseEvent) => {
+    if (!dirty) return
+    event.preventDefault()
+    const ok = await confirm({ title: 'Discard your changes?', description: 'Your edits to the schema are not saved.', confirmLabel: 'Discard', destructive: true })
+    if (ok) await navigate(appPath(appId))
+  }
+
   return (
     <Stack sx={{ gap: 2 }}>
       <Card aria-labelledby="schema-builder-title">
@@ -65,17 +210,81 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
           <CardTitle id="schema-builder-title">Schema of {loaded.app.name}</CardTitle>
           <Stack direction="row" sx={{ ml: 'auto', gap: 1 }}>
             <Button asChild variant="outline" size="sm">
-              <RouterDomLink to={appPath(loaded.app.id)}>Back to app</RouterDomLink>
+              <RouterDomLink to={appPath(appId)} onClick={(event) => void back(event)}>
+                Back to app
+              </RouterDomLink>
             </Button>
           </Stack>
         </Row>
-        <StartInfo loaded={loaded} />
+        <StartInfo start={start} latest={latest} />
         <CheckStatus state={check.state} onRetry={check.retry} />
       </Card>
+      <VersionPanel
+        version={version}
+        typed={typed !== null}
+        suggestion={suggestion}
+        onVersionChange={(next) => {
+          setTyped(next)
+          setVersionError(null)
+        }}
+        onUseSuggested={() => setTyped(null)}
+        versionProblems={versionProblems}
+        versionError={versionError}
+        canSave={checkAllowsSave(check.state)}
+        saving={saving}
+        onSave={() => void save()}
+        onSelect={(at) => {
+          const row = rowFor(rows, at)
+          if (row) builder.current?.select(row.pointer)
+        }}
+        outcome={
+          <>
+            {outcome}
+            {refused.length ? (
+              <Stack component="ul" aria-label="Refused because" sx={{ listStyle: 'none', m: 0, p: 0, gap: 0.5 }}>
+                {refused.map((problem, i) => (
+                  <li key={i}>
+                    <ProblemText problem={problem} />
+                  </li>
+                ))}
+              </Stack>
+            ) : null}
+            {conflict !== null ? (
+              <Stack role="alert" sx={{ gap: 1 }}>
+                <Typography variant="body2">Another admin saved revision {conflict} while you were editing. Nothing was saved.</Typography>
+                <Row>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setBaseRevision(conflict)
+                      setLatest(latest && { ...latest, revision: conflict })
+                      setConflict(null)
+                      setOutcome(<Muted>Your edits now build on revision {conflict}: the changes listed compare with it. Save again when ready.</Muted>)
+                    }}
+                  >
+                    Keep my edits
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      void confirm({ title: `Load revision ${String(conflict)}?`, description: 'Your edits are discarded.', confirmLabel: 'Load', destructive: true }).then(
+                        (ok) => (ok ? loadRevision(conflict) : undefined),
+                      )
+                    }
+                  >
+                    Load revision {conflict}
+                  </Button>
+                </Row>
+              </Stack>
+            ) : null}
+          </>
+        }
+      />
       <SchemaBuilder
         ref={builder}
         definition={definition}
-        onChange={setDefinition}
+        onChange={edit}
         decorate={(row) => <ProblemMarker problems={placed.byRow.get(row.pointer) ?? []} />}
         rowDetails={(row) => {
           const here = placed.byRow.get(row.pointer) ?? []

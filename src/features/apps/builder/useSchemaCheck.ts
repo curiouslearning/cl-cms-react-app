@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { ApiError, errorMessage, useApi, type CheckResult, type Definition, type JsonObject } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type CheckResult, type Definition, type JsonObject, type VersionSuggestion } from '@/shared/api'
 
 /** How long the builder waits after the last edit before asking the server (spec 013, research R4). */
 export const CHECK_DELAY_MS = 400
@@ -44,11 +44,14 @@ export function useSchemaCheck(
   readonly retry: () => void
   /** The authoring schema of the latest check without errors (for the preview); `null` before there is one. */
   readonly lastCompiled: JsonObject | null
+  /** The suggestion of the latest answered check (kept while a newer one is out, so the version field stays put). */
+  readonly lastSuggestion: VersionSuggestion | null
 } {
   const api = useApi()
   const [attempt, setAttempt] = useState(0)
   const [settled, setSettled] = useState<Settled | null>(null)
   const [lastCompiled, setLastCompiled] = useState<JsonObject | null>(null)
+  const [lastSuggestion, setLastSuggestion] = useState<VersionSuggestion | null>(null)
 
   useEffect(() => {
     if (appId === null) return undefined
@@ -59,6 +62,7 @@ export function useSchemaCheck(
           if (!active) return
           setSettled({ definition, attempt, state: { status: 'ready', result } })
           if (result.compiled) setLastCompiled(result.compiled)
+          setLastSuggestion(result.versionSuggestion)
         },
         (error: unknown) => {
           if (active) setSettled({ definition, attempt, state: { status: 'failed', message: failure(error) } })
@@ -73,7 +77,7 @@ export function useSchemaCheck(
 
   const state: CheckState =
     appId === null ? { status: 'off' } : settled && settled.definition === definition && settled.attempt === attempt ? settled.state : { status: 'checking' }
-  return { state, retry: () => setAttempt((n) => n + 1), lastCompiled }
+  return { state, retry: () => setAttempt((n) => n + 1), lastCompiled, lastSuggestion }
 }
 
 /** Whether the latest check allows saving: it is about the current definition and found no error (FR-003). */

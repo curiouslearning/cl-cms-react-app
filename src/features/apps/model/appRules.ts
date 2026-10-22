@@ -9,6 +9,10 @@ export const appEditPath = (id: string) => `${appPath(id)}/edit`
 /** The schema builder (spec 013); `from` opens an older revision's definition (research R18). */
 export const appSchemaPath = (id: string, from?: number) => `${appPath(id)}/schema${from === undefined ? '' : `?from=${String(from)}`}`
 
+/** The versions list and one version's page (spec 013, US2 scenarios 9–10). */
+export const appSchemaVersionsPath = (id: string) => `${appPath(id)}/schema/versions`
+export const appSchemaVersionPath = (id: string, revision: number) => `${appSchemaVersionsPath(id)}/${String(revision)}`
+
 export const APP_NAME_MAX = 100
 
 /** Why an app name can't be saved, or `null` when it can (it is trimmed). */

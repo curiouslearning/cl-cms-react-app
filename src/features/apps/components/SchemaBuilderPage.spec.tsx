@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import type { Definition, DefinitionNode } from '@/shared/api'
+import { ApiError, type Definition, type DefinitionNode } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS, defaultSeed, legacyApp, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHEMA } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -138,5 +138,153 @@ describe('SchemaBuilderPage (spec 013, US1; research R18)', () => {
     const { container } = render(`/apps/${FTM}/schema`)
     await tree()
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+const named = (schemaVersion: string, required = false): Definition => ({
+  format: 'cms-definition/1',
+  schemaVersion,
+  root: { type: 'object', fields: [{ key: 'name', required, node: { type: 'string' } }] },
+  definitions: {},
+})
+
+/** FTM with revision 2 = `named('3.0.0')`, latest and not active. */
+async function setupSave() {
+  const mock = createMockApi({ signedInAs: 'admin' })
+  await mock.api.schemas.save(FTM, { definition: named('3.0.0'), baseRevision: 1 })
+  const save = jest.spyOn(mock.api.schemas, 'save')
+  const view = renderRoute(<SchemaBuilderPage />, { path: '/apps/:id/schema', url: `/apps/${FTM}/schema`, role: 'admin', api: mock.api, controls: mock.controls })
+  await screen.findByText(/^Checked:/)
+  return { mock, save, view }
+}
+const versionField = () => screen.getByRole('textbox', { name: 'Schema version' })
+const panel = () => within(screen.getByRole('region', { name: 'Version' }))
+const fieldsList = () => within(screen.getByRole('list', { name: 'Schema fields' }))
+/** Makes `name` required: a breaking change (major). */
+async function makeRequired() {
+  await userEvent.click(fieldsList().getByRole('button', { name: /^name/ }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Required' }))
+  await panel().findByText(/^Major: breaking changes/)
+  await screen.findByText(/^Checked:/)
+}
+
+describe('SchemaBuilderPage: versions and saving (spec 013, US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('pre-fills the suggested version, shows the bump and lists breaking changes at their rows (scenario 1)', async () => {
+    await setupSave()
+    expect(versionField()).toHaveValue('3.0.0')
+    expect(panel().getByText(/^No change since the latest version\. Suggested: 3\.0\.0 \(latest: 3\.0\.0\)\./)).toBeInTheDocument()
+    await makeRequired()
+    expect(versionField()).toHaveValue('4.0.0')
+    const change = panel().getByRole('button', { name: /is now required\. \/name/ })
+    await userEvent.click(fieldsList().getByRole('button', { name: /^Document/ }))
+    await userEvent.click(change)
+    expect(fieldsList().getByRole('button', { name: /^name/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps a typed version and offers the suggestion in one action (scenario 2)', async () => {
+    await setupSave()
+    await userEvent.clear(versionField())
+    await userEvent.type(versionField(), '3.5.0')
+    await makeRequired()
+    expect(versionField()).toHaveValue('3.5.0')
+    // 3.5.0 is a minor bump for a breaking change: the server's warning shows next to the version (scenario 8).
+    expect(await panel().findByText(/is a minor version after 3\.0\.0/)).toBeInTheDocument()
+    await userEvent.click(panel().getByRole('button', { name: 'Use suggested 4.0.0' }))
+    expect(versionField()).toHaveValue('4.0.0')
+  })
+
+  it('saves with the latest revision as base and says the version is not active yet (scenario 3)', async () => {
+    const { save, mock } = await setupSave()
+    await makeRequired()
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText('Revision 3 (version 4.0.0) saved. It is not active yet.')).toBeInTheDocument()
+    expect(save).toHaveBeenCalledWith(FTM, { definition: named('4.0.0', true), baseRevision: 2 })
+    expect(panel().getByRole('link', { name: 'Open revision 3 to activate it' })).toHaveAttribute('href', `/apps/${FTM}/schema/versions/3`)
+    expect(screen.getByText(/^Editing from revision 3 \(version 4\.0\.0\)/)).toBeInTheDocument()
+    await expect(mock.api.schemas.active(FTM)).resolves.toMatchObject({ revision: 1 })
+  })
+
+  it('says nothing changed when the definition and version equal the latest (scenario 4)', async () => {
+    await setupSave()
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText('Nothing changed: revision 2 (version 3.0.0) is still the latest.')).toBeInTheDocument()
+  })
+
+  it('explains a taken version and a version not greater than the latest, offering the suggestion (scenario 5)', async () => {
+    await setupSave()
+    await makeRequired()
+    await userEvent.clear(versionField())
+    await userEvent.type(versionField(), '2.1.0')
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText('Version 2.1.0 is already used by revision 1. Choose another version.')).toBeInTheDocument()
+    await userEvent.clear(versionField())
+    await userEvent.type(versionField(), '2.5.0')
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText(/^The version must be greater than the latest version, 3\.0\.0\./)).toBeInTheDocument()
+    await userEvent.click(panel().getByRole('button', { name: 'Use 4.0.0' }))
+    expect(versionField()).toHaveValue('4.0.0')
+  })
+
+  it('offers "Keep my edits" or "Load revision N" when another admin saved meanwhile (scenario 6)', async () => {
+    const { mock } = await setupSave()
+    await makeRequired()
+    await mock.api.schemas.save(FTM, { definition: named('3.1.0'), baseRevision: 2 })
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await screen.findByText('Another admin saved revision 3 while you were editing. Nothing was saved.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep my edits' }))
+    expect(screen.getByText(/^Your edits now build on revision 3/)).toBeInTheDocument()
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText(/^Revision 4 \(version 4\.0\.0\) saved\./)).toBeInTheDocument()
+  })
+
+  it('loads the other admin’s revision after confirming, discarding the edits (scenario 6)', async () => {
+    const { mock } = await setupSave()
+    await makeRequired()
+    await mock.api.schemas.save(FTM, { definition: { ...named('3.1.0'), root: { type: 'object', fields: [] } }, baseRevision: 2 })
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Load revision 3' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Load' }))
+    expect(await panel().findByText('Loaded revision 3 (version 3.1.0); your edits were discarded.')).toBeInTheDocument()
+    expect(fieldsList().queryByRole('button', { name: /^name/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the errors of a refused definition (422) like a check’s (scenario 7)', async () => {
+    const { save } = await setupSave()
+    const problem = { code: 'KEY_DUPLICATE', severity: 'error', message: 'Two fields are named "name".', at: '/root/fields/0' }
+    save.mockRejectedValueOnce(
+      new ApiError('Invalid', 422, { code: 'SCHEMA_DEFINITION_INVALID', details: { errors: [problem], warnings: [], versionSuggestion: null } }),
+    )
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText('The server refused the definition: fix the errors listed below.')).toBeInTheDocument()
+    expect(within(panel().getByRole('list', { name: 'Refused because' })).getByText('Two fields are named "name".')).toBeInTheDocument()
+  })
+
+  it('does not save while the latest check has errors or is out (FR-003)', async () => {
+    const { save } = await setupSave()
+    await userEvent.click(fieldsList().getByRole('button', { name: /^name/ }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Pattern' }), '(a+)+')
+    expect(panel().getByRole('button', { name: 'Save version' })).toHaveAttribute('aria-disabled', 'true')
+    await screen.findByText(/^Checked: 1 error/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(panel().getByText('Saving waits for a check without errors.')).toBeInTheDocument()
+  })
+
+  it('asks before leaving with unsaved edits (US1 scenario 12)', async () => {
+    await setupSave()
+    await makeRequired()
+    await userEvent.click(screen.getByRole('link', { name: 'Back to app' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    expect(dialog.getByText('Your edits to the schema are not saved.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('list', { name: 'Schema fields' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Back to app' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent(`/apps/${FTM}`)
   })
 })
