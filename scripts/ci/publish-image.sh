@@ -9,7 +9,7 @@
 #
 # The bundle is built in the cms-test mode (.env.cms-test: http, same origin), which the VM stack serves behind its
 # own Caddy. One image for every environment needs prod to be same-origin too (cl-cms-infra-tofu docs/ENV-PIPELINE.md,
-# open decision 7).
+# open decision 6).
 
 set -euo pipefail
 if [ $# -ne 1 ]; then
