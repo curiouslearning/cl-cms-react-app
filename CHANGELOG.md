@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Schema builder** ([spec](specs/013-schema-builder/spec.md), contract
+  [v5](specs/013-schema-builder/contracts/schema-builder-contract.md)): the CMS now owns each app's content schema.
+  Admins design it under **Edit schema** as a tree of fields (text, whole number, number, yes/no, choice list,
+  object, map, list, one of several types, named definitions and strict references), with every option (required,
+  defaults, bounds, lengths, item counts, patterns, titles, descriptions, keys with spaces). Fields move with
+  keyboard buttons (up, down, indent, outdent) and focus stays on the moved field. The server checks the schema as
+  you edit: its errors and warnings appear on the fields and in a list, including the depth warnings (stronger for
+  lists of objects inside lists of objects) and the refusal beyond 8 levels. A live preview shows the content form
+  editors will get.
+- **Schema versions**: every save is a numbered, immutable version. The version field is pre-filled with the
+  server's suggestion (major, minor or patch from the changes since the latest version), with the breaking and
+  additive changes listed. Saving handles a taken version, a version not greater than the latest, another admin's
+  save (keep your edits or load theirs) and an understated bump. A saved version is **not active** until an admin
+  activates it on its page, which lists the contents that still miss a version for it; an older version can be
+  activated again (switch back), and the versions page shows the activation history.
+- **Import**: a JSON Schema can be imported into the builder from a file or fetched once from the app URL, with the
+  import's notes; an app whose stored schema can't become a version says so and offers the import.
+- **Content versions**: each content keeps one document per schema version. The content page has a schema-version
+  switcher, edits the shown version with that version's own form, creates a version for another schema version from
+  a copy the server checks (its problems shown on the fields), and lists the version history. A rename creates no
+  version. The app receives the version for the active schema version.
+- **Strict references** in the content form: a field the schema marks with `x-cms-ref` is one picker over the
+  content language's graphemes, words and sounds (`c — /k/`, playable), with no free text. Refused references are
+  explained on their fields.
+- **Flags and re-resolve**: contents show "Schema outdated", "References outdated", "Edited by the previous
+  release" and when they are not published (Launch is then disabled, with the reason). The content page lists the
+  outdated references and editors re-resolve them, one content at a time.
+- **Where used**: grapheme and word pages list the content versions that use the item (a grapheme's sounds
+  included); a delete refused because contents use it says how many and shows where.
+- The in-browser mock implements the whole contract (checks, compiler, import, versions, activation, content
+  versions, references, usages) and seeds an "FTM references preview" app and a "Word Garden (legacy)" app to try it.
 - **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md) §7): a `Dockerfile` that
   builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
   non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s
@@ -176,6 +207,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Apps** (spec 013): a new app is created with its schema designed in the builder (name, URL and the schema),
+  not loaded from the app (the app no longer has to serve a `content-schema.json`); editing an app changes its name
+  and URL only. App pages show the active schema version and
+  revision, and say when the latest revision is saved but not active.
+- **Local development** (spec 013, contract §12): `npm run dev` listens on **5712** (it fails instead of moving when
+  the port is busy) and forwards `/api` to the API on **5713** by default.
 - **The test site uses the real API on its own origin** ([spec 010](specs/010-firebase-auth/tasks.md), T020):
   Firebase Hosting forwards `/api/**` to the Cloud Run service `cl-cms-api`, and `.env.cms-test` builds `http` with an
   empty `VITE_API_BASE_URL`. Sign-in cookies and previews work in every browser, the `*.web.app` address is usable,
@@ -294,6 +331,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Reload schema**, the schema address and "loaded from the app" on app pages, and uploading or fetching a schema
+  in the app form (spec 013): schemas are versions now, saved in the builder or imported into it.
 - Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),
   `cn()` with `clsx` and `tailwind-merge`, `class-variance-authority`, `lucide-react`, `@radix-ui/react-dialog`,
   `@radix-ui/react-alert-dialog`, `@radix-ui/react-slot`, and the Jest CSS stub `identity-obj-proxy`.
