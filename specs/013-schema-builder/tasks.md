@@ -78,7 +78,7 @@ code. Each task is one commit with `npm run verify` green.
   header with revision, active and latest), route `/apps/:id/schema` (admin) in `src/app/routes.tsx`/`lazyPages.ts`,
   "Edit schema" link on the app page (admins); specs (keyboard reorder with focus kept, key with spaces, raw read-only,
   axe)
-- [ ] T017 [US1] Node editor and named definitions (US1 scenarios 2, 5): `src/features/apps/builder/NodeEditor.tsx` for every
+- [X] T017 [US1] Node editor and named definitions (US1 scenarios 2, 5): `src/features/apps/builder/NodeEditor.tsx` for every
   type and option; definitions section (add, rename with refs, delete); specs
 - [ ] T018 [US1] Live check and problems (US1 scenarios 7, 8, 10; US2 scenario 8): `useSchemaCheck.ts` (debounce,
   latest wins), problems at rows, `ProblemSummary.tsx`, Save gating, Retry; specs with the FTM warnings

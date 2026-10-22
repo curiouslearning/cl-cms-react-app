@@ -18,7 +18,9 @@ import {
   type FieldPlace,
   type Row,
 } from '../model/definition'
+import { DefinitionsPanel } from './DefinitionsPanel'
 import { FieldTree, type RowAction } from './FieldTree'
+import { NodeEditor } from './NodeEditor'
 import { RowSettings } from './RowSettings'
 
 export interface SchemaBuilderProps {
@@ -26,8 +28,6 @@ export interface SchemaBuilderProps {
   readonly onChange: (definition: Definition) => void
   /** Shows the tree without editing buttons (the versions pages, task T025). */
   readonly readOnly?: boolean
-  /** The selected row's type-specific settings (task T017). */
-  readonly renderNodeEditor?: (row: Row) => ReactNode
   /** Markers after a row's label (task T018). */
   readonly decorate?: (row: Row) => ReactNode
   /** Lets the page select a row from outside (a problem in the summary, task T018). */
@@ -48,7 +48,7 @@ const fieldRow = (rows: readonly Row[], place: FieldPlace) =>
  * (`model/definition`) and is reported with `onChange`; after a move, focus stays on the button that was used, on the
  * moved row (U5, research R6).
  */
-export function SchemaBuilder({ definition, onChange, readOnly = false, renderNodeEditor, decorate, ref }: SchemaBuilderProps) {
+export function SchemaBuilder({ definition, onChange, readOnly = false, decorate, ref }: SchemaBuilderProps) {
   const id = useId()
   const rows = rowsOf(definition)
   const [selected, setSelected] = useState(ROOT)
@@ -69,17 +69,14 @@ export function SchemaBuilder({ definition, onChange, readOnly = false, renderNo
     element?.focus()
   })
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      select: (pointer: string) => {
-        setSelected(pointer)
-        const row = rowsOf(definition).find((r) => r.pointer === pointer)
-        if (row) setFocusRequest({ rowId: row.id, action: 'select' })
-      },
-    }),
-    [definition],
-  )
+  /** Selects a row of `within` (the current definition, or the one an edit just produced) and focuses it. */
+  const select = (pointer: string, within: Definition = definition) => {
+    setSelected(pointer)
+    const row = rowsOf(within).find((r) => r.pointer === pointer)
+    if (row) setFocusRequest({ rowId: row.id, action: 'select' })
+  }
+
+  useImperativeHandle(ref, () => ({ select: (pointer: string) => select(pointer) }))
 
   const buttonRef = (rowId: string, action: RowAction) => (element: HTMLElement | null) => {
     const key = `${rowId}:${action}`
@@ -150,11 +147,24 @@ export function SchemaBuilder({ definition, onChange, readOnly = false, renderNo
             {selectedRow.pointer}
           </Typography>
           <RowSettings definition={definition} row={selectedRow} readOnly={readOnly} onChange={onChange}>
-            {renderNodeEditor?.(selectedRow)}
+            {readOnly ? null : <NodeEditor definition={definition} row={selectedRow} onChange={onChange} />}
           </RowSettings>
           {readOnly ? <Muted>Read only.</Muted> : null}
         </Card>
       ) : null}
+      {readOnly ? null : (
+        <Box sx={{ gridColumn: '1 / -1' }}>
+          <DefinitionsPanel
+            definition={definition}
+            onSelect={(pointer) => select(pointer)}
+            onChange={(next, pointer) => {
+              onChange(next)
+              if (pointer !== undefined) select(pointer, next)
+              else if (!rowsOf(next).some((r) => r.pointer === selected)) setSelected(ROOT)
+            }}
+          />
+        </Box>
+      )}
     </Box>
   )
 }
