@@ -700,7 +700,7 @@ export interface Problem {
 
 export type VersionBump = 'initial' | 'none' | 'patch' | 'minor' | 'major'
 
-/** A breaking or additive change since the current version (contract §3.4). */
+/** A breaking or additive change since the latest version (contract §3.4). */
 export interface SchemaChange {
   readonly code: string
   readonly path: string
@@ -710,7 +710,8 @@ export interface SchemaChange {
 }
 
 export interface VersionSuggestion {
-  readonly current: string | null
+  /** The latest version's `schemaVersion` (contract v5 §3.4; was `current`); `null` when the app has none. */
+  readonly latest: string | null
   readonly bump: VersionBump
   readonly suggested: string
   readonly breakingChanges: readonly SchemaChange[]
@@ -728,9 +729,14 @@ export interface SchemaVersionSummary {
   readonly sourceUrl: string | null
   readonly createdAt: string
   readonly createdBy: string
-  /** Contents pinned to this version. */
+  /** Contents with a live content version for this schema version (contract v5 §8.1). */
   readonly contentCount: number
-  readonly current: boolean
+  /** Contents without one: what blocks activating it. */
+  readonly missingContentCount: number
+  /** The app's schema in use (v5: replaces `current`). */
+  readonly active: boolean
+  /** The highest revision: what the builder edits from and numbers after. */
+  readonly latest: boolean
 }
 
 export interface SchemaVersion extends SchemaVersionSummary {

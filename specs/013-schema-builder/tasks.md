@@ -53,7 +53,7 @@ code. Each task is one commit with `npm run verify` green.
   `src/shared/api/mock/schema/cmsDefs.ts`, appended after the app's definitions in the order `cms-grapheme`,
   `cms-word`, `cms-sound`, `cms-grapheme-sound` (the last only with grapheme or word); spec compares
   `JSON.stringify(…, null, 2) + "\n"` with the contract's JSON and checks key orders
-- [ ] T012 Contract v5 renames on T004/T009 (contract §0 rows 3–4, §3.4, §7.2): `VersionSuggestion.latest` (was
+- [X] T012 Contract v5 renames on T004/T009 (contract §0 rows 3–4, §3.4, §7.2): `VersionSuggestion.latest` (was
   `current`) in `types.ts`, `http/schemaDto.ts` and `mock/schema/versioning.ts`; `SchemaVersionSummary` `active`,
   `latest`, `missingContentCount` (was `current`); `saveFailureOf` reads `latestRevision` / `latestSchemaVersion`;
   update the specs

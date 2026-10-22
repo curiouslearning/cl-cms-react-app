@@ -16,10 +16,10 @@ function change(a: DefinitionNode, b: DefinitionNode) {
 }
 
 describe('version suggestion (contract §3.4)', () => {
-  it('suggests 1.0.0 for an app without a version, and the current version when nothing changed', () => {
-    expect(suggestVersion(null, def([]))).toEqual({ current: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] })
+  it('suggests 1.0.0 for an app without a version, and the latest version when nothing changed', () => {
+    expect(suggestVersion(null, def([]))).toEqual({ latest: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] })
     expect(suggestVersion(def([f('a', { type: 'string' })]), def([f('a', { type: 'string' })], {}, '9.9.9'))).toEqual({
-      current: '3.1.4', bump: 'none', suggested: '3.1.4', breakingChanges: [], additiveChanges: [],
+      latest: '3.1.4', bump: 'none', suggested: '3.1.4', breakingChanges: [], additiveChanges: [],
     })
   })
 
@@ -109,9 +109,9 @@ describe('version suggestion (contract §3.4)', () => {
     expect(s).toMatchObject({ bump: 'major', suggested: '4.0.0', additiveChanges: [] })
   })
 
-  it('drops a pre-release suffix of the current version', () => {
+  it('drops a pre-release suffix of the latest version', () => {
     const s = suggestVersion(def([], {}, '2.0.0-beta.1'), def([f('a', { type: 'string' })]))
-    expect(s).toMatchObject({ current: '2.0.0-beta.1', bump: 'minor', suggested: '2.1.0' })
+    expect(s).toMatchObject({ latest: '2.0.0-beta.1', bump: 'minor', suggested: '2.1.0' })
   })
 
   it('warns when a greater version bumps less than suggested (SCHEMA_VERSION_UNDERSTATES_CHANGE)', () => {

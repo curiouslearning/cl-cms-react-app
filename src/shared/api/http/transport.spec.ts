@@ -143,7 +143,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     const fake = fakeFetch({
       'POST /api/apps/a/schema/versions': {
         status: 409,
-        json: { error: { code: 'SCHEMA_VERSION_NOT_GREATER', message: 'Not greater', details: { currentSchemaVersion: '3.0.0', suggested: '4.0.0' } } },
+        json: { error: { code: 'SCHEMA_VERSION_NOT_GREATER', message: 'Not greater', details: { latestSchemaVersion: '3.0.0', suggested: '4.0.0' } } },
       },
       'GET /api/plain': { status: 500, json: { error: { message: 'Boom' } } },
     })
@@ -151,7 +151,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     await expect(transport.send('POST', '/api/apps/a/schema/versions')).rejects.toMatchObject({
       status: 409,
       code: 'SCHEMA_VERSION_NOT_GREATER',
-      details: { currentSchemaVersion: '3.0.0', suggested: '4.0.0' },
+      details: { latestSchemaVersion: '3.0.0', suggested: '4.0.0' },
       message: 'Not greater',
     })
     await expect(transport.send('GET', '/api/plain')).rejects.toMatchObject({ status: 500, code: null, details: undefined })

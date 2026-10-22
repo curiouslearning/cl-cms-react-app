@@ -1,7 +1,7 @@
 import { decode, DecodeError } from './decode'
 import { checkResult, definition, definitionNode, importResult, problem, schemaVersion, schemaVersionSummary } from './schemaDto'
 
-const suggestion = { current: '2.1.0', bump: 'major', suggested: '3.0.0', breakingChanges: [{ code: 'TYPE_CHANGED', path: '/a', at: '/root/fields/0/node', message: 'm' }], additiveChanges: [] }
+const suggestion = { latest: '2.1.0', bump: 'major', suggested: '3.0.0', breakingChanges: [{ code: 'TYPE_CHANGED', path: '/a', at: '/root/fields/0/node', message: 'm' }], additiveChanges: [] }
 
 const everyType = {
   format: 'cms-definition/1',
@@ -60,7 +60,7 @@ describe('schema DTOs (spec 013, contract v4)', () => {
   it('decodes versions, check results and import results', () => {
     const summary = {
       id: 'v1', appId: 'a', revision: 2, schemaVersion: '3.0.0', source: 'builder', sourceUrl: null,
-      createdAt: '2026-10-22T10:00:00.000Z', createdBy: 'admin@x.org', contentCount: 1, current: true,
+      createdAt: '2026-10-22T10:00:00.000Z', createdBy: 'admin@x.org', contentCount: 1, missingContentCount: 0, active: true, latest: true,
     }
     expect(decode(schemaVersionSummary, summary)).toEqual(summary)
     const version = { ...summary, definition: everyType, compiled: { type: 'object' }, publicSchema: { type: 'object' }, warnings: [], versionSuggestion: suggestion }

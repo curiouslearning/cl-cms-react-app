@@ -231,9 +231,9 @@ class Comparer {
 /** The definition without its version, for "nothing changed" (contract §3.4). */
 const body = (d: Definition) => canonical({ ...d, schemaVersion: '' })
 
-/** The suggestion for saving `next` over the app's current definition (`null` when it has none). */
+/** The suggestion for saving `next` after the app's latest definition (`null` when it has none; contract v5 §3.4). */
 export function suggestVersion(current: Definition | null, next: Definition): VersionSuggestion {
-  if (current === null) return { current: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] }
+  if (current === null) return { latest: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] }
   const comparer = new Comparer()
   comparer.compare(
     { definition: current, node: current.root, at: '/root', stack: [], order: [] },
@@ -245,17 +245,17 @@ export function suggestVersion(current: Definition | null, next: Definition): Ve
   const bump = breakingChanges.length ? 'major' : additiveChanges.length ? 'minor' : body(current) !== body(next) ? 'patch' : 'none'
   const parsed = parseSemver(current.schemaVersion)
   const suggested = parsed === null ? '1.0.0' : nextVersion(parsed, bump)
-  return { current: current.schemaVersion, bump, suggested, breakingChanges, additiveChanges }
+  return { latest: current.schemaVersion, bump, suggested, breakingChanges, additiveChanges }
 }
 
 const RANK: Readonly<Record<Bump | 'none' | 'initial', number>> = { initial: 0, none: 0, patch: 1, minor: 2, major: 3 }
 
 /**
- * `SCHEMA_VERSION_UNDERSTATES_CHANGE` (contract §3.4 rule 4) when `chosen` is greater than the current version but bumps
+ * `SCHEMA_VERSION_UNDERSTATES_CHANGE` (contract §3.4 rule 4) when `chosen` is greater than the latest version but bumps
  * less than the suggestion; `null` otherwise.
  */
 export function understatement(suggestion: VersionSuggestion, chosen: string): Problem | null {
-  const current = suggestion.current === null ? null : parseSemver(suggestion.current)
+  const current = suggestion.latest === null ? null : parseSemver(suggestion.latest)
   const next = parseSemver(chosen)
   if (current === null || next === null || compareSemver(next, current) <= 0) return null
   const own = bumpBetween(current, next)
@@ -263,6 +263,6 @@ export function understatement(suggestion: VersionSuggestion, chosen: string): P
   return {
     code: 'SCHEMA_VERSION_UNDERSTATES_CHANGE',
     severity: 'warning',
-    message: `${chosen} is a ${own} version after ${suggestion.current ?? ''}, but the changes call for a ${suggestion.bump} version (${suggestion.suggested}).`,
+    message: `${chosen} is a ${own} version after ${suggestion.latest ?? ''}, but the changes call for a ${suggestion.bump} version (${suggestion.suggested}).`,
   }
 }

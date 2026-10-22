@@ -186,7 +186,7 @@ const change: Decoder<SchemaChange> = (value, path) => {
 }
 
 export const versionSuggestion: Decoder<VersionSuggestion> = object({
-  current: nullable(string),
+  latest: nullable(string),
   bump: oneOf(['initial', 'none', 'patch', 'minor', 'major'] as const),
   suggested: string,
   breakingChanges: array(change),
@@ -203,7 +203,9 @@ const summaryFields = {
   createdAt: string,
   createdBy: string,
   contentCount: integer,
-  current: boolean,
+  missingContentCount: integer,
+  active: boolean,
+  latest: boolean,
 }
 
 export const schemaVersionSummary: Decoder<SchemaVersionSummary> = object(summaryFields)

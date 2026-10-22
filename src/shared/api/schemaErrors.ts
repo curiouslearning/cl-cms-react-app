@@ -4,7 +4,7 @@ import { problem, versionSuggestion } from './http/schemaDto'
 import type { Problem, VersionSuggestion } from './types'
 
 /**
- * Typed readers for the refusals of contract v4 §7.2 (spec 013, research R3): pages catch an `ApiError` and ask what it
+ * Typed readers for the refusals of contract v5 §7.2 (spec 013, research R3): pages catch an `ApiError` and ask what it
  * means, instead of parsing messages.
  */
 
@@ -27,9 +27,9 @@ export type SaveFailure =
       readonly warnings: readonly Problem[]
       readonly versionSuggestion: VersionSuggestion | null
     }
-  | { readonly kind: 'revision-conflict'; readonly currentRevision: number | null }
+  | { readonly kind: 'revision-conflict'; readonly latestRevision: number | null }
   | { readonly kind: 'version-taken'; readonly revision: number | null }
-  | { readonly kind: 'version-not-greater'; readonly currentSchemaVersion: string | null; readonly suggested: string | null }
+  | { readonly kind: 'version-not-greater'; readonly latestSchemaVersion: string | null; readonly suggested: string | null }
 
 /** Decodes `value` or answers `fallback` (details are the server's; a malformed part is ignored, not fatal). */
 function read<T, F>(decoder: Decoder<T>, value: unknown, fallback: F): T | F {
@@ -57,13 +57,13 @@ export function saveFailureOf(error: unknown): SaveFailure | null {
         versionSuggestion: field(details, 'versionSuggestion', versionSuggestion),
       }
     case 'SCHEMA_REVISION_CONFLICT':
-      return { kind: 'revision-conflict', currentRevision: field(details, 'currentRevision', number) }
+      return { kind: 'revision-conflict', latestRevision: field(details, 'latestRevision', number) }
     case 'SCHEMA_VERSION_TAKEN':
       return { kind: 'version-taken', revision: field(details, 'revision', number) }
     case 'SCHEMA_VERSION_NOT_GREATER':
       return {
         kind: 'version-not-greater',
-        currentSchemaVersion: field(details, 'currentSchemaVersion', string),
+        latestSchemaVersion: field(details, 'latestSchemaVersion', string),
         suggested: field(details, 'suggested', string),
       }
     default:
