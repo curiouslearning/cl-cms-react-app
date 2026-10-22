@@ -14,7 +14,7 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       release-please config and manifest, `scripts/ci/{deploy,smoke,hosting-release,release-bundle,check-release,changelog}.sh`,
       their `lib.sh` helpers and `test-ci.sh` cases; CI on pull requests into `main`; Dependabot targets `main`; the
       CircleCI workflow switched off (`when: false`; the file stays, `src/app/webImage.spec.ts` reads it)
-- [ ] T003 `scripts/ci/publish-image.sh` (`web:<sha>` in cms-test mode, built once per commit, digest recorded) and
+- [X] T003 `scripts/ci/publish-image.sh` (`web:<sha>` in cms-test mode, built once per commit, digest recorded) and
       `request-test-deploy.sh` (clone cl-cms-infra-tofu, run its `propose-pin.sh web`); cases in `test-ci.sh`
 - [ ] T004 Workflows: `ci.yml` gains `image` (the web image, built, not pushed) and, on push to `main`,
       `publish-image` (Environment `test`, keyless) → `request-test-deploy`; `dev.yml` fail-closed placeholder;

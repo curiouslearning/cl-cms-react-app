@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Self-tests for the CI scripts' settings reader and prod guard (spec 006, T008; research R2). Run by `ci-scripts`:
+# Self-tests for the CI scripts' settings reader and prod guard (spec 006, T008; research R2), and the VM test path's
+# scripts against fakes (specs/014-env-pipeline). Run by `ci-scripts`:
 #
 #   bash scripts/ci/test-ci.sh
 #
@@ -115,6 +116,72 @@ expect_mode production fail
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
+
+# The VM test path (specs/014-env-pipeline): publish-image.sh and request-test-deploy.sh against a fake gcloud and
+# docker that log their arguments. No registry, GitHub or Google account is touched.
+fakes="$tmp/fakebin"
+mkdir -p "$fakes"
+# shellcheck disable=SC2016 # the fakes expand their own variables
+printf '%s\n' '#!/usr/bin/env bash' 'echo "gcloud $*" >> "$FAKE_LOG"' 'case "$*" in' \
+  '  "auth print-access-token") echo token ;;' \
+  '  *describe*)' \
+  '    if [ -n "${FAKE_LOOKUP_ERROR:-}" ]; then echo "ERROR: PERMISSION_DENIED" >&2; exit 1; fi' \
+  '    if [ -n "${FAKE_PUBLISHED:-}" ] || [ -f "$FAKE_LOG.pushed" ]; then echo "${FAKE_DIGEST:-}"; exit 0; fi' \
+  '    echo "ERROR: NOT_FOUND: image not found" >&2; exit 1 ;;' \
+  'esac' > "$fakes/gcloud"
+# shellcheck disable=SC2016
+printf '%s\n' '#!/usr/bin/env bash' 'echo "docker $*" >> "$FAKE_LOG"' '[ "$1" = login ] && cat > /dev/null' \
+  '[ "$1" = push ] && touch "$FAKE_LOG.pushed"' 'exit 0' > "$fakes/docker"
+chmod +x "$fakes/gcloud" "$fakes/docker"
+digest_a="sha256:$(printf 'a%.0s' {1..64})"
+commit="$(printf '1%.0s' {1..40})"
+
+# expect_script NAME STATUS MESSAGE SCRIPT [ARGS...]: runs scripts/ci/SCRIPT with the fakes first on PATH; it exits
+# STATUS (0 or non-zero) and prints MESSAGE. Variables set on the calling line are exported to the script.
+expect_script() {
+  local name=$1 want=$2 message=$3 script=$4 output status=0
+  shift 4
+  cases=$((cases + 1))
+  output=$(PATH="$fakes:$PATH" FAKE_LOG="$tmp/fake.log" bash "scripts/ci/$script" "$@" < /dev/null 2>&1) || status=$?
+  if { [ "$want" = 0 ] && [ "$status" -eq 0 ]; } || { [ "$want" != 0 ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected status $want with '$message', got $status: $output"
+}
+fresh_fakes() { rm -f "$tmp/fake.log" "$tmp/fake.log.pushed" && : > "$tmp/fake.log"; }
+
+fresh_fakes
+AR_REPO=reg.example/p/cl-cms GITHUB_SHA=$commit FAKE_DIGEST=$digest_a \
+  expect_script 'publish-image: builds and pushes web:<sha>, records it by digest' 0 "Published reg.example/p/cl-cms/web@$digest_a" \
+  publish-image.sh "$tmp/ws"
+cases=$((cases + 1))
+if [ "$(cat "$tmp/ws/image-ref")" = "reg.example/p/cl-cms/web@$digest_a" ] &&
+  grep -q -- '--build-arg BUILD_MODE=cms-test' "$tmp/fake.log" &&
+  grep -q "docker push reg.example/p/cl-cms/web:$commit" "$tmp/fake.log"; then
+  pass 'publish-image: builds in cms-test mode, pushes the commit tag, writes image-ref'
+else
+  fail "publish-image: image-ref or calls: $(cat "$tmp/ws/image-ref" 2> /dev/null) / $(cat "$tmp/fake.log")"
+fi
+fresh_fakes
+AR_REPO=reg.example/p/cl-cms GITHUB_SHA=$commit FAKE_DIGEST=$digest_a FAKE_PUBLISHED=1 \
+  expect_script 'publish-image: a re-run reuses the published digest' 0 'nothing is rebuilt' publish-image.sh "$tmp/ws"
+cases=$((cases + 1))
+if grep -q 'docker build' "$tmp/fake.log"; then fail 'publish-image: a re-run built again'; else pass 'publish-image: a re-run builds nothing'; fi
+fresh_fakes
+AR_REPO=reg.example/p/cl-cms GITHUB_SHA=$commit FAKE_LOOKUP_ERROR=1 \
+  expect_script 'publish-image: a lookup error other than not found stops it' 1 'could not look up' publish-image.sh "$tmp/ws"
+fresh_fakes
+AR_REPO=reg.example/p/cl-cms GITHUB_SHA=$commit FAKE_DIGEST=oops \
+  expect_script 'publish-image: refuses a digest it cannot read' 1 'could not read the digest' publish-image.sh "$tmp/ws"
+GITHUB_SHA=$commit expect_script 'publish-image: needs AR_REPO' 1 'AR_REPO' publish-image.sh "$tmp/ws"
+
+expect_script 'request-test-deploy: needs INFRA_REPO and its token' 1 'INFRA_REPO INFRA_REPO_TOKEN' \
+  request-test-deploy.sh "$tmp/ws"
+INFRA_REPO='not a repo' INFRA_REPO_TOKEN=x GITHUB_SHA=$commit \
+  expect_script 'request-test-deploy: INFRA_REPO is owner/name' 1 'must be owner/name' request-test-deploy.sh "$tmp/ws"
+INFRA_REPO=org/repo INFRA_REPO_TOKEN=x GITHUB_SHA=$commit \
+  expect_script 'request-test-deploy: needs publish-image first' 1 'publish-image must run first' \
+  request-test-deploy.sh "$tmp/none"
 
 printf '%s cases, %s failed\n' "$cases" "$failures"
 [ "$failures" -eq 0 ]
