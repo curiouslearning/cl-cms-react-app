@@ -57,6 +57,12 @@ them red, then implements. Every commit passes `npm run verify`.
   /data` as anonymous volumes, `EXPOSE 80 443 2019` in the metadata), the shutdown grace and the dropped file
   capability.
 
+## Phase 5: QA round 2 (2026-10-22, minor defects)
+
+- [X] T012 Fix T011: `docs/deploy.md` §7 drops the `VOLUME /config /data` bullet. The pinned
+  `caddy:2.11.7-alpine@sha256:d8542f…` declares no volumes (`.Config.Volumes` is null in the base and in the built
+  image); the `EXPOSE 80 443 2019` note stays.
+
 ## Dependencies
 
-T001 → T002 → T005 → T006 → T003 → T004 → T007 → T008 → T009 → T010 → T011.
+T001 → T002 → T005 → T006 → T003 → T004 → T007 → T008 → T009 → T010 → T011 → T012.
