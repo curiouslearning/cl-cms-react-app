@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link as RouterDomLink, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { errorMessage, useApi, type App, type Definition, type Problem, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
+import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
 import { saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Badge } from '@/shared/ui/badge'
@@ -16,6 +16,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { CheckStatus } from '../builder/CheckStatus'
+import { ImportDialog } from '../builder/ImportDialog'
 import { PreviewPanel } from '../builder/PreviewPanel'
 import { ProblemMarker, ProblemSummary, ProblemText } from '../builder/ProblemSummary'
 import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilder'
@@ -82,6 +83,10 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
   const [versionError, setVersionError] = useState<ReactNode>(null)
   const [refused, setRefused] = useState<readonly Problem[]>([])
   const [conflict, setConflict] = useState<number | null>(null)
+  // After an import: where it came from (sent with the save) and the import's own notes (US3 scenarios 1, 5).
+  const [importedFrom, setImportedFrom] = useState<{ readonly source: ImportedFrom; readonly sourceUrl?: string } | null>(null)
+  const [importNotes, setImportNotes] = useState<readonly Problem[]>([])
+  const [importing, setImporting] = useState(false)
   const builder = useRef<SchemaBuilderHandle>(null)
 
   // The version saved: the admin's own, else the latest suggestion, else the tree's (US2 scenarios 1–2).
@@ -131,7 +136,7 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
     setRefused([])
     setConflict(null)
     try {
-      const result = await api.schemas.save(appId, { definition: checked, baseRevision })
+      const result = await api.schemas.save(appId, { definition: checked, baseRevision, ...(importedFrom ? { importedFrom } : {}) })
       if (baseRevision !== null && result.revision === baseRevision) {
         setOutcome(<Muted>Nothing changed: revision {result.revision} (version {result.schemaVersion}) is still the latest.</Muted>)
       } else {
@@ -153,6 +158,8 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
       setDefinition(checked)
       setSaved(checked)
       setTyped(null)
+      setImportedFrom(null)
+      setImportNotes([])
       setStart(startOf(result))
       setLatest(result)
       setBaseRevision(result.revision)
@@ -196,6 +203,19 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
     }
   }
 
+  const imported = async (result: ImportResult) => {
+    if (dirty) {
+      const ok = await confirm({ title: 'Replace your edits?', description: 'The imported schema replaces the fields you edited, which are not saved.', confirmLabel: 'Replace', destructive: true })
+      if (!ok) return
+    }
+    edit(result.definition)
+    // An import keeps its own version (§3.4 rule 5); the suggestion is offered next to it.
+    setTyped(result.definition.schemaVersion)
+    setImportedFrom(result.sourceUrl ? { source: result.source, sourceUrl: result.sourceUrl } : { source: result.source })
+    setImportNotes([...result.errors, ...result.warnings].filter((p) => p.code.startsWith('IMPORT')))
+    setOutcome(<Muted>Imported {result.source === 'import-app-url' ? `from ${result.sourceUrl ?? 'the app URL'}` : 'from the file'}. Review it, then save a version.</Muted>)
+  }
+
   const back = async (event: MouseEvent) => {
     if (!dirty) return
     event.preventDefault()
@@ -209,6 +229,9 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
         <Row>
           <CardTitle id="schema-builder-title">Schema of {loaded.app.name}</CardTitle>
           <Stack direction="row" sx={{ ml: 'auto', gap: 1 }}>
+            <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
+              Import
+            </Button>
             <Button asChild variant="outline" size="sm">
               <RouterDomLink to={appPath(appId)} onClick={(event) => void back(event)}>
                 Back to app
@@ -217,8 +240,35 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
           </Stack>
         </Row>
         <StartInfo start={start} latest={latest} />
+        {loaded.app.schemaStatus === 'needs-import' && start === null ? (
+          <Stack role="note" sx={{ gap: 0.5 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              This app needs an import: its stored schema could not become a version.
+            </Typography>
+            {loaded.app.schemaProblems.map((problem, i) => (
+              <Typography key={i} variant="body2">
+                <ProblemText problem={problem} />
+              </Typography>
+            ))}
+            <Row>
+              <Button size="sm" onClick={() => setImporting(true)}>
+                Import a JSON Schema
+              </Button>
+            </Row>
+          </Stack>
+        ) : null}
         <CheckStatus state={check.state} onRetry={check.retry} />
+        {importNotes.length ? (
+          <Stack component="ul" aria-label="Import notes" sx={{ listStyle: 'none', m: 0, p: 0, gap: 0.5 }}>
+            {importNotes.map((problem, i) => (
+              <li key={i}>
+                <ProblemText problem={problem} />
+              </li>
+            ))}
+          </Stack>
+        ) : null}
       </Card>
+      <ImportDialog app={loaded.app} open={importing} onOpenChange={setImporting} onImported={(result) => void imported(result)} />
       <VersionPanel
         version={version}
         typed={typed !== null}

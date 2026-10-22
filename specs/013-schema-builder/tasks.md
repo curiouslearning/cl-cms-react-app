@@ -126,7 +126,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 7: User Story 3 - Import (P1)
 
-- [ ] T027 [US3] Import dialog and needs-import prompt (US3 scenarios 1–6): `ImportDialog.tsx` (upload, fetch once,
+- [X] T027 [US3] Import dialog and needs-import prompt (US3 scenarios 1–6): `ImportDialog.tsx` (upload, fetch once,
   confirm replace, browser refusal, server refusal), `importedFrom` on save, needs-import notice in the builder; specs
 
 ## Phase 8: User Story 4 - App pages (P1)
