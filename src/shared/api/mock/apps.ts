@@ -20,7 +20,8 @@ import {
 import { findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
-import { latestOf } from './schemas'
+import { checkAgainstLatest, definitionInvalid, latestOf, saveVersion } from './schemas'
+import { requireDefinition } from './schema/shape'
 
 /**
  * Apps and their contents in memory, with the cross-project contract's rules (docs/app-management/contract.md, spec
@@ -29,12 +30,9 @@ import { latestOf } from './schemas'
  * Schema validator: it checks the schema root's `required`, `additionalProperties: false` and the `type` of each
  * top-level property, and answers with Ajv-style messages, as the server would.
  *
- * Contract v2: an app created without a schema, and "reload schema", load it from the app's `schemaUrl` through the
- * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default).
- *
- * Spec 013 (contract v5 §8.2): apps report their active and latest schema revisions and whether they need an import.
- * The deprecated schema uses above keep their v2 behaviour here, writing `schema` directly (an app created that way has
- * no version, so it needs an import), until task T028 removes them from the client and the mock.
+ * Spec 013 (contract v5 §8.2): an app is created with a definition, saved as its revision 1 (active); edits change
+ * its name and URL only; apps report their active and latest schema revisions and whether they need an import. The
+ * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default) serves the one-time import from an app URL.
  */
 
 const NAME_MAX = 100
@@ -64,32 +62,6 @@ function requireUrl(value: string): string {
 export function mockSchemaFetcher(schemaUrl: string): unknown {
   if (new URL(schemaUrl).hostname.endsWith('.invalid')) throw new Error('the host could not be reached')
   return structuredClone(ftmContentSchema)
-}
-
-/** The schema's `x-schema-version`; 400 when the schema isn't an object or has none. */
-function schemaVersionOf(schema: unknown): string {
-  if (!isRecord(schema)) throw badRequest('schema must be a JSON object')
-  const version = schema['x-schema-version']
-  if (typeof version !== 'string' || !version) throw badRequest('schema must have a string "x-schema-version"')
-  return version
-}
-
-/** 422 `SCHEMA_FETCH_FAILED` (contract v2 §4): names the address and the reason. */
-function schemaFetchFailed(schemaUrl: string, reason: string): ApiError {
-  return new ApiError(`Could not fetch the app schema from ${schemaUrl}: ${reason}`, 422)
-}
-
-/** Loads the schema of the app at `appUrl` (already checked) and checks it like an uploaded one. */
-function loadSchema(rt: MockRuntime, appUrl: string): { schema: JsonObject; schemaVersion: string } {
-  const schemaUrl = schemaUrlFor(appUrl) ?? appUrl
-  let body: unknown
-  try {
-    body = rt.options.fetchSchema(schemaUrl)
-  } catch (error) {
-    throw schemaFetchFailed(schemaUrl, error instanceof Error ? error.message : String(error))
-  }
-  if (!isRecord(body)) throw schemaFetchFailed(schemaUrl, 'the answer is not a JSON object')
-  return { schema: body, schemaVersion: schemaVersionOf(body) }
 }
 
 const JSON_TYPES = ['string', 'boolean', 'array', 'object', 'integer', 'number'] as const
@@ -191,7 +163,7 @@ function schemaState(db: MockDb, app: AppRecord): Pick<AppSummary, 'schemaRevisi
 }
 
 function toApp(db: MockDb, app: AppRecord): App {
-  const { id, name, url, schema, schemaVersion, schemaFetchedAt, createdAt, updatedAt } = app
+  const { id, name, url, schema, schemaVersion, createdAt, updatedAt } = app
   const state = schemaState(db, app)
   return {
     id,
@@ -199,8 +171,6 @@ function toApp(db: MockDb, app: AppRecord): App {
     url,
     schema,
     schemaVersion,
-    schemaUrl: schemaUrlFor(url) ?? url,
-    schemaFetchedAt,
     createdAt,
     updatedAt,
     ...state,
@@ -230,19 +200,19 @@ export function mockApps(rt: MockRuntime): AppsApi {
       rt.call('admin', () => {
         const name = requireName(input.name, 'name')
         const url = requireUrl(input.url)
-        const uploaded =
-          input.schema === undefined ? null : { schema: structuredClone(input.schema), schemaVersion: schemaVersionOf(input.schema) }
+        const definition = requireDefinition(input.definition)
         requireUniqueAppName(rt.db, name, null)
-        // Without an uploaded schema, the API loads it from the app (contract v2).
-        const { schema, schemaVersion } = uploaded ?? loadSchema(rt, url)
+        const id = newUuid(rt.db)
+        // Checked before the app exists: a refused definition creates nothing (422 SCHEMA_DEFINITION_INVALID).
+        const check = checkAgainstLatest(rt.db, id, definition)
+        if (!check.ok) throw definitionInvalid(check)
         const now = rt.nowIso()
         const app: AppRecord = {
-          id: newUuid(rt.db),
+          id,
           name,
           url,
-          schema,
-          schemaVersion,
-          schemaFetchedAt: uploaded ? null : now,
+          schema: check.compiled ?? {},
+          schemaVersion: definition.schemaVersion,
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
@@ -250,6 +220,7 @@ export function mockApps(rt: MockRuntime): AppsApi {
           legacyProblems: [],
         }
         rt.db.apps.push(app)
+        saveVersion(rt, app, { definition, baseRevision: null, source: 'builder', sourceUrl: null })
         return toApp(rt.db, app)
       }),
     update: (id, patch) =>
@@ -257,15 +228,9 @@ export function mockApps(rt: MockRuntime): AppsApi {
         const app = findApp(rt.db, id)
         const name = patch.name === undefined ? app.name : requireName(patch.name, 'name')
         const url = patch.url === undefined ? app.url : requireUrl(patch.url)
-        const schemaVersion = patch.schema === undefined ? app.schemaVersion : schemaVersionOf(patch.schema)
         requireUniqueAppName(rt.db, name, id)
         app.name = name
         app.url = url
-        if (patch.schema !== undefined) {
-          app.schema = structuredClone(patch.schema)
-          app.schemaFetchedAt = null
-        }
-        app.schemaVersion = schemaVersion
         app.updatedAt = rt.nowIso()
         return toApp(rt.db, app)
       }),
@@ -278,17 +243,6 @@ export function mockApps(rt: MockRuntime): AppsApi {
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
         rt.db.schemaVersions = rt.db.schemaVersions.filter((v) => v.appId !== id)
-      }),
-    reloadSchema: (id) =>
-      rt.call('admin', () => {
-        const app = findApp(rt.db, id)
-        const { schema, schemaVersion } = loadSchema(rt, app.url)
-        const now = rt.nowIso()
-        app.schema = schema
-        app.schemaVersion = schemaVersion
-        app.schemaFetchedAt = now
-        app.updatedAt = now
-        return toApp(rt.db, app)
       }),
   }
 }

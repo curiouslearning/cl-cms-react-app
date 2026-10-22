@@ -101,7 +101,7 @@ export function checkAgainstLatest(db: MockDb, appId: string, definition: Defini
 
 const sameDefinition = (a: Definition, b: Definition) => canonical(a) === canonical(b)
 
-function definitionInvalid(result: CheckResult): ApiError {
+export function definitionInvalid(result: CheckResult): ApiError {
   const { errors, warnings, versionSuggestion } = result
   const n = errors.length
   return new ApiError(`The schema definition has ${String(n)} error${n === 1 ? '' : 's'}`, 422, {

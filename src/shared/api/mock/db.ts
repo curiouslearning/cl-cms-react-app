@@ -122,8 +122,6 @@ export interface AppRecord {
   url: string
   schema: JsonObject
   schemaVersion: string
-  /** When the schema was last loaded from the app (contract v2); `null` when it was uploaded or seeded. */
-  schemaFetchedAt: string | null
   readonly createdAt: string
   updatedAt: string
   readonly createdBy: string | null

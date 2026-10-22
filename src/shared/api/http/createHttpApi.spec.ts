@@ -88,10 +88,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.removeAudio', 'DELETE /api/words/w1/audio', (a) => a.words.removeAudio('w1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
-  ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', schema: { 'x-schema-version': '1' } })],
+  ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
   ['apps.update', 'PATCH /api/apps/a1', (a) => a.apps.update('a1', { name: 'A' })],
   ['apps.remove', 'DELETE /api/apps/a1', (a) => a.apps.remove('a1')],
-  ['apps.reloadSchema', 'POST /api/apps/a1/schema/reload', (a) => a.apps.reloadSchema('a1')],
   ['schemas.active', 'GET /api/apps/a1/schema', (a) => a.schemas.active('a1')],
   ['schemas.versions', 'GET /api/apps/a1/schema/versions', (a) => a.schemas.versions('a1')],
   ['schemas.version', 'GET /api/apps/a1/schema/versions/2', (a) => a.schemas.version('a1', 2)],
@@ -157,12 +156,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 97 CmsApi members: 91 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 96 CmsApi members: 90 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(97)
+    expect(names).toHaveLength(96)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(91)
+    expect(REQUESTS).toHaveLength(90)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

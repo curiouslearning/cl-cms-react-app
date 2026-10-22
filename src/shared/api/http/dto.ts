@@ -480,8 +480,6 @@ export const app: Decoder<App> = object({
   url: string,
   schema: jsonObject,
   schemaVersion: string,
-  schemaUrl: string,
-  schemaFetchedAt: nullable(string),
   createdAt: string,
   updatedAt: string,
   ...schemaStateFields,

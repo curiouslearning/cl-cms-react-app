@@ -1,4 +1,4 @@
-import { ApiError, type JsonObject } from '@/shared/api'
+import { ApiError } from '@/shared/api'
 import { hasUserinfo, schemaUrlFor } from '@/shared/api/schemaUrl'
 
 /** Addresses of the Apps section (spec 008). */
@@ -30,32 +30,6 @@ export function appUrlProblem(url: string): string | null {
   // The API refuses credentials in an app URL (amended contract §4).
   return hasUserinfo(url.trim()) ? 'URL must not contain a username or password.' : null
 }
-
-/** A schema file read in the browser (research R5). */
-export type SchemaReading =
-  | { readonly ok: true; readonly schema: JsonObject; readonly version: string }
-  | { readonly ok: false; readonly problem: string }
-
-function isJsonObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** Reads a schema file's text: a JSON object with a string `x-schema-version`, or why it can't be used. */
-export function readSchema(text: string): SchemaReading {
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch (error) {
-    return { ok: false, problem: `The file isn't valid JSON: ${error instanceof Error ? error.message : String(error)}` }
-  }
-  if (!isJsonObject(value)) return { ok: false, problem: 'The schema must be a JSON object.' }
-  const version = value['x-schema-version']
-  if (typeof version !== 'string' || !version) return { ok: false, problem: 'The schema has no string "x-schema-version".' }
-  return { ok: true, schema: value, version }
-}
-
-/** Where an app's schema comes from on save (research R17). `keep` is offered on edit only. */
-export type SchemaSource = 'app' | 'file' | 'keep'
 
 /** A file-name-safe form of an app name: lower case, runs of other characters as `-` (`app` when nothing is left). */
 export function slug(name: string): string {

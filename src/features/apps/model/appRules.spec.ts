@@ -6,7 +6,6 @@ import {
   contentPath,
   isOutdated,
   newContentPath,
-  readSchema,
   schemaFileName,
 } from './appRules'
 
@@ -49,29 +48,6 @@ describe('app rules (spec 008, US2 scenario 4)', () => {
     [' https://x.org/ftm?lang=en ', null],
   ])('URL %j → %j', (url, problem) => {
     expect(appUrlProblem(url)).toBe(problem)
-  })
-})
-
-describe('readSchema (spec 008, research R5; US2 scenarios 1–3)', () => {
-  it('reads the version of a schema object', () => {
-    const schema = { type: 'object', 'x-schema-version': '2.0.0' }
-    expect(readSchema(JSON.stringify(schema))).toEqual({ ok: true, schema, version: '2.0.0' })
-  })
-
-  it('names the parser’s reason for text that isn’t JSON', () => {
-    const reading = readSchema('{ nope')
-    expect(reading.ok).toBe(false)
-    expect(!reading.ok && reading.problem).toMatch(/^The file isn't valid JSON: .+/)
-  })
-
-  it.each([
-    ['an array', '[]', 'The schema must be a JSON object.'],
-    ['null', 'null', 'The schema must be a JSON object.'],
-    ['no version', '{"type":"object"}', 'The schema has no string "x-schema-version".'],
-    ['a numeric version', '{"x-schema-version":1}', 'The schema has no string "x-schema-version".'],
-    ['an empty version', '{"x-schema-version":""}', 'The schema has no string "x-schema-version".'],
-  ])('refuses %s', (_, text, problem) => {
-    expect(readSchema(text)).toEqual({ ok: false, problem })
   })
 })
 

@@ -8,27 +8,22 @@ const appPath = (id: string) => `/api/apps/${encodeURIComponent(id)}`
 const contentsPath = (appId: string) => `${appPath(appId)}/contents`
 const contentPath = (appId: string, contentId: string) => `${contentsPath(appId)}/${encodeURIComponent(contentId)}`
 
-/** Apps (spec 008, contract v2 §2 and §4: `/api/apps`). */
+/** Apps (spec 008; spec 013, contract v5 §8.2: `/api/apps`). The deprecated schema bodies and reload are not used. */
 export function httpApps(transport: Transport): AppsApi {
   return {
     list: () => transport.request('GET', '/api/apps', array(appSummary)),
     get: (id) => transport.request('GET', appPath(id), app),
-    // Without an uploaded schema, `schema` is left out and the API loads it from the app (contract v2 §4).
-    create: (input) =>
-      transport.request('POST', '/api/apps', app, {
-        body: { name: input.name, url: input.url, ...(input.schema === undefined ? {} : { schema: input.schema }) },
-      }),
+    // Contract v5 §8.2: the new body; its definition becomes revision 1, active.
+    create: (input) => transport.request('POST', '/api/apps', app, { body: { name: input.name, url: input.url, definition: input.definition } }),
     // Only the fields the patch sets, so the server changes nothing else.
     update: (id, patch) =>
       transport.request('PATCH', appPath(id), app, {
         body: {
           ...(patch.name === undefined ? {} : { name: patch.name }),
           ...(patch.url === undefined ? {} : { url: patch.url }),
-          ...(patch.schema === undefined ? {} : { schema: patch.schema }),
         },
       }),
     remove: (id) => transport.send('DELETE', appPath(id)),
-    reloadSchema: (id) => transport.request('POST', `${appPath(id)}/schema/reload`, app),
   }
 }
 

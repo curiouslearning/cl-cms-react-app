@@ -1,5 +1,6 @@
 import { ApiError } from '../errors'
-import type { JsonObject } from '../types'
+import { saveFailureOf } from '../schemaErrors'
+import type { Definition, JsonObject } from '../types'
 import { mockValidate } from './apps'
 import { createMockApi } from './createMockApi'
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
@@ -8,7 +9,12 @@ import { APP_SEED_IDS } from './seed'
 
 const FTM = APP_SEED_IDS.ftm
 const STARTER = APP_SEED_IDS.ftmEnglishStarter
-const schema = (version: string, extra: JsonObject = {}): JsonObject => ({ type: 'object', 'x-schema-version': version, ...extra })
+const def = (schemaVersion: string): Definition => ({
+  format: 'cms-definition/1',
+  schemaVersion,
+  root: { type: 'object', fields: [{ key: 'title', required: false, node: { type: 'string' } }] },
+  definitions: {},
+})
 
 describe('mock apps (spec 008, contract §2)', () => {
   it('seeds Feed The Monster with the FTM schema 2.1.0 and one content', async () => {
@@ -31,24 +37,22 @@ describe('mock apps (spec 008, contract §2)', () => {
     // Spec 013: the app's schema is its active version's compiled authoring schema (the import of the FTM file).
     expect(app.schema).toEqual((await api.schemas.active(FTM)).compiled)
     expect(app.schema['x-schema-version']).toBe(ftmContentSchema['x-schema-version'])
-    expect(app).toMatchObject({
-      schemaVersion: '2.1.0',
-      schemaUrl: 'http://localhost:5720/content-schema.json',
-      schemaFetchedAt: null,
-    })
+    expect(app).toMatchObject({ schemaVersion: '2.1.0' })
   })
 
   it('lists apps by name', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    await api.apps.create({ name: 'Alpha', url: 'https://a.example.org/', schema: schema('1') })
+    await api.apps.create({ name: 'Alpha', url: 'https://a.example.org/', definition: def('1.0.0') })
     expect((await api.apps.list()).map((a) => a.name)).toEqual(['Alpha', 'Feed The Monster', 'FTM references preview', 'Word Garden (legacy)'])
   })
 
-  it('creates an app for admins, trimming the name and copying x-schema-version', async () => {
+  it('creates an app with its definition as revision 1, active, trimming the name (spec 013, contract v5 §8.2)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    const app = await api.apps.create({ name: '  Demo  ', url: 'https://demo.example.org/', schema: schema('2.0.0') })
-    expect(app).toMatchObject({ name: 'Demo', url: 'https://demo.example.org/', schemaVersion: '2.0.0' })
+    const app = await api.apps.create({ name: '  Demo  ', url: 'https://demo.example.org/', definition: def('2.0.0') })
+    expect(app).toMatchObject({ name: 'Demo', url: 'https://demo.example.org/', schemaVersion: '2.0.0', schemaRevision: 1, latestSchemaRevision: 1, schemaStatus: 'current' })
+    expect(app.schema).toMatchObject({ 'x-schema-version': '2.0.0', type: 'object' })
     await expect(api.apps.get(app.id)).resolves.toEqual(app)
+    await expect(api.schemas.active(app.id)).resolves.toMatchObject({ revision: 1, source: 'builder', active: true })
   })
 
   it.each([
@@ -57,110 +61,43 @@ describe('mock apps (spec 008, contract §2)', () => {
     ['a relative URL', { url: '/play' }, 'url must be an absolute http or https URL'],
     ['a non-http URL', { url: 'ftp://x.org/' }, 'url must be an absolute http or https URL'],
     ['a URL with a username or password', { url: 'https://u:p@x.org/' }, 'url must not contain a username or password'],
-    ['a schema without x-schema-version', { schema: { type: 'object' } }, 'schema must have a string "x-schema-version"'],
-    ['a numeric x-schema-version', { schema: { 'x-schema-version': 1 } }, 'schema must have a string "x-schema-version"'],
   ])('refuses %s with 400', async (_, change, message) => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    const input = { name: 'Demo', url: 'https://demo.example.org/', schema: schema('1'), ...change }
+    const input = { name: 'Demo', url: 'https://demo.example.org/', definition: def('1.0.0'), ...change }
     await expect(api.apps.create(input)).rejects.toEqual(new ApiError(message, 400))
   })
 
-  it('loads the schema from the app when none is uploaded, stamping when (contract v2 §4)', async () => {
-    const fetchSchema = jest.fn(() => ({ ...ftmContentSchema, 'x-schema-version': '3.0.0' }))
-    const now = new Date('2026-10-13T08:00:00.000Z')
-    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema, now: () => now })
-    const app = await api.apps.create({ name: 'Demo', url: 'https://demo.example.org/play?x=1' })
-    expect(fetchSchema).toHaveBeenCalledWith('https://demo.example.org/play/content-schema.json')
-    expect(app).toMatchObject({
-      schemaVersion: '3.0.0',
-      schemaUrl: 'https://demo.example.org/play/content-schema.json',
-      schemaFetchedAt: now.toISOString(),
-    })
-  })
-
-  it('loads from the folder of an app URL that names a file (amended contract §4)', async () => {
-    const fetchSchema = jest.fn(() => ftmContentSchema)
-    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
-    const app = await api.apps.create({ name: 'Demo', url: 'https://x.org/a/b.html' })
-    expect(fetchSchema).toHaveBeenCalledWith('https://x.org/a/content-schema.json')
-    expect(app.schemaUrl).toBe('https://x.org/a/content-schema.json')
-  })
-
-  it('serves the seeded FTM schema by default, and fails to load from .invalid hosts with 422', async () => {
+  it('refuses a definition with errors (422 SCHEMA_DEFINITION_INVALID) or a malformed one (400), creating nothing', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/' })).resolves.toMatchObject({ schemaVersion: '2.1.0' })
-    await expect(api.apps.create({ name: 'Gone', url: 'https://gone.invalid/' })).rejects.toEqual(
-      new ApiError("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached", 422),
-    )
-    // The seed's three apps and Demo.
-    await expect(api.apps.list()).resolves.toHaveLength(4)
-  })
-
-  it.each([
-    ['an answer that is not a JSON object', () => [1], 422, 'the answer is not a JSON object'],
-    ['a schema without x-schema-version', () => ({ type: 'object' }), 400, 'schema must have a string "x-schema-version"'],
-  ])('refuses a loaded schema that is %s', async (_, fetchSchema, status, message) => {
-    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
-    await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/' })).rejects.toMatchObject({
-      status,
-      message: expect.stringContaining(message),
-    })
-  })
-
-  it('keeps an uploaded schema without loading one (schemaFetchedAt null)', async () => {
-    const fetchSchema = jest.fn()
-    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
-    const app = await api.apps.create({ name: 'Demo', url: 'https://demo.example.org/', schema: schema('2') })
-    expect(fetchSchema).not.toHaveBeenCalled()
-    expect(app).toMatchObject({ schemaVersion: '2', schemaFetchedAt: null })
-  })
-
-  it('reloads the schema from the app for admins; contents keep their schema version (contract v2 §4)', async () => {
-    let version = '1.1.0'
-    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema: () => ({ ...ftmContentSchema, 'x-schema-version': version }) })
-    const app = await api.apps.reloadSchema(FTM)
-    expect(app).toMatchObject({ schemaVersion: '1.1.0', schemaFetchedAt: expect.any(String) })
-    expect(app.schema['x-schema-version']).toBe('1.1.0')
-    expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.1.0')
-    version = ''
-    await expect(api.apps.reloadSchema(FTM)).rejects.toMatchObject({ status: 400 })
-    await expect(api.apps.get(FTM)).resolves.toMatchObject({ schemaVersion: '1.1.0' })
-  })
-
-  it('answers reloads that fail with 422, 404 for an unknown app and 403 for non-admins', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'admin' })
-    await api.apps.update(FTM, { url: 'https://ftm.invalid/' })
-    await expect(api.apps.reloadSchema(FTM)).rejects.toMatchObject({ status: 422 })
-    await expect(api.apps.reloadSchema('nope')).rejects.toMatchObject({ status: 404 })
-    controls.signInAs('user')
-    await expect(api.apps.reloadSchema(FTM)).rejects.toMatchObject({ status: 403 })
-  })
-
-  it('forgets when a schema was loaded once a file replaces it', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
-    await api.apps.reloadSchema(FTM)
-    await expect(api.apps.update(FTM, { schema: schema('9') })).resolves.toMatchObject({ schemaFetchedAt: null })
+    const refused = await api.apps.create({ name: 'Demo', url: 'https://demo.example.org/', definition: def('one') }).catch((e: unknown) => e)
+    expect(saveFailureOf(refused)).toMatchObject({ kind: 'definition-invalid', errors: [expect.objectContaining({ code: 'SCHEMA_VERSION_INVALID' })] })
+    // A malformed request body, as a broken client could send it.
+    const malformed = { ...def('1.0.0'), root: { type: 'nope' } } as unknown as Definition
+    await expect(api.apps.create({ name: 'Demo', url: 'https://demo.example.org/', definition: malformed })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
+    expect((await api.apps.list()).map((a) => a.name)).not.toContain('Demo')
   })
 
   it('refuses a duplicate name with 409, on create and on rename', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    const input = { name: 'Feed The Monster', url: 'https://x.org/', schema: schema('1') }
+    const input = { name: 'Feed The Monster', url: 'https://x.org/', definition: def('1.0.0') }
     await expect(api.apps.create(input)).rejects.toMatchObject({ status: 409 })
     const other = await api.apps.create({ ...input, name: 'Other' })
     await expect(api.apps.update(other.id, { name: 'Feed The Monster' })).rejects.toMatchObject({ status: 409 })
     await expect(api.apps.update(FTM, { name: 'Feed The Monster' })).resolves.toMatchObject({ name: 'Feed The Monster' })
   })
 
-  it('updates any of name, URL and schema; contents keep their own schema version', async () => {
+  it('updates the name and URL only; the schema and its versions are untouched', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    const app = await api.apps.update(FTM, { url: 'https://ftm.example.org/?a=1', schema: { ...ftmContentSchema, 'x-schema-version': '1.1.0' } })
-    expect(app).toMatchObject({ name: 'Feed The Monster', url: 'https://ftm.example.org/?a=1', schemaVersion: '1.1.0' })
+    const before = await api.apps.get(FTM)
+    const app = await api.apps.update(FTM, { url: 'https://ftm.example.org/?a=1' })
+    expect(app).toMatchObject({ name: 'Feed The Monster', url: 'https://ftm.example.org/?a=1', schemaVersion: '2.1.0', schemaRevision: 1 })
+    expect(app.schema).toEqual(before.schema)
     expect((await api.appContents.list(FTM))[0]?.schemaVersion).toBe('2.1.0')
   })
 
   it('refuses app writes from non-admins with 403, and lets every role read', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
-    await expect(api.apps.create({ name: 'X', url: 'https://x.org/', schema: schema('1') })).rejects.toMatchObject({ status: 403 })
+    await expect(api.apps.create({ name: 'X', url: 'https://x.org/', definition: def('1.0.0') })).rejects.toMatchObject({ status: 403 })
     await expect(api.apps.update(FTM, { name: 'X' })).rejects.toMatchObject({ status: 403 })
     await expect(api.apps.remove(FTM)).rejects.toMatchObject({ status: 403 })
     await expect(api.apps.get(FTM)).resolves.toMatchObject({ id: FTM })
@@ -318,7 +255,7 @@ describe('mockValidate (research R8)', () => {
   })
 
   it('checks integer and number types', () => {
-    const s = schema('1', { properties: { a: { type: 'integer' }, b: { type: 'number' } } })
+    const s: JsonObject = { type: 'object', 'x-schema-version': '1', properties: { a: { type: 'integer' }, b: { type: 'number' } } }
     expect(mockValidate(s, { a: 1.5, b: 'x' })).toEqual([
       { path: '/a', message: 'must be integer' },
       { path: '/b', message: 'must be number' },

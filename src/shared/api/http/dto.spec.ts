@@ -279,8 +279,8 @@ describe('contract DTO decoders', () => {
 
   it.each([
     ['an app whose schema is an array', dto.app, { ...fx.appJson, schema: [] }, '$.schema'],
-    ['an app without its schema address (contract v2)', dto.app, { ...fx.appJson, schemaUrl: undefined }, '$.schemaUrl'],
-    ['an app whose schemaFetchedAt is a number', dto.app, { ...fx.appJson, schemaFetchedAt: 1 }, '$.schemaFetchedAt'],
+    ['an app whose schemaProblems is not a list (contract v5)', dto.app, { ...fx.appJson, schemaProblems: {} }, '$.schemaProblems'],
+    ['an app whose schemaRevision is text', dto.app, { ...fx.appJson, schemaRevision: '1' }, '$.schemaRevision'],
     ['an app summary without a content count', dto.appSummary, { ...fx.appSummaryJson, contentCount: undefined }, '$.contentCount'],
     ['a content without a language', dto.contentSummary, { ...fx.contentSummaryJson, langCode: null }, '$.langCode'],
   ])('rejects %s (spec 008)', (_, decoder: Decoder<unknown>, json, path) => {

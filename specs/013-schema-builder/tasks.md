@@ -131,7 +131,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 8: User Story 4 - App pages (P1)
 
-- [ ] T028 [US4] App pages on versions (US4 scenarios 1–4): new app with the builder (no live check, G1), app page without
+- [X] T028 [US4] App pages on versions (US4 scenarios 1–4): new app with the builder (no live check, G1), app page without
   Reload schema (active revision, latest revision when it differs, status, links, needs-import prompt), edit form
   without schema, list marker; remove `reloadSchema`, schema create/patch and `SchemaSourceField` from client, mock and
   UI; specs; routes in `src/app/a11y.spec.tsx`

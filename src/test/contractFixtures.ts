@@ -282,8 +282,6 @@ export const appJson = {
   url: 'http://localhost:8080/',
   schema: appSchemaJson,
   schemaVersion: '1.0.0',
-  schemaUrl: 'http://localhost:8080/content-schema.json',
-  schemaFetchedAt: T,
   createdAt: T,
   updatedAt: T,
   createdBy: 'admin@curiouslearning.org',

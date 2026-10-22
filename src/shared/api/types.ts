@@ -501,12 +501,8 @@ export interface App {
   readonly name: string
   readonly url: string
   readonly schema: JsonObject
-  /** The schema's `x-schema-version`. */
+  /** The active version's `schemaVersion` (legacy apps: the stored schema's `x-schema-version`). */
   readonly schemaVersion: string
-  /** Where the app serves its schema (contract v2 §4): `content-schema.json` next to `url`. */
-  readonly schemaUrl: string
-  /** When the schema was last loaded from `schemaUrl` (ISO); `null` when it was uploaded as a file. */
-  readonly schemaFetchedAt: string | null
   readonly createdAt: string
   readonly updatedAt: string
   /** The active schema revision; `null` when the app has no version (contract v5 §8.2). */
@@ -517,17 +513,17 @@ export interface App {
   readonly schemaProblems: readonly Problem[]
 }
 
+/** A new app: its revision 1 is this definition, active (contract v5 §8.2). */
 export interface AppInput {
   readonly name: string
   readonly url: string
-  /** An uploaded schema (the fallback); without it the API loads the schema from the app's `schemaUrl` (contract v2). */
-  readonly schema?: JsonObject
+  readonly definition: Definition
 }
 
+/** The schema is not part of an app's edit (spec 013, US4 scenario 3): versions are saved in the builder. */
 export interface AppPatch {
   readonly name?: string
   readonly url?: string
-  readonly schema?: JsonObject
 }
 
 /** What the public content URL answers for a content (contract v5 §6.6). */

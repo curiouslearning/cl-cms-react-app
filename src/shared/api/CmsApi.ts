@@ -232,19 +232,14 @@ export interface AppsApi {
   /** Rejects with `ApiError` status 404 when the app does not exist. */
   get(id: string): Promise<App>
   /**
-   * 400 for an invalid name, URL or schema; 409 for a name another app has. Without `input.schema` the API loads it
-   * from the app (contract v2 §4): 422 `SCHEMA_FETCH_FAILED` when it can't.
+   * Creates the app with `definition` as revision 1, active (contract v5 §8.2). 400 for an invalid name, URL or a
+   * malformed definition; 409 for a name another app has; 422 `SCHEMA_DEFINITION_INVALID` with the problems.
    */
   create(input: AppInput): Promise<App>
-  /** Existing contents are not re-validated; they keep their own `schemaVersion`. */
+  /** Name and URL only: schema versions are saved with `schemas.save`. */
   update(id: string, patch: AppPatch): Promise<App>
   /** 409 while the app still has contents. */
   remove(id: string): Promise<void>
-  /**
-   * Loads the schema again from the app's `schemaUrl` and stores it like an update of `schema` (contract v2 §4). 422
-   * `SCHEMA_FETCH_FAILED` when it can't be loaded, 400 when it doesn't compile.
-   */
-  reloadSchema(id: string): Promise<App>
 }
 
 /**

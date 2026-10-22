@@ -106,7 +106,6 @@ export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string)
     url: 'http://localhost:5720/',
     schema: structuredClone(rev1.compiled),
     schemaVersion: rev1.schemaVersion,
-    schemaFetchedAt: null,
     createdAt: stamp(25),
     updatedAt: stamp(27),
     createdBy: MOCK_EMAILS.admin,
