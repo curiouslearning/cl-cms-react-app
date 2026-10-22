@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import type { Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderSection } from '@/test/renderSection'
 
 import { GraphemeDetailPage } from './GraphemeDetailPage'
@@ -16,6 +17,8 @@ const routes = [
 ]
 const open = (url: string, role: Role = 'user', mock = createMockApi({ signedInAs: role })) => renderSection(routes, { url, role, mock })
 const form = (name: string) => screen.findByRole('region', { name })
+const C = seedIds.grapheme('c')
+const C_SOUND = seedIds.sound('c')
 
 describe('GraphemeDetailPage: new grapheme (spec 007, US2)', () => {
   it('says the text is required and sends nothing', async () => {
@@ -208,6 +211,55 @@ describe('GraphemeDetailPage: a saved grapheme (spec 007, US2)', () => {
   it('has no axe violations', async () => {
     const { container } = open(`/graphemes/${seedIds.grapheme('c')}`)
     await form('Grapheme "c"')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('GraphemeDetailPage: where it is used (spec 013, US7)', () => {
+  const usedIn = async () => within(await screen.findByRole('region', { name: 'Used in' }))
+  const renderPage = (url: string, mock = createMockApi({ signedInAs: 'user' })) => open(url, 'user', mock)
+  it('lists each content version using a grapheme or its sounds, linked at its schema version (scenario 1)', async () => {
+    renderPage(`/graphemes/${C}`)
+    const list = within(await (await usedIn()).findByRole('list', { name: 'Used in' }))
+    const link = list.getByRole('link', { name: 'FTM references preview — English – ready for 3.0.0 (en)' })
+    expect(link).toHaveAttribute('href', `/apps/${PREVIEW_SEED_IDS.app}/contents/${PREVIEW_SEED_IDS.moved}?schemaRevision=2`)
+    expect(list.getAllByText(/· schema 3\.0\.0, not active/).length).toBe(2)
+    expect(list.getAllByText(/\(a sound\)$/).length).toBeGreaterThan(0)
+    expect(list.getAllByText(/\(the grapheme\)$/).length).toBeGreaterThan(0)
+  })
+
+  it('explains a refused grapheme delete with the count, and moves focus to the list (scenario 3)', async () => {
+    renderPage(`/graphemes/${C}`)
+    const form = within(await screen.findByRole('region', { name: 'Grapheme "c"' }))
+    await userEvent.click(form.getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await form.findByText('Grapheme "c" is used by 2 contents and can’t be deleted while they reference it.')).toBeInTheDocument()
+    await userEvent.click(form.getByRole('button', { name: 'Show where' }))
+    expect(screen.getByRole('heading', { name: 'Used in' })).toHaveFocus()
+  })
+
+  it('explains a refused sound removal and lists the sound’s usages under it (scenario 3)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    renderPage(`/graphemes/${C}`, mock)
+    const sounds = within(await screen.findByRole('region', { name: 'Sounds' }))
+    await userEvent.click(await sounds.findByRole('button', { name: 'Remove sound c (/k/)' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await sounds.findByText('The sound c (/k/) is used by 2 contents and can’t be deleted while they reference it.')).toBeInTheDocument()
+    await userEvent.click(sounds.getByRole('button', { name: 'Show where' }))
+    expect(await sounds.findByRole('list', { name: 'Where the sound c (/k/) is used' })).toBeInTheDocument()
+    expect(mock.controls.db.sounds.some((s) => s.id === C_SOUND)).toBe(true)
+  })
+
+  it('still allows deleting a referenced item’s audio (scenario 4)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const sound = mock.controls.db.sounds.find((s) => s.id === C_SOUND)
+    if (sound) sound.audio = { dataUrl: 'data:audio/ogg;base64,AA==', type: 'audio/ogg' }
+    await expect(mock.api.graphemes.removeSoundAudio(C, C_SOUND)).resolves.toBeUndefined()
+  })
+
+  it('has no accessibility violations with the list', async () => {
+    const { container } = renderPage(`/graphemes/${C}`)
+    await (await usedIn()).findByRole('list', { name: 'Used in' })
     expect(await axe(container)).toHaveNoViolations()
   })
 })

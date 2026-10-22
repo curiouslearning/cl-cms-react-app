@@ -267,3 +267,11 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('WordDetailPage: where it is used (spec 013, US7)', () => {
+  it('says "Not used" for an item no content references (scenarios 1, 2)', async () => {
+    open(`/words/${seedIds.word('cat')}`)
+    expect(await within(await screen.findByRole('region', { name: 'Used in' })).findByText('Not used by any content.')).toBeInTheDocument()
+  })
+
+})

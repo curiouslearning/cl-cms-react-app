@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -9,6 +10,7 @@ import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { UsedIn } from '@/shared/ui/usage-list'
 
 import { WordAudio } from './WordAudio'
 import type { GraphemesFailure } from './SegmentBuilder'
@@ -27,6 +29,7 @@ interface EditorProps {
 
 /** Everything on a word's page. */
 function WordEditor({ word, language, graphemes, editable, graphemesFailure, onChange }: EditorProps) {
+  const usedIn = useRef<HTMLHeadingElement>(null)
   return (
     <>
       <WordForm
@@ -36,8 +39,11 @@ function WordEditor({ word, language, graphemes, editable, graphemesFailure, onC
         editable={editable}
         graphemesFailure={graphemesFailure}
         onSaved={(saved) => onChange((w) => ({ ...w, text: saved.text, segments: saved.segments, updatedAt: saved.updatedAt }))}
+        onShowUsages={() => usedIn.current?.focus()}
       />
       {word ? <WordAudio word={word} editable={editable} onChange={onChange} /> : null}
+      {/* Spec 013, US7: the contents that use the word. */}
+      {word ? <UsedIn of={{ kind: 'word', id: word.id }} headingRef={usedIn} /> : null}
     </>
   )
 }

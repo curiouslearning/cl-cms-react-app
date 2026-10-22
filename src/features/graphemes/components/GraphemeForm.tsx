@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { useStillChosen } from '@/features/current-language'
 import { errorMessage, useApi, type Grapheme, type Language } from '@/shared/api'
+import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -12,6 +13,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
 import { Textarea } from '@/shared/ui/textarea'
+import { ReferencedNotice } from '@/shared/ui/referenced-notice'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { detailPath, textProblem } from '../model/graphemeRules'
@@ -23,10 +25,12 @@ export interface GraphemeFormProps {
   readonly editable: boolean
   /** A saved grapheme's new state. */
   readonly onSaved: (grapheme: Grapheme) => void
+  /** Moves focus to the "Used in" list, after a delete refused because contents use the grapheme (spec 013, US7). */
+  readonly onShowUsages?: () => void
 }
 
 /** A grapheme's text and notes (spec 007, US2): create, save, delete with confirmation; read-only for contributors. */
-export function GraphemeForm({ grapheme, language, editable, onSaved }: GraphemeFormProps) {
+export function GraphemeForm({ grapheme, language, editable, onSaved, onShowUsages }: GraphemeFormProps) {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -37,6 +41,8 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
   const [notes, setNotes] = useState(grapheme?.notes ?? '')
   const [textError, setTextError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A delete refused with 409 REFERENCED: how many contents use the grapheme or its sounds (spec 013, US7 scenario 3).
+  const [usedBy, setUsedBy] = useState<number | null>(null)
   // One action at a time: Save and Delete are both busy while either is pending (T023).
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
@@ -79,6 +85,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
     })
     if (!ok || inFlight.current) return
     setError(null)
+    setUsedBy(null)
     inFlight.current = true
     setBusy('deleting')
     try {
@@ -86,7 +93,9 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
       toast.show(`Grapheme "${grapheme.text}" deleted`)
       await navigate('/graphemes')
     } catch (e) {
-      setError(errorMessage(e))
+      const count = referencedCountOf(e)
+      if (count !== null) setUsedBy(count)
+      else setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(null)
@@ -135,6 +144,7 @@ export function GraphemeForm({ grapheme, language, editable, onSaved }: Grapheme
           </Field>
         </Box>
         {error ? <ErrorText>{error}</ErrorText> : null}
+        {usedBy !== null && grapheme ? <ReferencedNotice what={`Grapheme "${grapheme.text}"`} count={usedBy} onShow={onShowUsages} /> : null}
         {editable ? (
           <Row>
             <Button type="submit" aria-disabled={busy !== null || undefined}>

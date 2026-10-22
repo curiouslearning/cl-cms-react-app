@@ -161,7 +161,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 12: User Story 7 - Usage on phonics pages (P2)
 
-- [ ] T034 [US7] "Used in" and refused deletes (US7 scenarios 1–4): `src/shared/ui/usage-list.tsx` (one entry per live
+- [X] T034 [US7] "Used in" and refused deletes (US7 scenarios 1–4): `src/shared/ui/usage-list.tsx` (one entry per live
   content version, schema version, active marker, link with `?schemaRevision=`), grapheme and word pages, sound delete
   in `SoundsSection.tsx`; specs with axe
 
