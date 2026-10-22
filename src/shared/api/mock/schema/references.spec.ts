@@ -258,6 +258,15 @@ describe('references (contract §2.8, §6, §9)', () => {
       ])
     })
 
+    it('gives a gone or moved target its own reason before snapshot-stale (contract v5.1 §9)', () => {
+      const d = db()
+      const state = saved(d)
+      d.words = d.words.filter((w) => w.id !== CAT)
+      const c = d.graphemes.find((g) => g.id === C)
+      if (c) Object.assign(c, { languageCode: 'sw' })
+      expect(outdatedReferences(d, { ...state, resolvedAt: null }).map((r) => r.reason)).toEqual(['missing', 'wrong-language', 'wrong-language', 'snapshot-stale'])
+    })
+
     it('reports nothing for a legacy content without a definition, or a document without references', () => {
       const d = db()
       expect(outdatedReferences(d, { definition: null, data: levelData, langCode: 'en', references: [], resolvedAt: null, updatedAt: 'x' })).toEqual([])

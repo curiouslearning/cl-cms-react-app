@@ -18,7 +18,7 @@ import type {
 import { newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb, type SchemaVersionRecord } from './db'
 import { publicApiUrl, type MockRuntime } from './runtime'
 import { authoringAjv } from './schema/ajv'
-import { collectReferences, outdatedReferences, resolveDocument } from './schema/references'
+import { adoptedReferences, collectReferences, outdatedReferences, resolveDocument } from './schema/references'
 import { versionsOf } from './schemas'
 
 /**
@@ -169,8 +169,10 @@ export function defaultShown(db: MockDb, app: AppRecord, contentId: string): Con
 
 // ── Writing ─────────────────────────────────────────────────────────────────
 
-export function schemaRevisionUnknown(revision: number): ApiError {
-  return new ApiError(`This app has no schema revision ${String(revision)}`, 422, { code: 'SCHEMA_REVISION_UNKNOWN', details: { schemaRevision: revision } })
+/** 422 `SCHEMA_REVISION_UNKNOWN`; `null` = the app has no schema yet (contract v5.1 §8.2, created with `{ name, url }`). */
+export function schemaRevisionUnknown(revision: number | null): ApiError {
+  const message = revision === null ? 'This app has no schema version yet: an admin must save or import one' : `This app has no schema revision ${String(revision)}`
+  return new ApiError(message, 422, { code: 'SCHEMA_REVISION_UNKNOWN', details: { schemaRevision: revision } })
 }
 
 export function contentVersionUnknown(versionId: string): ApiError {
@@ -236,13 +238,26 @@ export interface WriteRequest {
   readonly basedOnVersionId: string | null
 }
 
+function checkedResolution(rt: MockRuntime, request: WriteRequest) {
+  const checked = check(rt, request.target, request.data, request.langCode)
+  if (!checked.ok) throw contentInvalid(checked.issues, request.target.schemaVersion)
+  return checked.resolution
+}
+
+/**
+ * Adoption (contract v5.1 §8.3.4): the stored document is not re-validated (the previous release validated it), and its
+ * references are recorded even when they can't be resolved (the version is then unresolved, so it shows as outdated).
+ */
+function adopted(rt: MockRuntime, request: WriteRequest) {
+  const url = (path: string) => publicApiUrl(rt.options.apiBaseUrl, path, window.location.origin)
+  return adoptedReferences(rt.db, request.target.definition, request.data, request.langCode, url)
+}
+
 /** Stores a new version of `content` (§6.5 step 3), or throws 422 `CONTENT_INVALID`; updates the mirror. */
 export function writeVersion(rt: MockRuntime, app: AppRecord, content: AppContentRecord, request: WriteRequest): ContentVersionRecord {
   if (!isRecord(request.data)) throw new ApiError('data must be a JSON object', 400)
-  const checked = check(rt, request.target, request.data, request.langCode)
-  if (!checked.ok) throw contentInvalid(checked.issues, request.target.schemaVersion)
+  const { resolved, references } = request.source === 'adopted' ? adopted(rt, request) : checkedResolution(rt, request)
   const now = rt.nowIso()
-  const { resolved, references } = checked.resolution
   const version: ContentVersionRecord = {
     id: newUuid(rt.db),
     contentId: content.id,

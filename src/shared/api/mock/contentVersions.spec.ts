@@ -162,6 +162,43 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
     expect((await api.appContents.list(FTM))[0]).toMatchObject({ previousReleaseEdit: false, referencesOutdated: false })
   })
 
+  it('adopts an unversioned content without re-validating it, recording references it cannot resolve (contract v5.1 §8.3.4)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const twoRefs: Definition = {
+      ...v3,
+      schemaVersion: '1.0.0',
+      root: { type: 'object', fields: [...(v3.root.type === 'object' ? v3.root.fields : []), { key: 'other', required: false, node: { type: 'reference', to: ['grapheme'] } }] },
+    }
+    const app = await api.apps.create({ name: 'Adopt', url: 'https://adopt.example.org/', definition: twoRefs })
+    const GONE = '7d1f0000-0000-4000-8000-00000000dead'
+    const at = '2026-10-20T00:00:00.000Z'
+    controls.db.appContents.push({
+      id: 'unversioned',
+      appId: app.id,
+      name: 'Old',
+      langCode: 'en',
+      schemaVersion: '1.0.0',
+      // No title (required): the previous release validated it; adoption doesn't check again.
+      data: { stone: { type: 'grapheme', id: GONE }, other: { type: 'grapheme', id: A } },
+      createdAt: at,
+      updatedAt: at,
+      createdBy: 'old@curiouslearning.org',
+      updatedBy: 'old@curiouslearning.org',
+      previousReleaseEdit: true,
+    })
+    const adopted = await api.appContents.resolve(app.id, 'unversioned')
+    expect(adopted).toMatchObject({ publicStatus: 'not-resolved', resolvedAt: null, version: { source: 'adopted', schemaRevision: 1 } })
+    expect(adopted.outdatedReferences.map((r) => [r.path, r.reason])).toEqual([
+      ['/stone', 'missing'],
+      ['/other', 'snapshot-stale'],
+    ])
+    const stored = controls.db.contentVersions.find((v) => v.contentId === 'unversioned')
+    expect(stored?.references.map((r) => [r.path, r.fingerprint === ''])).toEqual([
+      ['/stone', true],
+      ['/other', false],
+    ])
+  })
+
   it('deletes a content with its versions', async () => {
     const { api, controls } = await setup()
     await api.appContents.remove(FTM, STARTER)

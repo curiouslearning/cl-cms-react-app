@@ -13,8 +13,11 @@ export function httpApps(transport: Transport): AppsApi {
   return {
     list: () => transport.request('GET', '/api/apps', array(appSummary)),
     get: (id) => transport.request('GET', appPath(id), app),
-    // Contract v5 §8.2: the new body; its definition becomes revision 1, active.
-    create: (input) => transport.request('POST', '/api/apps', app, { body: { name: input.name, url: input.url, definition: input.definition } }),
+    // Contract v5 §8.2: the definition becomes revision 1, active; without one the app has no schema yet (v5.1).
+    create: (input) =>
+      transport.request('POST', '/api/apps', app, {
+        body: { name: input.name, url: input.url, ...(input.definition === undefined ? {} : { definition: input.definition }) },
+      }),
     // Only the fields the patch sets, so the server changes nothing else.
     update: (id, patch) =>
       transport.request('PATCH', appPath(id), app, {

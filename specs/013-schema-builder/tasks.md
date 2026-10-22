@@ -182,6 +182,15 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T039 Fix T024: US2 scenarios 8 and 11 had no test of their save (SC-006): a version that understates the change
   saves with its warning shown, and the builder opened with `?from=N` saves with the latest revision as `baseRevision`
 
+## Follow-ups: contract v5.1 (2026-10-23)
+
+- [X] T040 Contract v5.1 (changes 16–19): copy the API's contract to `contracts/schema-builder-contract.md`; `AppInput`
+  `definition` optional (`POST /api/apps {name, url}` registers an app without a schema, nothing fetched); the
+  `SCHEMA_MISSING` problem code; the mock creates such an app (`schemaVersion: ""`, revisions `null`, `needs-import`,
+  `[SCHEMA_MISSING]`), refuses its content writes with 422 `SCHEMA_REVISION_UNKNOWN` `{ schemaRevision: null }`,
+  gives each outdated reference one reason in the §9 order (`missing`/`wrong-language` before `snapshot-stale`), and
+  adopts without re-validating, recording unresolvable references with an empty fingerprint (§8.3.4); specs
+
 ## Dependencies
 
 - T011–T014 in order (T011 and T013 are independent of the others and may run first). US1 (T015–T019) needs T014.

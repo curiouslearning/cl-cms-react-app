@@ -267,6 +267,17 @@ export function resolveDocument(db: MockDb, definition: Definition, data: unknow
   return issues.length ? { ok: false, issues } : { ok: true, resolved, references }
 }
 
+/**
+ * The references an **adopted** version records (contract v5.1 §8.3.4): all of them, also when they cannot be
+ * resolved, each with the fingerprint of its projection, or `''` when its target is missing or of another language
+ * (so it shows as outdated). `resolved` is the resolved document, or `null` when some reference can't be resolved.
+ */
+export function adoptedReferences(db: MockDb, definition: Definition, data: unknown, langCode: string, url: PublicUrl): { readonly resolved: unknown; readonly references: readonly StoredReference[] } {
+  const resolution = resolveDocument(db, definition, data, langCode, url)
+  if (resolution.ok) return resolution
+  return { resolved: null, references: collectReferences(definition, data).map((ref) => ({ ...ref, fingerprint: fingerprint(db, ref, langCode) ?? '' })) }
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Outdated references (§9)
 
@@ -282,15 +293,19 @@ export interface ResolvedState {
 }
 
 /**
- * The content's outdated references (§8.3, §9), in path order of the document. When the snapshot is older than the
- * last edit (or there is none) while the document has references, every reference is `snapshot-stale`. Otherwise each
- * stored reference is `missing` (target gone), `wrong-language` (target moved to another language) or `changed` (its
- * projection's fingerprint differs; URL bases are ignored). An empty list means the references are up to date.
+ * The content's outdated references (§8.3, §9), in path order of the document. Each has one reason, in the order of
+ * contract v5.1 §9: `missing` (target gone) or `wrong-language` (target moved to another language) first; else
+ * `snapshot-stale` when the snapshot is older than the last edit (or there is none) while the document has references;
+ * else `changed` (its projection's fingerprint differs; URL bases are ignored). An empty list means the references are
+ * up to date.
  */
 export function outdatedReferences(db: MockDb, state: ResolvedState): OutdatedReference[] {
   const collected = state.definition === null ? [] : collectReferences(state.definition, state.data)
   if (collected.length && state.resolvedAt !== state.updatedAt) {
-    return collected.map((ref) => ({ ...ref, reason: 'snapshot-stale' }))
+    return collected.map((ref) => {
+      const found = lookupReference(db, ref, state.langCode, relative)
+      return { ...ref, reason: found.status === 'ok' ? 'snapshot-stale' : found.status }
+    })
   }
   const outdated: OutdatedReference[] = []
   for (const ref of state.references) {

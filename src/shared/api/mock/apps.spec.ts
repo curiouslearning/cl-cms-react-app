@@ -66,6 +66,21 @@ describe('mock apps (spec 008, contract §2)', () => {
     await expect(api.apps.get(app.id)).resolves.toMatchObject({ name: 'Demo 2', schemaVersion: '1.0.0', schemaRevision: 1 })
   })
 
+  it('creates an app without a schema from {name, url}: needs-import with SCHEMA_MISSING, nothing fetched (contract v5.1)', async () => {
+    const fetchSchema = jest.fn(() => structuredClone(ftmContentSchema))
+    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
+    const app = await api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    expect(app).toMatchObject({ schema: {}, schemaVersion: '', schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import' })
+    expect(app.schemaProblems.map((p) => [p.code, p.severity])).toEqual([['SCHEMA_MISSING', 'error']])
+    expect(fetchSchema).not.toHaveBeenCalled()
+    const refused = await api.appContents.create(app.id, { name: 'First', langCode: 'en', data: {} }).catch((e: unknown) => e)
+    expect(refused).toMatchObject({ status: 422, code: 'SCHEMA_REVISION_UNKNOWN', details: { schemaRevision: null } })
+    // A first version saved in the builder makes it current; contents can be written.
+    await api.schemas.save(app.id, { definition: def('1.0.0'), baseRevision: null })
+    await expect(api.apps.get(app.id)).resolves.toMatchObject({ schemaRevision: 1, schemaStatus: 'current', schemaProblems: [] })
+    await expect(api.appContents.create(app.id, { name: 'First', langCode: 'en', data: {} })).resolves.toMatchObject({ schemaRevision: 1 })
+  })
+
   it.each([
     ['an empty name', { name: '  ' }, 'name must be 1–100 characters'],
     ['a name over 100 characters', { name: 'x'.repeat(101) }, 'name must be 1–100 characters'],

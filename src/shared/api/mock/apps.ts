@@ -1,7 +1,7 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
-import type { App, AppSummary, JsonObject, ValidationIssue } from '../types'
+import { SCHEMA_MISSING, type App, type AppSummary, type JsonObject, type Problem, type ValidationIssue } from '../types'
 import {
   contentVersionMissing,
   contentVersionUnknown,
@@ -200,27 +200,28 @@ export function mockApps(rt: MockRuntime): AppsApi {
       rt.call('admin', () => {
         const name = requireName(input.name, 'name')
         const url = requireUrl(input.url)
-        const definition = requireDefinition(input.definition)
+        const definition = input.definition === undefined ? undefined : requireDefinition(input.definition)
         requireUniqueAppName(rt.db, name, null)
         const id = newUuid(rt.db)
         // Checked before the app exists: a refused definition creates nothing (422 SCHEMA_DEFINITION_INVALID).
-        const check = checkAgainstLatest(rt.db, id, definition)
-        if (!check.ok) throw definitionInvalid(check)
+        const check = definition === undefined ? undefined : checkAgainstLatest(rt.db, id, definition)
+        if (check && !check.ok) throw definitionInvalid(check)
         const now = rt.nowIso()
         const app: AppRecord = {
           id,
           name,
           url,
-          schema: check.compiled ?? {},
-          schemaVersion: definition.schemaVersion,
+          schema: check?.compiled ?? {},
+          schemaVersion: definition?.schemaVersion ?? '',
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
           activeRevision: null,
-          legacyProblems: [],
+          // v5.1 change 16: without a definition the app has no schema yet, and nothing is fetched.
+          legacyProblems: definition === undefined ? [schemaMissingProblem()] : [],
         }
         rt.db.apps.push(app)
-        saveVersion(rt, app, { definition, baseRevision: null, source: 'builder', sourceUrl: null })
+        if (definition !== undefined) saveVersion(rt, app, { definition, baseRevision: null, source: 'builder', sourceUrl: null })
         return toApp(rt.db, app)
       }),
     update: (id, patch) =>
@@ -249,6 +250,13 @@ export function mockApps(rt: MockRuntime): AppsApi {
 
 /** The written or shown version of a content for an app with versions; a legacy app's content has none. */
 const versioned = (app: AppRecord) => app.activeRevision !== null
+/** An app created without a schema (contract v5.1 §8.2): no version and no stored schema version. */
+const schemaless = (app: AppRecord) => app.activeRevision === null && app.schemaVersion === ''
+
+/** The problem of an app created without a schema (contract v5.1 §7.1), in the API's words. */
+export function schemaMissingProblem(): Problem {
+  return { code: SCHEMA_MISSING, severity: 'error', message: 'The app has no schema yet: save a first version in the builder or import one' }
+}
 
 function findVersion(db: MockDb, contentId: string, versionId: string): ContentVersionRecord {
   const version = versionsOfContent(db, contentId).find((v) => v.id === versionId)
@@ -291,6 +299,7 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         const app = findApp(rt.db, appId)
         const name = requireName(input.name, 'name')
         const langCode = requireLanguage(rt.db, input.langCode)
+        if (schemaless(app)) throw schemaRevisionUnknown(null)
         if (!versioned(app) && input.schemaRevision !== undefined) throw schemaRevisionUnknown(input.schemaRevision)
         const target = versioned(app) ? targetOf(rt.db, app, input.schemaRevision) : null
         if (!target) requireDocument(app, input.data)

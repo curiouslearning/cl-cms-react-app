@@ -73,6 +73,19 @@ describe('HTTP apps (spec 008, contract v2 §2)', () => {
     await expect(apps.create(input)).rejects.toMatchObject({ status: 422, code: 'SCHEMA_DEFINITION_INVALID' })
   })
 
+  it('creates an app without a schema with POST /api/apps {name, url} (contract v5.1 change 16)', async () => {
+    const problem = { code: 'SCHEMA_MISSING', severity: 'error', message: 'The app has no schema yet' }
+    const json = { ...fx.appJson, schema: {}, schemaVersion: '', schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] }
+    const { fake, apps } = setup({ 'POST /api/apps': { status: 201, json } })
+    await expect(apps.create({ name: 'Blank', url: 'https://blank.example.org/' })).resolves.toMatchObject({
+      schemaVersion: '',
+      schemaRevision: null,
+      schemaStatus: 'needs-import',
+      schemaProblems: [problem],
+    })
+    expect(fake.calls[0]?.body).toEqual({ name: 'Blank', url: 'https://blank.example.org/' })
+  })
+
   it('reads the active and latest revisions, the status and the needs-import problems (contract v5 §8.2)', async () => {
     const problem = { code: 'DEFINITION_CYCLE', severity: 'error', message: 'Cycle', at: '/definitions/node' }
     const { apps } = setup({

@@ -513,12 +513,19 @@ export interface App {
   readonly schemaProblems: readonly Problem[]
 }
 
-/** A new app: its revision 1 is this definition, active (contract v5 §8.2). */
+/**
+ * A new app: its revision 1 is `definition`, active (contract v5 §8.2). Without a definition the app is registered
+ * without a schema (contract v5.1 change 16): nothing is fetched, `schemaStatus` is `needs-import` with the problem
+ * `SCHEMA_MISSING`, and content writes are refused until an admin saves or imports a first version.
+ */
 export interface AppInput {
   readonly name: string
   readonly url: string
-  readonly definition: Definition
+  readonly definition?: Definition
 }
+
+/** The `schemaProblems` code of an app created without a schema (contract v5.1 §7.1). */
+export const SCHEMA_MISSING = 'SCHEMA_MISSING'
 
 /** The schema is not part of an app's edit (spec 013, US4 scenario 3): versions are saved in the builder. */
 export interface AppPatch {
