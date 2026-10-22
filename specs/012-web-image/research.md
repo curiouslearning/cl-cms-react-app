@@ -59,5 +59,5 @@
 - `npm ci` and the build succeed inside Alpine (musl).
 - The `COPY --from` paths, `USER`, `EXPOSE`, `HEALTHCHECK` (busybox `wget` exists in the Caddy image), and Caddy
   starting as UID 10001 with `/tmp` writable.
-- The serving behaviour itself: run `node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080` against the
+- The serving behaviour itself: run `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` against the
   started container (the exact commands are in `docs/deploy.md`, "The web image").

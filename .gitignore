@@ -31,3 +31,6 @@ coverage
 .firebaserc
 # Deploy job artifacts (scripts/ci/deploy.sh)
 ci-artifacts/
+
+# graphify knowledge graph (local, rebuilt by post-commit hook)
+graphify-out/

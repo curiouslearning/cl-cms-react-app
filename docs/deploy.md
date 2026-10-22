@@ -217,10 +217,7 @@ Spec: [specs/012-web-image](../specs/012-web-image/spec.md).
 | Shutdown | On SIGTERM, open requests get at most 5 s (`grace_period 5s`), well within a 10 s stop timeout |
 | Capabilities | None needed. The base image's file capability on `/usr/bin/caddy` (`cap_net_bind_service`) is removed (`setcap -r`), so the container also starts with `cap_drop: [ALL]` |
 
-Inherited from the `caddy` base image and **not used** here (harmless, listed so they don't surprise anyone):
-- `VOLUME /config /data`: Docker creates an anonymous volume for each on every `docker run` / Compose start. Caddy
-  writes nothing there (its dirs are `/tmp`). Remove them with `docker run --rm` or `docker compose down -v`, or
-  mount a tmpfs over them if a read-only policy forbids volumes.
+Inherited from the `caddy` base image and **not used** here (harmless, listed so it doesn't surprise anyone):
 - `EXPOSE 80 443 2019`: metadata only. The server listens on 8080 alone (no TLS, admin API off); publish `8080` only.
 
 How it serves, mirroring `firebase.json`:
@@ -251,16 +248,21 @@ Not mirrored: Hosting's trailing-slash redirect (the app accepts both forms).
 ```bash
 docker build -t cl-cms-web .                                   # cms-test settings (http, same origin)
 docker build --build-arg BUILD_MODE=cms-prod -t cl-cms-web:prod .
-docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 cl-cms-web
+docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:5714:8080 cl-cms-web
 ```
+
+The container always listens on 8080; the host port is your choice. The examples use `5714`, from the local CMS block
+(5710–5719), because 8080 on the host is often taken.
 
 Alone, without the edge, the app loads but its `/api` calls get the container's 404, so sign-in shows the "can't
 check your session" screen. That's expected.
 
-### Checks to run where Docker is available
+### Checks against the real image
 
-Docker isn't on the development machine, so these haven't run yet. The gates only check the config text
-(`src/app/webImage.spec.ts`).
+The gates only check the config text (`src/app/webImage.spec.ts`). These run the real image. Last run 2026-10-22 on
+Docker 29.9.2 (WSL): both build modes built; the hardened run (read-only, tmpfs `/tmp`, `--cap-drop ALL`) reached
+`healthy` as UID 10001; `check-server.mjs` passed 25/25; `caddy validate` and `caddy fmt --diff` were clean. hadolint
+(step 1) wasn't part of that run. Results: [test-plan.md](../specs/012-web-image/test-plan.md).
 
 ```bash
 # 1. Lint the Dockerfile (hadolint v2.15.1, pinned)
@@ -273,17 +275,20 @@ docker run --rm -v "$PWD/docker/web/Caddyfile:/etc/caddy/Caddyfile:ro" \
 
 # 3. Build, start read-only and wait for the health check
 docker build -t cl-cms-web .
-docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 cl-cms-web
+docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:5714:8080 cl-cms-web
 until [ "$(docker inspect -f '{{.State.Health.Status}}' cl-cms-web)" = healthy ]; do sleep 1; done
 docker exec cl-cms-web id -u                                   # expect 10001
 
-# 4. The behaviour check: every row of the table above (25 checks), then stop the container
-node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080
-docker stop cl-cms-web
+# 4. The behaviour check: every row of the table above (25 checks)
+node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714
+#    (no Node on the host? run it in the container's network instead:)
+# docker run --rm --network container:cl-cms-web -v "$PWD/scripts:/scripts:ro" node:22-bookworm-slim \
+#   node /scripts/web-image/check-server.mjs --url http://127.0.0.1:8080
 
-# 5. Spot checks by hand
-curl -sI http://127.0.0.1:8080/languages | grep -i -E '^(HTTP|cache-control|x-frame-options)'   # 200, no-cache, SAMEORIGIN
-curl -sI http://127.0.0.1:8080/assets/nope.js | head -1                                         # 404
-curl -s  -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/api/me                          # 404
-curl -s  http://127.0.0.1:8080/healthz                                                          # ok
+# 5. Spot checks by hand, then stop the container
+curl -sI http://127.0.0.1:5714/languages | grep -i -E '^(HTTP|cache-control|x-frame-options)'   # 200, no-cache, SAMEORIGIN
+curl -sI http://127.0.0.1:5714/assets/nope.js | head -1                                         # 404
+curl -s  -o /dev/null -w '%{http_code}\n' http://127.0.0.1:5714/api/me                          # 404
+curl -s  http://127.0.0.1:5714/healthz                                                          # ok
+docker stop cl-cms-web
 ```
