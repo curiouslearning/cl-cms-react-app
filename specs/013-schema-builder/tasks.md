@@ -41,7 +41,7 @@ code. Each task is one commit with `npm run verify` green.
   error/warning code and the exact FTM 2.1.0 warning table of §3.2
 - [X] T009 Mock version suggestion (contract §3.4): `versioning.ts` (expand, compare, bump, suggested, understated);
   spec covers every breaking and additive code, `patch`, `none`, `initial`
-- [ ] T010 Mock references (contract §6, §9): `references.ts` (collect from a document, public projections, fingerprints,
+- [X] T010 Mock references (contract §6, §9): `references.ts` (collect from a document, public projections, fingerprints,
   resolve, outdated reasons); spec
 - [ ] T011 Schema versions end to end (contract §8.1, §8.2 fields): `CmsApi.schemas` and `AppSummary`/`App` fields in
   `src/shared/api/CmsApi.ts`/`types.ts`; HTTP `src/shared/api/http/schemas.ts` (+ app decoders); mock
