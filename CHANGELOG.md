@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
   runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
   `caddy:2.11.7-alpine` (runtime, Apache-2.0).
+- **GitHub Actions CI/CD** ([spec](specs/011-github-actions/spec.md), [deploy guide](docs/deploy.md) §0): pull
+  requests into `develop` and `main` run the required checks `verify`, `ci-scripts` and `workflows` (actionlint,
+  zizmor). Pushes to `develop` deploy to a `development` environment once it is enabled. On `main`, release-please
+  keeps a release PR with the next version; merging it creates the `vX.Y.Z` tag and a GitHub Release with generated
+  notes, moves this file's `[Unreleased]` entries under the version, builds the site bundle once and attaches it, and
+  starts the test deploy. Test (after its reviewer approves) and production (started by hand, needing a successful test
+  deploy, approved by someone else) deploy that release asset, never a rebuild, smoke-test it (including `/api` through
+  the Hosting rewrite) and put the previous Hosting release back if the smoke test fails. Login stays keyless (GitHub
+  OIDC to Workload Identity Federation). Third-party actions are pinned to commit SHAs and kept current by Dependabot.
+  CircleCI keeps running until the first green GitHub deploy. No new npm dependency.
 
 - **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
   [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the
@@ -176,6 +186,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The deploy build accepts an empty `VITE_API_BASE_URL` (same origin through the Hosting rewrite) and still refuses a
+  settings file that doesn't set it ([spec 011](specs/011-github-actions/spec.md), runbook F5).
 - **The test site uses the real API on its own origin** ([spec 010](specs/010-firebase-auth/tasks.md), T020):
   Firebase Hosting forwards `/api/**` to the Cloud Run service `cl-cms-api`, and `.env.cms-test` builds `http` with an
   empty `VITE_API_BASE_URL`. Sign-in cookies and previews work in every browser, the `*.web.app` address is usable,

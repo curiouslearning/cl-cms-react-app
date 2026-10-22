@@ -1,0 +1,91 @@
+# Pull-request checks for cl-cms-app (spec 011 US1). The three jobs are the required status checks on develop and main
+# (contracts/github-settings.md §2). develop.yml and release.yml run the same jobs through workflow_call before deploying.
+# Shell lives in scripts/ci/; this file only wires it. How it all fits: docs/deploy.md.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  # A newer push to the same PR replaces the older run; runs called from develop.yml/release.yml are never cancelled.
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22.23.3' # as cimg/node:22.23.3 on CircleCI; package.json engines: node >=22.18
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: npm run verify (lint, typecheck, test, build, size)
+        run: npm run verify
+        env:
+          CI: 'true'
+
+  ci-scripts:
+    name: ci-scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Install shellcheck (pinned, checksum-verified)
+        run: |
+          bash scripts/ci/install-ci-tools.sh "$RUNNER_TEMP/bin" shellcheck
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check the CI scripts
+        run: |
+          for script in scripts/ci/*.sh; do bash -n "$script"; done
+          shellcheck -x scripts/ci/*.sh
+      - name: Self-test the CI scripts
+        run: bash scripts/ci/test-ci.sh
+      - name: Check the test and prod deploy builds
+        run: |
+          bash scripts/ci/build.sh test
+          bash scripts/ci/build.sh prod
+      - name: Check CHANGELOG.md against package.json's version
+        run: bash scripts/ci/changelog.sh check
+
+  workflows:
+    name: workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint, zizmor and shellcheck (pinned, checksum-verified)
+        run: |
+          bash scripts/ci/install-ci-tools.sh "$RUNNER_TEMP/bin" actionlint zizmor shellcheck
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: actionlint (shellcheck runs on every run block)
+        run: actionlint -color
+      - name: zizmor (workflow security)
+        run: zizmor --offline --min-severity=low .github

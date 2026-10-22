@@ -22,13 +22,22 @@ require_vars() {
   if [ "${#missing[@]}" -gt 0 ]; then die "missing required environment variable(s): ${missing[*]}"; fi
 }
 
-# test → cms-test, prod → cms-prod: the Vite mode, whose committed settings are in .env.<mode>.
+# development → cms-development, test → cms-test, prod → cms-prod: the Vite mode, whose committed settings are in
+# .env.<mode>.
 mode_for() {
   case "${1:-}" in
+    development) echo 'cms-development' ;;
     test) echo 'cms-test' ;;
     prod) echo 'cms-prod' ;;
-    *) die "unknown environment '${1:-}' (expected test or prod)" ;;
+    *) die "unknown environment '${1:-}' (expected development, test or prod)" ;;
   esac
+}
+
+# True when the dotenv FILE assigns KEY on a line Vite reads (KEY=…, KEY = …, export KEY=…, KEY: …), whatever the value,
+# empty included. Commented-out lines don't count (spec 011, runbook F5: an empty VITE_API_BASE_URL means same origin).
+setting_assigned() {
+  local file=$1 key=$2
+  grep -qE "^[[:space:]]*(export[[:space:]]+)?${key}[[:space:]]*[=:]" "$file"
 }
 
 # The value of KEY in the dotenv FILE, parsed as Vite parses it for MODE (its loadEnv: `KEY = value`, `export`,
@@ -59,8 +68,10 @@ vite_setting() {
   printf '%s' "$value"
 }
 
-# Fails unless the settings FILE for ENV sets VITE_API_MODE and VITE_API_BASE_URL (so no other .env file can supply
-# them) and, for prod, VITE_API_MODE is http. FILE defaults to the committed .env.cms-<env>.
+# Fails unless the settings FILE for ENV sets VITE_API_MODE (non-empty) and assigns VITE_API_BASE_URL (so no other .env
+# file can supply them) and, for prod, VITE_API_MODE is http. An empty VITE_API_BASE_URL is allowed: the app then calls
+# /api on its own origin, which Firebase Hosting rewrites to Cloud Run (spec 011 research R7). FILE defaults to the
+# committed .env.cms-<env>.
 check_settings() {
   local env_name=$1 mode file api_mode api_url
   mode=$(mode_for "$env_name")
@@ -74,11 +85,13 @@ check_settings() {
   api_mode=$(vite_setting "$file" "$mode" VITE_API_MODE)
   api_url=$(vite_setting "$file" "$mode" VITE_API_BASE_URL)
   [ -n "$api_mode" ] || die "$file must set VITE_API_MODE"
-  [ -n "$api_url" ] || die "$file must set VITE_API_BASE_URL"
+  setting_assigned "$file" VITE_API_BASE_URL ||
+    die "$file must set VITE_API_BASE_URL (an empty value means the same origin)"
   if [ "$env_name" = 'prod' ] && [ "$api_mode" != 'http' ]; then
     die "$file sets VITE_API_MODE='${api_mode}'; prod only takes http builds"
   fi
-  printf 'Settings (%s, %s): VITE_API_MODE=%s VITE_API_BASE_URL=%s\n' "$env_name" "$file" "$api_mode" "$api_url"
+  printf 'Settings (%s, %s): VITE_API_MODE=%s VITE_API_BASE_URL=%s\n' "$env_name" "$file" "$api_mode" \
+    "${api_url:-(empty: same origin)}"
 }
 
 # The entry script's file name under dist/assets, read from dist/index.html.
@@ -138,6 +151,21 @@ require_on_main() {
     die "commit ${head}${CIRCLE_TAG:+ (tag ${CIRCLE_TAG})} is not on main; prod only deploys commits on main: merge first, then tag a commit on main"
   fi
   printf 'Commit %s is on origin/main\n' "$head"
+}
+
+# Where deploy.sh's Google credentials come from (spec 011, research R5). Prints "circleci" when CIRCLE_OIDC_TOKEN is
+# set (deploy.sh writes the external-account file itself), else "file" when GOOGLE_APPLICATION_CREDENTIALS names a
+# readable file (GitHub Actions: google-github-actions/auth wrote it). Fails otherwise. Never prints a credential.
+credentials_source() {
+  if [ -n "${CIRCLE_OIDC_TOKEN:-}" ]; then
+    echo 'circleci'
+  elif [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
+    [ -r "$GOOGLE_APPLICATION_CREDENTIALS" ] ||
+      die "GOOGLE_APPLICATION_CREDENTIALS names $GOOGLE_APPLICATION_CREDENTIALS, which can't be read"
+    echo 'file'
+  else
+    die 'no Google credentials: on CircleCI the job must use a context (CIRCLE_OIDC_TOKEN); on GitHub Actions run google-github-actions/auth first (GOOGLE_APPLICATION_CREDENTIALS)'
+  fi
 }
 
 # A path Node can open: Git Bash on Windows (local runs) needs a Windows path; on CircleCI this is a no-op.

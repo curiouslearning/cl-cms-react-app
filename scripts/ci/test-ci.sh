@@ -85,6 +85,382 @@ expect_check 'expansion with export and spaces' prod $'export VITE_API_MODE = ${
 expect_check 'expansion in a later override' prod $'VITE_API_MODE=http\n'"$url"$'\nVITE_API_MODE=$X' fail "must be literal"
 expect_check 'a dollar sign in another key is fine' test $'VITE_API_MODE=mock\nVITE_API_BASE_URL=https://cms-api-test.curiouslearning.net\nVITE_OTHER=${X}' pass
 
+# Same origin (spec 011, runbook F5): VITE_API_BASE_URL may be present and empty, never missing.
+expect_check 'test same origin (empty URL)' test $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+expect_check 'prod same origin (empty URL)' prod $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+expect_check 'empty URL with export and spaces' prod $'VITE_API_MODE=http\nexport VITE_API_BASE_URL = ' pass
+expect_check 'empty URL in quotes' test $'VITE_API_MODE=http\nVITE_API_BASE_URL=""' pass
+expect_check 'URL only in a comment' test $'VITE_API_MODE=http\n# VITE_API_BASE_URL=' fail "must set VITE_API_BASE_URL"
+expect_check 'URL key with a longer name only' test $'VITE_API_MODE=http\nVITE_API_BASE_URL_OLD=' fail "must set VITE_API_BASE_URL"
+expect_check 'empty mode' test $'VITE_API_MODE=\nVITE_API_BASE_URL=' fail "must set VITE_API_MODE"
+expect_check 'development same origin' development $'VITE_API_MODE=http\nVITE_API_BASE_URL=' pass
+
+# The environments mode_for knows.
+expect_mode() {
+  local env_name=$1 expected=$2 got status=0
+  cases=$((cases + 1))
+  got=$( (mode_for "$env_name") 2>&1) || status=$?
+  if [ "$expected" = 'fail' ]; then
+    if [ "$status" -ne 0 ] && [[ "$got" == *'expected development, test or prod'* ]]; then pass "mode_for $env_name refused"
+    else fail "mode_for $env_name: expected a refusal, got status $status: $got"; fi
+  elif [ "$status" -eq 0 ] && [ "$got" = "$expected" ]; then pass "mode_for $env_name"
+  else fail "mode_for $env_name: expected $expected, got status $status: $got"; fi
+}
+expect_mode development cms-development
+expect_mode test cms-test
+expect_mode prod cms-prod
+expect_mode staging fail
+expect_mode production fail
+
+# credentials_source (spec 011, research R5): CircleCI token first, else a readable credentials file, else a refusal.
+expect_credentials() {
+  local name=$1 expected=$2 token=$3 file=$4 got status=0
+  cases=$((cases + 1))
+  got=$( (CIRCLE_OIDC_TOKEN="$token" GOOGLE_APPLICATION_CREDENTIALS="$file" credentials_source) 2>&1) || status=$?
+  case $expected in
+    circleci | file)
+      if [ "$status" -eq 0 ] && [ "$got" = "$expected" ]; then pass "$name"; else fail "$name: got status $status: $got"; fi ;;
+    *)
+      if [ "$status" -ne 0 ] && [[ "$got" == *"$expected"* ]]; then pass "$name"; else fail "$name: expected '$expected', got status $status: $got"; fi ;;
+  esac
+}
+printf '{}' > "$tmp/gha-creds.json"
+expect_credentials 'credentials: CircleCI token wins' circleci 'eyJ.token.sig' "$tmp/gha-creds.json"
+expect_credentials 'credentials: GitHub Actions file' file '' "$tmp/gha-creds.json"
+expect_credentials 'credentials: unreadable file' "which can't be read" '' "$tmp/missing.json"
+expect_credentials 'credentials: none' 'run google-github-actions/auth first' '' ''
+
+# hosting-release.sh (spec 011, research R8) against stub gcloud and curl. The stub curl keeps the live version in
+# $STUB_STATE, answers GET .../channels/live with it and makes a POST .../releases?versionName=X live; it logs its
+# arguments, so the test can check that the token never appears on a command line.
+stubs="$tmp/stub-bin"
+mkdir -p "$stubs"
+cat > "$stubs/gcloud" <<'STUB'
+#!/usr/bin/env bash
+[ "$*" = 'auth print-access-token' ] && [ -z "${STUB_NO_TOKEN:-}" ] && { echo 'fake-access-token'; exit 0; }
+exit 1
+STUB
+cat > "$stubs/curl" <<'STUB'
+#!/usr/bin/env bash
+out='' url='' post=no
+printf '%s\n' "$*" >> "$STUB_LOG"
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    -X) [ "$2" = POST ] && post=yes; shift ;;
+    -H | --data | --max-time) shift ;;
+    http*) url=$1 ;;
+  esac
+  shift
+done
+if [ "$post" = yes ]; then
+  [ -z "${STUB_POST_FAIL:-}" ] || exit 22
+  printf '%s' "${url#*versionName=}" > "$STUB_STATE"
+  printf '{}' > "$out"
+  exit 0
+fi
+live=$(cat "$STUB_STATE")
+if [ -n "$live" ]; then printf '{"release":{"version":{"name":"%s"}}}' "$live" > "$out"; else printf '{}' > "$out"; fi
+STUB
+chmod +x "$stubs/gcloud" "$stubs/curl"
+
+# hosting_case NAME VERB LIVE PREVIOUS DEPLOYED EXPECT(pass|fail) MESSAGE EXPECT_LIVE [EXTRA_ENV]
+# PREVIOUS/DEPLOYED: a version, '' (recorded empty) or '-' (no file).
+hosting_case() {
+  local name=$1 verb=$2 live=$3 previous=$4 deployed=$5 outcome=$6 message=$7 expect_live=$8 extra=${9:-} dir output status=0 problems=''
+  cases=$((cases + 1))
+  dir="$tmp/hosting-$cases"
+  mkdir -p "$dir/ws"
+  printf '%s' "$live" > "$dir/state"
+  : > "$dir/log"
+  if [ "$previous" != '-' ]; then printf '%s\n' "$previous" > "$dir/ws/previous-version"; fi
+  if [ "$deployed" != '-' ]; then printf '%s\n' "$deployed" > "$dir/ws/deployed-version"; fi
+  output=$(env ${extra:+"$extra"} PATH="$stubs:$PATH" STUB_STATE="$dir/state" STUB_LOG="$dir/log" FIREBASE_SITE=demo \
+    bash scripts/ci/hosting-release.sh "$verb" "$dir/ws" 2>&1) || status=$?
+  if [ "$outcome" = 'pass' ] && [ "$status" -ne 0 ]; then problems+=" failed ($status): $output;"; fi
+  if [ "$outcome" = 'fail' ] && [ "$status" -eq 0 ]; then problems+=" passed: $output;"; fi
+  if [ -n "$message" ] && [[ "$output" != *"$message"* ]]; then problems+=" output lacks '$message': $output;"; fi
+  if [ "$(cat "$dir/state")" != "$expect_live" ]; then problems+=" live is '$(cat "$dir/state")', expected '$expect_live';"; fi
+  if grep -q 'fake-access-token' "$dir/log"; then problems+=' token on a curl command line;'; fi
+  case $verb in
+    before) [ "$outcome" = fail ] || [ "$(cat "$dir/ws/previous-version")" = "$live" ] || problems+=' previous-version not recorded;' ;;
+    after) [ "$outcome" = fail ] || [ "$(cat "$dir/ws/deployed-version")" = "$live" ] || problems+=' deployed-version not recorded;' ;;
+  esac
+  if [ -z "$problems" ]; then pass "$name"; else fail "$name:$problems"; fi
+}
+v1=sites/demo/versions/v1
+v2=sites/demo/versions/v2
+v3=sites/demo/versions/v3
+hosting_case 'hosting: before records the live version' before "$v1" - - pass "Live on demo (before): $v1" "$v1"
+hosting_case 'hosting: before on a never-released site' before '' - - pass 'nothing yet' ''
+hosting_case 'hosting: after records the deployed version' after "$v2" "$v1" - pass "$v2" "$v2"
+hosting_case 'hosting: rollback restores the previous version' rollback "$v2" "$v1" "$v2" pass "serves $v1 again" "$v1"
+hosting_case 'hosting: rollback without an after record' rollback "$v2" "$v1" - pass "serves $v1 again" "$v1"
+hosting_case 'hosting: rollback leaves another deploy alone' rollback "$v3" "$v1" "$v2" fail 'another deploy is live' "$v3"
+hosting_case 'hosting: rollback when the deploy never went live' rollback "$v1" "$v1" - pass 'nothing to roll back' "$v1"
+hosting_case 'hosting: rollback with no earlier release' rollback "$v2" '' "$v2" fail 'no live release before this deploy' "$v2"
+hosting_case 'hosting: rollback without a before record' rollback "$v2" - "$v2" fail 'previous-version not found' "$v2"
+hosting_case 'hosting: rollback refused by the API' rollback "$v2" "$v1" "$v2" fail 'refused to release' "$v2" STUB_POST_FAIL=1
+hosting_case 'hosting: a foreign version name is refused' rollback "$v2" 'sites/other/versions/x' "$v2" fail 'unexpected previous version' "$v2"
+hosting_case 'hosting: no access token' before "$v1" - - fail 'could not get an access token' "$v1" STUB_NO_TOKEN=1
+
+# release-bundle.sh (spec 011, research R7) in a scratch copy of the repository: under node_modules/.cache so Vite
+# (read by vite_setting) still resolves, with a stub npm whose "build" writes a bundle baking the mode file's settings.
+mkdir -p node_modules/.cache
+bundle_root=$(mktemp -d "$PWD/node_modules/.cache/ci-test-bundle.XXXXXX")
+# shellcheck disable=SC2064 # expand now: both directories are known
+trap "rm -rf '$tmp' '$bundle_root'" EXIT
+mkdir -p "$bundle_root/scripts" "$bundle_root/bin"
+cp -R scripts/ci "$bundle_root/scripts/ci"
+cat > "$bundle_root/bin/npm" <<'STUB'
+#!/usr/bin/env bash
+# npm run build -- --mode <mode>: a fake dist/ whose entry chunk bakes the settings file's two values (no expansion).
+mode=${!#}
+value() { grep -E "^$1=" ".env.$mode" | tail -n 1 | cut -d= -f2-; }
+printf 'build %s\n' "$mode" >> "$NPM_LOG"
+rm -rf dist && mkdir -p dist/assets
+printf '<script type="module" crossorigin src="/assets/index-%s.js"></script>\n' "$mode" > dist/index.html
+printf 'const e={VITE_API_MODE:"%s",VITE_API_BASE_URL:"%s"};\n' "$(value VITE_API_MODE)" "$(value VITE_API_BASE_URL)" > "dist/assets/index-$mode.js"
+STUB
+chmod +x "$bundle_root/bin/npm"
+
+# bundle_build NAME TEST_SETTINGS PROD_SETTINGS EXPECTED_FILES EXPECTED_BUILDS: build into a fresh out dir.
+bundle_build() {
+  local name=$1 test_settings=$2 prod_settings=$3 files=$4 builds=$5 out output status=0 problems=''
+  cases=$((cases + 1))
+  out="$bundle_root/out-$cases"
+  printf '%s\n' "$test_settings" > "$bundle_root/.env.cms-test"
+  printf '%s\n' "$prod_settings" > "$bundle_root/.env.cms-prod"
+  : > "$bundle_root/npm.log"
+  output=$( cd "$bundle_root" && PATH="$bundle_root/bin:$PATH" NPM_LOG="$bundle_root/npm.log" SOURCE_DATE_EPOCH=1700000000 \
+    bash scripts/ci/release-bundle.sh build v1.2.3 "$out" 2>&1) || status=$?
+  [ "$status" -eq 0 ] || problems+=" failed ($status): $output;"
+  [ "$(cd "$out" 2> /dev/null && printf '%s ' ./*.tar.gz)" = "$files" ] || problems+=" files: $(cd "$out" 2> /dev/null && printf '%s ' ./*);"
+  [ "$(tr '\n' ' ' < "$bundle_root/npm.log")" = "$builds" ] || problems+=" builds: $(tr '\n' ' ' < "$bundle_root/npm.log");"
+  (cd "$out" && sha256sum --check --strict --quiet SHA256SUMS) || problems+=' SHA256SUMS does not verify;'
+  if [ -z "$problems" ]; then pass "$name"; else fail "$name:$problems"; fi
+}
+same=$'VITE_API_MODE=http\nVITE_API_BASE_URL='
+bundle_build 'bundle: same settings build one bundle once' "$same" "$same" './cl-cms-app-v1.2.3.tar.gz ' 'build cms-prod '
+bundle_build 'bundle: different settings build one each' "$same" $'VITE_API_MODE=http\nVITE_API_BASE_URL=https://api.example.org' \
+  './cl-cms-app-v1.2.3-prod.tar.gz ./cl-cms-app-v1.2.3-test.tar.gz ' 'build cms-test build cms-prod '
+
+# bundle_unpack NAME OUT_DIR ENV pass|fail MESSAGE
+bundle_unpack() {
+  local name=$1 out=$2 env_name=$3 outcome=$4 message=$5 output status=0
+  cases=$((cases + 1))
+  rm -rf "$bundle_root/dist"
+  output=$( cd "$bundle_root" && bash scripts/ci/release-bundle.sh unpack "$out" "$env_name" 2>&1) || status=$?
+  if [ "$outcome" = pass ] && [ "$status" -eq 0 ] && [[ "$output" == *"$message"* ]] && [ -f "$bundle_root/dist/index.html" ]; then
+    pass "$name"
+  elif [ "$outcome" = fail ] && [ "$status" -ne 0 ] && [[ "$output" == *"$message"* ]] && [ ! -e "$bundle_root/dist" ]; then
+    pass "$name"
+  else
+    fail "$name: expected $outcome ($message), got status $status: $output"
+  fi
+}
+one="$bundle_root/out-$((cases - 1))"
+two="$bundle_root/out-$cases"
+bundle_unpack 'bundle: prod gets the file test ran' "$one" prod pass 'same file test deployed'
+bundle_unpack 'bundle: test unpacks its bundle' "$two" test pass 'cl-cms-app-v1.2.3-test.tar.gz for test'
+bundle_unpack 'bundle: prod says its bundle differs' "$two" prod pass "prod's bundle is not the one test ran"
+cp -R "$two" "$bundle_root/tampered"
+printf 'x' >> "$bundle_root/tampered/cl-cms-app-v1.2.3-prod.tar.gz"
+bundle_unpack 'bundle: a changed asset is refused' "$bundle_root/tampered" prod fail 'does not match SHA256SUMS'
+cp -R "$two" "$bundle_root/edited"
+sed -i 's/-prod\.tar\.gz/-test.tar.gz/' "$bundle_root/edited/BUNDLES"
+bundle_unpack 'bundle: an edited BUNDLES is refused' "$bundle_root/edited" prod fail 'does not match SHA256SUMS'
+bundle_unpack 'bundle: development is not a release environment' "$two" development fail 'usage'
+
+# Reproducible: the same inputs give the same bytes.
+cases=$((cases + 1))
+again="$bundle_root/again"
+printf '%s\n' "$same" > "$bundle_root/.env.cms-test"
+printf '%s\n' "$same" > "$bundle_root/.env.cms-prod"
+if (cd "$bundle_root" && PATH="$bundle_root/bin:$PATH" NPM_LOG=/dev/null SOURCE_DATE_EPOCH=1700000000 \
+  bash scripts/ci/release-bundle.sh build v1.2.3 "$again" > /dev/null 2>&1) &&
+  [ "$(cut -d' ' -f1 < "$again/SHA256SUMS")" = "$(cut -d' ' -f1 < "$one/SHA256SUMS")" ]; then
+  pass 'bundle: rebuilding gives the same bytes'
+else
+  fail 'bundle: rebuilding gave different bytes'
+fi
+expect_bundle_refusal() {
+  local name=$1 version=$2 message=$3 output status=0
+  cases=$((cases + 1))
+  output=$( cd "$bundle_root" && bash scripts/ci/release-bundle.sh build "$version" "$bundle_root/refused-$cases" 2>&1) || status=$?
+  if [ "$status" -ne 0 ] && [[ "$output" == *"$message"* ]]; then pass "$name"; else fail "$name: got status $status: $output"; fi
+}
+expect_bundle_refusal 'bundle: a version that is not vX.Y.Z' 1.2.3 'is not vX.Y.Z'
+expect_bundle_refusal 'bundle: a prerelease version' v1.2.3-rc.1 'is not vX.Y.Z'
+
+# check-release.sh (spec 011, research R9) in a throwaway clone: v1.0.0 on main, v1.1.0 on a side branch; a stub gh
+# answers the deployments API from STUB_DEPLOYMENT and STUB_DEPLOY_STATE.
+release_dir="$tmp/release"
+mkdir -p "$release_dir"
+(
+  cd "$release_dir"
+  git init --quiet --initial-branch=main origin
+  cd origin
+  git -c user.name=ci -c user.email=ci@example.org commit --quiet --allow-empty -m one
+  git tag v1.0.0
+  git checkout --quiet -b side
+  git -c user.name=ci -c user.email=ci@example.org commit --quiet --allow-empty -m two
+  git tag v1.1.0
+  git checkout --quiet main
+  cd ..
+  git clone --quiet origin clone
+) > /dev/null 2>&1
+cat > "$stubs/gh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$STUB_LOG"
+case $2 in
+  *'/statuses?'*) printf '%s\n' "${STUB_DEPLOY_STATE:-}" ;;
+  *'deployments?environment=test&sha='*) printf '%s\n' "${STUB_DEPLOYMENT:-}" ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$stubs/gh"
+script_dir=$PWD/scripts/ci
+
+# release_case NAME ENV VERSION CHECKOUT_REF GITHUB_REF pass|fail MESSAGE [EXTRA_ENV...]
+release_case() {
+  local name=$1 environment=$2 version=$3 checkout=$4 ref=$5 outcome=$6 message=$7 output status=0
+  shift 7
+  cases=$((cases + 1))
+  : > "$tmp/gh.log"
+  output=$( cd "$release_dir/clone" && git checkout --quiet "$checkout" &&
+    env "$@" PATH="$stubs:$PATH" STUB_LOG="$tmp/gh.log" GITHUB_REF="$ref" GITHUB_REPOSITORY=org/repo GH_TOKEN=t \
+      GITHUB_OUTPUT="$tmp/gh-output" bash "$script_dir/check-release.sh" "$environment" "$version" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+release_case 'release: test deploys a tag on main' test v1.0.0 v1.0.0 refs/tags/v1.0.0 pass 'on main'
+release_case 'release: a run started on a branch is refused' test v1.0.0 v1.0.0 refs/heads/main fail 'start'
+release_case 'release: the version must be the tag of the run' test v1.0.0 v1.0.0 refs/tags/v1.1.0 fail 'from the tag v1.0.0'
+release_case 'release: a tag off main is refused' test v1.1.0 v1.1.0 refs/tags/v1.1.0 fail 'is not on main'
+release_case 'release: a non-SemVer version is refused' test 1.0.0 v1.0.0 refs/tags/1.0.0 fail 'is not vX.Y.Z'
+release_case 'release: an unknown tag is refused' test v9.9.9 v1.0.0 refs/tags/v9.9.9 fail 'tag v9.9.9 not found'
+release_case 'release: the checkout must be the tag' test v1.0.0 side refs/tags/v1.0.0 fail 'not at tag v1.0.0'
+release_case 'release: production after a successful test deploy' production v1.0.0 v1.0.0 refs/tags/v1.0.0 pass \
+  'Test deployment 42 of v1.0.0: success' STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=success
+release_case 'release: production never deployed to test' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  'never deployed to test' STUB_DEPLOYMENT=
+release_case 'release: production after a failed test deploy' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  "is 'failure', not success" STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=failure
+release_case 'release: production while test waits for approval' production v1.0.0 v1.0.0 refs/tags/v1.0.0 fail \
+  "is 'waiting', not success" STUB_DEPLOYMENT=42 STUB_DEPLOY_STATE=waiting
+release_case 'release: an unknown environment' staging v1.0.0 v1.0.0 refs/tags/v1.0.0 fail 'usage'
+cases=$((cases + 1))
+if grep -q "sha=$(git -C "$release_dir/clone" rev-parse v1.0.0)" "$tmp/gh-output" 2> /dev/null; then
+  pass 'release: the commit goes to GITHUB_OUTPUT'
+else
+  fail 'release: no sha in GITHUB_OUTPUT'
+fi
+
+# changelog.sh (spec 011, research R2) on throwaway files.
+cl="$tmp/CHANGELOG.md"
+pkg="$tmp/package.json"
+changelog_case() {
+  local name=$1 outcome=$2 message=$3 output status=0
+  shift 3
+  cases=$((cases + 1))
+  output=$(CHANGELOG="$cl" PACKAGE_JSON="$pkg" bash scripts/ci/changelog.sh "$@" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n' > "$cl"
+printf '{"version":"0.1.0"}\n' > "$pkg"
+changelog_case 'changelog: check refuses a version without a section' fail "has no '## [0.1.0] - YYYY-MM-DD' section" check
+changelog_case 'changelog: release moves Unreleased under the version' pass 'is now ## [0.1.0] - 2026-10-21' release v0.1.0 2026-10-21
+cases=$((cases + 1))
+if [ "$(cat "$cl")" = "$(printf '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-10-21\n\n### Added\n\n- A thing.')" ]; then
+  pass 'changelog: the entries now sit under the version'
+else
+  fail "changelog: unexpected result: $(cat "$cl")"
+fi
+changelog_case 'changelog: release again changes nothing' pass 'nothing to do' release 0.1.0 2026-10-22
+changelog_case 'changelog: check passes with the section' pass 'has the section for 0.1.0' check
+printf '{"version":"0.0.0"}\n' > "$pkg"
+changelog_case 'changelog: 0.0.0 needs no section' pass 'nothing released yet' check
+printf '{"version":"0.2.0"}\n' > "$pkg"
+printf '# Changelog\n\n## [0.2.0] - 2026-10-21\n\n## [Unreleased]\n' > "$cl"
+changelog_case 'changelog: Unreleased must come first' fail 'must come before' check
+printf '# Changelog\n\n## [0.2.0] - 2026-10-21\n' > "$cl"
+changelog_case 'changelog: Unreleased is required' fail "exactly one '## [Unreleased]'" check
+printf '# Changelog\n\n## [Unreleased]\n' > "$cl"
+changelog_case 'changelog: a bad version is refused' fail 'is not X.Y.Z' release 1.2 2026-10-21
+changelog_case 'changelog: a bad date is refused' fail 'is not YYYY-MM-DD' release 1.2.0 21/10/2026
+cases=$((cases + 1))
+if output=$(bash scripts/ci/changelog.sh check 2>&1); then pass 'changelog: the committed CHANGELOG.md passes'; else fail "changelog: committed: $output"; fi
+
+# smoke.sh's /api checks (spec 011 FR-009) in a scratch copy, with a stub curl serving the routes in $SMOKE_ROUTES:
+# "<path> <status> <content-type> <cache-control, _ for spaces> <body: index | text> [location]".
+smoke_root="$tmp/smoke"
+mkdir -p "$smoke_root/scripts" "$smoke_root/dist/assets" "$smoke_root/bin"
+cp -R scripts/ci "$smoke_root/scripts/ci"
+printf '<script type="module" crossorigin src="/assets/index-smoke.js"></script>\n' > "$smoke_root/dist/index.html"
+cat > "$smoke_root/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+out='' headers='' url=''
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    -D) headers=$2; shift ;;
+    -w | --max-time) shift ;;
+    http*) url=$1 ;;
+  esac
+  shift
+done
+path=/${url#*://*/}
+line=$(awk -v p="$path" '$1 == p' "$SMOKE_ROUTES")
+[ -n "$line" ] || line='* 404 text/plain no-cache text'
+read -r _ status type cache body location <<< "$line"
+{
+  printf 'HTTP/2 %s\r\ncontent-type: %s\r\ncache-control: %s\r\nx-content-type-options: nosniff\r\n' "$status" "$type" "${cache//_/ }"
+  if [ -n "$location" ]; then printf 'location: %s\r\n' "$location"; fi
+} > "$headers"
+if [ "$body" = index ]; then cat "$SMOKE_INDEX" > "$out"; else printf '%s' "$body" > "$out"; fi
+printf '%s' "$status"
+STUB
+chmod +x "$smoke_root/bin/curl"
+site_routes='/ 200 text/html no-cache index
+/assets/index-smoke.js 200 text/javascript public,_max-age=600 text
+/assets/__smoke-missing-local.js 404 text/html no-cache text
+/languages 200 text/html no-cache index'
+api_ok='/api/me 200 application/json private,_no-store {"authenticated":false}
+/api/previews/x/ 404 application/json no-store {"error":{"code":"not_found"}}'
+
+# smoke_case NAME FIREBASE_JSON ROUTES pass|fail MESSAGE
+smoke_case() {
+  local name=$1 firebase=$2 routes=$3 outcome=$4 message=$5 output status=0
+  cases=$((cases + 1))
+  printf '%s\n' "$firebase" > "$smoke_root/firebase.json"
+  printf '%s\n' "$routes" > "$smoke_root/routes"
+  output=$(env -u APP_URL -u CIRCLE_SHA1 PATH="$smoke_root/bin:$PATH" SMOKE_ROUTES="$smoke_root/routes" \
+    SMOKE_INDEX="$smoke_root/dist/index.html" SMOKE_FALLBACK_URL=https://site.test SMOKE_ATTEMPTS=1 SMOKE_DELAY_SECONDS=0 \
+    bash "$smoke_root/scripts/ci/smoke.sh" 2>&1) || status=$?
+  if { [ "$outcome" = pass ] && [ "$status" -eq 0 ]; } || { [ "$outcome" = fail ] && [ "$status" -ne 0 ]; }; then
+    if [[ "$output" == *"$message"* ]]; then pass "$name"; return; fi
+  fi
+  fail "$name: expected $outcome ($message), got status $status: $output"
+}
+with_rewrite='{"hosting":{"rewrites":[{"source":"/api/**","run":{"serviceId":"cl-cms-api","region":"us-central1"}},{"source":"!/assets/**","destination":"/index.html"}]}}'
+without_rewrite='{"hosting":{"rewrites":[{"source":"!/assets/**","destination":"/index.html"}]}}'
+smoke_case 'smoke: the site and the API through the rewrite' "$with_rewrite" "$site_routes"$'\n'"$api_ok" pass 'Smoke test passed'
+smoke_case 'smoke: no rewrite, no /api checks' "$without_rewrite" "$site_routes" pass 'Smoke test passed'
+smoke_case 'smoke: /api/me served by the SPA fallback' "$with_rewrite" "$site_routes"$'\n/api/me 200 text/html no-cache index\n/api/previews/x/ 404 application/json no-store {}' \
+  fail 'expected JSON from the API'
+smoke_case 'smoke: /api/me unreachable' "$with_rewrite" "$site_routes"$'\n/api/me 502 text/html no-cache text\n/api/previews/x/ 404 application/json no-store {}' \
+  fail 'GET /api/me (Hosting → Cloud Run) answered 502'
+smoke_case 'smoke: a trailing slash redirected away from the API' "$with_rewrite" "$site_routes"$'\n/api/me 200 application/json no-store {}\n/api/previews/x/ 301 text/html no-cache text /api/previews/x' \
+  fail "answered 301 to '/api/previews/x'"
+smoke_case 'smoke: a trailing slash served index.html' "$with_rewrite" "$site_routes"$'\n/api/me 200 application/json no-store {}\n/api/previews/x/ 200 text/html no-cache index' \
+  fail 'served index.html instead of the API'
+
 # The committed files themselves.
 expect_check 'committed .env.cms-test' test "$(cat .env.cms-test)" pass
 expect_check 'committed .env.cms-prod' prod "$(cat .env.cms-prod)" pass
