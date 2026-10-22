@@ -11,6 +11,7 @@ interface Step {
   name?: string
   uses?: string
   run?: string
+  with?: Record<string, string | number | boolean>
 }
 
 interface Job {
@@ -99,6 +100,11 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
       const publish = steps.findIndex((step) => step.run?.includes('bash scripts/ci/publish-image.sh') === true)
       expect({ login: login >= 0, publishAfterLogin: publish > login }).toEqual({ login: true, publishAfterLogin: true })
     })
+
+    it('logs in as the publisher service account, the registry writer only (US1-1, T011)', () => {
+      const login = (job('publish-image').steps ?? []).find((step) => step.uses?.startsWith('google-github-actions/auth@') === true)
+      expect(login?.with?.['service_account']).toBe('${{ vars.GCP_PUBLISHER_SERVICE_ACCOUNT }}')
+    })
   })
 
   describe('request-test-deploy (US2)', () => {
@@ -122,6 +128,14 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
     it("runs scripts/ci/request-test-deploy.sh with publish-image's image-ref (US2-1)", () => {
       expect(job('request-test-deploy').env?.['IMAGE_REF']).toBe('${{ needs.publish-image.outputs.image-ref }}')
       expect((job('request-test-deploy').steps ?? []).some((step) => step.run?.includes('bash scripts/ci/request-test-deploy.sh') === true)).toBe(true)
+    })
+
+    it("gives propose-pin.sh the full history and the run's read-only GITHUB_TOKEN (US2-1, T011)", () => {
+      const value = job('request-test-deploy')
+      const checkout = (value.steps ?? []).find((step) => step.uses?.startsWith('actions/checkout@') === true)
+      expect(checkout?.with).toEqual({ 'persist-credentials': false, 'fetch-depth': 0 })
+      expect(value.env?.['GITHUB_TOKEN']).toBe('${{ github.token }}')
+      expect(value.permissions).toEqual({ contents: 'read' })
     })
   })
 

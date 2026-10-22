@@ -38,12 +38,12 @@ actionlint in `rhysd/actionlint:1.7.12`.
 
 | Story | Acceptance criterion | Covered by | Status |
 | ----- | -------------------- | ---------- | ------ |
-| US1-1 | On a push to `main`, after `verify`, `ci-scripts`, `workflows`, `image`: Environment `test`, only `contents: read` + `id-token: write`, log in then publish | `workflows.spec.ts` → "needs every required check: verify, ci-scripts, workflows and image (US1-1)", "runs only on a push to main, never on a pull request (US1-1, US1-2)", "runs in the Environment test (US1-1)", "has only contents: read and id-token: write (US1-1)", "logs in with google-github-actions/auth, then runs scripts/ci/publish-image.sh (US1-1)"; "runs the required checks on every event, with contents: read only" | ✅ |
+| US1-1 | On a push to `main`, after `verify`, `ci-scripts`, `workflows`, `image`: Environment `test`, only `contents: read` + `id-token: write`, log in as the publisher then publish | `workflows.spec.ts` → "needs every required check: verify, ci-scripts, workflows and image (US1-1)", "runs only on a push to main, never on a pull request (US1-1, US1-2)", "runs in the Environment test (US1-1)", "has only contents: read and id-token: write (US1-1)", "logs in with google-github-actions/auth, then runs scripts/ci/publish-image.sh (US1-1)", "logs in as the publisher service account, the registry writer only (US1-1, T011)"; "runs the required checks on every event, with contents: read only" | ✅ |
 | US1-2 | No publish or pin request on a pull request | `workflows.spec.ts` → "runs only on a push to main, never on a pull request (US1-1, US1-2)", "runs only on a push to main (US1-2, US2-1)", "runs on pull requests into main and pushes to main, and grants nothing at the workflow level" | ✅ |
 | US1-3 | Builds in `cms-test`, pushes `web:<sha>`, writes the digest reference to `image-ref` | `test-ci.sh` → "publish-image: builds and pushes web:<sha>, records it by digest", "publish-image: builds in cms-test mode, pushes the commit tag, writes image-ref" | ✅ |
 | US1-4 | A re-run reuses the published digest and builds nothing | `test-ci.sh` → "publish-image: a re-run reuses the published digest", "publish-image: a re-run builds nothing" | ✅ |
 | US1-5 | Fails on a lookup error other than not found, an unreadable digest, or no `AR_REPO` | `test-ci.sh` → "publish-image: a lookup error other than not found stops it", "publish-image: refuses a digest it cannot read", "publish-image: needs AR_REPO" | ✅ |
-| US2-1 | Needs `publish-image`; `contents: read` only; no Environment; `pin-test`, never cancelled; runs the script with the published `image-ref` | `workflows.spec.ts` → "needs publish-image only (US2-1)", "runs only on a push to main (US1-2, US2-1)", "has contents: read only and no Environment (US2-1)", "runs one at a time in the concurrency group pin-test, never cancelled (US2-1)", "runs scripts/ci/request-test-deploy.sh with publish-image's image-ref (US2-1)" | ✅ |
+| US2-1 | Needs `publish-image`; `contents: read` only; no Environment; `pin-test`, never cancelled; runs the script with the published `image-ref`, the full history and `GITHUB_TOKEN` | `workflows.spec.ts` → "needs publish-image only (US2-1)", "runs only on a push to main (US1-2, US2-1)", "has contents: read only and no Environment (US2-1)", "runs one at a time in the concurrency group pin-test, never cancelled (US2-1)", "runs scripts/ci/request-test-deploy.sh with publish-image's image-ref (US2-1)", "gives propose-pin.sh the full history and the run's read-only GITHUB_TOKEN (US2-1, T011)" | ✅ |
 | US2-2 | Fails before GitHub without `INFRA_REPO`/token, with a malformed `INFRA_REPO`, or without `image-ref` | `test-ci.sh` → "request-test-deploy: needs INFRA_REPO and its token", "request-test-deploy: INFRA_REPO is owner/name", "request-test-deploy: needs publish-image first" | ✅ |
 | US3-1 | `dev.yml`: `workflow_dispatch` only, no permissions, no action, every step `::error::` and `exit 1` | `workflows.spec.ts` → "runs only by hand (US3-1)", "grants no permissions, at the workflow or any job (US3-1)", "only runs steps that print an error and exit 1, and uses no action (US3-1)" | ✅ |
 | US3-2 | Only `publish-image` uses `google-github-actions/auth` or `id-token: write` | `workflows.spec.ts` → "only publish-image in ci.yml uses google-github-actions/auth", "only publish-image in ci.yml asks for id-token: write, and no workflow does at the top level"; "has exactly ci.yml and dev.yml" | ✅ |
@@ -76,13 +76,13 @@ section 7, step 9):
 
 ## 6. Results
 
-### Gates (at T009, `01d9321`; the same at T007 and T008)
+### Gates (at T012, after merging T011; the same at T007-T010)
 
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
 | `npm run verify`: lint | ✅ | oxlint, 0 warnings |
 | `npm run verify`: typecheck | ✅ | `tsc -b` |
-| `npm run verify`: test | ✅ 2612/2612 tests, 139/139 suites | `workflows.spec.ts`: 37 tests |
+| `npm run verify`: test | ✅ 2614/2614 tests, 139/139 suites | `workflows.spec.ts`: 39 tests (37 before T012) |
 | `npm run verify`: build and size | ✅ | initial JS 135.97 kB gzip (budget 150 kB) |
 | `bash scripts/ci/test-ci.sh` | ✅ 51 cases, 0 failed | |
 | `bash scripts/ci/build.sh test` | ✅ | `VITE_API_MODE=http VITE_API_BASE_URL=` (same origin) |

@@ -46,4 +46,6 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       (`GCP_PUBLISHER_SERVICE_ACCOUNT`, registry writer only); `request-test-deploy` checks out with `fetch-depth: 0` and
       passes `GITHUB_TOKEN`, so `propose-pin.sh` can refuse a commit that is not main's tip or is older than the pin
       (made by devops on `chore/env-pipeline-publisher` while T008-T010 were in progress; merge it into `chore/env-pipeline`)
-
+- [X] T012 Follow T011 in the spec and its checks: `workflows.spec.ts` asserts the publisher login
+      (`GCP_PUBLISHER_SERVICE_ACCOUNT`) and `request-test-deploy`'s `fetch-depth: 0` and `GITHUB_TOKEN` (still
+      `contents: read`); `spec.md` US1-1, US2-1 and `test-plan.md` updated

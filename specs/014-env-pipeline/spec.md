@@ -43,7 +43,8 @@ prod) runs the bytes CI built.
 
 1. **Given** a push to `main`, **When** `verify`, `ci-scripts`, `workflows` and `image` have passed, **Then**
    `publish-image` runs in the GitHub Environment `test` with only `contents: read` and `id-token: write`, logs in with
-   `google-github-actions/auth` (Workload Identity Federation) and then runs `scripts/ci/publish-image.sh`.
+   `google-github-actions/auth` (Workload Identity Federation) as the publisher service account
+   (`GCP_PUBLISHER_SERVICE_ACCOUNT`, a registry writer only) and then runs `scripts/ci/publish-image.sh`.
 2. **Given** a pull request, **When** CI runs, **Then** neither `publish-image` nor `request-test-deploy` runs.
 3. **Given** a commit whose image is not in the registry, **When** `publish-image.sh` runs, **Then** it builds the web
    image in the `cms-test` mode, pushes `$AR_REPO/web:<sha>` and writes the pushed image's reference by digest
@@ -63,7 +64,9 @@ The published image is proposed to cl-cms-infra-tofu as test's new `web` pin; me
 
 1. **Given** `publish-image` succeeded on a push to `main`, **When** `request-test-deploy` runs, **Then** it needs
    `publish-image`, has only `contents: read`, uses no GitHub Environment, runs one at a time in the concurrency
-   group `pin-test` without cancelling, and runs `scripts/ci/request-test-deploy.sh` with the published `image-ref`.
+   group `pin-test` without cancelling, and runs `scripts/ci/request-test-deploy.sh` with the published `image-ref`,
+   the full history (`fetch-depth: 0`) and the run's `GITHUB_TOKEN`, so `propose-pin.sh` can refuse a commit that is
+   not `main`'s tip or is older than the current pin.
 2. **Given** no `INFRA_REPO` or `INFRA_REPO_TOKEN`, an `INFRA_REPO` that is not `owner/name`, or no `image-ref`,
    **When** `request-test-deploy.sh` runs, **Then** it fails before touching GitHub.
 
