@@ -144,7 +144,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await userEvent.type(screen.getByLabelText('Name'), 'Defaults only')
     await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/^The document has \d+ problems\. Nothing was sent\./)
+    expect(alert).toHaveTextContent(/^The document has \d+ problems for schema 2\.1\.0 \(revision 1, active\)\. Nothing was sent\./)
     expect(within(alert).getByText("(document): must have required property 'title'")).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
     // On the field, too (the list says "(document): …"); and counted on the closed level.
@@ -187,7 +187,13 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await userEvent.type(title, 'Feed me')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
-    expect(update).toHaveBeenCalledWith(FTM, STARTER, { name: 'Renamed', langCode: 'en', data: { ...ftmEnglishStarter, title: 'Feed me' } })
+    // Spec 013: a new version for the shown revision, based on the shown version; the unchanged language is not sent.
+    expect(update).toHaveBeenCalledWith(FTM, STARTER, {
+      name: 'Renamed',
+      data: { ...ftmEnglishStarter, title: 'Feed me' },
+      schemaRevision: 1,
+      basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1,
+    })
     expect(screen.getByRole('heading', { name: 'Content "Renamed"' })).toBeInTheDocument()
   })
 
@@ -325,9 +331,10 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await screen.findByLabelText('Document (JSON)')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Form' })).toBeDisabled()
     expect(screen.getByRole('note')).toHaveTextContent(/^The app's schema can't be checked in the browser: /)
+    setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'Unchecked' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
-    expect(update).toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith(FTM, STARTER, expect.objectContaining({ data: { ...ftmEnglishStarter, title: 'Unchecked' } }))
   })
 
   it('deletes after confirming and opens the app’s page; cancelling keeps it', async () => {

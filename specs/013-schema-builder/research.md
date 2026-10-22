@@ -208,7 +208,8 @@ detail's default: the served version, else the newest live one). The page header
 version of the app the content has no live version for). The form renders the shown version's schema: the active
 revision → `app.schema`; any other → `schemas.version(appId, N).compiled` (loaded on demand). Saving sends
 `{ name?, langCode?, data, schemaRevision: N, basedOnVersionId: <shown version id> }`; a rename-only save sends no
-`data` (the form tracks whether the document changed).
+`data` (the form compares the document with the loaded one, key order ignored). Saving with nothing changed at all
+writes the document again as a new version (the save the editor asked for), so only a rename leaves `data` out.
 
 "Create version for Y" calls `prepare({ schemaRevision: Y, fromVersionId? })`, then shows Y's form in a **prepared**
 state: the copy as the document, its `issues` routed to fields with the existing issue routing, a note ("Not saved
