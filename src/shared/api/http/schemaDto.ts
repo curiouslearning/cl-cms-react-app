@@ -6,6 +6,8 @@
 import {
   PICK_FROM,
   REFERENCE_KINDS,
+  type ActivationReadiness,
+  type BlockingContent,
   type CheckResult,
   type ContentVersion,
   type ContentVersionSummary,
@@ -23,6 +25,7 @@ import {
   type Problem,
   type ReferenceKind,
   type ScalarValue,
+  type SchemaActivation,
   type SchemaChange,
   type SchemaVersion,
   type SchemaVersionSummary,
@@ -305,4 +308,30 @@ export const preparedContentVersion: Decoder<PreparedContentVersion> = object({
   data: jsonObject,
   ok: boolean,
   issues: array(validationIssue),
+})
+
+// ── Activation (contract v5 §8.1a) ───────────────────────────────────────────
+
+export const blockingContent: Decoder<BlockingContent> = object({
+  contentId: string,
+  name: string,
+  langCode: string,
+  reason: knownOr(['missing-version', 'previous-release-edit'], 'missing-version'),
+})
+
+export const activationReadiness: Decoder<ActivationReadiness> = object({
+  revision: integer,
+  active: boolean,
+  ready: boolean,
+  blocking: array(blockingContent),
+})
+
+export const schemaActivation: Decoder<SchemaActivation> = object({
+  id: string,
+  appId: string,
+  revision: integer,
+  schemaVersion: string,
+  previousRevision: nullable(integer),
+  activatedAt: string,
+  activatedBy: string,
 })

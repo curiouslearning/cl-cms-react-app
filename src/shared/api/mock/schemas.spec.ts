@@ -1,5 +1,5 @@
 import { ApiError } from '../errors'
-import { saveFailureOf } from '../schemaErrors'
+import { activationBlockedOf, saveFailureOf } from '../schemaErrors'
 import type { Definition, DefinitionNode, Field } from '../types'
 import { createMockApi } from './createMockApi'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
@@ -133,5 +133,48 @@ describe('mock schema versions (spec 013, contract v5 §8.1, §3.4)', () => {
     await expect(api.schemas.version(FTM, 9)).rejects.toMatchObject({ status: 404 })
     await expect(api.schemas.version(FTM, 0)).rejects.toMatchObject({ status: 400 })
     await expect(api.schemas.versions('40000000-0000-4000-8000-000000000999')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('reports readiness: contents without a version for the revision, or edited by the previous release, block it (§8.1a)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    await api.schemas.save(FTM, { definition: def('3.0.0'), baseRevision: 1 })
+    await expect(api.schemas.readiness(FTM, 1)).resolves.toEqual({ revision: 1, active: true, ready: true, blocking: [] })
+    await expect(api.schemas.readiness(FTM, 2)).resolves.toEqual({
+      revision: 2,
+      active: false,
+      ready: false,
+      blocking: [{ contentId: APP_SEED_IDS.ftmEnglishStarter, name: 'English – starter levels', langCode: 'en', reason: 'missing-version' }],
+    })
+    const content = controls.db.appContents[0]
+    if (content) content.previousReleaseEdit = true
+    await expect(api.schemas.readiness(FTM, 1)).resolves.toMatchObject({ ready: false, blocking: [{ reason: 'previous-release-edit' }] })
+  })
+
+  it('refuses a blocked activation with 409 ACTIVATION_BLOCKED, changing nothing', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.schemas.save(FTM, { definition: def('3.0.0'), baseRevision: 1 })
+    const error = await caught(api.schemas.activate(FTM, 2))
+    expect(activationBlockedOf(error)).toEqual({ revision: 2, blocking: [expect.objectContaining({ reason: 'missing-version' })] })
+    await expect(api.schemas.active(FTM)).resolves.toMatchObject({ revision: 1 })
+    await expect(api.schemas.activations(FTM)).resolves.toHaveLength(1)
+  })
+
+  it('activates a ready version: the app’s schema and every content switch, and it is recorded; switching back works', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin', now: () => new Date('2026-10-22T12:00:00.000Z') })
+    await api.schemas.save(FTM, { definition: def('3.0.0'), baseRevision: 1 })
+    await api.appContents.update(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmEnglishStarter, { data: { title: 'Hi' }, schemaRevision: 2 })
+    await expect(api.schemas.activate(FTM, 2)).resolves.toMatchObject({ revision: 2, active: true })
+    await expect(api.apps.get(FTM)).resolves.toMatchObject({ schemaRevision: 2, schemaVersion: '3.0.0' })
+    const content = await api.appContents.get(FTM, APP_SEED_IDS.ftmEnglishStarter)
+    expect(content).toMatchObject({ schemaRevision: 2, data: { title: 'Hi' }, publicStatus: 'served' })
+    await api.schemas.activate(FTM, 2)
+    await api.schemas.activate(FTM, 1)
+    expect((await api.schemas.activations(FTM)).map((a) => [a.revision, a.previousRevision, a.activatedBy])).toEqual([
+      [1, 2, 'admin@curiouslearning.org'],
+      [2, 1, 'admin@curiouslearning.org'],
+      [1, null, 'system'],
+    ])
+    const editor = createMockApi({ signedInAs: 'user' }).api
+    await expect(editor.schemas.activate(FTM, 1)).rejects.toMatchObject({ status: 403 })
   })
 })

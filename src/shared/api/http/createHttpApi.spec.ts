@@ -98,6 +98,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['schemas.save', 'POST /api/apps/a1/schema/versions', (a) => a.schemas.save('a1', { definition: DEFINITION, baseRevision: null })],
   ['schemas.check', 'POST /api/apps/a1/schema/check', (a) => a.schemas.check('a1', DEFINITION)],
   ['schemas.importSchema', 'POST /api/apps/a1/schema/import', (a) => a.schemas.importSchema('a1', { from: 'app-url' })],
+  ['schemas.activate', 'POST /api/apps/a1/schema/versions/2/activate', (a) => a.schemas.activate('a1', 2)],
+  ['schemas.readiness', 'GET /api/apps/a1/schema/versions/2/readiness', (a) => a.schemas.readiness('a1', 2)],
+  ['schemas.activations', 'GET /api/apps/a1/schema/activations', (a) => a.schemas.activations('a1')],
   ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
   ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
@@ -151,12 +154,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 91 CmsApi members: 85 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 94 CmsApi members: 88 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(91)
+    expect(names).toHaveLength(94)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(85)
+    expect(REQUESTS).toHaveLength(88)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

@@ -1,6 +1,6 @@
 import type { SchemasApi } from '../CmsApi'
 import { array } from './decode'
-import { checkResult, importResult, schemaVersion, schemaVersionSummary } from './schemaDto'
+import { activationReadiness, checkResult, importResult, schemaActivation, schemaVersion, schemaVersionSummary } from './schemaDto'
 import type { Transport } from './transport'
 
 const schemaPath = (appId: string) => `/api/apps/${encodeURIComponent(appId)}/schema`
@@ -23,5 +23,8 @@ export function httpSchemas(transport: Transport): SchemasApi {
       }),
     check: (appId, definition) => transport.request('POST', `${schemaPath(appId)}/check`, checkResult, { body: { definition } }),
     importSchema: (appId, source) => transport.request('POST', `${schemaPath(appId)}/import`, importResult, { body: source }),
+    activate: (appId, revision) => transport.request('POST', `${versionsPath(appId)}/${String(revision)}/activate`, schemaVersion),
+    readiness: (appId, revision) => transport.request('GET', `${versionsPath(appId)}/${String(revision)}/readiness`, activationReadiness),
+    activations: (appId) => transport.request('GET', `${schemaPath(appId)}/activations`, array(schemaActivation)),
   }
 }

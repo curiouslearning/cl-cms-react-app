@@ -2,6 +2,8 @@ import type { SchemasApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { schemaUrlFor } from '../schemaUrl'
 import type {
+  ActivationReadiness,
+  BlockingContent,
   CheckResult,
   Definition,
   ImportResult,
@@ -12,6 +14,7 @@ import type {
   SchemaVersion,
   SchemaVersionSummary,
 } from '../types'
+import { syncMirror } from './contentVersions'
 import { newUuid, type AppRecord, type MockDb, type SchemaVersionRecord } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 import { canonical } from './schema/canonical'
@@ -165,16 +168,48 @@ export function saveVersion(rt: MockRuntime, app: AppRecord, request: SaveReques
     versionSuggestion: result.versionSuggestion,
   }
   rt.db.schemaVersions.push(record)
-  if (app.activeRevision === null) activate(app, record)
+  // An app's first version is activated with it, recorded as an activation by the saver (§3.4 rule 6).
+  if (app.activeRevision === null) activate(rt, app, record)
   return record
 }
 
-/** Makes `record` the app's schema in use (contract §8.1a; the endpoint comes with task T021). */
-export function activate(app: AppRecord, record: SchemaVersionRecord): void {
+/**
+ * Makes `record` the app's schema in use (contract v5 §8.1a): the app's schema, every content's stored mirror, and an
+ * activation record. No content version changes.
+ */
+export function activate(rt: MockRuntime, app: AppRecord, record: SchemaVersionRecord): void {
+  const previousRevision = app.activeRevision
   app.activeRevision = record.revision
   app.schema = structuredClone(record.compiled)
   app.schemaVersion = record.schemaVersion
   app.legacyProblems = []
+  for (const content of rt.db.appContents.filter((c) => c.appId === app.id)) syncMirror(rt.db, app, content)
+  rt.db.schemaActivations.push({
+    id: newUuid(rt.db),
+    appId: app.id,
+    revision: record.revision,
+    schemaVersion: record.schemaVersion,
+    previousRevision,
+    activatedAt: rt.nowIso(),
+    activatedBy: rt.actor() ?? 'system',
+  })
+}
+
+/** The contents that block activating `revision` (§8.1a), by name, language and id. */
+export function blockingFor(db: MockDb, appId: string, revision: number): BlockingContent[] {
+  return db.appContents
+    .filter((c) => c.appId === appId)
+    .flatMap((c): BlockingContent[] => {
+      const missing = !db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === revision)
+      if (missing) return [{ contentId: c.id, name: c.name, langCode: c.langCode, reason: 'missing-version' }]
+      return c.previousReleaseEdit ? [{ contentId: c.id, name: c.name, langCode: c.langCode, reason: 'previous-release-edit' }] : []
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.contentId.localeCompare(b.contentId))
+}
+
+function readiness(db: MockDb, app: AppRecord, revision: number): ActivationReadiness {
+  const blocking = blockingFor(db, app.id, revision)
+  return { revision, active: app.activeRevision === revision, ready: blocking.length === 0, blocking }
 }
 
 /** 422 `SCHEMA_FETCH_FAILED` (contract v2 §4): names the address and the reason. */
@@ -247,6 +282,37 @@ export function mockSchemas(rt: MockRuntime): SchemasApi {
       rt.call('admin', () => {
         findApp(rt.db, appId)
         return checkAgainstLatest(rt.db, appId, requireDefinition(definition))
+      }),
+    activate: (appId, revision) =>
+      rt.call('admin', () => {
+        const app = findApp(rt.db, appId)
+        const record = findVersion(rt.db, appId, requireRevision(revision))
+        if (app.activeRevision !== record.revision) {
+          const blocking = blockingFor(rt.db, appId, record.revision)
+          if (blocking.length) {
+            const n = blocking.length
+            throw new ApiError(`${String(n)} content${n === 1 ? '' : 's'} have no version for revision ${String(record.revision)}`, 409, {
+              code: 'ACTIVATION_BLOCKED',
+              details: { revision: record.revision, blocking },
+            })
+          }
+          activate(rt, app, record)
+          app.updatedAt = rt.nowIso()
+        }
+        return toVersion(rt.db, record)
+      }),
+    readiness: (appId, revision) =>
+      rt.call('signed-in', () => {
+        const app = findApp(rt.db, appId)
+        return readiness(rt.db, app, findVersion(rt.db, appId, requireRevision(revision)).revision)
+      }),
+    activations: (appId) =>
+      rt.call('signed-in', () => {
+        findApp(rt.db, appId)
+        return rt.db.schemaActivations
+          .filter((a) => a.appId === appId)
+          .reverse()
+          .map((a) => ({ ...a }))
       }),
     importSchema: (appId, from) =>
       rt.call('admin', () => {

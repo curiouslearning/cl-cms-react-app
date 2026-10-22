@@ -14,6 +14,7 @@ import type {
   Problem,
   PublishSummary,
   RebuildSummary,
+  SchemaActivation,
   SchemaSource,
   SessionUser,
   VersionSuggestion,
@@ -149,6 +150,9 @@ export interface SchemaVersionRecord {
   readonly versionSuggestion: VersionSuggestion
 }
 
+/** One activation of a schema version (spec 013, contract v5 §8.1a). */
+export type SchemaActivationRecord = SchemaActivation
+
 /** One of an app's contents (spec 008). */
 export interface AppContentRecord {
   readonly id: string
@@ -202,6 +206,7 @@ export interface MockDb {
   words: WordRecord[]
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
+  schemaActivations: SchemaActivationRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
   nextId: number

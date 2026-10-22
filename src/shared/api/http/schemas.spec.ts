@@ -1,7 +1,7 @@
 import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
-import { saveFailureOf } from '../schemaErrors'
+import { activationBlockedOf, saveFailureOf } from '../schemaErrors'
 import type { Definition } from '../types'
 import { httpSchemas } from './schemas'
 import { createTransport } from './transport'
@@ -60,5 +60,20 @@ describe('HTTP schema versions (spec 013, contract v5 §8.1)', () => {
     await expect(schemas.importSchema(A, { from: 'upload', schema: fx.appSchemaJson })).resolves.toEqual(imported)
     await schemas.importSchema(A, { from: 'app-url' })
     expect(fake.calls.map((c) => c.body)).toEqual([{ definition: fx.definitionJson }, { from: 'upload', schema: fx.appSchemaJson }, { from: 'app-url' }])
+  })
+
+  it('activates with POST …/versions/{revision}/activate, reads readiness and the activation history', async () => {
+    const readiness = { revision: 2, active: false, ready: false, blocking: [{ contentId: 'c1', name: 'English', langCode: 'en', reason: 'missing-version' }] }
+    const activation = { id: 'a1', appId: A, revision: 1, schemaVersion: '1.0.0', previousRevision: null, activatedAt: fx.T, activatedBy: 'system' }
+    const { fake, schemas } = setup({
+      [`POST ${base}/versions/2/activate`]: [{ json: fx.schemaVersionJson }, { status: 409, json: fx.errorJson('ACTIVATION_BLOCKED', 'Blocked', { revision: 2, blocking: readiness.blocking }) }],
+      [`GET ${base}/versions/2/readiness`]: { json: readiness },
+      [`GET ${base}/activations`]: { json: [activation] },
+    })
+    await expect(schemas.activate(A, 2)).resolves.toEqual(fx.schemaVersionJson)
+    expect(activationBlockedOf(await schemas.activate(A, 2).catch((e: unknown) => e))).toEqual({ revision: 2, blocking: readiness.blocking })
+    await expect(schemas.readiness(A, 2)).resolves.toEqual(readiness)
+    await expect(schemas.activations(A)).resolves.toEqual([activation])
+    expect(fake.calls[0]).toMatchObject({ method: 'POST', body: undefined })
   })
 })

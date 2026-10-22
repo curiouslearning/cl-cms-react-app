@@ -1,7 +1,7 @@
 import { ApiError } from './errors'
 import { array, decode, number, string, type Decoder } from './http/decode'
-import { problem, versionSuggestion } from './http/schemaDto'
-import type { Problem, VersionSuggestion } from './types'
+import { blockingContent, problem, versionSuggestion } from './http/schemaDto'
+import type { BlockingContent, Problem, VersionSuggestion } from './types'
 
 /**
  * Typed readers for the refusals of contract v5 §7.2 (spec 013, research R3): pages catch an `ApiError` and ask what it
@@ -91,4 +91,10 @@ export function contentVersionFailureOf(error: unknown): ContentVersionFailure |
     default:
       return null
   }
+}
+
+/** The contents an activation was refused for (409 `ACTIVATION_BLOCKED`, contract v5 §8.1a), or `null`. */
+export function activationBlockedOf(error: unknown): { readonly revision: number | null; readonly blocking: readonly BlockingContent[] } | null {
+  if (!(error instanceof ApiError) || error.code !== 'ACTIVATION_BLOCKED') return null
+  return { revision: field(error.details, 'revision', number), blocking: field(error.details, 'blocking', array(blockingContent)) ?? [] }
 }

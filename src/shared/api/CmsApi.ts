@@ -1,4 +1,5 @@
 import type {
+  ActivationReadiness,
   AllowedUser,
   App,
   AppContent,
@@ -45,6 +46,7 @@ import type {
   ReservedEngine,
   ResolvedEntry,
   SaveSchemaInput,
+  SchemaActivation,
   SchemaVersion,
   SchemaVersionSummary,
   SessionInfo,
@@ -259,6 +261,15 @@ export interface SchemasApi {
   check(appId: string, definition: Definition): Promise<CheckResult>
   /** Imports a JSON Schema into a definition (never saves); 422 `IMPORT_FAILED`, `SCHEMA_FETCH_FAILED`. */
   importSchema(appId: string, source: ImportSource): Promise<ImportResult>
+  /**
+   * Makes a version the one in use (admins; contract v5 §8.1a): every content switches to its version for it. 409
+   * `ACTIVATION_BLOCKED` (read with `activationBlockedOf`) while contents miss one. Already active: nothing recorded.
+   */
+  activate(appId: string, revision: number): Promise<SchemaVersion>
+  /** What blocks activating a version, if anything. */
+  readiness(appId: string, revision: number): Promise<ActivationReadiness>
+  /** Every activation, newest first. */
+  activations(appId: string): Promise<SchemaActivation[]>
 }
 
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */

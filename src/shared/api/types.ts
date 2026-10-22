@@ -812,6 +812,37 @@ export interface VersionSuggestion {
 
 export type SchemaSource = 'builder' | 'import-upload' | 'import-app-url' | 'legacy'
 
+/** Why a content blocks activating a schema version (contract v5 §8.1a). */
+export type BlockingReason = 'missing-version' | 'previous-release-edit'
+
+export interface BlockingContent {
+  readonly contentId: string
+  readonly name: string
+  readonly langCode: string
+  readonly reason: BlockingReason
+}
+
+/** Whether a version can be activated, and what blocks it (by name, language, id). */
+export interface ActivationReadiness {
+  readonly revision: number
+  readonly active: boolean
+  readonly ready: boolean
+  readonly blocking: readonly BlockingContent[]
+}
+
+/** One activation of an app's schema version (contract v5 §8.1a). */
+export interface SchemaActivation {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  /** `null` for the app's first activation. */
+  readonly previousRevision: number | null
+  readonly activatedAt: string
+  /** An email; `system` for the start-up import. */
+  readonly activatedBy: string
+}
+
 export interface SchemaVersionSummary {
   readonly id: string
   readonly appId: string

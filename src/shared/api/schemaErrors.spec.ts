@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import { contentVersionFailureOf, referencedCountOf, saveFailureOf } from './schemaErrors'
+import { activationBlockedOf, contentVersionFailureOf, referencedCountOf, saveFailureOf } from './schemaErrors'
 
 describe('reading refusals (spec 013, research R3)', () => {
   it('reads how many contents use an item from a 409 REFERENCED (contract §7.2)', () => {
@@ -57,5 +57,14 @@ describe('contentVersionFailureOf (contract v5 §7.2)', () => {
     expect(contentVersionFailureOf(error('CONTENT_VERSION_MISSING'))).toEqual({ kind: 'content-version-missing', schemaRevision: null })
     expect(contentVersionFailureOf(error('CONTENT_INVALID'))).toBeNull()
     expect(contentVersionFailureOf(new Error('x'))).toBeNull()
+  })
+})
+
+describe('activationBlockedOf (contract v5 §8.1a)', () => {
+  it('reads the blocking contents of a 409 ACTIVATION_BLOCKED, and nothing else', () => {
+    const blocking = [{ contentId: 'c1', name: 'English', langCode: 'en', reason: 'previous-release-edit' }]
+    expect(activationBlockedOf(new ApiError('Blocked', 409, { code: 'ACTIVATION_BLOCKED', details: { revision: 2, blocking } }))).toEqual({ revision: 2, blocking })
+    expect(activationBlockedOf(new ApiError('Blocked', 409, { code: 'ACTIVATION_BLOCKED' }))).toEqual({ revision: null, blocking: [] })
+    expect(activationBlockedOf(new ApiError('Other', 409, { code: 'SCHEMA_VERSION_TAKEN' }))).toBeNull()
   })
 })
