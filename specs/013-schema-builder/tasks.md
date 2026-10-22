@@ -34,7 +34,7 @@ code. Each task is one commit with `npm run verify` green.
   Zod-style paths), each with a spec
 - [X] T006 Mock compiler (contract §5): `src/shared/api/mock/schema/compile.ts` authoring and public schemas, `x-cms-ref`,
   `cms-*` `$defs`; spec compiles every node type and validates documents with Ajv 2020
-- [ ] T007 Mock importer (contract §4): `src/shared/api/mock/schema/importer.ts`; `fixtures/ftm-definition.json` = the
+- [X] T007 Mock importer (contract §4): `src/shared/api/mock/schema/importer.ts`; `fixtures/ftm-definition.json` = the
   import of FTM 2.1.0; spec: the mapping table, raw fragments with `IMPORTED_AS_RAW`, dropped annotations, refusals
   (`IMPORT_FAILED`), and the FTM round trip (same verdicts on a corpus, 0 raw nodes, fixture equality)
 - [ ] T008 Mock checks and guardrails (contract §3.1–§3.3, §7.1): `checks.ts`, `guardrails.ts`; spec covers every
