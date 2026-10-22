@@ -2,7 +2,7 @@
 # The web image (spec 012-web-image): the CMS SPA, built in the same-origin http mode and served by Caddy on :8080 as a
 # non-root user. The edge proxy in front terminates TLS and sends /api/* to the API container. No secrets, no runtime
 # settings. Build:  docker build -t cl-cms-web .            (or --build-arg BUILD_MODE=cms-prod)
-# Run:            docker run --rm -p 127.0.0.1:8080:8080 cl-cms-web
+# Run:            docker run --rm --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:5714:8080 cl-cms-web
 
 # ── Build: the same Node as CI (cimg/node:22.23.3) and package.json engines (>=22.18) ─────────────────────────────
 FROM node:22.23.3-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402 AS build

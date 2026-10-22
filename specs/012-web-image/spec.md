@@ -101,5 +101,6 @@ The pipeline (Cloud Build now, CI later) builds the image from the repository wi
 
 - The edge proxy terminates TLS, routes `/api/*` to the API container and the rest to this one on port 8080, and sets
   HSTS if wanted.
-- Docker isn't available on the development machine: the Dockerfile itself is proven by a real `docker build` (Cloud
-  Build), the server config by the server binary.
+- The behaviour checks run against the real image in Docker (`check-server.mjs --url`), not in the gates: the gates
+  check the config text. QA ran them on 2026-10-22 (Docker in WSL): 25/25 with the container read-only, a tmpfs
+  `/tmp`, `--cap-drop ALL` and UID 10001; `caddy validate` and `caddy fmt` clean (test-plan.md §5).

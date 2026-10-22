@@ -1,7 +1,7 @@
 // Behaviour check of the web image's server (spec 012, US1) against a RUNNING container, e.g. in Docker:
 //
-//   docker run -d --rm --name cl-cms-web -p 127.0.0.1:8080:8080 cl-cms-web
-//   node scripts/web-image/check-server.mjs --url http://127.0.0.1:8080
+//   docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:5714:8080 cl-cms-web
+//   node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714
 //
 // It only sends HTTP requests: it never starts a server or any other process (T005). An existing asset is read from the
 // served index.html. Exits 1 on any failed check. Not part of `npm run verify`: it needs a running container.
