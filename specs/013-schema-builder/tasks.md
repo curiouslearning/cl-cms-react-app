@@ -168,7 +168,7 @@ code. Each task is one commit with `npm run verify` green.
 ## Phase 13: Polish
 
 - [X] T035 Update `CHANGELOG.md` (Added/Changed/Removed, ports, link to the spec folder) and `quickstart.md`
-- [ ] T036 Generate `specs/013-schema-builder/test-plan.md` (traceability, coverage, verify results)
+- [X] T036 Generate `specs/013-schema-builder/test-plan.md` (traceability, coverage, verify results)
 
 ## Fixes
 
