@@ -55,6 +55,7 @@ import type {
   SoundPatch,
   StaticChanges,
   TokenPermission,
+  Usage,
   Word,
   WordInput,
   WordPatch,
@@ -180,19 +181,23 @@ export interface GraphemesApi {
   get(id: string): Promise<Grapheme>
   create(input: GraphemeInput): Promise<Grapheme>
   update(id: string, patch: GraphemePatch): Promise<Grapheme>
-  /** 409 while a word uses one of its sounds. */
+  /** 409 while a word uses one of its sounds, or a content references it or its sounds (`REFERENCED`, spec 013). */
   remove(id: string): Promise<void>
   uploadImage(id: string, file: File): Promise<Grapheme>
   removeImage(id: string): Promise<void>
   imageUrl(id: string, version?: string): string
   addSound(id: string, phonemeId: string): Promise<Sound>
   updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
-  /** 409 while a word uses the sound. */
+  /** 409 while a word uses the sound, or a content references it or its grapheme (`REFERENCED`, spec 013). */
   removeSound(id: string, soundId: string): Promise<void>
   /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
   uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
   removeSoundAudio(id: string, soundId: string): Promise<void>
   soundAudioUrl(id: string, soundId: string, version?: string): string
+  /** Live content versions using the grapheme or one of its sounds (spec 013, contract v5 §8.5); 404 unknown grapheme. */
+  usages(id: string): Promise<Usage[]>
+  /** Live content versions using the sound or its grapheme (what blocks deleting it). */
+  soundUsages(id: string, soundId: string): Promise<Usage[]>
 }
 
 export interface PhonemesApi {
@@ -216,6 +221,8 @@ export interface WordsApi {
   uploadAudio(id: string, file: File): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
+  /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
+  usages(id: string): Promise<Usage[]>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

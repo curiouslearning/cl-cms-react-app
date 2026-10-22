@@ -908,6 +908,12 @@ export interface Usage {
   readonly contentId: string
   readonly contentName: string
   readonly langCode: string
+  /** The live content version that references the item (contract v5 §8.5). */
+  readonly contentVersionId: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  /** That schema version is the app's active one. */
+  readonly active: boolean
   readonly references: readonly { readonly path: string; readonly type: ReferenceKind; readonly id: string }[]
 }
 

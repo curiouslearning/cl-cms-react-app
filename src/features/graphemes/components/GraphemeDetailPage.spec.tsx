@@ -165,12 +165,12 @@ describe('GraphemeDetailPage: a saved grapheme (spec 007, US2)', () => {
   })
 
   it('shows the "in use" message (409) when a word uses its sounds, and keeps it', async () => {
-    const { router } = open(`/graphemes/${seedIds.grapheme('c')}`)
-    const region = within(await form('Grapheme "c"'))
+    const { router } = open(`/graphemes/${seedIds.grapheme('d')}`)
+    const region = within(await form('Grapheme "d"'))
     await userEvent.click(region.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
-    expect(await region.findByRole('alert')).toHaveTextContent('Grapheme "c" is used by 1 word (cat) and cannot be deleted')
-    expect(router.state.location.pathname).toBe(`/graphemes/${seedIds.grapheme('c')}`)
+    expect(await region.findByRole('alert')).toHaveTextContent('Grapheme "d" is used by 1 word (dog) and cannot be deleted')
+    expect(router.state.location.pathname).toBe(`/graphemes/${seedIds.grapheme('d')}`)
   })
 
   it('is read-only for contributors', async () => {

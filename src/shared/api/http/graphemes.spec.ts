@@ -173,4 +173,12 @@ describe('HTTP graphemes (spec 007, contract v1)', () => {
       'The CMS server sent an unexpected answer ($[0].sounds[0].phoneme: expected an object).',
     )
   })
+
+  it('reads where a grapheme and one of its sounds are used (spec 013, contract v5 §8.5)', async () => {
+    const used = { appId: 'a1', appName: 'FTM', contentId: 'c1', contentName: 'English', langCode: 'en', contentVersionId: 'v1', schemaRevision: 2, schemaVersion: '3.0.0', active: false, references: [{ path: '/a', type: 'sound', id: 's1' }] }
+    const fake = fakeFetch({ 'GET /api/graphemes/g1/usages': { json: [used] }, 'GET /api/graphemes/g1/sounds/s1/usages': { json: [] } })
+    const api = httpGraphemes(createTransport({ baseUrl: '', fetch: fake.fetch }), '')
+    await expect(api.usages('g1')).resolves.toEqual([used])
+    await expect(api.soundUsages('g1', 's1')).resolves.toEqual([])
+  })
 })

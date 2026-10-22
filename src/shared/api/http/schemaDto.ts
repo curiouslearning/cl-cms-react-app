@@ -30,6 +30,7 @@ import {
   type SchemaVersion,
   type SchemaVersionSummary,
   type UnionOption,
+  type Usage,
   type ValidationIssue,
   type VersionSuggestion,
 } from '../types'
@@ -334,4 +335,19 @@ export const schemaActivation: Decoder<SchemaActivation> = object({
   previousRevision: nullable(integer),
   activatedAt: string,
   activatedBy: string,
+})
+
+// ── Usages (contract v5 §8.5) ────────────────────────────────────────────────
+
+export const usage: Decoder<Usage> = object({
+  appId: string,
+  appName: string,
+  contentId: string,
+  contentName: string,
+  langCode: string,
+  contentVersionId: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  active: boolean,
+  references: array(object({ path: string, type: oneOf(REFERENCE_KINDS), id: string })),
 })

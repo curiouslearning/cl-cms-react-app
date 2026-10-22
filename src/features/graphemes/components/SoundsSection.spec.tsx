@@ -124,12 +124,13 @@ describe('SoundsSection (spec 007, US3)', () => {
   })
 
   it('shows the "in use" message (409) for a sound a word uses, and keeps it', async () => {
-    open('c')
+    // "d" is in the word "dog" and in no content (spec 013 seeds contents that reference other letters).
+    open('d')
     const card = await sounds()
-    await userEvent.click(card.getByRole('button', { name: 'Remove sound c (/k/)' }))
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound d (/d/)' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
-    expect(await card.findByRole('alert')).toHaveTextContent('This sound is used by 1 word (cat) and cannot be removed')
-    expect(soundNames(card)).toEqual(['Sound /k/ [k]'])
+    expect(await card.findByRole('alert')).toHaveTextContent('This sound is used by 1 word (dog) and cannot be removed')
+    expect(soundNames(card)).toEqual(['Sound /d/ [d]'])
   })
 
   it('uploads, plays, replaces and removes a sound’s audio', async () => {
@@ -163,21 +164,22 @@ describe('SoundsSection (spec 007, US3)', () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const get = jest.spyOn(mock.api.graphemes, 'get')
     await mock.api.phonemes.create({ languageCode: 'en', label: '/ʃ/' })
-    open('a', 'user', mock)
+    // "b" is in no word and no content, so its sounds can be removed.
+    open('b', 'user', mock)
     const card = await sounds()
     await card.findByLabelText('Phoneme')
     const loads = get.mock.calls.length
-    await user().upload(card.getByLabelText('Choose the audio of a (/a/) file'), mp3)
-    await card.findByRole('button', { name: 'Play audio of a (/a/)' })
-    await userEvent.click(card.getByRole('button', { name: 'Remove audio of a (/a/)' }))
+    await user().upload(card.getByLabelText('Choose the audio of b (/b/) file'), mp3)
+    await card.findByRole('button', { name: 'Play audio of b (/b/)' })
+    await userEvent.click(card.getByRole('button', { name: 'Remove audio of b (/b/)' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
     await card.findByText('No audio')
     await userEvent.selectOptions(card.getByLabelText('Phoneme'), '/ʃ/')
     await userEvent.click(card.getByRole('button', { name: 'Add sound' }))
-    await waitFor(() => expect(soundNames(card)).toEqual(['Sound /a/ [æ]', 'Sound /ʃ/']))
-    await userEvent.click(card.getByRole('button', { name: 'Remove sound a (/ʃ/)' }))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound /b/ [b]', 'Sound /ʃ/']))
+    await userEvent.click(card.getByRole('button', { name: 'Remove sound b (/ʃ/)' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
-    await waitFor(() => expect(soundNames(card)).toEqual(['Sound /a/ [æ]']))
+    await waitFor(() => expect(soundNames(card)).toEqual(['Sound /b/ [b]']))
     expect(get).toHaveBeenCalledTimes(loads)
   })
 

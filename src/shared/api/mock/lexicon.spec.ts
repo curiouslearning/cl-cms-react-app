@@ -69,8 +69,9 @@ describe('mock API: graphemes (spec 007, contract v1)', () => {
 
   it('refuses to delete a grapheme whose sound a word uses (409)', async () => {
     const { api } = user()
-    await expect(api.graphemes.remove(seedIds.grapheme('c'))).rejects.toThrow('used by 1 word (cat)')
-    expect(await status(api.graphemes.remove(seedIds.grapheme('c')))).toBe(409)
+    // "d" is in "dog" only; "c" is also referenced by contents (spec 013), which is checked first.
+    await expect(api.graphemes.remove(seedIds.grapheme('d'))).rejects.toThrow('used by 1 word (dog)')
+    expect(await status(api.graphemes.remove(seedIds.grapheme('d')))).toBe(409)
     await expect(api.graphemes.remove(seedIds.grapheme('z'))).resolves.toBeUndefined()
   })
 

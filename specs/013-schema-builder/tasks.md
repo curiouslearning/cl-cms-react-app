@@ -104,7 +104,7 @@ code. Each task is one commit with `npm run verify` green.
   contents of R15), the Feed The Monster starter's content version, `Word Garden (legacy)` (needs an import, from
   `legacyApp`) with its unversioned content flagged
   `previousReleaseEdit`; `seedApps.ts` (+ spec checking every state R15 promises)
-- [ ] T023 Phonics usages and delete guards (contract §8.5 v5): `graphemes.usages`, `graphemes.soundUsages`,
+- [X] T023 Phonics usages and delete guards (contract §8.5 v5): `graphemes.usages`, `graphemes.soundUsages`,
   `words.usages` (one `Usage` per live content version of any schema version, `contentVersionId`, `schemaRevision`,
   `schemaVersion`, `active`); 409 `REFERENCED` with `contentCount` (distinct contents) in the mock's deletes; HTTP
   mapping; specs
