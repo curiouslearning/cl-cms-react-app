@@ -22,10 +22,15 @@ describe('mock apps (spec 008, contract §2)', () => {
         contentCount: 1,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
+        schemaRevision: 1,
+        latestSchemaRevision: 1,
+        schemaStatus: 'current',
       },
     ])
     const app = await api.apps.get(FTM)
-    expect(app.schema).toEqual(ftmContentSchema)
+    // Spec 013: the app's schema is its active version's compiled authoring schema (the import of the FTM file).
+    expect(app.schema).toEqual((await api.schemas.active(FTM)).compiled)
+    expect(app.schema['x-schema-version']).toBe(ftmContentSchema['x-schema-version'])
     expect(app).toMatchObject({
       schemaVersion: '2.1.0',
       schemaUrl: 'http://localhost:5720/content-schema.json',

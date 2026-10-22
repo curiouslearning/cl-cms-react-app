@@ -10,13 +10,17 @@ import type {
   ContentPatch,
   ContentRef,
   ContentSummary,
+  CheckResult,
   CoreUpload,
   CreatedToken,
   DeliveryStatus,
   Engine,
   EngineUpload,
+  Definition,
   Grapheme,
   GraphemeInput,
+  ImportResult,
+  ImportSource,
   GraphemePatch,
   InventoryItem,
   Language,
@@ -37,6 +41,9 @@ import type {
   ReservedCore,
   ReservedEngine,
   ResolvedEntry,
+  SaveSchemaInput,
+  SchemaVersion,
+  SchemaVersionSummary,
   SessionInfo,
   SignInMethod,
   Sound,
@@ -71,6 +78,7 @@ export interface CmsApi {
   readonly phonemes: PhonemesApi
   readonly words: WordsApi
   readonly apps: AppsApi
+  readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
 }
 
@@ -225,6 +233,29 @@ export interface AppsApi {
    * `SCHEMA_FETCH_FAILED` when it can't be loaded, 400 when it doesn't compile.
    */
   reloadSchema(id: string): Promise<App>
+}
+
+/**
+ * An app's schema versions (spec 013, contract v5 §8.1: `/api/apps/:id/schema…`). Reads: any signed-in role; save,
+ * check and import: admins. Refusals carry `ApiError.code` and `details` (read them with `saveFailureOf`).
+ */
+export interface SchemasApi {
+  /** The **active** version; 404 when the app has none yet. */
+  active(appId: string): Promise<SchemaVersion>
+  /** Newest (highest revision) first. */
+  versions(appId: string): Promise<SchemaVersionSummary[]>
+  /** 404 for an unknown revision. */
+  version(appId: string, revision: number): Promise<SchemaVersion>
+  /**
+   * Saves a new version, compared with the latest (§3.4); not active unless it is the app's first. Resolves to the
+   * latest version unchanged when the definition and its version equal it (the 200 no-op). 409
+   * `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`; 422 `SCHEMA_DEFINITION_INVALID`.
+   */
+  save(appId: string, input: SaveSchemaInput): Promise<SchemaVersion>
+  /** Problems, compiled schemas and the version suggestion; never 422 (400 for a malformed definition). */
+  check(appId: string, definition: Definition): Promise<CheckResult>
+  /** Imports a JSON Schema into a definition (never saves); 422 `IMPORT_FAILED`, `SCHEMA_FETCH_FAILED`. */
+  importSchema(appId: string, source: ImportSource): Promise<ImportResult>
 }
 
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */

@@ -7,6 +7,7 @@ import { createDb, type MockDb, type MockProvider } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
+import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
 
 export interface MockApiOptions extends Partial<MockRuntimeOptions> {
@@ -77,6 +78,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     phonemes: mockPhonemes(rt),
     words: mockWords(rt),
     apps: mockApps(rt),
+    schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
   }
 

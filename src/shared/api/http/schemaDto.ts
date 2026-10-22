@@ -37,7 +37,7 @@ const scalar: Decoder<ScalarValue> = (value, path) => {
   return number(value, path)
 }
 
-const integer: Decoder<number> = (value, path) => {
+export const integer: Decoder<number> = (value, path) => {
   const n = number(value, path)
   if (!Number.isInteger(n)) throw new DecodeError(path, 'an integer')
   return n

@@ -205,8 +205,8 @@ export const userJson = {
 }
 
 /** The contract's error envelope. */
-export function errorJson(code: string, message: string) {
-  return { error: { code, message } }
+export function errorJson(code: string, message: string, details?: unknown) {
+  return { error: { code, message, ...(details === undefined ? {} : { details }) } }
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
@@ -271,6 +271,9 @@ export const appSummaryJson = {
   contentCount: 1,
   createdAt: T,
   updatedAt: T,
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
 }
 
 export const appJson = {
@@ -284,6 +287,54 @@ export const appJson = {
   createdAt: T,
   updatedAt: T,
   createdBy: 'admin@curiouslearning.org',
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
+  schemaProblems: [],
+}
+
+// ── Schema versions (spec 013, contract v5 §8.1) ─────────────────────────────
+
+export const definitionJson = {
+  format: 'cms-definition/1',
+  schemaVersion: '1.0.0',
+  root: { type: 'object', fields: [{ key: 'title', required: true, node: { type: 'string' } }] },
+  definitions: {},
+}
+
+export const versionSuggestionJson = { latest: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] }
+
+export const schemaVersionSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000701',
+  appId: appSummaryJson.id,
+  revision: 1,
+  schemaVersion: '1.0.0',
+  source: 'builder',
+  sourceUrl: null,
+  createdAt: T,
+  createdBy: 'admin@curiouslearning.org',
+  contentCount: 1,
+  missingContentCount: 0,
+  active: true,
+  latest: true,
+}
+
+export const schemaVersionJson = {
+  ...schemaVersionSummaryJson,
+  definition: definitionJson,
+  compiled: appSchemaJson,
+  publicSchema: appSchemaJson,
+  warnings: [],
+  versionSuggestion: versionSuggestionJson,
+}
+
+export const checkResultJson = {
+  ok: true,
+  errors: [],
+  warnings: [{ code: 'NESTING_DEEP', severity: 'warning', message: 'Deep', path: '/a', at: '/root/fields/0/node', depth: 4 }],
+  compiled: appSchemaJson,
+  publicSchema: appSchemaJson,
+  versionSuggestion: versionSuggestionJson,
 }
 
 export const contentSummaryJson = {

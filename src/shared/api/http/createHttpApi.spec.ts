@@ -2,7 +2,7 @@ import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import type { CmsApi } from '../CmsApi'
-import type { ManifestDraft } from '../types'
+import type { Definition, ManifestDraft } from '../types'
 import { createHttpApi } from './createHttpApi'
 
 const draft: ManifestDraft = {
@@ -18,6 +18,8 @@ const draft: ManifestDraft = {
 const text = { displayName: 'X', displayNameNative: '', description: '' }
 
 /** Every CmsApi member with the request it must send (method and path, as in contracts/http-mapping.md). */
+const DEFINITION: Definition = { format: 'cms-definition/1', schemaVersion: '1.0.0', root: { type: 'object', fields: [] }, definitions: {} }
+
 const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unknown>])[] = [
   ['session.getSession', 'GET /api/me', (a) => a.session.getSession()],
   ['session.signOut', 'DELETE /api/session', (a) => a.session.signOut()],
@@ -90,6 +92,12 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['apps.update', 'PATCH /api/apps/a1', (a) => a.apps.update('a1', { name: 'A' })],
   ['apps.remove', 'DELETE /api/apps/a1', (a) => a.apps.remove('a1')],
   ['apps.reloadSchema', 'POST /api/apps/a1/schema/reload', (a) => a.apps.reloadSchema('a1')],
+  ['schemas.active', 'GET /api/apps/a1/schema', (a) => a.schemas.active('a1')],
+  ['schemas.versions', 'GET /api/apps/a1/schema/versions', (a) => a.schemas.versions('a1')],
+  ['schemas.version', 'GET /api/apps/a1/schema/versions/2', (a) => a.schemas.version('a1', 2)],
+  ['schemas.save', 'POST /api/apps/a1/schema/versions', (a) => a.schemas.save('a1', { definition: DEFINITION, baseRevision: null })],
+  ['schemas.check', 'POST /api/apps/a1/schema/check', (a) => a.schemas.check('a1', DEFINITION)],
+  ['schemas.importSchema', 'POST /api/apps/a1/schema/import', (a) => a.schemas.importSchema('a1', { from: 'app-url' })],
   ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
   ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
@@ -139,12 +147,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 81 CmsApi members: 75 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 87 CmsApi members: 81 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(81)
+    expect(names).toHaveLength(87)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(75)
+    expect(REQUESTS).toHaveLength(81)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

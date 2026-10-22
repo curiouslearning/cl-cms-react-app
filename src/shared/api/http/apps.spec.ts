@@ -23,6 +23,10 @@ const app = {
   schemaFetchedAt: fx.T,
   createdAt: fx.T,
   updatedAt: fx.T,
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
+  schemaProblems: [],
 }
 const summary = {
   id: C,
@@ -83,6 +87,18 @@ describe('HTTP apps (spec 008, contract v2 §2)', () => {
     await expect(apps.reloadSchema(A)).resolves.toEqual(app)
     expect(fake.calls[0]).toMatchObject({ method: 'POST', body: undefined })
     await expect(apps.reloadSchema(A)).rejects.toMatchObject({ status: 422, message: fx.schemaFetchFailedJson.error.message })
+  })
+
+  it('reads the active and latest revisions, the status and the needs-import problems (contract v5 §8.2)', async () => {
+    const problem = { code: 'DEFINITION_CYCLE', severity: 'error', message: 'Cycle', at: '/definitions/node' }
+    const { apps } = setup({
+      [`GET /api/apps/${A}`]: {
+        json: { ...fx.appJson, schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] },
+      },
+      'GET /api/apps': { json: [{ ...fx.appSummaryJson, schemaRevision: 1, latestSchemaRevision: 2 }] },
+    })
+    await expect(apps.get(A)).resolves.toMatchObject({ schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] })
+    await expect(apps.list()).resolves.toMatchObject([{ schemaRevision: 1, latestSchemaRevision: 2, schemaStatus: 'current' }])
   })
 
   it('reads an uploaded schema’s null schemaFetchedAt', async () => {

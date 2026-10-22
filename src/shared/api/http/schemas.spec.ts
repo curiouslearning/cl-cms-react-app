@@ -1,0 +1,64 @@
+import * as fx from '@/test/contractFixtures'
+import { fakeFetch } from '@/test/fakeFetch'
+
+import { saveFailureOf } from '../schemaErrors'
+import type { Definition } from '../types'
+import { httpSchemas } from './schemas'
+import { createTransport } from './transport'
+
+const A = fx.appSummaryJson.id
+const base = `/api/apps/${A}/schema`
+const setup = (routes: Parameters<typeof fakeFetch>[0]) => {
+  const fake = fakeFetch(routes)
+  return { fake, schemas: httpSchemas(createTransport({ baseUrl: '', fetch: fake.fetch })) }
+}
+// The fixture is a valid definition document (contract §2).
+const definition = fx.definitionJson as Definition
+
+describe('HTTP schema versions (spec 013, contract v5 §8.1)', () => {
+  it('reads the active version with GET /api/apps/{id}/schema', async () => {
+    const { fake, schemas } = setup({ [`GET ${base}`]: { json: fx.schemaVersionJson } })
+    await expect(schemas.active(A)).resolves.toEqual(fx.schemaVersionJson)
+    expect(fake.only()).toMatchObject({ method: 'GET', path: base })
+  })
+
+  it('lists versions with GET …/schema/versions and reads one with GET …/schema/versions/{revision}', async () => {
+    const { fake, schemas } = setup({
+      [`GET ${base}/versions`]: { json: [fx.schemaVersionSummaryJson] },
+      [`GET ${base}/versions/1`]: { json: fx.schemaVersionJson },
+    })
+    await expect(schemas.versions(A)).resolves.toEqual([fx.schemaVersionSummaryJson])
+    await expect(schemas.version(A, 1)).resolves.toMatchObject({ revision: 1, active: true, latest: true, missingContentCount: 0 })
+    expect(fake.calls.map((c) => c.path)).toEqual([`${base}/versions`, `${base}/versions/1`])
+  })
+
+  it('saves with POST …/schema/versions {definition, baseRevision, importedFrom?}', async () => {
+    const { fake, schemas } = setup({ [`POST ${base}/versions`]: { status: 201, json: fx.schemaVersionJson } })
+    await schemas.save(A, { definition, baseRevision: null })
+    await schemas.save(A, { definition, baseRevision: 3, importedFrom: { source: 'import-app-url', sourceUrl: 'http://x.org/content-schema.json' } })
+    expect(fake.calls.map((c) => c.body)).toEqual([
+      { definition: fx.definitionJson, baseRevision: null },
+      { definition: fx.definitionJson, baseRevision: 3, importedFrom: { source: 'import-app-url', sourceUrl: 'http://x.org/content-schema.json' } },
+    ])
+  })
+
+  it('passes the save refusals on with their code and details (contract §7.2)', async () => {
+    const { schemas } = setup({
+      [`POST ${base}/versions`]: { status: 409, json: fx.errorJson('SCHEMA_REVISION_CONFLICT', 'Another admin saved', { latestRevision: 4 }) },
+    })
+    const error = await schemas.save(A, { definition, baseRevision: 3 }).catch((e: unknown) => e)
+    expect(saveFailureOf(error)).toEqual({ kind: 'revision-conflict', latestRevision: 4 })
+  })
+
+  it('checks with POST …/schema/check {definition} and imports with POST …/schema/import', async () => {
+    const imported = { ...fx.checkResultJson, definition: fx.definitionJson, source: 'import-upload', sourceUrl: null }
+    const { fake, schemas } = setup({
+      [`POST ${base}/check`]: { json: fx.checkResultJson },
+      [`POST ${base}/import`]: { json: imported },
+    })
+    await expect(schemas.check(A, definition)).resolves.toEqual(fx.checkResultJson)
+    await expect(schemas.importSchema(A, { from: 'upload', schema: fx.appSchemaJson })).resolves.toEqual(imported)
+    await schemas.importSchema(A, { from: 'app-url' })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ definition: fx.definitionJson }, { from: 'upload', schema: fx.appSchemaJson }, { from: 'app-url' }])
+  })
+})

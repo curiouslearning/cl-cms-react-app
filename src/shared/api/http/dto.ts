@@ -55,6 +55,7 @@ import {
   type Decoded,
   type Decoder,
 } from './decode'
+import { integer, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -455,6 +456,13 @@ const jsonValue: Decoder<unknown> = (value, path) => {
   return value
 }
 
+/** An app's schema state (contract v5 §8.2): the active and latest revisions and whether it needs an import. */
+const schemaStateFields = {
+  schemaRevision: nullable(integer),
+  latestSchemaRevision: nullable(integer),
+  schemaStatus: knownOr(['current', 'needs-import'], 'current'),
+}
+
 export const appSummary: Decoder<AppSummary> = object({
   id: string,
   name: string,
@@ -463,6 +471,7 @@ export const appSummary: Decoder<AppSummary> = object({
   contentCount: number,
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
 })
 
 export const app: Decoder<App> = object({
@@ -475,6 +484,8 @@ export const app: Decoder<App> = object({
   schemaFetchedAt: nullable(string),
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
+  schemaProblems: array(problem),
 })
 
 const contentFields = {

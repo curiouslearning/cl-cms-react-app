@@ -475,15 +475,24 @@ export interface ValidationIssue {
   readonly code?: string
 }
 
+/** Whether an app's schema is in use as a version, or must be imported first (contract v5 §8.2). */
+export type SchemaStatus = 'current' | 'needs-import'
+
 /** An app as the list shows it. */
 export interface AppSummary {
   readonly id: string
   readonly name: string
   readonly url: string
+  /** The active version's `schemaVersion` (legacy apps: the stored schema's). */
   readonly schemaVersion: string
   readonly contentCount: number
   readonly createdAt: string
   readonly updatedAt: string
+  /** The active schema revision; `null` when the app has no version (contract v5 §8.2). */
+  readonly schemaRevision: number | null
+  /** The highest revision, which may not be active; `null` when the app has none. */
+  readonly latestSchemaRevision: number | null
+  readonly schemaStatus: SchemaStatus
 }
 
 /** A game the CMS manages, with its saved content schema (JSON Schema). */
@@ -500,6 +509,12 @@ export interface App {
   readonly schemaFetchedAt: string | null
   readonly createdAt: string
   readonly updatedAt: string
+  /** The active schema revision; `null` when the app has no version (contract v5 §8.2). */
+  readonly schemaRevision: number | null
+  readonly latestSchemaRevision: number | null
+  readonly schemaStatus: SchemaStatus
+  /** Why the app needs an import; empty unless `schemaStatus` is `needs-import`. */
+  readonly schemaProblems: readonly Problem[]
 }
 
 export interface AppInput {

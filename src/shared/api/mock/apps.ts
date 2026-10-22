@@ -5,6 +5,7 @@ import type { App, AppContent, AppSummary, ContentSummary, JsonObject, Validatio
 import { findLanguage, newUuid, type AppContentRecord, type AppRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
+import { latestOf } from './schemas'
 
 /**
  * Apps and their contents in memory, with the cross-project contract's rules (docs/app-management/contract.md, spec
@@ -15,6 +16,10 @@ import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
  *
  * Contract v2: an app created without a schema, and "reload schema", load it from the app's `schemaUrl` through the
  * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default).
+ *
+ * Spec 013 (contract v5 §8.2): apps report their active and latest schema revisions and whether they need an import.
+ * The deprecated schema uses above keep their v2 behaviour here, writing `schema` directly (an app created that way has
+ * no version, so it needs an import), until task T028 removes them from the client and the mock.
  */
 
 const NAME_MAX = 100
@@ -161,14 +166,37 @@ function requireLanguage(db: MockDb, code: string): string {
 const byName = (a: { name: string; id: string }, b: { name: string; id: string }) =>
   a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 
-function toApp(app: AppRecord): App {
+/** The app's schema state (contract v5 §8.2). */
+function schemaState(db: MockDb, app: AppRecord): Pick<AppSummary, 'schemaRevision' | 'latestSchemaRevision' | 'schemaStatus'> {
+  return {
+    schemaRevision: app.activeRevision,
+    latestSchemaRevision: latestOf(db, app.id)?.revision ?? null,
+    schemaStatus: app.activeRevision === null ? 'needs-import' : 'current',
+  }
+}
+
+function toApp(db: MockDb, app: AppRecord): App {
   const { id, name, url, schema, schemaVersion, schemaFetchedAt, createdAt, updatedAt } = app
-  return { id, name, url, schema, schemaVersion, schemaUrl: schemaUrlFor(url) ?? url, schemaFetchedAt, createdAt, updatedAt }
+  const state = schemaState(db, app)
+  return {
+    id,
+    name,
+    url,
+    schema,
+    schemaVersion,
+    schemaUrl: schemaUrlFor(url) ?? url,
+    schemaFetchedAt,
+    createdAt,
+    updatedAt,
+    ...state,
+    schemaProblems: state.schemaStatus === 'needs-import' ? structuredClone(app.legacyProblems) : [],
+  }
 }
 
 function toSummary(db: MockDb, app: AppRecord): AppSummary {
   const { id, name, url, schemaVersion, createdAt, updatedAt } = app
-  return { id, name, url, schemaVersion, contentCount: db.appContents.filter((c) => c.appId === id).length, createdAt, updatedAt }
+  const contentCount = db.appContents.filter((c) => c.appId === id).length
+  return { id, name, url, schemaVersion, contentCount, createdAt, updatedAt, ...schemaState(db, app) }
 }
 
 /**
@@ -192,7 +220,7 @@ function toContent(rt: MockRuntime, content: AppContentRecord): AppContent {
 export function mockApps(rt: MockRuntime): AppsApi {
   return {
     list: () => rt.call('signed-in', () => [...rt.db.apps].sort(byName).map((a) => toSummary(rt.db, a))),
-    get: (id) => rt.call('signed-in', () => toApp(findApp(rt.db, id))),
+    get: (id) => rt.call('signed-in', () => toApp(rt.db, findApp(rt.db, id))),
     create: (input) =>
       rt.call('admin', () => {
         const name = requireName(input.name, 'name')
@@ -213,9 +241,11 @@ export function mockApps(rt: MockRuntime): AppsApi {
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
+          activeRevision: null,
+          legacyProblems: [],
         }
         rt.db.apps.push(app)
-        return toApp(app)
+        return toApp(rt.db, app)
       }),
     update: (id, patch) =>
       rt.call('admin', () => {
@@ -232,7 +262,7 @@ export function mockApps(rt: MockRuntime): AppsApi {
         }
         app.schemaVersion = schemaVersion
         app.updatedAt = rt.nowIso()
-        return toApp(app)
+        return toApp(rt.db, app)
       }),
     remove: (id) =>
       rt.call('admin', () => {
@@ -242,6 +272,7 @@ export function mockApps(rt: MockRuntime): AppsApi {
           throw new ApiError(`App "${app.name}" has ${String(count)} content${count === 1 ? '' : 's'} and cannot be deleted`, 409)
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
+        rt.db.schemaVersions = rt.db.schemaVersions.filter((v) => v.appId !== id)
       }),
     reloadSchema: (id) =>
       rt.call('admin', () => {
@@ -252,7 +283,7 @@ export function mockApps(rt: MockRuntime): AppsApi {
         app.schemaVersion = schemaVersion
         app.schemaFetchedAt = now
         app.updatedAt = now
-        return toApp(app)
+        return toApp(rt.db, app)
       }),
   }
 }
@@ -283,6 +314,7 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
           name,
           langCode,
           schemaVersion: app.schemaVersion,
+          schemaRevision: app.activeRevision,
           data: structuredClone(input.data),
           createdAt: now,
           updatedAt: now,
@@ -306,6 +338,7 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         content.langCode = langCode
         content.data = structuredClone(data)
         content.schemaVersion = app.schemaVersion
+        content.schemaRevision = app.activeRevision
         content.updatedAt = rt.nowIso()
         content.updatedBy = rt.actor()
         return toContent(rt, content)

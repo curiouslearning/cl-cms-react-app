@@ -60,13 +60,14 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T013 Local ports (contract §12, U15, research R21): `vite.config.ts` dev server on 5712 (`strictPort`) and default
   proxy target `http://localhost:5713`; `.env.example` and README; seeded FTM app URL `http://localhost:5720/`
   (`seed.ts`); a spec for the config values
-- [ ] T014 Schema versions end to end (contract §8.1 without activation, §8.2 fields, §3.4 save rules): `CmsApi.schemas`
+- [X] T014 Schema versions end to end (contract §8.1 without activation, §8.2 fields, §3.4 save rules): `CmsApi.schemas`
   `active`, `versions`, `version`, `save`, `check`, `importSchema`; `AppSummary`/`App` `schemaRevision` (active),
   `latestSchemaRevision`, `schemaStatus`, `schemaProblems` in `CmsApi.ts`/`types.ts`; HTTP `http/schemas.ts` (+ app
   decoders); mock `mock/schemas.ts` with version records in `db.ts` (save rules against the **latest** version, the
   first version activated, the 200 no-op, every 409/422), `contentCount`/`missingContentCount` from the contents'
-  pinned revision (until T020); seed FTM as revision 1 and `Word Garden (legacy)` needing an import; specs for the HTTP
-  mapping and the mock rules
+  pinned revision (until T020); seed FTM as revision 1 (the Word Garden `needs-import` app is built here as a helper,
+  `legacyApp`, and seeded by T022); the deprecated create/patch/reload keep their v2 behaviour in the mock until T028
+  removes them; specs for the HTTP mapping and the mock rules
 
 ## Phase 3: User Story 1 - Design a schema in the builder (P1) 🎯 MVP
 
@@ -100,7 +101,8 @@ code. Each task is one commit with `npm run verify` green.
   (`missing-version`, `previous-release-edit`), the app's schema and every content's mirror switched, activation
   records (the first version's with `previousRevision: null`); `activationBlockedOf`; HTTP mapping; specs
 - [ ] T022 Seed with versions (research R15): `FTM references preview` (2.1.0 active, 3.0.0 latest inactive; the three
-  contents of R15), the Feed The Monster starter's content version, Word Garden's unversioned content flagged
+  contents of R15), the Feed The Monster starter's content version, `Word Garden (legacy)` (needs an import, from
+  `legacyApp`) with its unversioned content flagged
   `previousReleaseEdit`; `seedApps.ts` (+ spec checking every state R15 promises)
 - [ ] T023 Phonics usages and delete guards (contract §8.5 v5): `graphemes.usages`, `graphemes.soundUsages`,
   `words.usages` (one `Usage` per live content version of any schema version, `contentVersionId`, `schemaRevision`,

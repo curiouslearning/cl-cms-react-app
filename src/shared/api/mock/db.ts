@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   Channel,
+  Definition,
   Engine,
   InventoryItem,
   ItemKind,
@@ -9,9 +10,12 @@ import type {
   LanguageWithCounts,
   Manifest,
   McpToken,
+  Problem,
   PublishSummary,
   RebuildSummary,
+  SchemaSource,
   SessionUser,
+  VersionSuggestion,
 } from '../types'
 
 /** A reserved core slug; `title` is set by its first core upload. */
@@ -120,6 +124,27 @@ export interface AppRecord {
   readonly createdAt: string
   updatedAt: string
   readonly createdBy: string | null
+  /** The active schema revision (spec 013, contract v5); `null` while the app has no version (`needs-import`). */
+  activeRevision: number | null
+  /** Why the app needs an import (`schemaProblems`); empty once it has a version. */
+  legacyProblems: Problem[]
+}
+
+/** One immutable schema version of an app (spec 013, contract v5 §8.1); counts and flags are computed on read. */
+export interface SchemaVersionRecord {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  readonly source: SchemaSource
+  readonly sourceUrl: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly definition: Definition
+  readonly compiled: JsonObject
+  readonly publicSchema: JsonObject
+  readonly warnings: readonly Problem[]
+  readonly versionSuggestion: VersionSuggestion
 }
 
 /** One of an app's contents (spec 008). */
@@ -129,6 +154,8 @@ export interface AppContentRecord {
   name: string
   langCode: string
   schemaVersion: string
+  /** The schema revision the content was last validated against (until content versions, task T020). */
+  schemaRevision: number | null
   data: unknown
   readonly createdAt: string
   updatedAt: string
@@ -155,6 +182,7 @@ export interface MockDb {
   sounds: SoundRecord[]
   words: WordRecord[]
   apps: AppRecord[]
+  schemaVersions: SchemaVersionRecord[]
   appContents: AppContentRecord[]
   nextId: number
 }
