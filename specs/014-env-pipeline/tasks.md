@@ -29,7 +29,7 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       `createApi.spec.ts`, CHANGELOG)
 - [X] T007 QA fix (constitution Principle VIII): `spec.md` and `plan.md` for the app's part of the pipeline, citing
       cl-cms-infra-tofu `docs/ENV-PIPELINE.md` for the cross-repo design
-- [ ] T008 QA fix (coverage gap): `src/app/workflows.spec.ts` checks the workflows' structure (publish-image,
+- [X] T008 QA fix (coverage gap): `src/app/workflows.spec.ts` checks the workflows' structure (publish-image,
       request-test-deploy, the dev placeholder, the only Google login, Firebase and CircleCI gone), mirroring
       cl-cms-express-api `src/shared/runtime/__tests__/workflows.service.feature`; `src/test/workflowYaml.ts` reads the
       YAML subset without a new dependency (plan.md)
