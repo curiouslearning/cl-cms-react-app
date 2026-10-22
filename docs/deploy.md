@@ -17,8 +17,9 @@ are placeholders that fail closed.
   `scripts/ci/build.sh test|prod` checks them and the bundle; the image is built with `BUILD_MODE=cms-test` (same
   origin). Prod will take the same image once `.env.cms-prod` is same-origin too (specs/014-env-pipeline, follow-up 2).
 - **Retired**: CircleCI (`.circleci/config.yml` is deleted; `src/app/webImage.spec.ts` now reads the Node version from
-  `ci.yml`'s `NODE_VERSION`). `firebase.json` stays as the web image's behavioural reference
-  (`src/app/hosting.spec.ts`). The Firebase Hosting deploy, the release-please flow and their scripts are gone.
+  `ci.yml`'s `NODE_VERSION`) and Firebase Hosting (`firebase.json` and its test are deleted; the web image's own
+  behaviour, below, is what `src/app/webImage.spec.ts` and `scripts/web-image/check-server.mjs` check). The
+  release-please flow and its scripts are gone. Firebase is still used for Google sign-in (spec 010), not for hosting.
 
 ## Checking changes locally
 
@@ -33,7 +34,7 @@ docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color   # the 
 
 On the test VM (`cl-cms-test`, one Compute Engine VM with Docker Compose) the CMS runs as containers: an edge Caddy
 (TLS for the `sslip.io` host; `/api/*` → the API container; everything else → this **web** container), the API and
-Postgres. Firebase Hosting isn't used there, and `firebase.json` stays as it is for Hosting.
+Postgres.
 Spec: [specs/012-web-image](../specs/012-web-image/spec.md).
 
 ### What the image is
@@ -53,7 +54,7 @@ Spec: [specs/012-web-image](../specs/012-web-image/spec.md).
 Inherited from the `caddy` base image and **not used** here (harmless, listed so it doesn't surprise anyone):
 - `EXPOSE 80 443 2019`: metadata only. The server listens on 8080 alone (no TLS, admin API off); publish `8080` only.
 
-How it serves, mirroring `firebase.json`:
+How it serves (the same behaviour the retired Firebase Hosting setup had):
 
 | Request | Answer |
 | --- | --- |
@@ -65,7 +66,7 @@ How it serves, mirroring `firebase.json`:
 | `/healthz` | `200 ok`, `no-store` |
 | Every answer, errors included | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`; no `Server` header; gzip or zstd when asked |
 
-Not mirrored: Hosting's trailing-slash redirect (the app accepts both forms).
+No trailing-slash redirect: the app accepts both forms.
 
 ### What the edge must do
 
@@ -74,7 +75,7 @@ Not mirrored: Hosting's trailing-slash redirect (the app accepts both forms).
 - Pass the `Host` through. The web container doesn't care about it; the API builds its public links from its own
   settings.
 - The API's session cookie works as-is on the one origin. It is first-party, so its name doesn't matter here (the
-  `__session` name is a Firebase Hosting requirement only).
+  name was a Firebase Hosting constraint only).
 
 ### Build and run
 

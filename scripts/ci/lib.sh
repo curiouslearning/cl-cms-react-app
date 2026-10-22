@@ -66,7 +66,7 @@ vite_setting() {
 
 # Fails unless the settings FILE for ENV sets VITE_API_MODE (non-empty) and assigns VITE_API_BASE_URL (so no other .env
 # file can supply them) and, for prod, VITE_API_MODE is http. An empty VITE_API_BASE_URL is allowed: the app then calls
-# /api on its own origin, which Firebase Hosting rewrites to Cloud Run (spec 011 research R7). FILE defaults to the
+# /api on its own origin, which the edge proxy sends to the API (spec 011 research R7; spec 012). FILE defaults to the
 # committed .env.cms-<env>.
 check_settings() {
   local env_name=$1 mode file api_mode api_url

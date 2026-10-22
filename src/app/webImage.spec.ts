@@ -9,17 +9,12 @@ const root = process.cwd()
 const read = (file: string) => readFileSync(join(root, file), 'utf8')
 const caddyfile = read('docker/web/Caddyfile')
 
-interface HeaderBlock {
-  readonly source: string
-  readonly headers: readonly { readonly key: string; readonly value: string }[]
-}
-
-function firebasePageHeaders(): Record<string, string> {
-  const parsed: unknown = JSON.parse(read('firebase.json'))
-  // Justified cast: the repo's own committed config; hosting.spec.ts checks its shape.
-  const blocks = (parsed as { hosting: { headers: readonly HeaderBlock[] } }).hosting.headers
-  const pages = blocks.find((b) => b.headers.some((h) => h.key === 'X-Frame-Options'))
-  return Object.fromEntries((pages?.headers ?? []).filter((h) => h.key !== 'Cache-Control').map((h) => [h.key, h.value]))
+/** The security headers every answer carries (FR-004; they were firebase.json's page headers until spec 014). */
+const securityHeaders: Readonly<Record<string, string>> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 }
 
 /** The `header { … }` lines of the security snippet, as key → value. */
@@ -75,9 +70,8 @@ describe('web image server config (spec 012, docker/web/Caddyfile)', () => {
     expect(check).toContain("option('--url')")
   })
 
-  it('sends the same security headers as firebase.json’s pages, and drops the Server header (FR-004)', () => {
-    expect(caddySecurityHeaders()).toEqual(firebasePageHeaders())
-    expect(Object.keys(firebasePageHeaders())).toHaveLength(4)
+  it('sends exactly the four security headers, and drops the Server header (FR-004)', () => {
+    expect(caddySecurityHeaders()).toEqual(securityHeaders)
     expect(caddyfile).toContain('-Server')
   })
 
@@ -208,7 +202,6 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
       'coverage/lcov.info',
       'specs/012-web-image/spec.md',
       'scripts/ci/lib.sh',
-      'firebase.json',
     ])('never sends %s', (path) => {
       expect(sent(path)).toBe(false)
     })

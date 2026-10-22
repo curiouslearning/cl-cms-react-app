@@ -32,7 +32,7 @@ describe('createApi', () => {
     expect(created.api.content.iconUrl('i1')).toBe('https://cms.example.org/api/content-items/i1/icon')
   })
 
-  describe('same origin: an empty or absent VITE_API_BASE_URL (spec 010, T020; Hosting rewrite)', () => {
+  describe('same origin: an empty or absent VITE_API_BASE_URL (spec 010, T020; the edge proxy)', () => {
     afterEach(() => jest.restoreAllMocks())
 
     it.each([

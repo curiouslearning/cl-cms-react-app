@@ -1,5 +1,5 @@
 # The web image's server (spec 012-web-image): serves the built SPA on plain HTTP behind the edge proxy, which
-# terminates TLS and sends /api/* to the API container. Mirrors firebase.json's behaviour (research R3, R4).
+# terminates TLS and sends /api/* to the API container. Behaviour: research R3, R4 and docs/deploy.md.
 # No environment placeholders: the image needs no runtime settings (behaviour check: scripts/web-image/check-server.mjs).
 {
 	admin off
@@ -13,7 +13,7 @@
 	}
 }
 
-# The page headers of firebase.json, on every answer, errors included (src/app/webImage.spec.ts keeps them equal).
+# The security headers, on every answer, errors included (src/app/webImage.spec.ts pins the exact set).
 # A snippet, because handle_errors starts from fresh response headers.
 (security_headers) {
 	header {

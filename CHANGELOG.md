@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md), "The web image"): a `Dockerfile` that
   builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
-  non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s
-  behaviour: `index.html` for app routes, immutable caching for existing hashed assets, a 404 for missing ones,
+  non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It keeps the Firebase Hosting
+  setup's behaviour: `index.html` for app routes, immutable caching for existing hashed assets, a 404 for missing ones,
   `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
   runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
   `caddy:2.11.7-alpine` (runtime, Apache-2.0).
@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   image once, pushes `web:<commit>` with a keyless Google login, and opens a pull request on cl-cms-infra-tofu that pins
   it for the test VM; merging that deploys it, with migrations, a smoke test and automatic rollback. Dev and prod are
   placeholders. The Firebase Hosting deploys and the release-please/`develop` flow of spec 011 are removed, and
-  CircleCI is retired. Third-party actions are pinned to commit SHAs and kept current by Dependabot.
+  CircleCI is retired: `.circleci/config.yml`, `firebase.json` and its test `src/app/hosting.spec.ts` are deleted
+  (the web image's tests now pin its security headers and CI's Node version directly). Third-party actions are pinned to commit SHAs and kept current by Dependabot.
 
 - **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
   [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the
