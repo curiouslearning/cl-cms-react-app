@@ -249,7 +249,7 @@ function appData(): Pick<MockDb, 'apps' | 'appContents'> {
   const app: AppRecord = {
     id: APP_SEED_IDS.ftm,
     name: 'Feed The Monster',
-    url: 'http://localhost:8080/',
+    url: 'http://localhost:5720/',
     schema: structuredClone(ftmContentSchema),
     schemaVersion: ftmContentSchema['x-schema-version'],
     schemaFetchedAt: null,

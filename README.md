@@ -39,14 +39,14 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 
 ```bash
 cp .env.example .env.local   # then set VITE_API_MODE=http
-npm run dev                  # with cl-cms-express-api running on http://localhost:3000
+npm run dev                  # on http://localhost:5712, with cl-cms-express-api running on http://localhost:5713
 ```
 
 | Variable | Values | Default |
 | -------- | ------ | ------- |
 | `VITE_API_MODE` | `mock` · `http` | `mock` |
 | `VITE_API_BASE_URL` | the API origin, only when it is on another origin | empty (same origin) |
-| `CMS_API_PROXY_TARGET` | where the dev/preview server forwards `/api` and `/health` | `http://localhost:3000` |
+| `CMS_API_PROXY_TARGET` | where the dev/preview server forwards `/api` and `/health` | `http://localhost:5713` |
 
 Every setting, and where its value comes from (mock, local, production), is in [.env.example](.env.example) and
 [env.README.md](env.README.md). `VITE_*` values end up in the browser bundle: never put a secret in one.

@@ -57,7 +57,7 @@ code. Each task is one commit with `npm run verify` green.
   `current`) in `types.ts`, `http/schemaDto.ts` and `mock/schema/versioning.ts`; `SchemaVersionSummary` `active`,
   `latest`, `missingContentCount` (was `current`); `saveFailureOf` reads `latestRevision` / `latestSchemaVersion`;
   update the specs
-- [ ] T013 Local ports (contract §12, U15, research R21): `vite.config.ts` dev server on 5712 (`strictPort`) and default
+- [X] T013 Local ports (contract §12, U15, research R21): `vite.config.ts` dev server on 5712 (`strictPort`) and default
   proxy target `http://localhost:5713`; `.env.example` and README; seeded FTM app URL `http://localhost:5720/`
   (`seed.ts`); a spec for the config values
 - [ ] T014 Schema versions end to end (contract §8.1 without activation, §8.2 fields, §3.4 save rules): `CmsApi.schemas`

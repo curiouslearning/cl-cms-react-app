@@ -167,7 +167,7 @@ describe('ContentsTable (spec 008, US4)', () => {
       await table()
       await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Launch ${STARTER_NAME}` }))
       const publicUrl = `${window.location.origin}/api/public/contents/${STARTER}`
-      const expected = `http://localhost:8080/?content=${encodeURIComponent(publicUrl)}`
+      const expected = `http://localhost:5720/?content=${encodeURIComponent(publicUrl)}`
       expect(open).toHaveBeenCalledWith(expected, '_blank', 'noopener,noreferrer')
     },
   )

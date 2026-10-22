@@ -17,7 +17,7 @@ describe('mock apps (spec 008, contract §2)', () => {
       {
         id: FTM,
         name: 'Feed The Monster',
-        url: 'http://localhost:8080/',
+        url: 'http://localhost:5720/',
         schemaVersion: '2.1.0',
         contentCount: 1,
         createdAt: expect.any(String),
@@ -28,7 +28,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     expect(app.schema).toEqual(ftmContentSchema)
     expect(app).toMatchObject({
       schemaVersion: '2.1.0',
-      schemaUrl: 'http://localhost:8080/content-schema.json',
+      schemaUrl: 'http://localhost:5720/content-schema.json',
       schemaFetchedAt: null,
     })
   })
