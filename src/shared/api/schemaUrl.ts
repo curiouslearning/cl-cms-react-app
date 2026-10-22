@@ -1,9 +1,10 @@
 /**
  * Where an app serves its content schema (amended contract §4, schema discovery): `content-schema.json` resolved
  * against the app's URL without its query, hash and userinfo. A last path segment that contains a `.` (a file such as
- * `index.html`) is dropped; otherwise a `/` is added when the path doesn't end with one. The API derives the same
- * address (`App.schemaUrl`); the app form uses this to show where a save will load the schema from. `null` when
- * `appUrl` isn't an absolute http(s) URL.
+ * `index.html`) is dropped; otherwise a `/` is added when the path doesn't end with one. Since spec 013 it is used only
+ * by the builder's one-time import from the app URL (contract v5 §4), which the admin starts; creating or editing an
+ * app never loads a schema. The app rules also use it to check that a URL is absolute http(s). `null` when `appUrl`
+ * isn't an absolute http(s) URL.
  */
 export function schemaUrlFor(appUrl: string): string | null {
   let base: URL

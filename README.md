@@ -77,16 +77,19 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 `/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
 `/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
-`/:id/contents/new`, `/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
+`/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
+`/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
 [contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
 chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors;
-`/apps/new` and `/apps/:id/edit` for admins.
+`/apps/new`, `/apps/:id/edit` and `/apps/:id/schema` for admins.
 
 ### Apps ([spec 008](specs/008-app-management/spec.md))
 
-- **Apps** lists the games the CMS manages. Registering an app takes its name and URL; on save the API loads the
-  app's content schema from `<app URL>/content-schema.json` (or the admin uploads the schema file instead). An app's
-  page shows where the schema comes from and offers **Reload schema**.
+- **Apps** lists the games the CMS manages. Registering an app takes its name, URL and a schema designed in the
+  builder, saved as its revision 1 (active); the app doesn't have to serve a schema. Editing an app changes its name
+  and URL only. The schema is edited under **Edit schema** ([spec 013](specs/013-schema-builder/spec.md)): every save
+  is a numbered version that an admin activates on its page. An existing JSON Schema can be imported into the builder
+  from a file, or fetched once from `<app URL>/content-schema.json` when the admin asks for it.
 - A content is one JSON document per language, edited in a **Form** generated from the app's schema
   (react-jsonschema-form; levels and other lists of objects open one item at a time, so a full FTM language stays
   responsive) or as **JSON**. It is checked against the schema in the browser before it is sent.
@@ -99,10 +102,10 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
   upload one on a grapheme or word page to see it offered (its public link points at `VITE_API_BASE_URL`).
 - **Launch** opens the app in a new tab with `?content=<the content's public address>`
   (`<VITE_API_BASE_URL or the CMS's own address>/api/public/contents/<id>`).
-- **Mock mode**: every app URL "serves" the seeded Feed The Monster schema, except hosts under `.invalid`
-  (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's documents over HTTP:
-  a launched app opens with the right `content` address, and only the seeded English content (it has the API seed's
-  id) can be fetched, from a running cl-cms-express-api; see
+- **Mock mode**: for the builder's import, every app URL "serves" the seeded Feed The Monster schema, except hosts
+  under `.invalid` (e.g. `https://gone.invalid/`), which fail to load, to try the error. Nothing serves the mock's
+  documents over HTTP: a launched app opens with the right `content` address, and only the seeded English content (it
+  has the API seed's id) can be fetched, from a running cl-cms-express-api; see
   [quickstart.md](specs/008-app-management/quickstart.md).
 
 ## Scripts

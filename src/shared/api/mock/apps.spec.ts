@@ -55,6 +55,17 @@ describe('mock apps (spec 008, contract §2)', () => {
     await expect(api.schemas.active(app.id)).resolves.toMatchObject({ revision: 1, source: 'builder', active: true })
   })
 
+  it('never loads a schema from the app URL when an app is created or edited (spec 013, US4)', async () => {
+    const fetchSchema = jest.fn(() => {
+      throw new Error('the app serves no content-schema.json')
+    })
+    const { api } = createMockApi({ signedInAs: 'admin', fetchSchema })
+    const app = await api.apps.create({ name: 'Demo', url: 'https://demo.invalid/', definition: def('1.0.0') })
+    await api.apps.update(app.id, { name: 'Demo 2', url: 'https://other.invalid/play/' })
+    expect(fetchSchema).not.toHaveBeenCalled()
+    await expect(api.apps.get(app.id)).resolves.toMatchObject({ name: 'Demo 2', schemaVersion: '1.0.0', schemaRevision: 1 })
+  })
+
   it.each([
     ['an empty name', { name: '  ' }, 'name must be 1–100 characters'],
     ['a name over 100 characters', { name: 'x'.repeat(101) }, 'name must be 1–100 characters'],

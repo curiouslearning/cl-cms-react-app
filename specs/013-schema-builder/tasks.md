@@ -174,6 +174,11 @@ code. Each task is one commit with `npm run verify` green.
 
 - [X] T037 Fix T016: the builder spec's harness reassigned a module variable during render (an oxlint warning); it now
   records each edit in the change handler
+- [X] T038 Fix T028: the README still said creating an app loads `<app URL>/content-schema.json` (or uploads the
+  schema) and offers **Reload schema**, and `schemaUrl.ts`/`mock/runtime.ts` comments still described the app form's
+  schema fetch; they now describe the builder schema on create, name/URL-only edits, the schema routes, and the
+  fetch as the builder's one-time import only (no code path changed: none fetched a schema on create or edit); a
+  mock spec now guards that creating or editing an app never calls the schema fetch
 
 ## Dependencies
 
