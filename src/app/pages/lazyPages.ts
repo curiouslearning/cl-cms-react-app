@@ -32,6 +32,8 @@ export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.App
 export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))
 export const AppListPage = lazy(() => loadApps().then((m) => ({ default: m.AppListPage })))
 export const SchemaBuilderPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaBuilderPage })))
+export const SchemaVersionPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionPage })))
+export const SchemaVersionsPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionsPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**

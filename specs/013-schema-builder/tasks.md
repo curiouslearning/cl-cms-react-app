@@ -114,7 +114,7 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T024 [US2] Version panel and save (US2 scenarios 1–8, 11, US1 scenario 12): `VersionPanel.tsx`, save with
   `baseRevision` = latest, "saved, not active" with the link, the 200 no-op, every 409/422 case (`latestRevision`,
   `latestSchemaVersion`), conflict choices, unsaved-edits guard; specs
-- [ ] T025 [US2] Versions pages (US2 scenarios 9–10): `SchemaVersionsPage.tsx` (Active/Latest badges, `contentCount`,
+- [X] T025 [US2] Versions pages (US2 scenarios 9–10): `SchemaVersionsPage.tsx` (Active/Latest badges, `contentCount`,
   `missingContentCount`), `SchemaVersionPage.tsx` (read-only tree, warnings, changes, compiled schemas via a
   generalised `SchemaViewer`, "Start from this revision"), routes; specs with axe
 

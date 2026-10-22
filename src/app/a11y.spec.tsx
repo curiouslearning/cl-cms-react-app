@@ -48,6 +48,9 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/apps', 'Apps'],
   ['/apps/40000000-0000-4000-8000-000000000001', 'Apps'],
   ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
+  // Spec 013: an app's schema versions and one version.
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions', 'Apps'],
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions/1', 'Apps'],
 ]
 
 const ROLES: readonly Role[] = ['contributor', 'user', 'admin']

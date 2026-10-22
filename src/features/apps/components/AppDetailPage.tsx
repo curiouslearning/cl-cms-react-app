@@ -17,7 +17,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appEditPath, appSchemaPath, APPS_PATH, isMissing } from '../model/appRules'
+import { appEditPath, appSchemaPath, appSchemaVersionsPath, APPS_PATH, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
@@ -110,6 +110,9 @@ function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app
                 </Button>
               </>
             ) : null}
+            <Button asChild variant="outline" size="sm">
+              <RouterDomLink to={appSchemaVersionsPath(app.id)}>Schema versions</RouterDomLink>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <RouterDomLink to={APPS_PATH}>Back to apps</RouterDomLink>
             </Button>
