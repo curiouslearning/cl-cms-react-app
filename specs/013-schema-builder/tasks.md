@@ -149,7 +149,7 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T031 [US9] Switcher and target form (US9 scenarios 1, 4; US5 scenario 9): `?schemaRevision=` on the content page,
   `ContentVersionSwitcher.tsx`, the form from the shown version's schema revision, saves with `schemaRevision` and
   `basedOnVersionId`, rename-only without `data`; specs with axe
-- [ ] T032 [US9] Create a version and the history (US9 scenarios 2, 3, 5, 6): prepare → prepared form with issues →
+- [X] T032 [US9] Create a version and the history (US9 scenarios 2, 3, 5, 6): prepare → prepared form with issues →
   save; `ContentVersionHistory.tsx` with the read-only version dialog and "Create version from this"; the
   `contentVersionFailureOf` messages; specs with axe (dialog)
 
