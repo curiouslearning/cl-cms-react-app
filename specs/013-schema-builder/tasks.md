@@ -26,8 +26,8 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T003 Error codes and details (research R3): `ApiError.code`/`details` and `ValidationIssue.code` in
   `src/shared/api/errors.ts`, `types.ts`; filled by `src/shared/api/http/transport.ts`; reader
   `referencedCountOf` in `src/shared/api/schemaErrors.ts` with specs
-- [ ] T004 Definition and schema DTOs (data-model): types in `src/shared/api/types.ts`; decoders for definitions,
-  problems, suggestions, versions, check and import results in `src/shared/api/http/dto.ts` (+ `dto.spec.ts`); the
+- [X] T004 Definition and schema DTOs (data-model): types in `src/shared/api/types.ts`; decoders for definitions,
+  problems, suggestions, versions, check and import results in `src/shared/api/http/schemaDto.ts` (+ spec); the
   save-refusal reader `saveFailureOf` in `src/shared/api/schemaErrors.ts`
 - [ ] T005 [P] Mock schema basics (contract §2, §3.3, §3.4 versions, §7.1 shape): `src/shared/api/mock/schema/`
   `pointer.ts`, `canonical.ts`, `semver.ts`, `pattern.ts` (ReDoS check), `shape.ts` (400 `VALIDATION_ERROR` with

@@ -546,3 +546,248 @@ export interface ContentPatch {
   readonly langCode?: string
   readonly data?: unknown
 }
+
+// ── Schema definitions and versions (spec 013, contract v4 §2–§9) ────────────
+
+/** What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`. */
+export type ReferenceKind = 'grapheme' | 'word' | 'sound'
+export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+
+/** A free-text string's picker hint (contract §2.4, v3's `x-cms-source`). */
+export type PickFrom = 'grapheme' | 'word' | 'audio'
+export const PICK_FROM: readonly PickFrom[] = ['grapheme', 'word', 'audio']
+
+/** An enum value or a default of a union. */
+export type ScalarValue = string | number | boolean
+
+/** A node's own title and description (every node except `raw`). */
+export interface Annotations {
+  readonly title?: string
+  readonly description?: string
+}
+
+export interface StringNode extends Annotations {
+  readonly type: 'string'
+  readonly minLength?: number
+  readonly maxLength?: number
+  readonly pattern?: string
+  readonly default?: string
+  readonly pickFrom?: readonly PickFrom[]
+}
+
+export interface IntegerNode extends Annotations {
+  readonly type: 'integer'
+  readonly minimum?: number
+  readonly maximum?: number
+  readonly default?: number
+}
+
+export interface NumberNode extends Annotations {
+  readonly type: 'number'
+  readonly minimum?: number
+  readonly maximum?: number
+  readonly default?: number
+}
+
+export interface BooleanNode extends Annotations {
+  readonly type: 'boolean'
+  readonly default?: boolean
+}
+
+export interface EnumNode extends Annotations {
+  readonly type: 'enum'
+  readonly values: readonly ScalarValue[]
+  readonly default?: ScalarValue
+}
+
+/** A closed object: only its fields are allowed (contract §2.5). */
+export interface ObjectNode extends Annotations {
+  readonly type: 'object'
+  readonly fields: readonly Field[]
+}
+
+/** Any key; listed keys use their own node, the others `values` (contract §2.6). */
+export interface MapNode extends Annotations {
+  readonly type: 'map'
+  readonly values: DefinitionNode
+  readonly fields?: readonly Field[]
+}
+
+export interface ArrayNode extends Annotations {
+  readonly type: 'array'
+  readonly items: DefinitionNode
+  readonly minItems?: number
+  readonly maxItems?: number
+}
+
+/** A strict reference: `{ type, id }` of one of `to` (contract §2.8). */
+export interface ReferenceNode extends Annotations {
+  readonly type: 'reference'
+  readonly to: readonly ReferenceKind[]
+}
+
+export type UnionOption =
+  | { readonly type: 'string'; readonly minLength?: number; readonly maxLength?: number; readonly pattern?: string }
+  | { readonly type: 'integer'; readonly minimum?: number; readonly maximum?: number }
+  | { readonly type: 'number'; readonly minimum?: number; readonly maximum?: number }
+  | { readonly type: 'boolean' }
+
+/** A value matching any of 2–4 primitive options (contract §2.9). */
+export interface UnionNode extends Annotations {
+  readonly type: 'union'
+  readonly options: readonly UnionOption[]
+  readonly default?: ScalarValue
+}
+
+/** Uses a named definition here (contract §2.10). */
+export interface RefNode extends Annotations {
+  readonly type: 'ref'
+  readonly definition: string
+  readonly pickFrom?: readonly PickFrom[]
+}
+
+/** A JSON Schema fragment kept as it is by an import (contract §2.11): read-only in the builder. */
+export interface RawNode {
+  readonly type: 'raw'
+  readonly schema: JsonObject
+}
+
+export type DefinitionNode =
+  | StringNode
+  | IntegerNode
+  | NumberNode
+  | BooleanNode
+  | EnumNode
+  | ObjectNode
+  | MapNode
+  | ArrayNode
+  | ReferenceNode
+  | UnionNode
+  | RefNode
+  | RawNode
+
+export type NodeType = DefinitionNode['type']
+
+/** A field of an object or map: its wire key (any text), whether it is required, and its node (contract §2.3). */
+export interface Field {
+  readonly key: string
+  readonly required: boolean
+  readonly node: DefinitionNode
+}
+
+/** An app's schema as the CMS owns it (contract §2.1, `cms-definition/1`). */
+export interface Definition {
+  readonly format: 'cms-definition/1'
+  readonly schemaVersion: string
+  readonly root: ObjectNode | MapNode
+  /** Named definitions, in order. */
+  readonly definitions: Readonly<Record<string, DefinitionNode>>
+}
+
+export type ProblemSeverity = 'error' | 'warning' | 'strong-warning'
+
+/** A definition error or warning (contract §7.1). */
+export interface Problem {
+  readonly code: string
+  readonly severity: ProblemSeverity
+  readonly message: string
+  /** Instance path template (`/Levels/[]/Puzzles`, `""` = the root); absent when not tied to a place. */
+  readonly path?: string
+  /** JSON Pointer into the definition (`/definitions/stone`). */
+  readonly at?: string
+  readonly depth?: number
+}
+
+export type VersionBump = 'initial' | 'none' | 'patch' | 'minor' | 'major'
+
+/** A breaking or additive change since the current version (contract §3.4). */
+export interface SchemaChange {
+  readonly code: string
+  readonly path: string
+  /** Pointer into the new definition; absent for removals. */
+  readonly at?: string
+  readonly message: string
+}
+
+export interface VersionSuggestion {
+  readonly current: string | null
+  readonly bump: VersionBump
+  readonly suggested: string
+  readonly breakingChanges: readonly SchemaChange[]
+  readonly additiveChanges: readonly SchemaChange[]
+}
+
+export type SchemaSource = 'builder' | 'import-upload' | 'import-app-url' | 'legacy'
+
+export interface SchemaVersionSummary {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  readonly source: SchemaSource
+  readonly sourceUrl: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  /** Contents pinned to this version. */
+  readonly contentCount: number
+  readonly current: boolean
+}
+
+export interface SchemaVersion extends SchemaVersionSummary {
+  readonly definition: Definition
+  /** The authoring schema (contract §5.1). */
+  readonly compiled: JsonObject
+  /** The schema of the documents the app receives (contract §5.2). */
+  readonly publicSchema: JsonObject
+  readonly warnings: readonly Problem[]
+  readonly versionSuggestion: VersionSuggestion
+}
+
+/** The server's verdict on a definition, saving nothing (contract §8.1). */
+export interface CheckResult {
+  readonly ok: boolean
+  readonly errors: readonly Problem[]
+  readonly warnings: readonly Problem[]
+  /** `null` when `ok` is false. */
+  readonly compiled: JsonObject | null
+  readonly publicSchema: JsonObject | null
+  readonly versionSuggestion: VersionSuggestion
+}
+
+export type ImportedFrom = 'import-upload' | 'import-app-url'
+
+export interface ImportResult extends CheckResult {
+  readonly definition: Definition
+  readonly source: ImportedFrom
+  readonly sourceUrl: string | null
+}
+
+/** What an import reads: an uploaded JSON Schema, or the app's own schema fetched once (contract §8.1). */
+export type ImportSource = { readonly from: 'upload'; readonly schema: JsonObject } | { readonly from: 'app-url' }
+
+export interface SaveSchemaInput {
+  readonly definition: Definition
+  /** The revision the admin started from; `null` for an app without a version. */
+  readonly baseRevision: number | null
+  readonly importedFrom?: { readonly source: ImportedFrom; readonly sourceUrl?: string }
+}
+
+/** Where a referenced grapheme, sound or word is used (contract §8.5). */
+export interface Usage {
+  readonly appId: string
+  readonly appName: string
+  readonly contentId: string
+  readonly contentName: string
+  readonly langCode: string
+  readonly references: readonly { readonly path: string; readonly type: ReferenceKind; readonly id: string }[]
+}
+
+export type OutdatedReason = 'changed' | 'missing' | 'wrong-language' | 'snapshot-stale'
+
+/** A reference whose resolved snapshot no longer matches its target (contract §8.3). */
+export interface OutdatedReference {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly id: string
+  readonly reason: OutdatedReason
+}

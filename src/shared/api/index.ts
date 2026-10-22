@@ -1,6 +1,6 @@
 export type * from './CmsApi'
 export type * from './types'
-export { ORIENTATIONS, ROLES, USER_TYPES } from './types'
+export { ORIENTATIONS, PICK_FROM, REFERENCE_KINDS, ROLES, USER_TYPES } from './types'
 export {
   ApiError,
   errorMessage,
