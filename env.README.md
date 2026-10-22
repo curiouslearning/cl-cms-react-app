@@ -75,9 +75,9 @@ the same proxy.
 
 ## 3. Deployed builds: the test and prod sites
 
-The CircleCI pipeline builds the deployed sites from two **committed** settings files, one per environment. They are
-in the repo on purpose: none of the values is secret (they all end up in the public bundle), and a change to them is
-reviewed like code. CircleCI holds no build settings. The pipeline itself is described in [docs/deploy.md](docs/deploy.md).
+The GitHub Actions workflows build the deployed sites from two **committed** settings files, one per environment. They
+are in the repo on purpose: none of the values is secret (they all end up in the public bundle), and a change to them
+is reviewed like code. CI holds no build settings. The pipeline itself is described in [docs/deploy.md](docs/deploy.md).
 
 | File | Built by | Site | Values |
 | ---- | -------- | ---- | ------ |

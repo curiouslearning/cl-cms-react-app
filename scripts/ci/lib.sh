@@ -48,7 +48,7 @@ vite_setting() {
   dir=$(mktemp -d)
   cp "$file" "$dir/.env.$mode"
   dir_for_node=$dir
-  # Git Bash on Windows (local runs) hands Node a Windows path; on CircleCI this is a no-op.
+  # Git Bash on Windows (local runs) hands Node a Windows path; on Linux (CI) this is a no-op.
   if command -v cygpath > /dev/null 2>&1; then dir_for_node=$(cygpath -m "$dir"); fi
   # shellcheck disable=SC2016 # JavaScript, not shell
   if ! value=$(SETTINGS_DIR="$dir_for_node" SETTINGS_MODE="$mode" SETTINGS_KEY="$key" node --input-type=module -e '

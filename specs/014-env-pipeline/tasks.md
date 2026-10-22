@@ -19,9 +19,12 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
 - [X] T004 Workflows: `ci.yml` gains `image` (the web image, built, not pushed) and, on push to `main`,
       `publish-image` (Environment `test`, keyless) → `request-test-deploy`; `dev.yml` fail-closed placeholder;
       `docs/deploy.md` and `CHANGELOG.md`
+- [X] T005 Follow-up 1: `src/app/webImage.spec.ts` reads the Node version from `ci.yml`'s `NODE_VERSION`; delete
+      `.circleci/config.yml`; drop the remaining CircleCI mentions (README, env.README, docs/deploy.md, Dockerfile,
+      `ci.yml`, `jest.config.js`, `lib.sh`, `.gitattributes` comments)
 
 **Follow-up for cms-app-dev** (product test; not changed here):
-1. `src/app/webImage.spec.ts` ("builds with the Node version CI uses"): read the version from
+1. Done in T005. `src/app/webImage.spec.ts` ("builds with the Node version CI uses"): read the version from
    `.github/workflows/ci.yml`'s `NODE_VERSION: '22.23.3'` instead of `.circleci/config.yml`'s `cimg/node:22.23.3`, then
    delete `.circleci/config.yml`.
 2. When prod is built (cl-cms-infra-tofu docs/ENV-PIPELINE.md, decision 6): `.env.cms-prod` to same-origin (empty

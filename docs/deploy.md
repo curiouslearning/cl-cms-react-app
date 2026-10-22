@@ -16,10 +16,9 @@ are placeholders that fail closed.
 - Build settings stay committed per mode (`.env.cms-test`, `.env.cms-prod`; [env.README.md](../env.README.md)).
   `scripts/ci/build.sh test|prod` checks them and the bundle; the image is built with `BUILD_MODE=cms-test` (same
   origin). Prod will take the same image once `.env.cms-prod` is same-origin too (specs/014-env-pipeline, follow-up 2).
-- **Retired, still in the tree only because a product test reads it**: `.circleci/config.yml` (its workflow is
-  `when: false`; `src/app/webImage.spec.ts` reads its Node version). `firebase.json` stays as the web image's
-  behavioural reference (`src/app/hosting.spec.ts`). The Firebase Hosting deploy, the release-please flow and their
-  scripts are gone.
+- **Retired**: CircleCI (`.circleci/config.yml` is deleted; `src/app/webImage.spec.ts` now reads the Node version from
+  `ci.yml`'s `NODE_VERSION`). `firebase.json` stays as the web image's behavioural reference
+  (`src/app/hosting.spec.ts`). The Firebase Hosting deploy, the release-please flow and their scripts are gone.
 
 ## Checking changes locally
 

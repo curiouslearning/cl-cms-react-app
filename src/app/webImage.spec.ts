@@ -119,7 +119,8 @@ describe('web image build (spec 012, Dockerfile and .dockerignore)', () => {
   })
 
   it('builds with the Node version CI uses, within the engines range', () => {
-    const ci = read('.circleci/config.yml').match(/cimg\/node:(\d+\.\d+\.\d+)/)?.[1]
+    // GitHub Actions sets up this Node in every job (specs/014-env-pipeline, T005).
+    const ci = read('.github/workflows/ci.yml').match(/^\s+NODE_VERSION: '(\d+\.\d+\.\d+)'/m)?.[1]
     expect(ci).toBeDefined()
     expect(froms[0]?.startsWith(`node:${String(ci)}-alpine@`)).toBe(true)
     const engines: unknown = JSON.parse(read('package.json'))
