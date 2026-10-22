@@ -27,6 +27,14 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       image's behaviour is covered by `webImage.spec.ts` and `check-server.mjs`); drop the `.firebase*` ignores and
       the Hosting mentions (env.README §3, docs/deploy.md, Caddyfile, `.env.cms-test`, `.env.example`, `lib.sh`,
       `createApi.spec.ts`, CHANGELOG)
+- [X] T007 QA fix (constitution Principle VIII): `spec.md` and `plan.md` for the app's part of the pipeline, citing
+      cl-cms-infra-tofu `docs/ENV-PIPELINE.md` for the cross-repo design
+- [ ] T008 QA fix (coverage gap): `src/app/workflows.spec.ts` checks the workflows' structure (publish-image,
+      request-test-deploy, the dev placeholder, the only Google login, Firebase and CircleCI gone), mirroring
+      cl-cms-express-api `src/shared/runtime/__tests__/workflows.service.feature`; `src/test/workflowYaml.ts` reads the
+      YAML subset without a new dependency (plan.md)
+- [ ] T009 Fix T003: `scripts/ci/publish-image.sh` cites ENV-PIPELINE.md open decision 6 (one web image), not 7
+- [ ] T010 Delivery: `test-plan.md` (every acceptance criterion traced to its tests, gate results) and `CHANGELOG.md`
 
 **Follow-up for cms-app-dev** (product test; not changed here):
 1. Done in T005. `src/app/webImage.spec.ts` ("builds with the Node version CI uses"): read the version from
