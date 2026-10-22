@@ -161,19 +161,44 @@ const MANIFESTS: readonly Manifest[] = [
   },
 ]
 
-/** The English letters a–z, each with one phoneme (label = the letter, no IPA) and one sound, no files (contract v1). */
+/** The English letters a–z, each with one sound and no files (contract v1). */
 const LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
 
-/** Seed ids: readable and stable, so tests and manual QA can address them (`/graphemes/gr-en-c`). */
-export const seedIds = {
-  grapheme: (letter: string) => `gr-en-${letter}`,
-  phoneme: (letter: string) => `ph-en-${letter}`,
-  sound: (letter: string) => `snd-en-${letter}`,
-  word: (text: string) => `wd-en-${text}`,
-} as const
+/**
+ * Each letter's phoneme: an IPA-like label and its IPA (spec 013, research R15), so a sound reads like `c — /k/`. `c`
+ * and `k` share `/k/`, as in English.
+ */
+const PHONEMES: Readonly<Record<string, { readonly label: string; readonly ipa: string }>> = {
+  a: { label: '/a/', ipa: 'æ' }, b: { label: '/b/', ipa: 'b' }, c: { label: '/k/', ipa: 'k' }, d: { label: '/d/', ipa: 'd' },
+  e: { label: '/e/', ipa: 'ɛ' }, f: { label: '/f/', ipa: 'f' }, g: { label: '/g/', ipa: 'ɡ' }, h: { label: '/h/', ipa: 'h' },
+  i: { label: '/i/', ipa: 'ɪ' }, j: { label: '/dʒ/', ipa: 'dʒ' }, k: { label: '/k/', ipa: 'k' }, l: { label: '/l/', ipa: 'l' },
+  m: { label: '/m/', ipa: 'm' }, n: { label: '/n/', ipa: 'n' }, o: { label: '/o/', ipa: 'ɒ' }, p: { label: '/p/', ipa: 'p' },
+  q: { label: '/kw/', ipa: 'kw' }, r: { label: '/r/', ipa: 'r' }, s: { label: '/s/', ipa: 's' }, t: { label: '/t/', ipa: 't' },
+  u: { label: '/u/', ipa: 'ʌ' }, v: { label: '/v/', ipa: 'v' }, w: { label: '/w/', ipa: 'w' }, x: { label: '/ks/', ipa: 'ks' },
+  y: { label: '/j/', ipa: 'j' }, z: { label: '/z/', ipa: 'z' },
+}
+
+const phonemeOf = (letter: string) => PHONEMES[letter] ?? { label: `/${letter}/`, ipa: letter }
+
+/** A seed UUID: a kind digit and a number (`10000000-0000-4000-8000-000000000003`), stable for tests and manual QA. */
+export const seedUuid = (kind: number, n: number) => `${String(kind)}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+const letterNumber = (letter: string) => LETTERS.indexOf(letter) + 1
 
 /** English words built from the seeded letters, with their segments. */
 const WORDS = ['cat', 'dog', 'map']
+
+/**
+ * Seed ids (spec 013, research R15): UUIDs, as the API's are, so references to them pass the compiled schemas' id
+ * pattern. Graphemes `1…`, phonemes `2…`, sounds `3…`, words `6…`, numbered by letter (a = 1) or word.
+ */
+export const seedIds = {
+  grapheme: (letter: string) => seedUuid(1, letterNumber(letter)),
+  /** The phoneme of a letter's sound (`c` and `k` share one). */
+  phoneme: (letter: string) => seedUuid(2, letterNumber(letter === 'k' ? 'c' : letter)),
+  sound: (letter: string) => seedUuid(3, letterNumber(letter)),
+  word: (text: string) => seedUuid(6, WORDS.indexOf(text) + 1),
+} as const
 
 function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> {
   const stamp = at(2)
@@ -186,11 +211,11 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
     createdAt: stamp,
     updatedAt: stamp,
   }))
-  const phonemes: PhonemeRecord[] = LETTERS.map((letter) => ({
+  const phonemes: PhonemeRecord[] = LETTERS.filter((letter) => letter !== 'k').map((letter) => ({
     id: seedIds.phoneme(letter),
     languageCode: 'en',
-    label: letter,
-    ipa: null,
+    label: phonemeOf(letter).label,
+    ipa: phonemeOf(letter).ipa,
     createdAt: stamp,
     updatedAt: stamp,
   }))

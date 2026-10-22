@@ -26,7 +26,7 @@ describe('GraphemeListPage (spec 007, US2)', () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.graphemes.uploadImage(seedIds.grapheme('a'), new File(['p'], 'a.png', { type: 'image/png' }))
     await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), new File(['a'], 'a.mp3', { type: 'audio/mpeg' }))
-    const k = await mock.api.phonemes.create({ languageCode: 'en', label: '/s/' })
+    const k = await mock.api.phonemes.create({ languageCode: 'en', label: '/θ/' })
     await mock.api.graphemes.addSound(seedIds.grapheme('c'), k.id)
     render('user', mock)
     const list = within(await table())
@@ -35,8 +35,8 @@ describe('GraphemeListPage (spec 007, US2)', () => {
     const texts = list.getAllByRole('link').map((l) => l.textContent)
     expect(texts).toHaveLength(26)
     expect(texts.slice(0, 3)).toEqual(['a', 'b', 'c'])
-    expect(row('a').getAllByRole('cell').map((c) => c.textContent)).toEqual(['a', 'a', 'yes', '1 of 1'])
-    expect(row('c').getAllByRole('cell').map((c) => c.textContent)).toEqual(['c', 'c, /s/', 'no', '0 of 2'])
+    expect(row('a').getAllByRole('cell').map((c) => c.textContent)).toEqual(['a', '/a/', 'yes', '1 of 1'])
+    expect(row('c').getAllByRole('cell').map((c) => c.textContent)).toEqual(['c', '/k/, /θ/', 'no', '0 of 2'])
   })
 
   it('follows the language picker', async () => {
@@ -60,9 +60,9 @@ describe('GraphemeListPage (spec 007, US2)', () => {
   it('opens a grapheme from its row, by pointer anywhere in the row or by its link', async () => {
     const { router } = render()
     await table()
-    expect(screen.getByRole('link', { name: 'c' })).toHaveAttribute('href', '/graphemes/gr-en-c')
+    expect(screen.getByRole('link', { name: 'c' })).toHaveAttribute('href', `/graphemes/${seedIds.grapheme('c')}`)
     await userEvent.click(row('c').getAllByRole('cell')[2] ?? document.body)
-    expect(router.state.location.pathname).toBe('/graphemes/gr-en-c')
+    expect(router.state.location.pathname).toBe(`/graphemes/${seedIds.grapheme('c')}`)
   })
 
   it('offers "New grapheme" to editors', async () => {

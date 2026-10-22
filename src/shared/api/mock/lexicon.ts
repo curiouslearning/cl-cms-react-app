@@ -3,7 +3,7 @@ import { ApiError } from '../errors'
 import type { Grapheme, Phoneme, Sound, Word } from '../types'
 import {
   findLanguage,
-  newId,
+  newUuid,
   type GraphemeRecord,
   type MockDb,
   type PhonemeRecord,
@@ -254,7 +254,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         ensureUniqueGrapheme(rt.db, languageCode, text)
         const now = rt.nowIso()
         const record: GraphemeRecord = {
-          id: newId(rt.db, 'gr'),
+          id: newUuid(rt.db),
           languageCode,
           text,
           notes: (input.notes ?? '').trim(),
@@ -314,7 +314,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         }
         const now = rt.nowIso()
         const record: SoundRecord = {
-          id: newId(rt.db, 'snd'),
+          id: newUuid(rt.db),
           graphemeId: id,
           phonemeId,
           audio: null,
@@ -394,7 +394,7 @@ export function mockPhonemes(rt: MockRuntime): PhonemesApi {
         ensureUniquePhoneme(rt.db, languageCode, label)
         const now = rt.nowIso()
         const record: PhonemeRecord = {
-          id: newId(rt.db, 'ph'),
+          id: newUuid(rt.db),
           languageCode,
           label,
           ipa: input.ipa?.trim() || null,
@@ -445,7 +445,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
         ensureUniqueWord(rt.db, languageCode, text)
         const now = rt.nowIso()
         const record: WordRecord = {
-          id: newId(rt.db, 'wd'),
+          id: newUuid(rt.db),
           languageCode,
           text,
           audio: null,

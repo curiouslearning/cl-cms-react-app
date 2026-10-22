@@ -44,7 +44,7 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
       screen.getByText('The schema will be loaded from https://demo.example.org/play/content-schema.json when you save.'),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Create app' }))
-    expect(await location()).toHaveTextContent(/^\/apps\/app-/)
+    expect(await location()).toHaveTextContent(/^\/apps\/[0-9a-f-]{36}$/)
     expect(create).toHaveBeenCalledWith({ name: 'Demo', url: 'https://demo.example.org/play?x=1' })
     expect(await screen.findByText('App "Demo" created, schema 2.1.0 loaded from the app')).toBeInTheDocument()
   })
@@ -80,7 +80,7 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     await userEvent.upload(screen.getByLabelText('Schema file (JSON)'), schemaFile(schema))
     expect(await screen.findByText('Schema version: 2.0.0')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Create app' }))
-    expect(await location()).toHaveTextContent(/^\/apps\/app-/)
+    expect(await location()).toHaveTextContent(/^\/apps\/[0-9a-f-]{36}$/)
     expect(create).toHaveBeenCalledWith({ name: 'Gone', url: 'https://gone.invalid/', schema })
     expect(await screen.findByText('App "Gone" created, schema 2.0.0 from the file')).toBeInTheDocument()
   })

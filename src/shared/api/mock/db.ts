@@ -169,6 +169,15 @@ export function newId(db: MockDb, prefix: string): string {
   return `${prefix}-${db.nextId}`
 }
 
+/**
+ * A new UUID-shaped id, as the API creates for graphemes, phonemes, sounds, words, apps and contents (spec 013): the
+ * compiled schemas check reference ids against the UUID pattern. Deterministic (`9…` + the counter) for tests.
+ */
+export function newUuid(db: MockDb): string {
+  db.nextId += 1
+  return `90000000-0000-4000-8000-${String(db.nextId).padStart(12, '0')}`
+}
+
 export function findEngine(db: MockDb, slug: string): Engine | undefined {
   return db.engines.find((e) => e.slug === slug)
 }

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 
 import { SignInError, type Role, type SessionInfo, type SignInFailure } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 import type { RouteErrorVariant } from './pages/RouteErrorPage'
@@ -34,9 +35,9 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
   // Spec 007: the language-scoped sections, their lists and a saved item's page.
   ['/graphemes', 'Graphemes'],
-  ['/graphemes/gr-en-c', 'Graphemes'],
+  [`/graphemes/${seedIds.grapheme('c')}`, 'Graphemes'],
   ['/words', 'Words'],
-  ['/words/wd-en-cat', 'Words'],
+  [`/words/${seedIds.word('cat')}`, 'Words'],
   ['/inventory', 'Inventory'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],

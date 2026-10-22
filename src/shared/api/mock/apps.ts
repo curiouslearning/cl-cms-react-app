@@ -2,7 +2,7 @@ import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
 import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
-import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
+import { findLanguage, newUuid, type AppContentRecord, type AppRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 
@@ -204,7 +204,7 @@ export function mockApps(rt: MockRuntime): AppsApi {
         const { schema, schemaVersion } = uploaded ?? loadSchema(rt, url)
         const now = rt.nowIso()
         const app: AppRecord = {
-          id: newId(rt.db, 'app'),
+          id: newUuid(rt.db),
           name,
           url,
           schema,
@@ -278,7 +278,7 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         requireUniqueContentName(rt.db, appId, name, langCode, null)
         const now = rt.nowIso()
         const content: AppContentRecord = {
-          id: newId(rt.db, 'ac'),
+          id: newUuid(rt.db),
           appId,
           name,
           langCode,

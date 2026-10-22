@@ -19,7 +19,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 2: Foundational (API types, client, mock server logic)
 
-- [ ] T002 Seed ids and phoneme labels (research R15, A5): grapheme, sound and word ids in
+- [X] T002 Seed ids and phoneme labels (research R15, A5): grapheme, sound and word ids in
   `src/shared/api/mock/seed.ts` become UUIDs (`seedIds` keeps readable helpers), new ids from the mock are UUIDs
   (`src/shared/api/mock/db.ts` `newUuid`), seed phonemes get IPA-like labels (`/k/`); update the specs that hard-code
   ids or labels

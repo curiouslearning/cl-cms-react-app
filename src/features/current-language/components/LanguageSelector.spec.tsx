@@ -5,7 +5,7 @@ import { Link, Outlet } from 'react-router'
 
 import { ApiError, type CmsApi } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
-import { defaultSeed } from '@/shared/api/mock/seed'
+import { defaultSeed, seedIds } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
 import { LANGUAGE_KEY } from '../model/currentLanguage'
@@ -174,14 +174,14 @@ describe('useListOnLanguageChange (spec 007, FR-005)', () => {
   beforeEach(() => window.localStorage.clear())
 
   it('stays on the page while the language is unchanged', async () => {
-    const { router } = setup({ url: '/graphemes/gr-en-c' })
+    const { router } = setup({ url: `/graphemes/${seedIds.grapheme('c')}` })
     expect(await picker()).toHaveValue('en')
     expect(screen.getByText('grapheme page')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/graphemes/gr-en-c')
+    expect(router.state.location.pathname).toBe(`/graphemes/${seedIds.grapheme('c')}`)
   })
 
   it('opens the list when another language is chosen', async () => {
-    const { router } = setup({ url: '/graphemes/gr-en-c' })
+    const { router } = setup({ url: `/graphemes/${seedIds.grapheme('c')}` })
     await userEvent.selectOptions(await picker(), 'sw')
     expect(await screen.findByText('graphemes list')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/graphemes')

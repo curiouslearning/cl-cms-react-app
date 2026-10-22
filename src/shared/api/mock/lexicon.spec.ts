@@ -17,16 +17,17 @@ async function status(promise: Promise<unknown>): Promise<number | null> {
 }
 
 describe('mock API: graphemes (spec 007, contract v1)', () => {
-  it('seeds English a–z, each with one phoneme labelled by the letter and one sound, no files', async () => {
+  it('seeds English a–z, each with one sound whose phoneme has an IPA-like label (`c` → `/k/`), no files', async () => {
     const { api } = user()
     const graphemes = await api.graphemes.list('en')
     expect(graphemes.map((g) => g.text)).toEqual([...'abcdefghijklmnopqrstuvwxyz'])
     for (const g of graphemes) {
       expect(g).toMatchObject({ languageCode: 'en', notes: '', hasImage: false })
       expect(g.sounds).toEqual([
-        { id: expect.any(String), graphemeId: g.id, phoneme: { id: expect.any(String), label: g.text, ipa: null }, hasAudio: false, sortOrder: 0, publicAudioUrl: null },
+        { id: expect.any(String), graphemeId: g.id, phoneme: { id: expect.any(String), label: expect.stringMatching(/^\/.+\/$/), ipa: expect.any(String) }, hasAudio: false, sortOrder: 0, publicAudioUrl: null },
       ])
     }
+    expect(graphemes.find((g) => g.text === 'c')?.sounds[0]?.phoneme).toMatchObject({ label: '/k/', ipa: 'k' })
     expect(await api.graphemes.list('sw')).toEqual([])
   })
 
@@ -99,10 +100,10 @@ describe('mock API: graphemes (spec 007, contract v1)', () => {
 describe('mock API: sounds', () => {
   it('adds a sound for a phoneme of the same language, refusing duplicates (409) and other languages (400)', async () => {
     const { api } = user()
-    const s = await api.phonemes.create({ languageCode: 'en', label: '/s/', ipa: 's' })
+    const s = await api.phonemes.create({ languageCode: 'en', label: '/ʃ/', ipa: 'ʃ' })
     const sound = await api.graphemes.addSound(seedIds.grapheme('c'), s.id)
-    expect(sound).toEqual({ id: expect.any(String), graphemeId: seedIds.grapheme('c'), phoneme: { id: s.id, label: '/s/', ipa: 's' }, hasAudio: false, sortOrder: 1, publicAudioUrl: null })
-    expect((await api.graphemes.get(seedIds.grapheme('c'))).sounds.map((x) => x.phoneme.label)).toEqual(['c', '/s/'])
+    expect(sound).toEqual({ id: expect.any(String), graphemeId: seedIds.grapheme('c'), phoneme: { id: s.id, label: '/ʃ/', ipa: 'ʃ' }, hasAudio: false, sortOrder: 1, publicAudioUrl: null })
+    expect((await api.graphemes.get(seedIds.grapheme('c'))).sounds.map((x) => x.phoneme.label)).toEqual(['/k/', '/ʃ/'])
     expect(await status(api.graphemes.addSound(seedIds.grapheme('c'), s.id))).toBe(409)
     const swahili = await api.phonemes.create({ languageCode: 'sw', label: 'ng' })
     expect(await status(api.graphemes.addSound(seedIds.grapheme('c'), swahili.id))).toBe(400)
@@ -110,9 +111,9 @@ describe('mock API: sounds', () => {
 
   it('updates the phoneme or order of a sound', async () => {
     const { api } = user()
-    const k = await api.phonemes.create({ languageCode: 'en', label: '/k/' })
+    const k = await api.phonemes.create({ languageCode: 'en', label: '/θ/' })
     const updated = await api.graphemes.updateSound(seedIds.grapheme('c'), seedIds.sound('c'), { phonemeId: k.id, sortOrder: 3 })
-    expect(updated).toMatchObject({ phoneme: { label: '/k/' }, sortOrder: 3 })
+    expect(updated).toMatchObject({ phoneme: { label: '/θ/' }, sortOrder: 3 })
   })
 
   it('removes a sound no word uses and refuses one that a word uses (409)', async () => {
@@ -174,7 +175,7 @@ describe('mock API: audio aliases (contract update)', () => {
 describe('mock API: phonemes', () => {
   it('lists, creates, updates and deletes phonemes, sorted by label', async () => {
     const { api } = user()
-    expect((await api.phonemes.list('en')).map((p) => p.label).slice(0, 3)).toEqual(['a', 'b', 'c'])
+    expect((await api.phonemes.list('en')).map((p) => p.label).slice(0, 3)).toEqual(['/a/', '/b/', '/d/'])
     const sh = await api.phonemes.create({ languageCode: 'en', label: ' /ʃ/ ', ipa: ' ʃ ' })
     expect(sh).toEqual({ id: expect.any(String), languageCode: 'en', label: '/ʃ/', ipa: 'ʃ' })
     expect(await api.phonemes.create({ languageCode: 'en', label: '/x/' })).toMatchObject({ ipa: null })
@@ -185,7 +186,7 @@ describe('mock API: phonemes', () => {
 
   it('refuses a duplicate label (409), an empty label (400) and deleting a phoneme a sound uses (409)', async () => {
     const { api } = user()
-    expect(await status(api.phonemes.create({ languageCode: 'en', label: 'a' }))).toBe(409)
+    expect(await status(api.phonemes.create({ languageCode: 'en', label: '/a/' }))).toBe(409)
     expect(await status(api.phonemes.create({ languageCode: 'en', label: ' ' }))).toBe(400)
     expect(await status(api.phonemes.remove(seedIds.phoneme('a')))).toBe(409)
   })
@@ -197,9 +198,9 @@ describe('mock API: words', () => {
     const words = await api.words.list('en')
     expect(words.map((w) => w.text)).toEqual(['cat', 'dog', 'map'])
     expect(words[0]?.segments.map((s) => [s.position, s.sound.graphemeText, s.sound.phoneme.label])).toEqual([
-      [0, 'c', 'c'],
-      [1, 'a', 'a'],
-      [2, 't', 't'],
+      [0, 'c', '/k/'],
+      [1, 'a', '/a/'],
+      [2, 't', '/t/'],
     ])
     expect(words[0]).toMatchObject({ languageCode: 'en', hasAudio: false })
   })

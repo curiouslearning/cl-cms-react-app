@@ -38,7 +38,7 @@ describe('WordDetailPage: new word (spec 007, US4)', () => {
     expect(region.getByText('Language: English (en)')).toBeInTheDocument()
     await userEvent.type(region.getByLabelText('Text'), 'bat')
     await userEvent.click(region.getByRole('button', { name: 'Auto-fill from text' }))
-    expect(chips(region)).toEqual(['segment 1, b (b)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(chips(region)).toEqual(['segment 1, b (/b/)', 'segment 2, a (/a/)', 'segment 3, t (/t/)'])
     await userEvent.click(region.getByRole('button', { name: 'Create word' }))
     expect(await screen.findByRole('region', { name: 'Word "bat"' })).toBeInTheDocument()
     const saved = controls.db.words.find((w) => w.text === 'bat')
@@ -118,7 +118,7 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     open(CAT)
     const region = within(await form('Word "cat"'))
     expect(region.getByLabelText('Text')).toHaveValue('cat')
-    expect(chips(region)).toEqual(['segment 1, c (c)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(chips(region)).toEqual(['segment 1, c (/k/)', 'segment 2, a (/a/)', 'segment 3, t (/t/)'])
   })
 
   it('saves a changed text and reordered segments, even when they no longer spell it', async () => {
@@ -126,9 +126,9 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     const region = within(await form('Word "cat"'))
     await userEvent.clear(region.getByLabelText('Text'))
     await userEvent.type(region.getByLabelText('Text'), 'act')
-    await userEvent.click(region.getByRole('button', { name: 'Move segment 2, a (a) earlier' }))
+    await userEvent.click(region.getByRole('button', { name: 'Move segment 2, a (/a/) earlier' }))
     expect(region.queryByRole('note')).not.toBeInTheDocument()
-    await userEvent.click(region.getByRole('button', { name: 'Remove segment 3, t (t)' }))
+    await userEvent.click(region.getByRole('button', { name: 'Remove segment 3, t (/t/)' }))
     expect(region.getByRole('note')).toHaveTextContent('The segments spell "ac", not "act". You can still save.')
     await userEvent.click(region.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Word saved')).toBeInTheDocument()
@@ -219,7 +219,7 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     jest.spyOn(mock.api.graphemes, 'list').mockRejectedValueOnce(new Error('Gateway timeout'))
     open(CAT, 'user', mock)
     const region = within(await form('Word "cat"'))
-    expect(chips(region)).toEqual(['segment 1, c (c)', 'segment 2, a (a)', 'segment 3, t (t)'])
+    expect(chips(region)).toEqual(['segment 1, c (/k/)', 'segment 2, a (/a/)', 'segment 3, t (/t/)'])
     expect(region.getByRole('alert')).toHaveTextContent("Couldn't load the language's graphemes, so the segments can't be changed: Gateway timeout")
     // The segment builder is disabled...
     expect(region.queryByRole('button', { name: /Move|Remove segment|Add segment|Auto-fill/ })).not.toBeInTheDocument()
@@ -243,7 +243,7 @@ describe('WordDetailPage: a saved word (spec 007, US4)', () => {
     })
     await userEvent.click(region.getByRole('button', { name: 'Try again to load the graphemes' }))
     expect(await region.findByLabelText('Sound to add')).toBeInTheDocument()
-    expect(region.getByRole('button', { name: 'Move segment 2, a (a) earlier' })).toBeInTheDocument()
+    expect(region.getByRole('button', { name: 'Move segment 2, a (/a/) earlier' })).toBeInTheDocument()
     expect(region.queryByRole('alert')).not.toBeInTheDocument()
   })
 
