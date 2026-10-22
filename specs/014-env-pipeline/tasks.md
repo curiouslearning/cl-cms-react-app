@@ -42,3 +42,8 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
    delete `.circleci/config.yml`.
 2. When prod is built (cl-cms-infra-tofu docs/ENV-PIPELINE.md, decision 6): `.env.cms-prod` to same-origin (empty
    `VITE_API_BASE_URL`), so the tested `web` image is the prod image.
+- [X] T011 `ci.yml` follows cl-cms-infra-tofu 004 T009/T013: `publish-image` logs in as the publisher
+      (`GCP_PUBLISHER_SERVICE_ACCOUNT`, registry writer only); `request-test-deploy` checks out with `fetch-depth: 0` and
+      passes `GITHUB_TOKEN`, so `propose-pin.sh` can refuse a commit that is not main's tip or is older than the pin
+      (made by devops on `chore/env-pipeline-publisher` while T008-T010 were in progress; merge it into `chore/env-pipeline`)
+
