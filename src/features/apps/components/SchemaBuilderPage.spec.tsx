@@ -118,6 +118,22 @@ describe('SchemaBuilderPage (spec 013, US1; research R18)', () => {
     await waitFor(() => expect(check).toHaveBeenCalledTimes(2))
   })
 
+  it('previews the content form from the latest check and follows the edits (scenario 9)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.schemas.save(FTM, { definition: tiny('3.0.0'), baseRevision: 1 })
+    render(`/apps/${FTM}/schema`, mock)
+    const preview = within(await screen.findByRole('region', { name: 'Preview of the content form' }))
+    expect(await preview.findByRole('textbox', { name: 'only field' })).toBeInTheDocument()
+    expect(preview.getByText('What editors will see. Nothing typed here is saved.')).toBeInTheDocument()
+    await userEvent.click((await tree()).getByRole('button', { name: 'Add field to Document' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), 'Player name')
+    expect(await preview.findByRole('textbox', { name: 'Player name' })).toBeInTheDocument()
+    // A definition with an error keeps the last good preview, saying so.
+    await userEvent.type(screen.getByRole('textbox', { name: 'Pattern' }), '(a+)+')
+    expect(await preview.findByText(/^Showing the last schema without errors/)).toBeInTheDocument()
+    expect(preview.getByRole('textbox', { name: 'Player name' })).toBeInTheDocument()
+  })
+
   it('has no accessibility violations', async () => {
     const { container } = render(`/apps/${FTM}/schema`)
     await tree()

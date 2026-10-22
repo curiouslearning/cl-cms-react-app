@@ -12,6 +12,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { CheckStatus } from '../builder/CheckStatus'
+import { PreviewPanel } from '../builder/PreviewPanel'
 import { ProblemMarker, ProblemSummary, ProblemText } from '../builder/ProblemSummary'
 import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilder'
 import { useSchemaCheck } from '../builder/useSchemaCheck'
@@ -90,6 +91,7 @@ function Builder({ loaded }: { readonly loaded: Loaded }) {
         }}
       />
       {check.state.status === 'ready' ? <ProblemSummary problems={problems} rows={rows} onSelect={(pointer) => builder.current?.select(pointer)} /> : null}
+      <PreviewPanel schema={check.lastCompiled} stale={!(check.state.status === 'ready' && check.state.result.compiled === check.lastCompiled)} />
     </Stack>
   )
 }

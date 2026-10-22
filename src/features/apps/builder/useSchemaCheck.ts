@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { ApiError, errorMessage, useApi, type CheckResult, type Definition } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type CheckResult, type Definition, type JsonObject } from '@/shared/api'
 
 /** How long the builder waits after the last edit before asking the server (spec 013, research R4). */
 export const CHECK_DELAY_MS = 400
@@ -36,10 +36,19 @@ function failure(error: unknown): string {
  * kept, and an answer is shown only while it is about the current definition (the same object: every edit makes a new
  * tree); otherwise the state is `checking`. `retry` asks again after a failure.
  */
-export function useSchemaCheck(appId: string | null, definition: Definition): { readonly state: CheckState; readonly retry: () => void } {
+export function useSchemaCheck(
+  appId: string | null,
+  definition: Definition,
+): {
+  readonly state: CheckState
+  readonly retry: () => void
+  /** The authoring schema of the latest check without errors (for the preview); `null` before there is one. */
+  readonly lastCompiled: JsonObject | null
+} {
   const api = useApi()
   const [attempt, setAttempt] = useState(0)
   const [settled, setSettled] = useState<Settled | null>(null)
+  const [lastCompiled, setLastCompiled] = useState<JsonObject | null>(null)
 
   useEffect(() => {
     if (appId === null) return undefined
@@ -47,7 +56,9 @@ export function useSchemaCheck(appId: string | null, definition: Definition): { 
     const timer = setTimeout(() => {
       api.schemas.check(appId, definition).then(
         (result) => {
-          if (active) setSettled({ definition, attempt, state: { status: 'ready', result } })
+          if (!active) return
+          setSettled({ definition, attempt, state: { status: 'ready', result } })
+          if (result.compiled) setLastCompiled(result.compiled)
         },
         (error: unknown) => {
           if (active) setSettled({ definition, attempt, state: { status: 'failed', message: failure(error) } })
@@ -62,7 +73,7 @@ export function useSchemaCheck(appId: string | null, definition: Definition): { 
 
   const state: CheckState =
     appId === null ? { status: 'off' } : settled && settled.definition === definition && settled.attempt === attempt ? settled.state : { status: 'checking' }
-  return { state, retry: () => setAttempt((n) => n + 1) }
+  return { state, retry: () => setAttempt((n) => n + 1), lastCompiled }
 }
 
 /** Whether the latest check allows saving: it is about the current definition and found no error (FR-003). */
