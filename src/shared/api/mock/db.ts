@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   Channel,
+  ContentVersionSource,
   Definition,
   Engine,
   InventoryItem,
@@ -17,6 +18,7 @@ import type {
   SessionUser,
   VersionSuggestion,
 } from '../types'
+import type { StoredReference } from './schema/references'
 
 /** A reserved core slug; `title` is set by its first core upload. */
 export interface CoreRecord {
@@ -154,13 +156,30 @@ export interface AppContentRecord {
   name: string
   langCode: string
   schemaVersion: string
-  /** The schema revision the content was last validated against (until content versions, task T020). */
-  schemaRevision: number | null
+  /** The mirror (contract v5 §8.3.4): the served version's document, else the newest live one's, else the stored one. */
   data: unknown
   readonly createdAt: string
   updatedAt: string
   readonly createdBy: string | null
   updatedBy: string | null
+  /** The previous release edited it after this release did (contract §8.3.4); only the seed sets it (A6). */
+  previousReleaseEdit: boolean
+}
+
+/** One immutable version of a content (spec 013, contract v5 §8.3): its document for one schema revision. */
+export interface ContentVersionRecord {
+  readonly id: string
+  readonly contentId: string
+  readonly schemaRevision: number
+  readonly source: ContentVersionSource
+  readonly basedOnVersionId: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly data: JsonObject
+  /** The resolved document; `null` when it has no references (or they could not be resolved, an adopted version). */
+  readonly resolved: unknown
+  readonly resolvedAt: string | null
+  readonly references: readonly StoredReference[]
 }
 
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
@@ -184,6 +203,7 @@ export interface MockDb {
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   appContents: AppContentRecord[]
+  contentVersions: ContentVersionRecord[]
   nextId: number
 }
 

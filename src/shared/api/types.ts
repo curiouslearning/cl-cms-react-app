@@ -530,36 +530,113 @@ export interface AppPatch {
   readonly schema?: JsonObject
 }
 
+/** What the public content URL answers for a content (contract v5 §6.6). */
+export type PublicStatus = 'served' | 'legacy' | 'not-resolved' | 'missing-version'
+
+/** A content's newest version for one schema version (contract v5 §8.3). */
+export interface LiveContentVersion {
+  readonly id: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly createdAt: string
+  readonly createdBy: string
+  /** Its schema version is the active one (it is the served version). */
+  readonly active: boolean
+  readonly schemaOutdated: boolean
+  readonly referencesOutdated: boolean
+}
+
 /** A content as the list shows it (without its document). */
 export interface ContentSummary {
   readonly id: string
   readonly appId: string
   readonly name: string
   readonly langCode: string
-  /** The app's schema version when this content was last validated. */
+  /** The served version's schema version, else the stored document's (legacy). */
   readonly schemaVersion: string
   /** The absolute address the launched app fetches the document from (the API's; amended contract). */
   readonly publicUrl: string
   readonly createdAt: string
   readonly updatedAt: string
+  /** The served version's schema revision; `null` when the content is not served from a version (spec 013, v5). */
+  readonly schemaRevision: number | null
+  /** One per schema revision the content has a version for, by revision; empty when unversioned. */
+  readonly versions: readonly LiveContentVersion[]
+  /** No version for the app's active schema version. */
+  readonly schemaOutdated: boolean
+  /** The served version's references are outdated. */
+  readonly referencesOutdated: boolean
+  /** The previous release edited the content after this release did (contract §8.3.4). */
+  readonly previousReleaseEdit: boolean
+  readonly publicStatus: PublicStatus
+}
+
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted'
+
+/** One immutable version of a content (contract v5 §8.3). */
+export interface ContentVersionSummary {
+  readonly id: string
+  readonly contentId: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly source: ContentVersionSource
+  readonly basedOnVersionId: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  /** The newest for its schema version. */
+  readonly live: boolean
+  /** Live, and its schema version is the active one. */
+  readonly served: boolean
+  readonly schemaOutdated: boolean
+  readonly hasReferences: boolean
+  /** `null` when it has no resolved snapshot. */
+  readonly resolvedAt: string | null
+}
+
+export interface ContentVersion extends ContentVersionSummary {
+  readonly data: JsonObject
+  /** Computed for live versions; `false` for superseded ones. */
+  readonly referencesOutdated: boolean
+  readonly outdatedReferences: readonly OutdatedReference[]
+}
+
+/** A copy of a content version validated against another schema version; nothing stored (contract §8.3.2). */
+export interface PreparedContentVersion {
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  /** The source version; `null` when copied from an unversioned content's stored document. */
+  readonly basedOnVersionId: string | null
+  readonly data: JsonObject
+  readonly ok: boolean
+  readonly issues: readonly ValidationIssue[]
 }
 
 /** A JSON document for one app in one language. */
 export interface AppContent extends ContentSummary {
-  /** The document (any JSON value). */
+  /** The shown version's document (any JSON value). */
   readonly data: unknown
+  /** The shown version; `null` for an unversioned content. */
+  readonly version: ContentVersionSummary | null
+  readonly resolvedAt: string | null
+  readonly outdatedReferences: readonly OutdatedReference[]
 }
 
 export interface ContentInput {
   readonly name: string
   readonly langCode: string
   readonly data: unknown
+  /** The target schema revision; the active one by default. */
+  readonly schemaRevision?: number
 }
 
 export interface ContentPatch {
   readonly name?: string
   readonly langCode?: string
+  /** A new document: a new content version for `schemaRevision`. Leave it out for a rename. */
   readonly data?: unknown
+  readonly schemaRevision?: number
+  /** The version the editor started from. */
+  readonly basedOnVersionId?: string
 }
 
 // ── Schema definitions and versions (spec 013, contract v4 §2–§9) ────────────

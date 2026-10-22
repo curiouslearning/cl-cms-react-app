@@ -193,6 +193,13 @@ describe('mock app contents (spec 008, contract §2)', () => {
         publicUrl: `${window.location.origin}/api/public/contents/${STARTER}`,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
+        // Spec 013: served from its version for the active revision 1.
+        schemaRevision: 1,
+        versions: [expect.objectContaining({ schemaRevision: 1, schemaVersion: '2.1.0', active: true, schemaOutdated: false, referencesOutdated: false })],
+        schemaOutdated: false,
+        referencesOutdated: false,
+        previousReleaseEdit: false,
+        publicStatus: 'served',
       },
     ])
     const content = await api.appContents.get(FTM, STARTER)
@@ -252,12 +259,13 @@ describe('mock app contents (spec 008, contract §2)', () => {
     await expect(api.appContents.create(FTM, { ...valid, langCode: 'sw' })).resolves.toMatchObject({ langCode: 'sw' })
   })
 
-  it('re-validates on update and stamps the app’s current schema version', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
-    await api.apps.update(FTM, { schema: { ...ftmContentSchema, 'x-schema-version': '1.1.0' } })
-    const updated = await api.appContents.update(FTM, STARTER, { name: 'Renamed' })
-    expect(updated).toMatchObject({ name: 'Renamed', schemaVersion: '1.1.0' })
-    await expect(api.appContents.update(FTM, STARTER, { data: {} })).rejects.toMatchObject({ status: 422 })
+  it('validates a new document against the active version, and renames without a new version (spec 013)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const renamed = await api.appContents.update(FTM, STARTER, { name: 'Renamed' })
+    expect(renamed).toMatchObject({ name: 'Renamed', schemaVersion: '2.1.0' })
+    expect(controls.db.contentVersions).toHaveLength(1)
+    await expect(api.appContents.update(FTM, STARTER, { data: {} })).rejects.toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
+    expect(controls.db.contentVersions).toHaveLength(1)
   })
 
   it('refuses content writes from contributors with 403, and lets them read', async () => {

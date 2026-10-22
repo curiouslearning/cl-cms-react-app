@@ -87,7 +87,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 4: Foundational for content versions and activation
 
-- [ ] T020 Content versions in the mock and the client (contract §8.3, §6.5, §9, §6.6 status; research R19, A6):
+- [X] T020 Content versions in the mock and the client (contract §8.3, §6.5, §9, §6.6 status; research R19, A6):
   types (`LiveContentVersion`, `ContentVersionSummary`, `ContentVersion`, `PreparedContentVersion`, `PublicStatus`,
   the new `ContentSummary`/`AppContent` keys, `ContentInput.schemaRevision`, `ContentPatch`); `CmsApi.appContents`
   `get(…, { schemaRevision })`, `create`, `update` (PATCH rules: data → new version for the target, language change

@@ -70,3 +70,25 @@ export function saveFailureOf(error: unknown): SaveFailure | null {
       return null
   }
 }
+
+/** Why a content-version request was refused (contract v5 §7.2), as the content page handles it. */
+export type ContentVersionFailure =
+  | { readonly kind: 'schema-revision-unknown'; readonly schemaRevision: number | null }
+  | { readonly kind: 'content-version-unknown'; readonly contentVersionId: string | null }
+  | { readonly kind: 'content-version-missing'; readonly schemaRevision: number | null }
+
+/** The content-version refusal an error is, or `null` for any other failure. */
+export function contentVersionFailureOf(error: unknown): ContentVersionFailure | null {
+  if (!(error instanceof ApiError)) return null
+  const { details } = error
+  switch (error.code) {
+    case 'SCHEMA_REVISION_UNKNOWN':
+      return { kind: 'schema-revision-unknown', schemaRevision: field(details, 'schemaRevision', number) }
+    case 'CONTENT_VERSION_UNKNOWN':
+      return { kind: 'content-version-unknown', contentVersionId: field(details, 'contentVersionId', string) }
+    case 'CONTENT_VERSION_MISSING':
+      return { kind: 'content-version-missing', schemaRevision: field(details, 'schemaRevision', number) }
+    default:
+      return null
+  }
+}

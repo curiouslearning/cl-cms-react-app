@@ -43,13 +43,10 @@ export function latestOf(db: MockDb, appId: string): SchemaVersionRecord | null 
   return versionsOf(db, appId).at(-1) ?? null
 }
 
-/**
- * Contents with a live content version for the revision, and those without. Until content versions exist (task
- * T020), a content counts for the revision it is pinned to.
- */
+/** Contents with a live content version for the revision, and those without (contract v5 §8.1). */
 function counts(db: MockDb, record: SchemaVersionRecord): { contentCount: number; missingContentCount: number } {
   const contents = db.appContents.filter((c) => c.appId === record.appId)
-  const contentCount = contents.filter((c) => c.schemaRevision === record.revision).length
+  const contentCount = contents.filter((c) => db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === record.revision)).length
   return { contentCount, missingContentCount: contents.length - contentCount }
 }
 

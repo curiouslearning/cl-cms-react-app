@@ -1,0 +1,170 @@
+import type { CmsApi } from '../CmsApi'
+import type { Definition } from '../types'
+import { contentVersionFailureOf } from '../schemaErrors'
+import { createMockApi, type MockControls } from './createMockApi'
+import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
+import { APP_SEED_IDS, seedIds } from './seed'
+
+const FTM = APP_SEED_IDS.ftm
+const STARTER = APP_SEED_IDS.ftmEnglishStarter
+const C = seedIds.grapheme('c')
+const A = seedIds.grapheme('a')
+
+/** Revision 2 (3.0.0): a title and a grapheme reference, nothing else (so FTM 2.1.0 documents don't fit it). */
+const v3: Definition = {
+  format: 'cms-definition/1',
+  schemaVersion: '3.0.0',
+  root: {
+    type: 'object',
+    fields: [
+      { key: 'title', required: true, node: { type: 'string', minLength: 1 } },
+      { key: 'stone', required: false, node: { type: 'reference', to: ['grapheme'] } },
+    ],
+  },
+  definitions: {},
+}
+const doc = (stone = C) => ({ title: 'Levels', stone: { type: 'grapheme', id: stone } })
+const caught = (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error)
+
+async function setup(): Promise<{ api: CmsApi; controls: MockControls }> {
+  const mock = createMockApi({ signedInAs: 'admin' })
+  await mock.api.schemas.save(FTM, { definition: v3, baseRevision: 1 })
+  return mock
+}
+/** Activates revision 2 behind the API (the activation endpoint is task T021). */
+function activate2(controls: MockControls) {
+  const app = controls.db.apps[0]
+  const rev2 = controls.db.schemaVersions.find((v) => v.revision === 2)
+  if (app && rev2) Object.assign(app, { activeRevision: 2, schema: rev2.compiled, schemaVersion: '3.0.0' })
+}
+
+describe('mock content versions (spec 013, contract v5 §8.3)', () => {
+  it('writes a version for the target revision, keeping the served one for the active revision', async () => {
+    const { api } = await setup()
+    const written = await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2, basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1 })
+    expect(written.version).toMatchObject({ schemaRevision: 2, schemaVersion: '3.0.0', source: 'editor', basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1, live: true, served: false, schemaOutdated: true, hasReferences: true })
+    expect(written.data).toEqual(doc())
+    const shown = await api.appContents.get(FTM, STARTER)
+    expect(shown).toMatchObject({ schemaRevision: 1, schemaVersion: '2.1.0', schemaOutdated: false, publicStatus: 'served', version: { schemaRevision: 1, served: true } })
+    expect(shown.data).toEqual(ftmEnglishStarter)
+    expect(shown.versions.map((v) => [v.schemaRevision, v.active, v.schemaOutdated])).toEqual([
+      [1, true, false],
+      [2, false, true],
+    ])
+    await expect(api.appContents.get(FTM, STARTER, { schemaRevision: 2 })).resolves.toMatchObject({ version: { schemaRevision: 2 } })
+    await expect(api.schemas.version(FTM, 2)).resolves.toMatchObject({ contentCount: 1, missingContentCount: 0 })
+  })
+
+  it('validates against the target revision and checks references (422 CONTENT_INVALID)', async () => {
+    const { api, controls } = await setup()
+    await expect(api.appContents.update(FTM, STARTER, { data: ftmEnglishStarter, schemaRevision: 2 })).rejects.toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
+    const wrong = (await caught(api.appContents.update(FTM, STARTER, { data: doc('10000000-0000-4000-8000-000000000999'), schemaRevision: 2 }))) as { issues: unknown }
+    expect(wrong.issues).toEqual([{ path: '/stone', code: 'REFERENCE_NOT_FOUND', message: expect.any(String) }])
+    expect(controls.db.contentVersions).toHaveLength(1)
+  })
+
+  it('refuses an unknown target revision or source version (422)', async () => {
+    const { api } = await setup()
+    expect(contentVersionFailureOf(await caught(api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 9 })))).toEqual({ kind: 'schema-revision-unknown', schemaRevision: 9 })
+    expect(contentVersionFailureOf(await caught(api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2, basedOnVersionId: 'nope' })))).toEqual({ kind: 'content-version-unknown', contentVersionId: 'nope' })
+    expect(contentVersionFailureOf(await caught(api.appContents.create(FTM, { name: 'N', langCode: 'en', data: doc(), schemaRevision: 9 })))).toEqual({ kind: 'schema-revision-unknown', schemaRevision: 9 })
+  })
+
+  it('renames without a version; a language change writes one from the target’s live version (PATCH rules)', async () => {
+    const { api, controls } = await setup()
+    await api.appContents.update(FTM, STARTER, { name: 'Renamed' })
+    expect(controls.db.contentVersions).toHaveLength(1)
+    await expect(api.appContents.update(FTM, STARTER, { schemaRevision: 2 })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
+    expect(contentVersionFailureOf(await caught(api.appContents.update(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })))).toEqual({ kind: 'content-version-missing', schemaRevision: 2 })
+    const moved = await api.appContents.update(FTM, STARTER, { langCode: 'sw' })
+    expect(moved).toMatchObject({ langCode: 'sw', version: { schemaRevision: 1 } })
+    expect(controls.db.contentVersions).toHaveLength(2)
+  })
+
+  it('flags another live version’s references in the old language after a language change (wrong-language, §9)', async () => {
+    const { api } = await setup()
+    await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    await api.appContents.update(FTM, STARTER, { langCode: 'sw', schemaRevision: 1 })
+    const v2 = await api.appContents.get(FTM, STARTER, { schemaRevision: 2 })
+    expect(v2.outdatedReferences).toEqual([{ path: '/stone', type: 'grapheme', id: C, reason: 'wrong-language' }])
+    expect(v2.versions.find((v) => v.schemaRevision === 2)?.referencesOutdated).toBe(true)
+  })
+
+  it('creates a content with its first version for the target (default: active)', async () => {
+    const { api } = await setup()
+    const created = await api.appContents.create(FTM, { name: 'New', langCode: 'en', data: doc(), schemaRevision: 2 })
+    expect(created).toMatchObject({ schemaOutdated: true, publicStatus: 'missing-version', schemaRevision: null, version: { schemaRevision: 2 } })
+    const listed = (await api.appContents.list(FTM)).find((c) => c.id === created.id)
+    expect(listed).toMatchObject({ publicStatus: 'missing-version', versions: [expect.objectContaining({ schemaRevision: 2 })] })
+    await expect(api.appContents.get(FTM, created.id, { schemaRevision: 1 })).rejects.toMatchObject({ status: 404 })
+    await expect(api.schemas.version(FTM, 1)).resolves.toMatchObject({ contentCount: 1, missingContentCount: 1 })
+  })
+
+  it('lists every version newest first and reads one; superseded versions have no flags', async () => {
+    const { api } = await setup()
+    await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    await api.appContents.update(FTM, STARTER, { data: doc(A), schemaRevision: 2 })
+    const list = await api.appContents.versions(FTM, STARTER)
+    expect(list.map((v) => [v.schemaRevision, v.live, v.served])).toEqual([
+      [2, true, false],
+      [2, false, false],
+      [1, true, true],
+    ])
+    const superseded = list[1]
+    if (!superseded) throw new Error('missing')
+    await expect(api.appContents.version(FTM, STARTER, superseded.id)).resolves.toMatchObject({ data: doc(), live: false, referencesOutdated: false, outdatedReferences: [] })
+    await expect(api.appContents.version(FTM, STARTER, 'nope')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('prepares a verbatim copy validated against the target, storing nothing (§8.3.2)', async () => {
+    const { api, controls } = await setup()
+    const prepared = await api.appContents.prepare(FTM, STARTER, { schemaRevision: 2 })
+    expect(prepared).toMatchObject({ schemaRevision: 2, schemaVersion: '3.0.0', basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1, ok: false })
+    expect(prepared.data).toEqual(ftmEnglishStarter)
+    expect(prepared.issues.length).toBeGreaterThan(0)
+    expect(controls.db.contentVersions).toHaveLength(1)
+    const written = await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    const again = await api.appContents.prepare(FTM, STARTER, { schemaRevision: 2, fromVersionId: written.version?.id ?? '' })
+    expect(again).toMatchObject({ ok: true, issues: [], data: doc() })
+    await expect(api.appContents.prepare(FTM, STARTER, { schemaRevision: 2, fromVersionId: 'nope' })).rejects.toMatchObject({ code: 'CONTENT_VERSION_UNKNOWN' })
+    await expect(api.appContents.prepare(FTM, STARTER, { schemaRevision: 5 })).rejects.toMatchObject({ code: 'SCHEMA_REVISION_UNKNOWN' })
+  })
+
+  it('re-resolves a revision’s live version as a new version, clearing a changed reference (§8.3.3)', async () => {
+    const { api, controls } = await setup()
+    await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    const c = controls.db.graphemes.find((g) => g.id === C)
+    if (c) c.text = 'C'
+    expect((await api.appContents.get(FTM, STARTER, { schemaRevision: 2 })).outdatedReferences).toEqual([{ path: '/stone', type: 'grapheme', id: C, reason: 'changed' }])
+    const resolved = await api.appContents.resolve(FTM, STARTER, { schemaRevision: 2 })
+    expect(resolved).toMatchObject({ version: { source: 're-resolve', schemaRevision: 2 }, outdatedReferences: [] })
+    expect(contentVersionFailureOf(await caught(api.appContents.resolve(FTM, 'x')))).toBeNull()
+    const created = await api.appContents.create(FTM, { name: 'Only 3', langCode: 'en', data: doc() , schemaRevision: 2 })
+    expect(contentVersionFailureOf(await caught(api.appContents.resolve(FTM, created.id)))).toEqual({ kind: 'content-version-missing', schemaRevision: 1 })
+  })
+
+  it('serves the active revision’s version: activating revision 2 switches the content', async () => {
+    const { api, controls } = await setup()
+    await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    activate2(controls)
+    const shown = await api.appContents.get(FTM, STARTER)
+    expect(shown).toMatchObject({ schemaRevision: 2, schemaVersion: '3.0.0', publicStatus: 'served', version: { schemaRevision: 2, served: true } })
+  })
+
+  it('reports the served version’s outdated references and a content edited by the previous release', async () => {
+    const { api, controls } = await setup()
+    await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
+    activate2(controls)
+    const content = controls.db.appContents[0]
+    if (content) content.previousReleaseEdit = true
+    expect((await api.appContents.list(FTM))[0]).toMatchObject({ previousReleaseEdit: true, referencesOutdated: true })
+    await api.appContents.resolve(FTM, STARTER)
+    expect((await api.appContents.list(FTM))[0]).toMatchObject({ previousReleaseEdit: false, referencesOutdated: false })
+  })
+
+  it('deletes a content with its versions', async () => {
+    const { api, controls } = await setup()
+    await api.appContents.remove(FTM, STARTER)
+    expect(controls.db.contentVersions).toHaveLength(0)
+  })
+})

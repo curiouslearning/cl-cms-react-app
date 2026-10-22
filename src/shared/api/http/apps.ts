@@ -1,6 +1,7 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { array } from './decode'
 import { app, appContent, appSummary, contentSummary } from './dto'
+import { contentVersion, contentVersionSummary, preparedContentVersion } from './schemaDto'
 import type { Transport } from './transport'
 
 const appPath = (id: string) => `/api/apps/${encodeURIComponent(id)}`
@@ -36,19 +37,44 @@ export function httpAppContents(transport: Transport): AppContentsApi {
   return {
     list: (appId, langCode) =>
       transport.request('GET', contentsPath(appId), array(contentSummary), langCode === undefined ? {} : { query: { lang: langCode } }),
-    get: (appId, contentId) => transport.request('GET', contentPath(appId, contentId), appContent),
+    get: (appId, contentId, options) =>
+      transport.request(
+        'GET',
+        contentPath(appId, contentId),
+        appContent,
+        options?.schemaRevision === undefined ? {} : { query: { schemaRevision: String(options.schemaRevision) } },
+      ),
     create: (appId, input) =>
       transport.request('POST', contentsPath(appId), appContent, {
-        body: { name: input.name, langCode: input.langCode, data: input.data },
+        body: {
+          name: input.name,
+          langCode: input.langCode,
+          data: input.data,
+          ...(input.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision }),
+        },
       }),
+    // Only the fields the patch sets: without `data` it is a rename (or a language change), creating no new document.
     update: (appId, contentId, patch) =>
       transport.request('PATCH', contentPath(appId, contentId), appContent, {
         body: {
           ...(patch.name === undefined ? {} : { name: patch.name }),
           ...(patch.langCode === undefined ? {} : { langCode: patch.langCode }),
           ...(patch.data === undefined ? {} : { data: patch.data }),
+          ...(patch.schemaRevision === undefined ? {} : { schemaRevision: patch.schemaRevision }),
+          ...(patch.basedOnVersionId === undefined ? {} : { basedOnVersionId: patch.basedOnVersionId }),
         },
       }),
     remove: (appId, contentId) => transport.send('DELETE', contentPath(appId, contentId)),
+    versions: (appId, contentId) => transport.request('GET', `${contentPath(appId, contentId)}/versions`, array(contentVersionSummary)),
+    version: (appId, contentId, versionId) =>
+      transport.request('GET', `${contentPath(appId, contentId)}/versions/${encodeURIComponent(versionId)}`, contentVersion),
+    prepare: (appId, contentId, input) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/versions/prepare`, preparedContentVersion, {
+        body: { schemaRevision: input.schemaRevision, ...(input.fromVersionId === undefined ? {} : { fromVersionId: input.fromVersionId }) },
+      }),
+    resolve: (appId, contentId, input) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/resolve`, appContent, {
+        body: input?.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision },
+      }),
   }
 }

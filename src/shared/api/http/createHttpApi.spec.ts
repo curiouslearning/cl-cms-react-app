@@ -103,6 +103,10 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
   ['appContents.update', 'PATCH /api/apps/a1/contents/c1', (a) => a.appContents.update('a1', 'c1', { name: 'C' })],
   ['appContents.remove', 'DELETE /api/apps/a1/contents/c1', (a) => a.appContents.remove('a1', 'c1')],
+  ['appContents.versions', 'GET /api/apps/a1/contents/c1/versions', (a) => a.appContents.versions('a1', 'c1')],
+  ['appContents.version', 'GET /api/apps/a1/contents/c1/versions/v1', (a) => a.appContents.version('a1', 'c1', 'v1')],
+  ['appContents.prepare', 'POST /api/apps/a1/contents/c1/versions/prepare', (a) => a.appContents.prepare('a1', 'c1', { schemaRevision: 2 })],
+  ['appContents.resolve', 'POST /api/apps/a1/contents/c1/resolve', (a) => a.appContents.resolve('a1', 'c1')],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -147,12 +151,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 87 CmsApi members: 81 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 91 CmsApi members: 85 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(87)
+    expect(names).toHaveLength(91)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(81)
+    expect(REQUESTS).toHaveLength(85)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

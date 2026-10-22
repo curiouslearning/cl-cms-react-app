@@ -84,7 +84,11 @@ describe('ContentsTable (spec 008, US4)', () => {
   it('flags contents validated against another schema version, naming the app’s (scenario 4)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     await addContent(mock, 'Current', 'en')
-    await mock.api.apps.update(FTM, { schema: { ...mock.controls.db.apps[0]?.schema, 'x-schema-version': '3.0.0' } })
+    // Revision 2 = the same definition as 3.0.0, made active (spec 013: an admin's activation).
+    const rev1 = await mock.api.schemas.version(FTM, 1)
+    const rev2 = await mock.api.schemas.save(FTM, { definition: { ...rev1.definition, schemaVersion: '3.0.0' }, baseRevision: 1 })
+    const app = mock.controls.db.apps[0]
+    if (app) Object.assign(app, { activeRevision: 2, schema: rev2.compiled, schemaVersion: '3.0.0' })
     await addContent(mock, 'Newer', 'en')
     render('user', mock)
     await table()

@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import { referencedCountOf, saveFailureOf } from './schemaErrors'
+import { contentVersionFailureOf, referencedCountOf, saveFailureOf } from './schemaErrors'
 
 describe('reading refusals (spec 013, research R3)', () => {
   it('reads how many contents use an item from a 409 REFERENCED (contract §7.2)', () => {
@@ -45,5 +45,17 @@ describe('saveFailureOf (spec 013, contract §7.2)', () => {
     expect(saveFailureOf(error('SCHEMA_DEFINITION_INVALID', { errors: 'x' }, 422))).toEqual({ kind: 'definition-invalid', errors: [], warnings: [], versionSuggestion: null })
     expect(saveFailureOf(error('NOT_FOUND', {}, 404))).toBeNull()
     expect(saveFailureOf(new Error('x'))).toBeNull()
+  })
+})
+
+describe('contentVersionFailureOf (contract v5 §7.2)', () => {
+  const error = (code: string, details?: unknown) => new ApiError('refused', 422, { code, details })
+  it('reads the content-version refusals with their details, and nothing else', () => {
+    expect(contentVersionFailureOf(error('SCHEMA_REVISION_UNKNOWN', { schemaRevision: 7 }))).toEqual({ kind: 'schema-revision-unknown', schemaRevision: 7 })
+    expect(contentVersionFailureOf(error('CONTENT_VERSION_UNKNOWN', { contentVersionId: 'v9' }))).toEqual({ kind: 'content-version-unknown', contentVersionId: 'v9' })
+    expect(contentVersionFailureOf(error('CONTENT_VERSION_MISSING', { schemaRevision: 3 }))).toEqual({ kind: 'content-version-missing', schemaRevision: 3 })
+    expect(contentVersionFailureOf(error('CONTENT_VERSION_MISSING'))).toEqual({ kind: 'content-version-missing', schemaRevision: null })
+    expect(contentVersionFailureOf(error('CONTENT_INVALID'))).toBeNull()
+    expect(contentVersionFailureOf(new Error('x'))).toBeNull()
   })
 })

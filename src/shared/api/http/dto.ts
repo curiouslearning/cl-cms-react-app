@@ -55,7 +55,7 @@ import {
   type Decoded,
   type Decoder,
 } from './decode'
-import { integer, problem } from './schemaDto'
+import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -499,6 +499,23 @@ const contentFields = {
   updatedAt: string,
 }
 
-export const contentSummary: Decoder<ContentSummary> = object(contentFields)
+const contentSummaryFields = {
+  ...contentFields,
+  // Spec 013, contract v5 §8.3.
+  schemaRevision: nullable(integer),
+  versions: array(liveContentVersion),
+  schemaOutdated: boolean,
+  referencesOutdated: boolean,
+  previousReleaseEdit: boolean,
+  publicStatus: knownOr(['served', 'legacy', 'not-resolved', 'missing-version'], 'served'),
+}
 
-export const appContent: Decoder<AppContent> = object({ ...contentFields, data: jsonValue })
+export const contentSummary: Decoder<ContentSummary> = object(contentSummaryFields)
+
+export const appContent: Decoder<AppContent> = object({
+  ...contentSummaryFields,
+  data: jsonValue,
+  version: nullable(contentVersionSummary),
+  resolvedAt: nullable(string),
+  outdatedReferences: array(outdatedReference),
+})

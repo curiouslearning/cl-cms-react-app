@@ -37,8 +37,14 @@ const summary = {
   publicUrl: fx.contentSummaryJson.publicUrl,
   createdAt: fx.T,
   updatedAt: fx.T,
+  schemaRevision: 1,
+  versions: fx.contentSummaryJson.versions,
+  schemaOutdated: false,
+  referencesOutdated: false,
+  previousReleaseEdit: false,
+  publicStatus: 'served',
 }
-const content = { ...summary, data: fx.appContentJson.data }
+const content = { ...summary, data: fx.appContentJson.data, version: fx.contentVersionSummaryJson, resolvedAt: null, outdatedReferences: [] }
 
 describe('HTTP apps (spec 008, contract v2 §2)', () => {
   it('lists with GET /api/apps', async () => {
@@ -177,6 +183,38 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     const { fake, contents } = setup({ [`DELETE /api/apps/${A}/contents/${C}`]: { status: 204 } })
     await contents.remove(A, C)
     expect(fake.only().method).toBe('DELETE')
+  })
+
+  it('reads the live version for a schema revision with ?schemaRevision=, and sends the target revision on writes (spec 013)', async () => {
+    const { fake, contents } = setup({
+      [`GET /api/apps/${A}/contents/${C}`]: { json: fx.appContentJson },
+      [`POST /api/apps/${A}/contents`]: { status: 201, json: fx.appContentJson },
+      [`PATCH /api/apps/${A}/contents/${C}`]: { json: fx.appContentJson },
+    })
+    await contents.get(A, C, { schemaRevision: 2 })
+    await contents.create(A, { name: 'X', langCode: 'en', data: {}, schemaRevision: 2 })
+    await contents.update(A, C, { data: { a: 1 }, schemaRevision: 2, basedOnVersionId: 'v1' })
+    expect(fake.calls[0]?.query).toEqual({ schemaRevision: '2' })
+    expect(fake.calls[1]?.body).toEqual({ name: 'X', langCode: 'en', data: {}, schemaRevision: 2 })
+    expect(fake.calls[2]?.body).toEqual({ data: { a: 1 }, schemaRevision: 2, basedOnVersionId: 'v1' })
+  })
+
+  it('lists, reads and prepares content versions, and re-resolves one revision (spec 013, contract v5 §8.3)', async () => {
+    const version = { ...fx.contentVersionSummaryJson, data: { a: 1 }, referencesOutdated: true, outdatedReferences: [{ path: '/a', type: 'sound', id: 'x', reason: 'missing' }] }
+    const prepared = { schemaRevision: 2, schemaVersion: '3.0.0', basedOnVersionId: 'v1', data: { a: 1 }, ok: false, issues: [{ path: '/a', message: 'not found', code: 'REFERENCE_NOT_FOUND' }] }
+    const base = `/api/apps/${A}/contents/${C}`
+    const { fake, contents } = setup({
+      [`GET ${base}/versions`]: { json: [fx.contentVersionSummaryJson] },
+      [`GET ${base}/versions/v%201`]: { json: version },
+      [`POST ${base}/versions/prepare`]: { json: prepared },
+      [`POST ${base}/resolve`]: { json: fx.appContentJson },
+    })
+    await expect(contents.versions(A, C)).resolves.toEqual([fx.contentVersionSummaryJson])
+    await expect(contents.version(A, C, 'v 1')).resolves.toEqual(version)
+    await expect(contents.prepare(A, C, { schemaRevision: 2, fromVersionId: 'v1' })).resolves.toEqual(prepared)
+    await contents.resolve(A, C)
+    await contents.resolve(A, C, { schemaRevision: 2 })
+    expect(fake.calls.slice(2).map((c) => c.body)).toEqual([{ schemaRevision: 2, fromVersionId: 'v1' }, {}, { schemaRevision: 2 }])
   })
 
   it('encodes ids in paths', async () => {

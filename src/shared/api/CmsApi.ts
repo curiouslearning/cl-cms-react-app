@@ -10,6 +10,8 @@ import type {
   ContentPatch,
   ContentRef,
   ContentSummary,
+  ContentVersion,
+  ContentVersionSummary,
   CheckResult,
   CoreUpload,
   CreatedToken,
@@ -37,6 +39,7 @@ import type {
   Phoneme,
   PhonemeInput,
   PhonemePatch,
+  PreparedContentVersion,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
@@ -262,11 +265,27 @@ export interface SchemasApi {
 export interface AppContentsApi {
   /** The app's contents without their documents, optionally only those of one language. */
   list(appId: string, langCode?: string): Promise<ContentSummary[]>
-  /** Rejects with `ApiError` status 404 when the content does not exist. */
-  get(appId: string, contentId: string): Promise<AppContent>
-  /** 422 with `ApiError.issues` when `data` doesn't match the app's schema; 409 for a name taken in that language. */
+  /**
+   * Rejects with `ApiError` status 404 when the content does not exist. Shows the live version for `schemaRevision`
+   * (404 when there is none), else the served version, else the newest live one (contract v5 §8.3).
+   */
+  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number }): Promise<AppContent>
+  /**
+   * Creates the content and its first version for `schemaRevision` (default: active). 422 with `ApiError.issues` when
+   * `data` doesn't match that version's schema; 409 for a name taken in that language.
+   */
   create(appId: string, input: ContentInput): Promise<AppContent>
-  /** Re-validates the document and stamps the app's current schema version. */
+  /**
+   * With `data`, writes a new version for `schemaRevision` (default: active); without it, a rename (no version) or a
+   * language change (a new version from the target's live one). Resolves to the written version.
+   */
   update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
   remove(appId: string, contentId: string): Promise<void>
+  /** Every version of the content, newest first. */
+  versions(appId: string, contentId: string): Promise<ContentVersionSummary[]>
+  version(appId: string, contentId: string, versionId: string): Promise<ContentVersion>
+  /** Copies a version (default: the served one) and validates the copy against `schemaRevision`; stores nothing. */
+  prepare(appId: string, contentId: string, input: { readonly schemaRevision: number; readonly fromVersionId?: string }): Promise<PreparedContentVersion>
+  /** Re-resolves the live version of `schemaRevision` (default: active) as a new version; 409 `CONTENT_VERSION_MISSING`. */
+  resolve(appId: string, contentId: string, input?: { readonly schemaRevision?: number }): Promise<AppContent>
 }

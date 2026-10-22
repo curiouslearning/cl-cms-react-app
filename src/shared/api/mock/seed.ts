@@ -4,6 +4,7 @@ import type { Channel, Definition, ItemKind, JsonObject, Manifest, ManifestEntry
 import type {
   AppContentRecord,
   AppRecord,
+  ContentVersionRecord,
   GraphemeRecord,
   ItemRecord,
   MockDb,
@@ -260,6 +261,7 @@ export const APP_SEED_IDS = {
   ftmEnglishStarter: '50000000-0000-4000-8000-000000000001',
   wordGarden: '40000000-0000-4000-8000-000000000002',
   ftmRevision1: '70000000-0000-4000-8000-000000000001',
+  ftmEnglishStarterVersion1: '80000000-0000-4000-8000-000000000001',
 } as const
 
 /**
@@ -334,7 +336,7 @@ function ftmRevision1(appId: string, id: string, createdAt: string): SchemaVersi
  * Feed The Monster with its content schema 2.1.0 imported as revision 1 (active) and its English starter content pinned
  * to it. The app that needs an import (`WORD_GARDEN_SCHEMA`) is seeded with the other v5 apps (task T022).
  */
-function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'appContents'> {
+function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'appContents' | 'contentVersions'> {
   const stamp = at(29)
   const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
   const app: AppRecord = {
@@ -356,14 +358,28 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'appContents'> {
     name: 'English – starter levels',
     langCode: 'en',
     schemaVersion: app.schemaVersion,
-    schemaRevision: 1,
     data: structuredClone(ftmEnglishStarter),
     createdAt: stamp,
     updatedAt: stamp,
     createdBy: MOCK_EMAILS.user,
     updatedBy: MOCK_EMAILS.user,
+    previousReleaseEdit: false,
   }
-  return { apps: [app], schemaVersions: [revision1], appContents: [content] }
+  // Its one version, for revision 1 (adopted from the stored document: FTM 2.1.0 has no references).
+  const starterVersion: ContentVersionRecord = {
+    id: APP_SEED_IDS.ftmEnglishStarterVersion1,
+    contentId: content.id,
+    schemaRevision: 1,
+    source: 'adopted',
+    basedOnVersionId: null,
+    createdAt: stamp,
+    createdBy: MOCK_EMAILS.user,
+    data: structuredClone(ftmEnglishStarter),
+    resolved: null,
+    resolvedAt: null,
+    references: [],
+  }
+  return { apps: [app], schemaVersions: [revision1], appContents: [content], contentVersions: [starterVersion] }
 }
 
 export function defaultSeed(): MockDb {

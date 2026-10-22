@@ -349,9 +349,49 @@ export const contentSummaryJson = {
   updatedBy: 'editor@curiouslearning.org',
   // The API adds the content's public address; the client builds launch addresses itself (research R3).
   publicUrl: 'http://localhost:3000/api/public/contents/6f1c2a3b-0000-4000-8000-000000000601',
+  // Spec 013, contract v5 §8.3.
+  schemaRevision: 1,
+  versions: [
+    {
+      id: '6f1c2a3b-0000-4000-8000-000000000801',
+      schemaRevision: 1,
+      schemaVersion: '1.0.0',
+      createdAt: T,
+      createdBy: 'editor@curiouslearning.org',
+      active: true,
+      schemaOutdated: false,
+      referencesOutdated: false,
+    },
+  ],
+  schemaOutdated: false,
+  referencesOutdated: false,
+  previousReleaseEdit: false,
+  publicStatus: 'served',
 }
 
-export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the Monster', Levels: [] } }
+export const contentVersionSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000801',
+  contentId: contentSummaryJson.id,
+  schemaRevision: 1,
+  schemaVersion: '1.0.0',
+  source: 'editor',
+  basedOnVersionId: null,
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  live: true,
+  served: true,
+  schemaOutdated: false,
+  hasReferences: false,
+  resolvedAt: null,
+}
+
+export const appContentJson = {
+  ...contentSummaryJson,
+  data: { title: 'Feed the Monster', Levels: [] },
+  version: contentVersionSummaryJson,
+  resolvedAt: null,
+  outdatedReferences: [],
+}
 
 /** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
 export const schemaFetchFailedJson = {

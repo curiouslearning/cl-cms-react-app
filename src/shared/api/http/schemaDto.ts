@@ -7,14 +7,19 @@ import {
   PICK_FROM,
   REFERENCE_KINDS,
   type CheckResult,
+  type ContentVersion,
+  type ContentVersionSummary,
   type Definition,
   type DefinitionNode,
   type Field,
   type ImportResult,
   type JsonObject,
+  type LiveContentVersion,
   type MapNode,
   type ObjectNode,
+  type OutdatedReference,
   type PickFrom,
+  type PreparedContentVersion,
   type Problem,
   type ReferenceKind,
   type ScalarValue,
@@ -22,6 +27,7 @@ import {
   type SchemaVersion,
   type SchemaVersionSummary,
   type UnionOption,
+  type ValidationIssue,
   type VersionSuggestion,
 } from '../types'
 import { array, boolean, DecodeError, isRecord, knownOr, nullable, number, object, oneOf, string, type Decoder } from './decode'
@@ -235,4 +241,68 @@ export const importResult: Decoder<ImportResult> = object({
   definition,
   source: oneOf(['import-upload', 'import-app-url'] as const),
   sourceUrl: nullable(string),
+})
+
+// ── Content versions (contract v5 §8.3) ──────────────────────────────────────
+
+export const outdatedReference: Decoder<OutdatedReference> = object({
+  path: string,
+  type: oneOf(REFERENCE_KINDS),
+  id: string,
+  reason: knownOr(['changed', 'missing', 'wrong-language', 'snapshot-stale'], 'changed'),
+})
+
+/** One problem with a document (`CONTENT_INVALID` details, prepare issues), with its reference code when sent. */
+export const validationIssue: Decoder<ValidationIssue> = (value, path) => {
+  if (!isRecord(value)) throw new DecodeError(path, 'an object')
+  return {
+    path: string(value['path'], `${path}.path`),
+    message: string(value['message'], `${path}.message`),
+    ...optional(value, 'code', string, path),
+  }
+}
+
+export const liveContentVersion: Decoder<LiveContentVersion> = object({
+  id: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  createdAt: string,
+  createdBy: string,
+  active: boolean,
+  schemaOutdated: boolean,
+  referencesOutdated: boolean,
+})
+
+const versionSummaryFields = {
+  id: string,
+  contentId: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  source: knownOr(['editor', 're-resolve', 'adopted'], 'editor'),
+  basedOnVersionId: nullable(string),
+  createdAt: string,
+  createdBy: string,
+  live: boolean,
+  served: boolean,
+  schemaOutdated: boolean,
+  hasReferences: boolean,
+  resolvedAt: nullable(string),
+}
+
+export const contentVersionSummary: Decoder<ContentVersionSummary> = object(versionSummaryFields)
+
+export const contentVersion: Decoder<ContentVersion> = object({
+  ...versionSummaryFields,
+  data: jsonObject,
+  referencesOutdated: boolean,
+  outdatedReferences: array(outdatedReference),
+})
+
+export const preparedContentVersion: Decoder<PreparedContentVersion> = object({
+  schemaRevision: integer,
+  schemaVersion: string,
+  basedOnVersionId: nullable(string),
+  data: jsonObject,
+  ok: boolean,
+  issues: array(validationIssue),
 })
