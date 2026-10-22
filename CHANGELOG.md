@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Schema builder** ([spec](specs/013-schema-builder/spec.md), contract
-  [v5](specs/013-schema-builder/contracts/schema-builder-contract.md)): the CMS now owns each app's content schema.
+  [v5.1](specs/013-schema-builder/contracts/schema-builder-contract.md)): the CMS now owns each app's content schema.
   Admins design it under **Edit schema** as a tree of fields (text, whole number, number, yes/no, choice list,
   object, map, list, one of several types, named definitions and strict references), with every option (required,
   defaults, bounds, lengths, item counts, patterns, titles, descriptions, keys with spaces). Fields move with
@@ -38,8 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outdated references and editors re-resolve them, one content at a time.
 - **Where used**: grapheme and word pages list the content versions that use the item (a grapheme's sounds
   included); a delete refused because contents use it says how many and shows where.
-- The in-browser mock implements the whole contract (checks, compiler, import, versions, activation, content
-  versions, references, usages) and seeds an "FTM references preview" app and a "Word Garden (legacy)" app to try it.
+- **Apps without a schema** (contract v5.1): an app the API registered with only a name and URL says it has no
+  schema yet; admins get **Build the first version** and **Import a JSON Schema**, and a content saved to it is
+  refused with an explanation until it has a first version.
+- The in-browser mock implements the whole contract (v5.1: checks, compiler, import, versions, activation, content
+  versions, references, usages, apps without a schema) and seeds an "FTM references preview" app and a "Word Garden
+  (legacy)" app to try it.
 - **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md) §7): a `Dockerfile` that
   builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
   non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s

@@ -2,11 +2,11 @@
 
 **Feature**: `specs/013-schema-builder/` | **Branch**: `013-schema-builder` | **Date**: 2026-10-23
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md) |
-**Contract**: [v5](./contracts/schema-builder-contract.md)
+**Contract**: [v5.1](./contracts/schema-builder-contract.md)
 **Status**: Ready for sign-off (automated; the manual checks in §5 and the run against cl-cms-express-api 017 are
 still open)
 
-> Generated when all tasks in `tasks.md` were complete (T001–T039). Test names are quoted as written in the specs;
+> Generated when all tasks in `tasks.md` were complete (T001–T039); updated for contract v5.1 after T040–T042. Test names are quoted as written in the specs;
 > paths are under `src/`.
 
 ## 1. Scope
@@ -17,13 +17,14 @@ still open)
   live server check, problems at rows and in a summary, live preview, unsaved-edits guard).
 - US2: version suggestion and save (every 409/422), versions list and version page.
 - US3: import by upload or one-time fetch from the app URL, needs-import prompts.
-- US4: app pages on versions: New app with the builder, edit by name and URL only, no Reload schema, list marker.
+- US4: app pages on versions: New app with the builder, edit by name and URL only, no Reload schema, list marker;
+  apps without a schema (contract v5.1 §10, `SCHEMA_MISSING`).
 - US5: strict `x-cms-ref` reference pickers and their refusals.
 - US6: content flags, outdated references and Re-resolve, Launch guard.
 - US7: "Used in" on grapheme and word pages, refused deletes.
 - US8: readiness, activation, switch back, activation history.
 - US9: content versions per schema version: switcher, prepare/create, rename-only, history, refusals.
-- The HTTP client for contract v5 §8 and the in-browser mock (shape, checks, guardrails, compiler, importer,
+- The HTTP client for contract v5.1 §8 and the in-browser mock (shape, checks, guardrails, compiler, importer,
   versioning, references, content versions, activation, usages, seed).
 - The dev server ports (5712, proxy to 5713).
 
@@ -104,6 +105,20 @@ still open)
 | US4-2 | App page: active version and revision, latest when it differs, links; no Reload schema | `AppDetailPage.spec.tsx` → "shows the name, URL (opening in a new tab), the active schema version and revision, and last update (…US4 scenario 2)", "says when the latest revision is saved but not active (spec 013, US4 scenario 2)" | ✅ |
 | US4-3 | Edit sends only name and URL; no schema in the form | `AppFormPage.spec.tsx` → "is filled from the app and has no schema in it", "sends only the changed fields (scenario 9)"; `http/apps.spec.ts` → "patches only the fields given with PATCH /api/apps/{id}"; `mock/apps.spec.ts` → "updates the name and URL only; the schema and its versions are untouched" | ✅ |
 | US4-4 | App list marks an app that needs an import | `AppListPage.spec.tsx` → "lists the apps by name with URL, schema version, contents and last update (scenario 2)" (asserts "Needs import" on Word Garden) | ✅ |
+
+### Contract v5.1 follow-ups (T040, T041)
+
+| Item | Requirement (contract v5.1) | Spec file → test | Status |
+| ---- | --------------------------- | ---------------- | ------ |
+| v5.1-16 | `POST /api/apps {name, url}`: no schema, nothing fetched, `needs-import` + `SCHEMA_MISSING`; content writes 422 `SCHEMA_REVISION_UNKNOWN` `{ schemaRevision: null }` | `http/apps.spec.ts` → "creates an app without a schema with POST /api/apps {name, url} (contract v5.1 change 16)"; `mock/apps.spec.ts` → "creates an app without a schema from {name, url}: needs-import with SCHEMA_MISSING, nothing fetched (contract v5.1)" | ✅ |
+| v5.1 §10 | App page: no schema yet, "Build the first version" and "Import a JSON Schema" (admins); others told an admin has to | `AppDetailPage.spec.tsx` → "offers admins to build or import the first version of an app without a schema (contract v5.1 §10)" (with axe), "tells editors that an admin has to give an app without a schema its first version" | ✅ |
+| v5.1 §10 | Builder: the same note with Import; `?import=1` opens Import | `SchemaBuilderPage.spec.tsx` → "says an app without a schema has none yet, starts empty and offers Import (contract v5.1 §10)", "opens Import at once from ?import=1" | ✅ |
+| v5.1 §8.2 | A content save to such an app is explained | `ContentFormPage.spec.tsx` → "explains that an app without a schema takes no content until it has a first version (422 SCHEMA_REVISION_UNKNOWN, contract v5.1)" | ✅ |
+| §7.2 | 409 `REFERENCED` readable on grapheme, sound and word pages | `GraphemeDetailPage.spec.tsx` (US7-3 cases); `WordDetailPage.spec.tsx` → "explains a delete refused because contents reference the word (409 REFERENCED, scenario 3)" | ✅ |
+| v5.1-19 | One reason per outdated reference, `missing`/`wrong-language` before `snapshot-stale` | `references.spec.ts` → "gives a gone or moved target its own reason before snapshot-stale (contract v5.1 §9)" | ✅ |
+| v5.1-19 | Adoption records unresolvable references (empty fingerprint), no re-validation | `contentVersions.spec.ts` → "adopts an unversioned content without re-validating it, recording references it cannot resolve (contract v5.1 §8.3.4)" | ✅ |
+| v5.1-19 | One blocking entry per content, `missing-version` wins | `schemas.spec.ts` (mock) → "reports readiness: …" (the mock already listed each content once) | ✅ |
+| v5.1-17 | Deprecated create/patch/reload answer 422 `IMPORT_FAILED` / `SCHEMA_DEFINITION_INVALID` | Not used by the SPA (T028 removed those calls); no client change | n/a |
 
 ### US5 - Strict reference picker
 
@@ -213,28 +228,30 @@ Follow [quickstart.md](./quickstart.md) in mock mode (`npm run dev`, <http://loc
 
 ## 6. Results
 
-### Latest `npm run verify` (at T039 `f5a947c`, 2026-10-23, `node:22-bookworm-slim`, `CI=true`)
+### Latest `npm run verify` (at T041 `80d6a94`, 2026-10-23, `node:22-bookworm-slim`, `CI=true`)
 
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
-| lint | ✅ | oxlint, no warnings or errors |
+| lint | ✅ | oxlint: 0 warnings, 0 errors |
 | typecheck | ✅ | `tsc -b` (app, node and test configs) |
-| test | ✅ 3045/3045 tests, 174/174 suites | Under heavy host load (other agents' containers) single tests in unrelated suites hit the 15 s timeout on some runs (`SchemaBuilderPage` scenario 5, `LanguagesPage`, `GraphemeImage`, `EntryList`); each passed alone and on the re-run. See §7 |
+| test | ✅ 3055/3055 tests, 174/174 suites | Under heavy host load (other agents' containers) single tests in unrelated suites hit the 15 s timeout on some earlier runs (`SchemaBuilderPage` scenario 5, `LanguagesPage`, `GraphemeImage`, `EntryList`); each passed alone and on the re-run. See §7 |
 | build | ✅ | Vite production build |
-| size | ✅ 135.74 kB initial JS (budget 150 kB) | 65 chunks, no cycles, lazy chunks only loaded lazily |
+| size | ✅ 135.76 kB initial JS (budget 150 kB) | 65 chunks, no cycles, lazy chunks only loaded lazily |
 
-### Coverage (`jest --coverage`, 3045 tests, at `f5a947c`)
+The T042 commit (this plan and the changelog) changes no code; `npm run verify` passes on it as well.
+
+### Coverage (`jest --coverage`, 3055 tests, at `80d6a94`)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| All of `src/` | 94.06% | 86.37% | 96.86% | 96.37% |
-| `src/features/apps/` | 94.53% | 87.02% | 96.10% | 95.96% |
+| All of `src/` | 94.09% | 86.68% | 96.88% | 96.41% |
+| `src/features/apps/` | 94.60% | 87.39% | 96.13% | 96.03% |
 | `src/features/apps/builder/` | 94.16% | 86.82% | 94.23% | 94.17% |
 | `src/features/apps/versions/` | 92.24% | 79.70% | 89.47% | 95.92% |
 | `src/features/apps/model/definition/` | 91.09% | 78.92% | 100.00% | 93.53% |
-| `src/shared/api/http/` | 97.33% | 91.40% | 99.52% | 98.96% |
-| `src/shared/api/mock/` | 91.87% | 82.17% | 97.72% | 95.60% |
-| `src/shared/api/mock/schema/` | 88.95% | 83.53% | 97.51% | 94.21% |
+| `src/shared/api/http/` | 97.33% | 91.46% | 99.52% | 98.96% |
+| `src/shared/api/mock/` | 91.84% | 82.65% | 97.62% | 95.63% |
+| `src/shared/api/mock/schema/` | 88.92% | 83.52% | 97.54% | 94.25% |
 | `src/shared/ui/usage-list.tsx` | 100.00% | 90.91% | 100.00% | 100.00% |
 
 Lowest line coverage among the feature's files: `builder/CheckStatus.tsx` 70% (some failure wordings),
@@ -243,11 +260,14 @@ Lowest line coverage among the feature's files: `builder/CheckStatus.tsx` 70% (s
 ## 7. Known Gaps & Risks
 
 - **Not run against the real API yet.** Everything here runs against the mock and the HTTP client with a stubbed
-  `fetch`. cl-cms-express-api 017 (contract v5) is being finished in parallel; the HTTP-mode run in §5 is the check
+  `fetch`. cl-cms-express-api 017 (contract v5.1) is done but this SPA has not been run against it; the HTTP-mode run in §5 is the check
   that the server's answers decode as the client expects. Risk: a field name or error detail that differs from v5.
 - **G1 (contract gap)**: a new app cannot be live-checked or created from an import (the check and import endpoints
   need an existing app). New app shows the server's problems from the create 422 only; import is offered once the app
   exists.
+- **No seeded app without a schema** in the mock: New app always sends a definition (US4-1), so the `SCHEMA_MISSING`
+  prompts are tried in the specs (the mock's `apps.create({ name, url })`), not by hand in mock mode. In HTTP mode an
+  app the API registered with `{ name, url }` shows them.
 - **Flaky timeouts under load**: with other agents' containers on the same WSL host (load average up to 22), single
   tests occasionally exceed the 15 s Jest timeout; they pass alone and on re-run. Not a product defect; CI runs with
   2 workers on a dedicated runner.

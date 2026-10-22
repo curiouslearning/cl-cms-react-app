@@ -196,6 +196,7 @@ code. Each task is one commit with `npm run verify` green.
   with Import; a content write refused with 422 `SCHEMA_REVISION_UNKNOWN` `{ schemaRevision: null }` explains it (the
   content-version refusals are now shown before a 422's problem list); the word page's 409 `REFERENCED` gets a spec
   like the grapheme's; specs with axe
+- [X] T042 Record contract v5.1 in `CHANGELOG.md` and `test-plan.md` (the follow-ups' traceability, verify, coverage)
 
 ## Dependencies
 
