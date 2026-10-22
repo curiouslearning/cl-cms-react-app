@@ -285,10 +285,13 @@ export const appJson = {
   createdAt: T,
   updatedAt: T,
   createdBy: 'admin@curiouslearning.org',
+  // Deprecated (contract v5 §8.2) but still sent by the API; the client drops them.
+  schemaUrl: 'http://localhost:8080/content-schema.json',
+  schemaFetchedAt: null,
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
-  schemaProblems: [],
+  // No `schemaProblems`: the API sends it only when `schemaStatus` is `needs-import` (contract v5.1 §8.2).
 }
 
 // ── Schema versions (spec 013, contract v5 §8.1) ─────────────────────────────

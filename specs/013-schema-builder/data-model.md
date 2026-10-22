@@ -91,7 +91,7 @@ interface SchemaActivation { id; appId; revision: number; schemaVersion; previou
 type SchemaStatus = 'current' | 'needs-import'
 AppSummary += { schemaRevision: number | null       // the ACTIVE revision (schemaVersion is the active version's)
                 latestSchemaRevision: number | null; schemaStatus: SchemaStatus }   // schemaUrl, schemaFetchedAt dropped
-App        += { schemaRevision; latestSchemaRevision; schemaStatus; schemaProblems: Problem[] }   // [] unless needs-import
+App        += { schemaRevision; latestSchemaRevision; schemaStatus; schemaProblems: Problem[] }   // sent only when needs-import (v5.1 §8.2); the decoder reads it as [] when absent
 AppInput    = { name; url; definition: Definition }
 AppPatch    = { name?; url? }
 

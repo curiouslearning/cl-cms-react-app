@@ -1,5 +1,7 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
+import { decode } from '../http/decode'
+import { app as appDecoder } from '../http/dto'
 import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
 import { SCHEMA_MISSING, type App, type AppSummary, type JsonObject, type Problem, type ValidationIssue } from '../types'
 import {
@@ -162,10 +164,14 @@ function schemaState(db: MockDb, app: AppRecord): Pick<AppSummary, 'schemaRevisi
   }
 }
 
+/**
+ * The app as the API sends it (contract v5.1 §8.2: `schemaProblems` only when `needs-import`), read with the HTTP
+ * client's own decoder, so the mock can't hide a field the decoder wrongly requires.
+ */
 function toApp(db: MockDb, app: AppRecord): App {
-  const { id, name, url, schema, schemaVersion, createdAt, updatedAt } = app
+  const { id, name, url, schema, schemaVersion, createdAt, updatedAt, createdBy } = app
   const state = schemaState(db, app)
-  return {
+  const wire = {
     id,
     name,
     url,
@@ -173,9 +179,11 @@ function toApp(db: MockDb, app: AppRecord): App {
     schemaVersion,
     createdAt,
     updatedAt,
+    createdBy,
     ...state,
-    schemaProblems: state.schemaStatus === 'needs-import' ? structuredClone(app.legacyProblems) : [],
+    ...(state.schemaStatus === 'needs-import' ? { schemaProblems: structuredClone(app.legacyProblems) } : {}),
   }
+  return decode(appDecoder, wire)
 }
 
 function toSummary(db: MockDb, app: AppRecord): AppSummary {

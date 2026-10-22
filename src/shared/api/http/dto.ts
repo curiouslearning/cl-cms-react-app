@@ -29,6 +29,7 @@ import {
   type McpToken,
   type Phoneme,
   type PhonemeRef,
+  type Problem,
   type PublishStateName,
   type RebuildStateName,
   type ReservedCore,
@@ -54,6 +55,7 @@ import {
   string,
   type Decoded,
   type Decoder,
+  withDefault,
 } from './decode'
 import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
@@ -483,7 +485,8 @@ export const app: Decoder<App> = object({
   createdAt: string,
   updatedAt: string,
   ...schemaStateFields,
-  schemaProblems: array(problem),
+  // Sent only when `schemaStatus` is `needs-import` (contract v5.1 §8.2): absent reads as no problems.
+  schemaProblems: withDefault<readonly Problem[]>(array(problem), []),
 })
 
 const contentFields = {

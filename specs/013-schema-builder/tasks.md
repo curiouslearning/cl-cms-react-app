@@ -197,6 +197,12 @@ code. Each task is one commit with `npm run verify` green.
   content-version refusals are now shown before a 422's problem list); the word page's 409 `REFERENCED` gets a spec
   like the grapheme's; specs with axe
 - [X] T042 Record contract v5.1 in `CHANGELOG.md` and `test-plan.md` (the follow-ups' traceability, verify, coverage)
+- [X] T043 Fix T014: the `app` decoder required `schemaProblems`, which the API sends only for `needs-import` (contract
+  v5.1 §8.2, OpenAPI `App`), so in HTTP mode every app with a schema failed to load and New app reported a failure
+  after a 201 (QA end-to-end BLOCKER). `schemaProblems` is now optional (`withDefault`, absent = `[]`); the mock shapes
+  apps as the API does (omitted for current apps) and reads them with the same decoder; `fx.appJson` is contract-shaped
+  (no `schemaProblems`, with the deprecated `schemaUrl`/`schemaFetchedAt`); `data-model.md` corrected. Every other
+  `App`/`AppSummary` field is required by the OpenAPI document (checked; only `schemaProblems` is conditional)
 
 ## Dependencies
 
