@@ -71,7 +71,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 3: User Story 1 - Design a schema in the builder (P1) 🎯 MVP
 
-- [ ] T015 [US1] Definition tree model (research R5, R6): `src/features/apps/model/definition/` pointers, node factories,
+- [X] T015 [US1] Definition tree model (research R5, R6): `src/features/apps/model/definition/` pointers, node factories,
   field add/delete/move/indent/outdent, type change, definition add/rename/delete, row list and problem placement; specs
 - [ ] T016 [US1] Builder tree and reorder (US1 scenarios 1, 3, 4, 6, 11; research R18 loading): `src/features/apps/builder/FieldTree.tsx`,
   `SchemaBuilder.tsx`, `src/features/apps/components/SchemaBuilderPage.tsx` (loads the latest version, `?from=N`,
