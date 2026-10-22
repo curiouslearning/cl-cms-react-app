@@ -16,6 +16,7 @@ import type {
 import ftmDefinitionJson from './fixtures/ftm-definition.json'
 import { compileDefinition } from './schema/compile'
 import { guardrails } from './schema/guardrails'
+import { addSchemaBuilderDemo } from './seedApps'
 // Copy kept in this project (spec 008, research R9): FeedTheMonsterJS/lang/english/ftm_english.json with every
 // top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
@@ -386,7 +387,7 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
 }
 
 export function defaultSeed(): MockDb {
-  return {
+  const seed: MockDb = {
     session: { configured: true, provider: 'mock', user: null },
     languages: [
       { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', createdAt: at(1) },
@@ -450,4 +451,7 @@ export function defaultSeed(): MockDb {
     ...appData(),
     nextId: 100,
   }
+  // Spec 013: the references preview and the legacy app (research R15).
+  addSchemaBuilderDemo(seed, at)
+  return seed
 }

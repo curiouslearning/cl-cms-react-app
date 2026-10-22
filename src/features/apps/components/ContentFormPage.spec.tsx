@@ -347,11 +347,11 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await ready()
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
-    expect(mock.controls.db.appContents).toHaveLength(1)
+    expect(mock.controls.db.appContents.filter((c) => c.appId === FTM)).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await location()).toHaveTextContent(`/apps/${FTM}`)
-    expect(mock.controls.db.appContents).toHaveLength(0)
+    expect(mock.controls.db.appContents.filter((c) => c.appId === FTM)).toHaveLength(0)
   })
 
   it('ignores a second press while saving', async () => {

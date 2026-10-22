@@ -130,7 +130,7 @@ describe('ContentsTable (spec 008, US4)', () => {
     const dialog = within(await screen.findByRole('alertdialog', { name: `Delete content "${STARTER_NAME}"?` }))
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     expect(await (await contents()).findByText('No contents yet.')).toBeInTheDocument()
-    expect(mock.controls.db.appContents).toHaveLength(0)
+    expect(mock.controls.db.appContents.filter((c) => c.appId === FTM)).toHaveLength(0)
     expect(await screen.findByText(`Content "${STARTER_NAME}" deleted`)).toBeInTheDocument()
   })
 

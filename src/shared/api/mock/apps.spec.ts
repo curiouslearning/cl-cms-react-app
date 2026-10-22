@@ -13,7 +13,7 @@ const schema = (version: string, extra: JsonObject = {}): JsonObject => ({ type:
 describe('mock apps (spec 008, contract §2)', () => {
   it('seeds Feed The Monster with the FTM schema 2.1.0 and one content', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
-    expect(await api.apps.list()).toEqual([
+    expect((await api.apps.list()).filter((a) => a.id === FTM)).toEqual([
       {
         id: FTM,
         name: 'Feed The Monster',
@@ -41,7 +41,7 @@ describe('mock apps (spec 008, contract §2)', () => {
   it('lists apps by name', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     await api.apps.create({ name: 'Alpha', url: 'https://a.example.org/', schema: schema('1') })
-    expect((await api.apps.list()).map((a) => a.name)).toEqual(['Alpha', 'Feed The Monster'])
+    expect((await api.apps.list()).map((a) => a.name)).toEqual(['Alpha', 'Feed The Monster', 'FTM references preview', 'Word Garden (legacy)'])
   })
 
   it('creates an app for admins, trimming the name and copying x-schema-version', async () => {
@@ -92,7 +92,8 @@ describe('mock apps (spec 008, contract §2)', () => {
     await expect(api.apps.create({ name: 'Gone', url: 'https://gone.invalid/' })).rejects.toEqual(
       new ApiError("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached", 422),
     )
-    await expect(api.apps.list()).resolves.toHaveLength(2)
+    // The seed's three apps and Demo.
+    await expect(api.apps.list()).resolves.toHaveLength(4)
   })
 
   it.each([
@@ -176,7 +177,7 @@ describe('mock apps (spec 008, contract §2)', () => {
     await expect(api.apps.remove(FTM)).rejects.toEqual(new ApiError('App "Feed The Monster" has 1 content and cannot be deleted', 409))
     await api.appContents.remove(FTM, STARTER)
     await api.apps.remove(FTM)
-    await expect(api.apps.list()).resolves.toEqual([])
+    expect((await api.apps.list()).map((a) => a.id)).not.toContain(FTM)
   })
 })
 
@@ -263,9 +264,9 @@ describe('mock app contents (spec 008, contract §2)', () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
     const renamed = await api.appContents.update(FTM, STARTER, { name: 'Renamed' })
     expect(renamed).toMatchObject({ name: 'Renamed', schemaVersion: '2.1.0' })
-    expect(controls.db.contentVersions).toHaveLength(1)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(1)
     await expect(api.appContents.update(FTM, STARTER, { data: {} })).rejects.toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
-    expect(controls.db.contentVersions).toHaveLength(1)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(1)
   })
 
   it('refuses content writes from contributors with 403, and lets them read', async () => {

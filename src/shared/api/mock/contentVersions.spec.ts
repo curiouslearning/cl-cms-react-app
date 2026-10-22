@@ -60,7 +60,7 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
     await expect(api.appContents.update(FTM, STARTER, { data: ftmEnglishStarter, schemaRevision: 2 })).rejects.toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
     const wrong = (await caught(api.appContents.update(FTM, STARTER, { data: doc('10000000-0000-4000-8000-000000000999'), schemaRevision: 2 }))) as { issues: unknown }
     expect(wrong.issues).toEqual([{ path: '/stone', code: 'REFERENCE_NOT_FOUND', message: expect.any(String) }])
-    expect(controls.db.contentVersions).toHaveLength(1)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(1)
   })
 
   it('refuses an unknown target revision or source version (422)', async () => {
@@ -73,12 +73,12 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
   it('renames without a version; a language change writes one from the target’s live version (PATCH rules)', async () => {
     const { api, controls } = await setup()
     await api.appContents.update(FTM, STARTER, { name: 'Renamed' })
-    expect(controls.db.contentVersions).toHaveLength(1)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(1)
     await expect(api.appContents.update(FTM, STARTER, { schemaRevision: 2 })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
     expect(contentVersionFailureOf(await caught(api.appContents.update(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })))).toEqual({ kind: 'content-version-missing', schemaRevision: 2 })
     const moved = await api.appContents.update(FTM, STARTER, { langCode: 'sw' })
     expect(moved).toMatchObject({ langCode: 'sw', version: { schemaRevision: 1 } })
-    expect(controls.db.contentVersions).toHaveLength(2)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(2)
   })
 
   it('flags another live version’s references in the old language after a language change (wrong-language, §9)', async () => {
@@ -122,7 +122,7 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
     expect(prepared).toMatchObject({ schemaRevision: 2, schemaVersion: '3.0.0', basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1, ok: false })
     expect(prepared.data).toEqual(ftmEnglishStarter)
     expect(prepared.issues.length).toBeGreaterThan(0)
-    expect(controls.db.contentVersions).toHaveLength(1)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(1)
     const written = await api.appContents.update(FTM, STARTER, { data: doc(), schemaRevision: 2 })
     const again = await api.appContents.prepare(FTM, STARTER, { schemaRevision: 2, fromVersionId: written.version?.id ?? '' })
     expect(again).toMatchObject({ ok: true, issues: [], data: doc() })
@@ -165,6 +165,6 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
   it('deletes a content with its versions', async () => {
     const { api, controls } = await setup()
     await api.appContents.remove(FTM, STARTER)
-    expect(controls.db.contentVersions).toHaveLength(0)
+    expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(0)
   })
 })

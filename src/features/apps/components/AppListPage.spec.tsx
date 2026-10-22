@@ -27,7 +27,7 @@ describe('AppListPage (spec 008, US1)', () => {
     render('user', mock)
     const list = within(await table())
     expect(list.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'URL', 'Schema version', 'Contents', 'Updated'])
-    expect(list.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alpha', 'Feed The Monster'])
+    expect(list.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alpha', 'Feed The Monster', 'FTM references preview', 'Word Garden (legacy)'])
     const cells = row('Feed The Monster')
       .getAllByRole('cell')
       .map((c) => c.textContent)

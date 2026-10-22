@@ -58,7 +58,8 @@ describe('AppFormPage: create (spec 008, US2; contract v2)', () => {
     expect(
       await screen.findByText("Could not fetch the app schema from https://gone.invalid/content-schema.json: the host could not be reached"),
     ).toBeInTheDocument()
-    expect(mock.controls.db.apps).toHaveLength(1)
+    // Only the seed's apps.
+    expect(mock.controls.db.apps).toHaveLength(3)
   })
 
   it('shows the schema address of an app URL that names a file, without the file (amended contract §4)', async () => {

@@ -119,12 +119,12 @@ describe('AppDetailPage (spec 008, US3)', () => {
     const card = await info()
     await userEvent.click(card.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
-    expect(mock.controls.db.apps).toHaveLength(1)
+    expect(mock.controls.db.apps.some((a) => a.id === FTM)).toBe(true)
     await userEvent.click(card.getByRole('button', { name: 'Delete' }))
     const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete app "Feed The Monster"?' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/apps')
-    expect(mock.controls.db.apps).toHaveLength(0)
+    expect(mock.controls.db.apps.some((a) => a.id === FTM)).toBe(false)
   })
 
   it('says when the app doesn’t exist (US2 scenario 12)', async () => {

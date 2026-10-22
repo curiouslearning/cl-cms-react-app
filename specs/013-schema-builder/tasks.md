@@ -100,7 +100,7 @@ code. Each task is one commit with `npm run verify` green.
 - [X] T021 Activation (contract §8.1a; research R17, R20): `schemas.activate`, `readiness`, `activations`; mock blocking
   (`missing-version`, `previous-release-edit`), the app's schema and every content's mirror switched, activation
   records (the first version's with `previousRevision: null`); `activationBlockedOf`; HTTP mapping; specs
-- [ ] T022 Seed with versions (research R15): `FTM references preview` (2.1.0 active, 3.0.0 latest inactive; the three
+- [X] T022 Seed with versions (research R15): `FTM references preview` (2.1.0 active, 3.0.0 latest inactive; the three
   contents of R15), the Feed The Monster starter's content version, `Word Garden (legacy)` (needs an import, from
   `legacyApp`) with its unversioned content flagged
   `previousReleaseEdit`; `seedApps.ts` (+ spec checking every state R15 promises)
