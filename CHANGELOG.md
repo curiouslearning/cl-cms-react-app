@@ -9,23 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md) §7): a `Dockerfile` that
+- **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md), "The web image"): a `Dockerfile` that
   builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
   non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s
   behaviour: `index.html` for app routes, immutable caching for existing hashed assets, a 404 for missing ones,
   `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
   runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
   `caddy:2.11.7-alpine` (runtime, Apache-2.0).
-- **GitHub Actions CI/CD** ([spec](specs/011-github-actions/spec.md), [deploy guide](docs/deploy.md) §0): pull
-  requests into `develop` and `main` run the required checks `verify`, `ci-scripts` and `workflows` (actionlint,
-  zizmor). Pushes to `develop` deploy to a `development` environment once it is enabled. On `main`, release-please
-  keeps a release PR with the next version; merging it creates the `vX.Y.Z` tag and a GitHub Release with generated
-  notes, moves this file's `[Unreleased]` entries under the version, builds the site bundle once and attaches it, and
-  starts the test deploy. Test (after its reviewer approves) and production (started by hand, needing a successful test
-  deploy, approved by someone else) deploy that release asset, never a rebuild, smoke-test it (including `/api` through
-  the Hosting rewrite) and put the previous Hosting release back if the smoke test fails. Login stays keyless (GitHub
-  OIDC to Workload Identity Federation). Third-party actions are pinned to commit SHAs and kept current by Dependabot.
-  CircleCI keeps running until the first green GitHub deploy. No new npm dependency.
+- **GitHub Actions CI/CD for the test VM** ([tasks](specs/014-env-pipeline/tasks.md), [deploy guide](docs/deploy.md);
+  the model: cl-cms-infra-tofu `docs/ENV-PIPELINE.md`): pull requests into `main` run the required checks `verify`,
+  `ci-scripts`, `workflows` (actionlint, zizmor) and `image` (the web image build). A merge to `main` builds the web
+  image once, pushes `web:<commit>` with a keyless Google login, and opens a pull request on cl-cms-infra-tofu that pins
+  it for the test VM; merging that deploys it, with migrations, a smoke test and automatic rollback. Dev and prod are
+  placeholders. The Firebase Hosting deploys and the release-please/`develop` flow of spec 011 are removed, and
+  CircleCI is retired. Third-party actions are pinned to commit SHAs and kept current by Dependabot.
 
 - **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
   [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the

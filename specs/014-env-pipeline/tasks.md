@@ -16,7 +16,7 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       CircleCI workflow switched off (`when: false`; the file stays, `src/app/webImage.spec.ts` reads it)
 - [X] T003 `scripts/ci/publish-image.sh` (`web:<sha>` in cms-test mode, built once per commit, digest recorded) and
       `request-test-deploy.sh` (clone cl-cms-infra-tofu, run its `propose-pin.sh web`); cases in `test-ci.sh`
-- [ ] T004 Workflows: `ci.yml` gains `image` (the web image, built, not pushed) and, on push to `main`,
+- [X] T004 Workflows: `ci.yml` gains `image` (the web image, built, not pushed) and, on push to `main`,
       `publish-image` (Environment `test`, keyless) → `request-test-deploy`; `dev.yml` fail-closed placeholder;
       `docs/deploy.md` and `CHANGELOG.md`
 
