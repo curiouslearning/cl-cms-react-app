@@ -18,8 +18,10 @@ const X_SCHEMA_VERSION = { keyword: 'x-schema-version', schemaType: 'string' } a
  * validate function, so it never affects validation; without it a strict Ajv refuses annotated schemas.
  */
 const X_CMS_SOURCE = { keyword: 'x-cms-source' } as const
+/** A strict reference field's kinds (spec 013, contract §5.1): an annotation only, like `x-cms-source`. */
+const X_CMS_REF = { keyword: 'x-cms-ref' } as const
 /** The app schemas' custom keywords, known to every validator here. */
-const KEYWORDS = [X_SCHEMA_VERSION, X_CMS_SOURCE]
+const KEYWORDS = [X_SCHEMA_VERSION, X_CMS_SOURCE, X_CMS_REF]
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
