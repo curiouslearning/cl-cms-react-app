@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { appPath, appSchemaPath, appSchemaVersionPath, isMissing } from '../model/appRules'
 import { sourceText } from '../model/versions'
+import { ActivationHistory } from '../versions/ActivationHistory'
 import { AppNotFound } from './AppFormPage'
 import { VersionBadges } from './versionFacts'
 
@@ -92,7 +93,12 @@ export function SchemaVersionsPage() {
   if (loaded.status === 'error' && isMissing(loaded.error)) body = <AppNotFound id={id} />
   else if (loaded.status === 'error') body = <LoadFailure message={`Couldn't load the versions: ${errorMessage(loaded.error)}`} onRetry={loaded.reload} />
   else if (loaded.status === 'ready') {
-    body = <VersionsTable app={loaded.data.app} versions={loaded.data.versions} />
+    body = (
+      <>
+        <VersionsTable app={loaded.data.app} versions={loaded.data.versions} />
+        <ActivationHistory appId={loaded.data.app.id} />
+      </>
+    )
   } else body = <LoadState />
   return (
     <>

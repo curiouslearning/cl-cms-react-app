@@ -17,13 +17,14 @@ import { ProblemText } from '../builder/ProblemSummary'
 import { SchemaBuilder } from '../builder/SchemaBuilder'
 import { appSchemaPath, appSchemaVersionsPath, isMissing, schemaFileName } from '../model/appRules'
 import { sourceText } from '../model/versions'
+import { ActivationPanel } from '../versions/ActivationPanel'
 import { AppNotFound } from './AppFormPage'
 import { JsonViewer } from './SchemaViewer'
 import { Fact, VersionBadges } from './versionFacts'
 
 const BUMP_WORDS = { initial: 'first version', none: 'no change', patch: 'patch', minor: 'minor', major: 'major' } as const
 
-function VersionView({ app, version }: { readonly app: App; readonly version: SchemaVersion }) {
+function VersionView({ app, version, onActivated }: { readonly app: App; readonly version: SchemaVersion; readonly onActivated: (version: SchemaVersion) => void }) {
   const id = useId()
   const admin = isAdmin(useCurrentUser().role)
   const { versionSuggestion: s } = version
@@ -58,6 +59,7 @@ function VersionView({ app, version }: { readonly app: App; readonly version: Sc
           <Fact term="Compared with">{s.latest === null ? 'nothing (the first version)' : `${s.latest} (${BUMP_WORDS[s.bump]})`}</Fact>
         </Stack>
       </Card>
+      <ActivationPanel key={`${String(version.revision)}:${String(version.active)}`} app={app} version={version} onActivated={onActivated} />
       <Card aria-labelledby={`${id}-changes`}>
         <CardTitle id={`${id}-changes`}>Changes and warnings when saved</CardTitle>
         {changes.length === 0 ? <Muted>No breaking or additive change.</Muted> : (
@@ -112,7 +114,7 @@ export function SchemaVersionPage() {
   else if (loaded.status === 'ready') {
     const { app, version } = loaded.data
     body = version ? (
-      <VersionView app={app} version={version} />
+      <VersionView app={app} version={version} onActivated={(activated) => loaded.setData((d) => ({ ...d, version: activated }))} />
     ) : (
       <Card aria-labelledby="version-missing">
         <CardTitle id="version-missing">Version not found</CardTitle>

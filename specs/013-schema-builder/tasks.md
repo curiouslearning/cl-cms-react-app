@@ -120,7 +120,7 @@ code. Each task is one commit with `npm run verify` green.
 
 ## Phase 6: User Story 8 - Activation (P1)
 
-- [ ] T026 [US8] Readiness, activate, switch back and history (US8 scenarios 1–6): `src/features/apps/versions/ActivationPanel.tsx`
+- [X] T026 [US8] Readiness, activate, switch back and history (US8 scenarios 1–6): `src/features/apps/versions/ActivationPanel.tsx`
   on the version page (readiness, confirmation dialog, 409 `ACTIVATION_BLOCKED`), `ActivationHistory.tsx` on the
   versions page; specs with axe (page and dialog)
 
