@@ -39,7 +39,7 @@ code. Each task is one commit with `npm run verify` green.
   (`IMPORT_FAILED`), and the FTM round trip (same verdicts on a corpus, 0 raw nodes, fixture equality)
 - [X] T008 Mock checks and guardrails (contract §3.1–§3.3, §7.1): `checks.ts`, `guardrails.ts`; spec covers every
   error/warning code and the exact FTM 2.1.0 warning table of §3.2
-- [ ] T009 Mock version suggestion (contract §3.4): `versioning.ts` (expand, compare, bump, suggested, understated);
+- [X] T009 Mock version suggestion (contract §3.4): `versioning.ts` (expand, compare, bump, suggested, understated);
   spec covers every breaking and additive code, `patch`, `none`, `initial`
 - [ ] T010 Mock references (contract §6, §9): `references.ts` (collect from a document, public projections, fingerprints,
   resolve, outdated reasons); spec
