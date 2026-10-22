@@ -1,12 +1,8 @@
 # shellcheck shell=bash
 # Shared helpers for scripts/ci/*.sh (spec 006). Source it from the repo root; don't run it.
-# Never add `set -x` here or in a script that sources this file: deploy.sh handles an OIDC token.
+# Never add `set -x` here or in a script that sources this file: CI scripts handle tokens.
 
 set -euo pipefail
-
-# The one place the deploy tool's version is pinned (research R3). Run as `npx --yes firebase-tools@<version>`.
-# shellcheck disable=SC2034 # used by the scripts that source this file (deploy.sh)
-readonly FIREBASE_TOOLS_VERSION='15.32.1'
 
 die() {
   printf 'error: %s\n' "$*" >&2
@@ -136,86 +132,5 @@ check_bundle() {
   fi
   printf 'Bundle check (%s): VITE_API_MODE=%s VITE_API_BASE_URL=%s, entry %s\n' \
     "$env_name" "$got_mode" "$got_url" "$(entry_chunk "$dist")"
-}
-
-# Fails unless the checked-out commit is on main: an ancestor of (or equal to) origin/main, fetched fresh (research R9).
-# prod only deploys commits that went through main (and so through deploy-test). Unshallows a shallow checkout first.
-require_on_main() {
-  local head
-  head=$(git rev-parse HEAD)
-  if [ "$(git rev-parse --is-shallow-repository)" = 'true' ]; then
-    git fetch --quiet --unshallow origin || die 'could not unshallow the checkout'
-  fi
-  git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' || die 'could not fetch main from origin'
-  if ! git merge-base --is-ancestor "$head" refs/remotes/origin/main; then
-    die "commit ${head}${CIRCLE_TAG:+ (tag ${CIRCLE_TAG})} is not on main; prod only deploys commits on main: merge first, then tag a commit on main"
-  fi
-  printf 'Commit %s is on origin/main\n' "$head"
-}
-
-# Where deploy.sh's Google credentials come from (spec 011, research R5). Prints "circleci" when CIRCLE_OIDC_TOKEN is
-# set (deploy.sh writes the external-account file itself), else "file" when GOOGLE_APPLICATION_CREDENTIALS names a
-# readable file (GitHub Actions: google-github-actions/auth wrote it). Fails otherwise. Never prints a credential.
-credentials_source() {
-  if [ -n "${CIRCLE_OIDC_TOKEN:-}" ]; then
-    echo 'circleci'
-  elif [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
-    [ -r "$GOOGLE_APPLICATION_CREDENTIALS" ] ||
-      die "GOOGLE_APPLICATION_CREDENTIALS names $GOOGLE_APPLICATION_CREDENTIALS, which can't be read"
-    echo 'file'
-  else
-    die 'no Google credentials: on CircleCI the job must use a context (CIRCLE_OIDC_TOKEN); on GitHub Actions run google-github-actions/auth first (GOOGLE_APPLICATION_CREDENTIALS)'
-  fi
-}
-
-# A path Node can open: Git Bash on Windows (local runs) needs a Windows path; on CircleCI this is a no-op.
-node_path() {
-  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
-}
-
-# Writes SOURCE to DEST with every token removed (research R10, R12): the literal $CIRCLE_OIDC_TOKEN, Bearer values,
-# the value of any JSON or form field whose name contains token, secret or password (case-insensitive), anything shaped
-# like a JWT and Google access tokens. Fails (non-zero) if it can't.
-scrub_debug_log() {
-  # shellcheck disable=SC2016 # JavaScript, not shell
-  SCRUB_SOURCE=$(node_path "$1") SCRUB_DEST=$(node_path "$2") OIDC_TOKEN="${CIRCLE_OIDC_TOKEN:-}" node -e '
-    const fs = require("fs")
-    let log = fs.readFileSync(process.env.SCRUB_SOURCE, "utf8")
-    const token = process.env.OIDC_TOKEN
-    if (token) log = log.split(token).join("[REDACTED-OIDC-TOKEN]")
-    log = log
-      .replace(/(Bearer\s+)[^\s"'"'"',}\]]+/gi, "$1[REDACTED]")
-      // Any field whose name contains token, secret or password, any case: accessToken, id_token, token, client_secret…
-      .replace(/("?[A-Za-z0-9_.-]*(?:token|secret|password)[A-Za-z0-9_.-]*"?\s*[:=]\s*"?)[^"&\s,}]+/gi, "$1[REDACTED]")
-      .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "[REDACTED-JWT]")
-      .replace(/ya29\.[A-Za-z0-9._-]+/g, "[REDACTED-ACCESS-TOKEN]")
-    fs.writeFileSync(process.env.SCRUB_DEST, log)
-  '
-}
-
-# deploy.sh's exit cleanup, in the current directory (research R12). Never depends on errexit. First, unconditionally:
-# remove WORKDIR (the token and credential files) and take firebase-debug.log out of the working directory (into a
-# private temporary file when STATUS is a failure, else deleted). Then, on failure only, try to keep a scrubbed copy in
-# ci-artifacts/; if that fails, keep nothing. The private copy is always deleted.
-deploy_cleanup() {
-  set +e
-  local status=$1 workdir=${2:-} raw=''
-  if [ -n "$workdir" ]; then rm -rf "$workdir"; fi
-  if [ -e firebase-debug.log ]; then
-    if [ "$status" -ne 0 ]; then
-      raw=$(umask 077 && mktemp) && mv -f firebase-debug.log "$raw"
-    fi
-    rm -rf firebase-debug.log
-  fi
-  if [ -n "$raw" ] && [ -f "$raw" ]; then
-    if mkdir -p ci-artifacts && scrub_debug_log "$raw" ci-artifacts/firebase-debug.log; then
-      echo 'Kept a token-scrubbed copy of firebase-debug.log as a job artifact (ci-artifacts/).'
-    else
-      rm -rf ci-artifacts/firebase-debug.log
-      echo 'Could not scrub firebase-debug.log; not keeping it.' >&2
-    fi
-  fi
-  if [ -n "$raw" ]; then rm -f "$raw"; fi
-  return 0
 }
 

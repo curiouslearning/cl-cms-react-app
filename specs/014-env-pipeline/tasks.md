@@ -10,7 +10,7 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
 `chore/env-pipeline-circleci` (superseded, not to be merged).
 
 - [X] T001 This task list
-- [ ] T002 Remove 011's Firebase Hosting and release-please flows: `deploy.yml`, `release.yml`, `develop.yml`,
+- [X] T002 Remove 011's Firebase Hosting and release-please flows: `deploy.yml`, `release.yml`, `develop.yml`,
       release-please config and manifest, `scripts/ci/{deploy,smoke,hosting-release,release-bundle,check-release,changelog}.sh`,
       their `lib.sh` helpers and `test-ci.sh` cases; CI on pull requests into `main`; Dependabot targets `main`; the
       CircleCI workflow switched off (`when: false`; the file stays, `src/app/webImage.spec.ts` reads it)
