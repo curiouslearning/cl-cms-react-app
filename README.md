@@ -182,12 +182,13 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 
 ## Deploying
 
-CircleCI runs the quality gates on every branch and PR, deploys `main` to the test site
-(`https://cms-test.curiouslearning.net`, Firebase Hosting), and deploys a `vX.Y.Z` tag to prod after a manual
-approval. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see
-[env.README.md](env.README.md)), and a mock-mode build can never reach prod. The pipeline, its CircleCI context
-variables, the Google Cloud roles it needs and the release steps are in [docs/deploy.md](docs/deploy.md)
-([specs/006-circleci](specs/006-circleci/spec.md)).
+GitHub Actions (`.github/workflows/`) runs the quality gates on every pull request into `main`. A merge to `main`
+builds the web image (`Dockerfile`, spec 012) once, pushes `web:<commit>`, and opens a pull request on
+cl-cms-infra-tofu that pins it for the test VM; merging that deploys test. Only test deploys: dev and prod are
+placeholders that fail closed. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see
+[env.README.md](env.README.md)), and a mock-mode build can never reach prod. The workflows, their GitHub Environments
+and secrets, and the web image are in [docs/deploy.md](docs/deploy.md)
+([specs/014-env-pipeline](specs/014-env-pipeline/tasks.md)).
 
 ## Production smoke check
 

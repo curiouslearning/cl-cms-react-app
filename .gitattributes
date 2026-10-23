@@ -1,4 +1,4 @@
-# Shell scripts run on Linux (CircleCI): keep LF endings on every checkout, Windows included.
+# Shell scripts run on Linux (CI): keep LF endings on every checkout, Windows included.
 *.sh text eol=lf
 # The web image (spec 012): docker build reads these on Linux; a CRLF continuation would break the Dockerfile.
 Dockerfile text eol=lf

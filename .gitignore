@@ -26,11 +26,5 @@ dist-ssr
 # Test output
 coverage
 
-# Firebase CLI: deploy cache, and the project/target mapping CI writes with `firebase target:apply`
-.firebase/
-.firebaserc
-# Deploy job artifacts (scripts/ci/deploy.sh)
-ci-artifacts/
-
 # graphify knowledge graph (local, rebuilt by post-commit hook)
 graphify-out/

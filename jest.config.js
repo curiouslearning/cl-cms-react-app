@@ -12,8 +12,8 @@ export default {
   // Above Testing Library's 5 s wait (src/test/setup.ts), so a slow query fails with its own message, not a timeout.
   // Role queries over large tables can take seconds when every worker is busy under `npm run verify`.
   testTimeout: 15_000,
-  // CircleCI's Docker executor reports the host's CPU count, not the job's 2 vCPUs, so Jest would start far too many
-  // workers there (spec 006, research R7). Local runs keep Jest's default.
+  // On CI, at most 2 workers: a CI container can report the host's CPU count rather than the job's share, so Jest
+  // would start far too many workers (spec 006, research R7). Local runs keep Jest's default.
   ...(process.env['CI'] === 'true' ? { maxWorkers: 2 } : {}),
   // react-jsonschema-form (spec 008): its CommonJS build imports MUI's default exports in Node mode, which yields the
   // module object instead of the component, so tests load its ES build, compiled by babel-jest like our own code, as

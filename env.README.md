@@ -75,34 +75,28 @@ the same proxy.
 
 ## 3. Deployed builds: the test and prod sites
 
-The CircleCI pipeline builds the deployed sites from two **committed** settings files, one per environment. They are
-in the repo on purpose: none of the values is secret (they all end up in the public bundle), and a change to them is
-reviewed like code. CircleCI holds no build settings. The pipeline itself is described in [docs/deploy.md](docs/deploy.md).
+The GitHub Actions workflows build the deployed sites from two **committed** settings files, one per environment. They
+are in the repo on purpose: none of the values is secret (they all end up in the public bundle), and a change to them
+is reviewed like code. CI holds no build settings. The pipeline itself is described in [docs/deploy.md](docs/deploy.md).
 
 | File | Built by | Site | Values |
 | ---- | -------- | ---- | ------ |
-| [.env.cms-test](.env.cms-test) | `bash scripts/ci/build.sh test` (`vite build --mode cms-test`) | `https://cl-cms-test.web.app` (later `https://cms-test.curiouslearning.net`), on every merge to `main` | `VITE_API_MODE=http`; `VITE_API_BASE_URL=` **empty**: same origin, through the Hosting rewrite below |
-| [.env.cms-prod](.env.cms-prod) | `bash scripts/ci/build.sh prod` (`vite build --mode cms-prod`) | `https://cms-next.curiouslearning.net` (later `cms`), from a `vX.Y.Z` tag after approval | `VITE_API_MODE=http`; `VITE_API_BASE_URL=https://cms-api-next.curiouslearning.net` |
+| [.env.cms-test](.env.cms-test) | `bash scripts/ci/build.sh test` (`vite build --mode cms-test`); the web image's default `BUILD_MODE` | The test VM (cl-cms-infra-tofu), on every merge to `main` | `VITE_API_MODE=http`; `VITE_API_BASE_URL=` **empty**: same origin, through the edge proxy below |
+| [.env.cms-prod](.env.cms-prod) | `bash scripts/ci/build.sh prod` (`vite build --mode cms-prod`), checked in CI | None yet: prod is a placeholder that fails closed ([docs/deploy.md](docs/deploy.md)) | `VITE_API_MODE=http`; `VITE_API_BASE_URL=https://cms-api-next.curiouslearning.net` |
 
-- **Same origin (test; spec 010, T020).** Firebase Hosting serves the app and forwards every `/api/**` request to the
-  Cloud Run service `cl-cms-api` (`firebase.json`: the `run` rewrite comes before the SPA fallback, because rewrites
-  are first-match). The app calls `/api/...` on its own address, so:
+- **Same origin (test; spec 010, T020; spec 012).** On the test VM an edge Caddy terminates TLS, sends every `/api/*`
+  request to the API container and everything else to the web image (`docker/web/Caddyfile`, which itself answers
+  `/api` with a 404 so it can never shadow the API). The app calls `/api/...` on its own address, so:
   - the API's session cookie is first-party and is sent on every call in every browser, with third-party cookies
-    blocked or not. Hosting forwards only a cookie named `__session` to Cloud Run, so **the API must name its session
-    cookie `__session`** (deploy runbook F1, an API change; until it lands, sign-in through Hosting doesn't persist);
+    blocked or not;
   - previews (`/api/previews/...`) pass the API's `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN`, because
-    the page that frames them has the same origin;
-  - there is no CORS, and the `*.web.app` address works (with a cross-site API it couldn't: `web.app` and `run.app`
-    are different sites, and browsers never send a `SameSite=Lax` cookie on a cross-site `fetch`);
-  - the build holds no environment-specific address (`VITE_API_BASE_URL` empty), so one bundle can be promoted from
-    test to prod. A custom domain later is a DNS change on the Hosting site; the rewrite stays.
+    the page that frames them has the same origin, and keep their trailing slash (the web image never sees them);
+  - there is no CORS;
+  - the build holds no environment-specific address (`VITE_API_BASE_URL` empty), so one image can be promoted from
+    test to prod.
 
-  The `**` header block (`no-cache`, `X-Frame-Options`, …) is scoped to `!/api/**`: API responses keep the API's own
-  caching and framing headers. The rewrite pins no revision, so an API redeploy needs no Hosting redeploy.
-  `trailingSlash: false` (which redirects the SPA's own URLs to drop a trailing slash) leaves `/api/**` alone: Firebase
-  documents that it "does not affect rewrites to dynamic content served by Cloud Functions or Cloud Run", so a preview
-  entered at `/api/previews/<token>/` keeps its slash and its document-relative assets. Keep `/api/**` a `run`
-  rewrite for that reason (`src/app/hosting.spec.ts` checks it).
+  The web image's caching and security headers apply to its own answers only: API responses keep the API's own
+  caching and framing headers. What the edge must do: [docs/deploy.md](docs/deploy.md), "What the edge must do".
 - **Separate origins (prod, until it moves to the same layout).** `.env.cms-prod` still points at
   `https://cms-api-next.curiouslearning.net`. That only works because the app and the API are sibling subdomains of
   `curiouslearning.net`, the same *site*; the API must list the app's origin in its `CORS_ORIGINS` (with credentials).
