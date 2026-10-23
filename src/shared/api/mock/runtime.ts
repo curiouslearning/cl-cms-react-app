@@ -21,8 +21,8 @@ export interface MockRuntimeOptions {
    */
   readonly apiBaseUrl: string
   /**
-   * Stands in for the API's server-side fetch of an app's schema (contract v2 §4): the parsed answer of `schemaUrl`, or
-   * an `Error` whose message is why it couldn't be loaded.
+   * Stands in for the API's server-side fetch of an app's schema for the builder's one-time import (contract v5 §4):
+   * the parsed answer of `schemaUrl`, or an `Error` whose message is why it couldn't be loaded.
    */
   readonly fetchSchema: (schemaUrl: string) => unknown
   /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 
 import { SignInError, type Role, type SessionInfo, type SignInFailure } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 import type { RouteErrorVariant } from './pages/RouteErrorPage'
@@ -34,9 +35,9 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
   // Spec 007: the language-scoped sections, their lists and a saved item's page.
   ['/graphemes', 'Graphemes'],
-  ['/graphemes/gr-en-c', 'Graphemes'],
+  [`/graphemes/${seedIds.grapheme('c')}`, 'Graphemes'],
   ['/words', 'Words'],
-  ['/words/wd-en-cat', 'Words'],
+  [`/words/${seedIds.word('cat')}`, 'Words'],
   ['/inventory', 'Inventory'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
@@ -47,6 +48,9 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/apps', 'Apps'],
   ['/apps/40000000-0000-4000-8000-000000000001', 'Apps'],
   ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
+  // Spec 013: an app's schema versions and one version.
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions', 'Apps'],
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions/1', 'Apps'],
 ]
 
 const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
@@ -68,6 +72,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/words/new', 'user'],
     ['/apps/new', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
+    // Spec 013: the schema builder.
+    ['/apps/40000000-0000-4000-8000-000000000001/schema', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })

@@ -277,10 +277,22 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
   })
 
+  it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
+    expect(fx.appJson).not.toHaveProperty('schemaProblems')
+    expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })
+    const problem = { code: 'SCHEMA_MISSING', severity: 'error', message: 'The app has no schema yet' }
+    expect(decode(dto.app, { ...fx.appJson, schemaStatus: 'needs-import', schemaProblems: [problem] }).schemaProblems).toEqual([problem])
+    // Every other App and AppSummary field is required by the contract and the API's OpenAPI document.
+    for (const key of ['schemaRevision', 'latestSchemaRevision', 'schemaStatus', 'schema', 'schemaVersion'] as const) {
+      const { [key]: _dropped, ...rest } = fx.appJson
+      expect(() => decode(dto.app, rest)).toThrow(`$.${key}`)
+    }
+  })
+
   it.each([
     ['an app whose schema is an array', dto.app, { ...fx.appJson, schema: [] }, '$.schema'],
-    ['an app without its schema address (contract v2)', dto.app, { ...fx.appJson, schemaUrl: undefined }, '$.schemaUrl'],
-    ['an app whose schemaFetchedAt is a number', dto.app, { ...fx.appJson, schemaFetchedAt: 1 }, '$.schemaFetchedAt'],
+    ['an app whose schemaProblems is not a list (contract v5)', dto.app, { ...fx.appJson, schemaProblems: {} }, '$.schemaProblems'],
+    ['an app whose schemaRevision is text', dto.app, { ...fx.appJson, schemaRevision: '1' }, '$.schemaRevision'],
     ['an app summary without a content count', dto.appSummary, { ...fx.appSummaryJson, contentCount: undefined }, '$.contentCount'],
     ['a content without a language', dto.contentSummary, { ...fx.contentSummaryJson, langCode: null }, '$.langCode'],
   ])('rejects %s (spec 008)', (_, decoder: Decoder<unknown>, json, path) => {

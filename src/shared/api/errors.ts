@@ -7,6 +7,10 @@ export interface ApiErrorOptions extends ErrorOptions {
   readonly retryAfter?: number | null
   /** The problems the server listed, e.g. a document that doesn't match its schema (422). */
   readonly issues?: readonly ValidationIssue[]
+  /** The envelope's machine-readable `code` (contract v4 §7.2), e.g. `SCHEMA_VERSION_TAKEN`. */
+  readonly code?: string | null
+  /** The envelope's `details`, as sent; read with the typed readers in `schemaErrors.ts`. */
+  readonly details?: unknown
 }
 
 /** A failed API call. `message` is the server's error text, suitable to show to the user. */
@@ -16,6 +20,10 @@ export class ApiError extends Error {
   readonly retryAfter: number | null
   /** The problems the server listed (spec 008: a 422's `path: message` list); empty when it listed none. */
   readonly issues: readonly ValidationIssue[]
+  /** The server's error code (spec 013, research R3); `null` when it sent none. */
+  readonly code: string | null
+  /** The server's error details, unchecked (`undefined` when it sent none). */
+  readonly details: unknown
 
   constructor(message: string, status: number | null = null, options?: ApiErrorOptions) {
     super(message, options)
@@ -24,6 +32,8 @@ export class ApiError extends Error {
     this.requestId = options?.requestId ?? null
     this.retryAfter = options?.retryAfter ?? null
     this.issues = options?.issues ?? []
+    this.code = options?.code ?? null
+    this.details = options?.details
   }
 }
 

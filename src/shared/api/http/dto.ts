@@ -29,6 +29,7 @@ import {
   type McpToken,
   type Phoneme,
   type PhonemeRef,
+  type Problem,
   type PublishStateName,
   type RebuildStateName,
   type ReservedCore,
@@ -54,7 +55,9 @@ import {
   string,
   type Decoded,
   type Decoder,
+  withDefault,
 } from './decode'
+import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -455,6 +458,13 @@ const jsonValue: Decoder<unknown> = (value, path) => {
   return value
 }
 
+/** An app's schema state (contract v5 §8.2): the active and latest revisions and whether it needs an import. */
+const schemaStateFields = {
+  schemaRevision: nullable(integer),
+  latestSchemaRevision: nullable(integer),
+  schemaStatus: knownOr(['current', 'needs-import'], 'current'),
+}
+
 export const appSummary: Decoder<AppSummary> = object({
   id: string,
   name: string,
@@ -463,6 +473,7 @@ export const appSummary: Decoder<AppSummary> = object({
   contentCount: number,
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
 })
 
 export const app: Decoder<App> = object({
@@ -471,10 +482,11 @@ export const app: Decoder<App> = object({
   url: string,
   schema: jsonObject,
   schemaVersion: string,
-  schemaUrl: string,
-  schemaFetchedAt: nullable(string),
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
+  // Sent only when `schemaStatus` is `needs-import` (contract v5.1 §8.2): absent reads as no problems.
+  schemaProblems: withDefault<readonly Problem[]>(array(problem), []),
 })
 
 const contentFields = {
@@ -488,6 +500,23 @@ const contentFields = {
   updatedAt: string,
 }
 
-export const contentSummary: Decoder<ContentSummary> = object(contentFields)
+const contentSummaryFields = {
+  ...contentFields,
+  // Spec 013, contract v5 §8.3.
+  schemaRevision: nullable(integer),
+  versions: array(liveContentVersion),
+  schemaOutdated: boolean,
+  referencesOutdated: boolean,
+  previousReleaseEdit: boolean,
+  publicStatus: knownOr(['served', 'legacy', 'not-resolved', 'missing-version'], 'served'),
+}
 
-export const appContent: Decoder<AppContent> = object({ ...contentFields, data: jsonValue })
+export const contentSummary: Decoder<ContentSummary> = object(contentSummaryFields)
+
+export const appContent: Decoder<AppContent> = object({
+  ...contentSummaryFields,
+  data: jsonValue,
+  version: nullable(contentVersionSummary),
+  resolvedAt: nullable(string),
+  outdatedReferences: array(outdatedReference),
+})

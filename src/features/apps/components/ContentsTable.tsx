@@ -11,7 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { Label } from '@/shared/ui/label'
-import { ErrorText, Muted, Row } from '@/shared/ui/layout'
+import { ErrorText, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
@@ -20,7 +20,8 @@ import { LoadState } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { contentPath, isOutdated, newContentPath } from '../model/appRules'
+import { contentPath, newContentPath } from '../model/appRules'
+import { contentFlags, launchBlocked } from '../model/contentFlags'
 
 /** The filter's options: every CMS language, plus the filtered code when the CMS doesn't know it (research R7). */
 function languageOptions(languages: readonly Language[], selected: string): { code: string; label: string }[] {
@@ -31,9 +32,9 @@ function languageOptions(languages: readonly Language[], selected: string): { co
 
 
 /**
- * An app's contents (spec 008, US4 scenarios 1–6, 12): a language filter kept in `?lang=`, an "Outdated" badge when a
- * content was validated against another schema version, Edit (View for contributors), Launch, and Delete with
- * confirmation.
+ * An app's contents (spec 008, US4 scenarios 1–6, 12): a language filter kept in `?lang=`, the server's flags as badges
+ * (spec 013, US6 scenario 1), Edit (View for contributors), Launch (disabled, with the reason, when the app would get
+ * nothing: US6 scenario 5), and Delete with confirmation.
  */
 export function ContentsTable({ app }: { readonly app: App }) {
   const api = useApi()
@@ -144,9 +145,11 @@ export function ContentsTable({ app }: { readonly app: App }) {
                   <TableCell>
                     <Row gap={0.5}>
                       {content.schemaVersion}
-                      {isOutdated(content, app) ? (
-                        <Badge variant="warning">{`Outdated: the app is on ${app.schemaVersion}`}</Badge>
-                      ) : null}
+                      {contentFlags(content).map((flag) => (
+                        <Badge key={flag.key} variant={flag.tone}>
+                          {flag.label}
+                        </Badge>
+                      ))}
                     </Row>
                   </TableCell>
                   <TableCell>
@@ -163,10 +166,13 @@ export function ContentsTable({ app }: { readonly app: App }) {
                         variant="outline"
                         size="sm"
                         aria-label={`Launch ${content.name}`}
-                        onClick={() => launch(content)}
+                        aria-disabled={launchBlocked(content.publicStatus) ? true : undefined}
+                        aria-describedby={launchBlocked(content.publicStatus) ? `${id}-${content.id}-launch` : undefined}
+                        onClick={launchBlocked(content.publicStatus) ? undefined : () => launch(content)}
                       >
                         Launch
                       </Button>
+                      {launchBlocked(content.publicStatus) ? <VisuallyHidden id={`${id}-${content.id}-launch`}>{launchBlocked(content.publicStatus)}</VisuallyHidden> : null}
                       {editor ? (
                         <Button
                           variant="destructive"

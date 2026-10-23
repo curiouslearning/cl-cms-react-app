@@ -1,4 +1,5 @@
 import type {
+  ActivationReadiness,
   AllowedUser,
   App,
   AppContent,
@@ -10,13 +11,19 @@ import type {
   ContentPatch,
   ContentRef,
   ContentSummary,
+  ContentVersion,
+  ContentVersionSummary,
+  CheckResult,
   CoreUpload,
   CreatedToken,
   DeliveryStatus,
   Engine,
   EngineUpload,
+  Definition,
   Grapheme,
   GraphemeInput,
+  ImportResult,
+  ImportSource,
   GraphemePatch,
   InventoryItem,
   Language,
@@ -33,16 +40,22 @@ import type {
   Phoneme,
   PhonemeInput,
   PhonemePatch,
+  PreparedContentVersion,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
   ResolvedEntry,
+  SaveSchemaInput,
+  SchemaActivation,
+  SchemaVersion,
+  SchemaVersionSummary,
   SessionInfo,
   SignInMethod,
   Sound,
   SoundPatch,
   StaticChanges,
   TokenPermission,
+  Usage,
   Word,
   WordInput,
   WordPatch,
@@ -71,6 +84,7 @@ export interface CmsApi {
   readonly phonemes: PhonemesApi
   readonly words: WordsApi
   readonly apps: AppsApi
+  readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
 }
 
@@ -167,19 +181,23 @@ export interface GraphemesApi {
   get(id: string): Promise<Grapheme>
   create(input: GraphemeInput): Promise<Grapheme>
   update(id: string, patch: GraphemePatch): Promise<Grapheme>
-  /** 409 while a word uses one of its sounds. */
+  /** 409 while a word uses one of its sounds, or a content references it or its sounds (`REFERENCED`, spec 013). */
   remove(id: string): Promise<void>
   uploadImage(id: string, file: File): Promise<Grapheme>
   removeImage(id: string): Promise<void>
   imageUrl(id: string, version?: string): string
   addSound(id: string, phonemeId: string): Promise<Sound>
   updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
-  /** 409 while a word uses the sound. */
+  /** 409 while a word uses the sound, or a content references it or its grapheme (`REFERENCED`, spec 013). */
   removeSound(id: string, soundId: string): Promise<void>
   /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
   uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
   removeSoundAudio(id: string, soundId: string): Promise<void>
   soundAudioUrl(id: string, soundId: string, version?: string): string
+  /** Live content versions using the grapheme or one of its sounds (spec 013, contract v5 §8.5); 404 unknown grapheme. */
+  usages(id: string): Promise<Usage[]>
+  /** Live content versions using the sound or its grapheme (what blocks deleting it). */
+  soundUsages(id: string, soundId: string): Promise<Usage[]>
 }
 
 export interface PhonemesApi {
@@ -203,6 +221,8 @@ export interface WordsApi {
   uploadAudio(id: string, file: File): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
+  /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
+  usages(id: string): Promise<Usage[]>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
@@ -212,30 +232,73 @@ export interface AppsApi {
   /** Rejects with `ApiError` status 404 when the app does not exist. */
   get(id: string): Promise<App>
   /**
-   * 400 for an invalid name, URL or schema; 409 for a name another app has. Without `input.schema` the API loads it
-   * from the app (contract v2 §4): 422 `SCHEMA_FETCH_FAILED` when it can't.
+   * Creates the app with `definition` as revision 1, active (contract v5 §8.2). 400 for an invalid name, URL or a
+   * malformed definition; 409 for a name another app has; 422 `SCHEMA_DEFINITION_INVALID` with the problems.
    */
   create(input: AppInput): Promise<App>
-  /** Existing contents are not re-validated; they keep their own `schemaVersion`. */
+  /** Name and URL only: schema versions are saved with `schemas.save`. */
   update(id: string, patch: AppPatch): Promise<App>
   /** 409 while the app still has contents. */
   remove(id: string): Promise<void>
+}
+
+/**
+ * An app's schema versions (spec 013, contract v5 §8.1: `/api/apps/:id/schema…`). Reads: any signed-in role; save,
+ * check and import: admins. Refusals carry `ApiError.code` and `details` (read them with `saveFailureOf`).
+ */
+export interface SchemasApi {
+  /** The **active** version; 404 when the app has none yet. */
+  active(appId: string): Promise<SchemaVersion>
+  /** Newest (highest revision) first. */
+  versions(appId: string): Promise<SchemaVersionSummary[]>
+  /** 404 for an unknown revision. */
+  version(appId: string, revision: number): Promise<SchemaVersion>
   /**
-   * Loads the schema again from the app's `schemaUrl` and stores it like an update of `schema` (contract v2 §4). 422
-   * `SCHEMA_FETCH_FAILED` when it can't be loaded, 400 when it doesn't compile.
+   * Saves a new version, compared with the latest (§3.4); not active unless it is the app's first. Resolves to the
+   * latest version unchanged when the definition and its version equal it (the 200 no-op). 409
+   * `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`; 422 `SCHEMA_DEFINITION_INVALID`.
    */
-  reloadSchema(id: string): Promise<App>
+  save(appId: string, input: SaveSchemaInput): Promise<SchemaVersion>
+  /** Problems, compiled schemas and the version suggestion; never 422 (400 for a malformed definition). */
+  check(appId: string, definition: Definition): Promise<CheckResult>
+  /** Imports a JSON Schema into a definition (never saves); 422 `IMPORT_FAILED`, `SCHEMA_FETCH_FAILED`. */
+  importSchema(appId: string, source: ImportSource): Promise<ImportResult>
+  /**
+   * Makes a version the one in use (admins; contract v5 §8.1a): every content switches to its version for it. 409
+   * `ACTIVATION_BLOCKED` (read with `activationBlockedOf`) while contents miss one. Already active: nothing recorded.
+   */
+  activate(appId: string, revision: number): Promise<SchemaVersion>
+  /** What blocks activating a version, if anything. */
+  readiness(appId: string, revision: number): Promise<ActivationReadiness>
+  /** Every activation, newest first. */
+  activations(appId: string): Promise<SchemaActivation[]>
 }
 
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
 export interface AppContentsApi {
   /** The app's contents without their documents, optionally only those of one language. */
   list(appId: string, langCode?: string): Promise<ContentSummary[]>
-  /** Rejects with `ApiError` status 404 when the content does not exist. */
-  get(appId: string, contentId: string): Promise<AppContent>
-  /** 422 with `ApiError.issues` when `data` doesn't match the app's schema; 409 for a name taken in that language. */
+  /**
+   * Rejects with `ApiError` status 404 when the content does not exist. Shows the live version for `schemaRevision`
+   * (404 when there is none), else the served version, else the newest live one (contract v5 §8.3).
+   */
+  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number }): Promise<AppContent>
+  /**
+   * Creates the content and its first version for `schemaRevision` (default: active). 422 with `ApiError.issues` when
+   * `data` doesn't match that version's schema; 409 for a name taken in that language.
+   */
   create(appId: string, input: ContentInput): Promise<AppContent>
-  /** Re-validates the document and stamps the app's current schema version. */
+  /**
+   * With `data`, writes a new version for `schemaRevision` (default: active); without it, a rename (no version) or a
+   * language change (a new version from the target's live one). Resolves to the written version.
+   */
   update(appId: string, contentId: string, patch: ContentPatch): Promise<AppContent>
   remove(appId: string, contentId: string): Promise<void>
+  /** Every version of the content, newest first. */
+  versions(appId: string, contentId: string): Promise<ContentVersionSummary[]>
+  version(appId: string, contentId: string, versionId: string): Promise<ContentVersion>
+  /** Copies a version (default: the served one) and validates the copy against `schemaRevision`; stores nothing. */
+  prepare(appId: string, contentId: string, input: { readonly schemaRevision: number; readonly fromVersionId?: string }): Promise<PreparedContentVersion>
+  /** Re-resolves the live version of `schemaRevision` (default: active) as a new version; 409 `CONTENT_VERSION_MISSING`. */
+  resolve(appId: string, contentId: string, input?: { readonly schemaRevision?: number }): Promise<AppContent>
 }

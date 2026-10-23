@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -10,9 +11,14 @@ import {
   useApi,
   type App,
   type AppContent,
+  type ContentPatch,
+  type JsonObject,
   type Language,
+  type PreparedContentVersion,
+  type SchemaVersionSummary,
   type ValidationIssue,
 } from '@/shared/api'
+import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -26,7 +32,10 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appPath, isMissing } from '../model/appRules'
+import { appPath, contentPath, isMissing } from '../model/appRules'
+import { ContentVersionHistory } from '../versions/ContentVersionHistory'
+import { ContentVersionStatus } from '../versions/ContentVersionStatus'
+import { ContentVersionSwitcher } from '../versions/ContentVersionSwitcher'
 import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
 import { contentNameProblem } from '../model/contentRules'
 import { AppNotFound } from './AppFormPage'
@@ -39,6 +48,17 @@ const DocumentEditor = lazy(() => import('../editor').then((m) => ({ default: m.
 /** The API's request body limit (cl-cms-express-api: 413 above it). */
 const TOO_LARGE = '5 MB'
 
+/** JSON with object keys sorted, to tell an edited document from the loaded one (the form may reorder keys). */
+function canonicalJson(value: unknown): string {
+  const sort = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(sort)
+      : typeof v === 'object' && v !== null
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(Reflect.get(v, k))]))
+        : v
+  return JSON.stringify(sort(value))
+}
+
 /** A refusal of the document: the message and its problems (browser check or a 422). */
 interface DocumentProblems {
   readonly message: string
@@ -49,10 +69,43 @@ interface ContentFormProps {
   readonly app: App
   /** `null` on `/apps/:id/contents/new`. */
   readonly content: AppContent | null
+  /** The app's schema versions (the switcher's choices; empty for a legacy app). */
+  readonly schemaVersions: readonly SchemaVersionSummary[]
+  /** The revision the form edits (the shown version's, else the active one); `null` for a legacy app. */
+  readonly targetRevision: number | null
+  /** That revision's authoring schema (`app.schema` for the active one). */
+  readonly schema: JsonObject
   readonly languages: readonly Language[]
   /** The language preselected for a new content (`?lang=`). */
   readonly initialLang: string
   readonly editable: boolean
+  /** A copy prepared for another schema version (US9 scenarios 2–3): the form edits it until saved or discarded. */
+  readonly prepared: PreparedContentVersion | null
+  readonly onCreateVersion: (revision: number, fromVersionId?: string) => void
+  /** Ends the prepared state; `saved` reloads the page's data. */
+  readonly onDiscardPrepared: (saved: boolean) => void
+}
+
+/** What a content-version refusal means for the editor (spec 013, US9 scenario 6). */
+function versionFailureText(error: unknown): string | null {
+  const failure = contentVersionFailureOf(error)
+  switch (failure?.kind) {
+    case 'schema-revision-unknown':
+      // `null`: the app was created without a schema (contract v5.1 §8.2).
+      return failure.schemaRevision === null
+        ? 'This app has no schema yet: an admin has to build or import its first version before contents can be saved.'
+        : `The app has no schema revision ${String(failure.schemaRevision)} any more. Reload the page to see its versions.`
+    case 'content-version-unknown':
+      return 'The version this copy was based on is not a version of this content. Reload the page to see its versions.'
+    case 'content-version-missing':
+      return `The content has no version for revision ${String(failure.schemaRevision ?? '')} yet: create one first.`
+    case undefined:
+      return null
+    default: {
+      const unknown: never = failure
+      return unknown
+    }
+  }
 }
 
 /**
@@ -60,7 +113,7 @@ interface ContentFormProps {
  * read-only for contributors. The document is checked against the app's schema in the browser before it is sent;
  * problems (the browser's or the server's 422) are listed and shown on the Form tab's fields.
  */
-function ContentForm({ app, content: loaded, languages, initialLang, editable }: ContentFormProps) {
+function ContentForm({ app, content: loaded, schemaVersions, targetRevision, schema, languages, initialLang, editable, prepared, onCreateVersion, onDiscardPrepared }: ContentFormProps) {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -73,7 +126,8 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
   const [nameError, setNameError] = useState<string | null>(null)
   const [langError, setLangError] = useState<string | null>(null)
   const [problems, setProblems] = useState<DocumentProblems | null>(null)
-  const [snapshot, setSnapshot] = useState<ProblemSnapshot | null>(null)
+  // A prepared copy arrives with the server's issues for its target, shown on the fields at once.
+  const [snapshot, setSnapshot] = useState<ProblemSnapshot | null>(prepared && prepared.issues.length ? { issues: prepared.issues, document: prepared.data } : null)
   const [unchecked, setUnchecked] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
@@ -82,12 +136,8 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
   // A content of a language the CMS no longer has (or an unknown `?lang=`) keeps its code as an option.
   if (langCode && !languages.some((l) => l.code === langCode)) options.push({ code: langCode, label: langCode })
 
-  // Every save re-validates against the app's current schema (contract §2), even a rename: say why an outdated
-  // content's problems block it.
-  const outdatedNote =
-    content && content.schemaVersion !== app.schemaVersion
-      ? ` This content was last validated against schema ${content.schemaVersion}; the app is now on ${app.schemaVersion}, and every save (even a rename) must match it.`
-      : ''
+  const target = schemaVersions.find((v) => v.revision === targetRevision) ?? null
+  const targetName = target ? `${target.schemaVersion} (revision ${String(target.revision)}${target.active ? ', active' : ''})` : app.schemaVersion
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -104,7 +154,7 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
     if (checked.issues.length) {
       const n = checked.issues.length
       setProblems({
-        message: `The document has ${String(n)} problem${n === 1 ? '' : 's'}. Nothing was sent.${outdatedNote}`,
+        message: `The document has ${String(n)} problem${n === 1 ? '' : 's'} for schema ${targetName}. Nothing was sent.`,
         issues: checked.issues,
       })
       setSnapshot({ issues: checked.issues, document: checked.document })
@@ -115,19 +165,46 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
     inFlight.current = true
     setBusy('saving')
     try {
-      const input = { name: name.trim(), langCode, data: checked.document }
-      if (content) {
-        // All three fields: every save re-validates the document and stamps the app's schema version (research R11).
-        setContent(await api.appContents.update(app.id, content.id, input))
+      const revision = targetRevision === null ? {} : { schemaRevision: targetRevision }
+      if (content && prepared) {
+        // US9 scenario 3: the copy becomes a new version for its target, based on its source.
+        await api.appContents.update(app.id, content.id, {
+          ...(name.trim() === content.name ? {} : { name: name.trim() }),
+          data: checked.document,
+          schemaRevision: prepared.schemaRevision,
+          ...(prepared.basedOnVersionId === null ? {} : { basedOnVersionId: prepared.basedOnVersionId }),
+        })
+        toast.show(`Version for ${prepared.schemaVersion} saved`)
+        onDiscardPrepared(true)
+        await navigate(contentPath(app.id, content.id, prepared.schemaRevision))
+      } else if (content) {
+        // A new document is a new version for the target revision, based on the shown one; a rename sends no document
+        // and creates no version (contract v5 §8.3, US9 scenario 4).
+        const languageChanged = langCode !== content.langCode
+        const renamed = name.trim() !== content.name
+        // Saving with nothing changed writes the document again (a new version); only a rename leaves it out.
+        const documentChanged = canonicalJson(checked.document) !== canonicalJson(content.data) || (!renamed && !languageChanged)
+        const patch: ContentPatch = {
+          ...(renamed ? { name: name.trim() } : {}),
+          ...(languageChanged ? { langCode } : {}),
+          ...(documentChanged ? { data: checked.document } : {}),
+          ...(documentChanged || languageChanged ? revision : {}),
+          ...(documentChanged && content.version ? { basedOnVersionId: content.version.id } : {}),
+        }
+        setContent(await api.appContents.update(app.id, content.id, patch))
         toast.show('Content saved')
       } else {
-        const created = await api.appContents.create(app.id, input)
+        const created = await api.appContents.create(app.id, { name: name.trim(), langCode, data: checked.document, ...revision })
         toast.show(`Content "${created.name}" created`)
         await navigate(appPath(app.id))
       }
     } catch (e) {
-      if (e instanceof ApiError && e.status === 422) {
-        setProblems({ message: `${e.message}${outdatedNote}`, issues: e.issues })
+      // The content-version refusals first: some are 422s, which otherwise list the document's problems (US9 scenario 6).
+      const versionText = versionFailureText(e)
+      if (versionText) {
+        setError(versionText)
+      } else if (e instanceof ApiError && e.status === 422) {
+        setProblems({ message: e.message, issues: e.issues })
         setSnapshot({ issues: e.issues, document: checked.document })
       } else if (e instanceof ApiError && e.status === 413) {
         setError(`The document is too large to save: the server accepts at most ${TOO_LARGE}.`)
@@ -180,9 +257,51 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
         </Box>
       </Row>
       <Muted>
-        App: {app.name} · schema {app.schemaVersion}
-        {content ? ` · this content was last validated against schema ${content.schemaVersion}` : ''}
+        App: {app.name} · the form is schema {targetName}
       </Muted>
+      {content && targetRevision !== null && !prepared ? (
+        <ContentVersionSwitcher
+          content={content}
+          schemaVersions={schemaVersions}
+          shownRevision={content.version?.schemaRevision ?? null}
+          canCreate={editable}
+          onSwitch={(to) => {
+            if (to.kind === 'open') void navigate(contentPath(app.id, content.id, to.revision))
+            else onCreateVersion(to.revision)
+          }}
+        />
+      ) : null}
+      {content && !prepared ? (
+        <ContentVersionStatus
+          app={app}
+          content={content}
+          schemaVersions={schemaVersions}
+          editable={editable}
+          onOpen={(revision) => void navigate(contentPath(app.id, content.id, revision))}
+          onCreate={(revision) => onCreateVersion(revision)}
+          onResolved={() => {
+            toast.show('References re-resolved')
+            onDiscardPrepared(true)
+          }}
+        />
+      ) : null}
+      {prepared ? (
+        <Box role="note" sx={{ border: 1, borderColor: 'primary.main', borderRadius: 1, px: 2, py: 1.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            New version for {prepared.schemaVersion} (revision {prepared.schemaRevision}): not saved yet.
+          </Typography>
+          <Typography variant="body2">
+            {prepared.ok
+              ? `The copy is valid for ${prepared.schemaVersion} and can be saved as is.`
+              : `The copy has ${String(prepared.issues.length)} problem${prepared.issues.length === 1 ? '' : 's'} for ${prepared.schemaVersion}: fix them, then save.`}
+          </Typography>
+          <Row>
+            <Button variant="outline" size="sm" onClick={() => onDiscardPrepared(false)}>
+              Discard the copy
+            </Button>
+          </Row>
+        </Box>
+      ) : null}
       {editable ? null : <Muted>Contributors have read-only access to contents.</Muted>}
       <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
         <FieldGrid>
@@ -221,17 +340,20 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
         </FieldGrid>
         <Suspense fallback={<LoadState />}>
           <DocumentEditor
-            key={`${app.id}@${app.schemaVersion}`}
+            key={`${app.id}@${String(targetRevision)}`}
             ref={editor}
-            schema={app.schema}
+            schema={schema}
             langCode={langCode}
-            initialDocument={content ? content.data : undefined}
+            initialDocument={prepared ? prepared.data : content ? content.data : undefined}
             readOnly={!editable}
             problems={snapshot}
             onReplaced={() => setSnapshot(null)}
           />
         </Suspense>
         {problems ? <ValidationIssues message={problems.message} issues={problems.issues} /> : null}
+        {prepared && prepared.issues.length && !problems ? (
+          <ValidationIssues message={`The copy’s problems for ${prepared.schemaVersion}.`} issues={prepared.issues} />
+        ) : null}
         {unchecked ? <Muted>{unchecked} The server checked the document.</Muted> : null}
         {error ? <ErrorText>{error}</ErrorText> : null}
         {editable ? (
@@ -243,21 +365,49 @@ function ContentForm({ app, content: loaded, languages, initialLang, editable }:
           </Row>
         ) : null}
       </Stack>
+      {content && !prepared ? <ContentVersionHistory app={app} content={content} editable={editable} onCreateFrom={(version) => onCreateVersion(version.schemaRevision, version.id)} /> : null}
     </Card>
   )
 }
 
 /** "Not found" for a content address that doesn't exist (US4 scenario 14). */
-function ContentNotFound({ app, contentId }: { readonly app: App; readonly contentId: string }) {
+function ContentNotFound({ app, contentId, revision }: { readonly app: App; readonly contentId: string; readonly revision: number | undefined }) {
   return (
     <Card aria-labelledby="content-missing">
       <CardTitle id="content-missing">Content not found</CardTitle>
       <Muted>
-        {app.name} has no content with the id "{contentId}".
+        {revision === undefined
+          ? `${app.name} has no content with the id "${contentId}".`
+          : `The content "${contentId}" has no version for revision ${String(revision)}.`}
       </Muted>
       <RouterLink to={appPath(app.id)}>Back to {app.name}</RouterLink>
     </Card>
   )
+}
+
+/** Reads `?schemaRevision=N` (the live version to show, research R19). */
+function revisionParam(value: string | null): number | undefined {
+  return value !== null && /^[1-9]\d*$/.test(value) ? Number(value) : undefined
+}
+
+interface Loaded {
+  readonly app: App
+  readonly content: AppContent | null
+  readonly schemaVersions: readonly SchemaVersionSummary[]
+  readonly targetRevision: number | null
+  readonly schema: JsonObject
+}
+
+/**
+ * Loads the app, the content (the live version for `?schemaRevision=`, else the default one), the app's schema versions
+ * and the authoring schema of the revision the form edits (spec 013, research R19; US5 scenario 9).
+ */
+async function load(api: ReturnType<typeof useApi>, appId: string, contentId: string | null, wanted: number | undefined): Promise<Loaded> {
+  const [app, schemaVersions] = await Promise.all([api.apps.get(appId), api.schemas.versions(appId)])
+  const content = contentId === null ? null : await api.appContents.get(appId, contentId, wanted === undefined ? undefined : { schemaRevision: wanted })
+  const targetRevision = content?.version?.schemaRevision ?? app.schemaRevision
+  const schema = targetRevision === null || targetRevision === app.schemaRevision ? app.schema : (await api.schemas.version(appId, targetRevision)).compiled
+  return { app, content, schemaVersions, targetRevision, schema }
 }
 
 /** Loads the app, the CMS's languages and (on edit) the content. */
@@ -265,31 +415,58 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const api = useApi()
   const user = useCurrentUser()
   const [params] = useSearchParams()
+  const wanted = revisionParam(params.get('schemaRevision'))
   const app = useAsync(() => api.apps.get(appId), [api, appId])
   const languages = useAsync(() => api.languages.list(), [api])
-  const content = useAsync(
-    () => (contentId === null ? Promise.resolve(null) : api.appContents.get(appId, contentId)),
-    [api, appId, contentId],
-  )
+  const loaded = useAsync(() => load(api, appId, contentId, wanted), [api, appId, contentId, wanted])
+  const [prepared, setPrepared] = useState<{ readonly copy: PreparedContentVersion; readonly schema: JsonObject } | null>(null)
+  const [preparing, setPreparing] = useState<string | null>(null)
 
   if (app.status === 'error' && isMissing(app.error)) return <AppNotFound id={appId} />
-  const failed = [app, languages, content].find((r) => r.status === 'error')
+  const failed = [app, languages, loaded].find((r) => r.status === 'error')
   if (failed?.status === 'error') {
-    if (app.status === 'ready' && contentId !== null && content.status === 'error' && isMissing(content.error)) {
-      return <ContentNotFound app={app.data} contentId={contentId} />
+    if (app.status === 'ready' && contentId !== null && loaded.status === 'error' && isMissing(loaded.error)) {
+      return <ContentNotFound app={app.data} contentId={contentId} revision={wanted} />
     }
-    const retry = () => [app, languages, content].forEach((r) => r.reload())
+    const retry = () => [app, languages, loaded].forEach((r) => r.reload())
     return <LoadFailure message={`Couldn't load the content: ${errorMessage(failed.error)}`} onRetry={retry} />
   }
-  if (app.status !== 'ready' || languages.status !== 'ready' || content.status !== 'ready') return <LoadState />
+  if (loaded.status !== 'ready' || languages.status !== 'ready') return <LoadState />
+  const data = loaded.data
+  const createVersion = async (revision: number, fromVersionId?: string) => {
+    if (!data.content) return
+    setPreparing(null)
+    try {
+      const [copy, target] = await Promise.all([
+        api.appContents.prepare(appId, data.content.id, { schemaRevision: revision, ...(fromVersionId === undefined ? {} : { fromVersionId }) }),
+        revision === data.app.schemaRevision ? Promise.resolve(null) : api.schemas.version(appId, revision),
+      ])
+      setPrepared({ copy, schema: target?.compiled ?? data.app.schema })
+    } catch (e) {
+      setPreparing(versionFailureText(e) ?? errorMessage(e))
+    }
+  }
   return (
-    <ContentForm
-      app={app.data}
-      content={content.data}
-      languages={languages.data}
-      initialLang={params.get('lang') ?? ''}
-      editable={canEdit(user.role)}
-    />
+    <>
+      {preparing ? <ErrorText>Couldn’t prepare the copy: {preparing}</ErrorText> : null}
+      <ContentForm
+        key={prepared ? `prepared:${String(prepared.copy.schemaRevision)}:${prepared.copy.basedOnVersionId ?? ''}` : `${String(data.targetRevision)}:${data.content?.version?.id ?? ''}`}
+        app={data.app}
+        content={data.content}
+        schemaVersions={data.schemaVersions}
+        targetRevision={prepared ? prepared.copy.schemaRevision : data.targetRevision}
+        schema={prepared ? prepared.schema : data.schema}
+        languages={languages.data}
+        initialLang={params.get('lang') ?? ''}
+        editable={canEdit(user.role)}
+        prepared={prepared?.copy ?? null}
+        onCreateVersion={(revision, fromVersionId) => void createVersion(revision, fromVersionId)}
+        onDiscardPrepared={(saved) => {
+          setPrepared(null)
+          if (saved) loaded.reload()
+        }}
+      />
+    </>
   )
 }
 

@@ -17,7 +17,7 @@ Values are read when `npm run dev` starts or when `npm run build` runs. Restart 
 | ------- | ------- | --------- | --------------- | --------------------------- | --------------------------- |
 | `VITE_API_MODE` | app | `mock` (or unset) | `http` | `mock` during the mock phase, then `http` | `http` (enforced) |
 | `VITE_API_BASE_URL` | app | only for launch addresses (spec 008) | empty | `https://cms-api-test.curiouslearning.net` | `https://cms-api-next.curiouslearning.net` |
-| `CMS_API_PROXY_TARGET` | dev/preview server | ignored | the local API, default `http://localhost:3000` | not used | not used |
+| `CMS_API_PROXY_TARGET` | dev/preview server | ignored | the local API, default `http://localhost:5713` | not used | not used |
 
 ## 1. Mock mode (no server)
 
@@ -37,7 +37,7 @@ builds. The mock serves nothing there, so the app can only load the content if a
 
 ## 2. Local HTTP mode against cl-cms-express-api
 
-1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. The CMS needs `PORT=3000`, and
+1. **Run the API.** In `../cl-cms-express-api`: `npm install`, then `npm run dev`. The CMS expects the API's standalone port **5713** (its default with `PORT` unset; contract §12), and
    `AUTH_PROVIDER=mock` for sign-in by role, or `AUTH_PROVIDER=firebase` with a Firebase project for Google sign-in
    (section 4). For its data, the API runs in one of two modes:
    - `DATA_SOURCE=mock`: in-memory sample data, no database. This is the code default
@@ -47,14 +47,14 @@ builds. The mock serves nothing there, so the app can only load the content if a
 
    The API's `.env.example` sets **postgres** mode. If you copy it without a local Postgres running, the API stops at
    start-up ("cannot reach Postgres"); set `DATA_SOURCE=mock` in its `.env` instead. Check it is up:
-   `curl http://localhost:3000/health`.
+   `curl http://localhost:5713/health`.
 2. **Point the CMS at it.** In `.env.local`:
 
    ```bash
    VITE_API_MODE=http
    VITE_API_BASE_URL=
-   # Only if the API is not on port 3000:
-   CMS_API_PROXY_TARGET=http://localhost:3000
+   # Only if the API is not on port 5713:
+   CMS_API_PROXY_TARGET=http://localhost:5713
    ```
 
    - `VITE_API_BASE_URL` stays **empty**: the browser calls `/api/...` on the CMS's own address, and the Vite dev
@@ -62,7 +62,7 @@ builds. The mock serves nothing there, so the app can only load the content if a
      `SameSite=Lax` session cookie just works, and no CORS setup is needed.
    - `CMS_API_PROXY_TARGET` is the API's address as seen from your machine: `http://localhost:<PORT>` with the API's
      `PORT`.
-3. **Run the CMS.** `npm run dev`, open the printed address (default `http://localhost:5173`). The sign-in screen shows
+3. **Run the CMS.** `npm run dev`, open `http://localhost:5712` (fixed: the dev server fails instead of moving when the port is busy). The sign-in screen shows
    the role picker because the API reports `provider: "mock"`. Each role signs in as one of the API's seeded test
    accounts: `admin@curiouslearning.org`, `editor@curiouslearning.org` (role `user`) and
    `contributor@curiouslearning.org` (`cl-cms-express-api/src/features/users/users.fixtures.ts`).

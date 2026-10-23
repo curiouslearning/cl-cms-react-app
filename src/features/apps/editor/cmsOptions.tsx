@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
 import { Notice } from '@/shared/ui/notice'
 
+import { refKindsUsedBy } from '../model/cmsRefs'
 import { buildCatalog, sourcesUsedBy, type CmsCatalog } from '../model/cmsSources'
 import { CmsOptionsContext, LOADING, NO_LANGUAGE, OFF, useCmsOptions, type CmsOptionsState } from './cmsOptionsContext'
 
@@ -29,9 +30,11 @@ export interface CmsOptionsProviderProps {
 export function CmsOptionsProvider({ schema, langCode, readOnly = false, children }: CmsOptionsProviderProps) {
   const api = useApi()
   const used = useMemo(() => sourcesUsedBy(schema), [schema])
-  const needsGraphemes = used.has('grapheme') || used.has('audio')
-  const needsWords = used.has('word') || used.has('audio')
-  const enabled = used.size > 0 && !readOnly
+  // Spec 013: reference fields (`x-cms-ref`) need the lists too; read-only forms still show the chosen item's label.
+  const refs = useMemo(() => refKindsUsedBy(schema), [schema])
+  const needsGraphemes = used.has('grapheme') || used.has('audio') || refs.has('grapheme') || refs.has('sound')
+  const needsWords = used.has('word') || used.has('audio') || refs.has('word')
+  const enabled = (used.size > 0 && !readOnly) || refs.size > 0
   // Per editor, so the lists are as fresh as the page (and don't outlive the signed-in user).
   const cache = useRef(new Map<string, Promise<CmsCatalog>>())
   const [settled, setSettled] = useState<{ readonly langCode: string; readonly outcome: Outcome } | null>(null)

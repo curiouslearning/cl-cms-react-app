@@ -1,0 +1,56 @@
+import { referencedCountOf } from '../schemaErrors'
+import { createMockApi } from './createMockApi'
+import { seedIds } from './seed'
+import { PREVIEW_SEED_IDS } from './seedApps'
+
+const C = seedIds.grapheme('c')
+const C_SOUND = seedIds.sound('c')
+const caught = (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error)
+
+describe('mock usages and delete guards (spec 013, contract v5 §8.5)', () => {
+  it('lists each live content version using a grapheme or its sounds, inactive versions included, by app, content and revision', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const usages = await api.graphemes.usages(C)
+    expect(usages.map((u) => [u.contentName, u.schemaRevision, u.schemaVersion, u.active])).toEqual([
+      ['English – outdated letters', 2, '3.0.0', false],
+      ['English – ready for 3.0.0', 2, '3.0.0', false],
+    ])
+    const [first] = usages
+    expect(first?.appName).toBe('FTM references preview')
+    expect(first?.references.some((r) => r.type === 'sound' && r.id === C_SOUND)).toBe(true)
+    expect(first?.references.some((r) => r.type === 'grapheme' && r.id === C)).toBe(true)
+    const paths = first?.references.map((r) => r.path) ?? []
+    expect([...paths].sort()).toEqual(paths)
+  })
+
+  it('lists a sound’s usages (the sound or its grapheme) and a word’s (none in the seed)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    expect((await api.graphemes.soundUsages(C, C_SOUND)).map((u) => u.contentId).sort()).toEqual([PREVIEW_SEED_IDS.outdated, PREVIEW_SEED_IDS.moved].sort())
+    await expect(api.words.usages(seedIds.word('cat'))).resolves.toEqual([])
+    await expect(api.graphemes.usages('10000000-0000-4000-8000-000000000999')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('refuses deleting a referenced grapheme or sound with 409 REFERENCED and the content count', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const grapheme = await caught(api.graphemes.remove(C))
+    expect(grapheme).toMatchObject({ status: 409, code: 'REFERENCED', message: 'Grapheme "c" is used by 2 contents and cannot be deleted' })
+    expect(referencedCountOf(grapheme)).toBe(2)
+    expect(referencedCountOf(await caught(api.graphemes.removeSound(C, C_SOUND)))).toBe(2)
+  })
+
+  it('refuses deleting a word a content references', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const cat = seedIds.word('cat')
+    await expect(api.words.usages(cat)).resolves.toEqual([])
+    const shown = await api.appContents.get(PREVIEW_SEED_IDS.app, PREVIEW_SEED_IDS.moved, { schemaRevision: 2 })
+    // The first prompt shows the whole word instead of its letter.
+    const data = structuredClone(shown.data) as { Levels: { Puzzles: { prompt: { PromptText: unknown } }[] }[] } // the seeded FTM 3.0.0 document
+    const prompt = data.Levels[0]?.Puzzles[0]?.prompt
+    if (prompt) prompt.PromptText = { type: 'word', id: cat }
+    await api.appContents.update(PREVIEW_SEED_IDS.app, PREVIEW_SEED_IDS.moved, { data, schemaRevision: 2 })
+    expect((await api.words.usages(cat)).map((u) => [u.contentId, u.references])).toEqual([
+      [PREVIEW_SEED_IDS.moved, [{ path: '/Levels/0/Puzzles/0/prompt/PromptText', type: 'word', id: cat }]],
+    ])
+    expect(referencedCountOf(await caught(api.words.remove(cat)))).toBe(1)
+  })
+})

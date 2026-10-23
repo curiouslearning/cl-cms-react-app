@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -9,6 +10,7 @@ import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { UsedIn } from '@/shared/ui/usage-list'
 
 import { GraphemeForm } from './GraphemeForm'
 import { GraphemeImage } from './GraphemeImage'
@@ -24,6 +26,7 @@ interface EditorProps {
 
 /** Everything on a saved grapheme's page. */
 function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps) {
+  const usedIn = useRef<HTMLHeadingElement>(null)
   return (
     <>
       <GraphemeForm
@@ -31,9 +34,12 @@ function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps)
         language={language}
         editable={editable}
         onSaved={(saved) => onChange((g) => ({ ...g, text: saved.text, notes: saved.notes, updatedAt: saved.updatedAt }))}
+        onShowUsages={() => usedIn.current?.focus()}
       />
       <GraphemeImage grapheme={grapheme} editable={editable} onChange={onChange} />
       <SoundsSection grapheme={grapheme} editable={editable} onChange={onChange} />
+      {/* Spec 013, US7: the contents that use the grapheme or one of its sounds. */}
+      <UsedIn of={{ kind: 'grapheme', id: grapheme.id }} headingRef={usedIn} />
     </>
   )
 }

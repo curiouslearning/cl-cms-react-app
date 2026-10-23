@@ -1,12 +1,15 @@
 import Box from '@mui/material/Box'
 import { useEffect, useRef, useState } from 'react'
 
-import { errorMessage, useApi, type Grapheme, type Sound } from '@/shared/api'
+import { errorMessage, useApi, type Grapheme, type Sound, type Usage } from '@/shared/api'
+import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { MediaFile } from '@/shared/ui/media-file'
+import { ReferencedNotice } from '@/shared/ui/referenced-notice'
+import { UsageList } from '@/shared/ui/usage-list'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { phonemeText } from '../model/graphemeRules'
@@ -29,6 +32,8 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
   const confirm = useConfirm()
   const toast = useToast()
   const [error, setError] = useState<string | null>(null)
+  // A removal refused because contents reference the sound or its grapheme (spec 013, US7 scenario 3).
+  const [refused, setRefused] = useState<{ readonly soundId: string; readonly count: number; readonly usages: readonly Usage[] | null } | null>(null)
   const [audioRevision, setAudioRevision] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   // A removed sound takes its focused button with it: focus moves to the section's heading (T024).
@@ -56,11 +61,24 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
     })
     if (!ok) return
     setError(null)
+    setRefused(null)
     try {
       await api.graphemes.removeSound(grapheme.id, sound.id)
       focusHeading.current = true
       withSounds((sounds) => sounds.filter((s) => s.id !== sound.id))
       toast.show(`Sound ${name(sound)} removed`)
+    } catch (e) {
+      const count = referencedCountOf(e)
+      if (count !== null) setRefused({ soundId: sound.id, count, usages: null })
+      else setError(errorMessage(e))
+    }
+  }
+
+  /** Loads where a refused sound is used, listed under it. */
+  const showUsages = async (soundId: string) => {
+    try {
+      const usages = await api.graphemes.soundUsages(grapheme.id, soundId)
+      setRefused((r) => (r && r.soundId === soundId ? { ...r, usages } : r))
     } catch (e) {
       setError(errorMessage(e))
     }
@@ -115,6 +133,12 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
                   audioChanged(sound.id, false, 'Audio removed')
                 }}
               />
+              {refused?.soundId === sound.id ? (
+                <>
+                  <ReferencedNotice what={`The sound ${name(sound)}`} count={refused.count} onShow={refused.usages ? undefined : () => void showUsages(sound.id)} />
+                  {refused.usages ? <UsageList usages={refused.usages} label={`Where the sound ${name(sound)} is used`} /> : null}
+                </>
+              ) : null}
             </Box>
           ))}
         </Box>

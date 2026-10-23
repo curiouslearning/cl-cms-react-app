@@ -5,11 +5,14 @@ import { axe } from 'jest-axe'
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
 import { AppDetailPage } from './AppDetailPage'
 
 const FTM = APP_SEED_IDS.ftm
+const WG = APP_SEED_IDS.wordGarden
+const PREVIEW = PREVIEW_SEED_IDS.app
 const NOW = new Date('2026-10-13T08:30:00.000Z')
 
 function render(role: Role = 'user', mock = createMockApi({ signedInAs: role, now: () => NOW }), url = `/apps/${FTM}`) {
@@ -21,85 +24,77 @@ const detail = (term: string) => screen.getByText(term, { selector: 'dt' }).next
 describe('AppDetailPage (spec 008, US3)', () => {
   afterEach(() => jest.restoreAllMocks())
 
-  it('shows the name, URL (opening in a new tab), schema version, schema address and source, and last update (scenarios 1, 4)', async () => {
+  it('shows the name, URL (opening in a new tab), the active schema version and revision, and last update (scenario 1; spec 013, US4 scenario 2)', async () => {
     render()
     const card = await info()
     expect(card.getByRole('heading', { level: 2, name: 'Feed The Monster' })).toBeInTheDocument()
-    const link = card.getByRole('link', { name: 'http://localhost:8080/' })
-    expect(link).toHaveAttribute('href', 'http://localhost:8080/')
+    const link = card.getByRole('link', { name: 'http://localhost:5720/' })
+    expect(link).toHaveAttribute('href', 'http://localhost:5720/')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(detail('Schema version')).toBe('2.1.0')
-    expect(detail('Schema address')).toBe('http://localhost:8080/content-schema.json')
-    expect(detail('Schema source')).toBe('Uploaded as a file')
+    expect(detail('Schema version')).toBe('2.1.0 (revision 1, active)')
+    expect(screen.queryByText('Latest revision', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(card.queryByRole('button', { name: 'Reload schema' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Schema address', { selector: 'dt' })).not.toBeInTheDocument()
     expect(detail('Updated')).toMatch(/^2026-09-29 10:00/)
+    expect(card.getByRole('link', { name: 'Schema versions' })).toHaveAttribute('href', `/apps/${FTM}/schema/versions`)
   })
 
-  it('shows when a loaded schema was loaded (scenario 4)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin', now: () => NOW })
-    await mock.api.apps.reloadSchema(FTM)
-    render('user', mock)
-    await info()
-    expect(detail('Schema source')).toMatch(/^Loaded from the app 2026-10-13 08:30/)
+  it('says when the latest revision is saved but not active (spec 013, US4 scenario 2)', async () => {
+    render('user', createMockApi({ signedInAs: 'user' }), `/apps/${PREVIEW}`)
+    await screen.findByRole('region', { name: 'FTM references preview' })
+    expect(detail('Latest revision')).toBe('Revision 2 is saved but not active.')
   })
 
-  it('reloads the schema for admins, showing the new version and load time (scenario 5)', async () => {
-    const mock = createMockApi({
-      signedInAs: 'admin',
-      now: () => NOW,
-      fetchSchema: () => ({ type: 'object', 'x-schema-version': '1.2.0' }),
-    })
-    render('admin', mock)
-    const card = await info()
-    await userEvent.click(card.getByRole('button', { name: 'Reload schema' }))
-    expect(await screen.findByText('Schema reloaded: version 1.2.0')).toBeInTheDocument()
-    expect(detail('Schema version')).toBe('1.2.0')
-    expect(detail('Schema source')).toMatch(/^Loaded from the app 2026-10-13 08:30/)
-    expect(screen.getByRole('heading', { name: 'Schema 1.2.0' })).toBeInTheDocument()
+  it('prompts admins to import for an app that needs an import, with the reasons (spec 013, US3 scenario 6)', async () => {
+    render('admin', createMockApi({ signedInAs: 'admin' }), `/apps/${WG}`)
+    await screen.findByRole('region', { name: 'Word Garden (legacy)' })
+    expect(detail('Schema version')).toBe('Needs import')
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('This app needs an import')
+    expect(note).toHaveTextContent('The definition "node" uses itself')
+    expect(within(note).getByRole('link', { name: 'Import a schema in the builder' })).toHaveAttribute('href', `/apps/${WG}/schema`)
   })
 
-  it('says so while reloading and ignores a second press (scenario 5)', async () => {
+  it('offers admins to build or import the first version of an app without a schema (contract v5.1 §10)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
-    let finish: () => void = () => undefined
-    const reload = jest.spyOn(mock.api.apps, 'reloadSchema').mockImplementation(
-      () =>
-        new Promise((_, reject) => {
-          finish = () => reject(new ApiError('Stopped', 500))
-        }),
-    )
-    render('admin', mock)
-    const card = await info()
-    await userEvent.click(card.getByRole('button', { name: 'Reload schema' }))
-    await userEvent.click(card.getByRole('button', { name: 'Reloading schema…' }))
-    expect(reload).toHaveBeenCalledTimes(1)
-    finish()
-    expect(await card.findByText('Stopped')).toBeInTheDocument()
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    const { container } = render('admin', mock, `/apps/${blank.id}`)
+    await screen.findByRole('region', { name: 'Blank' })
+    expect(detail('Schema version')).toBe('None yet')
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('This app has no schema yet.')
+    expect(note).not.toHaveTextContent('needs an import')
+    expect(within(note).getByRole('link', { name: 'Build the first version' })).toHaveAttribute('href', `/apps/${blank.id}/schema`)
+    expect(within(note).getByRole('link', { name: 'Import a JSON Schema' })).toHaveAttribute('href', `/apps/${blank.id}/schema?import=1`)
+    expect(await axe(container)).toHaveNoViolations()
   })
 
-  it('shows the server’s message when the reload fails, keeping the app (scenario 6)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
-    await mock.api.apps.update(FTM, { url: 'https://ftm.invalid/' })
-    render('admin', mock)
-    const card = await info()
-    await userEvent.click(card.getByRole('button', { name: 'Reload schema' }))
-    expect(
-      await card.findByText("Could not fetch the app schema from https://ftm.invalid/content-schema.json: the host could not be reached"),
-    ).toBeInTheDocument()
-    expect(detail('Schema version')).toBe('2.1.0')
+  it('tells editors that an admin has to give an app without a schema its first version', async () => {
+    const admin = createMockApi({ signedInAs: 'admin' })
+    const blank = await admin.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    admin.controls.signInAs('user')
+    render('user', admin, `/apps/${blank.id}`)
+    await screen.findByRole('region', { name: 'Blank' })
+    const note = screen.getByRole('note')
+    expect(note).toHaveTextContent('An admin has to build or import its first version before contents can be added.')
+    expect(within(note).queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it.each<Role>(['user', 'contributor'])('offers %s no Edit, Reload schema or Delete (scenario 6; US2 scenario 10)', async (role) => {
+  it.each<Role>(['user', 'contributor'])('offers %s no Edit, Edit schema or Delete (scenario 6; US2 scenario 10)', async (role) => {
     render(role)
     const card = await info()
     expect(card.queryByRole('button', { name: 'Reload schema' })).not.toBeInTheDocument()
     expect(card.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(card.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(card.queryByRole('link', { name: 'Edit schema' })).not.toBeInTheDocument()
   })
 
-  it('links admins to the edit form', async () => {
+  it('links admins to the edit form and to the schema builder (spec 013, US1 scenario 11)', async () => {
     render('admin')
     const card = await info()
     expect(card.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/apps/${FTM}/edit`)
+    expect(card.getByRole('link', { name: 'Edit schema' })).toHaveAttribute('href', `/apps/${FTM}/schema`)
   })
 
   it('refuses to delete an app with contents with the server’s 409, and keeps it (US2 scenario 11)', async () => {
@@ -117,12 +112,12 @@ describe('AppDetailPage (spec 008, US3)', () => {
     const card = await info()
     await userEvent.click(card.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
-    expect(mock.controls.db.apps).toHaveLength(1)
+    expect(mock.controls.db.apps.some((a) => a.id === FTM)).toBe(true)
     await userEvent.click(card.getByRole('button', { name: 'Delete' }))
     const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete app "Feed The Monster"?' }))
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent('/apps')
-    expect(mock.controls.db.apps).toHaveLength(0)
+    expect(mock.controls.db.apps.some((a) => a.id === FTM)).toBe(false)
   })
 
   it('says when the app doesn’t exist (US2 scenario 12)', async () => {

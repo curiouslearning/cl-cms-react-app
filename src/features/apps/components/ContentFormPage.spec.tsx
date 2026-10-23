@@ -144,7 +144,7 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await userEvent.type(screen.getByLabelText('Name'), 'Defaults only')
     await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/^The document has \d+ problems\. Nothing was sent\./)
+    expect(alert).toHaveTextContent(/^The document has \d+ problems for schema 2\.1\.0 \(revision 1, active\)\. Nothing was sent\./)
     expect(within(alert).getByText("(document): must have required property 'title'")).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
     // On the field, too (the list says "(document): …"); and counted on the closed level.
@@ -176,6 +176,19 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(mock.controls.db.appContents.find((c) => c.name === 'Swahili starter')).toMatchObject({ langCode: 'sw', data: ftmEnglishStarter })
   })
 
+  it('explains that an app without a schema takes no content until it has a first version (422 SCHEMA_REVISION_UNKNOWN, contract v5.1)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const blank = await mock.api.apps.create({ name: 'Blank', url: 'https://blank.example.org/' })
+    renderRoute(<ContentFormPage />, { path: '/apps/:id/contents/new', url: `/apps/${blank.id}/contents/new?lang=en`, role: 'admin', api: mock.api, controls: mock.controls })
+    await userEvent.type(await screen.findByLabelText('Name'), 'First')
+    await screen.findByRole('tab', { name: 'JSON' }, { timeout: 12_000 })
+    await openJson()
+    setJson('{}')
+    await userEvent.click(screen.getByRole('button', { name: 'Create content' }))
+    expect(await screen.findByText('This app has no schema yet: an admin has to build or import its first version before contents can be saved.')).toBeInTheDocument()
+    expect(mock.controls.db.appContents.some((c) => c.name === 'First')).toBe(false)
+  })
+
   it('saves an existing content edited in the Form tab, and confirms (scenario 10)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const update = jest.spyOn(mock.api.appContents, 'update')
@@ -187,7 +200,13 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await userEvent.type(title, 'Feed me')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
-    expect(update).toHaveBeenCalledWith(FTM, STARTER, { name: 'Renamed', langCode: 'en', data: { ...ftmEnglishStarter, title: 'Feed me' } })
+    // Spec 013: a new version for the shown revision, based on the shown version; the unchanged language is not sent.
+    expect(update).toHaveBeenCalledWith(FTM, STARTER, {
+      name: 'Renamed',
+      data: { ...ftmEnglishStarter, title: 'Feed me' },
+      schemaRevision: 1,
+      basedOnVersionId: APP_SEED_IDS.ftmEnglishStarterVersion1,
+    })
     expect(screen.getByRole('heading', { name: 'Content "Renamed"' })).toBeInTheDocument()
   })
 
@@ -216,19 +235,6 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(levels().getByText('1 problem')).toBeInTheDocument()
     await userEvent.click(levels().getByRole('button', { name: 'Open Level 2' }))
     expect(levels().getByText('must be 1')).toBeInTheDocument()
-  })
-
-  it('explains that an outdated content must match the app’s current schema, even to be renamed', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
-    const schema = mock.controls.db.apps[0]?.schema ?? {}
-    await mock.api.apps.update(FTM, { schema: { ...schema, 'x-schema-version': '3.0.0', required: [...(Array.isArray(schema['required']) ? schema['required'] : []), 'aboutCompany'] } })
-    render(EDIT, 'user', mock)
-    await ready()
-    await userEvent.type(screen.getByLabelText('Name'), ' (renamed)')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This content was last validated against schema 2.1.0; the app is now on 3.0.0, and every save (even a rename) must match it.',
-    )
   })
 
   it('says when the document is too large for the server (413)', async () => {
@@ -330,15 +336,18 @@ describe('ContentFormPage (spec 008, US4)', () => {
 
   it('sends unchecked, saying so, when the schema can’t be compiled in the browser (edge case)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
-    await mock.api.apps.update(FTM, { schema: { 'x-schema-version': '9', type: 'object', unknownKeyword: true } })
+    // A schema the browser can't compile (spec 013: an app's schema only changes on activation, so it is set directly).
+    const app = mock.controls.db.apps.find((a) => a.id === FTM)
+    if (app) app.schema = { 'x-schema-version': '9', type: 'object', unknownKeyword: true }
     const update = jest.spyOn(mock.api.appContents, 'update')
     render(EDIT, 'user', mock)
     expect(await screen.findByLabelText('Document (JSON)')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Form' })).toBeDisabled()
     expect(screen.getByRole('note')).toHaveTextContent(/^The app's schema can't be checked in the browser: /)
+    setJson(JSON.stringify({ ...ftmEnglishStarter, title: 'Unchecked' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Content saved')).toBeInTheDocument()
-    expect(update).toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith(FTM, STARTER, expect.objectContaining({ data: { ...ftmEnglishStarter, title: 'Unchecked' } }))
   })
 
   it('deletes after confirming and opens the app’s page; cancelling keeps it', async () => {
@@ -347,11 +356,11 @@ describe('ContentFormPage (spec 008, US4)', () => {
     await ready()
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
-    expect(mock.controls.db.appContents).toHaveLength(1)
+    expect(mock.controls.db.appContents.filter((c) => c.appId === FTM)).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await location()).toHaveTextContent(`/apps/${FTM}`)
-    expect(mock.controls.db.appContents).toHaveLength(0)
+    expect(mock.controls.db.appContents.filter((c) => c.appId === FTM)).toHaveLength(0)
   })
 
   it('ignores a second press while saving', async () => {

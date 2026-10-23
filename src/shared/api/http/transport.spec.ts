@@ -139,6 +139,49 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     })
   })
 
+  it('keeps the envelope’s code and details, so callers can tell refusals apart (spec 013, research R3)', async () => {
+    const fake = fakeFetch({
+      'POST /api/apps/a/schema/versions': {
+        status: 409,
+        json: { error: { code: 'SCHEMA_VERSION_NOT_GREATER', message: 'Not greater', details: { latestSchemaVersion: '3.0.0', suggested: '4.0.0' } } },
+      },
+      'GET /api/plain': { status: 500, json: { error: { message: 'Boom' } } },
+    })
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.send('POST', '/api/apps/a/schema/versions')).rejects.toMatchObject({
+      status: 409,
+      code: 'SCHEMA_VERSION_NOT_GREATER',
+      details: { latestSchemaVersion: '3.0.0', suggested: '4.0.0' },
+      message: 'Not greater',
+    })
+    await expect(transport.send('GET', '/api/plain')).rejects.toMatchObject({ status: 500, code: null, details: undefined })
+  })
+
+  it('keeps each 422 problem’s code, e.g. a reference that is not found (spec 013, contract §7.2)', async () => {
+    const fake = fakeFetch({
+      'POST /api/things': {
+        status: 422,
+        json: {
+          error: {
+            code: 'CONTENT_INVALID',
+            message: 'Invalid references',
+            details: [
+              { path: '/Levels/0/stone', message: 'Grapheme not found', code: 'REFERENCE_NOT_FOUND' },
+              { path: '/title', message: 'must be string' },
+            ],
+          },
+        },
+      },
+    })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/things')).rejects.toMatchObject({
+      code: 'CONTENT_INVALID',
+      issues: [
+        { path: '/Levels/0/stone', message: 'Grapheme not found', code: 'REFERENCE_NOT_FOUND' },
+        { path: '/title', message: 'must be string' },
+      ],
+    })
+  })
+
   it('lists no problems for other statuses (spec 008)', async () => {
     const fake = fakeFetch({
       'POST /api/things': { status: 400, json: { error: { code: 'V', message: 'Bad', details: [{ path: ['data'], message: 'Expected object' }] } } },
@@ -155,7 +198,7 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
       'POST /api/words': { status: 400, json: { error: { code: 'VALIDATION_ERROR', message, details: [{ path: ['segments', 2], message }] } } },
     })
     await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).send('POST', '/api/words', { body: {} })).rejects.toEqual(
-      new ApiError(message, 400),
+      new ApiError(message, 400, { code: 'VALIDATION_ERROR', details: [{ path: ['segments', 2], message }] }),
     )
   })
 

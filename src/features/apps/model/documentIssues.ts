@@ -1,5 +1,7 @@
 import type { ValidationIssue } from '@/shared/api'
 
+import { issueText } from './referenceIssues'
+
 /**
  * Problems with a document shown on the form fields they are about (spec 008, research R16). Pure: the editor turns
  * the trees into rjsf `extraErrors`.
@@ -98,7 +100,7 @@ export function routeIssues(issues: readonly ValidationIssue[], document: unknow
     if (at === null) continue
     const [first, second, ...rest] = at
     if (first === undefined || !collectionKeys.includes(first)) {
-      addError(root, at, issue.message)
+      addError(root, at, issueText(issue))
       continue
     }
     let collection = collections.get(first)
@@ -107,7 +109,7 @@ export function routeIssues(issues: readonly ValidationIssue[], document: unknow
       collections.set(first, collection)
     }
     if (second === undefined) {
-      collection.own.push(issue.message)
+      collection.own.push(issueText(issue))
       continue
     }
     const index = Number(second)
@@ -116,7 +118,7 @@ export function routeIssues(issues: readonly ValidationIssue[], document: unknow
       item = {}
       collection.items.set(index, item)
     }
-    addError(item, rest, issue.message)
+    addError(item, rest, issueText(issue))
   }
   return { root, collections }
 }

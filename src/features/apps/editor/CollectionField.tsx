@@ -10,7 +10,7 @@ import { ErrorText, Muted } from '@/shared/ui/layout'
 
 import { countErrors, type CollectionIssues, type ErrorTree } from '../model/documentIssues'
 import { schemaDefaults, toErrorSchema, type Collection } from './schemaTools'
-import { FORM_TEMPLATES, FORM_UI, FORM_WIDGETS, itemIdPrefix } from './formSettings'
+import { FORM_FIELDS, FORM_TEMPLATES, FORM_UI, FORM_WIDGETS, itemIdPrefix } from './formSettings'
 import { Collapsible, ItemButtons } from './templates'
 
 const problems = (n: number) => `${String(n)} problem${n === 1 ? '' : 's'}`
@@ -83,6 +83,7 @@ const CollectionItem = memo(function CollectionItem({
           uiSchema={FORM_UI}
           templates={FORM_TEMPLATES}
           widgets={FORM_WIDGETS}
+          fields={FORM_FIELDS}
           readonly={readonly}
           showErrorList={false}
           noHtml5Validate

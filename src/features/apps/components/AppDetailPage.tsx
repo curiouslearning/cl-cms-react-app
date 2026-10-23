@@ -17,7 +17,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { appEditPath, APPS_PATH, isMissing } from '../model/appRules'
+import { appEditPath, appSchemaImportPath, appSchemaPath, appSchemaVersionPath, appSchemaVersionsPath, APPS_PATH, hasNoSchema, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
 import { SchemaViewer } from './SchemaViewer'
@@ -35,10 +35,10 @@ function Detail({ term, children }: { readonly term: string; readonly children: 
   )
 }
 
-type Busy = 'reloading' | 'deleting' | null
+type Busy = 'deleting' | null
 
-/** The app's facts and, for admins, Edit, Reload schema and Delete (spec 008, US3; US2 scenarios 10–11). */
-function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app: App) => void }) {
+/** The app's facts and, for admins, Edit, Edit schema and Delete (spec 008, US3; spec 013, US4 scenario 2). */
+function AppInfo({ app }: { readonly app: App }) {
   const api = useApi()
   const user = useCurrentUser()
   const confirm = useConfirm()
@@ -65,18 +65,11 @@ function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app
     }
   }
 
-  const reload = () =>
-    run('reloading', async () => {
-      const reloaded = await api.apps.reloadSchema(app.id)
-      onChange(reloaded)
-      toast.show(`Schema reloaded: version ${reloaded.schemaVersion}`)
-    })
-
   const remove = async () => {
     if (inFlight.current) return
     const ok = await confirm({
       title: `Delete app "${app.name}"?`,
-      description: 'Its saved schema is deleted with it. An app that still has contents cannot be deleted.',
+      description: 'Its schema versions are deleted with it. An app that still has contents cannot be deleted.',
       confirmLabel: 'Delete',
       destructive: true,
     })
@@ -99,14 +92,17 @@ function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app
                 <Button asChild variant="outline" size="sm">
                   <RouterDomLink to={appEditPath(app.id)}>Edit</RouterDomLink>
                 </Button>
-                <Button variant="outline" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void reload()}>
-                  {busy === 'reloading' ? 'Reloading schema…' : 'Reload schema'}
+                <Button asChild variant="outline" size="sm">
+                  <RouterDomLink to={appSchemaPath(app.id)}>Edit schema</RouterDomLink>
                 </Button>
                 <Button variant="destructive" size="sm" aria-disabled={busy !== null || undefined} onClick={() => void remove()}>
                   {busy === 'deleting' ? 'Deleting…' : 'Delete'}
                 </Button>
               </>
             ) : null}
+            <Button asChild variant="outline" size="sm">
+              <RouterDomLink to={appSchemaVersionsPath(app.id)}>Schema versions</RouterDomLink>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <RouterDomLink to={APPS_PATH}>Back to apps</RouterDomLink>
             </Button>
@@ -119,31 +115,68 @@ function AppInfo({ app, onChange }: { readonly app: App; readonly onChange: (app
             {app.url}
           </Link>
         </Detail>
-        <Detail term="Schema version">{app.schemaVersion}</Detail>
-        <Detail term="Schema address">{app.schemaUrl}</Detail>
-        <Detail term="Schema source">
-          {app.schemaFetchedAt === null ? (
-            'Uploaded as a file'
-          ) : (
-            <>
-              Loaded from the app <LocalTime value={app.schemaFetchedAt} />
-            </>
-          )}
+        <Detail term="Schema version">
+          {app.schemaRevision === null ? (hasNoSchema(app) ? 'None yet' : 'Needs import') : `${app.schemaVersion} (revision ${String(app.schemaRevision)}, active)`}
         </Detail>
+        {app.latestSchemaRevision !== null && app.latestSchemaRevision !== app.schemaRevision ? (
+          <Detail term="Latest revision">
+            <RouterDomLink to={appSchemaVersionPath(app.id, app.latestSchemaRevision)}>Revision {app.latestSchemaRevision}</RouterDomLink> is saved but not active.
+          </Detail>
+        ) : null}
         <Detail term="Updated">
           <LocalTime value={app.updatedAt} />
         </Detail>
       </Stack>
+      {hasNoSchema(app) ? (
+        <Stack role="note" sx={{ gap: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            This app has no schema yet.
+          </Typography>
+          <Typography variant="body2">
+            {admin
+              ? 'Build its first version in the schema builder, or import a JSON Schema. Contents can be added once it has one.'
+              : 'An admin has to build or import its first version before contents can be added.'}
+          </Typography>
+          {admin ? (
+            <Row>
+              <Button asChild size="sm">
+                <RouterDomLink to={appSchemaPath(app.id)}>Build the first version</RouterDomLink>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <RouterDomLink to={appSchemaImportPath(app.id)}>Import a JSON Schema</RouterDomLink>
+              </Button>
+            </Row>
+          ) : null}
+        </Stack>
+      ) : app.schemaStatus === 'needs-import' ? (
+        <Stack role="note" sx={{ gap: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            This app needs an import: its stored schema could not become a version.
+          </Typography>
+          {app.schemaProblems.map((problem, i) => (
+            <Typography key={i} variant="body2">
+              {problem.message}
+            </Typography>
+          ))}
+          {admin ? (
+            <Row>
+              <Button asChild size="sm">
+                <RouterDomLink to={appSchemaPath(app.id)}>Import a schema in the builder</RouterDomLink>
+              </Button>
+            </Row>
+          ) : null}
+        </Stack>
+      ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
     </Card>
   )
 }
 
 /** Everything on an app's page once it is loaded. */
-function AppDetail({ app, onChange }: { readonly app: App; readonly onChange: (app: App) => void }) {
+function AppDetail({ app }: { readonly app: App }) {
   return (
     <Stack sx={{ gap: 2 }}>
-      <AppInfo app={app} onChange={onChange} />
+      <AppInfo app={app} />
       <ContentsTable app={app} />
       <SchemaViewer app={app} />
     </Stack>
@@ -159,7 +192,7 @@ export function AppDetailPage() {
   if (app.status === 'error' && isMissing(app.error)) body = <AppNotFound id={id} />
   else if (app.status === 'error') {
     body = <LoadFailure message={`Couldn't load the app: ${errorMessage(app.error)}`} onRetry={app.reload} />
-  } else if (app.status === 'ready') body = <AppDetail app={app.data} onChange={(next) => app.setData(() => next)} />
+  } else if (app.status === 'ready') body = <AppDetail app={app.data} />
   else body = <LoadState />
   return (
     <>

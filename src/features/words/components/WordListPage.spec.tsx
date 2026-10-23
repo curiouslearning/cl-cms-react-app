@@ -53,9 +53,9 @@ describe('WordListPage (spec 007, US4)', () => {
     const { router } = render('admin')
     await table()
     expect(screen.getByRole('link', { name: 'New word' })).toHaveAttribute('href', '/words/new')
-    expect(screen.getByRole('link', { name: 'map' })).toHaveAttribute('href', '/words/wd-en-map')
+    expect(screen.getByRole('link', { name: 'map' })).toHaveAttribute('href', `/words/${seedIds.word('map')}`)
     await userEvent.click(row('map').getAllByRole('cell')[1] ?? document.body)
-    expect(router.state.location.pathname).toBe('/words/wd-en-map')
+    expect(router.state.location.pathname).toBe(`/words/${seedIds.word('map')}`)
   })
 
   it('is read-only for contributors', async () => {

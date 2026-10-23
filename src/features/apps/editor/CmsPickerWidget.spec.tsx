@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { theme } from '@/app/theme'
 import { ApiProvider, type CmsApi, type Grapheme, type JsonObject } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 
 import { CmsOptionsProvider } from './cmsOptions'
 import { FORM_TEMPLATES, FORM_UI, FORM_WIDGETS } from './formSettings'
@@ -241,8 +242,8 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
   }
   const audioRjsf = formSchema(audioSchema)
   const LEGACY = 'https://feedthemonster.curiouscontent.org/lang/english/audios/a.mp3'
-  const soundLink = `${window.location.origin}/api/public/graphemes/gr-en-a/sounds/snd-en-a/audio`
-  const wordLink = `${window.location.origin}/api/public/words/wd-en-cat/audio`
+  const soundLink = `${window.location.origin}/api/public/graphemes/${seedIds.grapheme('a')}/sounds/${seedIds.sound('a')}/audio`
+  const wordLink = `${window.location.origin}/api/public/words/${seedIds.word('cat')}/audio`
 
   function AudioHarness({ api, initial, spy }: { readonly api: CmsApi; readonly initial: Data; readonly spy: (d: Data) => void }) {
     const [data, setData] = useState<Data>(initial)
@@ -280,8 +281,8 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
   async function setupAudio(initial: Data = {}) {
     const { api } = createMockApi({ signedInAs: 'user' })
     const mp3 = new File(['id3'], 'a.mp3', { type: 'audio/mpeg' })
-    await api.graphemes.uploadSoundAudio('gr-en-a', 'snd-en-a', mp3)
-    await api.words.uploadAudio('wd-en-cat', mp3)
+    await api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), mp3)
+    await api.words.uploadAudio(seedIds.word('cat'), mp3)
     const spy = jest.fn<undefined, [Data]>()
     const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     const view = render(<AudioHarness api={api} initial={initial} spy={spy} />)
@@ -292,7 +293,7 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
   it('offers each grapheme sound and word with a recording, in two groups (scenario 12)', async () => {
     await setupAudio()
     await openList('Prompt recording')
-    expect(optionNames(await screen.findByRole('group', { name: 'Grapheme sounds' }))).toEqual(['a — a'])
+    expect(optionNames(await screen.findByRole('group', { name: 'Grapheme sounds' }))).toEqual(['a — /a/'])
     expect(optionNames(screen.getByRole('group', { name: 'Words' }))).toEqual(['cat'])
   })
 
@@ -308,10 +309,10 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
   it('writes the chosen recording’s public link and says which recording it is (scenario 13)', async () => {
     const { spy } = await setupAudio()
     await openList('Prompt recording')
-    await userEvent.click(await screen.findByRole('option', { name: 'a — a' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'a — /a/' }))
     expect(last(spy)['recording']).toBe(soundLink)
     expect(picker('Prompt recording')).toHaveValue(soundLink)
-    expect(picker('Prompt recording')).toHaveAccessibleDescription(/From CMS: a — a/)
+    expect(picker('Prompt recording')).toHaveAccessibleDescription(/From CMS: a — \/a\//)
     expect(screen.queryByText('Not in CMS')).not.toBeInTheDocument()
   })
 
@@ -358,7 +359,7 @@ describe('CmsPickerWidget: recordings from the CMS (spec 009, US2)', () => {
 
   it('has no axe violations, closed and with the list open (FR-011)', async () => {
     const { view } = await setupAudio({ recording: soundLink })
-    await screen.findByText('From CMS: a — a')
+    await screen.findByText('From CMS: a — /a/')
     expect(await axe(view.container)).toHaveNoViolations()
     await openList('Prompt recording')
     await screen.findByRole('group', { name: 'Words' })

@@ -4,8 +4,13 @@ import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 
 import { prefetchManifest } from './src/build/prefetchManifest.ts'
 
-/** Where the dev and preview servers forward API calls (decision D4). Not `VITE_`-prefixed: it never reaches the bundle. */
-const DEFAULT_API_PROXY_TARGET = 'http://localhost:3000'
+/**
+ * Where the dev and preview servers forward API calls (decision D4): the standalone API's port (spec 013, contract §12).
+ * Not `VITE_`-prefixed: it never reaches the bundle.
+ */
+export const DEFAULT_API_PROXY_TARGET = 'http://localhost:5713'
+/** The dev server's port in the user's CMS block 5710–5719 (spec 013, contract §12); a busy port fails, never moves. */
+export const DEV_SERVER_PORT = 5712
 
 /**
  * Writes `prefetch.json`: for each prefetch target, the built files to hint with `<link rel="prefetch">` (spec 004,
@@ -42,7 +47,7 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    server: { proxy },
+    server: { port: DEV_SERVER_PORT, strictPort: true, proxy },
     preview: { proxy },
     build: {
       rolldownOptions: {
@@ -61,6 +66,17 @@ export default defineConfig(({ mode }) => {
                 // in the section's chunk and the editor's chunk imports that lazy chunk statically (spec 008, T011).
                 name: 'file-text',
                 test: /src\/shared\/lib\/fileText\.ts$/,
+              },
+              {
+                // Spec 013: the words for reference problems, used by the content page and the document editor.
+                name: 'reference-issues',
+                test: /src\/features\/apps\/model\/referenceIssues\.ts$/,
+              },
+              {
+                // Icons the schema builder (Apps section) and the document editor (rjsf) both use: the same problem as
+                // above, so they get a lazy chunk of their own (spec 013, T016).
+                name: 'list-icons',
+                test: /node_modules\/@mui\/icons-material\/(esm\/)?(Add|DeleteOutlined|ArrowUpward|ArrowDownward)\.m?js$/,
               },
             ],
           },

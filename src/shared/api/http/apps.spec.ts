@@ -2,6 +2,7 @@ import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import { ApiError } from '../errors'
+import type { Definition } from '../types'
 import { httpAppContents, httpApps } from './apps'
 import { createTransport } from './transport'
 
@@ -19,10 +20,12 @@ const app = {
   url: fx.appJson.url,
   schema: fx.appSchemaJson,
   schemaVersion: '1.0.0',
-  schemaUrl: fx.appJson.schemaUrl,
-  schemaFetchedAt: fx.T,
   createdAt: fx.T,
   updatedAt: fx.T,
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
+  schemaProblems: [],
 }
 const summary = {
   id: C,
@@ -33,8 +36,14 @@ const summary = {
   publicUrl: fx.contentSummaryJson.publicUrl,
   createdAt: fx.T,
   updatedAt: fx.T,
+  schemaRevision: 1,
+  versions: fx.contentSummaryJson.versions,
+  schemaOutdated: false,
+  referencesOutdated: false,
+  previousReleaseEdit: false,
+  publicStatus: 'served',
 }
-const content = { ...summary, data: fx.appContentJson.data }
+const content = { ...summary, data: fx.appContentJson.data, version: fx.contentVersionSummaryJson, resolvedAt: null, outdatedReferences: [] }
 
 describe('HTTP apps (spec 008, contract v2 §2)', () => {
   it('lists with GET /api/apps', async () => {
@@ -48,53 +57,52 @@ describe('HTTP apps (spec 008, contract v2 §2)', () => {
     await expect(apps.get(A)).resolves.toEqual(app)
   })
 
-  it('creates with POST /api/apps {name, url, schema}, passing 409 on', async () => {
+  it('creates with POST /api/apps {name, url, definition}, passing 409 and 422 on (contract v5 §8.2)', async () => {
     const { fake, apps } = setup({
       'POST /api/apps': [
         { status: 201, json: fx.appJson },
         { status: 409, json: fx.errorJson('CONFLICT', 'An app named "Feed The Monster" already exists') },
+        { status: 422, json: fx.errorJson('SCHEMA_DEFINITION_INVALID', 'Invalid', { errors: [], warnings: [], versionSuggestion: fx.versionSuggestionJson }) },
       ],
     })
-    const input = { name: 'Feed The Monster', url: 'http://localhost:8080/', schema: fx.appSchemaJson }
+    // The fixture is a valid definition document (contract §2).
+    const input = { name: 'Feed The Monster', url: 'http://localhost:5720/', definition: fx.definitionJson as Definition }
     await expect(apps.create(input)).resolves.toEqual(app)
-    expect(fake.calls[0]?.body).toEqual(input)
+    expect(fake.calls[0]?.body).toEqual({ name: 'Feed The Monster', url: 'http://localhost:5720/', definition: fx.definitionJson })
     await expect(apps.create(input)).rejects.toEqual(new ApiError('An app named "Feed The Monster" already exists', 409))
+    await expect(apps.create(input)).rejects.toMatchObject({ status: 422, code: 'SCHEMA_DEFINITION_INVALID' })
   })
 
-  it('creates without a schema by leaving it out, so the API loads it from the app (contract v2 §4)', async () => {
-    const { fake, apps } = setup({ 'POST /api/apps': { status: 201, json: fx.appJson } })
-    await expect(apps.create({ name: 'Feed The Monster', url: 'http://localhost:8080/' })).resolves.toEqual(app)
-    expect(fake.only().body).toEqual({ name: 'Feed The Monster', url: 'http://localhost:8080/' })
-  })
-
-  it('passes a 422 SCHEMA_FETCH_FAILED on with its message and no problems listed', async () => {
-    const { apps } = setup({ 'POST /api/apps': { status: 422, json: fx.schemaFetchFailedJson } })
-    await expect(apps.create({ name: 'X', url: 'http://localhost:8080/' })).rejects.toMatchObject({
-      status: 422,
-      message: fx.schemaFetchFailedJson.error.message,
-      issues: [],
+  it('creates an app without a schema with POST /api/apps {name, url} (contract v5.1 change 16)', async () => {
+    const problem = { code: 'SCHEMA_MISSING', severity: 'error', message: 'The app has no schema yet' }
+    const json = { ...fx.appJson, schema: {}, schemaVersion: '', schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] }
+    const { fake, apps } = setup({ 'POST /api/apps': { status: 201, json } })
+    await expect(apps.create({ name: 'Blank', url: 'https://blank.example.org/' })).resolves.toMatchObject({
+      schemaVersion: '',
+      schemaRevision: null,
+      schemaStatus: 'needs-import',
+      schemaProblems: [problem],
     })
+    expect(fake.calls[0]?.body).toEqual({ name: 'Blank', url: 'https://blank.example.org/' })
   })
 
-  it('reloads the schema with POST /api/apps/{id}/schema/reload and no body (contract v2 §4)', async () => {
-    const { fake, apps } = setup({
-      [`POST /api/apps/${A}/schema/reload`]: [{ json: fx.appJson }, { status: 422, json: fx.schemaFetchFailedJson }],
+  it('reads the active and latest revisions, the status and the needs-import problems (contract v5 §8.2)', async () => {
+    const problem = { code: 'DEFINITION_CYCLE', severity: 'error', message: 'Cycle', at: '/definitions/node' }
+    const { apps } = setup({
+      [`GET /api/apps/${A}`]: {
+        json: { ...fx.appJson, schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] },
+      },
+      'GET /api/apps': { json: [{ ...fx.appSummaryJson, schemaRevision: 1, latestSchemaRevision: 2 }] },
     })
-    await expect(apps.reloadSchema(A)).resolves.toEqual(app)
-    expect(fake.calls[0]).toMatchObject({ method: 'POST', body: undefined })
-    await expect(apps.reloadSchema(A)).rejects.toMatchObject({ status: 422, message: fx.schemaFetchFailedJson.error.message })
-  })
-
-  it('reads an uploaded schema’s null schemaFetchedAt', async () => {
-    const { apps } = setup({ [`GET /api/apps/${A}`]: { json: { ...fx.appJson, schemaFetchedAt: null } } })
-    await expect(apps.get(A)).resolves.toMatchObject({ schemaFetchedAt: null })
+    await expect(apps.get(A)).resolves.toMatchObject({ schemaRevision: null, latestSchemaRevision: null, schemaStatus: 'needs-import', schemaProblems: [problem] })
+    await expect(apps.list()).resolves.toMatchObject([{ schemaRevision: 1, latestSchemaRevision: 2, schemaStatus: 'current' }])
   })
 
   it('patches only the fields given with PATCH /api/apps/{id}', async () => {
     const { fake, apps } = setup({ [`PATCH /api/apps/${A}`]: { json: fx.appJson } })
     await apps.update(A, { url: 'https://x.org/' })
-    await apps.update(A, { name: 'N', schema: fx.appSchemaJson })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ url: 'https://x.org/' }, { name: 'N', schema: fx.appSchemaJson }])
+    await apps.update(A, { name: 'N' })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ url: 'https://x.org/' }, { name: 'N' }])
   })
 
   it('deletes with DELETE /api/apps/{id} (204), passing 409 on', async () => {
@@ -161,6 +169,38 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     const { fake, contents } = setup({ [`DELETE /api/apps/${A}/contents/${C}`]: { status: 204 } })
     await contents.remove(A, C)
     expect(fake.only().method).toBe('DELETE')
+  })
+
+  it('reads the live version for a schema revision with ?schemaRevision=, and sends the target revision on writes (spec 013)', async () => {
+    const { fake, contents } = setup({
+      [`GET /api/apps/${A}/contents/${C}`]: { json: fx.appContentJson },
+      [`POST /api/apps/${A}/contents`]: { status: 201, json: fx.appContentJson },
+      [`PATCH /api/apps/${A}/contents/${C}`]: { json: fx.appContentJson },
+    })
+    await contents.get(A, C, { schemaRevision: 2 })
+    await contents.create(A, { name: 'X', langCode: 'en', data: {}, schemaRevision: 2 })
+    await contents.update(A, C, { data: { a: 1 }, schemaRevision: 2, basedOnVersionId: 'v1' })
+    expect(fake.calls[0]?.query).toEqual({ schemaRevision: '2' })
+    expect(fake.calls[1]?.body).toEqual({ name: 'X', langCode: 'en', data: {}, schemaRevision: 2 })
+    expect(fake.calls[2]?.body).toEqual({ data: { a: 1 }, schemaRevision: 2, basedOnVersionId: 'v1' })
+  })
+
+  it('lists, reads and prepares content versions, and re-resolves one revision (spec 013, contract v5 §8.3)', async () => {
+    const version = { ...fx.contentVersionSummaryJson, data: { a: 1 }, referencesOutdated: true, outdatedReferences: [{ path: '/a', type: 'sound', id: 'x', reason: 'missing' }] }
+    const prepared = { schemaRevision: 2, schemaVersion: '3.0.0', basedOnVersionId: 'v1', data: { a: 1 }, ok: false, issues: [{ path: '/a', message: 'not found', code: 'REFERENCE_NOT_FOUND' }] }
+    const base = `/api/apps/${A}/contents/${C}`
+    const { fake, contents } = setup({
+      [`GET ${base}/versions`]: { json: [fx.contentVersionSummaryJson] },
+      [`GET ${base}/versions/v%201`]: { json: version },
+      [`POST ${base}/versions/prepare`]: { json: prepared },
+      [`POST ${base}/resolve`]: { json: fx.appContentJson },
+    })
+    await expect(contents.versions(A, C)).resolves.toEqual([fx.contentVersionSummaryJson])
+    await expect(contents.version(A, C, 'v 1')).resolves.toEqual(version)
+    await expect(contents.prepare(A, C, { schemaRevision: 2, fromVersionId: 'v1' })).resolves.toEqual(prepared)
+    await contents.resolve(A, C)
+    await contents.resolve(A, C, { schemaRevision: 2 })
+    expect(fake.calls.slice(2).map((c) => c.body)).toEqual([{ schemaRevision: 2, fromVersionId: 'v1' }, {}, { schemaRevision: 2 }])
   })
 
   it('encodes ids in paths', async () => {
