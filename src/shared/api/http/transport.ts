@@ -61,11 +61,14 @@ function issuesOf(error: Record<string, unknown>): ValidationIssue[] {
   if (!Array.isArray(list)) return []
   return list.flatMap((entry: unknown): ValidationIssue[] => {
     if (!isRecord(entry) || typeof entry['message'] !== 'string') return []
+    const message = entry['message']
+    // A reference problem names its code (spec 013, contract §7.2).
+    const code = typeof entry['code'] === 'string' ? { code: entry['code'] } : {}
     const path: unknown = entry['path']
-    if (typeof path === 'string') return [{ path, message: entry['message'] }]
+    if (typeof path === 'string') return [{ path, message, ...code }]
     if (Array.isArray(path)) {
       const parts = path.filter((p): p is string | number => typeof p === 'string' || typeof p === 'number')
-      return [{ path: pointer(parts), message: entry['message'] }]
+      return [{ path: pointer(parts), message, ...code }]
     }
     return []
   })
@@ -74,6 +77,8 @@ function issuesOf(error: Record<string, unknown>): ValidationIssue[] {
 interface Envelope {
   readonly message: string
   readonly issues: readonly ValidationIssue[]
+  readonly code: string | null
+  readonly details: unknown
 }
 
 /**
@@ -83,11 +88,14 @@ interface Envelope {
 async function envelopeOf(response: Response): Promise<Envelope | null> {
   try {
     const body: unknown = JSON.parse(await response.text())
-    if (isRecord(body) && isRecord(body['error']) && typeof body['error']['message'] === 'string') {
-      const message = body['error']['message']
-      if (response.status === 422) return { message, issues: issuesOf(body['error']) }
-      const detail = firstDetail(body['error']['details'], message)
-      return { message: detail ? `${message}: ${detail}` : message, issues: [] }
+    const error = isRecord(body) ? body['error'] : undefined
+    const message = isRecord(error) ? error['message'] : undefined
+    if (isRecord(error) && typeof message === 'string') {
+      const code = typeof error['code'] === 'string' ? error['code'] : null
+      const details: unknown = error['details']
+      if (response.status === 422) return { message, issues: issuesOf(error), code, details }
+      const detail = firstDetail(details, message)
+      return { message: detail ? `${message}: ${detail}` : message, issues: [], code, details }
     }
   } catch {
     // Not JSON (a proxy's HTML page, an empty body).
@@ -119,7 +127,13 @@ async function failure(response: Response): Promise<ApiError> {
   const retryAfter = retryAfterSeconds(response)
   if (retryAfter !== null && (status === 429 || status === 409)) message = `${message} Try again in ${String(retryAfter)} s.`
   message = withRequestId(message, requestId)
-  return new ApiError(message, status, { requestId, retryAfter, ...(envelope?.issues.length ? { issues: envelope.issues } : {}) })
+  return new ApiError(message, status, {
+    requestId,
+    retryAfter,
+    ...(envelope?.issues.length ? { issues: envelope.issues } : {}),
+    code: envelope?.code ?? null,
+    details: envelope?.details,
+  })
 }
 
 /**

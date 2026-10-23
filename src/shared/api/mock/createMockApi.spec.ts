@@ -14,6 +14,74 @@ describe('mock API: session', () => {
     expect((await api.session.getSession()).user).toBeNull()
   })
 
+  describe('Google sign-in through the Firebase provider (spec 010, US4)', () => {
+    const googleOf = (api: ReturnType<typeof createMockApi>['api']) => {
+      const method = api.session.signIn
+      if (method.kind !== 'google') throw new Error('expected Google sign-in')
+      return method
+    }
+
+    it('offers the role picker by default and Google once switched to the Firebase provider (scenario 1)', () => {
+      const { api, controls } = createMockApi()
+      expect(api.session.signIn.kind).toBe('mock')
+      controls.setProvider('firebase')
+      expect(api.session.signIn.kind).toBe('google')
+      controls.setProvider('mock')
+      expect(api.session.signIn.kind).toBe('mock')
+    })
+
+    it('reports the provider switch, so it can be remembered', () => {
+      const onProviderChange = jest.fn()
+      const { controls } = createMockApi({ onProviderChange })
+      controls.setProvider('firebase')
+      expect(onProviderChange).toHaveBeenCalledWith('firebase')
+    })
+
+    it('signs in as the first listed admin by default', async () => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      await expect(googleOf(api).signIn()).resolves.toMatchObject({ user: { email: 'admin@curiouslearning.org', role: 'admin' } })
+      expect(controls.googleSignedIn).toBe(true)
+      expect((await api.session.getSession()).user?.role).toBe('admin')
+    })
+
+    it('signs in a listed email with its listed role (scenario 2)', async () => {
+      const onSessionChange = jest.fn()
+      const { api, controls } = createMockApi({ provider: 'firebase', onSessionChange })
+      controls.nextGoogleSignIn({ email: 'Reviewer@Partner.org' })
+      await expect(googleOf(api).signIn()).resolves.toMatchObject({ user: { email: 'reviewer@partner.org', role: 'user' } })
+      expect(onSessionChange).toHaveBeenCalledWith('user')
+    })
+
+    it('refuses an email that is not on the list as not allowed (scenario 3)', async () => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      controls.nextGoogleSignIn({ email: 'stranger@example.org' })
+      await expect(googleOf(api).signIn()).rejects.toMatchObject({ reason: 'not-allowed', email: 'stranger@example.org', status: 403 })
+      expect((await api.session.getSession()).user).toBeNull()
+      expect(controls.googleSignedIn).toBe(false)
+    })
+
+    it.each(['cancelled', 'popup-blocked', 'network'] as const)('fails with a queued %s failure (scenario 4)', async (failure) => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      controls.nextGoogleSignIn({ failure })
+      await expect(googleOf(api).signIn()).rejects.toMatchObject({ reason: failure })
+      expect((await api.session.getSession()).user).toBeNull()
+    })
+
+    it('signing out ends the fake Google sign-in too (US3 scenario 1)', async () => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      await googleOf(api).signIn()
+      await api.session.signOut()
+      expect(controls.googleSignedIn).toBe(false)
+      expect((await api.session.getSession()).user).toBeNull()
+    })
+
+    it('reports a server it cannot reach as a network failure', async () => {
+      const { api, controls } = createMockApi({ provider: 'firebase' })
+      controls.failNextNetwork()
+      await expect(googleOf(api).signIn()).rejects.toMatchObject({ reason: 'network' })
+    })
+  })
+
   it('rejects calls with SessionExpiredError once the session is expired', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
     controls.expireSession()

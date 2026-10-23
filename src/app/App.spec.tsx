@@ -302,10 +302,51 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
     expect(await screen.findByRole('heading', { name: "Can't reach the CMS server" })).toBeInTheDocument()
   })
 
-  it('offers Sign in with Google, and no role picker, when the server uses Google', async () => {
-    renderHttpApp({ routes: { 'GET /api/me': { json: { ...fx.signedOutJson, provider: 'google' } } } })
-    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument()
+  it('offers Sign in with Google, and no role picker, when the server uses Firebase (spec 010)', async () => {
+    renderHttpApp({ routes: { 'GET /api/me': { json: fx.firebaseSignedOutJson } } })
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['the retired google provider', { ...fx.signedOutJson, provider: 'google' }],
+    ['a firebase answer without its settings', { ...fx.firebaseSignedOutJson, firebase: undefined }],
+    ['a firebase answer with an empty project', { ...fx.firebaseSignedOutJson, firebase: { ...fx.firebaseConfigJson, projectId: '' } }],
+  ])('shows the session-check failure screen, not a sign-in screen, for %s (spec 010, FR-011, T018)', async (_name, json) => {
+    renderHttpApp({ routes: { 'GET /api/me': { json } } })
+    expect(await screen.findByRole('heading', { level: 1, name: "The CMS can't check your session" })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in with Google' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
+  })
+
+  it('never says the session expired when the server refuses the Google token (401) (spec 010, FR-005, T018)', async () => {
+    renderHttpApp({
+      url: '/languages',
+      routes: {
+        'GET /api/me': { json: fx.firebaseSignedOutJson },
+        'POST /api/session': { status: 401, json: fx.errorJson('UNAUTHENTICATED', 'Invalid ID token') },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Google sign-in couldn't be verified. Try again.")
+    expect(screen.queryByText(/session has expired/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
+  })
+
+  it('signs in with Google against the server and opens the CMS (spec 010, US1 scenario 3)', async () => {
+    const { server } = renderHttpApp({
+      url: '/languages',
+      routes: {
+        'GET /api/me': { json: fx.firebaseSignedOutJson },
+        'POST /api/session': { status: 200, json: fx.firebaseSignedInJson },
+        'GET /api/languages': { json: [fx.languageJson] },
+        'GET /api/publishing': { json: fx.deliveryStatusJson },
+        'GET /api/publishing/changes': { json: fx.changesJson },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/api/session', body: { idToken: 'test-google-id-token' } })
   })
 })
 

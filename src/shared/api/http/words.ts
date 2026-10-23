@@ -1,6 +1,7 @@
 import type { WordsApi } from '../CmsApi'
 import { array } from './decode'
 import { word } from './dto'
+import { usage } from './schemaDto'
 import { fileForm, versioned } from './graphemes'
 import type { Transport } from './transport'
 
@@ -26,5 +27,6 @@ export function httpWords(transport: Transport, baseUrl: string): WordsApi {
     uploadAudio: (id, file) => transport.request('PUT', `${path(id)}/audio`, word, { form: fileForm(file) }),
     removeAudio: (id) => transport.send('DELETE', `${path(id)}/audio`),
     audioUrl: (id, version) => versioned(`${baseUrl}${path(id)}/audio`, version),
+    usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),
   }
 }

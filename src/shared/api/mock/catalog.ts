@@ -1,6 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import type { ContentRef, InventoryItem, ItemKind, Orientation } from '../types'
+import { signInWithGoogle } from '../googleSignIn'
+import type { ContentRef, InventoryItem, ItemKind, Orientation, SignInMethod } from '../types'
 import { ORIENTATIONS } from '../types'
 import {
   findCore,
@@ -14,19 +15,40 @@ import {
   type MockDb,
 } from './db'
 import { appContentUsage } from './apps'
+import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
 const ALL_DEVELOPMENT = 'all-development'
 
-export function mockSession(rt: MockRuntime): SessionApi {
+/**
+ * The session, signed in through the role picker or, when the mock reports the Firebase provider, through the fake
+ * Google sign-in and the same flow the HTTP client uses (spec 010, FR-010). `signIn` follows the provider.
+ */
+export function mockSession(rt: MockRuntime, google: FakeGoogle): SessionApi {
+  const byRole: SignInMethod = {
+    kind: 'mock',
+    signInAs: (role) => rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.signInAs(role) })),
+  }
+  const byGoogle: SignInMethod = {
+    kind: 'google',
+    signIn: () =>
+      signInWithGoogle(google, MOCK_FIREBASE_CONFIG, (idToken) =>
+        rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.signInWithGoogleToken(idToken) })),
+      ),
+  }
   return {
     getSession: () => rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.user })),
-    signOut: () => rt.call('public', () => rt.signOut()),
-    signIn: {
-      kind: 'mock',
-      signInAs: (role) =>
-        rt.call('public', () => ({ configured: rt.db.session.configured, user: rt.signInAs(role) })),
+    // Like the HTTP client: the session ends, then the (fake) Google sign-in (spec 010, research R8).
+    async signOut() {
+      try {
+        await rt.call('public', () => rt.signOut())
+      } finally {
+        await google.signOut()
+      }
+    },
+    get signIn(): SignInMethod {
+      return rt.db.session.provider === 'firebase' ? byGoogle : byRole
     },
   }
 }

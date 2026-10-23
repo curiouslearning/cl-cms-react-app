@@ -1,6 +1,8 @@
 import type {
   AllowedUser,
   Channel,
+  ContentVersionSource,
+  Definition,
   Engine,
   InventoryItem,
   ItemKind,
@@ -9,10 +11,15 @@ import type {
   LanguageWithCounts,
   Manifest,
   McpToken,
+  Problem,
   PublishSummary,
   RebuildSummary,
+  SchemaActivation,
+  SchemaSource,
   SessionUser,
+  VersionSuggestion,
 } from '../types'
+import type { StoredReference } from './schema/references'
 
 /** A reserved core slug; `title` is set by its first core upload. */
 export interface CoreRecord {
@@ -115,12 +122,34 @@ export interface AppRecord {
   url: string
   schema: JsonObject
   schemaVersion: string
-  /** When the schema was last loaded from the app (contract v2); `null` when it was uploaded or seeded. */
-  schemaFetchedAt: string | null
   readonly createdAt: string
   updatedAt: string
   readonly createdBy: string | null
+  /** The active schema revision (spec 013, contract v5); `null` while the app has no version (`needs-import`). */
+  activeRevision: number | null
+  /** Why the app needs an import (`schemaProblems`); empty once it has a version. */
+  legacyProblems: Problem[]
 }
+
+/** One immutable schema version of an app (spec 013, contract v5 §8.1); counts and flags are computed on read. */
+export interface SchemaVersionRecord {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  readonly source: SchemaSource
+  readonly sourceUrl: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly definition: Definition
+  readonly compiled: JsonObject
+  readonly publicSchema: JsonObject
+  readonly warnings: readonly Problem[]
+  readonly versionSuggestion: VersionSuggestion
+}
+
+/** One activation of a schema version (spec 013, contract v5 §8.1a). */
+export type SchemaActivationRecord = SchemaActivation
 
 /** One of an app's contents (spec 008). */
 export interface AppContentRecord {
@@ -129,15 +158,37 @@ export interface AppContentRecord {
   name: string
   langCode: string
   schemaVersion: string
+  /** The mirror (contract v5 §8.3.4): the served version's document, else the newest live one's, else the stored one. */
   data: unknown
   readonly createdAt: string
   updatedAt: string
   readonly createdBy: string | null
   updatedBy: string | null
+  /** The previous release edited it after this release did (contract §8.3.4); only the seed sets it (A6). */
+  previousReleaseEdit: boolean
 }
 
+/** One immutable version of a content (spec 013, contract v5 §8.3): its document for one schema revision. */
+export interface ContentVersionRecord {
+  readonly id: string
+  readonly contentId: string
+  readonly schemaRevision: number
+  readonly source: ContentVersionSource
+  readonly basedOnVersionId: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly data: JsonObject
+  /** The resolved document; `null` when it has no references (or they could not be resolved, an adopted version). */
+  readonly resolved: unknown
+  readonly resolvedAt: string | null
+  readonly references: readonly StoredReference[]
+}
+
+/** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
+export type MockProvider = 'mock' | 'firebase'
+
 export interface MockDb {
-  session: { configured: boolean; user: SessionUser | null }
+  session: { configured: boolean; provider: MockProvider; user: SessionUser | null }
   languages: LanguageRecord[]
   engineSlugs: string[]
   engines: Engine[]
@@ -152,7 +203,10 @@ export interface MockDb {
   sounds: SoundRecord[]
   words: WordRecord[]
   apps: AppRecord[]
+  schemaVersions: SchemaVersionRecord[]
+  schemaActivations: SchemaActivationRecord[]
   appContents: AppContentRecord[]
+  contentVersions: ContentVersionRecord[]
   nextId: number
 }
 
@@ -164,6 +218,15 @@ export function createDb(seed: MockDb): MockDb {
 export function newId(db: MockDb, prefix: string): string {
   db.nextId += 1
   return `${prefix}-${db.nextId}`
+}
+
+/**
+ * A new UUID-shaped id, as the API creates for graphemes, phonemes, sounds, words, apps and contents (spec 013): the
+ * compiled schemas check reference ids against the UUID pattern. Deterministic (`9…` + the counter) for tests.
+ */
+export function newUuid(db: MockDb): string {
+  db.nextId += 1
+  return `90000000-0000-4000-8000-${String(db.nextId).padStart(12, '0')}`
 }
 
 export function findEngine(db: MockDb, slug: string): Engine | undefined {

@@ -16,6 +16,11 @@ export const sessionUserJson = {
 export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
 export const signedInJson = { authenticated: true, provider: 'mock', user: sessionUserJson }
 
+/** Spec 010: a Firebase server's settings, as on every `GET /api/me` and sign-in answer (contract A2). */
+export const firebaseConfigJson = { apiKey: 'AIza-test', authDomain: 'cms-auth.firebaseapp.com', projectId: 'cms-auth', tenantId: null }
+export const firebaseSignedOutJson = { authenticated: false, provider: 'firebase', user: null, firebase: firebaseConfigJson }
+export const firebaseSignedInJson = { authenticated: true, provider: 'firebase', user: sessionUserJson, firebase: firebaseConfigJson }
+
 export const languageJson = {
   code: 'sw',
   tagId: 'Swahili',
@@ -200,8 +205,8 @@ export const userJson = {
 }
 
 /** The contract's error envelope. */
-export function errorJson(code: string, message: string) {
-  return { error: { code, message } }
+export function errorJson(code: string, message: string, details?: unknown) {
+  return { error: { code, message, ...(details === undefined ? {} : { details }) } }
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
@@ -266,6 +271,9 @@ export const appSummaryJson = {
   contentCount: 1,
   createdAt: T,
   updatedAt: T,
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
 }
 
 export const appJson = {
@@ -274,11 +282,60 @@ export const appJson = {
   url: 'http://localhost:8080/',
   schema: appSchemaJson,
   schemaVersion: '1.0.0',
-  schemaUrl: 'http://localhost:8080/content-schema.json',
-  schemaFetchedAt: T,
   createdAt: T,
   updatedAt: T,
   createdBy: 'admin@curiouslearning.org',
+  // Deprecated (contract v5 §8.2) but still sent by the API; the client drops them.
+  schemaUrl: 'http://localhost:8080/content-schema.json',
+  schemaFetchedAt: null,
+  schemaRevision: 1,
+  latestSchemaRevision: 1,
+  schemaStatus: 'current',
+  // No `schemaProblems`: the API sends it only when `schemaStatus` is `needs-import` (contract v5.1 §8.2).
+}
+
+// ── Schema versions (spec 013, contract v5 §8.1) ─────────────────────────────
+
+export const definitionJson = {
+  format: 'cms-definition/1',
+  schemaVersion: '1.0.0',
+  root: { type: 'object', fields: [{ key: 'title', required: true, node: { type: 'string' } }] },
+  definitions: {},
+}
+
+export const versionSuggestionJson = { latest: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] }
+
+export const schemaVersionSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000701',
+  appId: appSummaryJson.id,
+  revision: 1,
+  schemaVersion: '1.0.0',
+  source: 'builder',
+  sourceUrl: null,
+  createdAt: T,
+  createdBy: 'admin@curiouslearning.org',
+  contentCount: 1,
+  missingContentCount: 0,
+  active: true,
+  latest: true,
+}
+
+export const schemaVersionJson = {
+  ...schemaVersionSummaryJson,
+  definition: definitionJson,
+  compiled: appSchemaJson,
+  publicSchema: appSchemaJson,
+  warnings: [],
+  versionSuggestion: versionSuggestionJson,
+}
+
+export const checkResultJson = {
+  ok: true,
+  errors: [],
+  warnings: [{ code: 'NESTING_DEEP', severity: 'warning', message: 'Deep', path: '/a', at: '/root/fields/0/node', depth: 4 }],
+  compiled: appSchemaJson,
+  publicSchema: appSchemaJson,
+  versionSuggestion: versionSuggestionJson,
 }
 
 export const contentSummaryJson = {
@@ -293,9 +350,49 @@ export const contentSummaryJson = {
   updatedBy: 'editor@curiouslearning.org',
   // The API adds the content's public address; the client builds launch addresses itself (research R3).
   publicUrl: 'http://localhost:3000/api/public/contents/6f1c2a3b-0000-4000-8000-000000000601',
+  // Spec 013, contract v5 §8.3.
+  schemaRevision: 1,
+  versions: [
+    {
+      id: '6f1c2a3b-0000-4000-8000-000000000801',
+      schemaRevision: 1,
+      schemaVersion: '1.0.0',
+      createdAt: T,
+      createdBy: 'editor@curiouslearning.org',
+      active: true,
+      schemaOutdated: false,
+      referencesOutdated: false,
+    },
+  ],
+  schemaOutdated: false,
+  referencesOutdated: false,
+  previousReleaseEdit: false,
+  publicStatus: 'served',
 }
 
-export const appContentJson = { ...contentSummaryJson, data: { title: 'Feed the Monster', Levels: [] } }
+export const contentVersionSummaryJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000801',
+  contentId: contentSummaryJson.id,
+  schemaRevision: 1,
+  schemaVersion: '1.0.0',
+  source: 'editor',
+  basedOnVersionId: null,
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  live: true,
+  served: true,
+  schemaOutdated: false,
+  hasReferences: false,
+  resolvedAt: null,
+}
+
+export const appContentJson = {
+  ...contentSummaryJson,
+  data: { title: 'Feed the Monster', Levels: [] },
+  version: contentVersionSummaryJson,
+  resolvedAt: null,
+  outdatedReferences: [],
+}
 
 /** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
 export const schemaFetchFailedJson = {

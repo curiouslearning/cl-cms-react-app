@@ -1,4 +1,4 @@
-import { createDb, findCore, findEngine, findLanguage, lineage, newId, toInventoryItem, withCounts } from './db'
+import { createDb, findCore, findEngine, findLanguage, lineage, newId, newUuid, toInventoryItem, withCounts } from './db'
 import { defaultSeed } from './seed'
 
 describe('mock database', () => {
@@ -34,6 +34,14 @@ describe('mock database', () => {
     }
     const ids = [...db.graphemes, ...db.phonemes, ...db.sounds, ...db.words].map((r) => r.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('uses UUIDs for lexicon and app ids, as the API does, so references match the compiled id pattern (spec 013)', () => {
+    const db = createDb(defaultSeed())
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+    for (const r of [...db.graphemes, ...db.phonemes, ...db.sounds, ...db.words, ...db.apps, ...db.appContents]) expect(r.id).toMatch(uuid)
+    expect(newUuid(db)).toMatch(uuid)
+    expect(newUuid(db)).not.toBe(newUuid(db))
   })
 
   it('has an app seed whose references exist (spec 008)', () => {

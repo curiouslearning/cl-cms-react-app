@@ -3,7 +3,7 @@ import { ApiError } from '../errors'
 import type { Grapheme, Phoneme, Sound, Word } from '../types'
 import {
   findLanguage,
-  newId,
+  newUuid,
   type GraphemeRecord,
   type MockDb,
   type PhonemeRecord,
@@ -12,6 +12,7 @@ import {
   type WordRecord,
 } from './db'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
+import { refuseIfReferenced, usagesOf, type Target } from './usages'
 
 /**
  * Graphemes, phonemes and words in memory, with the rules of the cross-project contract v1
@@ -119,6 +120,11 @@ function findWord(db: MockDb, id: string): WordRecord {
   const record = db.words.find((w) => w.id === id)
   if (!record) throw notFound('Word not found')
   return record
+}
+
+/** A grapheme and its sounds, as reference targets (contract v5 §8.5). */
+function graphemeTargets(db: MockDb, id: string): Target[] {
+  return [{ type: 'grapheme', id }, ...soundsOf(db, id).map((s): Target => ({ type: 'sound', id: s.id }))]
 }
 
 /** Words whose segments use any of `soundIds`, sorted by text. */
@@ -254,7 +260,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         ensureUniqueGrapheme(rt.db, languageCode, text)
         const now = rt.nowIso()
         const record: GraphemeRecord = {
-          id: newId(rt.db, 'gr'),
+          id: newUuid(rt.db),
           languageCode,
           text,
           notes: (input.notes ?? '').trim(),
@@ -281,6 +287,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
       rt.call('editor', () => {
         const record = findGrapheme(rt.db, id)
         const soundIds = soundsOf(rt.db, id).map((s) => s.id)
+        refuseIfReferenced(rt.db, graphemeTargets(rt.db, id), `Grapheme "${record.text}"`)
         const users = wordsUsing(rt.db, soundIds)
         if (users.length) throw conflict(`Grapheme "${record.text}" is used by ${usedBy(users)} and cannot be deleted`)
         rt.db.sounds = rt.db.sounds.filter((s) => s.graphemeId !== id)
@@ -314,7 +321,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         }
         const now = rt.nowIso()
         const record: SoundRecord = {
-          id: newId(rt.db, 'snd'),
+          id: newUuid(rt.db),
           graphemeId: id,
           phonemeId,
           audio: null,
@@ -345,10 +352,22 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         touch(grapheme)
         return toSound(rt, record)
       }),
+    usages: (id) =>
+      rt.call('signed-in', () => {
+        findGrapheme(rt.db, id)
+        return usagesOf(rt.db, graphemeTargets(rt.db, id))
+      }),
+    soundUsages: (id, soundId) =>
+      rt.call('signed-in', () => {
+        findGrapheme(rt.db, id)
+        findSound(rt.db, id, soundId)
+        return usagesOf(rt.db, [{ type: 'sound', id: soundId }, { type: 'grapheme', id }])
+      }),
     removeSound: (id, soundId) =>
       rt.call('editor', () => {
         const grapheme = findGrapheme(rt.db, id)
         findSound(rt.db, id, soundId)
+        refuseIfReferenced(rt.db, [{ type: 'sound', id: soundId }, { type: 'grapheme', id }], 'This sound')
         const users = wordsUsing(rt.db, [soundId])
         if (users.length) throw conflict(`This sound is used by ${usedBy(users)} and cannot be removed`)
         rt.db.sounds = rt.db.sounds.filter((s) => s.id !== soundId)
@@ -394,7 +413,7 @@ export function mockPhonemes(rt: MockRuntime): PhonemesApi {
         ensureUniquePhoneme(rt.db, languageCode, label)
         const now = rt.nowIso()
         const record: PhonemeRecord = {
-          id: newId(rt.db, 'ph'),
+          id: newUuid(rt.db),
           languageCode,
           label,
           ipa: input.ipa?.trim() || null,
@@ -445,7 +464,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
         ensureUniqueWord(rt.db, languageCode, text)
         const now = rt.nowIso()
         const record: WordRecord = {
-          id: newId(rt.db, 'wd'),
+          id: newUuid(rt.db),
           languageCode,
           text,
           audio: null,
@@ -470,8 +489,14 @@ export function mockWords(rt: MockRuntime): WordsApi {
       }),
     remove: (id) =>
       rt.call('editor', () => {
-        findWord(rt.db, id)
+        const record = findWord(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'word', id }], `Word "${record.text}"`)
         rt.db.words = rt.db.words.filter((w) => w.id !== id)
+      }),
+    usages: (id) =>
+      rt.call('signed-in', () => {
+        findWord(rt.db, id)
+        return usagesOf(rt.db, [{ type: 'word', id }])
       }),
     uploadAudio: (id, file) =>
       withUpload(rt, file, 'audio', (stored) => {

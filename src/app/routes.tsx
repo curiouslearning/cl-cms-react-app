@@ -19,6 +19,9 @@ import {
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
+  SchemaBuilderPage,
+  SchemaVersionPage,
+  SchemaVersionsPage,
   SignedInShell,
   TokensPage,
   UploadPage,
@@ -81,9 +84,12 @@ function sectionRoutes(): RouteObject[] {
           children: [
             { path: 'new', element: <AppFormPage /> },
             { path: ':id/edit', element: <AppFormPage /> },
+            { path: ':id/schema', element: <SchemaBuilderPage /> },
           ],
         },
         { path: ':id', element: <AppDetailPage /> },
+        { path: ':id/schema/versions', element: <SchemaVersionsPage /> },
+        { path: ':id/schema/versions/:revision', element: <SchemaVersionPage /> },
         { element: <RequireRole requires="editor" />, children: [{ path: ':id/contents/new', element: <ContentFormPage /> }] },
         { path: ':id/contents/:contentId', element: <ContentFormPage /> },
       ],
@@ -95,6 +101,14 @@ function sectionRoutes(): RouteObject[] {
     },
     { path: '*', element: <NotFoundPage /> },
   ]
+}
+
+/**
+ * Hints the browser to download Google sign-in's code while the sign-in page offers it (spec 010, research R3), so the
+ * popup opens right after the click. `prefetch` itself is loaded on demand: it stays out of the start-up bundle.
+ */
+function hintGoogleSignIn(): void {
+  void import('./prefetch').then((m) => m.prefetch(['google-sign-in'])).catch(() => undefined)
 }
 
 /** The URL map (specs/001-cms-frontend/contracts/routes.md), rendered by `AppRoutes` with `useRoutes`. */
@@ -115,7 +129,7 @@ export function createRoutes(): RouteObject[] {
               path: 'sign-in',
               element: (
                 <Suspense fallback={<PageLoadState />}>
-                  <SignInPage />
+                  <SignInPage onGoogleOffered={hintGoogleSignIn} />
                 </Suspense>
               ),
             },

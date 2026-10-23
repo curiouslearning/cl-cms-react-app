@@ -13,6 +13,10 @@
 # 200 as JavaScript, cached for at most MAX_ASSET_AGE seconds and not `immutable`; a deep link (/languages) answers 200
 # with the same index.html; a missing file under /assets/ answers 404 (never index.html), cached for at most
 # MAX_ASSET_AGE seconds. Research R5: a long lifetime on /assets/ could pin a 404 in browsers past a rollback.
+# When firebase.json rewrites /api/** to Cloud Run (spec 011 FR-009; cl-cms-app T020/T021), also: /api/me answers 200
+# JSON from the API (never index.html), and /api/previews/x/ gets the API's own answer, not a redirect to the path
+# without the slash (trailingSlash: false must not apply to the rewrite) and not index.html. /health is not rewritten:
+# the API's pipeline checks it on the Cloud Run URL.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -35,6 +39,11 @@ trap 'rm -rf "$tmp"' EXIT
 # The longest browser cache allowed under /assets/ (firebase.json: public, max-age=600).
 readonly MAX_ASSET_AGE=600
 missing_asset="/assets/__smoke-missing-${CIRCLE_SHA1:-local}.js"
+# shellcheck disable=SC2016 # JavaScript, not shell
+api_rewrite=$(node -e '
+  const rewrites = require("./firebase.json").hosting?.rewrites ?? []
+  process.stdout.write(rewrites.some((r) => r.source === "/api/**" && r.run) ? "yes" : "no")
+') || die 'could not read firebase.json'
 
 status=''
 problems=()
@@ -94,6 +103,20 @@ check_site() {
   fetch "$base/languages"
   [ "$status" = '200' ] || problems+=("GET /languages (SPA fallback) answered ${status}")
   grep -qF "/assets/${entry}" "$tmp/body" || problems+=('GET /languages does not serve the new index.html')
+
+  if [ "$api_rewrite" = 'yes' ]; then
+    fetch "$base/api/me"
+    [ "$status" = '200' ] || problems+=("GET /api/me (Hosting → Cloud Run) answered ${status}")
+    [[ "$(header content-type)" == *json* ]] || problems+=("GET /api/me Content-Type is '$(header content-type)', expected JSON from the API")
+    if grep -qF "/assets/${entry}" "$tmp/body"; then problems+=('GET /api/me served index.html: the /api/** rewrite is not in effect'); fi
+
+    fetch "$base/api/previews/x/"
+    case $status in
+      000) problems+=('GET /api/previews/x/ got no answer') ;;
+      3??) problems+=("GET /api/previews/x/ answered ${status} to '$(header location)': a trailing slash must reach the API, not redirect") ;;
+    esac
+    if grep -qF "/assets/${entry}" "$tmp/body"; then problems+=('GET /api/previews/x/ served index.html instead of the API'); fi
+  fi
 
   [ "${#problems[@]}" -eq 0 ]
 }

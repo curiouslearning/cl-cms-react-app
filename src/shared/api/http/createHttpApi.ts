@@ -1,4 +1,6 @@
 import type { CmsApi } from '../CmsApi'
+import { firebaseGoogleSignIn } from '../firebase/firebaseGoogleSignIn'
+import type { GoogleSignIn } from '../googleSignIn'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
@@ -7,6 +9,7 @@ import { httpManifests } from './manifests'
 import { createClientMemory } from './memory'
 import { httpPhonemes } from './phonemes'
 import { httpPublish } from './publish'
+import { httpSchemas } from './schemas'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { httpTokens } from './tokens'
@@ -20,6 +23,8 @@ export interface HttpApiOptions {
   readonly baseUrl: string
   /** Defaults to the browser's `fetch`; injectable for tests. */
   readonly fetch?: FetchLike
+  /** Google sign-in for a Firebase server (spec 010); defaults to Firebase's, loaded on first use. Injectable for tests. */
+  readonly googleSignIn?: GoogleSignIn
 }
 
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
@@ -27,13 +32,13 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 /**
  * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
- * (specs/008-app-management/contracts/app-management-contract.md): all 81 `CmsApi` members.
+ * (specs/008-app-management/contracts/app-management-contract.md): all 96 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5).
  */
-export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions): CmsApi {
+export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = firebaseGoogleSignIn() }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
   const memory = createClientMemory()
   return {
-    session: httpSession(transport, baseUrl),
+    session: httpSession(transport, googleSignIn),
     languages: httpLanguages(transport),
     content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
@@ -46,6 +51,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch }: HttpApiOptions)
     phonemes: httpPhonemes(transport),
     words: httpWords(transport, baseUrl),
     apps: httpApps(transport),
+    schemas: httpSchemas(transport),
     appContents: httpAppContents(transport),
   }
 }

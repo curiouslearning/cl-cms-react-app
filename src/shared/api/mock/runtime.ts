@@ -1,6 +1,7 @@
 import { ApiError, NetworkError, SessionExpiredError } from '../errors'
 import type { Role, SessionUser } from '../types'
-import type { MockDb } from './db'
+import type { MockDb, MockProvider } from './db'
+import { MOCK_GOOGLE_TOKEN_PREFIX } from './fakeGoogle'
 
 export type Access = 'public' | 'signed-in' | 'editor' | 'admin'
 
@@ -20,12 +21,14 @@ export interface MockRuntimeOptions {
    */
   readonly apiBaseUrl: string
   /**
-   * Stands in for the API's server-side fetch of an app's schema (contract v2 §4): the parsed answer of `schemaUrl`, or
-   * an `Error` whose message is why it couldn't be loaded.
+   * Stands in for the API's server-side fetch of an app's schema for the builder's one-time import (contract v5 §4):
+   * the parsed answer of `schemaUrl`, or an `Error` whose message is why it couldn't be loaded.
    */
   readonly fetchSchema: (schemaUrl: string) => unknown
   /** Told whenever the signed-in role changes (`null` = signed out), e.g. to survive page reloads. */
   readonly onSessionChange: (role: Role | null) => void
+  /** Told whenever the reported sign-in provider changes (spec 010), e.g. to survive page reloads. */
+  readonly onProviderChange: (provider: MockProvider) => void
 }
 
 /** Shared state and plumbing for the mock API namespaces. */
@@ -85,6 +88,26 @@ export class MockRuntime {
     }
     this.db.session.user = user
     this.options.onSessionChange(role)
+    return user
+  }
+
+  setProvider(provider: MockProvider): void {
+    this.db.session.provider = provider
+    this.options.onProviderChange(provider)
+  }
+
+  /**
+   * The mock server's side of Google sign-in (spec 010, research R10): only the fake's tokens are accepted (401
+   * otherwise, as the API answers an invalid token) and only emails on the allowed-users list (403 otherwise).
+   */
+  signInWithGoogleToken(idToken: string): SessionUser {
+    if (!idToken.startsWith(MOCK_GOOGLE_TOKEN_PREFIX)) throw new SessionExpiredError('Invalid Google ID token')
+    const email = idToken.slice(MOCK_GOOGLE_TOKEN_PREFIX.length).toLowerCase()
+    const listed = this.db.users.find((u) => u.email.toLowerCase() === email)
+    if (!listed) throw new ApiError(`${email} is not allowed to use the CMS`, 403)
+    const user: SessionUser = { email: listed.email, name: null, picture: null, role: listed.role }
+    this.db.session.user = user
+    this.options.onSessionChange(listed.role)
     return user
   }
 

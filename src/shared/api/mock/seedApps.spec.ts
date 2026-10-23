@@ -1,0 +1,49 @@
+import { activationBlockedOf } from '../schemaErrors'
+import { createMockApi } from './createMockApi'
+import { PREVIEW_SEED_IDS } from './seedApps'
+import { WORD_GARDEN_PROBLEMS } from './seed'
+
+const APP = PREVIEW_SEED_IDS.app
+
+describe('the spec 013 demo seed (research R15, FR-015)', () => {
+  it('has the references preview: 2.1.0 active, 3.0.0 latest with grapheme, word and sound references', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    expect((await api.schemas.versions(APP)).map((v) => [v.revision, v.schemaVersion, v.active, v.latest, v.contentCount, v.missingContentCount])).toEqual([
+      [2, '3.0.0', false, true, 2, 1],
+      [1, '2.1.0', true, false, 3, 0],
+    ])
+    const v3 = await api.schemas.version(APP, 2)
+    expect(v3.versionSuggestion).toMatchObject({ latest: '2.1.0', bump: 'major' })
+    expect(JSON.stringify(v3.compiled)).toContain('"x-cms-ref":["grapheme","word"]')
+    expect(JSON.stringify(v3.compiled)).toContain('"x-cms-ref":["sound"]')
+  })
+
+  it('has a content ready for 3.0.0, one waiting for it (blocking activation) and one with outdated references', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const contents = await api.appContents.list(APP)
+    const by = (id: string) => contents.find((c) => c.id === id)
+    expect(by(PREVIEW_SEED_IDS.moved)?.versions.map((v) => [v.schemaRevision, v.referencesOutdated])).toEqual([
+      [1, false],
+      [2, false],
+    ])
+    expect(by(PREVIEW_SEED_IDS.waiting)?.versions.map((v) => v.schemaRevision)).toEqual([1])
+    expect(by(PREVIEW_SEED_IDS.outdated)?.versions.map((v) => [v.schemaRevision, v.referencesOutdated])).toEqual([
+      [1, false],
+      [2, true],
+    ])
+    const outdated = await api.appContents.get(APP, PREVIEW_SEED_IDS.outdated, { schemaRevision: 2 })
+    expect(new Set(outdated.outdatedReferences.map((r) => r.reason))).toEqual(new Set(['changed']))
+    expect(activationBlockedOf(await api.schemas.activate(APP, 2).catch((e: unknown) => e))?.blocking).toEqual([
+      { contentId: PREVIEW_SEED_IDS.waiting, name: 'English – waiting for 3.0.0', langCode: 'en', reason: 'missing-version' },
+    ])
+  })
+
+  it('has Word Garden (legacy), needing an import, with an unversioned content the previous release edited', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const wg = (await api.apps.list()).find((a) => a.name === 'Word Garden (legacy)')
+    expect(wg).toMatchObject({ schemaStatus: 'needs-import', schemaRevision: null })
+    await expect(api.apps.get(wg?.id ?? '')).resolves.toMatchObject({ schemaProblems: WORD_GARDEN_PROBLEMS })
+    const [content] = await api.appContents.list(wg?.id ?? '')
+    expect(content).toMatchObject({ previousReleaseEdit: true, versions: [], publicStatus: 'legacy', schemaOutdated: true })
+  })
+})

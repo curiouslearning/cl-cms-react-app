@@ -1,0 +1,66 @@
+# The web image's server (spec 012-web-image): serves the built SPA on plain HTTP behind the edge proxy, which
+# terminates TLS and sends /api/* to the API container. Mirrors firebase.json's behaviour (research R3, R4).
+# No environment placeholders: the image needs no runtime settings (behaviour check: scripts/web-image/check-server.mjs).
+{
+	admin off
+	persist_config off
+	auto_https off
+	# On SIGTERM, let open requests finish for at most 5 s: well within the stack's 10 s stop budget.
+	grace_period 5s
+	log {
+		output stdout
+		format json
+	}
+}
+
+# The page headers of firebase.json, on every answer, errors included (src/app/webImage.spec.ts keeps them equal).
+# A snippet, because handle_errors starts from fresh response headers.
+(security_headers) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	import security_headers
+
+	# Health for the container runtime and the edge; touches no file.
+	handle /healthz {
+		header Cache-Control no-store
+		respond "ok" 200
+	}
+
+	# The edge sends the API's paths to the API container. If one reaches this server anyway, it's not served.
+	@api path /api /api/*
+	handle @api {
+		header Cache-Control no-store
+		respond "Not found" 404
+	}
+
+	# Content-hashed build output: cached for a year, but only when the file exists; a missing asset is a 404.
+	handle /assets/* {
+		@file file
+		header @file Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else: the file if there is one, otherwise the app's index.html (its routes). Never cached stale.
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		import security_headers
+		header Cache-Control no-store
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

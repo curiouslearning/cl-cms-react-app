@@ -1,0 +1,14 @@
+# The web image's build context (spec 012-web-image): an allowlist. Only what `npm ci` and `npm run build` read,
+# so no local override, node_modules, old dist or git history reaches the build.
+*
+!package.json
+!package-lock.json
+!index.html
+!public/
+!src/
+!vite.config.ts
+!tsconfig*.json
+!.env.cms-*
+!docker/web/Caddyfile
+# Never a developer's local override, even one named like a settings file.
+.env.*.local

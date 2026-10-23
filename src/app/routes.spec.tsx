@@ -1,13 +1,16 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
 
 import { tabTo } from '@/test/keyboard'
 
 import { reloadPage } from './pages/reload'
+import { prefetch } from './prefetch'
 import { renderApp } from './test/renderApp'
 
 jest.mock('./pages/reload', () => ({ reloadPage: jest.fn() }))
+// Spied on, so the sign-in page's download hint can be checked (spec 010); without a build it does nothing anyway.
+jest.mock('./prefetch', () => ({ ...jest.requireActual<object>('./prefetch'), prefetch: jest.fn() }))
 
 // The section-level and page-level error boundaries wired in routes.tsx (US2). Three sections are replaced:
 // - MCP tokens: its code "fails to download" (the dynamic import rejects, as a browser does);
@@ -31,12 +34,12 @@ jest.mock('@/features/inventory', () => {
 })
 
 jest.mock('@/features/auth', () => {
-  const actual = jest.requireActual<{ SignInPage: ComponentType }>('@/features/auth')
+  const actual = jest.requireActual<{ SignInPage: ComponentType<{ onGoogleOffered?: () => void }> }>('@/features/auth')
   return {
     ...actual,
-    SignInPage: function CrashingSignInPage() {
+    SignInPage: function CrashingSignInPage(props: { onGoogleOffered?: () => void }) {
       if (mockSignInCrash) throw mockSignInCrash
-      return <actual.SignInPage />
+      return <actual.SignInPage {...props} />
     },
   }
 })
@@ -118,3 +121,24 @@ describe('Route error boundaries (US2)', () => {
   })
 })
 
+describe('Google sign-in download hint (spec 010, FR-009, research R3)', () => {
+  beforeEach(() => jest.mocked(prefetch).mockClear())
+
+  it('hints the Firebase SDK while a Firebase server’s sign-in page offers Google', async () => {
+    renderApp({ url: '/sign-in', provider: 'firebase' })
+    await screen.findByRole('button', { name: 'Sign in with Google' })
+    await waitFor(() => expect(prefetch).toHaveBeenCalledWith(['google-sign-in']))
+  })
+
+  it('still hints the signed-in person’s likely-next sections from the shell (spec 004, T041)', async () => {
+    renderApp({ url: '/languages', signedInAs: 'user' })
+    await screen.findByRole('heading', { level: 1, name: 'Languages' })
+    await waitFor(() => expect(prefetch).toHaveBeenCalledWith(expect.arrayContaining(['confirm', '/languages'])))
+  })
+
+  it('hints nothing for the role picker', async () => {
+    renderApp({ url: '/sign-in' })
+    await screen.findByRole('button', { name: 'Sign in as admin' })
+    expect(prefetch).not.toHaveBeenCalledWith(['google-sign-in'])
+  })
+})

@@ -1,10 +1,29 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
+import { decode } from '../http/decode'
+import { app as appDecoder } from '../http/dto'
 import { hasUserinfo, schemaUrlFor } from '../schemaUrl'
-import type { App, AppContent, AppSummary, ContentSummary, JsonObject, ValidationIssue } from '../types'
-import { findLanguage, newId, type AppContentRecord, type AppRecord, type MockDb } from './db'
+import { SCHEMA_MISSING, type App, type AppSummary, type JsonObject, type Problem, type ValidationIssue } from '../types'
+import {
+  contentVersionMissing,
+  contentVersionUnknown,
+  defaultShown,
+  liveVersions,
+  prepareVersion,
+  schemaRevisionUnknown,
+  targetOf,
+  toContent,
+  toContentSummary,
+  toContentVersion,
+  toVersionSummary,
+  versionsOfContent,
+  writeVersion,
+} from './contentVersions'
+import { findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
+import { checkAgainstLatest, definitionInvalid, latestOf, saveVersion } from './schemas'
+import { requireDefinition } from './schema/shape'
 
 /**
  * Apps and their contents in memory, with the cross-project contract's rules (docs/app-management/contract.md, spec
@@ -13,8 +32,9 @@ import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
  * Schema validator: it checks the schema root's `required`, `additionalProperties: false` and the `type` of each
  * top-level property, and answers with Ajv-style messages, as the server would.
  *
- * Contract v2: an app created without a schema, and "reload schema", load it from the app's `schemaUrl` through the
- * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default).
+ * Spec 013 (contract v5 §8.2): an app is created with a definition, saved as its revision 1 (active); edits change
+ * its name and URL only; apps report their active and latest schema revisions and whether they need an import. The
+ * runtime's `fetchSchema` stand-in ({@link mockSchemaFetcher} by default) serves the one-time import from an app URL.
  */
 
 const NAME_MAX = 100
@@ -44,32 +64,6 @@ function requireUrl(value: string): string {
 export function mockSchemaFetcher(schemaUrl: string): unknown {
   if (new URL(schemaUrl).hostname.endsWith('.invalid')) throw new Error('the host could not be reached')
   return structuredClone(ftmContentSchema)
-}
-
-/** The schema's `x-schema-version`; 400 when the schema isn't an object or has none. */
-function schemaVersionOf(schema: unknown): string {
-  if (!isRecord(schema)) throw badRequest('schema must be a JSON object')
-  const version = schema['x-schema-version']
-  if (typeof version !== 'string' || !version) throw badRequest('schema must have a string "x-schema-version"')
-  return version
-}
-
-/** 422 `SCHEMA_FETCH_FAILED` (contract v2 §4): names the address and the reason. */
-function schemaFetchFailed(schemaUrl: string, reason: string): ApiError {
-  return new ApiError(`Could not fetch the app schema from ${schemaUrl}: ${reason}`, 422)
-}
-
-/** Loads the schema of the app at `appUrl` (already checked) and checks it like an uploaded one. */
-function loadSchema(rt: MockRuntime, appUrl: string): { schema: JsonObject; schemaVersion: string } {
-  const schemaUrl = schemaUrlFor(appUrl) ?? appUrl
-  let body: unknown
-  try {
-    body = rt.options.fetchSchema(schemaUrl)
-  } catch (error) {
-    throw schemaFetchFailed(schemaUrl, error instanceof Error ? error.message : String(error))
-  }
-  if (!isRecord(body)) throw schemaFetchFailed(schemaUrl, 'the answer is not a JSON object')
-  return { schema: body, schemaVersion: schemaVersionOf(body) }
 }
 
 const JSON_TYPES = ['string', 'boolean', 'array', 'object', 'integer', 'number'] as const
@@ -161,14 +155,41 @@ function requireLanguage(db: MockDb, code: string): string {
 const byName = (a: { name: string; id: string }, b: { name: string; id: string }) =>
   a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 
-function toApp(app: AppRecord): App {
-  const { id, name, url, schema, schemaVersion, schemaFetchedAt, createdAt, updatedAt } = app
-  return { id, name, url, schema, schemaVersion, schemaUrl: schemaUrlFor(url) ?? url, schemaFetchedAt, createdAt, updatedAt }
+/** The app's schema state (contract v5 §8.2). */
+function schemaState(db: MockDb, app: AppRecord): Pick<AppSummary, 'schemaRevision' | 'latestSchemaRevision' | 'schemaStatus'> {
+  return {
+    schemaRevision: app.activeRevision,
+    latestSchemaRevision: latestOf(db, app.id)?.revision ?? null,
+    schemaStatus: app.activeRevision === null ? 'needs-import' : 'current',
+  }
+}
+
+/**
+ * The app as the API sends it (contract v5.1 §8.2: `schemaProblems` only when `needs-import`), read with the HTTP
+ * client's own decoder, so the mock can't hide a field the decoder wrongly requires.
+ */
+function toApp(db: MockDb, app: AppRecord): App {
+  const { id, name, url, schema, schemaVersion, createdAt, updatedAt, createdBy } = app
+  const state = schemaState(db, app)
+  const wire = {
+    id,
+    name,
+    url,
+    schema,
+    schemaVersion,
+    createdAt,
+    updatedAt,
+    createdBy,
+    ...state,
+    ...(state.schemaStatus === 'needs-import' ? { schemaProblems: structuredClone(app.legacyProblems) } : {}),
+  }
+  return decode(appDecoder, wire)
 }
 
 function toSummary(db: MockDb, app: AppRecord): AppSummary {
   const { id, name, url, schemaVersion, createdAt, updatedAt } = app
-  return { id, name, url, schemaVersion, contentCount: db.appContents.filter((c) => c.appId === id).length, createdAt, updatedAt }
+  const contentCount = db.appContents.filter((c) => c.appId === id).length
+  return { id, name, url, schemaVersion, contentCount, createdAt, updatedAt, ...schemaState(db, app) }
 }
 
 /**
@@ -179,60 +200,48 @@ export function publicContentUrl(apiBaseUrl: string, contentId: string, origin: 
   return publicApiUrl(apiBaseUrl, `/api/public/contents/${encodeURIComponent(contentId)}`, origin)
 }
 
-function toContentSummary(rt: MockRuntime, content: AppContentRecord): ContentSummary {
-  const { id, appId, name, langCode, schemaVersion, createdAt, updatedAt } = content
-  const publicUrl = publicContentUrl(rt.options.apiBaseUrl, id, window.location.origin)
-  return { id, appId, name, langCode, schemaVersion, publicUrl, createdAt, updatedAt }
-}
-
-function toContent(rt: MockRuntime, content: AppContentRecord): AppContent {
-  return { ...toContentSummary(rt, content), data: content.data }
-}
-
 export function mockApps(rt: MockRuntime): AppsApi {
   return {
     list: () => rt.call('signed-in', () => [...rt.db.apps].sort(byName).map((a) => toSummary(rt.db, a))),
-    get: (id) => rt.call('signed-in', () => toApp(findApp(rt.db, id))),
+    get: (id) => rt.call('signed-in', () => toApp(rt.db, findApp(rt.db, id))),
     create: (input) =>
       rt.call('admin', () => {
         const name = requireName(input.name, 'name')
         const url = requireUrl(input.url)
-        const uploaded =
-          input.schema === undefined ? null : { schema: structuredClone(input.schema), schemaVersion: schemaVersionOf(input.schema) }
+        const definition = input.definition === undefined ? undefined : requireDefinition(input.definition)
         requireUniqueAppName(rt.db, name, null)
-        // Without an uploaded schema, the API loads it from the app (contract v2).
-        const { schema, schemaVersion } = uploaded ?? loadSchema(rt, url)
+        const id = newUuid(rt.db)
+        // Checked before the app exists: a refused definition creates nothing (422 SCHEMA_DEFINITION_INVALID).
+        const check = definition === undefined ? undefined : checkAgainstLatest(rt.db, id, definition)
+        if (check && !check.ok) throw definitionInvalid(check)
         const now = rt.nowIso()
         const app: AppRecord = {
-          id: newId(rt.db, 'app'),
+          id,
           name,
           url,
-          schema,
-          schemaVersion,
-          schemaFetchedAt: uploaded ? null : now,
+          schema: check?.compiled ?? {},
+          schemaVersion: definition?.schemaVersion ?? '',
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
+          activeRevision: null,
+          // v5.1 change 16: without a definition the app has no schema yet, and nothing is fetched.
+          legacyProblems: definition === undefined ? [schemaMissingProblem()] : [],
         }
         rt.db.apps.push(app)
-        return toApp(app)
+        if (definition !== undefined) saveVersion(rt, app, { definition, baseRevision: null, source: 'builder', sourceUrl: null })
+        return toApp(rt.db, app)
       }),
     update: (id, patch) =>
       rt.call('admin', () => {
         const app = findApp(rt.db, id)
         const name = patch.name === undefined ? app.name : requireName(patch.name, 'name')
         const url = patch.url === undefined ? app.url : requireUrl(patch.url)
-        const schemaVersion = patch.schema === undefined ? app.schemaVersion : schemaVersionOf(patch.schema)
         requireUniqueAppName(rt.db, name, id)
         app.name = name
         app.url = url
-        if (patch.schema !== undefined) {
-          app.schema = structuredClone(patch.schema)
-          app.schemaFetchedAt = null
-        }
-        app.schemaVersion = schemaVersion
         app.updatedAt = rt.nowIso()
-        return toApp(app)
+        return toApp(rt.db, app)
       }),
     remove: (id) =>
       rt.call('admin', () => {
@@ -242,55 +251,95 @@ export function mockApps(rt: MockRuntime): AppsApi {
           throw new ApiError(`App "${app.name}" has ${String(count)} content${count === 1 ? '' : 's'} and cannot be deleted`, 409)
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
-      }),
-    reloadSchema: (id) =>
-      rt.call('admin', () => {
-        const app = findApp(rt.db, id)
-        const { schema, schemaVersion } = loadSchema(rt, app.url)
-        const now = rt.nowIso()
-        app.schema = schema
-        app.schemaVersion = schemaVersion
-        app.schemaFetchedAt = now
-        app.updatedAt = now
-        return toApp(app)
+        rt.db.schemaVersions = rt.db.schemaVersions.filter((v) => v.appId !== id)
       }),
   }
 }
 
+/** The written or shown version of a content for an app with versions; a legacy app's content has none. */
+const versioned = (app: AppRecord) => app.activeRevision !== null
+/** An app created without a schema (contract v5.1 §8.2): no version and no stored schema version. */
+const schemaless = (app: AppRecord) => app.activeRevision === null && app.schemaVersion === ''
+
+/** The problem of an app created without a schema (contract v5.1 §7.1), in the API's words. */
+export function schemaMissingProblem(): Problem {
+  return { code: SCHEMA_MISSING, severity: 'error', message: 'The app has no schema yet: save a first version in the builder or import one' }
+}
+
+function findVersion(db: MockDb, contentId: string, versionId: string): ContentVersionRecord {
+  const version = versionsOfContent(db, contentId).find((v) => v.id === versionId)
+  if (!version) throw notFound('Content version not found')
+  return version
+}
+
+/** 400 like the API's request validation, for a body it refuses as such. */
+function validationError(message: string): ApiError {
+  return new ApiError('Request validation failed', 400, { code: 'VALIDATION_ERROR', details: [{ path: [], message }] })
+}
+
 export function mockAppContents(rt: MockRuntime): AppContentsApi {
+  const stamp = (content: AppContentRecord) => {
+    content.updatedAt = rt.nowIso()
+    content.updatedBy = rt.actor()
+  }
   return {
     list: (appId, langCode) =>
       rt.call('signed-in', () => {
-        findApp(rt.db, appId)
+        const app = findApp(rt.db, appId)
         // An unknown language just lists nothing, as the real API does.
         return rt.db.appContents
           .filter((c) => c.appId === appId && (langCode === undefined || c.langCode === langCode))
           .sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.id.localeCompare(b.id))
-          .map((c) => toContentSummary(rt, c))
+          .map((c) => toContentSummary(rt, app, c))
       }),
-    get: (appId, contentId) => rt.call('signed-in', () => toContent(rt, findContent(rt.db, appId, contentId))),
+    get: (appId, contentId, options) =>
+      rt.call('signed-in', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        const revision = options?.schemaRevision
+        if (revision === undefined) return toContent(rt, app, content, defaultShown(rt.db, app, contentId))
+        const live = liveVersions(rt.db, contentId).get(revision)
+        if (!live) throw notFound(`The content has no version for schema revision ${String(revision)}`)
+        return toContent(rt, app, content, live)
+      }),
     create: (appId, input) =>
       rt.call('editor', () => {
         const app = findApp(rt.db, appId)
         const name = requireName(input.name, 'name')
         const langCode = requireLanguage(rt.db, input.langCode)
-        requireDocument(app, input.data)
+        if (schemaless(app)) throw schemaRevisionUnknown(null)
+        if (!versioned(app) && input.schemaRevision !== undefined) throw schemaRevisionUnknown(input.schemaRevision)
+        const target = versioned(app) ? targetOf(rt.db, app, input.schemaRevision) : null
+        if (!target) requireDocument(app, input.data)
+        else if (!isRecord(input.data)) throw badRequest('data must be a JSON object')
         requireUniqueContentName(rt.db, appId, name, langCode, null)
         const now = rt.nowIso()
         const content: AppContentRecord = {
-          id: newId(rt.db, 'ac'),
+          id: newUuid(rt.db),
           appId,
           name,
           langCode,
-          schemaVersion: app.schemaVersion,
+          schemaVersion: target?.schemaVersion ?? app.schemaVersion,
           data: structuredClone(input.data),
           createdAt: now,
           updatedAt: now,
           createdBy: rt.actor(),
           updatedBy: rt.actor(),
+          previousReleaseEdit: false,
         }
+        if (!target) {
+          rt.db.appContents.push(content)
+          return toContent(rt, app, content, undefined)
+        }
+        // Validated before the content exists: a refused document creates nothing.
         rt.db.appContents.push(content)
-        return toContent(rt, content)
+        try {
+          const version = writeVersion(rt, app, content, { target, data: input.data, langCode, source: 'editor', basedOnVersionId: null })
+          return toContent(rt, app, content, version)
+        } catch (error) {
+          rt.db.appContents = rt.db.appContents.filter((c) => c.id !== content.id)
+          throw error
+        }
       }),
     update: (appId, contentId, patch) =>
       rt.call('editor', () => {
@@ -298,24 +347,102 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         const content = findContent(rt.db, appId, contentId)
         const name = patch.name === undefined ? content.name : requireName(patch.name, 'name')
         const langCode = patch.langCode === undefined ? content.langCode : requireLanguage(rt.db, patch.langCode)
-        const data = patch.data === undefined ? content.data : patch.data
-        // Every update re-validates the resulting document and stamps the app's current schema version.
-        requireDocument(app, data)
         requireUniqueContentName(rt.db, appId, name, langCode, contentId)
+        if (!versioned(app)) {
+          // A legacy app (no schema version): every update re-validates against the stored schema, as before.
+          if (patch.schemaRevision !== undefined) throw schemaRevisionUnknown(patch.schemaRevision)
+          const data = patch.data === undefined ? content.data : patch.data
+          requireDocument(app, data)
+          content.name = name
+          content.langCode = langCode
+          content.data = structuredClone(data)
+          content.schemaVersion = app.schemaVersion
+          stamp(content)
+          return toContent(rt, app, content, undefined)
+        }
+        const languageChanged = langCode !== content.langCode
+        if (patch.data === undefined && !languageChanged) {
+          if (patch.schemaRevision !== undefined || patch.basedOnVersionId !== undefined) {
+            throw validationError('schemaRevision and basedOnVersionId need data or a language change')
+          }
+          // A rename creates no version (§8.3).
+          content.name = name
+          stamp(content)
+          return toContent(rt, app, content, defaultShown(rt.db, app, contentId))
+        }
+        const target = targetOf(rt.db, app, patch.schemaRevision)
+        let data = patch.data
+        if (patch.basedOnVersionId !== undefined) findVersionOr422(rt.db, contentId, patch.basedOnVersionId)
+        if (data === undefined) {
+          const live = liveVersions(rt.db, contentId).get(target.revision)
+          if (!live) throw contentVersionMissing(target.revision)
+          data = live.data
+        }
+        const version = writeVersion(rt, app, content, {
+          target,
+          data,
+          langCode,
+          source: 'editor',
+          basedOnVersionId: patch.basedOnVersionId ?? null,
+        })
         content.name = name
         content.langCode = langCode
-        content.data = structuredClone(data)
-        content.schemaVersion = app.schemaVersion
-        content.updatedAt = rt.nowIso()
-        content.updatedBy = rt.actor()
-        return toContent(rt, content)
+        stamp(content)
+        return toContent(rt, app, content, version)
       }),
     remove: (appId, contentId) =>
       rt.call('editor', () => {
         findContent(rt.db, appId, contentId)
         rt.db.appContents = rt.db.appContents.filter((c) => c.id !== contentId)
+        rt.db.contentVersions = rt.db.contentVersions.filter((v) => v.contentId !== contentId)
+      }),
+    versions: (appId, contentId) =>
+      rt.call('signed-in', () => {
+        const app = findApp(rt.db, appId)
+        findContent(rt.db, appId, contentId)
+        return versionsOfContent(rt.db, contentId)
+          .reverse()
+          .map((v) => toVersionSummary(rt.db, app, v))
+      }),
+    version: (appId, contentId, versionId) =>
+      rt.call('signed-in', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        return toContentVersion(rt.db, app, content, findVersion(rt.db, contentId, versionId))
+      }),
+    prepare: (appId, contentId, input) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        if (!versioned(app)) throw schemaRevisionUnknown(input.schemaRevision)
+        return prepareVersion(rt, app, content, targetOf(rt.db, app, input.schemaRevision), input.fromVersionId)
+      }),
+    resolve: (appId, contentId, input) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        if (!versioned(app)) throw schemaRevisionUnknown(input?.schemaRevision ?? 0)
+        const target = targetOf(rt.db, app, input?.schemaRevision)
+        const live = liveVersions(rt.db, contentId).get(target.revision)
+        // An unversioned content is adopted for the schema version it was stamped with (§8.3.4).
+        const adopt = !live && versionsOfContent(rt.db, contentId).length === 0 && content.schemaVersion === target.schemaVersion
+        if (!live && !adopt) throw contentVersionMissing(target.revision)
+        const version = writeVersion(rt, app, content, {
+          target,
+          data: live ? live.data : content.data,
+          langCode: content.langCode,
+          source: live ? 're-resolve' : 'adopted',
+          basedOnVersionId: live?.id ?? null,
+        })
+        stamp(content)
+        return toContent(rt, app, content, version)
       }),
   }
+}
+
+/** `basedOnVersionId` must be a version of this content (422 `CONTENT_VERSION_UNKNOWN`). */
+function findVersionOr422(db: MockDb, contentId: string, versionId: string): void {
+  if (!versionsOfContent(db, contentId).some((v) => v.id === versionId)) throw contentVersionUnknown(versionId)
 }
 
 /** How many app contents use a language, for the language delete guard. */

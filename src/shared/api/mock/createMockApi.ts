@@ -3,9 +3,11 @@ import type { Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
-import { createDb, type MockDb } from './db'
+import { createDb, type MockDb, type MockProvider } from './db'
+import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
+import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
 
 export interface MockApiOptions extends Partial<MockRuntimeOptions> {
@@ -13,6 +15,8 @@ export interface MockApiOptions extends Partial<MockRuntimeOptions> {
   readonly seed?: MockDb
   /** Start signed in with this role. */
   readonly signedInAs?: Role
+  /** The sign-in the mock reports (spec 010); default: the seed's (`mock`, the role picker). */
+  readonly provider?: MockProvider
 }
 
 /** Handles for tests and manual QA (exposed as `window.cmsMock` in dev). */
@@ -28,6 +32,12 @@ export interface MockControls {
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
   expireSession(): void
   signInAs(role: Role): void
+  /** Switches the reported sign-in (spec 010): `'firebase'` offers "Sign in with Google" through a fake. */
+  setProvider(provider: MockProvider): void
+  /** What the next fake Google sign-in does: `{ email }`, or `{ failure: 'cancelled' | 'popup-blocked' | 'network' }`. */
+  nextGoogleSignIn(outcome: FakeGoogleOutcome): void
+  /** Whether the fake Google sign-in is active. */
+  readonly googleSignedIn: boolean
   /** Restores the seed data and signs out. */
   reset(): void
   /** Live database, for assertions in tests. */
@@ -43,15 +53,19 @@ const DEFAULTS: MockRuntimeOptions = {
   apiBaseUrl: '',
   fetchSchema: mockSchemaFetcher,
   onSessionChange: () => undefined,
+  onProviderChange: () => undefined,
 }
 
 export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; controls: MockControls } {
-  const { seed = defaultSeed(), signedInAs, ...runtimeOptions } = options
+  const { seed = defaultSeed(), signedInAs, provider, ...runtimeOptions } = options
   const rt = new MockRuntime(createDb(seed), { ...DEFAULTS, ...runtimeOptions })
+  if (provider) rt.db.session.provider = provider
   if (signedInAs) rt.signInAs(signedInAs)
+  // By default the fake Google account is the first listed admin, so a Google sign-in just works.
+  const google = createFakeGoogle(() => rt.db.users.find((u) => u.role === 'admin')?.email ?? 'admin@curiouslearning.org')
 
   const api: CmsApi = {
-    session: mockSession(rt),
+    session: mockSession(rt, google),
     languages: mockLanguages(rt),
     content: mockContent(rt),
     slugs: mockSlugs(rt),
@@ -64,6 +78,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     phonemes: mockPhonemes(rt),
     words: mockWords(rt),
     apps: mockApps(rt),
+    schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
   }
 
@@ -77,6 +92,11 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     expireSession: () => rt.expireSession(),
     signInAs: (role) => {
       rt.signInAs(role)
+    },
+    setProvider: (next) => rt.setProvider(next),
+    nextGoogleSignIn: (outcome) => google.queue(outcome),
+    get googleSignedIn() {
+      return google.signedIn
     },
     reset: () => {
       rt.db = createDb(seed)

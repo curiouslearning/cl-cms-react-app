@@ -3,7 +3,8 @@ import Stack from '@mui/material/Stack'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { errorMessage, useApi, type App, type AppPatch } from '@/shared/api'
+import { errorMessage, useApi, type App, type AppPatch, type Definition, type Problem } from '@/shared/api'
+import { saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -15,55 +16,55 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import {
-  appNameProblem,
-  appPath,
-  appUrlProblem,
-  APPS_PATH,
-  isMissing,
-  type SchemaReading,
-  type SchemaSource,
-} from '../model/appRules'
-import { SchemaSourceField } from './SchemaSourceField'
+import { ProblemMarker, ProblemSummary } from '../builder/ProblemSummary'
+import { SchemaBuilder, type SchemaBuilderHandle } from '../builder/SchemaBuilder'
+import { appNameProblem, appPath, appUrlProblem, APPS_PATH, isMissing } from '../model/appRules'
+import { place, rowsOf, starterDefinition } from '../model/definition'
 
-const FILE_REQUIRED = 'Choose a schema file.'
-
-/** The toast after a save, naming the resulting schema version and where it came from. */
-function savedMessage(app: App, created: boolean, source: SchemaSource): string {
-  const what = `App "${app.name}" ${created ? 'created' : 'saved'}`
-  switch (source) {
-    case 'app':
-      return `${what}, schema ${app.schemaVersion} loaded from the app`
-    case 'file':
-      return `${what}, schema ${app.schemaVersion} from the file`
-    case 'keep':
-      return what
-    default: {
-      const exhaustive: never = source
-      return exhaustive
-    }
-  }
+/** The new app's schema (spec 013, US4 scenario 1): the builder without a live check (contract gap G1). */
+function NewAppSchema({
+  definition,
+  onChange,
+  problems,
+}: {
+  readonly definition: Definition
+  readonly onChange: (definition: Definition) => void
+  readonly problems: readonly Problem[]
+}) {
+  const id = useId()
+  const builder = useRef<SchemaBuilderHandle>(null)
+  const rows = rowsOf(definition)
+  const placed = place(rows, problems)
+  return (
+    <Stack sx={{ gap: 1.5 }}>
+      <Field>
+        <Label htmlFor={`${id}-version`}>Schema version</Label>
+        <Box sx={{ width: '12rem' }}>
+          <Input id={`${id}-version`} value={definition.schemaVersion} aria-describedby={`${id}-hint`} onChange={(e) => onChange({ ...definition, schemaVersion: e.target.value })} />
+        </Box>
+        <Muted id={`${id}-hint`}>The server checks the schema when you create the app; afterwards the app’s builder checks it as you edit.</Muted>
+      </Field>
+      <SchemaBuilder ref={builder} definition={definition} onChange={onChange} decorate={(row) => <ProblemMarker problems={placed.byRow.get(row.pointer) ?? []} />} />
+      {problems.length ? <ProblemSummary problems={problems} rows={rows} onSelect={(pointer) => builder.current?.select(pointer)} /> : null}
+    </Stack>
+  )
 }
 
 /**
- * Create (`app === null`) or edit an app (spec 008, US2; contract v2): name, URL, and where the schema comes from.
- * "Load from the app" sends no schema on create (the API loads it); on edit it saves the changes, then reloads the
- * schema, and a reload failure keeps the saved changes (research R17).
+ * Create (`app === null`) or edit an app (spec 008, US2; spec 013, US4 scenarios 1, 3): name and URL; a new app also
+ * gets its schema, designed in the builder and created as revision 1. Editing never touches the schema.
  */
 function AppForm({ app }: { readonly app: App | null }) {
   const api = useApi()
   const toast = useToast()
   const navigate = useNavigate()
   const id = useId()
-  // The app as last saved: after a reload failure, a second save compares against it.
-  const [base, setBase] = useState(app)
   const [name, setName] = useState(app?.name ?? '')
   const [url, setUrl] = useState(app?.url ?? '')
-  const [source, setSource] = useState<SchemaSource>('app')
-  const [reading, setReading] = useState<SchemaReading | null>(null)
+  const [definition, setDefinition] = useState<Definition>(starterDefinition)
+  const [problems, setProblems] = useState<readonly Problem[]>([])
   const [nameError, setNameError] = useState<string | null>(null)
   const [urlError, setUrlError] = useState<string | null>(null)
-  const [missingFile, setMissingFile] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
@@ -73,46 +74,33 @@ function AppForm({ app }: { readonly app: App | null }) {
     if (inFlight.current) return
     const nameProblem = appNameProblem(name)
     const urlProblem = appUrlProblem(url)
-    const fileProblem = source === 'file' && reading === null ? FILE_REQUIRED : null
     setNameError(nameProblem)
     setUrlError(urlProblem)
-    setMissingFile(fileProblem)
     setError(null)
-    if (nameProblem || urlProblem || fileProblem || (source === 'file' && reading?.ok === false)) return
-    const uploaded = source === 'file' && reading?.ok ? { schema: reading.schema } : {}
+    if (nameProblem || urlProblem) return
     const trimmed = { name: name.trim(), url: url.trim() }
     inFlight.current = true
     setBusy(true)
     try {
-      if (!base) {
-        const created = await api.apps.create({ ...trimmed, ...uploaded })
-        toast.show(savedMessage(created, true, source))
+      if (!app) {
+        const created = await api.apps.create({ ...trimmed, definition })
+        toast.show(`App "${created.name}" created with schema ${created.schemaVersion}`)
         await navigate(appPath(created.id))
         return
       }
       const patch: AppPatch = {
-        ...(trimmed.name === base.name ? {} : { name: trimmed.name }),
-        ...(trimmed.url === base.url ? {} : { url: trimmed.url }),
-        ...uploaded,
+        ...(trimmed.name === app.name ? {} : { name: trimmed.name }),
+        ...(trimmed.url === app.url ? {} : { url: trimmed.url }),
       }
-      const changed = Object.keys(patch).length > 0
-      let saved = changed ? await api.apps.update(base.id, patch) : base
-      setBase(saved)
-      if (source === 'app') {
-        try {
-          saved = await api.apps.reloadSchema(base.id)
-        } catch (e) {
-          setError(
-            `${changed ? 'Saved your changes, but the' : 'The'} schema couldn't be loaded: ${errorMessage(e)} ` +
-              `The app keeps schema ${saved.schemaVersion}.`,
-          )
-          return
-        }
-      }
-      toast.show(savedMessage(saved, false, source))
+      const saved = Object.keys(patch).length ? await api.apps.update(app.id, patch) : app
+      toast.show(`App "${saved.name}" saved`)
       await navigate(appPath(saved.id))
     } catch (e) {
-      setError(errorMessage(e))
+      const failure = saveFailureOf(e)
+      if (failure?.kind === 'definition-invalid') {
+        setProblems([...failure.errors, ...failure.warnings])
+        setError('The server refused the schema: fix the problems shown in the builder.')
+      } else setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -131,7 +119,7 @@ function AppForm({ app }: { readonly app: App | null }) {
           </Button>
         </Box>
       </Row>
-      {base ? <Muted>Current schema version: {base.schemaVersion}</Muted> : null}
+      {app ? <Muted>The schema is edited in the app’s schema builder, as versions.</Muted> : null}
       <Stack component="form" noValidate onSubmit={(e) => void save(e)} sx={{ gap: 1.5 }}>
         <Field>
           <Label htmlFor={`${id}-name`}>Name</Label>
@@ -159,27 +147,22 @@ function AppForm({ app }: { readonly app: App | null }) {
           />
           {urlError ? <ErrorText id={`${id}-url-error`}>{urlError}</ErrorText> : null}
         </Field>
-        <SchemaSourceField
-          source={source}
-          onSourceChange={(next) => {
-            setSource(next)
-            setMissingFile(null)
-          }}
-          url={url}
-          currentVersion={base?.schemaVersion ?? null}
-          reading={reading}
-          onRead={(next) => {
-            setReading(next)
-            setMissingFile(null)
-          }}
-          missingFile={missingFile}
-        />
+        {app ? null : (
+          <NewAppSchema
+            definition={definition}
+            onChange={(next) => {
+              setDefinition(next)
+              setProblems([])
+            }}
+            problems={problems}
+          />
+        )}
         {error ? <ErrorText>{error}</ErrorText> : null}
         <Row>
           <Button type="submit" aria-disabled={busy || undefined}>
             {app ? 'Save' : 'Create app'}
           </Button>
-          {busy ? <Muted>{source === 'app' ? 'Saving and loading the schema…' : 'Saving…'}</Muted> : null}
+          {busy ? <Muted>Saving…</Muted> : null}
         </Row>
       </Stack>
     </Card>

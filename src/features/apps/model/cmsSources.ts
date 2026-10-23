@@ -1,4 +1,6 @@
-import type { Grapheme, Word } from '@/shared/api'
+import type { Grapheme, ReferenceKind, Word } from '@/shared/api'
+
+import { refOptions, type Reference, type RefOption } from './cmsRefs'
 
 /**
  * The CMS pickers' model (spec 009, contract v3 §5; data-model.md): which fields pick from the CMS, and the options a
@@ -71,6 +73,10 @@ export interface CmsCatalog {
   options(sources: readonly CmsSource[]): readonly PickerOption[]
   /** The option whose value is exactly `value` (the first, when a text is in two groups). */
   find(sources: readonly CmsSource[], value: string): PickerOption | undefined
+  /** Spec 013: the items a reference field of these kinds offers, grouped by kind (same array for the same kinds). */
+  references(kinds: readonly ReferenceKind[]): readonly RefOption[]
+  /** The item a stored reference names, when the language has it. */
+  findReference(reference: Reference): RefOption | undefined
 }
 
 const text = (group: string) => (item: { readonly text: string }): PickerOption => ({
@@ -132,11 +138,28 @@ export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Wor
     }
     return found
   }
+  // References (spec 013): built once per language, then once per combination of kinds.
+  let byKind: Readonly<Record<ReferenceKind, readonly RefOption[]>> | null = null
+  const kinds = () => (byKind ??= refOptions(graphemes, words, urls))
+  const combos = new Map<string, readonly RefOption[]>()
   return {
     options: (sources) => entry(sources).options,
     find: (sources, value) => entry(sources).byValue.get(value),
+    references: (wanted) => {
+      const ordered = REF_KINDS.filter((k) => wanted.includes(k))
+      const key = ordered.join('+')
+      let found = combos.get(key)
+      if (!found) {
+        found = ordered.flatMap((k) => kinds()[k])
+        combos.set(key, found)
+      }
+      return found
+    },
+    findReference: (reference) => kinds()[reference.type].find((o) => o.id === reference.id),
   }
 }
+
+const REF_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
 
 /**
  * The options whose **label** contains `typed` (ignoring case); all of them for an empty text. The list narrows on what

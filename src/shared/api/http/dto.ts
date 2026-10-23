@@ -15,6 +15,7 @@ import {
   type Channel,
   type ContentRef,
   type CreatedToken,
+  type FirebaseWebConfig,
   type DeliveryStatus,
   type Engine,
   type Grapheme,
@@ -28,6 +29,7 @@ import {
   type McpToken,
   type Phoneme,
   type PhonemeRef,
+  type Problem,
   type PublishStateName,
   type RebuildStateName,
   type ReservedCore,
@@ -53,7 +55,9 @@ import {
   string,
   type Decoded,
   type Decoder,
+  withDefault,
 } from './decode'
+import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
@@ -77,26 +81,55 @@ function map<A, B>(decoder: Decoder<A>, f: (a: A) => B): Decoder<B> {
 
 // ── Session ──────────────────────────────────────────────────────────────────
 
-export type Provider = 'mock' | 'google'
+/** Which sign-in the server uses (spec 010): the role picker, or Google through Firebase. */
+export type Provider = 'mock' | 'firebase'
 
 const sessionUser = object({ email: string, name: optionalString, picture: optionalString, role })
 
 const session = object({
   authenticated: boolean,
-  provider: oneOf<Provider>(['mock', 'google']),
+  provider: oneOf<Provider>(['mock', 'firebase']),
   user: nullable(sessionUser),
+})
+
+/** A string with something in it: an empty setting is a misconfigured server, not a value (spec 010, T014). */
+const nonEmptyString: Decoder<string> = (value, path) => {
+  const text = string(value, path)
+  if (text.trim() === '') throw new DecodeError(path, 'a non-empty string')
+  return text
+}
+
+/**
+ * The Firebase web settings (spec 010, contract A2): all four keys, non-empty, `tenantId` non-empty or `null`. A
+ * misconfigured API therefore gets the "server unavailable" screen (FR-011).
+ */
+export const firebaseWebConfig: Decoder<FirebaseWebConfig> = object({
+  apiKey: nonEmptyString,
+  authDomain: nonEmptyString,
+  projectId: nonEmptyString,
+  tenantId: nullable(nonEmptyString),
 })
 
 export interface SessionAnswer {
   readonly provider: Provider
+  /** The Firebase settings when the provider is `firebase`; `null` otherwise. */
+  readonly firebase: FirebaseWebConfig | null
   readonly info: SessionInfo
 }
 
-/** `Session` → the provider plus `SessionInfo` (`configured` = the server uses Google sign-in). */
-export const sessionAnswer: Decoder<SessionAnswer> = map(session, (s) => ({
-  provider: s.provider,
-  info: { configured: s.provider === 'google', user: s.authenticated ? s.user : null },
-}))
+/**
+ * `Session` → the provider, its Firebase settings and `SessionInfo` (`configured` = the server uses Google sign-in). A
+ * `firebase` provider without valid settings is a malformed answer (FR-011); with `mock`, a `firebase` key is ignored.
+ */
+export const sessionAnswer: Decoder<SessionAnswer> = (value, path) => {
+  const s = session(value, path)
+  const firebase = s.provider === 'firebase' && isRecord(value) ? firebaseWebConfig(value['firebase'], `${path}.firebase`) : null
+  return {
+    provider: s.provider,
+    firebase,
+    info: { configured: s.provider === 'firebase', user: s.authenticated ? s.user : null },
+  }
+}
 
 // ── Languages and content ────────────────────────────────────────────────────
 
@@ -425,6 +458,13 @@ const jsonValue: Decoder<unknown> = (value, path) => {
   return value
 }
 
+/** An app's schema state (contract v5 §8.2): the active and latest revisions and whether it needs an import. */
+const schemaStateFields = {
+  schemaRevision: nullable(integer),
+  latestSchemaRevision: nullable(integer),
+  schemaStatus: knownOr(['current', 'needs-import'], 'current'),
+}
+
 export const appSummary: Decoder<AppSummary> = object({
   id: string,
   name: string,
@@ -433,6 +473,7 @@ export const appSummary: Decoder<AppSummary> = object({
   contentCount: number,
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
 })
 
 export const app: Decoder<App> = object({
@@ -441,10 +482,11 @@ export const app: Decoder<App> = object({
   url: string,
   schema: jsonObject,
   schemaVersion: string,
-  schemaUrl: string,
-  schemaFetchedAt: nullable(string),
   createdAt: string,
   updatedAt: string,
+  ...schemaStateFields,
+  // Sent only when `schemaStatus` is `needs-import` (contract v5.1 §8.2): absent reads as no problems.
+  schemaProblems: withDefault<readonly Problem[]>(array(problem), []),
 })
 
 const contentFields = {
@@ -458,6 +500,23 @@ const contentFields = {
   updatedAt: string,
 }
 
-export const contentSummary: Decoder<ContentSummary> = object(contentFields)
+const contentSummaryFields = {
+  ...contentFields,
+  // Spec 013, contract v5 §8.3.
+  schemaRevision: nullable(integer),
+  versions: array(liveContentVersion),
+  schemaOutdated: boolean,
+  referencesOutdated: boolean,
+  previousReleaseEdit: boolean,
+  publicStatus: knownOr(['served', 'legacy', 'not-resolved', 'missing-version'], 'served'),
+}
 
-export const appContent: Decoder<AppContent> = object({ ...contentFields, data: jsonValue })
+export const contentSummary: Decoder<ContentSummary> = object(contentSummaryFields)
+
+export const appContent: Decoder<AppContent> = object({
+  ...contentSummaryFields,
+  data: jsonValue,
+  version: nullable(contentVersionSummary),
+  resolvedAt: nullable(string),
+  outdatedReferences: array(outdatedReference),
+})

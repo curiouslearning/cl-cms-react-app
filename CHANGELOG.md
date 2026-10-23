@@ -9,6 +9,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Schema builder** ([spec](specs/013-schema-builder/spec.md), contract
+  [v5.1](specs/013-schema-builder/contracts/schema-builder-contract.md)): the CMS now owns each app's content schema.
+  Admins design it under **Edit schema** as a tree of fields (text, whole number, number, yes/no, choice list,
+  object, map, list, one of several types, named definitions and strict references), with every option (required,
+  defaults, bounds, lengths, item counts, patterns, titles, descriptions, keys with spaces). Fields move with
+  keyboard buttons (up, down, indent, outdent) and focus stays on the moved field. The server checks the schema as
+  you edit: its errors and warnings appear on the fields and in a list, including the depth warnings (stronger for
+  lists of objects inside lists of objects) and the refusal beyond 8 levels. A live preview shows the content form
+  editors will get.
+- **Schema versions**: every save is a numbered, immutable version. The version field is pre-filled with the
+  server's suggestion (major, minor or patch from the changes since the latest version), with the breaking and
+  additive changes listed. Saving handles a taken version, a version not greater than the latest, another admin's
+  save (keep your edits or load theirs) and an understated bump. A saved version is **not active** until an admin
+  activates it on its page, which lists the contents that still miss a version for it; an older version can be
+  activated again (switch back), and the versions page shows the activation history.
+- **Import**: a JSON Schema can be imported into the builder from a file or fetched once from the app URL, with the
+  import's notes; an app whose stored schema can't become a version says so and offers the import.
+- **Content versions**: each content keeps one document per schema version. The content page has a schema-version
+  switcher, edits the shown version with that version's own form, creates a version for another schema version from
+  a copy the server checks (its problems shown on the fields), and lists the version history. A rename creates no
+  version. The app receives the version for the active schema version.
+- **Strict references** in the content form: a field the schema marks with `x-cms-ref` is one picker over the
+  content language's graphemes, words and sounds (`c — /k/`, playable), with no free text. Refused references are
+  explained on their fields.
+- **Flags and re-resolve**: contents show "Schema outdated", "References outdated", "Edited by the previous
+  release" and when they are not published (Launch is then disabled, with the reason). The content page lists the
+  outdated references and editors re-resolve them, one content at a time.
+- **Where used**: grapheme and word pages list the content versions that use the item (a grapheme's sounds
+  included); a delete refused because contents use it says how many and shows where.
+- **Apps without a schema** (contract v5.1): an app the API registered with only a name and URL says it has no
+  schema yet; admins get **Build the first version** and **Import a JSON Schema**, and a content saved to it is
+  refused with an explanation until it has a first version.
+- The in-browser mock implements the whole contract (v5.1: checks, compiler, import, versions, activation, content
+  versions, references, usages, apps without a schema) and seeds an "FTM references preview" app and a "Word Garden
+  (legacy)" app to try it.
+- **Web image** ([spec](specs/012-web-image/spec.md); [docs/deploy.md](docs/deploy.md) §7): a `Dockerfile` that
+  builds the SPA in the same-origin `http` mode (`BUILD_MODE`, default `cms-test`) and serves it with Caddy as a
+  non-root user on port 8080. It's for the self-contained test VM, behind its edge proxy. It mirrors `firebase.json`'s
+  behaviour: `index.html` for app routes, immutable caching for existing hashed assets, a 404 for missing ones,
+  `no-cache` elsewhere, the same security headers, `/healthz`, and no `/api` (the edge sends it to the API). No
+  runtime settings or secrets. Base images, both pinned by digest: `node:22.23.3-alpine` (build) and
+  `caddy:2.11.7-alpine` (runtime, Apache-2.0).
+- **GitHub Actions CI/CD** ([spec](specs/011-github-actions/spec.md), [deploy guide](docs/deploy.md) §0): pull
+  requests into `develop` and `main` run the required checks `verify`, `ci-scripts` and `workflows` (actionlint,
+  zizmor). Pushes to `develop` deploy to a `development` environment once it is enabled. On `main`, release-please
+  keeps a release PR with the next version; merging it creates the `vX.Y.Z` tag and a GitHub Release with generated
+  notes, moves this file's `[Unreleased]` entries under the version, builds the site bundle once and attaches it, and
+  starts the test deploy. Test (after its reviewer approves) and production (started by hand, needing a successful test
+  deploy, approved by someone else) deploy that release asset, never a rebuild, smoke-test it (including `/api` through
+  the Hosting rewrite) and put the previous Hosting release back if the smoke test fails. Login stays keyless (GitHub
+  OIDC to Workload Identity Federation). Third-party actions are pinned to commit SHAs and kept current by Dependabot.
+  CircleCI keeps running until the first green GitHub deploy. No new npm dependency.
+
+- **Google sign-in through Firebase** ([spec](specs/010-firebase-auth/spec.md), contract
+  [session-contract.md](specs/010-firebase-auth/contracts/session-contract.md)): when the CMS API reports the
+  `firebase` provider, the sign-in screen offers **Sign in with Google**. Google's account chooser opens in a popup
+  (always asking which account), and the CMS hands the ID token to the API, which sets the usual session cookie. The
+  person then continues to the page they asked for. The same build works with mock auth, a dedicated Firebase project
+  or a common Firebase project with a tenant: the API decides and sends the Firebase web settings, so there is no
+  rebuild and no new `VITE_*` setting ([env.README.md](env.README.md) §4). Each failure says what happened and what to
+  do: an account that isn't allowed (with its email, and to ask a CMS admin to add it under Users), a token the server
+  refused, the server temporarily unable to check sign-ins (503), the Google window closed or blocked, or a network
+  failure. Each one can be retried. Signing out also ends the Google sign-in, so the next person picks their own
+  account and starts on the home page (D-1 stays fixed). The Firebase code is a separate 26 kB gzip download, fetched
+  only for a Firebase server's sign-in (and hinted while that page shows). Start-up JS is unchanged at about 136 kB of
+  150 kB. Firebase keeps its sign-in in memory only, and the app never stores or logs the Google ID token.
+- **Google sign-in in the in-browser mock**: `cmsMock.setProvider('firebase')` (remembered for the tab) switches the
+  mock to Google sign-in with a fake account chooser. `cmsMock.nextGoogleSignIn(...)` picks the account or a failure.
+- Dependencies: `@firebase/app` 0.16.2 and `@firebase/auth` 1.13.6, pinned exactly and loaded lazily. These are the
+  modular SDK packages that `firebase` 12.19.0 ships. The umbrella `firebase` package was not used: it also installs
+  Firestore, whose gRPC dependency has high-severity advisories (`npm audit` is clean with the two packages)
+  ([research R1](specs/010-firebase-auth/research.md)).
+
 - **CMS pickers in the content Form** ([spec](specs/009-cms-pickers/spec.md), contract
   [v3 §5](specs/009-cms-pickers/contracts/app-management-contract.md)): fields the app's schema marks with
   `x-cms-source` let editors pick from the CMS instead of typing. A stone's letter offers the content language's
@@ -148,6 +221,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Apps** (spec 013): a new app is created with its schema designed in the builder (name, URL and the schema),
+  not loaded from the app (the app no longer has to serve a `content-schema.json`); editing an app changes its name
+  and URL only. App pages show the active schema version and
+  revision, and say when the latest revision is saved but not active.
+- **Local development** (spec 013, contract §12): `npm run dev` listens on **5712** (it fails instead of moving when
+  the port is busy) and forwards `/api` to the API on **5713** by default.
+- The deploy build accepts an empty `VITE_API_BASE_URL` (same origin through the Hosting rewrite) and still refuses a
+  settings file that doesn't set it ([spec 011](specs/011-github-actions/spec.md), runbook F5).
+- **The test site uses the real API on its own origin** ([spec 010](specs/010-firebase-auth/tasks.md), T020):
+  Firebase Hosting forwards `/api/**` to the Cloud Run service `cl-cms-api`, and `.env.cms-test` builds `http` with an
+  empty `VITE_API_BASE_URL`. Sign-in cookies and previews work in every browser, the `*.web.app` address is usable,
+  and the test bundle holds no environment-specific address. Hosting's page headers no longer apply to `/api/**`.
+
+- Sign-in follows the API's `provider: "mock" | "firebase"`; the retired `"google"` placeholder and its
+  `/api/session/google` link are gone. A mock-auth API's sign-in screen now says that Google sign-in isn't configured
+  on the server (instead of naming the POC's OAuth settings). The prefetch helper now loads on demand from both the
+  sign-in page and the signed-in shell ([spec 010](specs/010-firebase-auth/spec.md)).
+
 - Grapheme sounds and words carry their **public audio link** (`publicAudioUrl`, contract v3 §5;
   [spec 009](specs/009-cms-pickers/spec.md)). The client accepts answers without it (read as no link) while
   cl-cms-express-api adds it; the mock sends it.
@@ -256,6 +347,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Reload schema**, the schema address and "loaded from the app" on app pages, and uploading or fetching a schema
+  in the app form (spec 013): schemas are versions now, saved in the builder or imported into it.
 - Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),
   `cn()` with `clsx` and `tailwind-merge`, `class-variance-authority`, `lucide-react`, `@radix-ui/react-dialog`,
   `@radix-ui/react-alert-dialog`, `@radix-ui/react-slot`, and the Jest CSS stub `identity-obj-proxy`.

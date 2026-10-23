@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
 
 /**
@@ -72,6 +72,9 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
       'src/shared/ui/link.tsx',
       // Idle prefetching starts from the signed-in shell (T041).
       'src/app/prefetch.ts',
+      // Google sign-in (spec 010): the adapter comes with the HTTP client, the Firebase SDK on the first sign-in.
+      'src/shared/api/firebase/firebaseGoogleSignIn.ts',
+      'src/shared/api/firebase/sdk.ts',
     ]) {
       expect(STARTUP_FILES).not.toContain(lazyFile)
     }
@@ -85,5 +88,29 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
 
   it.each(STARTUP_FILES)('%s imports no screen-specific MUI component', (file) => {
     expect(graph.get(join(root, file))).not.toMatch(HEAVY)
+  })
+})
+
+/** Every source file under `src`, project-relative, for the import checks below. */
+function sourceFiles(dir: string = src): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return sourceFiles(path)
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.spec\.tsx?$/.test(entry.name) ? [name(path)] : []
+  })
+}
+
+describe('the Firebase SDK stays out of the start-up bundle (spec 010, FR-009)', () => {
+  it('is imported by src/shared/api/firebase/sdk.ts only', () => {
+    const importers = sourceFiles().filter((file) => /from\s+['"](@firebase|firebase)\//.test(readFileSync(join(root, file), 'utf8')))
+    expect(importers).toEqual(['src/shared/api/firebase/sdk.ts'])
+  })
+
+  it('reaches sdk.ts only through import(), never a static import', () => {
+    for (const file of sourceFiles()) {
+      for (const specifier of staticImports(readFileSync(join(root, file), 'utf8'))) {
+        expect(`${file} → ${specifier}`).not.toMatch(/→ (\.\/sdk|@\/shared\/api\/firebase\/sdk)$/)
+      }
+    }
   })
 })

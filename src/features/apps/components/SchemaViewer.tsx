@@ -20,24 +20,37 @@ function download(text: string, fileName: string) {
   URL.revokeObjectURL(url)
 }
 
-/** The app's saved schema, read-only and scrollable, with "Download schema" (spec 008, US3 scenarios 2–3). */
-export function SchemaViewer({ app }: { readonly app: Pick<App, 'name' | 'schema' | 'schemaVersion'> }) {
+/** A JSON document, read-only and scrollable, with a download (spec 008, US3; spec 013 versions pages). */
+export function JsonViewer({
+  title,
+  label,
+  value,
+  fileName,
+  downloadLabel = 'Download schema',
+}: {
+  readonly title: string
+  /** The scrollable region's accessible name. */
+  readonly label: string
+  readonly value: unknown
+  readonly fileName: string
+  readonly downloadLabel?: string
+}) {
   const id = useId()
-  const text = JSON.stringify(app.schema, null, 2)
+  const text = JSON.stringify(value, null, 2)
   return (
     <Card aria-labelledby={`${id}-title`}>
       <Row>
-        <CardTitle id={`${id}-title`}>Schema {app.schemaVersion}</CardTitle>
+        <CardTitle id={`${id}-title`}>{title}</CardTitle>
         <Box sx={{ ml: 'auto' }}>
-          <Button variant="outline" size="sm" onClick={() => download(text, schemaFileName(app.name, app.schemaVersion))}>
-            Download schema
+          <Button variant="outline" size="sm" onClick={() => download(text, fileName)}>
+            {downloadLabel}
           </Button>
         </Box>
       </Row>
       <Box
         component="pre"
         role="region"
-        aria-label={`Schema of ${app.name}`}
+        aria-label={label}
         // Focusable, so keyboard users can scroll it.
         tabIndex={0}
         sx={{
@@ -55,5 +68,17 @@ export function SchemaViewer({ app }: { readonly app: Pick<App, 'name' | 'schema
         {text}
       </Box>
     </Card>
+  )
+}
+
+/** The app's saved schema, read-only and scrollable, with "Download schema" (spec 008, US3 scenarios 2–3). */
+export function SchemaViewer({ app }: { readonly app: Pick<App, 'name' | 'schema' | 'schemaVersion'> }) {
+  return (
+    <JsonViewer
+      title={`Schema ${app.schemaVersion}`}
+      label={`Schema of ${app.name}`}
+      value={app.schema}
+      fileName={schemaFileName(app.name, app.schemaVersion)}
+    />
   )
 }

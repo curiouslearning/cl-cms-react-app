@@ -4,6 +4,7 @@ import { MemoryRouter, type Location, type To } from 'react-router'
 import type { CmsApi } from '@/shared/api'
 import { createHttpApi } from '@/shared/api/http/createHttpApi'
 import { createMockApi, type MockApiOptions, type MockControls } from '@/shared/api/mock/createMockApi'
+import { testGoogleSignIn } from '@/test/googleSignIn'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import { App } from '../App'
@@ -62,6 +63,6 @@ export function renderApp({ url = '/', beforeRender, ...mockOptions }: RenderApp
 /** Renders the whole app at `url` against the HTTP client and a fake server (`fakeFetch` routes). */
 export function renderHttpApp({ url = '/', routes }: { readonly url?: string; readonly routes: Parameters<typeof fakeFetch>[0] }) {
   const server = fakeFetch(routes)
-  const api = createHttpApi({ baseUrl: '', fetch: server.fetch })
+  const api = createHttpApi({ baseUrl: '', fetch: server.fetch, googleSignIn: testGoogleSignIn })
   return { ...renderAppWithApi(api, { url }), api, server }
 }

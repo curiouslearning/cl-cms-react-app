@@ -5,12 +5,14 @@ import { Link, useNavigate } from 'react-router'
 
 import { useStillChosen } from '@/features/current-language'
 import { errorMessage, useApi, type Grapheme, type Language, type Word } from '@/shared/api'
+import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
+import { ReferencedNotice } from '@/shared/ui/referenced-notice'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { fromWord, soundOptions, toSoundIds, type SegmentOption } from '../model/segments'
@@ -27,10 +29,12 @@ export interface WordFormProps {
   /** Set when the language's graphemes couldn't be loaded; the segment builder shows it with a retry. */
   readonly graphemesFailure?: GraphemesFailure | null
   readonly onSaved: (word: Word) => void
+  /** Moves focus to the "Used in" list after a delete refused because contents use the word (spec 013, US7). */
+  readonly onShowUsages?: () => void
 }
 
 /** A word's text and segments (spec 007, US4): create, save, delete with confirmation; read-only for contributors. */
-export function WordForm({ word, language, graphemes, editable, graphemesFailure = null, onSaved }: WordFormProps) {
+export function WordForm({ word, language, graphemes, editable, graphemesFailure = null, onSaved, onShowUsages }: WordFormProps) {
   // Without the language's graphemes only the segments are frozen (T030): a saved word keeps its text, audio and
   // Delete, and saving sends the segments it was loaded with. A new word has no segments to keep, so it waits.
   const formEditable = editable && !(graphemesFailure && !word)
@@ -45,6 +49,8 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
   const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
   const [textError, setTextError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A delete refused with 409 REFERENCED: how many contents use the word (spec 013, US7 scenario 3).
+  const [usedBy, setUsedBy] = useState<number | null>(null)
   // One action at a time: Save and Delete are both busy while either is pending (T023).
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
@@ -91,6 +97,7 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
     })
     if (!ok || inFlight.current) return
     setError(null)
+    setUsedBy(null)
     inFlight.current = true
     setBusy('deleting')
     try {
@@ -98,7 +105,9 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
       toast.show(`Word "${word.text}" deleted`)
       await navigate('/words')
     } catch (e) {
-      setError(errorMessage(e))
+      const count = referencedCountOf(e)
+      if (count !== null) setUsedBy(count)
+      else setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(null)
@@ -151,6 +160,7 @@ export function WordForm({ word, language, graphemes, editable, graphemesFailure
           onChange={setSegments}
         />
         {error ? <ErrorText>{error}</ErrorText> : null}
+        {usedBy !== null && word ? <ReferencedNotice what={`Word "${word.text}"`} count={usedBy} onShow={onShowUsages} /> : null}
         {formEditable ? (
           <Row>
             <Button type="submit" aria-disabled={busy !== null || undefined}>

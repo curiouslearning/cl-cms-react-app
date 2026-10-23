@@ -1,6 +1,7 @@
 import type { GraphemesApi } from '../CmsApi'
 import { array } from './decode'
 import { grapheme, sound } from './dto'
+import { usage } from './schemaDto'
 import type { Transport } from './transport'
 
 const path = (id: string) => `/api/graphemes/${encodeURIComponent(id)}`
@@ -48,6 +49,8 @@ export function httpGraphemes(transport: Transport, baseUrl: string): GraphemesA
     uploadSoundAudio: (id, soundId, file) =>
       transport.request('PUT', `${soundPath(id, soundId)}/audio`, sound, { form: fileForm(file) }),
     removeSoundAudio: (id, soundId) => transport.send('DELETE', `${soundPath(id, soundId)}/audio`),
+    usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),
+    soundUsages: (id, soundId) => transport.request('GET', `${soundPath(id, soundId)}/usages`, array(usage)),
     soundAudioUrl: (id, soundId, version) => versioned(`${baseUrl}${soundPath(id, soundId)}/audio`, version),
   }
 }

@@ -37,10 +37,23 @@ export interface SessionInfo {
   readonly user: SessionUser | null
 }
 
+/**
+ * The Firebase web settings the server reports for Google sign-in (spec 010). Public by design: they identify the
+ * Firebase project, they don't authorize anything.
+ */
+export interface FirebaseWebConfig {
+  readonly apiKey: string
+  readonly authDomain: string
+  readonly projectId: string
+  /** The tenant of a common (multi-tenant) project; `null` for a dedicated project. */
+  readonly tenantId: string | null
+}
+
 /** How the sign-in screen starts a session. */
 export type SignInMethod =
-  | { readonly kind: 'redirect'; readonly url: string }
   | { readonly kind: 'mock'; readonly signInAs: (role: Role) => Promise<SessionInfo> }
+  /** Google sign-in (spec 010): resolves to the new session or rejects with `SignInError`. */
+  | { readonly kind: 'google'; readonly signIn: () => Promise<SessionInfo> }
 
 // ── Languages ────────────────────────────────────────────────────────────────
 
@@ -458,17 +471,28 @@ export type JsonObject = Readonly<Record<string, unknown>>
 export interface ValidationIssue {
   readonly path: string
   readonly message: string
+  /** Why, as a code, when the server says (spec 013: `REFERENCE_NOT_FOUND`, `REFERENCE_WRONG_LANGUAGE`). */
+  readonly code?: string
 }
+
+/** Whether an app's schema is in use as a version, or must be imported first (contract v5 §8.2). */
+export type SchemaStatus = 'current' | 'needs-import'
 
 /** An app as the list shows it. */
 export interface AppSummary {
   readonly id: string
   readonly name: string
   readonly url: string
+  /** The active version's `schemaVersion` (legacy apps: the stored schema's). */
   readonly schemaVersion: string
   readonly contentCount: number
   readonly createdAt: string
   readonly updatedAt: string
+  /** The active schema revision; `null` when the app has no version (contract v5 §8.2). */
+  readonly schemaRevision: number | null
+  /** The highest revision, which may not be active; `null` when the app has none. */
+  readonly latestSchemaRevision: number | null
+  readonly schemaStatus: SchemaStatus
 }
 
 /** A game the CMS manages, with its saved content schema (JSON Schema). */
@@ -477,27 +501,52 @@ export interface App {
   readonly name: string
   readonly url: string
   readonly schema: JsonObject
-  /** The schema's `x-schema-version`. */
+  /** The active version's `schemaVersion` (legacy apps: the stored schema's `x-schema-version`). */
   readonly schemaVersion: string
-  /** Where the app serves its schema (contract v2 §4): `content-schema.json` next to `url`. */
-  readonly schemaUrl: string
-  /** When the schema was last loaded from `schemaUrl` (ISO); `null` when it was uploaded as a file. */
-  readonly schemaFetchedAt: string | null
   readonly createdAt: string
   readonly updatedAt: string
+  /** The active schema revision; `null` when the app has no version (contract v5 §8.2). */
+  readonly schemaRevision: number | null
+  readonly latestSchemaRevision: number | null
+  readonly schemaStatus: SchemaStatus
+  /** Why the app needs an import; empty unless `schemaStatus` is `needs-import`. */
+  readonly schemaProblems: readonly Problem[]
 }
 
+/**
+ * A new app: its revision 1 is `definition`, active (contract v5 §8.2). Without a definition the app is registered
+ * without a schema (contract v5.1 change 16): nothing is fetched, `schemaStatus` is `needs-import` with the problem
+ * `SCHEMA_MISSING`, and content writes are refused until an admin saves or imports a first version.
+ */
 export interface AppInput {
   readonly name: string
   readonly url: string
-  /** An uploaded schema (the fallback); without it the API loads the schema from the app's `schemaUrl` (contract v2). */
-  readonly schema?: JsonObject
+  readonly definition?: Definition
 }
 
+/** The `schemaProblems` code of an app created without a schema (contract v5.1 §7.1). */
+export const SCHEMA_MISSING = 'SCHEMA_MISSING'
+
+/** The schema is not part of an app's edit (spec 013, US4 scenario 3): versions are saved in the builder. */
 export interface AppPatch {
   readonly name?: string
   readonly url?: string
-  readonly schema?: JsonObject
+}
+
+/** What the public content URL answers for a content (contract v5 §6.6). */
+export type PublicStatus = 'served' | 'legacy' | 'not-resolved' | 'missing-version'
+
+/** A content's newest version for one schema version (contract v5 §8.3). */
+export interface LiveContentVersion {
+  readonly id: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly createdAt: string
+  readonly createdBy: string
+  /** Its schema version is the active one (it is the served version). */
+  readonly active: boolean
+  readonly schemaOutdated: boolean
+  readonly referencesOutdated: boolean
 }
 
 /** A content as the list shows it (without its document). */
@@ -506,28 +555,377 @@ export interface ContentSummary {
   readonly appId: string
   readonly name: string
   readonly langCode: string
-  /** The app's schema version when this content was last validated. */
+  /** The served version's schema version, else the stored document's (legacy). */
   readonly schemaVersion: string
   /** The absolute address the launched app fetches the document from (the API's; amended contract). */
   readonly publicUrl: string
   readonly createdAt: string
   readonly updatedAt: string
+  /** The served version's schema revision; `null` when the content is not served from a version (spec 013, v5). */
+  readonly schemaRevision: number | null
+  /** One per schema revision the content has a version for, by revision; empty when unversioned. */
+  readonly versions: readonly LiveContentVersion[]
+  /** No version for the app's active schema version. */
+  readonly schemaOutdated: boolean
+  /** The served version's references are outdated. */
+  readonly referencesOutdated: boolean
+  /** The previous release edited the content after this release did (contract §8.3.4). */
+  readonly previousReleaseEdit: boolean
+  readonly publicStatus: PublicStatus
+}
+
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted'
+
+/** One immutable version of a content (contract v5 §8.3). */
+export interface ContentVersionSummary {
+  readonly id: string
+  readonly contentId: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly source: ContentVersionSource
+  readonly basedOnVersionId: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  /** The newest for its schema version. */
+  readonly live: boolean
+  /** Live, and its schema version is the active one. */
+  readonly served: boolean
+  readonly schemaOutdated: boolean
+  readonly hasReferences: boolean
+  /** `null` when it has no resolved snapshot. */
+  readonly resolvedAt: string | null
+}
+
+export interface ContentVersion extends ContentVersionSummary {
+  readonly data: JsonObject
+  /** Computed for live versions; `false` for superseded ones. */
+  readonly referencesOutdated: boolean
+  readonly outdatedReferences: readonly OutdatedReference[]
+}
+
+/** A copy of a content version validated against another schema version; nothing stored (contract §8.3.2). */
+export interface PreparedContentVersion {
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  /** The source version; `null` when copied from an unversioned content's stored document. */
+  readonly basedOnVersionId: string | null
+  readonly data: JsonObject
+  readonly ok: boolean
+  readonly issues: readonly ValidationIssue[]
 }
 
 /** A JSON document for one app in one language. */
 export interface AppContent extends ContentSummary {
-  /** The document (any JSON value). */
+  /** The shown version's document (any JSON value). */
   readonly data: unknown
+  /** The shown version; `null` for an unversioned content. */
+  readonly version: ContentVersionSummary | null
+  readonly resolvedAt: string | null
+  readonly outdatedReferences: readonly OutdatedReference[]
 }
 
 export interface ContentInput {
   readonly name: string
   readonly langCode: string
   readonly data: unknown
+  /** The target schema revision; the active one by default. */
+  readonly schemaRevision?: number
 }
 
 export interface ContentPatch {
   readonly name?: string
   readonly langCode?: string
+  /** A new document: a new content version for `schemaRevision`. Leave it out for a rename. */
   readonly data?: unknown
+  readonly schemaRevision?: number
+  /** The version the editor started from. */
+  readonly basedOnVersionId?: string
+}
+
+// ── Schema definitions and versions (spec 013, contract v4 §2–§9) ────────────
+
+/** What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`. */
+export type ReferenceKind = 'grapheme' | 'word' | 'sound'
+export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+
+/** A free-text string's picker hint (contract §2.4, v3's `x-cms-source`). */
+export type PickFrom = 'grapheme' | 'word' | 'audio'
+export const PICK_FROM: readonly PickFrom[] = ['grapheme', 'word', 'audio']
+
+/** An enum value or a default of a union. */
+export type ScalarValue = string | number | boolean
+
+/** A node's own title and description (every node except `raw`). */
+export interface Annotations {
+  readonly title?: string
+  readonly description?: string
+}
+
+export interface StringNode extends Annotations {
+  readonly type: 'string'
+  readonly minLength?: number
+  readonly maxLength?: number
+  readonly pattern?: string
+  readonly default?: string
+  readonly pickFrom?: readonly PickFrom[]
+}
+
+export interface IntegerNode extends Annotations {
+  readonly type: 'integer'
+  readonly minimum?: number
+  readonly maximum?: number
+  readonly default?: number
+}
+
+export interface NumberNode extends Annotations {
+  readonly type: 'number'
+  readonly minimum?: number
+  readonly maximum?: number
+  readonly default?: number
+}
+
+export interface BooleanNode extends Annotations {
+  readonly type: 'boolean'
+  readonly default?: boolean
+}
+
+export interface EnumNode extends Annotations {
+  readonly type: 'enum'
+  readonly values: readonly ScalarValue[]
+  readonly default?: ScalarValue
+}
+
+/** A closed object: only its fields are allowed (contract §2.5). */
+export interface ObjectNode extends Annotations {
+  readonly type: 'object'
+  readonly fields: readonly Field[]
+}
+
+/** Any key; listed keys use their own node, the others `values` (contract §2.6). */
+export interface MapNode extends Annotations {
+  readonly type: 'map'
+  readonly values: DefinitionNode
+  readonly fields?: readonly Field[]
+}
+
+export interface ArrayNode extends Annotations {
+  readonly type: 'array'
+  readonly items: DefinitionNode
+  readonly minItems?: number
+  readonly maxItems?: number
+}
+
+/** A strict reference: `{ type, id }` of one of `to` (contract §2.8). */
+export interface ReferenceNode extends Annotations {
+  readonly type: 'reference'
+  readonly to: readonly ReferenceKind[]
+}
+
+export type UnionOption =
+  | { readonly type: 'string'; readonly minLength?: number; readonly maxLength?: number; readonly pattern?: string }
+  | { readonly type: 'integer'; readonly minimum?: number; readonly maximum?: number }
+  | { readonly type: 'number'; readonly minimum?: number; readonly maximum?: number }
+  | { readonly type: 'boolean' }
+
+/** A value matching any of 2–4 primitive options (contract §2.9). */
+export interface UnionNode extends Annotations {
+  readonly type: 'union'
+  readonly options: readonly UnionOption[]
+  readonly default?: ScalarValue
+}
+
+/** Uses a named definition here (contract §2.10). */
+export interface RefNode extends Annotations {
+  readonly type: 'ref'
+  readonly definition: string
+  readonly pickFrom?: readonly PickFrom[]
+}
+
+/** A JSON Schema fragment kept as it is by an import (contract §2.11): read-only in the builder. */
+export interface RawNode {
+  readonly type: 'raw'
+  readonly schema: JsonObject
+}
+
+export type DefinitionNode =
+  | StringNode
+  | IntegerNode
+  | NumberNode
+  | BooleanNode
+  | EnumNode
+  | ObjectNode
+  | MapNode
+  | ArrayNode
+  | ReferenceNode
+  | UnionNode
+  | RefNode
+  | RawNode
+
+export type NodeType = DefinitionNode['type']
+
+/** A field of an object or map: its wire key (any text), whether it is required, and its node (contract §2.3). */
+export interface Field {
+  readonly key: string
+  readonly required: boolean
+  readonly node: DefinitionNode
+}
+
+/** An app's schema as the CMS owns it (contract §2.1, `cms-definition/1`). */
+export interface Definition {
+  readonly format: 'cms-definition/1'
+  readonly schemaVersion: string
+  readonly root: ObjectNode | MapNode
+  /** Named definitions, in order. */
+  readonly definitions: Readonly<Record<string, DefinitionNode>>
+}
+
+export type ProblemSeverity = 'error' | 'warning' | 'strong-warning'
+
+/** A definition error or warning (contract §7.1). */
+export interface Problem {
+  readonly code: string
+  readonly severity: ProblemSeverity
+  readonly message: string
+  /** Instance path template (`/Levels/[]/Puzzles`, `""` = the root); absent when not tied to a place. */
+  readonly path?: string
+  /** JSON Pointer into the definition (`/definitions/stone`). */
+  readonly at?: string
+  readonly depth?: number
+}
+
+export type VersionBump = 'initial' | 'none' | 'patch' | 'minor' | 'major'
+
+/** A breaking or additive change since the latest version (contract §3.4). */
+export interface SchemaChange {
+  readonly code: string
+  readonly path: string
+  /** Pointer into the new definition; absent for removals. */
+  readonly at?: string
+  readonly message: string
+}
+
+export interface VersionSuggestion {
+  /** The latest version's `schemaVersion` (contract v5 §3.4; was `current`); `null` when the app has none. */
+  readonly latest: string | null
+  readonly bump: VersionBump
+  readonly suggested: string
+  readonly breakingChanges: readonly SchemaChange[]
+  readonly additiveChanges: readonly SchemaChange[]
+}
+
+export type SchemaSource = 'builder' | 'import-upload' | 'import-app-url' | 'legacy'
+
+/** Why a content blocks activating a schema version (contract v5 §8.1a). */
+export type BlockingReason = 'missing-version' | 'previous-release-edit'
+
+export interface BlockingContent {
+  readonly contentId: string
+  readonly name: string
+  readonly langCode: string
+  readonly reason: BlockingReason
+}
+
+/** Whether a version can be activated, and what blocks it (by name, language, id). */
+export interface ActivationReadiness {
+  readonly revision: number
+  readonly active: boolean
+  readonly ready: boolean
+  readonly blocking: readonly BlockingContent[]
+}
+
+/** One activation of an app's schema version (contract v5 §8.1a). */
+export interface SchemaActivation {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  /** `null` for the app's first activation. */
+  readonly previousRevision: number | null
+  readonly activatedAt: string
+  /** An email; `system` for the start-up import. */
+  readonly activatedBy: string
+}
+
+export interface SchemaVersionSummary {
+  readonly id: string
+  readonly appId: string
+  readonly revision: number
+  readonly schemaVersion: string
+  readonly source: SchemaSource
+  readonly sourceUrl: string | null
+  readonly createdAt: string
+  readonly createdBy: string
+  /** Contents with a live content version for this schema version (contract v5 §8.1). */
+  readonly contentCount: number
+  /** Contents without one: what blocks activating it. */
+  readonly missingContentCount: number
+  /** The app's schema in use (v5: replaces `current`). */
+  readonly active: boolean
+  /** The highest revision: what the builder edits from and numbers after. */
+  readonly latest: boolean
+}
+
+export interface SchemaVersion extends SchemaVersionSummary {
+  readonly definition: Definition
+  /** The authoring schema (contract §5.1). */
+  readonly compiled: JsonObject
+  /** The schema of the documents the app receives (contract §5.2). */
+  readonly publicSchema: JsonObject
+  readonly warnings: readonly Problem[]
+  readonly versionSuggestion: VersionSuggestion
+}
+
+/** The server's verdict on a definition, saving nothing (contract §8.1). */
+export interface CheckResult {
+  readonly ok: boolean
+  readonly errors: readonly Problem[]
+  readonly warnings: readonly Problem[]
+  /** `null` when `ok` is false. */
+  readonly compiled: JsonObject | null
+  readonly publicSchema: JsonObject | null
+  readonly versionSuggestion: VersionSuggestion
+}
+
+export type ImportedFrom = 'import-upload' | 'import-app-url'
+
+export interface ImportResult extends CheckResult {
+  readonly definition: Definition
+  readonly source: ImportedFrom
+  readonly sourceUrl: string | null
+}
+
+/** What an import reads: an uploaded JSON Schema, or the app's own schema fetched once (contract §8.1). */
+export type ImportSource = { readonly from: 'upload'; readonly schema: JsonObject } | { readonly from: 'app-url' }
+
+export interface SaveSchemaInput {
+  readonly definition: Definition
+  /** The revision the admin started from; `null` for an app without a version. */
+  readonly baseRevision: number | null
+  readonly importedFrom?: { readonly source: ImportedFrom; readonly sourceUrl?: string }
+}
+
+/** Where a referenced grapheme, sound or word is used (contract §8.5). */
+export interface Usage {
+  readonly appId: string
+  readonly appName: string
+  readonly contentId: string
+  readonly contentName: string
+  readonly langCode: string
+  /** The live content version that references the item (contract v5 §8.5). */
+  readonly contentVersionId: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  /** That schema version is the app's active one. */
+  readonly active: boolean
+  readonly references: readonly { readonly path: string; readonly type: ReferenceKind; readonly id: string }[]
+}
+
+export type OutdatedReason = 'changed' | 'missing' | 'wrong-language' | 'snapshot-stale'
+
+/** A reference whose resolved snapshot no longer matches its target (contract §8.3). */
+export interface OutdatedReference {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly id: string
+  readonly reason: OutdatedReason
 }

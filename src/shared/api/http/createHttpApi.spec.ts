@@ -2,7 +2,7 @@ import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import type { CmsApi } from '../CmsApi'
-import type { ManifestDraft } from '../types'
+import type { Definition, ManifestDraft } from '../types'
 import { createHttpApi } from './createHttpApi'
 
 const draft: ManifestDraft = {
@@ -18,6 +18,8 @@ const draft: ManifestDraft = {
 const text = { displayName: 'X', displayNameNative: '', description: '' }
 
 /** Every CmsApi member with the request it must send (method and path, as in contracts/http-mapping.md). */
+const DEFINITION: Definition = { format: 'cms-definition/1', schemaVersion: '1.0.0', root: { type: 'object', fields: [] }, definitions: {} }
+
 const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unknown>])[] = [
   ['session.getSession', 'GET /api/me', (a) => a.session.getSession()],
   ['session.signOut', 'DELETE /api/session', (a) => a.session.signOut()],
@@ -86,15 +88,30 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.removeAudio', 'DELETE /api/words/w1/audio', (a) => a.words.removeAudio('w1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
-  ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', schema: { 'x-schema-version': '1' } })],
+  ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
   ['apps.update', 'PATCH /api/apps/a1', (a) => a.apps.update('a1', { name: 'A' })],
   ['apps.remove', 'DELETE /api/apps/a1', (a) => a.apps.remove('a1')],
-  ['apps.reloadSchema', 'POST /api/apps/a1/schema/reload', (a) => a.apps.reloadSchema('a1')],
+  ['schemas.active', 'GET /api/apps/a1/schema', (a) => a.schemas.active('a1')],
+  ['schemas.versions', 'GET /api/apps/a1/schema/versions', (a) => a.schemas.versions('a1')],
+  ['schemas.version', 'GET /api/apps/a1/schema/versions/2', (a) => a.schemas.version('a1', 2)],
+  ['schemas.save', 'POST /api/apps/a1/schema/versions', (a) => a.schemas.save('a1', { definition: DEFINITION, baseRevision: null })],
+  ['schemas.check', 'POST /api/apps/a1/schema/check', (a) => a.schemas.check('a1', DEFINITION)],
+  ['schemas.importSchema', 'POST /api/apps/a1/schema/import', (a) => a.schemas.importSchema('a1', { from: 'app-url' })],
+  ['schemas.activate', 'POST /api/apps/a1/schema/versions/2/activate', (a) => a.schemas.activate('a1', 2)],
+  ['graphemes.usages', 'GET /api/graphemes/g1/usages', (a) => a.graphemes.usages('g1')],
+  ['graphemes.soundUsages', 'GET /api/graphemes/g1/sounds/s1/usages', (a) => a.graphemes.soundUsages('g1', 's1')],
+  ['words.usages', 'GET /api/words/w1/usages', (a) => a.words.usages('w1')],
+  ['schemas.readiness', 'GET /api/apps/a1/schema/versions/2/readiness', (a) => a.schemas.readiness('a1', 2)],
+  ['schemas.activations', 'GET /api/apps/a1/schema/activations', (a) => a.schemas.activations('a1')],
   ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
   ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
   ['appContents.update', 'PATCH /api/apps/a1/contents/c1', (a) => a.appContents.update('a1', 'c1', { name: 'C' })],
   ['appContents.remove', 'DELETE /api/apps/a1/contents/c1', (a) => a.appContents.remove('a1', 'c1')],
+  ['appContents.versions', 'GET /api/apps/a1/contents/c1/versions', (a) => a.appContents.versions('a1', 'c1')],
+  ['appContents.version', 'GET /api/apps/a1/contents/c1/versions/v1', (a) => a.appContents.version('a1', 'c1', 'v1')],
+  ['appContents.prepare', 'POST /api/apps/a1/contents/c1/versions/prepare', (a) => a.appContents.prepare('a1', 'c1', { schemaRevision: 2 })],
+  ['appContents.resolve', 'POST /api/apps/a1/contents/c1/resolve', (a) => a.appContents.resolve('a1', 'c1')],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -139,12 +156,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 81 CmsApi members: 75 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 96 CmsApi members: 90 requests and 6 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(81)
+    expect(names).toHaveLength(96)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(75)
+    expect(REQUESTS).toHaveLength(90)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -160,7 +177,7 @@ describe('createHttpApi (FR-001, SC-001)', () => {
   it('serves the synchronous members without a request', async () => {
     const fake = fakeFetch({ 'GET /api/manifests': { json: [fx.manifestSummaryJson] } })
     const api = createHttpApi({ baseUrl: '', fetch: fake.fetch })
-    expect(api.session.signIn.kind).toBe('redirect')
+    expect(api.session.signIn.kind).toBe('mock')
     await api.manifests.list()
     expect(api.manifests.publicUrl(fx.manifestSummaryJson.id)).toBe(fx.manifestSummaryJson.publicUrl)
     expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')

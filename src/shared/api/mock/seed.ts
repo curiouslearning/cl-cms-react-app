@@ -1,9 +1,25 @@
-import type { Channel, ItemKind, Manifest, ManifestEntry } from '../types'
-import type { AppContentRecord, AppRecord, GraphemeRecord, ItemRecord, MockDb, PhonemeRecord, SoundRecord, WordRecord } from './db'
-// Copies kept in this project (spec 008, research R9): ftm-cms/content-schema.json (commit 6e50ea5d, schema 2.0.0) and
-// FeedTheMonsterJS/lang/english/ftm_english.json with every top-level field and only Levels[0..2].
+import { decode } from '../http/decode'
+import { definition as definitionDecoder } from '../http/schemaDto'
+import type { Channel, Definition, ItemKind, JsonObject, Manifest, ManifestEntry, Problem } from '../types'
+import type {
+  AppContentRecord,
+  AppRecord,
+  ContentVersionRecord,
+  GraphemeRecord,
+  ItemRecord,
+  MockDb,
+  PhonemeRecord,
+  SchemaVersionRecord,
+  SoundRecord,
+  WordRecord,
+} from './db'
+import ftmDefinitionJson from './fixtures/ftm-definition.json'
+import { compileDefinition } from './schema/compile'
+import { guardrails } from './schema/guardrails'
+import { addSchemaBuilderDemo } from './seedApps'
+// Copy kept in this project (spec 008, research R9): FeedTheMonsterJS/lang/english/ftm_english.json with every
+// top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
-import ftmContentSchema from './fixtures/ftm-content-schema.json'
 
 /** Mock "now" used by the seed: the delivery status reads "3 days ago" for the last publish. */
 export const SEED_NOW = '2026-09-30T09:00:00.000Z'
@@ -161,19 +177,44 @@ const MANIFESTS: readonly Manifest[] = [
   },
 ]
 
-/** The English letters a–z, each with one phoneme (label = the letter, no IPA) and one sound, no files (contract v1). */
+/** The English letters a–z, each with one sound and no files (contract v1). */
 const LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
 
-/** Seed ids: readable and stable, so tests and manual QA can address them (`/graphemes/gr-en-c`). */
-export const seedIds = {
-  grapheme: (letter: string) => `gr-en-${letter}`,
-  phoneme: (letter: string) => `ph-en-${letter}`,
-  sound: (letter: string) => `snd-en-${letter}`,
-  word: (text: string) => `wd-en-${text}`,
-} as const
+/**
+ * Each letter's phoneme: an IPA-like label and its IPA (spec 013, research R15), so a sound reads like `c — /k/`. `c`
+ * and `k` share `/k/`, as in English.
+ */
+const PHONEMES: Readonly<Record<string, { readonly label: string; readonly ipa: string }>> = {
+  a: { label: '/a/', ipa: 'æ' }, b: { label: '/b/', ipa: 'b' }, c: { label: '/k/', ipa: 'k' }, d: { label: '/d/', ipa: 'd' },
+  e: { label: '/e/', ipa: 'ɛ' }, f: { label: '/f/', ipa: 'f' }, g: { label: '/g/', ipa: 'ɡ' }, h: { label: '/h/', ipa: 'h' },
+  i: { label: '/i/', ipa: 'ɪ' }, j: { label: '/dʒ/', ipa: 'dʒ' }, k: { label: '/k/', ipa: 'k' }, l: { label: '/l/', ipa: 'l' },
+  m: { label: '/m/', ipa: 'm' }, n: { label: '/n/', ipa: 'n' }, o: { label: '/o/', ipa: 'ɒ' }, p: { label: '/p/', ipa: 'p' },
+  q: { label: '/kw/', ipa: 'kw' }, r: { label: '/r/', ipa: 'r' }, s: { label: '/s/', ipa: 's' }, t: { label: '/t/', ipa: 't' },
+  u: { label: '/u/', ipa: 'ʌ' }, v: { label: '/v/', ipa: 'v' }, w: { label: '/w/', ipa: 'w' }, x: { label: '/ks/', ipa: 'ks' },
+  y: { label: '/j/', ipa: 'j' }, z: { label: '/z/', ipa: 'z' },
+}
+
+const phonemeOf = (letter: string) => PHONEMES[letter] ?? { label: `/${letter}/`, ipa: letter }
+
+/** A seed UUID: a kind digit and a number (`10000000-0000-4000-8000-000000000003`), stable for tests and manual QA. */
+export const seedUuid = (kind: number, n: number) => `${String(kind)}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+const letterNumber = (letter: string) => LETTERS.indexOf(letter) + 1
 
 /** English words built from the seeded letters, with their segments. */
 const WORDS = ['cat', 'dog', 'map']
+
+/**
+ * Seed ids (spec 013, research R15): UUIDs, as the API's are, so references to them pass the compiled schemas' id
+ * pattern. Graphemes `1…`, phonemes `2…`, sounds `3…`, words `6…`, numbered by letter (a = 1) or word.
+ */
+export const seedIds = {
+  grapheme: (letter: string) => seedUuid(1, letterNumber(letter)),
+  /** The phoneme of a letter's sound (`c` and `k` share one). */
+  phoneme: (letter: string) => seedUuid(2, letterNumber(letter === 'k' ? 'c' : letter)),
+  sound: (letter: string) => seedUuid(3, letterNumber(letter)),
+  word: (text: string) => seedUuid(6, WORDS.indexOf(text) + 1),
+} as const
 
 function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> {
   const stamp = at(2)
@@ -186,11 +227,11 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
     createdAt: stamp,
     updatedAt: stamp,
   }))
-  const phonemes: PhonemeRecord[] = LETTERS.map((letter) => ({
+  const phonemes: PhonemeRecord[] = LETTERS.filter((letter) => letter !== 'k').map((letter) => ({
     id: seedIds.phoneme(letter),
     languageCode: 'en',
-    label: letter,
-    ipa: null,
+    label: phonemeOf(letter).label,
+    ipa: phonemeOf(letter).ipa,
     createdAt: stamp,
     updatedAt: stamp,
   }))
@@ -215,22 +256,101 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
   return { graphemes, phonemes, sounds, words }
 }
 
-/** Seed ids of the app management data (spec 008). */
-export const APP_SEED_IDS = { ftm: '40000000-0000-4000-8000-000000000001', ftmEnglishStarter: '50000000-0000-4000-8000-000000000001' } as const
+/** Seed ids of the app management data (spec 008; spec 013 adds the legacy app and the schema versions). */
+export const APP_SEED_IDS = {
+  ftm: '40000000-0000-4000-8000-000000000001',
+  ftmEnglishStarter: '50000000-0000-4000-8000-000000000001',
+  wordGarden: '40000000-0000-4000-8000-000000000002',
+  ftmRevision1: '70000000-0000-4000-8000-000000000001',
+  ftmEnglishStarterVersion1: '80000000-0000-4000-8000-000000000001',
+  ftmActivation1: '90000000-0000-4000-8000-000000000001',
+} as const
 
-/** Feed The Monster with its content schema 2.1.0 (ftm-cms 702627c9), and its English starter content (the contract's seed). */
-function appData(): Pick<MockDb, 'apps' | 'appContents'> {
-  const stamp = at(29)
-  const app: AppRecord = {
-    id: APP_SEED_IDS.ftm,
-    name: 'Feed The Monster',
-    url: 'http://localhost:8080/',
-    schema: structuredClone(ftmContentSchema),
-    schemaVersion: ftmContentSchema['x-schema-version'],
-    schemaFetchedAt: null,
+/**
+ * Word Garden's schema as the previous release stored it: `node` refers to itself, so the import gives a definition
+ * with a cycle and the app needs an import (contract v5 §8.2; research R15). Used by `legacyApp` (tests; task T022 seeds
+ * it).
+ */
+export const WORD_GARDEN_SCHEMA: JsonObject = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  title: 'Word Garden content document',
+  'x-schema-version': '1.4.0',
+  type: 'object',
+  required: ['tree'],
+  additionalProperties: false,
+  properties: { tree: { $ref: '#/$defs/node' } },
+  $defs: {
+    node: {
+      type: 'object',
+      required: ['word'],
+      additionalProperties: false,
+      properties: { word: { type: 'string', minLength: 1 }, child: { $ref: '#/$defs/node' } },
+    },
+  },
+}
+
+/** What the mock's import says about {@link WORD_GARDEN_SCHEMA} (checked equal by `seed.spec.ts`). */
+export const WORD_GARDEN_PROBLEMS: Problem[] = [
+  { code: 'DEFINITION_CYCLE', severity: 'error', message: 'The definition "node" uses itself (node → node): its depth would be unbounded.', path: '/tree/child', at: '/definitions/node/fields/1/node' },
+]
+
+/** An app whose stored schema could not be imported (`needs-import`), as the previous release left it. */
+export function legacyApp(id: string, name: string, schema: JsonObject, problems: Problem[], stamp: string): AppRecord {
+  const version = schema['x-schema-version']
+  return {
+    id,
+    name,
+    url: 'https://wg.example.org/',
+    schema: structuredClone(schema),
+    schemaVersion: typeof version === 'string' ? version : '',
     createdAt: stamp,
     updatedAt: stamp,
     createdBy: MOCK_EMAILS.admin,
+    activeRevision: null,
+    legacyProblems: structuredClone(problems),
+  }
+}
+
+/** The FTM 2.1.0 import (`fixtures/ftm-definition.json`) as revision 1 of an app, active (contract v5 §8.1). */
+function ftmRevision1(appId: string, id: string, createdAt: string): SchemaVersionRecord {
+  const definition: Definition = decode(definitionDecoder, ftmDefinitionJson)
+  const { compiled, publicSchema } = compileDefinition(definition)
+  return {
+    id,
+    appId,
+    revision: 1,
+    schemaVersion: definition.schemaVersion,
+    source: 'legacy',
+    sourceUrl: null,
+    createdAt,
+    createdBy: 'system',
+    definition,
+    compiled,
+    publicSchema,
+    // The check gives exactly the guardrail warnings for this definition (contract §3.2), and no other problem.
+    warnings: guardrails(definition).warnings,
+    versionSuggestion: { latest: null, bump: 'initial', suggested: '1.0.0', breakingChanges: [], additiveChanges: [] },
+  }
+}
+
+/**
+ * Feed The Monster with its content schema 2.1.0 imported as revision 1 (active) and its English starter content pinned
+ * to it. The app that needs an import (`WORD_GARDEN_SCHEMA`) is seeded with the other v5 apps (task T022).
+ */
+function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'appContents' | 'contentVersions'> {
+  const stamp = at(29)
+  const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
+  const app: AppRecord = {
+    id: APP_SEED_IDS.ftm,
+    name: 'Feed The Monster',
+    url: 'http://localhost:5720/',
+    schema: structuredClone(revision1.compiled),
+    schemaVersion: revision1.schemaVersion,
+    createdAt: stamp,
+    updatedAt: stamp,
+    createdBy: MOCK_EMAILS.admin,
+    activeRevision: 1,
+    legacyProblems: [],
   }
   const content: AppContentRecord = {
     id: APP_SEED_IDS.ftmEnglishStarter,
@@ -243,13 +363,30 @@ function appData(): Pick<MockDb, 'apps' | 'appContents'> {
     updatedAt: stamp,
     createdBy: MOCK_EMAILS.user,
     updatedBy: MOCK_EMAILS.user,
+    previousReleaseEdit: false,
   }
-  return { apps: [app], appContents: [content] }
+  // Its one version, for revision 1 (adopted from the stored document: FTM 2.1.0 has no references).
+  const starterVersion: ContentVersionRecord = {
+    id: APP_SEED_IDS.ftmEnglishStarterVersion1,
+    contentId: content.id,
+    schemaRevision: 1,
+    source: 'adopted',
+    basedOnVersionId: null,
+    createdAt: stamp,
+    createdBy: MOCK_EMAILS.user,
+    data: structuredClone(ftmEnglishStarter),
+    resolved: null,
+    resolvedAt: null,
+    references: [],
+  }
+  // Revision 1 was activated with the start-up import (contract v5 §8.1a).
+  const activation = { id: APP_SEED_IDS.ftmActivation1, appId: app.id, revision: 1, schemaVersion: revision1.schemaVersion, previousRevision: null, activatedAt: stamp, activatedBy: 'system' }
+  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], appContents: [content], contentVersions: [starterVersion] }
 }
 
 export function defaultSeed(): MockDb {
-  return {
-    session: { configured: true, user: null },
+  const seed: MockDb = {
+    session: { configured: true, provider: 'mock', user: null },
     languages: [
       { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', createdAt: at(1) },
       { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', createdAt: at(1) },
@@ -312,4 +449,7 @@ export function defaultSeed(): MockDb {
     ...appData(),
     nextId: 100,
   }
+  // Spec 013: the references preview and the legacy app (research R15).
+  addSchemaBuilderDemo(seed, at)
+  return seed
 }

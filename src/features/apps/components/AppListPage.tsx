@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { isAdmin, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Muted, Row } from '@/shared/ui/layout'
@@ -57,7 +58,12 @@ export function AppListPage() {
                       </RouterLink>
                     </TableCell>
                     <TableCell>{app.url}</TableCell>
-                    <TableCell>{app.schemaVersion}</TableCell>
+                    <TableCell>
+                      <Row gap={0.5}>
+                        {app.schemaRevision === null ? null : app.schemaVersion}
+                        {app.schemaStatus === 'needs-import' ? <Badge variant="warning">Needs import</Badge> : null}
+                      </Row>
+                    </TableCell>
                     <TableCell>{app.contentCount}</TableCell>
                     <TableCell>
                       <LocalTime value={app.updatedAt} />

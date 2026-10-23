@@ -38,6 +38,11 @@ export function nullable<T>(decoder: Decoder<T>): Decoder<T | null> {
   return (value, path) => (value === null ? null : decoder(value, path))
 }
 
+/** A field the server may leave out: `fallback` when it is absent, else decoded (a `null` or wrong type still fails). */
+export function withDefault<T>(decoder: Decoder<T>, fallback: T): Decoder<T> {
+  return (value, path) => (value === undefined ? fallback : decoder(value, path))
+}
+
 export function array<T>(decoder: Decoder<T>): Decoder<T[]> {
   return (value, path) => {
     if (!Array.isArray(value)) throw new DecodeError(path, 'an array')

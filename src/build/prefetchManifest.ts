@@ -27,6 +27,8 @@ export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   '/apps': 'src/features/apps/index.ts',
   '/tokens': 'src/features/tokens/index.ts',
   '/users': 'src/features/users/index.ts',
+  // The Firebase SDK, hinted while a Firebase server's sign-in page shows Google sign-in (spec 010, research R3).
+  'google-sign-in': 'src/shared/api/firebase/sdk.ts',
 }
 
 export function prefetchManifest(

@@ -6,6 +6,7 @@ import { axe } from 'jest-axe'
 import { theme } from '@/app/theme'
 import { ApiProvider, type CmsApi, type Grapheme, type JsonObject, type Word } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 import { ftmSchemaWithSources } from '@/test/ftmSchemaWithSources'
 
 import type { CmsSource } from '../model/cmsSources'
@@ -190,7 +191,7 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
 
   it('builds preview addresses from the API’s own audio addresses', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
-    const word: Word = { ...(await api.words.get('wd-en-cat')), hasAudio: true, publicAudioUrl: 'https://x.org/w/audio' }
+    const word: Word = { ...(await api.words.get(seedIds.word('cat'))), hasAudio: true, publicAudioUrl: 'https://x.org/w/audio' }
     jest.spyOn(api.words, 'list').mockResolvedValue([word])
     jest.spyOn(api.graphemes, 'list').mockResolvedValue([])
     jest.spyOn(api.words, 'audioUrl').mockReturnValue('cms-audio')
@@ -206,6 +207,6 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
       </ApiProvider>,
     )
     expect(await screen.findByText('cms-audio')).toBeInTheDocument()
-    expect(api.words.audioUrl).toHaveBeenCalledWith('wd-en-cat', word.updatedAt)
+    expect(api.words.audioUrl).toHaveBeenCalledWith(seedIds.word('cat'), word.updatedAt)
   })
 })

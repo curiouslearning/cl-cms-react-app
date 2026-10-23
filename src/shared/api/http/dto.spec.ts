@@ -7,17 +7,45 @@ describe('contract DTO decoders', () => {
   it('reads a session: provider, configured = Google, and the user only when authenticated', () => {
     expect(decode(dto.sessionAnswer, fx.signedInJson)).toEqual({
       provider: 'mock',
+      firebase: null,
       info: {
         configured: false,
         user: { email: 'editor@curiouslearning.org', name: 'Ed Itor', picture: null, role: 'user' },
       },
     })
-    expect(decode(dto.sessionAnswer, { ...fx.signedOutJson, provider: 'google' })).toEqual({
-      provider: 'google',
+    expect(decode(dto.sessionAnswer, fx.firebaseSignedOutJson)).toEqual({
+      provider: 'firebase',
+      firebase: fx.firebaseConfigJson,
       info: { configured: true, user: null },
     })
     // A user present but not authenticated is still signed out.
     expect(decode(dto.sessionAnswer, { authenticated: false, provider: 'mock', user: fx.sessionUserJson }).info.user).toBeNull()
+  })
+
+  it('reads the Firebase settings of a common project, with its tenant (spec 010)', () => {
+    const answer = decode(dto.sessionAnswer, { ...fx.firebaseSignedInJson, firebase: { ...fx.firebaseConfigJson, tenantId: 'cms-x1' } })
+    expect(answer.firebase).toEqual({ ...fx.firebaseConfigJson, tenantId: 'cms-x1' })
+    expect(answer.info.user?.email).toBe('editor@curiouslearning.org')
+  })
+
+  it('ignores Firebase settings when the provider is mock (spec 010)', () => {
+    expect(decode(dto.sessionAnswer, { ...fx.signedOutJson, firebase: 'junk' }).firebase).toBeNull()
+  })
+
+  it.each([
+    ['missing', undefined, '$.firebase'],
+    ['without a project', { ...fx.firebaseConfigJson, projectId: undefined }, '$.firebase.projectId'],
+    ['with a numeric tenant', { ...fx.firebaseConfigJson, tenantId: 7 }, '$.firebase.tenantId'],
+    ['with an empty API key (T014)', { ...fx.firebaseConfigJson, apiKey: '' }, '$.firebase.apiKey'],
+    ['with a blank auth domain (T014)', { ...fx.firebaseConfigJson, authDomain: '  ' }, '$.firebase.authDomain'],
+    ['with an empty project (T014)', { ...fx.firebaseConfigJson, projectId: '' }, '$.firebase.projectId'],
+    ['with an empty tenant (T014)', { ...fx.firebaseConfigJson, tenantId: '' }, '$.firebase.tenantId'],
+  ])('rejects a firebase session whose settings are %s (FR-011)', (_name, firebase, path) => {
+    expect(() => decode(dto.sessionAnswer, { ...fx.firebaseSignedOutJson, firebase })).toThrow(path)
+  })
+
+  it('rejects the retired google provider', () => {
+    expect(() => decode(dto.sessionAnswer, { ...fx.signedOutJson, provider: 'google' })).toThrow(DecodeError)
   })
 
   it('normalizes unknown roles and orientations as spec 001 does', () => {
@@ -249,10 +277,22 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
   })
 
+  it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
+    expect(fx.appJson).not.toHaveProperty('schemaProblems')
+    expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })
+    const problem = { code: 'SCHEMA_MISSING', severity: 'error', message: 'The app has no schema yet' }
+    expect(decode(dto.app, { ...fx.appJson, schemaStatus: 'needs-import', schemaProblems: [problem] }).schemaProblems).toEqual([problem])
+    // Every other App and AppSummary field is required by the contract and the API's OpenAPI document.
+    for (const key of ['schemaRevision', 'latestSchemaRevision', 'schemaStatus', 'schema', 'schemaVersion'] as const) {
+      const { [key]: _dropped, ...rest } = fx.appJson
+      expect(() => decode(dto.app, rest)).toThrow(`$.${key}`)
+    }
+  })
+
   it.each([
     ['an app whose schema is an array', dto.app, { ...fx.appJson, schema: [] }, '$.schema'],
-    ['an app without its schema address (contract v2)', dto.app, { ...fx.appJson, schemaUrl: undefined }, '$.schemaUrl'],
-    ['an app whose schemaFetchedAt is a number', dto.app, { ...fx.appJson, schemaFetchedAt: 1 }, '$.schemaFetchedAt'],
+    ['an app whose schemaProblems is not a list (contract v5)', dto.app, { ...fx.appJson, schemaProblems: {} }, '$.schemaProblems'],
+    ['an app whose schemaRevision is text', dto.app, { ...fx.appJson, schemaRevision: '1' }, '$.schemaRevision'],
     ['an app summary without a content count', dto.appSummary, { ...fx.appSummaryJson, contentCount: undefined }, '$.contentCount'],
     ['a content without a language', dto.contentSummary, { ...fx.contentSummaryJson, langCode: null }, '$.langCode'],
   ])('rejects %s (spec 008)', (_, decoder: Decoder<unknown>, json, path) => {
