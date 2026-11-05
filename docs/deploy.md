@@ -10,7 +10,7 @@ are placeholders that fail closed.
 | When | Workflow / jobs | Environment, secrets |
 | --- | --- | --- |
 | Pull request into `main` | `ci.yml`: `verify` (`npm run verify`), `ci-scripts` (bash -n, shellcheck, `test-ci.sh`, both settings builds), `workflows` (actionlint, zizmor), `image` (the web image, built, not pushed). The four required checks | none |
-| Push to `main` | `ci.yml` (the same checks) → `publish-image` (`scripts/ci/publish-image.sh`: `web:<sha>` in cms-test mode, built once per commit, digest recorded) → `request-test-deploy` (`scripts/ci/request-test-deploy.sh`: a pin pull request on cl-cms-infra-tofu; its merge deploys test and tags the image `tested-<sha>`) | `publish-image`: Environment `test` (keyless WIF: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `AR_REPO`). `request-test-deploy`: repo variable `INFRA_REPO`, repo secret `INFRA_REPO_TOKEN` |
+| Push to `main` | `ci.yml` (the same checks) → `publish-image` (`scripts/ci/publish-image.sh`: `web:<sha>` in cms-test mode, built once per commit, digest recorded) → `request-test-deploy` (`scripts/ci/request-test-deploy.sh`: a pin pull request on cl-cms-infra-tofu; its merge deploys test and tags the image `tested-<sha>`) | `publish-image`: Environment `test` (keyless WIF: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PUBLISHER_SERVICE_ACCOUNT` (the registry-writer-only publisher), `AR_REPO`). `request-test-deploy`: repo variable `INFRA_REPO`, repo secret `INFRA_REPO_TOKEN` |
 | By hand | `dev.yml`: placeholder, fails closed | none |
 
 - Build settings stay committed per mode (`.env.cms-test`, `.env.cms-prod`; [env.README.md](../env.README.md)).
