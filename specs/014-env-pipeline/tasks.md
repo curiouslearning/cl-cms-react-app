@@ -49,3 +49,4 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
 - [X] T012 Follow T011 in the spec and its checks: `workflows.spec.ts` asserts the publisher login
       (`GCP_PUBLISHER_SERVICE_ACCOUNT`) and `request-test-deploy`'s `fetch-depth: 0` and `GITHUB_TOKEN` (still
       `contents: read`); `spec.md` US1-1, US2-1 and `test-plan.md` updated
+- [X] T013 `docs/deploy.md` names the publisher variable as `ci.yml` reads it (`GCP_PUBLISHER_SERVICE_ACCOUNT`, not `GCP_SERVICE_ACCOUNT`)
