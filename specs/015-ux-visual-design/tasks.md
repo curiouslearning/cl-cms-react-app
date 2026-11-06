@@ -20,7 +20,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       (`ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`); `src/app/fonts.spec.ts`
       (red first): the two stacks, no `fonts.googleapis.com` / `fonts.gstatic.com` / `@font-face` / `@fontsource` in
       `index.html` or `src`, no `@fontsource` in `package.json`
-- [ ] T003 Tokens: in `theme.ts` replace the palettes with the research R1/R4 values for light and dark, add the typed
+- [X] T003 Tokens: in `theme.ts` replace the palettes with the research R1/R4 values for light and dark, add the typed
       augmentation (`outline`, `controlBorder`, `rowDivider`, `selectedRow`, `info`, `status`, `sidebar`, `Shape.cardRadius`),
       `h1` 28px/700, heading and body sizes, radii; extend `theme.spec.tsx` (red first) with every new pair in both
       schemes (text, semantic and `info` on page, paper and the tints; the six status tones; the sidebar pairs; control
