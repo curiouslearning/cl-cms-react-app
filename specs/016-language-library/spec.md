@@ -34,9 +34,8 @@ Out of scope (each with its reason):
 - **"Run AI check"** and the mockup's **MCP line**: not part of this ticket.
 - **Global search, Recording worklist, Home**: not in scope (015 and later tickets).
 - **Tag filter and sort control**: the contract supports `tag` and `sort`; the mockup has neither (research R9).
-- **Editing a syllable's segments**: the contract ships them in a later backend phase with no way to detect it
-  (research R9); the panel shows them when present.
-- **Any API change**: gaps found are listed in `research.md` R10 for `express-api-dev`.
+- **Syllable composition (segments)**: the revised contract drops it until asked; a syllable is text plus audio.
+- **Any API change**: none needed after the contract revision (`research.md` R10).
 
 ## Ticket requirements mapping
 
@@ -48,7 +47,7 @@ Out of scope (each with its reason):
 | Add or upload, edit, replace or remove audio, delete (editors) | FR-021 to FR-029, US4 |
 | Snapshot of a language's library | FR-030 to FR-032, US5 |
 | Old Graphemes and Words pages replaced, nothing lost | FR-033 to FR-036, US6 |
-| Roles, accessibility, performance | FR-037 to FR-043, SC-001 to SC-006 |
+| Roles, accessibility, performance | FR-037 to FR-044, SC-001 to SC-006 |
 
 ## Clarifications
 
@@ -70,7 +69,7 @@ confirms them at review; the report lists the open ones with a recommendation.
 - F4: FilterBar: audio state (any, missing, linked); used by (any, one entry per app, not used yet; options from the
   apps list); a text search box; the summary "Showing X of N · snapshot `<id>`" (the id in mono) or "no snapshot yet".
   Filters live in the URL query; paging is server-side. No review-state filter (CLT-126).
-- F5: The table, in a compact `SectionCard`: the item (text in bold, "gloss · /segments/" under it where present),
+- F5: The table, in a compact `SectionCard`: the item (text in bold, "gloss · /pronunciation/" under it where present, from the summary's `pronunciation`),
   Audio (play button when linked plus an audio-state `StatusChip`, amber when Missing), Used by ("2 apps" or "Not used
   yet"). No review columns. Rows are keyboard-selectable; the selected row uses the `selectedRow` token; the selection
   is in the URL (`?asset=<id>`).
@@ -96,9 +95,17 @@ confirms them at review; the report lists the open ones with a recommendation.
 - D5: "Add or upload" offers the optional audio file for words, syllables and sentences only (letters and phonemes have
   their audio on sounds, added afterwards in Edit).
 - D6: Search is debounced (300 ms) and limited to 100 characters (the contract's maximum).
-- D7: Snapshot result: a new snapshot shows "Snapshot `<id>` created"; when the library is unchanged since the latest,
-  the API returns that one and the page says "No changes since `<id>`" (the client detects it by comparing with the
-  summary's `latestSnapshotId`; research R5).
+- D7: Snapshot result: the API's `unchanged` flag decides the message: `false` shows "Snapshot `<id>` created", `true`
+  shows "No changes since `<id>`" (research R5).
+- D9: Labels (015 research R9, FR-027): the sidebar item is "Library", the breadcrumb is "Language library / Library"
+  (group / item), the page `h1` is "Language library", the tabs are the mockup's. "Library" differs from "Language
+  library" on purpose (the nav item sits inside the group of that name); this is the one explicit exception to 015's
+  "nav, breadcrumb and `h1` agree" rule, and the 015 `navLabels` spec is amended in T019 to name it.
+- D10: Audio plays with `<audio src={audioUrl}>`: the test environment serves the app and API on one host, so the session
+  cookie is sent. No blob or credentialed-fetch workaround. The HTTP client makes `audioUrl` absolute against the API
+  base.
+- D11: A `usedBy` app id the API rejects (400, for example an app deleted behind a shared link) shows the error with a
+  "Clear filters" button.
 - D8: Words can have a gloss and tags (contract §6): the word form gains both; tags are edited as a comma-separated
   list and shown as chips in the panel. There is no tag filter (open question Q4).
 
@@ -146,7 +153,8 @@ Above the table, a filter bar narrows the list by audio state, by app and by tex
 1. **Given** the filter bar, **When** I choose "Audio missing", **Then** only items without audio are listed, the URL
    has `audio=missing`, the page returns to 1.
 2. **Given** the apps list, **When** I open "Used by", **Then** the options are "Used by any app", one per app, and
-   "Not used yet" (`usedBy=<app id>` or `none`).
+   "Not used yet" (`usedBy=<app id>` or `none`); **Given** a `usedBy` id the API rejects with 400, **Then** the message
+   is shown with "Clear filters".
 3. **Given** I type in the search box, **When** I pause for 300 ms, **Then** the list shows items whose text contains
    it (case-insensitive) and the URL has `q`; the box accepts at most 100 characters.
 4. **Given** the list loads, **When** the results change, **Then** a polite live region announces "Showing 8 of 742"
@@ -231,7 +239,7 @@ An editor records the language's library as it is now, and sees the snapshot's i
 
 1. **Given** a changed library, **When** I choose "Take snapshot", **Then** the button is busy and disabled while the
    request runs, then a status message says "Snapshot `sw-2026-11-06.2` created", and the filter bar shows that id.
-2. **Given** nothing changed since the latest snapshot, **When** I choose it, **Then** the message says "No changes
+2. **Given** nothing changed since the latest snapshot (the answer has `unchanged: true`), **When** I choose it, **Then** the message says "No changes
    since `sw-2026-11-06.1`" and the id is unchanged.
 3. **Given** the request fails (403, 400, network), **When** it ends, **Then** the error is shown and the id is unchanged.
 
@@ -246,7 +254,7 @@ Existing links and habits keep working, and the navigation points to the one pla
 **Acceptance Scenarios**:
 
 1. **Given** the sidebar, **When** it renders for any role, **Then** the "Language library" group holds "Languages" and
-   "Library"; there are no "Graphemes" or "Words" items; "Library" is current on `/library`.
+   "Library"; there are no "Letters & sounds" or "Words" items (015's labels for the former pages); "Library" is current on `/library`.
 2. **Given** `/graphemes` or `/graphemes/new`, **Then** I land on `/library?tab=letters`; `/words` or `/words/new`, on
    `/library?tab=words`; `/graphemes/<id>` on `/library?tab=letters&asset=<id>`; `/words/<id>` on
    `/library?tab=words&asset=<id>`. The old URL is replaced in history (Back does not loop).
@@ -259,7 +267,7 @@ Existing links and habits keep working, and the navigation points to the one pla
 - A language with no languages configured at all: the page shows the current-language "No languages yet" message and no
   tabs.
 - Before the backend ships its usage and snapshot tasks: `usedBy` is `[]` ("Not used yet" everywhere), `latestSnapshotId`
-  is null ("no snapshot yet") and `segments` is `[]` (no "/segments/" line); nothing fails.
+  is null ("no snapshot yet"); nothing fails.
 - An item edited by someone else between the list and the panel: the panel shows the detail's data; the row refreshes on
   the next list load.
 - Two rapid tab changes or filter edits: only the latest response is shown (`useAsync` ignores stale answers).
@@ -307,7 +315,7 @@ Existing links and habits keep working, and the navigation points to the one pla
   result set.
 - **FR-010**: The table MUST be in a compact `SectionCard` with columns: the type's name ("Letter", "Phoneme",
   "Syllable", "Word", "Sentence"), Audio, Used by. The first cell MUST show the text in bold and, under it, "gloss ·
-  /segments/" only where the data has them. There MUST be no review columns.
+  /pronunciation/" only where the data has them (the summary's `pronunciation`, for example "k i t a b u"). There MUST be no review columns.
 - **FR-011**: The Audio cell MUST show a play button (words, syllables, sentences with audio) with the item's text in its
   accessible name ("Play kitabu" / "Pause kitabu"), and a `StatusChip` labelled "Audio linked" (green) or "Audio missing"
   (amber). The Used by cell MUST read "N apps" (singular "1 app") or "Not used yet".
@@ -322,7 +330,7 @@ Existing links and habits keep working, and the navigation points to the one pla
 - **FR-014**: A `ListDetailLayout` aside named "Asset detail" MUST show the selected asset from
   `GET /api/library/assets/{id}`; with nothing selected it MUST show "Select an item to see its details."
 - **FR-015**: The panel header MUST show "`<Type>` · `<key>`" (key in the mono variant), the text large, the gloss in
-  quotes and the segments/IPA ("/k i t a b u/" from the segments' phoneme labels; the IPA for a phoneme) where present,
+  quotes and the pronunciation ("/k i t a b u/", the summary's `pronunciation`: a word's segments' IPA or label; a phoneme's IPA) where present,
   and a words' tags as chips.
 - **FR-016**: The panel MUST show an audio section for words, syllables and sentences: a native `<audio>` driven by a
   play/pause button (name "Play audio of `<text>`") with the duration in mono once its metadata loads, or "No audio yet".
@@ -363,16 +371,16 @@ Existing links and habits keep working, and the navigation points to the one pla
 **Snapshots**
 
 - **FR-030**: "Take snapshot" (editors) MUST call `POST /api/library/snapshots` with the current language and show the
-  result in a polite status: created (`201`: a new id) or unchanged (the returned id equals the summary's
-  `latestSnapshotId`).
+  result in a polite status from the answer's `unchanged` flag: created (a new id) or unchanged (the latest id).
 - **FR-031**: While it runs the button MUST be busy and the page usable; on success the summary reloads and the
   filter bar shows the id.
 - **FR-032**: A failure MUST show its message; the shown id is unchanged.
 
 **Replacing the old pages**
 
-- **FR-033**: The navigation MUST replace "Graphemes" and "Words" by one "Library" item (`/library`) in the Language
-  library group, for every role.
+- **FR-033**: The navigation MUST replace "Letters & sounds" (formerly "Graphemes") and "Words" by one "Library" item
+  (`/library`) in the Language library group, for every role; the breadcrumb is "Language library / Library" and the
+  page `h1` "Language library" (D9).
 - **FR-034**: `/graphemes`, `/graphemes/new`, `/graphemes/:id`, `/words`, `/words/new` and `/words/:id` MUST redirect as
   in US6 scenario 2, replacing the history entry.
 - **FR-035**: The former list and detail pages and their specs MUST be removed; the forms and sections they hosted MUST
@@ -401,12 +409,14 @@ Existing links and habits keep working, and the navigation points to the one pla
 - **FR-042**: The page MUST work at 320 px width without sideways page scroll and at 200% zoom.
 - **FR-043**: Types stay strict (no `any`, unions handled exhaustively), no new runtime dependency, and
   `npm run verify` passes at every commit, including the start-up budget.
+- **FR-044**: The one exception to 015's FR-027 is `/library`: nav item "Library", breadcrumb "Language library / Library",
+  `h1` "Language library" (D9); every other section keeps nav, crumb and `h1` equal.
 
 ### Key Entities
 
 - **Asset**: a row of the library registry: id, stable key, type, language, text, gloss, tags, audio state and URL,
   apps using it, timestamps.
-- **Asset detail**: an asset plus its type-specific part (grapheme sounds, phoneme sounds, syllable/word segments) and
+- **Asset detail**: an asset plus its type-specific part (grapheme sounds, phoneme sounds, word segments) and
   where it is used (apps, contents, references).
 - **Snapshot**: an immutable, numbered record of a language's library at a point in time (id `<lang>-<date>.<n>`).
 - **Syllable**, **Sentence**: new content types with their own CRUD and audio.
@@ -429,5 +439,7 @@ Existing links and habits keep working, and the navigation points to the one pla
 
 - 015's shared components, `mono` variant, `selectedRow` token and navigation groups exist when this is implemented
   (this branch is cut from 015; a PR cannot merge before 015).
-- The backend contract is as in `language-library-contract.md`; differences found are in `research.md` R10.
+- The backend contract is as in `language-library-contract.md` at its revision `517948f` (`pronunciation`, `unchanged`,
+  transactional writes, no syllable segments); remaining notes are in `research.md` R10.
+- App and API share a host in the test environment (D10).
 - Contributors were read-only on the former Graphemes and Words pages too, so F7 loses no behaviour.

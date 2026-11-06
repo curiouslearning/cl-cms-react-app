@@ -147,9 +147,9 @@ export function typeOf(tab: AssetTabId): AssetType
 
 ### API client (types, in `types.ts`)
 
-Exactly the contract's shapes: `AssetType`, `LibraryAssetSummary` (`audioUrl` is absolute after decoding),
+Exactly the contract's shapes: `AssetType`, `LibraryAssetSummary` (with `pronunciation`; `audioUrl` is absolute after decoding),
 `LibraryAssetDetail` (discriminated `detail` on `type`), `SoundView`, `SegmentView`, `AssetUsedBy`, `LibrarySummary`,
-`LibrarySnapshot`, `SnapshotItem`, `LibrarySnapshotDetail`, `Syllable`, `Sentence`, their `…Input`/`…Patch`, `Page<T> =
+`LibrarySnapshot`, `SnapshotItem`, `LibrarySnapshotDetail`, `CreatedSnapshot` (`LibrarySnapshotDetail & { unchanged: boolean }`), `Syllable` (text and audio only, no segments), `Sentence`, their `…Input`/`…Patch`, `Page<T> =
 { items, total, limit, offset }`; `Word` gains `gloss: string | null`, `tags: readonly string[]`.
 
 ```ts
@@ -169,7 +169,7 @@ export interface LibraryApi {
   assets(query: LibraryQuery): Promise<Page<LibraryAssetSummary>>
   asset(id: string): Promise<LibraryAssetDetail>                 // 404 -> ApiError status 404
   usages(id: string): Promise<Usage[]>
-  createSnapshot(languageCode: string): Promise<LibrarySnapshotDetail>
+  createSnapshot(languageCode: string): Promise<CreatedSnapshot>        // unchanged: true when nothing changed
   latestSnapshot(language: string): Promise<LibrarySnapshotDetail>   // 404 when none
   snapshot(id: string): Promise<LibrarySnapshotDetail>
   snapshots(language: string, page?: { limit?: number; offset?: number }): Promise<Page<LibrarySnapshot>>
@@ -192,8 +192,11 @@ from `graphemes.ts`); `createSnapshot` sends `{ languageCode }`. The decoders ac
 unknown ones; `gloss` and `tags` use `withDefault`. Mock behaviour: the registry is derived from the mock's graphemes,
 phonemes, words, syllables and sentences on every read (equivalent to the contract's reconcile); keys are
 `<lang>.<type>.<slug>`; audio state per the contract rules; `usedBy` from the existing `usagesOf`; snapshots keep a
-digest of the derived items and return the latest unchanged (`200` semantics) when equal; writes honour the editor role
-(403 for contributors), text uniqueness (409) and `REFERENCED` on delete.
+digest of the derived items and answer the latest with `unchanged: true` when equal (a new one with `false`); `assets` answers
+400 for a `usedBy` that is not an existing app; `pronunciation` is the word's segments' IPA (label if none) joined by spaces,
+a phoneme's IPA, else null; writes honour the editor role (403 for contributors), text uniqueness (409), `REFERENCED` on
+delete, and a plain 409 on deleting a phoneme a sound uses. Writes are visible to the next read (the contract's
+transactional freshness), so the UI needs no extra reload step beyond refreshing its own `refresh` counters.
 
 ### Page composition
 
@@ -206,10 +209,10 @@ counter); the table keeps the previous rows while the next result loads (a small
 `AssetTable`).
 
 `AssetTable` rows: `TableRow` with the first cell a `button` (`aria-current="true"` when selected) whose label is the
-text (bold) over the secondary line; the row background from `palette.selectedRow` when selected; the play button
+text (bold) over the secondary line "gloss · /pronunciation/"; the row background from `palette.selectedRow` when selected; the play button
 (`PlayButton`, name "Play <text>") and `StatusChip` in the Audio cell; "N apps" / "Not used yet".
 
-`AssetDetail` sections (each its own component, in order): header (type · key, text, gloss and segments or IPA, tags) →
+`AssetDetail` sections (each its own component, in order): header (type · key, text, gloss and pronunciation, tags) →
 `AssetAudio` (word, syllable, sentence) or `AssetSounds` (grapheme, phoneme) → `AssetUsedBy` → `AssetActions`
 (editors). A future section is one more element in this column.
 
@@ -236,7 +239,9 @@ Reuse:
   the four old page exports and their imports in `routes.tsx` (T019).
 - `permissions.ts`: remove the Graphemes and Words items, add `{ label: 'Library', path: '/library', group:
   'language-library' }` after Languages (T019). `prefetchManifest.ts`: `/library` replaces `/graphemes` and `/words`.
-- Breadcrumb (015): "Language library / Library".
+- Breadcrumb (015): "Language library / Library", and the `h1` is "Language library": the one explicit exception to 015's
+  FR-027 (spec D9, FR-044). 015's `src/app/navLabels.spec.tsx` (nav = crumb = `h1`) is amended in T019 to list `/library` as
+  the named exception. 015's renamed labels ("Letters & sounds", "Game library", "Users", …) apply to everything else.
 
 ### Testing approach
 

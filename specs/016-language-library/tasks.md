@@ -3,7 +3,7 @@
 **Jira**: [CLT-121](https://curiouslearning.atlassian.net/browse/CLT-121) · **Input**: [spec.md](spec.md),
 [plan.md](plan.md), [research.md](research.md), backend contract
 `cl-cms-express-api/specs/019-language-library/contracts/language-library-contract.md`. Front end only; no API change
-(gaps for the backend are in research R10).
+(the backend contract revision `517948f` settled every gap; notes in research R10).
 
 Branch `016-language-library` from `015-ux-visual-design` (015's shared components, `mono` variant, `selectedRow` token and
 nav groups must be implemented before T008; this spec does not re-specify them). One commit per task: its tests (written
@@ -18,9 +18,10 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 2: API client (foundation for every story)
 
-- [ ] T002 Types and word fields: in `src/shared/api/types.ts` add `AssetType`, `ASSET_TYPES`, `LibraryAssetSummary`,
+- [ ] T002 Types and word fields: in `src/shared/api/types.ts` add `AssetType`, `ASSET_TYPES`, `LibraryAssetSummary` (with `pronunciation`),
       `LibraryAssetDetail` (discriminated `detail`), `SoundView`, `SegmentView`, `AssetUsedBy`, `LibrarySummary`,
-      `LibrarySnapshot`, `SnapshotItem`, `LibrarySnapshotDetail`, `Page<T>`, `Syllable`, `Sentence` and their
+      `LibrarySnapshot`, `SnapshotItem`, `LibrarySnapshotDetail`, `CreatedSnapshot` (with `unchanged`), `Page<T>`, `Syllable` (text
+      and audio, no segments), `Sentence` and their
       `…Input`/`…Patch`; `Word` gains `gloss` and `tags`, `WordInput`/`WordPatch` accept them. End to end for words: the
       `word` decoder (`withDefault`: `gloss` null, `tags` `[]`), `http/words.ts` (sent only when given; `""` clears
       `gloss`), the mock (`WordRecord`, `toWord`, create/update validation: gloss <= 500, tags <= 20, each 1-40 trimmed,
@@ -36,15 +37,16 @@ built in parallel, but each is its own commit, in order.
       first): registry derived on every read from graphemes, phonemes, words, syllables and sentences (key
       `<lang>.<type>.<slug>`, audio-state rules of contract §1, `usedByApps` from `usagesOf`); `summary` (counts, missing
       audio, `latestSnapshotId`); `assets` (`q` contains case-insensitive, `audio`, `usedBy` any/none/app id, `sort`,
-      `limit` 1-200, `offset`, `total` ignoring paging, 400 on invalid); `asset` (detail with sounds, segments and
-      `usedBy` contents and references; 404 for unknown ids); `usages`; snapshots (`createSnapshot` editor-only, id
-      `<lang>-<date>.<n>`, digest, returns the latest when unchanged, 400 unknown language; `latestSnapshot` 404 when
+      `limit` 1-200, `offset`, `total` ignoring paging, 400 on invalid); `asset` (detail with sounds, word segments and
+      `usedBy` contents and references; 404 for unknown ids; 400 for an unknown `usedBy` app id; `pronunciation` as the
+      contract defines it); `usages`; snapshots (`createSnapshot` editor-only, id
+      `<lang>-<date>.<n>`, digest, returns the latest with `unchanged: true` (else a new one, `false`), 400 unknown language; `latestSnapshot` 404 when
       none; `snapshot` 404; `snapshots` newest first); `http/library.ts` is a temporary stub whose members reject with
       `NotImplementedError` (replaced by T005)
 - [ ] T005 Library API, HTTP client: `http/libraryDto.ts` and `http/library.ts` (+ specs with the contract's example
       bodies): `summary`, `assets` (query string omitting unset values), `asset`, `usages`, `createSnapshot`,
-      `latestSnapshot`, `snapshot`, `snapshots`; `audioUrl` and `SoundView.audioUrl` made absolute with the API origin
-      (`baseUrl`) and a version query from `updatedAt`; `references[].type` decoded as a string (R10 G7); errors map
+      `latestSnapshot`, `snapshot`, `snapshots`; `audioUrl` and `SoundView.audioUrl` made absolute against the API base
+      (`baseUrl`) with a version query from `updatedAt`; `unchanged` decoded on the snapshot POST answer; `references[].type` decoded as a string (R10 G7); errors map
       through the existing transport; update the member-count comment in `createHttpApi.ts`; remove the stub
 
 ## Phase 3: Browse, filter, inspect (US1, US2, US3; P1)
@@ -65,17 +67,17 @@ built in parallel, but each is its own commit, in order.
 - [ ] T009 Filter bar (US2): `AssetFilterBar.tsx` on 015's `FilterBar`: audio select, "Used by" select (options from
       `apps.list()`, "Not used yet"), search box (`maxLength` 100, 300 ms debounce), the summary sentence in a polite
       `role="status"` ("Showing X of N · snapshot <id in mono>" or "no snapshot yet"); `AssetFilterBar.spec.tsx`: US2
-      scenarios 1 to 4 (written URL, live region announced once per result set), jest-axe
+      scenarios 1 to 4 (written URL, live region announced once per result set), a `usedBy` 400 shows its message with "Clear filters", jest-axe
 - [ ] T010 Table, paging and selection (US1, US2): `AssetTable.tsx` in a compact `SectionCard` inside `ListDetailLayout`
       (columns per FR-010, first-cell selection button with `aria-current`, `selectedRow` highlight, `PlayButton` and audio
-      `StatusChip` (green Linked, amber Missing), "N apps"/"Not used yet", previous rows kept while loading, empty state and
+      `StatusChip` (green Linked, amber Missing), "N apps"/"Not used yet", second line "gloss · /pronunciation/", previous rows kept while loading, empty state and
       "No items match these filters" + Clear filters, error + Retry), Previous/Next/"Page p of q" pager, one audio at a
       time; wired into `LibraryPage`; specs: US1 scenarios 3, 5, 6 (list part); US2 scenarios 5, 6; selection by mouse and
       keyboard; a play error is reported in a polite status; jest-axe for each of the five tabs with rows
 - [ ] T011 Detail panel (US3): `AssetDetail.tsx`, `AssetAudio.tsx` (player only), `AssetSounds.tsx`, `AssetUsedBy.tsx`;
       `shared/ui/usage-list.tsx` exports `contentHref(appId, contentId, schemaRevision?)` (existing callers unchanged);
       loading, 404 ("This item no longer exists" + Clear), error + Retry, nothing selected; header with type · key (mono),
-      text, gloss, segments or IPA, tags; sections as independent components in one column; specs: US3 scenarios 1 to 7
+      text, gloss, pronunciation, tags; sections as independent components in one column; specs: US3 scenarios 1 to 7
       (one case per type), jest-axe per type, a spec proving a section can be added without touching the others
       (renders an extra child in the column)
 
@@ -108,13 +110,15 @@ built in parallel, but each is its own commit, in order.
       fall back to the last non-empty page, move focus to the table; specs for each type incl. the 409 notice and a phoneme
       plain 409
 - [ ] T018 Snapshots (US5): `SnapshotAction` ("Take snapshot", editors) in `LibraryHeader`: busy, polite status "Snapshot <id>
-      created" / "No changes since <id>" (id equals `latestSnapshotId`), errors, summary reload; `SnapshotAction.spec.tsx`
+      created" / "No changes since <id>" (from the answer's `unchanged`), errors, summary reload; `SnapshotAction.spec.tsx`
       (US5 scenarios 1 to 3) and jest-axe
 
 ## Phase 5: Replace the old pages (US6; P2)
 
-- [ ] T019 Cut-over: `permissions.ts` (Graphemes and Words items out, "Library" in the Language library group after
-      Languages) with `permissions.spec.ts`/`SideNav.spec.tsx`; routes: `graphemes` and `words` groups become the redirects of
+- [ ] T019 Cut-over: `permissions.ts` (the "Letters & sounds" and "Words" items out, "Library" in the Language library group after
+      Languages) with `permissions.spec.ts`/`SideNav.spec.tsx`; breadcrumb "Language library / Library" and `h1` "Language
+      library" as the explicit exception of FR-044: amend 015's `src/app/navLabels.spec.tsx` to name `/library` as the one
+      route whose nav label differs from its `h1` (the three-way check stays for every other route); routes: `graphemes` and `words` groups become the redirects of
       FR-034 (`LibraryRedirect.tsx` + spec, history replaced); remove `GraphemeListPage`, `GraphemeDetailPage`,
       `WordListPage`, `WordDetailPage`, `WordAudio` and their specs, the old loaders/lazy pages and the unused path
       helpers; `prefetchManifest.ts` ('/library' replaces '/graphemes', '/words') and its spec; port any remaining old-page

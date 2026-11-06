@@ -55,12 +55,11 @@ announcement follows data, not input. The contract's `total` ignores paging, so 
 
 ## R5. Snapshots
 
-**Decision**: `createSnapshot` returns the detail; the UI compares the returned id with the summary's
-`latestSnapshotId` to tell "created" from "no changes" (`POST` answers `201` new or `200` the unchanged latest). After
-either, the summary reloads. The mock keeps a digest per language and behaves the same.
-**Why**: `Transport.request` returns the decoded body only, not the status; the id comparison needs no transport change
-and is deterministic (a new snapshot always has a new id). **Gap noted** in R10 (G5) in case the backend prefers an
-explicit flag.
+**Decision**: `createSnapshot` returns the snapshot with the contract's `unchanged: boolean` (contract revision
+`517948f`); the UI shows "created" or "No changes since <id>" from that flag. The summary reloads after either so the
+bar shows the latest id. The mock keeps a digest per language and sets the flag the same way.
+**Why**: the flag is explicit; the earlier plan to compare ids with `latestSnapshotId` is dropped (it existed only because
+`Transport.request` hides the HTTP status).
 
 ## R6. Chunking and the size gate
 
@@ -94,49 +93,56 @@ from an editor's own action (an expired role) shows the server's message like an
 
 - **Tag filter and sort** (`tag`, `sort`): not in the mockup or the brief. The client types and the mock support them, so
   adding a control later is UI-only.
-- **Syllable segments editing**: contract §4 says `segments` ships in backend phase T013 and is absent from the request
-  and `[]` in responses until then, with no capability flag to detect it. The panel renders segments when present; the
-  form is text only for now.
+- **Syllable segments**: the revised contract has none (composition dropped until asked); a syllable is text plus audio.
 - **`/usages` endpoint**: the detail already carries `usedBy`; `library.usages(id)` exists in the client for parity.
 - **Snapshot detail and list**: in the client and mock (contract parity, review/audit tickets will need them), unused by
   this UI.
 
-## R10. Contract gaps and mismatches (for `express-api-dev`)
+## R10. Contract notes (for `express-api-dev`)
 
-- **G1 - row "gloss · /segments/"**: `LibraryAssetSummary` has no pronunciation or segments, so the mockup's second line
-  under the text can show only the gloss in the list; segments and IPA come from the detail (one request per selected
-  row). Recommend adding to the summary a short `pronunciation: string | null` (the segments' phoneme labels joined, or
-  the IPA for a phoneme). The front end adds the field to the row when it ships (one line).
-- **G2 - `audioUrl` is a relative path** (`/api/words/{id}/audio`); the client prefixes the configured API origin and
-  appends a version query. Confirm the path is stable and that same-origin cookies are sent for the CMS origin in every
-  environment (as the existing `MediaFile` playback already assumes).
-- **G3 - `soundsWithAudio`/`soundsTotal` are only on graphemes**; phonemes have no equivalent. Fine for the UI (the chip
-  is binary); noted so nobody expects a count on phoneme rows.
-- **G4 - registry freshness**: only `GET /summary` is documented as reconciling missing registry rows. After a create
-  through `/api/graphemes|phonemes|words` the page reloads the summary first; please confirm `GET /assets` and
-  `/assets/{id}` also see new rows without a prior summary call (or that creates register immediately).
-- **G5 - snapshot status**: `POST` answers `201` (new) or `200` (unchanged latest) with the same body. The client cannot
-  see the status (`Transport.request`), so it compares ids (R5). Optional: add `unchanged: boolean` to the body.
-- **G6 - no capability flag for syllable `segments`** (R9). Optional: expose it in `GET /summary` (`features`) or ship
-  segments with the rest of the syllable API.
-- **G7 - decoding of `references[].type`**: the contract says `string`; the app's `ReferenceKind` is
-  `'grapheme' | 'word' | 'sound'`. The client decodes it as a string for the library (new kinds, such as syllable or
-  sentence references, will arrive with the game-schema work) and renders unknown kinds as the raw text.
-- **G8 - phoneme delete**: the contract lists no phoneme delete outcome for the library; the existing `DELETE
-  /api/phonemes/{id}` answers a plain 409 while a sound uses it. The page shows its message. Confirm it also refuses
-  while syllables or content reference it, once those exist.
-- **G9 - `usedBy` filter values**: `any|none|<uuid>`; the client sends `none` or the app id and omits `any`. An unknown
-  app id (an app deleted while the URL is shared) should be a `400` or an empty list; the client shows whichever it gets.
+The contract was revised (`cl-cms-express-api` commit `517948f`) after the first version of this spec. Resolved:
+
+- **G1** row second line: the summary now has `pronunciation`; rows show "gloss · /pronunciation/".
+- **G2** audio: `audioUrl` is a stable relative path authenticated by the session cookie. The test environment serves the
+  app and API on one host (Caddy on one VM), so `<audio src={audioUrl}>` works; no blob or credentialed fetch. The HTTP
+  client makes it absolute against the API base and appends a version query. If a later environment splits the hosts
+  across sites, a Lax cookie is not sent on `<audio src>`; that would need the contract's `fetch` + blob fallback, not
+  built now.
+- **G4** freshness: writes and their library bookkeeping are one transaction, so the next read is current. The earlier
+  "reload the summary first" workaround is not needed; the UI still reloads the summary after a write only to refresh
+  the tab counts.
+- **G5** snapshot status: `unchanged: boolean` on the POST answer (R5).
+- **G6** syllable segments: removed from the contract.
+- **G8** phoneme delete: `409` while a sound uses it; the page shows the server's message.
+- **G9** unknown `usedBy` app: `400 VALIDATION_ERROR` on `usedBy`; the page shows it with "Clear filters" (D11).
+
+Still noted:
+
+- **G3** `soundsWithAudio`/`soundsTotal` are only on graphemes (the chip is binary elsewhere).
+- **G7** `references[].type` is a `string` in the contract; the client decodes it as a string and renders unknown kinds as
+  the raw text (the app's `ReferenceKind` is `'grapheme' | 'word' | 'sound'`).
+
+No open request to the backend remains.
 
 ## R11. Delivery caveat handling
 
-Until the backend tasks land, `usedBy`/`usedByApps` are `[]`, `latestSnapshotId` is `null` and `segments` is `[]`. The UI
-renders these as "Not used yet", "no snapshot yet" and no segments line; no code path treats them as errors. The mock
-is NOT limited by the caveat (it returns real usages, a snapshot and segments) so the features can be tested; a
+Until the backend tasks land, `usedBy`/`usedByApps` are `[]` and `latestSnapshotId` is `null`. The UI renders these as
+"Not used yet" and "no snapshot yet"; no code path treats them as errors. The mock is NOT limited by the caveat (it
+returns real usages and a snapshot) so the features can be tested; a
 contract-fixture spec per client method guards the real shapes. The default dev mode uses the mock, so nothing needs the
 server to be built.
 
 ## R12. Decisions recorded from the ticket and brief
 
-F1 to F8 and D1 to D8 (`spec.md`, Clarifications). Ticket acceptance criteria not mapped to a requirement are listed
+F1 to F8 and D1 to D11 (`spec.md`, Clarifications). Ticket acceptance criteria not mapped to a requirement are listed
 under Out of scope in `spec.md` with their reason.
+
+## R13. Labels (015 research R9)
+
+015's rename table makes the nav label, the breadcrumb's last crumb and the page `h1` one name per section (its FR-027).
+This spec replaces the two items "Letters & sounds" (`/graphemes`) and "Words" (`/words`) by "Library" in the "Language
+library" group. The page `h1` is "Language library" (the mockup's title), and the breadcrumb is the group and the item,
+"Language library / Library". So the three differ for this one route, by decision: the group label already says "Language
+library", and "Library" alone is the shorter sidebar item. The exception is named in spec FR-044 and in 015's
+`navLabels.spec.tsx`, amended in T019. Tabs are the mockup's: "Letters & sounds", "Phonemes", "Syllables", "Words",
+"Sentences".
