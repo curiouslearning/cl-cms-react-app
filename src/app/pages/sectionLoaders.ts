@@ -2,6 +2,7 @@
 export const loadLanguages = () => import('@/features/languages')
 export const loadGraphemes = () => import('@/features/graphemes')
 export const loadWords = () => import('@/features/words')
+export const loadLibrary = () => import('@/features/library')
 export const loadInventory = () => import('@/features/inventory')
 export const loadManifests = () => import('@/features/manifests')
 export const loadUpload = () => import('@/features/upload')

@@ -58,7 +58,7 @@ built in parallel, but each is its own commit, in order.
       `idle | playing | error`, cleanup on unmount; reuses `playAudio` where it fits) and `components/PlayButton.tsx`
       (name "Play <text>" / "Pause <text>", `IconButton` with the play and pause icons from `@mui/icons-material`,
       error shown by the caller) with specs: starting another stops the first, end resets, failure sets the error, jest-axe
-- [ ] T008 Page shell and tabs (US1): `loadLibrary` and `LibraryPage` (lazy) in `sectionLoaders.ts`/`lazyPages.ts`, the
+- [X] T008 Page shell and tabs (US1): `loadLibrary` and `LibraryPage` (lazy) in `sectionLoaders.ts`/`lazyPages.ts`, the
       `/library` route in `routes.tsx`, `src/features/library/index.ts`; `LibraryHeader` (eyebrow `LanguageSelector`,
       title, D1 description; action slots empty for now), MUI `Tabs` named "Asset types" with counts from
       `library.summary`, `tabpanel` labelled by its tab, `RequireLanguage`, URL sync with `useSearchParams`, language

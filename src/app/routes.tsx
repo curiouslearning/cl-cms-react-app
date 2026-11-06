@@ -16,6 +16,7 @@ import {
   InventoryPage,
   LanguageForm,
   LanguagesPage,
+  LibraryPage,
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
@@ -64,6 +65,7 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id', element: <WordDetailPage /> },
       ],
     },
+    { path: 'library', element: <LibraryPage /> },
     { path: 'inventory', element: <InventoryPage /> },
     {
       path: 'manifests',
