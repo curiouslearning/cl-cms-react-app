@@ -1,4 +1,6 @@
-import { canEdit, isAdmin, meets, navItemsFor, normalizeRole } from './permissions'
+import { ROLES } from '@/shared/api'
+
+import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole } from './permissions'
 
 describe('permissions', () => {
   it('treats unknown roles as contributor', () => {
@@ -20,10 +22,56 @@ describe('permissions', () => {
     expect(meets('user', 'editor')).toBe(true)
   })
 
-  it('shows User Management only to admins', () => {
+  it('shows Users only to admins, under the labels a content editor knows (spec 015, R9)', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
-    expect(labels('admin')).toEqual(['Languages', 'Graphemes', 'Words', 'Inventory', 'Manifests', 'Upload', 'Publish', 'Apps', 'MCP tokens', 'User Management'])
-    expect(labels('user')).not.toContain('User Management')
+    expect(labels('admin')).toEqual([
+      'Languages',
+      'Letters & sounds',
+      'Words',
+      'Game library',
+      'Content versions',
+      'Upload content',
+      'Manifests',
+      'Publish',
+      'MCP & developer tools',
+      'Users',
+    ])
+    expect(labels('user')).not.toContain('Users')
     expect(labels('contributor')).toHaveLength(9)
+  })
+})
+
+describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
+  const view = (role: Parameters<typeof navGroupsFor>[0]) =>
+    navGroupsFor(role).map((g) => [g.label, g.items.map((i) => i.label)] as const)
+
+  it('declares the groups in a fixed order', () => {
+    expect(NAV_GROUPS.map((g) => g.id)).toEqual(['language-library', 'games', 'release', 'advanced'])
+    expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Language library', 'Games', 'Release', 'Advanced'])
+    expect(NAV_GROUPS.filter((g) => g.collapsible).map((g) => g.id)).toEqual(['advanced'])
+  })
+
+  it('groups an admin\'s links', () => {
+    expect(view('admin')).toEqual([
+      ['Language library', ['Languages', 'Letters & sounds', 'Words']],
+      ['Games', ['Game library', 'Content versions', 'Upload content']],
+      ['Release', ['Manifests', 'Publish']],
+      ['Advanced', ['MCP & developer tools', 'Users']],
+    ])
+  })
+
+  it('drops Users for a non-admin, and keeps the group while it still has a link', () => {
+    expect(view('user')[3]).toEqual(['Advanced', ['MCP & developer tools']])
+    expect(view('contributor')[3]).toEqual(['Advanced', ['MCP & developer tools']])
+  })
+
+  it.each(ROLES)('lists every link navItemsFor gives %s, once, and no group without links', (role) => {
+    const grouped = navGroupsFor(role).flatMap((g) => g.items.map((i) => i.path))
+    expect([...grouped].sort()).toEqual(navItemsFor(role).map((i) => i.path).sort())
+    expect(navGroupsFor(role).every((g) => g.items.length > 0)).toBe(true)
+  })
+
+  it('has no Review group, as no Review route exists', () => {
+    expect(NAV_GROUPS.map((g) => g.label)).not.toContain('Review')
   })
 })

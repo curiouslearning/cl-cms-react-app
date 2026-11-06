@@ -24,17 +24,17 @@ describe('App shell and routing (US1)', () => {
 
   it('navigates by address and marks the current section', async () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
-    await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Inventory' }))
+    await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Content versions' }))
     // Declarative routing navigates in a transition (T039): the location commits once the section's code is loaded.
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
-    expect(within(nav()).getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav()).getByRole('link', { name: 'Languages' })).not.toHaveAttribute('aria-current')
   })
 
   it('supports the browser back button', async () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
-    await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Inventory' }))
+    await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Content versions' }))
     await screen.findByRole('heading', { name: 'Inventory' })
     await router.navigate(-1)
     expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
@@ -43,13 +43,13 @@ describe('App shell and routing (US1)', () => {
   it('hides User Management from non-admins and refuses its address', async () => {
     renderApp({ url: '/users', signedInAs: 'user' })
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
-    expect(within(nav()).queryByRole('link', { name: 'User Management' })).not.toBeInTheDocument()
+    expect(within(nav()).queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   })
 
   it('lists User Management for admins', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     expect(await screen.findByRole('heading', { name: 'User Management' })).toBeInTheDocument()
-    expect(within(nav()).getByRole('link', { name: 'User Management' })).toBeInTheDocument()
+    expect(within(nav()).getByRole('link', { name: 'Users' })).toBeInTheDocument()
   })
 
   it('shows "page not found" for unknown addresses', async () => {
@@ -142,7 +142,7 @@ describe('Server unavailable vs signed out (US1)', () => {
     const { controls } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { name: 'Languages' })
     controls.setOffline(true)
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Inventory' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Content versions' }))
     const main = screen.getByRole('main')
     expect(await within(main).findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
     expect(
@@ -169,11 +169,11 @@ describe('Keyboard-only main flows (US4)', () => {
     const user = userEvent.setup()
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await screen.findByRole('heading', { name: 'Languages' })
-    await tabTo(user, within(nav()).getByRole('link', { name: 'Inventory' }))
+    await tabTo(user, within(nav()).getByRole('link', { name: 'Content versions' }))
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
-    expect(within(nav()).getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('aria-current', 'page')
     // Shift+Tab walks back to an earlier section.
     await tabTo(user, within(nav()).getByRole('link', { name: 'Languages' }), { shift: true })
     await user.keyboard('{Enter}')
@@ -373,7 +373,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     const main = () => within(screen.getByRole('main'))
     expect(await main().findByText('Kiswahili')).toBeInTheDocument()
 
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Inventory' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Content versions' }))
     expect(await main().findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
     expect(await main().findAllByText(/Word Garden/)).not.toHaveLength(0)
 
@@ -385,13 +385,13 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     expect(await main().findByRole('heading', { name: 'Publish' })).toBeInTheDocument()
 
-    await userEvent.click(within(nav()).getByRole('link', { name: 'MCP tokens' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'MCP & developer tools' }))
     expect(await main().findAllByText('ci bot')).not.toHaveLength(0)
 
-    await userEvent.click(within(nav()).getByRole('link', { name: 'User Management' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Users' }))
     expect(await main().findByText('contributor@curiouslearning.org')).toBeInTheDocument()
 
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Upload' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Upload content' }))
     expect(await main().findByRole('heading', { name: 'Upload' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/upload')
     // Every request carried the session cookie.

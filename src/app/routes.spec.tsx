@@ -62,7 +62,7 @@ describe('Route error boundaries (US2)', () => {
     expect(await screen.findByRole('heading', { name: "This section couldn't be loaded" })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('A newer version of the CMS may have been released')
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
-    expect(within(nav()).getByRole('link', { name: 'MCP tokens' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav()).getByRole('link', { name: 'MCP & developer tools' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 

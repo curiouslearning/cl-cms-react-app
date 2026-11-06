@@ -43,7 +43,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 3: Shell (US2)
 
-- [ ] T009 Navigation model in `src/features/auth/model/permissions.ts`: `NavGroupId`, `NavItem.group`, `NAV_GROUPS`,
+- [X] T009 Navigation model in `src/features/auth/model/permissions.ts`: `NavGroupId`, `NavItem.group`, `NAV_GROUPS`,
       `navGroupsFor(role)` (mapping in research R5), with the nav labels renamed per research R9 (Languages, Letters & sounds,
       Words, Content versions, Manifests, Upload content, Publish, Game library, MCP & developer tools, Users; specs that
       look up the old link names are updated here; empty groups dropped; `navItemsFor` unchanged), exported from the

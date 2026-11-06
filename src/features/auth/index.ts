@@ -2,7 +2,20 @@ import { lazy } from 'react'
 
 export { SessionProvider } from './components/SessionProvider'
 export { useCurrentUser, useSession, type SessionState } from './components/session-context'
-export { canEdit, isAdmin, meets, navItemsFor, normalizeRole, type NavItem, type Requirement } from './model/permissions'
+export {
+  canEdit,
+  isAdmin,
+  meets,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  navGroupsFor,
+  navItemsFor,
+  normalizeRole,
+  type NavGroup,
+  type NavGroupId,
+  type NavItem,
+  type Requirement,
+} from './model/permissions'
 export { RedirectIfSignedIn, RequireSession } from './components/guards'
 
 /** Lazy (spec 004, T027): only signed-out visitors need it, so it stays out of the start-up bundle. */
