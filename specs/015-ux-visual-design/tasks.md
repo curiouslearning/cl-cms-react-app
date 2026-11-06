@@ -62,7 +62,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       `aria-expanded`, hidden from `md` with a query that leaves jsdom on desktop), closes on link choice, Escape and
       route change, focus returns to the button; `SkipLink` ("Skip to content") as the first focusable element;
       specs for open, keyboard, Escape, link choice, focus return and skip link; `a11y.spec.tsx` adds the drawer open
-- [ ] T013 `DeliveryBannerSlot` frame and `DeliveryBanner` states take the theme (radius, divider, status tones for
+- [X] T013 `DeliveryBannerSlot` frame and `DeliveryBanner` states take the theme (radius, divider, status tones for
       current/queued/rebuilding/failed); behaviour and accessible names unchanged; their specs keep passing, plus tone
       assertions
 - [ ] T014 Existing pages adopt the look: `Code` uses the `mono` variant, `Card` the card radius, `Muted`/headings the

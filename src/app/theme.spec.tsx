@@ -90,6 +90,11 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
   const statuses = STATUS_TONES.flatMap((tone): [string, string, string, number][] => [
     [`status ${tone}: label on its tint`, p.status[tone].fg, p.status[tone].bg, AA_TEXT],
     [`status ${tone}: label on paper`, p.status[tone].fg, p.background.paper, AA_TEXT],
+    // The delivery banner paints its tone's tint behind body and secondary text (spec 015, T013).
+    [`status ${tone}: text on its tint`, p.text.primary, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: secondary text on its tint`, p.text.secondary, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: error text on its tint`, p.error.main, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: primary link on its tint`, p.primary.main, p.status[tone].bg, AA_TEXT],
   ])
   const sb = p.sidebar
   const sidebar: [string, string, string, number][] = [
