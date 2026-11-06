@@ -7,10 +7,10 @@ import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
 
-import { GraphemeDetailPage } from './GraphemeDetailPage'
+import { ImageHost } from './testHosts'
 
 const C = seedIds.grapheme('c')
-const routes = [{ path: '/graphemes/:id', element: <GraphemeDetailPage /> }]
+const routes = [{ path: '/graphemes/:id', element: <ImageHost /> }]
 const open = (role: Role = 'user', mock = createMockApi({ signedInAs: role })) => renderSection(routes, { url: `/graphemes/${C}`, role, mock })
 const imageCard = async () => within(await screen.findByRole('region', { name: 'Image' }))
 const png = new File(['png'], 'c.png', { type: 'image/png' })

@@ -4,8 +4,7 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
   it.each([
     ['/languages', ['Language library', 'Languages']],
     ['/languages/new', ['Language library', 'Languages']],
-    ['/graphemes', ['Language library', 'Letters & sounds']],
-    ['/words', ['Language library', 'Words']],
+    ['/library', ['Language library', 'Library']],
     ['/apps', ['Games', 'Game library']],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', ['Games', 'Game library']],
     ['/inventory', ['Games', 'Content versions']],
@@ -20,11 +19,11 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
   })
 
   it('matches whole path segments, not prefixes of a name', () => {
-    expect(breadcrumbFor('/wordsmith')).toEqual(['Not found'])
+    expect(breadcrumbFor('/librarian')).toEqual(['Not found'])
   })
 
   it('tolerates a trailing slash', () => {
-    expect(breadcrumbFor('/words/')).toEqual(['Language library', 'Words'])
+    expect(breadcrumbFor('/library/')).toEqual(['Language library', 'Library'])
   })
 
   it.each(['/', '/nowhere', ''])('shows only "Not found" for the unknown path %j', (path) => {

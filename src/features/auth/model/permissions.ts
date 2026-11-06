@@ -65,8 +65,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Languages', path: '/languages', group: 'language-library' },
-  { label: 'Letters & sounds', path: '/graphemes', group: 'language-library' },
-  { label: 'Words', path: '/words', group: 'language-library' },
+  { label: 'Library', path: '/library', group: 'language-library' },
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },

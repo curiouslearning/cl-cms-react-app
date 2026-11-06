@@ -1,15 +1,11 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, type Ref } from 'react'
 
-import { errorMessage, useApi, type ReferenceKind, type Usage } from '@/shared/api'
-import { useAsync } from '@/shared/hooks/useAsync'
+import type { ReferenceKind, Usage } from '@/shared/api'
 
-import { Card, CardTitle } from './card'
 import { contentHref } from './content-href'
-import { ErrorText, Muted } from './layout'
+import { Muted } from './layout'
 import { RouterLink } from './link'
-import { LoadState } from './page'
 
 const NAMES: Readonly<Record<ReferenceKind, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound' }
 
@@ -38,27 +34,5 @@ export function UsageList({ usages, label = 'Used in' }: { readonly usages: read
         </li>
       ))}
     </Box>
-  )
-}
-
-/** A "Used in" card for a grapheme (with its sounds) or a word; `headingRef` lets a refused delete move focus to it. */
-export function UsedIn({ of, headingRef }: { readonly of: { readonly kind: 'grapheme' | 'word'; readonly id: string }; readonly headingRef?: Ref<HTMLHeadingElement> }) {
-  const id = useId()
-  const api = useApi()
-  const { kind, id: itemId } = of
-  const usages = useAsync(() => (kind === 'word' ? api.words.usages(itemId) : api.graphemes.usages(itemId)), [api, kind, itemId])
-  return (
-    <Card aria-labelledby={`${id}-title`}>
-      <CardTitle id={`${id}-title`} ref={headingRef} tabIndex={-1}>
-        Used in
-      </CardTitle>
-      {usages.status === 'ready' ? (
-        <UsageList usages={usages.data} />
-      ) : usages.status === 'error' ? (
-        <ErrorText>Couldn’t load where it is used: {errorMessage(usages.error)}</ErrorText>
-      ) : (
-        <LoadState />
-      )}
-    </Card>
   )
 }

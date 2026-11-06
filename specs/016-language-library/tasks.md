@@ -115,7 +115,7 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 5: Replace the old pages (US6; P2)
 
-- [ ] T019 Cut-over: `permissions.ts` (the "Letters & sounds" and "Words" items out, "Library" in the Language library group after
+- [X] T019 Cut-over: `permissions.ts` (the "Letters & sounds" and "Words" items out, "Library" in the Language library group after
       Languages) with `permissions.spec.ts`/`SideNav.spec.tsx`; breadcrumb "Language library / Library" and `h1` "Language
       library" as the explicit exception of FR-044: amend 015's `src/app/navLabels.spec.tsx` to name `/library` as the one
       route whose nav label differs from its `h1` (the three-way check stays for every other route); routes: `graphemes` and `words` groups become the redirects of

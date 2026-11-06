@@ -2,7 +2,6 @@ import { lazy } from 'react'
 
 import {
   loadApps,
-  loadGraphemes,
   loadInventory,
   loadLanguages,
   loadLibrary,
@@ -10,7 +9,6 @@ import {
   loadTokens,
   loadUpload,
   loadUsers,
-  loadWords,
 } from './sectionLoaders'
 
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
@@ -18,8 +16,6 @@ import {
 // banner are lazy in their own feature entries.
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
-export const GraphemeDetailPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeDetailPage })))
-export const GraphemeListPage = lazy(() => loadGraphemes().then((m) => ({ default: m.GraphemeListPage })))
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
 export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
@@ -27,8 +23,6 @@ export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ defa
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
-export const WordDetailPage = lazy(() => loadWords().then((m) => ({ default: m.WordDetailPage })))
-export const WordListPage = lazy(() => loadWords().then((m) => ({ default: m.WordListPage })))
 export const ContentFormPage = lazy(() => loadApps().then((m) => ({ default: m.ContentFormPage })))
 export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.AppDetailPage })))
 export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))

@@ -10,7 +10,6 @@ import {
   soundOptions,
   spells,
   toSoundIds,
-  wordPreview,
   type SegmentOption,
 } from './segments'
 
@@ -73,7 +72,6 @@ describe('segment options (spec 007, US4)', () => {
     const segments = fromWord(word)
     expect(texts(segments)).toEqual(['c (/k/)', 'a (a)'])
     expect(toSoundIds(segments)).toEqual([c.id, a.id])
-    expect(wordPreview(word)).toBe('c·a')
   })
 })
 

@@ -37,10 +37,6 @@ export function preview(segments: readonly Pick<SegmentOption, 'graphemeText'>[]
   return segments.map((s) => s.graphemeText).join('·')
 }
 
-export function wordPreview(word: Word): string {
-  return preview(fromWord(word))
-}
-
 export interface AutoFillResult {
   readonly segments: SegmentOption[]
   /** Characters no grapheme matched, in order. */

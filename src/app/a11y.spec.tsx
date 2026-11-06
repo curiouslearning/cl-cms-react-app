@@ -34,10 +34,13 @@ async function sectionReady(title: string) {
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
   // Spec 007: the language-scoped sections, their lists and a saved item's page.
-  ['/graphemes', 'Letters & sounds'],
-  [`/graphemes/${seedIds.grapheme('c')}`, 'Letters & sounds'],
-  ['/words', 'Words'],
-  [`/words/${seedIds.word('cat')}`, 'Words'],
+  ['/library', 'Language library'],
+  ['/library?tab=phonemes', 'Language library'],
+  ['/library?tab=syllables', 'Language library'],
+  ['/library?tab=words', 'Language library'],
+  ['/library?tab=sentences', 'Language library'],
+  [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
+  [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
   ['/inventory', 'Content versions'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
@@ -78,8 +81,6 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/languages/new', 'user'],
     ['/languages/sw/edit', 'user'],
     ['/manifests/new', 'user'],
-    ['/graphemes/new', 'user'],
-    ['/words/new', 'user'],
     ['/apps/new', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
     // Spec 013: the schema builder.
@@ -122,8 +123,6 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   it.each([
     ['/users', 'user'],
     ['/languages/new', 'contributor'],
-    ['/graphemes/new', 'contributor'],
-    ['/words/new', 'contributor'],
     ['/apps/new', 'user'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'contributor'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'contributor'],
