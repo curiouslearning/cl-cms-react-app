@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { RequireLanguage, useListOnLanguageChange } from '@/features/current-language'
@@ -12,6 +12,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { UsedIn } from '@/shared/ui/usage-list'
 
+import { detailPath } from '../model/graphemeRules'
 import { GraphemeForm } from './GraphemeForm'
 import { GraphemeImage } from './GraphemeImage'
 import { SoundsSection } from './SoundsSection'
@@ -27,12 +28,16 @@ interface EditorProps {
 /** Everything on a saved grapheme's page. */
 function GraphemeEditor({ grapheme, language, editable, onChange }: EditorProps) {
   const usedIn = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
   return (
     <>
       <GraphemeForm
         grapheme={grapheme}
         language={language}
         editable={editable}
+        onDeleted={() => void navigate('/graphemes')}
+        onClose={() => void navigate('/graphemes')}
+        closeLabel="Back to graphemes"
         onSaved={(saved) => onChange((g) => ({ ...g, text: saved.text, notes: saved.notes, updatedAt: saved.updatedAt }))}
         onShowUsages={() => usedIn.current?.focus()}
       />
@@ -70,6 +75,7 @@ export function GraphemeDetailPage() {
   const { id } = useParams()
   const user = useCurrentUser()
   const editable = canEdit(user.role)
+  const navigate = useNavigate()
   useListOnLanguageChange('/graphemes')
   return (
     <>
@@ -77,7 +83,18 @@ export function GraphemeDetailPage() {
       <RequireLanguage>
         {(language) =>
           id === undefined ? (
-            <GraphemeForm grapheme={null} language={language} editable={editable} onSaved={() => undefined} />
+            <GraphemeForm
+              grapheme={null}
+              language={language}
+              editable={editable}
+              onSaved={() => undefined}
+              // Picking another language meanwhile already opened that language's list: stay there (T022).
+              onCreated={(created, stillChosen) => {
+                if (stillChosen) void navigate(detailPath(created.id), { replace: true })
+              }}
+              onClose={() => void navigate('/graphemes')}
+              closeLabel="Back to graphemes"
+            />
           ) : (
             <ExistingGrapheme key={id} id={id} language={language} editable={editable} />
           )

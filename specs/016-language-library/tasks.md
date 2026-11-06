@@ -83,7 +83,7 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 4: Edit (US4, US5; P2)
 
-- [ ] T012 Host the existing forms in dialogs: `GraphemeForm` and `WordForm` take `onCreated`, `onDeleted`, `onClose`
+- [X] T012 Host the existing forms in dialogs: `GraphemeForm` and `WordForm` take `onCreated`, `onDeleted`, `onClose`
       (and `allowDelete`, default true) instead of `navigate`/`Link`/`detailPath`/`wordPath`; `WordForm` gains gloss and
       tags fields (FR-029); `GraphemeImage`/`SoundsSection` unchanged except their feature index exports; export
       `GraphemeForm`, `GraphemeImage`, `SoundsSection`, `WordForm`, `SegmentBuilder`'s failure type from the feature

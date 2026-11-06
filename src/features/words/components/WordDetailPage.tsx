@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { RequireLanguage, useListOnLanguageChange } from '@/features/current-language'
@@ -14,6 +14,7 @@ import { UsedIn } from '@/shared/ui/usage-list'
 
 import { WordAudio } from './WordAudio'
 import type { GraphemesFailure } from './SegmentBuilder'
+import { wordPath } from '../model/wordRules'
 import { WordForm } from './WordForm'
 
 interface EditorProps {
@@ -30,6 +31,7 @@ interface EditorProps {
 /** Everything on a word's page. */
 function WordEditor({ word, language, graphemes, editable, graphemesFailure, onChange }: EditorProps) {
   const usedIn = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
   return (
     <>
       <WordForm
@@ -38,7 +40,16 @@ function WordEditor({ word, language, graphemes, editable, graphemesFailure, onC
         graphemes={graphemes}
         editable={editable}
         graphemesFailure={graphemesFailure}
-        onSaved={(saved) => onChange((w) => ({ ...w, text: saved.text, segments: saved.segments, updatedAt: saved.updatedAt }))}
+        onSaved={(saved) =>
+          onChange((w) => ({ ...w, text: saved.text, gloss: saved.gloss, tags: saved.tags, segments: saved.segments, updatedAt: saved.updatedAt }))
+        }
+        // Picking another language meanwhile already opened that language's list: stay there (T022).
+        onCreated={(created, stillChosen) => {
+          if (stillChosen) void navigate(wordPath(created.id), { replace: true })
+        }}
+        onDeleted={() => void navigate('/words')}
+        onClose={() => void navigate('/words')}
+        closeLabel="Back to words"
         onShowUsages={() => usedIn.current?.focus()}
       />
       {word ? <WordAudio word={word} editable={editable} onChange={onChange} /> : null}
