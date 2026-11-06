@@ -207,7 +207,7 @@ export function TokensPage() {
 
   return (
     <>
-      <PageHeader title="MCP tokens" />
+      <PageHeader title="MCP & developer tools" />
       <CreateTokenCard
         allowEdit={canEdit(user.role)}
         onCreated={(token) => {

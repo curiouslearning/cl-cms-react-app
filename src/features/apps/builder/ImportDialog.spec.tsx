@@ -27,6 +27,10 @@ async function openImport() {
   return dialog()
 }
 
+// Every flow here drives a heavy MUI dialog on top of the schema builder: the slowest takes about 10 s on an idle
+// machine, so the file gets 30 s instead of the 15 s default to survive a loaded one.
+jest.setTimeout(30_000)
+
 describe('ImportDialog (spec 013, US3)', () => {
   afterEach(() => jest.restoreAllMocks())
 

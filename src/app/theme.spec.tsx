@@ -1,6 +1,20 @@
+import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
+import Link from '@mui/material/Link'
+import NativeSelect from '@mui/material/NativeSelect'
+import OutlinedInput from '@mui/material/OutlinedInput'
 import Paper from '@mui/material/Paper'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
 import { alpha, decomposeColor, getContrastRatio, recomposeColor, ThemeProvider } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
+
+import { STATUS_TONES } from '@/shared/ui/status-tones'
 
 import { palettes, theme } from './theme'
 
@@ -36,6 +50,7 @@ function surfaces(scheme: Scheme): [string, string][] {
     ['action.hover on paper', over(p.action.hover, paper)],
     ['action.selected on page', over(p.action.selected, page)],
     ['action.selected on paper', over(p.action.selected, paper)],
+    ['selectedRow', p.selectedRow],
   ]
 }
 
@@ -48,18 +63,19 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
     ['error', p.error.main],
     ['success', p.success.main],
     ['warning', p.warning.main],
+    ['info', p.info.main],
   ] as const
   const onSurfaces = texts.flatMap(([name, color]) =>
     surfaces(scheme).map(([on, bg]): [string, string, string, number] => [`${name} on ${on}`, color, bg, AA_TEXT]),
   )
-  const filled = (['primary', 'error', 'success', 'warning'] as const).map(
+  const filled = (['primary', 'error', 'success', 'warning', 'info'] as const).map(
     (name): [string, string, string, number] => [`text on filled ${name}`, p[name].contrastText, p[name].main, AA_TEXT],
   )
   // Button states (T057): a filled button hovered or pressed takes the colour's `dark` shade; an outlined or text button
   // hovered or pressed gets a tint of its colour (`action.hoverOpacity`) over the page or paper.
   const built = theme.colorSchemes[scheme]?.palette
   if (!built) throw new Error(`no ${scheme} scheme`)
-  const states = (['primary', 'error', 'success', 'warning'] as const).flatMap((name): [string, string, string, number][] => {
+  const states = (['primary', 'error', 'success', 'warning', 'info'] as const).flatMap((name): [string, string, string, number][] => {
     const tint = alpha(built[name].main, built.action.hoverOpacity)
     return [
       [`text on hovered/pressed filled ${name}`, built[name].contrastText, built[name].dark, AA_TEXT],
@@ -68,7 +84,36 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
     ]
   })
   const focus = surfaces(scheme).map(([on, bg]): [string, string, string, number] => [`focus ring on ${on}`, p.primary.main, bg, AA_UI])
-  return [...onSurfaces, ...filled, ...states, ...focus]
+  const bordered = surfaces(scheme)
+    .filter(([on]) => on === 'page' || on === 'paper')
+    .map(([on, bg]): [string, string, string, number] => [`control border on ${on}`, p.controlBorder, bg, AA_UI])
+  const statuses = STATUS_TONES.flatMap((tone): [string, string, string, number][] => [
+    [`status ${tone}: label on its tint`, p.status[tone].fg, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: label on paper`, p.status[tone].fg, p.background.paper, AA_TEXT],
+    // The delivery banner paints its tone's tint behind body and secondary text (spec 015, T013).
+    [`status ${tone}: text on its tint`, p.text.primary, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: secondary text on its tint`, p.text.secondary, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: error text on its tint`, p.error.main, p.status[tone].bg, AA_TEXT],
+    [`status ${tone}: primary link on its tint`, p.primary.main, p.status[tone].bg, AA_TEXT],
+  ])
+  const sb = p.sidebar
+  const sidebar: [string, string, string, number][] = [
+    ['sidebar text on sidebar', sb.text, sb.bg, AA_TEXT],
+    ['sidebar strong text on sidebar', sb.textStrong, sb.bg, AA_TEXT],
+    ['sidebar strong text on the current item', sb.textStrong, sb.active, AA_TEXT],
+    ['sidebar muted on sidebar', sb.muted, sb.bg, AA_TEXT],
+    ['sidebar muted on the user card', sb.muted, sb.card, AA_TEXT],
+    ['sidebar text on the user card', sb.text, sb.card, AA_TEXT],
+    ['sidebar strong text on the user card', sb.textStrong, sb.card, AA_TEXT],
+    ['avatar initials on the avatar', sb.textStrong, sb.avatar, AA_TEXT],
+    ['accent icon on the current item', sb.accent, sb.active, AA_UI],
+    ['accent icon on sidebar', sb.accent, sb.bg, AA_UI],
+    ['sidebar focus ring on sidebar', sb.accent, sb.bg, AA_UI],
+    ['sidebar focus ring on the user card', sb.accent, sb.card, AA_UI],
+    ['sidebar focus ring on the current item', sb.accent, sb.active, AA_UI],
+    ['brand glyph on the brand tile', sb.brandGlyph, sb.brand, AA_UI],
+  ]
+  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses, ...sidebar]
 }
 
 describe('theme (US4, FR-003, FR-004)', () => {
@@ -94,7 +139,118 @@ describe('theme (US4, FR-003, FR-004)', () => {
     expect(theme).toHaveProperty('colorSchemeSelector', 'media')
   })
 
+  it('exposes the new tokens in both schemes', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const p = theme.colorSchemes[scheme]?.palette
+      expect(p?.outline).toBe(palettes[scheme].outline)
+      expect(p?.controlBorder).toBe(palettes[scheme].controlBorder)
+      expect(p?.rowDivider).toBe(palettes[scheme].rowDivider)
+      expect(p?.selectedRow).toBe(palettes[scheme].selectedRow)
+      expect(p?.info.main).toBe(palettes[scheme].info.main)
+      expect(p?.status.green.bg).toBe(palettes[scheme].status.green.bg)
+      expect(p?.sidebar.bg).toBe(palettes[scheme].sidebar.bg)
+    }
+    expect(theme.shape.cardRadius).toBe(12)
+    expect(theme.shape.borderRadius).toBe(8)
+  })
+
+  it('uses the mockup colours in the light scheme', () => {
+    expect(palettes.light.background.default).toBe('#F6F5F2')
+    expect(palettes.light.primary.main).toBe('#B4410F')
+    expect(palettes.light.controlBorder).toBe('#8C8A84')
+    expect(palettes.light.sidebar.bg).toBe('#1C1E21')
+  })
+
+  it('sets the page title (h1) to 28px / 700', () => {
+    expect(theme.typography.h1.fontSize).toBe('1.75rem')
+    expect(theme.typography.h1.fontWeight).toBe(700)
+  })
+
   it('keeps button labels as written (no upper-casing)', () => {
     expect(theme.typography.button.textTransform).toBe('none')
+  })
+
+  describe('component overrides (T004)', () => {
+    const styled = (ui: React.ReactElement) => {
+      render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>)
+    }
+    /** jsdom drops `border-color: var(...)` from computed styles, so those rules are read from the emitted CSS. */
+    const emittedCss = () =>
+      Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .map((rule) => rule.cssText)
+        .join('\n')
+        .replaceAll(' ', '')
+
+    it('gives buttons 8px corners and a 40px height, outlined ones the outline border', () => {
+      // The outline border (#D6D3CB, about 1.5:1) is deliberately not the `controlBorder` (3:1): a button's text label
+      // identifies it, so WCAG 1.4.11 is met through the text; only text fields and selects need the 3:1 boundary.
+      styled(<Button variant="outlined">Go</Button>)
+      const style = getComputedStyle(screen.getByRole('button', { name: 'Go' }))
+      expect(style.borderRadius).toBe('8px')
+      expect(style.minHeight).toBe('40px')
+      expect(emittedCss()).toContain('border-color:var(--mui-palette-outline)')
+    })
+
+    it('draws text fields and selects with the control border and 8px corners', () => {
+      styled(<OutlinedInput inputProps={{ 'aria-label': 'Name' }} />)
+      const root = screen.getByRole('textbox', { name: 'Name' }).parentElement as HTMLElement
+      expect(getComputedStyle(root).borderRadius).toBe('8px')
+      expect(emittedCss()).toContain('.MuiOutlinedInput-notchedOutline{border-color:var(--mui-palette-controlBorder);')
+    })
+
+    it('draws a native select with the control border', () => {
+      styled(
+        <NativeSelect input={<OutlinedInput inputProps={{ 'aria-label': 'Pick' }} />}>
+          <option>One</option>
+        </NativeSelect>,
+      )
+      expect(screen.getByRole('combobox', { name: 'Pick' })).toBeInTheDocument()
+      expect(emittedCss()).toContain('.MuiOutlinedInput-notchedOutline{border-color:var(--mui-palette-controlBorder);')
+    })
+
+    it('makes chips pills', () => {
+      styled(<Chip label="Pill" />)
+      expect(getComputedStyle(screen.getByText('Pill').parentElement as HTMLElement).borderRadius).toBe('999px')
+    })
+
+    it('draws outlined Paper with the card radius and the divider border', () => {
+      styled(<Paper variant="outlined">Card</Paper>)
+      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('12px')
+      expect(emittedCss()).toContain('border-color:var(--mui-palette-divider)')
+    })
+
+    it('draws table headers in secondary text and rows with the row divider', () => {
+      styled(
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Head</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>Body</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>,
+      )
+      expect(getComputedStyle(screen.getByRole('columnheader', { name: 'Head' })).color).toContain('--mui-palette-text-secondary')
+      expect(getComputedStyle(screen.getByRole('cell', { name: 'Body' })).borderBottomColor).toContain('--mui-palette-rowDivider')
+    })
+
+    it('marks the selected tab with a primary underline', () => {
+      styled(
+        <Tabs value={0}>
+          <Tab label="One" />
+        </Tabs>,
+      )
+      expect(getComputedStyle(screen.getByRole('tab', { name: 'One' })).color).toContain('--mui-palette-primary-main')
+    })
+
+    it('draws links in the primary colour', () => {
+      styled(<Link href="#x">Here</Link>)
+      expect(getComputedStyle(screen.getByRole('link', { name: 'Here' })).color).toContain('--mui-palette-primary-main')
+    })
   })
 })

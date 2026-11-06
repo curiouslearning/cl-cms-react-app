@@ -12,7 +12,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Sections' })
 describe('landing after sign-in (spec 005, T001)', () => {
   it('starts the next person on the default page after a deliberate sign-out (QA D-1)', async () => {
     const { router } = renderApp({ url: '/users', signedInAs: 'admin' })
-    await screen.findByRole('heading', { level: 1, name: 'User Management' })
+    await screen.findByRole('heading', { level: 1, name: 'Users' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
@@ -58,7 +58,7 @@ describe('landing after sign-in (spec 005, T001)', () => {
     it('ends the Google sign-in and starts the next account on the default page after a sign-out (scenarios 1–2)', async () => {
       const { controls, router } = renderApp({ url: '/users', provider: 'firebase' })
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
-      await screen.findByRole('heading', { level: 1, name: 'User Management' })
+      await screen.findByRole('heading', { level: 1, name: 'Users' })
       await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
       expect(controls.googleSignedIn).toBe(false)
       controls.nextGoogleSignIn({ email: 'editor@curiouslearning.org' })
@@ -98,25 +98,29 @@ describe('landing after sign-in (spec 005, T001)', () => {
   // Pages load several things at once, so a session that ended answers 401 to all of them (QA: User Management sends
   // 2 requests, Upload 3). Only the first 401 may record whose session it was (spec 005, T007).
   it.each([
-    ['User Management (2 requests)', 'User Management', '/users'],
-    ['Upload (3 requests)', 'Upload', '/upload'],
-  ])('keeps the expired person through the concurrent 401s of %s: the same person returns', async (_, link, path) => {
+    ['User Management (2 requests)', 'Users', 'Users', '/users'],
+    ['Upload (3 requests)', 'Upload content', 'Upload content', '/upload'],
+  ])('keeps the expired person through the concurrent 401s of %s: the same person returns', async (_, link, heading, path) => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
+    // "Users" is under the collapsed "Advanced" group.
+    if (link === 'Users') await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as admin' }))
-    expect(await screen.findByRole('heading', { level: 1, name: link })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(path)
   })
 
   it.each([
-    ['User Management (2 requests)', 'User Management'],
-    ['Upload (3 requests)', 'Upload'],
+    ['User Management (2 requests)', 'Users'],
+    ['Upload (3 requests)', 'Upload content'],
   ])('keeps the expired person through the concurrent 401s of %s: someone else starts afresh', async (_, link) => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
+    // "Users" is under the collapsed "Advanced" group.
+    if (link === 'Users') await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()

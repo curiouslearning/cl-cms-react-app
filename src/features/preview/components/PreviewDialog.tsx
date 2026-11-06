@@ -220,7 +220,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
             </Stack>
             <Box
               component="ol"
-              sx={{ minHeight: 0, flex: 1, overflow: 'auto', m: 0, px: 1.5, py: 1, listStyle: 'none', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.6 }}
+              sx={{ minHeight: 0, flex: 1, overflow: 'auto', m: 0, px: 1.5, py: 1, listStyle: 'none', typography: 'mono', fontSize: 11, lineHeight: 1.6 }}
             >
               {log.lines.length === 0 ? (
                 <Box component="li" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>

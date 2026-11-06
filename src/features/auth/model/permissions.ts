@@ -30,26 +30,60 @@ export function meets(role: Role, requirement: Requirement): boolean {
   return requirement === 'admin' ? isAdmin(role) : canEdit(role)
 }
 
+/** The sidebar's sections, in order. A group with no visible link is not shown (spec 015, research R5). */
+export type NavGroupId = 'language-library' | 'games' | 'release' | 'advanced'
+
 export interface NavItem {
   readonly label: string
   readonly path: string
+  readonly group: NavGroupId
   /** Minimum requirement to see the item; absent means every signed-in role. */
   readonly requires?: Requirement
 }
 
+export interface NavGroupDef {
+  readonly id: NavGroupId
+  readonly label: string
+  /** A collapsible group is a disclosure, closed unless it holds the current page. */
+  readonly collapsible: boolean
+}
+
+export interface NavGroup extends NavGroupDef {
+  readonly items: NavItem[]
+}
+
+export const NAV_GROUPS: readonly NavGroupDef[] = [
+  { id: 'language-library', label: 'Language library', collapsible: false },
+  { id: 'games', label: 'Games', collapsible: false },
+  { id: 'release', label: 'Release', collapsible: false },
+  { id: 'advanced', label: 'Advanced', collapsible: true },
+]
+
+/**
+ * One label per section: the sidebar link, the breadcrumb and the page heading all use it (spec 015, research R9).
+ * The order within a group is the order here.
+ */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Languages', path: '/languages' },
-  { label: 'Graphemes', path: '/graphemes' },
-  { label: 'Words', path: '/words' },
-  { label: 'Inventory', path: '/inventory' },
-  { label: 'Manifests', path: '/manifests' },
-  { label: 'Upload', path: '/upload' },
-  { label: 'Publish', path: '/publish' },
-  { label: 'Apps', path: '/apps' },
-  { label: 'MCP tokens', path: '/tokens' },
-  { label: 'User Management', path: '/users', requires: 'admin' },
+  { label: 'Languages', path: '/languages', group: 'language-library' },
+  { label: 'Letters & sounds', path: '/graphemes', group: 'language-library' },
+  { label: 'Words', path: '/words', group: 'language-library' },
+  { label: 'Game library', path: '/apps', group: 'games' },
+  { label: 'Content versions', path: '/inventory', group: 'games' },
+  { label: 'Upload content', path: '/upload', group: 'games' },
+  { label: 'Manifests', path: '/manifests', group: 'release' },
+  { label: 'Publish', path: '/publish', group: 'release' },
+  { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
+  { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },
 ]
 
 export function navItemsFor(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.requires || meets(role, item.requires))
+}
+
+/** The links `role` may see, grouped for the sidebar; groups without a link are dropped. */
+export function navGroupsFor(role: Role): NavGroup[] {
+  const items = navItemsFor(role)
+  return NAV_GROUPS.map((group) => ({ ...group, items: items.filter((item) => item.group === group.id) })).filter(
+    (group) => group.items.length > 0,
+  )
 }

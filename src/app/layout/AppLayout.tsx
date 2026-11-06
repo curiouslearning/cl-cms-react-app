@@ -1,19 +1,21 @@
 import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { Suspense, useRef, useState } from 'react'
-import { Outlet } from 'react-router'
+import Drawer from '@mui/material/Drawer'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useTheme } from '@mui/material/styles'
+import { Outlet, useLocation } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
-import { LanguageSelector } from '@/features/current-language'
 import { DeliveryStatusProvider } from '@/features/publish'
 import { errorMessage, SessionExpiredError } from '@/shared/api'
-import { Button } from '@/shared/ui/button'
 import { LoadState } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { DeliveryBannerSlot } from './DeliveryBannerSlot'
-import { SideNav } from './SideNav'
+import { SidebarUserCard } from './SidebarUserCard'
+import { NAV_DRAWER_ID, SIDEBAR_WIDTH, SideNav, SideNavContent } from './SideNav'
+import { SkipLink } from './SkipLink'
+import { TopBar } from './TopBar'
 
 export function AppLayout() {
   const user = useCurrentUser()
@@ -22,6 +24,19 @@ export function AppLayout() {
   // One sign-out at a time: a double click must not send two requests. The ref blocks at once; the state shows it.
   const inFlight = useRef(false)
   const [signingOut, setSigningOut] = useState(false)
+
+  // Narrow screens: the sidebar is a drawer. It closes when the route changes (a chosen link, back/forward).
+  const { pathname } = useLocation()
+  const [navOpen, setNavOpen] = useState(false)
+  const [drawerPath, setDrawerPath] = useState(pathname)
+  if (pathname !== drawerPath) {
+    setDrawerPath(pathname)
+    setNavOpen(false)
+  }
+  // From md up the sidebar is permanent: a drawer left open by a narrow window must close, or MUI's modal keeps
+  // `aria-hidden` on the app and its focus trap after the window widens.
+  const wide = useMediaQuery(useTheme().breakpoints.up('md'))
+  if (wide && navOpen) setNavOpen(false)
 
   const handleSignOut = async () => {
     if (inFlight.current) return
@@ -37,32 +52,25 @@ export function AppLayout() {
       setSigningOut(false)
     }
   }
+  const card = <SidebarUserCard user={user} onSignOut={() => void handleSignOut()} signingOut={signingOut} />
   return (
-    <Box sx={{ minHeight: '100svh' }}>
-      <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 3, py: 2 }}>
-          <Typography sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Curious Reader · Content CMS</Typography>
-          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1.5, color: 'text.secondary', typography: 'body2' }}>
-            {/* The language the Graphemes and Words sections work in (spec 007). */}
-            <LanguageSelector />
-            {/* Decorative: the email next to it says who it is. */}
-            {user.picture ? <Box component="img" src={user.picture} alt="" sx={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} /> : null}
-            <span>
-              {user.email} · {user.role}
-            </span>
-          {/* aria-disabled, not disabled, so a keyboard user's focus stays on the button while it works. */}
-            <Button variant="outline" size="sm" aria-disabled={signingOut || undefined} onClick={() => void handleSignOut()}>
-              Sign out
-            </Button>
-          </Stack>
-        </Stack>
-      </Box>
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        sx={{ mx: 'auto', maxWidth: 1280, px: 2, gap: { xs: 2, md: 3 }, alignItems: { md: 'flex-start' } }}
+    <Box sx={{ display: 'flex', minHeight: '100svh', bgcolor: 'background.default' }}>
+      <SkipLink />
+      <SideNav footer={card} />
+      <Drawer
+        variant="temporary"
+        open={navOpen}
+        onClose={() => setNavOpen(false)}
+        sx={(theme) => ({ [theme.breakpoints.up('md')]: { display: 'none' } })}
+        slotProps={{
+          paper: { id: NAV_DRAWER_ID, role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu', sx: { width: SIDEBAR_WIDTH, maxWidth: '85vw' } },
+        }}
       >
-        <SideNav />
-        <Box component="main" sx={{ minWidth: 0, flex: 1, py: 2.5 }}>
+        <SideNavContent footer={card} onNavigate={() => setNavOpen(false)} />
+      </Drawer>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+        <TopBar menuOpen={navOpen} onMenuClick={() => setNavOpen(true)} />
+        <Box component="main" id="main-content" tabIndex={-1} sx={{ '&:focus, &:focus-visible': { outline: 'none' }, boxSizing: 'border-box', width: '100%', maxWidth: 1296, p: '28px', minWidth: 0 }}>
           <Suspense fallback={<LoadState />}>
             <DeliveryStatusProvider>
               <DeliveryBannerSlot />
@@ -72,7 +80,7 @@ export function AppLayout() {
             </DeliveryStatusProvider>
           </Suspense>
         </Box>
-      </Stack>
+      </Box>
     </Box>
   )
 }

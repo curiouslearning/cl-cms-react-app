@@ -36,4 +36,13 @@ describe('layout pieces (spec 004, T012)', () => {
     expect(getComputedStyle(screen.getByText('secondary')).color).toBe('var(--mui-palette-text-secondary)')
     expect(getComputedStyle(screen.getByRole('alert')).color).toBe('var(--mui-palette-error-main)')
   })
+
+  it('draws code in the mono stack (spec 015, US1 scenario 5)', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Code>sw-2026-10-30.1</Code>
+      </ThemeProvider>,
+    )
+    expect(getComputedStyle(screen.getByText('sw-2026-10-30.1')).fontFamily).toBe(theme.typography.mono.fontFamily)
+  })
 })

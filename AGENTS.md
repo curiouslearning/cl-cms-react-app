@@ -93,7 +93,12 @@ Using another component or icon from an approved MUI package is not a new librar
 - **Tests**: a Jest `<target>.spec.ts(x)` file placed next to the file it tests, using React Testing Library and
   `user-event`. Query by role or label.
 - **UI**: MUI components (per-component imports), thin shared wrappers in `src/shared/ui`, and every color, size
-  and font from the theme in `src/app/theme.ts` via `sx`/`styled`. No utility-class CSS.
+  and font from the theme in `src/app/theme.ts` via `sx`/`styled`. No utility-class CSS. The theme carries the design
+  tokens (page, paper, outline, `controlBorder`, `rowDivider`, `selectedRow`, the six status tones in `palette.status`,
+  the dark `palette.sidebar`), light and dark, with contrast checked in `theme.spec.tsx`. Fonts are free **system font**
+  stacks (sans and the `mono` variant): no web font and no font request. New screens compose the shared building
+  blocks `PageHeader`, `StatusChip`, `SectionCard`, `FilterBar` and `ListDetailLayout` from `src/shared/ui`.
+  Write responsive rules desktop-first with max-width queries, so jsdom (no media queries) renders the desktop layout.
 - **Accessibility**: semantic HTML, accessible names, keyboard support, visible focus, WCAG 2.2 AA (contrast checked
   by `src/app/theme.spec.ts`), and a `jest-axe` check with zero violations for every page and dialog.
 
@@ -110,6 +115,8 @@ Using another component or icon from an approved MUI package is not a new librar
 
 ## 5. Key Paths
 
+- Theme and design tokens: `src/app/theme.ts`; shell (sidebar, top bar, drawer): `src/app/layout/`; shared building
+  blocks: `src/shared/ui/`
 - Constitution: `.specify/memory/constitution.md`
 - Spec Kit templates: `.specify/templates/` (includes `test-plan-template.md`)
 - Feature specs: `specs/<###-feature>/`

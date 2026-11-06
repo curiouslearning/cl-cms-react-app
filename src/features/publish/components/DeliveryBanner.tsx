@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { Button } from '@/shared/ui/button'
 import { RouterLink } from '@/shared/ui/link'
+import type { StatusTone } from '@/shared/ui/status-tones'
 
 import { bannerMeta, deliveryError, OVERALL_LABEL, overallState, publicState, type OverallState } from '../model/deliveryModel'
 import { useDelivery } from './delivery-context'
@@ -14,19 +15,19 @@ import { useDeliveryActions } from './useDeliveryActions'
 
 type Tone = OverallState | 'loading' | 'unavailable'
 
-/** The banner's left edge, in the theme's semantic colors. */
-const EDGE: Record<Tone, string> = {
-  current: 'success.main',
-  queued: 'warning.main',
-  rebuilding: 'primary.main',
-  failed: 'error.main',
-  loading: 'text.secondary',
-  unavailable: 'error.main',
+/** The banner's tint and edge: the design's status tones (spec 015); the state is also always written out. */
+const TONE: Record<Tone, StatusTone> = {
+  current: 'green',
+  queued: 'amber',
+  rebuilding: 'blue',
+  failed: 'red',
+  loading: 'grey',
+  unavailable: 'red',
 }
 
-function Label({ children }: { readonly children: ReactNode }) {
+function Label({ children, tone }: { readonly children: ReactNode; readonly tone: StatusTone }) {
   return (
-    <Box component="strong" sx={{ mr: 1 }}>
+    <Box component="strong" sx={{ mr: 1, color: `status.${tone}.fg` }}>
       {children}
     </Box>
   )
@@ -52,9 +53,10 @@ export function DeliveryBanner() {
         justifyContent: 'space-between',
         gap: 1.5,
         typography: 'caption',
+        borderRadius: '8px',
+        bgcolor: `status.${TONE[tone]}.bg`,
         borderLeftWidth: 4,
-        borderLeftColor: EDGE[tone],
-        ...(tone === 'failed' ? { borderColor: 'error.main' } : {}),
+        borderLeftColor: `status.${TONE[tone]}.fg`,
       }}
     >
       <Box role="status" aria-live="polite" sx={{ minWidth: 0 }}>
@@ -81,7 +83,7 @@ export function DeliveryBanner() {
       return frame(
         'unavailable',
         <>
-          <Label>Delivery status unavailable</Label>
+          <Label tone="red">Delivery status unavailable</Label>
           <Typography component="span" variant="caption" color="error">
             {state.message}
           </Typography>
@@ -106,7 +108,7 @@ export function DeliveryBanner() {
       return frame(
         overall,
         <>
-          <Label>{OVERALL_LABEL[overall]}</Label>
+          <Label tone={TONE[overall]}>{OVERALL_LABEL[overall]}</Label>
           <Typography component="span" variant="caption" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
             {bannerMeta(state.data)}
           </Typography>

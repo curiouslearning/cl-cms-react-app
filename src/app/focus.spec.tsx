@@ -17,14 +17,33 @@ import { renderApp } from './test/renderApp'
  */
 
 const RING = /^2px solid var\(--mui-palette-primary-main\)/
+/** Inside the dark sidebar the ring is the sidebar accent: the primary colour is below 3:1 there (spec 015, research R3). */
+const SIDEBAR_RING = /^2px solid var\(--mui-palette-sidebar-accent\)/
 
 /**
  * The focus ring of the focused element: its own outline, or that of its wrapper (MUI draws it around text fields,
  * selects, checkboxes and radios, whose native control sits inside).
  */
-function focusRing(element: HTMLElement): string {
+function focusRing(element: HTMLElement, ring: RegExp): string {
   const carriers = [element, element.parentElement].filter((e): e is HTMLElement => e !== null)
-  return carriers.map((e) => getComputedStyle(e).outline).find((o) => RING.test(o)) ?? getComputedStyle(element).outline
+  return carriers.map((e) => getComputedStyle(e).outline).find((o) => ring.test(o)) ?? getComputedStyle(element).outline
+}
+
+/**
+ * Whether a rule that targets `element` in its focus-visible state draws `ring`. For the sidebar the cascade between its
+ * own rule and the global one is decided by specificity (`.x:focus-visible` beats `*:focus-visible`), which jsdom does not
+ * evaluate, so the rule is looked up directly instead of through computed style.
+ */
+function declaresRing(element: HTMLElement, ring: RegExp): boolean {
+  return Array.from(document.styleSheets).some((sheet) =>
+    Array.from(sheet.cssRules).some((rule) => {
+      if (!(rule instanceof CSSStyleRule) || !ring.test(rule.style.outline)) return false
+      return rule.selectorText.split(',').some((part) => {
+        const base = part.trim().replace(/:focus-visible$|\.Mui-focusVisible$/, '')
+        return base !== '' && base !== '*' && element.matches(base)
+      })
+    }),
+  )
 }
 
 function describe_(element: Element): string {
@@ -33,10 +52,10 @@ function describe_(element: Element): string {
 
 const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/languages', 'admin', 'Languages'],
-  ['/inventory', 'user', 'Inventory'],
+  ['/inventory', 'user', 'Content versions'],
   ['/manifests/mf-hindi-pilot', 'user', 'Manifests'],
-  ['/tokens', 'user', 'MCP tokens'],
-  ['/users', 'admin', 'User Management'],
+  ['/tokens', 'user', 'MCP & developer tools'],
+  ['/users', 'admin', 'Users'],
 ]
 
 describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
@@ -56,8 +75,9 @@ describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
       if (!(focused instanceof HTMLElement) || focused === document.body || seen.has(focused)) break
       seen.add(focused)
       document.body.setAttribute('data-focus-probe', String(presses)) // invalidates jsdom's computed-style cache
-      const ring = focusRing(focused)
-      if (!RING.test(ring)) missing.push(`${describe_(focused)}: ${ring || 'none'}`)
+      const expected = focused.closest('nav[aria-label="Sections"], section[aria-label="Account"]') ? SIDEBAR_RING : RING
+      const ring = focusRing(focused, expected)
+      if (expected === SIDEBAR_RING ? !declaresRing(focused, expected) : !expected.test(ring)) missing.push(`${describe_(focused)}: ${ring || 'none'}`)
     }
     expect(seen.size).toBeGreaterThan(5)
     expect(missing).toEqual([])

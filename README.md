@@ -1,6 +1,6 @@
-# cl-cms-app
+# Curious Learning · Content Management (cl-cms-app)
 
-The Curious Reader **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
+The Curious Learning **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
 notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
@@ -10,6 +10,16 @@ spec files kept next to the code they test, with `jest-axe` accessibility checks
 [specs/001-cms-frontend](specs/001-cms-frontend/spec.md), [specs/002-resilience](specs/002-resilience/spec.md) (error
 screens, unreachable server, keyboard checks), [specs/003-http-client](specs/003-http-client/spec.md) (the client for
 cl-cms-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
+
+## Design system
+
+The look comes from one MUI theme, `src/app/theme.ts`: the design tokens (page, paper, outline and control borders, the six
+status tones, the dark sidebar), light and dark following the operating system, and the type scale. Fonts are free
+**system font** stacks (Arial or Helvetica, falling back to Liberation Sans; a monospace stack for ids), so nothing is
+downloaded and no font host is contacted. The signed-in shell lives in `src/app/layout/` (dark sidebar with grouped
+navigation, top bar with breadcrumb and language picker, a drawer on narrow screens, a skip link). New screens compose
+the shared building blocks in `src/shared/ui`: `PageHeader`, `StatusChip`, `SectionCard`, `FilterBar` and
+`ListDetailLayout` ([specs/015-ux-visual-design](specs/015-ux-visual-design/spec.md)).
 
 ## Running it
 

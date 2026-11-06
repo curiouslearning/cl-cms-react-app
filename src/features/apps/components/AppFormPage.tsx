@@ -197,7 +197,7 @@ export function AppFormPage() {
   const { id } = useParams()
   return (
     <>
-      <PageHeader title="Apps" />
+      <PageHeader title="Game library" />
       {id === undefined ? <AppForm app={null} /> : <LoadedAppForm key={id} id={id} />}
     </>
   )

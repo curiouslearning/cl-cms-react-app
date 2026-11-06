@@ -122,7 +122,7 @@ export function SignInPage({ onGoogleOffered }: SignInPageProps = {}) {
   return (
     <Stack component="main" sx={{ mx: 'auto', maxWidth: 448, gap: 2, px: 3, py: 8, textAlign: 'center' }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
-        Curious Reader · Content CMS
+        Curious Learning · Content Management
       </Typography>
       {signedOut?.expired ? (
         <Notice tone="info" role="alert">

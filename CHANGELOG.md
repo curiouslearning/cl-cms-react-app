@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **New UX and visual design** ([spec](specs/015-ux-visual-design/spec.md), CLT-151): the signed-in shell has a dark
+  sidebar with the brand block, labelled groups (Language library, Games, Release and a collapsible Advanced), icons,
+  the current-page highlight and, at the bottom, the signed-in person's card with Sign out. A white top bar shows a
+  breadcrumb and the language picker. Below the `md` breakpoint the sidebar is a drawer opened from a menu button
+  ("Open navigation"); a "Skip to content" link comes first. The delivery banner keeps its place and takes the status tones.
+- **Design tokens**: `src/app/theme.ts` carries the mockup's palette (page, paper, outline, control border, row divider,
+  selected row, `info`, the six status tones, the dark sidebar), the type scale, radii and a `mono` typography variant,
+  in light and dark, with the contrast of every pair tested. Inputs and selects use a darker control border
+  (`#8C8A84`, 3:1) than the mockup's, and the sidebar's focus ring is the accent colour, to meet WCAG 2.2 AA.
+- **Shared building blocks** in `src/shared/ui`: `StatusChip`, `SectionCard`, `FilterBar`, `ListDetailLayout`, and
+  `PageHeader` with `eyebrow`, `description` and `actions` (the old `children` still work).
 - **Schema builder** ([spec](specs/013-schema-builder/spec.md), contract
   [v5.1](specs/013-schema-builder/contracts/schema-builder-contract.md)): the CMS now owns each app's content schema.
   Admins design it under **Edit schema** as a tree of fields (text, whole number, number, yes/no, choice list,
@@ -221,6 +232,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Look of every page** (spec 015): warm page background, white cards with 12px corners, orange-brown buttons with
+  8px corners, 28px bold page titles, pill status chips (`Badge` now uses the status tones, same labels), monospace for
+  ids and codes, and the dark scheme re-derived from the same base. Fonts are free system stacks (Arial, Helvetica or
+  Liberation Sans; a monospace stack): nothing is downloaded.
+- **Sign out moved** to the sidebar's user card; the top bar no longer shows the email, role and button.
+- **Section names**: the navigation, the breadcrumb and the page heading now say the same words: Letters & sounds
+  (was Graphemes), Content versions (Inventory), Upload content (Upload), Game library (Apps), MCP & developer tools
+  (MCP tokens), Users (User Management). The product is named "Curious Learning · Content Management" (browser
+  tab, sign-in and error screens, README). The Games group lists Game library first, so the order of sections prefetched
+  after sign-in changed with it.
+- **Dependencies**: none added or removed (no web font package).
 - **Apps** (spec 013): a new app is created with its schema designed in the builder (name, URL and the schema),
   not loaded from the app (the app no longer has to serve a `content-schema.json`); editing an app changes its name
   and URL only. App pages show the active schema version and
@@ -297,6 +319,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **UX and visual design review fixes** ([spec 015](specs/015-ux-visual-design/tasks.md), CLT-151, T022 to T028):
+  the navigation drawer closes when the window reaches `md` (it only hid before, so the app stayed `aria-hidden`
+  behind it); the current page has a non-colour cue (a 3px accent bar and bold text) besides the tint and
+  `aria-current`; shared components: `sx` on `SectionCard`, `FilterBar` and `ListDetailLayout`, `SectionCard`
+  `titleRef` and `titleTabIndex`, `PageHeader` takes `actions` or legacy `children` and a `ReactNode` title,
+  `StatusChip` and `Badge` take `aria-label` only when interactive; the scrollable detail panel is keyboard-focusable;
+  layout nits (user-card initial by whole code point, avatar `referrerPolicy`, menu button `aria-controls`,
+  breadcrumb keys, nav icon slot); the unknown-route page uses `PageHeader` with the title "Not found" so its h1
+  matches the breadcrumb; the Import dialog "asks before replacing unsaved edits" test has a 30 s timeout so it
+  doesn't fail on a loaded machine.
 - **Content Form with several levels open**: each open level (or other list item) now has its own field ids. Before,
   a second open level's fields had no accessible name, and their labels, help, problems and "Not in CMS" hints pointed
   at the first level's fields for screen readers ([spec 009, T017](specs/009-cms-pickers/tasks.md)).

@@ -81,7 +81,7 @@ export function TokenRevealDialog({ created, onClose }: { readonly created: Crea
             component="code"
             ref={valueRef}
             aria-label="Token value"
-            sx={{ display: 'block', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1, typography: 'body2', fontFamily: 'monospace', wordBreak: 'break-all' }}
+            sx={{ display: 'block', bgcolor: 'action.hover', borderRadius: 2, px: 1.5, py: 1, typography: 'mono', fontSize: '0.8125rem', wordBreak: 'break-all' }}
           >
             {created.token}
           </Box>

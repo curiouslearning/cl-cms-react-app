@@ -390,7 +390,7 @@ export function SchemaBuilderPage() {
   } else body = <LoadState />
   return (
     <>
-      <PageHeader title="Apps" />
+      <PageHeader title="Game library" />
       {body}
     </>
   )

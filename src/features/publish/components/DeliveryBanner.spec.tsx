@@ -100,4 +100,34 @@ describe('DeliveryBanner (US6)', () => {
     await userEvent.click(b.getByRole('button', { name: 'Retry' }))
     expect(await b.findByText('Not yet current on PUBLIC')).toBeInTheDocument()
   })
+
+  describe('takes the design tones (spec 015, US2 scenario 7)', () => {
+    const tint = (el: HTMLElement) => getComputedStyle(el).backgroundColor
+
+    it('is amber while it is not yet current, with an 8px frame and the divider border', async () => {
+      renderApp({ url: '/inventory', signedInAs: 'contributor' })
+      const region = await screen.findByRole('region', { name: 'Delivery status' })
+      await within(region).findByText('Not yet current on PUBLIC')
+      expect(tint(region)).toBe('var(--mui-palette-status-amber-bg)')
+      expect(getComputedStyle(region).borderRadius).toBe('8px')
+      expect(within(region).getByText('Not yet current on PUBLIC')).toHaveStyle({ color: 'var(--mui-palette-status-amber-fg)' })
+    })
+
+    it('is red when it failed', async () => {
+      const seed = defaultSeed()
+      seed.delivery.publishError = 'R2 credentials rejected'
+      renderApp({ url: '/inventory', signedInAs: 'contributor', seed })
+      const region = await screen.findByRole('region', { name: 'Delivery status' })
+      await within(region).findByText('Delivery failed')
+      expect(tint(region)).toBe('var(--mui-palette-status-red-bg)')
+    })
+
+    it('is red when its status cannot be loaded', async () => {
+      const { api } = renderApp({ url: '/inventory', signedInAs: 'user' })
+      jest.spyOn(api.publish, 'status').mockRejectedValueOnce(new ApiError('Status service down'))
+      const region = await screen.findByRole('region', { name: 'Delivery status' })
+      await within(region).findByText('Delivery status unavailable')
+      expect(tint(region)).toBe('var(--mui-palette-status-red-bg)')
+    })
+  })
 })

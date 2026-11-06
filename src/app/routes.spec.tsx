@@ -62,7 +62,7 @@ describe('Route error boundaries (US2)', () => {
     expect(await screen.findByRole('heading', { name: "This section couldn't be loaded" })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('A newer version of the CMS may have been released')
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
-    expect(within(nav()).getByRole('link', { name: 'MCP tokens' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav()).getByRole('link', { name: 'MCP & developer tools' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
@@ -84,7 +84,7 @@ describe('Route error boundaries (US2)', () => {
     await screen.findByRole('heading', { name: 'Something went wrong while showing this section' })
     mockInventoryCrash = null
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
   })
 
@@ -117,7 +117,7 @@ describe('Route error boundaries (US2)', () => {
     mockInventoryCrash = null
     await tabTo(user, screen.getByRole('button', { name: 'Try again' }), { shift: true })
     await user.keyboard('{Enter}')
-    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
   })
 })
 

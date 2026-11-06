@@ -25,7 +25,7 @@ export function AppListPage() {
 
   return (
     <>
-      <PageHeader title="Apps" />
+      <PageHeader title="Game library" />
       <Card aria-labelledby="apps-title">
         <CardTitle id="apps-title">All apps</CardTitle>
         {admin ? (

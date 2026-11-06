@@ -21,7 +21,7 @@ export function UploadPage() {
 
   return (
     <>
-      <PageHeader title="Upload" />
+      <PageHeader title="Upload content" />
       {result.status === 'ready' ? (
         <>
           <ReserveEngineCard

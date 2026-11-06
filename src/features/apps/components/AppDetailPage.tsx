@@ -196,7 +196,7 @@ export function AppDetailPage() {
   else body = <LoadState />
   return (
     <>
-      <PageHeader title="Apps" />
+      <PageHeader title="Game library" />
       {body}
     </>
   )

@@ -8,7 +8,7 @@ function Card({ children, ...props }: Omit<ComponentProps<'section'>, 'color' | 
     <Paper
       component="section"
       variant="outlined"
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: 2, mb: 2, borderRadius: 3 }}
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: 2, mb: 2 }}
       {...props}
     >
       {children}

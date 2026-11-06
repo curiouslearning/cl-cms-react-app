@@ -65,7 +65,7 @@ export function RouteErrorPage({ variant, error }: { readonly variant: RouteErro
   return (
     <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
       <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
-        Curious Reader · Content CMS
+        Curious Learning · Content Management
       </Typography>
       {body}
     </Box>

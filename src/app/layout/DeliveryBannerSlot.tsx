@@ -13,7 +13,7 @@ function Frame({ children }: { readonly children: ReactNode }) {
     <Box
       component="section"
       aria-label="Delivery status"
-      sx={{ mb: 2, px: 1.5, py: 1, border: 1, borderColor: 'divider', borderRadius: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}
+      sx={{ mb: 2, px: 1.5, py: 1, border: 1, borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', gap: 1.5 }}
     >
       {children}
     </Box>
