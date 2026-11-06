@@ -13,7 +13,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { DeliveryBannerSlot } from './DeliveryBannerSlot'
 import { SidebarUserCard } from './SidebarUserCard'
-import { SIDEBAR_WIDTH, SideNav, SideNavContent } from './SideNav'
+import { NAV_DRAWER_ID, SIDEBAR_WIDTH, SideNav, SideNavContent } from './SideNav'
 import { SkipLink } from './SkipLink'
 import { TopBar } from './TopBar'
 
@@ -63,7 +63,7 @@ export function AppLayout() {
         onClose={() => setNavOpen(false)}
         sx={(theme) => ({ [theme.breakpoints.up('md')]: { display: 'none' } })}
         slotProps={{
-          paper: { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu', sx: { width: SIDEBAR_WIDTH, maxWidth: '85vw' } },
+          paper: { id: NAV_DRAWER_ID, role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu', sx: { width: SIDEBAR_WIDTH, maxWidth: '85vw' } },
         }}
       >
         <SideNavContent footer={card} onNavigate={() => setNavOpen(false)} />

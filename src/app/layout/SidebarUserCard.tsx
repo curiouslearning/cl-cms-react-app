@@ -7,7 +7,7 @@ import type { SessionUser } from '@/shared/api'
 function initialsOf(user: SessionUser): string {
   const source = user.name?.trim() || user.email
   const words = source.split(/[\s@._-]+/).filter(Boolean)
-  const letters = user.name?.trim() ? words.slice(0, 2).map((word) => word.charAt(0)) : [words[0]?.charAt(0) ?? '']
+  const letters = user.name?.trim() ? words.slice(0, 2).map((word) => Array.from(word)[0] ?? '') : [Array.from(words[0] ?? '')[0] ?? '']
   return letters.join('').toUpperCase()
 }
 
@@ -25,7 +25,7 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
         {user.picture ? (
           // Decorative: the name next to it says who it is.
-          <Box component="img" src={user.picture} alt="" sx={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+          <Box component="img" src={user.picture} alt="" referrerPolicy="no-referrer" sx={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
         ) : (
           <Box
             aria-hidden="true"

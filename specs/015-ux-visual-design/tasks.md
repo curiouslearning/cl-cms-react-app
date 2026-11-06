@@ -107,6 +107,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T025 Fix T007: the detail panel is focusable (`tabIndex=0`) while it is the scroll container (from `lg`), so keyboard users can scroll it (axe `scrollable-region-focusable`)
 
+- [X] T026 Fix T010/T011: small layout nits: the user card initial takes a whole code point (`Array.from`), the avatar `<img>` has `referrerPolicy="no-referrer"`, the menu button has `aria-controls` for the drawer, breadcrumb keys are index plus label, a nav item without an icon reserves the 18px icon slot; `theme.spec.tsx` now documents why the outlined button border is not `controlBorder`
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:

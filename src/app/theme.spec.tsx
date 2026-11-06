@@ -183,6 +183,8 @@ describe('theme (US4, FR-003, FR-004)', () => {
         .replaceAll(' ', '')
 
     it('gives buttons 8px corners and a 40px height, outlined ones the outline border', () => {
+      // The outline border (#D6D3CB, about 1.5:1) is deliberately not the `controlBorder` (3:1): a button's text label
+      // identifies it, so WCAG 1.4.11 is met through the text; only text fields and selects need the 3:1 boundary.
       styled(<Button variant="outlined">Go</Button>)
       const style = getComputedStyle(screen.getByRole('button', { name: 'Go' }))
       expect(style.borderRadius).toBe('8px')

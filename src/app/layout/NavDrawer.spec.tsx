@@ -30,6 +30,13 @@ describe('narrow screens: the navigation drawer (spec 015, US2 scenarios 8 and 9
     expect(css).toMatch(/@media \(max-width:\s*899\.95px\)\s*\{[^}]*display: none/)
   })
 
+  it('has a menu button that controls the drawer dialog', async () => {
+    await shell()
+    expect(menuButton()).toHaveAttribute('aria-controls', 'app-nav-drawer')
+    await userEvent.click(menuButton())
+    expect(await screen.findByRole('dialog', { name: 'Navigation menu' })).toHaveAttribute('id', 'app-nav-drawer')
+  })
+
   it('opens a modal drawer with the navigation, and moves focus into it', async () => {
     await shell()
     await userEvent.click(menuButton())

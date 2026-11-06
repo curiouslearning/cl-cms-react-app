@@ -7,6 +7,7 @@ import { LanguageSelector } from '@/features/current-language'
 import { useLocation } from 'react-router'
 
 import { breadcrumbFor } from './breadcrumbs'
+import { NAV_DRAWER_ID } from './SideNav'
 
 /**
  * The page banner (spec 015): the breadcrumb for the current route and the language picker, on a white bar. No global
@@ -34,6 +35,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
       <IconButton
         aria-label="Open navigation"
         aria-expanded={menuOpen}
+        aria-controls={NAV_DRAWER_ID}
         onClick={onMenuClick}
         sx={(theme) => ({ [theme.breakpoints.up('md')]: { display: 'none' }, mr: -1 })}
       >
@@ -42,7 +44,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
       <Breadcrumbs aria-label="Breadcrumb" sx={{ flex: '1 1 200px', fontSize: '0.8125rem', color: 'text.secondary' }}>
         {crumbs.map((crumb, index) => (
           <Box
-            key={crumb}
+            key={`${String(index)}-${crumb}`}
             component="span"
             {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
             sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 600 : 400 }}

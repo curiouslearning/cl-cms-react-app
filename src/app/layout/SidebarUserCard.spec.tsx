@@ -23,6 +23,11 @@ describe('SidebarUserCard (spec 015, US2 scenario 6)', () => {
     expect(screen.getByText('A')).toBeInTheDocument()
   })
 
+  it('takes the first letter of a word whole, even outside the basic plane', () => {
+    renderThemed(<SidebarUserCard user={{ ...ada, name: '𝒜da Lovelace' }} onSignOut={() => undefined} signingOut={false} />)
+    expect(screen.getByText('𝒜L')).toBeInTheDocument()
+  })
+
   it('shows the picture, decorative, when there is one', () => {
     const { container } = renderThemed(
       <SidebarUserCard user={{ ...ada, picture: 'https://example.org/ada.png' }} onSignOut={() => undefined} signingOut={false} />,
@@ -30,6 +35,7 @@ describe('SidebarUserCard (spec 015, US2 scenario 6)', () => {
     const img = container.querySelector('img')
     expect(img).toHaveAttribute('src', 'https://example.org/ada.png')
     expect(img).toHaveAttribute('alt', '')
+    expect(img).toHaveAttribute('referrerpolicy', 'no-referrer')
     expect(screen.queryByText('AL')).not.toBeInTheDocument()
   })
 

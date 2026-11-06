@@ -19,6 +19,9 @@ import { NavLink, useLocation } from 'react-router'
 
 import { navGroupsFor, useCurrentUser, type NavGroup, type NavItem } from '@/features/auth'
 
+/** The id of the navigation drawer's dialog, which the top bar's menu button controls. */
+export const NAV_DRAWER_ID = 'app-nav-drawer'
+
 /** The sidebar's width at `md` and above (the mockup's 264px). */
 export const SIDEBAR_WIDTH = 264
 
@@ -73,7 +76,7 @@ function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly on
           '&.active': { bgcolor: 'sidebar.active', color: 'sidebar.textStrong', fontWeight: 700, boxShadow: 'inset 3px 0 0 var(--mui-palette-sidebar-accent)', '& svg': { color: 'sidebar.accent' } },
         }}
       >
-        {Icon ? <Icon aria-hidden="true" /> : null}
+        {Icon ? <Icon aria-hidden="true" /> : <Box component="span" aria-hidden="true" sx={{ width: 18, flexShrink: 0 }} />}
         <span>{item.label}</span>
       </Box>
     </Box>
