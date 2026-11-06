@@ -74,7 +74,7 @@ built in parallel, but each is its own commit, in order.
       "No items match these filters" + Clear filters, error + Retry), Previous/Next/"Page p of q" pager, one audio at a
       time; wired into `LibraryPage`; specs: US1 scenarios 3, 5, 6 (list part); US2 scenarios 5, 6; selection by mouse and
       keyboard; a play error is reported in a polite status; jest-axe for each of the five tabs with rows
-- [ ] T011 Detail panel (US3): `AssetDetail.tsx`, `AssetAudio.tsx` (player only), `AssetSounds.tsx`, `AssetUsedBy.tsx`;
+- [X] T011 Detail panel (US3): `AssetDetail.tsx`, `AssetAudio.tsx` (player only), `AssetSounds.tsx`, `AssetUsedBy.tsx`;
       `shared/ui/usage-list.tsx` exports `contentHref(appId, contentId, schemaRevision?)` (existing callers unchanged);
       loading, 404 ("This item no longer exists" + Clear), error + Retry, nothing selected; header with type · key (mono),
       text, gloss, pronunciation, tags; sections as independent components in one column; specs: US3 scenarios 1 to 7

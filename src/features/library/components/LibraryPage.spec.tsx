@@ -248,6 +248,24 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     expect(screen.getByRole('button', { name: 'dog' })).toHaveAttribute('aria-current', 'true')
   })
 
+  it('opens the selected item in the panel named "Asset detail", and says to select one before that', async () => {
+    render('/library?tab=words')
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    expect(aside.getByText('Select an item to see its details.')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'cat' }))
+    expect(await aside.findByRole('heading', { level: 3, name: 'cat' })).toBeInTheDocument()
+    expect(aside.getByText('en.word.cat')).toBeInTheDocument()
+  })
+
+  it('keeps the panel open for an item the filters hide', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const cat = (await mock.api.words.list('en'))[0]
+    render(`/library?tab=words&q=zzz&asset=${cat?.id ?? ''}`, 'user', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    expect(await aside.findByRole('heading', { level: 3, name: 'cat' })).toBeInTheDocument()
+    expect(await screen.findByText('No items match these filters')).toBeInTheDocument()
+  })
+
   it('highlights the selected row from the URL', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const cat = (await mock.api.words.list('en'))[0]

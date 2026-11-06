@@ -6,15 +6,12 @@ import { errorMessage, useApi, type ReferenceKind, type Usage } from '@/shared/a
 import { useAsync } from '@/shared/hooks/useAsync'
 
 import { Card, CardTitle } from './card'
+import { contentHref } from './content-href'
 import { ErrorText, Muted } from './layout'
 import { RouterLink } from './link'
 import { LoadState } from './page'
 
 const NAMES: Readonly<Record<ReferenceKind, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound' }
-
-/** A content's page at the schema revision of the version that uses the item (the content page's `?schemaRevision=`). */
-const contentHref = (u: Usage) =>
-  `/apps/${encodeURIComponent(u.appId)}/contents/${encodeURIComponent(u.contentId)}?schemaRevision=${String(u.schemaRevision)}`
 
 /**
  * Where a grapheme, sound or word is used (spec 013, US7; contract v5 §8.5): one entry per live content version (app,
@@ -27,7 +24,7 @@ export function UsageList({ usages, label = 'Used in' }: { readonly usages: read
     <Box component="ul" aria-label={label} sx={{ m: 0, pl: 2.5, display: 'grid', gap: 1 }}>
       {usages.map((u) => (
         <li key={u.contentVersionId}>
-          <RouterLink to={contentHref(u)}>{`${u.appName} — ${u.contentName} (${u.langCode})`}</RouterLink>
+          <RouterLink to={contentHref(u.appId, u.contentId, u.schemaRevision)}>{`${u.appName} — ${u.contentName} (${u.langCode})`}</RouterLink>
           <Typography component="span" variant="body2" color="textSecondary">
             {` · schema ${u.schemaVersion}${u.active ? ', active' : ', not active'}`}
           </Typography>

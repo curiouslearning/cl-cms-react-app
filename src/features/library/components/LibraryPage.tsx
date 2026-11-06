@@ -10,11 +10,11 @@ import { ApiError, errorMessage, useApi, type Language, type LibraryAssetSummary
 import { useAsync } from '@/shared/hooks/useAsync'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 import { LoadFailure } from '@/shared/ui/load-failure'
-import Typography from '@mui/material/Typography'
 
 import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
 import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
 import { useAudioPlayback } from '../model/useAudioPlayback'
+import { AssetDetail } from './AssetDetail'
 import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
 import { AssetTable } from './AssetTable'
 import { LibraryHeader } from './LibraryHeader'
@@ -167,7 +167,7 @@ function Library({ language }: { readonly language: Language }) {
               />
             )
           }
-          detail={<Typography color="text.secondary">Select an item to see its details.</Typography>}
+          detail={<AssetDetail assetId={view.asset} playback={playback} onClear={() => show({ ...view, asset: null }, false)} />}
         />
       </Box>
     </>
