@@ -102,6 +102,14 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['sentences.usages', 'GET /api/sentences/x1/usages', (a) => a.sentences.usages('x1')],
   ['sentences.uploadAudio', 'PUT /api/sentences/x1/audio', (a) => a.sentences.uploadAudio('x1', new File(['a'], 'k.mp3'))],
   ['sentences.removeAudio', 'DELETE /api/sentences/x1/audio', (a) => a.sentences.removeAudio('x1')],
+  ['library.summary', 'GET /api/library/summary', (a) => a.library.summary('sw')],
+  ['library.assets', 'GET /api/library/assets', (a) => a.library.assets({ language: 'sw', type: 'word' })],
+  ['library.asset', 'GET /api/library/assets/x1', (a) => a.library.asset('x1')],
+  ['library.usages', 'GET /api/library/assets/x1/usages', (a) => a.library.usages('x1')],
+  ['library.createSnapshot', 'POST /api/library/snapshots', (a) => a.library.createSnapshot('sw')],
+  ['library.latestSnapshot', 'GET /api/library/snapshots/latest', (a) => a.library.latestSnapshot('sw')],
+  ['library.snapshot', 'GET /api/library/snapshots/sw-2026-11-06.1', (a) => a.library.snapshot('sw-2026-11-06.1')],
+  ['library.snapshots', 'GET /api/library/snapshots', (a) => a.library.snapshots('sw')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
   ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
@@ -168,19 +176,18 @@ const SYNCHRONOUS = [
 
 
 function memberNames(api: CmsApi): string[] {
-  // `library` is a stub of rejecting members until T005.
-  return Object.entries(api).filter(([namespace]) => namespace !== 'library').flatMap(([namespace, members]: [string, object]) =>
+  return Object.entries(api).flatMap(([namespace, members]: [string, object]) =>
     Object.keys(members).map((member) => `${namespace}.${member}`),
   )
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 114 CmsApi members: 106 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 122 CmsApi members: 114 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(114)
+    expect(names).toHaveLength(122)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(106)
+    expect(REQUESTS).toHaveLength(114)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

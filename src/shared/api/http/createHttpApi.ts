@@ -35,7 +35,7 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 /**
  * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
- * (specs/008-app-management/contracts/app-management-contract.md): all 114 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5; the language library adds syllables and sentences).
+ * (specs/008-app-management/contracts/app-management-contract.md): all 122 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5; the language library adds syllables, sentences and the library and snapshots of spec 016).
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = firebaseGoogleSignIn() }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })

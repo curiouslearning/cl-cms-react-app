@@ -43,7 +43,7 @@ built in parallel, but each is its own commit, in order.
       `<lang>-<date>.<n>`, digest, returns the latest with `unchanged: true` (else a new one, `false`), 400 unknown language; `latestSnapshot` 404 when
       none; `snapshot` 404; `snapshots` newest first); `http/library.ts` is a temporary stub whose members reject with
       `NotImplementedError` (replaced by T005)
-- [ ] T005 Library API, HTTP client: `http/libraryDto.ts` and `http/library.ts` (+ specs with the contract's example
+- [X] T005 Library API, HTTP client: `http/libraryDto.ts` and `http/library.ts` (+ specs with the contract's example
       bodies): `summary`, `assets` (query string omitting unset values), `asset`, `usages`, `createSnapshot`,
       `latestSnapshot`, `snapshot`, `snapshots`; `audioUrl` and `SoundView.audioUrl` made absolute against the API base
       (`baseUrl`) with a version query from `updatedAt`; `unchanged` decoded on the snapshot POST answer; `references[].type` decoded as a string (R10 G7); errors map
