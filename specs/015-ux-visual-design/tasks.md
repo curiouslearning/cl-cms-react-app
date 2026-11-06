@@ -111,6 +111,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T027 Fix T014/FR-027: the unknown-route page uses `PageHeader` (the single h1) titled "Not found", so its h1 matches the breadcrumb (it showed "Page not found" at `h6`); `App.spec.tsx` and `a11y.spec.tsx` check the level-1 name
 
+- [X] T028 Fix test reliability: `ImportDialog.spec.tsx` sets a 30 s timeout for the file (heavy MUI dialog flows take about 10 s of the 15 s default and timed out on a loaded machine); no product code changed
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
