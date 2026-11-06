@@ -2,6 +2,7 @@ import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
+import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 
 import { errorMessage, useApi, type LibraryAssetDetail } from '@/shared/api'
@@ -13,19 +14,18 @@ import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { formatDuration } from '../model/duration'
+import type { AudioPlayback } from '../model/useAudioPlayback'
 import { PanelSection } from './PanelSection'
-
-type State = 'idle' | 'playing' | 'error'
 
 /**
  * A word's, syllable's or sentence's recording (spec 016, FR-016): a native `<audio>` driven by a play/pause button, and
  * its length once the metadata loads, or "No audio yet". The address is the asset's `audioUrl`, which the browser loads
  * with the session.
  */
-export function AssetAudio({ asset, editable = false, onChanged }: { readonly asset: LibraryAssetDetail; readonly editable?: boolean; readonly onChanged?: () => void }) {
+export function AssetAudio({ asset, playback, editable = false, onChanged }: { readonly asset: LibraryAssetDetail; readonly playback: AudioPlayback; readonly editable?: boolean; readonly onChanged?: () => void }) {
   return (
     <PanelSection title="Audio">
-      {asset.audioUrl ? <Player key={asset.audioUrl} url={asset.audioUrl} text={asset.text} /> : <Muted>No audio yet</Muted>}
+      {asset.audioUrl ? <Player key={asset.audioUrl} id={asset.id} url={asset.audioUrl} text={asset.text} playback={playback} /> : <Muted>No audio yet</Muted>}
       {editable ? <AudioActions asset={asset} onChanged={onChanged ?? (() => undefined)} /> : null}
     </PanelSection>
   )
@@ -167,46 +167,33 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
   )
 }
 
-function Player({ url, text }: { readonly url: string; readonly text: string }) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const [state, setState] = useState<State>('idle')
+function Player({ id, url, text, playback }: { readonly id: string; readonly url: string; readonly text: string; readonly playback: AudioPlayback }) {
   const [seconds, setSeconds] = useState<number | null>(null)
-  const playing = state === 'playing'
-
-  const toggle = () => {
-    const element = audio.current
-    if (!element) return
-    if (playing) {
-      element.pause()
-      return
-    }
-    setState('playing')
-    // jsdom and some browsers return nothing from `play()`.
-    const started: unknown = element.play()
-    if (started instanceof Promise) started.catch(() => setState('error'))
-  }
+  const mine = playback.activeId === id
+  const playing = mine && playback.state === 'playing'
+  const failed = mine && playback.state === 'error'
 
   return (
     <Row>
-      <IconButton size="small" aria-label={`${playing ? 'Pause' : 'Play'} audio of ${text}`} onClick={toggle} sx={{ border: 1, borderColor: 'divider' }}>
+      <IconButton
+        size="small"
+        aria-label={`${playing ? 'Pause' : 'Play'} audio of ${text}`}
+        onClick={() => (playing ? playback.stop() : playback.play(id, url))}
+        sx={{ border: 1, borderColor: 'divider' }}
+      >
         {playing ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
       </IconButton>
-      <audio
-        ref={audio}
-        src={url}
-        preload="metadata"
-        onLoadedMetadata={(e) => setSeconds(e.currentTarget.duration)}
-        onPlay={() => setState('playing')}
-        onPause={() => setState('idle')}
-        onEnded={() => setState('idle')}
-        onError={() => setState('error')}
-      />
+      {/* Only for the length: playing goes through the shared playback, so one sound plays at a time (FR-012). */}
+      <audio src={url} preload="metadata" onLoadedMetadata={(e) => setSeconds(e.currentTarget.duration)} />
       {seconds !== null && formatDuration(seconds) ? (
         <Box component="span" sx={{ typography: 'mono', color: 'text.secondary' }}>
           {formatDuration(seconds)}
         </Box>
       ) : null}
-      {state === 'error' ? <ErrorText>Couldn’t play the audio</ErrorText> : null}
+      {/* Always mounted, so the message is announced when it appears. */}
+      <Typography role="status" variant="body2" color="error" sx={{ fontWeight: 600 }}>
+        {failed ? 'Couldn’t play the audio' : null}
+      </Typography>
     </Row>
   )
 }

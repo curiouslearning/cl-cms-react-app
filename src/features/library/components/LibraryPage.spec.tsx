@@ -402,6 +402,54 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
       expect(screen.getByRole('button', { name: 'Play dog' })).toBeInTheDocument()
     })
 
+    it('shares one playback between a row and the panel: the panel player follows the row and starting one stops the other (T026)', async () => {
+      const mock = createMockApi({ signedInAs: 'user' })
+      const [cat, dog] = await mock.api.words.list('en')
+      await mock.api.words.uploadAudio(cat?.id ?? '', mp3())
+      await mock.api.words.uploadAudio(dog?.id ?? '', mp3())
+      render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'user', mock)
+      await table()
+      const aside = within(screen.getByRole('complementary', { name: 'Asset detail' }))
+      await userEvent.click(await aside.findByRole('button', { name: 'Play audio of cat' }))
+      expect(screen.getByRole('button', { name: 'Pause cat' })).toBeInTheDocument()
+      expect(aside.getByRole('button', { name: 'Pause audio of cat' })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Play dog' }))
+      expect(aside.getByRole('button', { name: 'Play audio of cat' })).toBeInTheDocument()
+      expect(FakeAudio.instances[0]?.paused).toBe(true)
+      await userEvent.click(aside.getByRole('button', { name: 'Play audio of cat' }))
+      expect(screen.getByRole('button', { name: 'Play dog' })).toBeInTheDocument()
+      expect(FakeAudio.instances.filter((a) => !a.paused)).toHaveLength(1)
+    })
+
+    it.each([
+      ['a tab change', async () => userEvent.click(screen.getByRole('tab', { name: /^Letters/ }))],
+      ['a filter change', async () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Audio' }), 'linked')],
+      ['a page change', async () => userEvent.click(screen.getByRole('button', { name: 'Next' }))],
+    ])('stops the sound on %s (T026)', async (_name, act) => {
+      const mock = createMockApi({ signedInAs: 'user' })
+      for (let i = 0; i < 60; i += 1) await mock.api.words.create({ languageCode: 'en', text: `w${String(i).padStart(3, '0')}`, segments: [] })
+      await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
+      render('/library?tab=words', 'user', mock)
+      await table()
+      await userEvent.click(screen.getByRole('button', { name: 'Play cat' }))
+      expect(FakeAudio.instances[0]?.paused).toBe(false)
+      await act()
+      await waitFor(() => expect(FakeAudio.instances[0]?.paused).toBe(true))
+    })
+
+    it('stops the sound when the selection is removed (T026)', async () => {
+      const mock = createMockApi({ signedInAs: 'user' })
+      const cat = (await mock.api.words.list('en'))[0]
+      await mock.api.words.uploadAudio(cat?.id ?? '', mp3())
+      render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'user', mock)
+      await table()
+      await userEvent.click(screen.getByRole('button', { name: 'Play cat' }))
+      expect(FakeAudio.instances[0]?.paused).toBe(false)
+      await userEvent.click(await within(screen.getByRole('complementary', { name: 'Asset detail' })).findByRole('button', { name: 'Delete' }))
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(FakeAudio.instances[0]?.paused).toBe(true))
+    })
+
     it('reports a file that cannot be played in a polite status next to the table, and nothing else breaks', async () => {
       const mock = createMockApi({ signedInAs: 'user' })
       await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())

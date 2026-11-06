@@ -148,6 +148,9 @@ built in parallel, but each is its own commit, in order.
       line height at least 1.5; Noto Sans and Noto Sans Arabic as installed-font fallbacks), found by the content review
 - [X] T025 Fix T014/T020: selecting a row by keyboard (Enter or Space) moves focus to the detail heading and announces "Details: <text>" in a polite
       live region; a mouse selection leaves focus alone (select-then-act), found by the frontend review
+- [X] T026 Fix T012/T014: audio playback is single and stoppable: the panel player goes through the rows' `useAudioPlayback` (FR-012), the sound stops
+      when the tab, filter, page or language changes or the selection is removed, its error sits in an always-mounted `role="status"`, and a
+      replaced audio (new `updatedAt`) remounts the player (found by the frontend review)
 
 ## Dependencies and order
 

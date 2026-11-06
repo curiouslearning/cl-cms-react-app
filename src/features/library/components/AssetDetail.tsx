@@ -100,7 +100,7 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
   return (
     <Stack sx={{ gap: 2.5 }}>
       <Header asset={asset} headingRef={heading} />
-      {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
+      {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
       {typeof children === 'function' ? children(asset) : children}

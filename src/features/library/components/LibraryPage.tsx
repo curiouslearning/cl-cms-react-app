@@ -108,6 +108,16 @@ function Library({ language }: { readonly language: Language }) {
   // The type of the item being added, while its dialog is open.
   const [adding, setAdding] = useState<AssetType | null>(null)
   const playback = useAudioPlayback()
+  // Nothing keeps playing under a view that no longer shows it: another tab, filter, page, language, or no selection.
+  const stopPlayback = playback.stop
+  useEffect(() => {
+    stopPlayback()
+  }, [stopPlayback, language.code, view.tab, view.q, view.audio, view.usedBy, view.page])
+  const selected = view.asset
+  useEffect(() => {
+    if (selected === null) stopPlayback()
+  }, [selected, stopPlayback])
+
   // Set when an item is selected by keyboard: the panel then takes focus.
   const [focusDetail, setFocusDetail] = useState<{ readonly id: string; readonly n: number } | null>(null)
   // Bumped when the selected item changes elsewhere (an edit): the panel loads it again.

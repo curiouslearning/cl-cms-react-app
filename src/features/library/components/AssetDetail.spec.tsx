@@ -66,17 +66,15 @@ describe('AssetDetail (spec 016, US3)', () => {
   })
 
   describe('the player (scenario 3)', () => {
-    let play: jest.SpyInstance
-    let pause: jest.SpyInstance
-    beforeEach(() => {
-      play = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-      pause = jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
-    })
-
-    it('has a play/pause button named "Play audio of cat" and the length once the metadata loads', async () => {
+    const withAudio = async () => {
       const mock = createMockApi({ signedInAs: 'user' })
       await mock.api.words.uploadAudio(seedIds.word('cat'), mp3())
-      open(seedIds.word('cat'), mock)
+      return mock
+    }
+
+    it('has a play button named "Play audio of cat" that asks the shared playback to play, and shows the length once the metadata loads', async () => {
+      const pb = playback()
+      open(seedIds.word('cat'), await withAudio(), { pb })
       const button = await panel().findByRole('button', { name: 'Play audio of cat' })
       const audio = document.querySelector('audio')
       expect(audio).toHaveAttribute('preload', 'metadata')
@@ -86,21 +84,32 @@ describe('AssetDetail (spec 016, US3)', () => {
       audio?.dispatchEvent(new Event('loadedmetadata'))
       expect(await panel().findByText('0.8 s')).toBeInTheDocument()
       await userEvent.click(button)
-      expect(play).toHaveBeenCalled()
-      expect(panel().getByRole('button', { name: 'Pause audio of cat' })).toBeInTheDocument()
-      await userEvent.click(panel().getByRole('button', { name: 'Pause audio of cat' }))
-      expect(pause).toHaveBeenCalled()
-      audio?.dispatchEvent(new Event('pause'))
+      expect(pb.play).toHaveBeenCalledWith(seedIds.word('cat'), expect.stringMatching(/^data:audio/))
+    })
+
+    it('shows Pause while its item plays, and Pause stops the shared playback', async () => {
+      const pb = playback({ state: 'playing', activeId: seedIds.word('cat') })
+      open(seedIds.word('cat'), await withAudio(), { pb })
+      await userEvent.click(await panel().findByRole('button', { name: 'Pause audio of cat' }))
+      expect(pb.stop).toHaveBeenCalled()
+    })
+
+    it('stays on Play when another item plays', async () => {
+      open(seedIds.word('cat'), await withAudio(), { pb: playback({ state: 'playing', activeId: 'other' }) })
       expect(await panel().findByRole('button', { name: 'Play audio of cat' })).toBeInTheDocument()
     })
 
-    it('reports audio that cannot be played, and returns to Play at its end', async () => {
-      const mock = createMockApi({ signedInAs: 'user' })
-      await mock.api.words.uploadAudio(seedIds.word('cat'), mp3())
-      play.mockRejectedValueOnce(new Error('no'))
-      open(seedIds.word('cat'), mock)
-      await userEvent.click(await panel().findByRole('button', { name: 'Play audio of cat' }))
-      expect(await panel().findByRole('alert')).toHaveTextContent('Couldn’t play the audio')
+    it('reports audio that cannot be played in an always-mounted status', async () => {
+      const mock = await withAudio()
+      open(seedIds.word('cat'), mock, { pb: playback({ state: 'error', activeId: seedIds.word('cat') }) })
+      await panel().findByRole('button', { name: 'Play audio of cat' })
+      expect(within(screen.getByRole('region', { name: 'Audio' })).getByRole('status')).toHaveTextContent('Couldn’t play the audio')
+    })
+
+    it('keeps the status in the page, empty, while nothing failed', async () => {
+      open(seedIds.word('cat'), await withAudio(), { pb: playback() })
+      await panel().findByRole('button', { name: 'Play audio of cat' })
+      expect(within(screen.getByRole('region', { name: 'Audio' })).getByRole('status')).toBeEmptyDOMElement()
     })
   })
 
