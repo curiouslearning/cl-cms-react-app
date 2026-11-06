@@ -417,6 +417,10 @@ export interface Word {
   readonly hasAudio: boolean
   /** Absolute public link to the recording, fetchable without signing in; `null` without one (contract v3 §5). */
   readonly publicAudioUrl: string | null
+  /** What the word means, for editors (language library); `null` when none. Not in the public projection. */
+  readonly gloss: string | null
+  /** Free labels, at most 20 of 1 to 40 characters each, no duplicates. */
+  readonly tags: readonly string[]
   readonly segments: readonly WordSegment[]
   readonly createdAt: string
   readonly updatedAt: string
@@ -454,12 +458,188 @@ export interface WordInput {
   readonly text: string
   /** Sound ids, in order. */
   readonly segments: readonly string[]
+  /** At most 500 characters; `""` stores none. */
+  readonly gloss?: string
+  readonly tags?: readonly string[]
 }
 
 export interface WordPatch {
   readonly text?: string
   /** Replaces the whole list. */
   readonly segments?: readonly string[]
+  /** `""` clears it. */
+  readonly gloss?: string
+  /** Replaces the whole list. */
+  readonly tags?: readonly string[]
+}
+
+// ── Language library: syllables, sentences, the asset registry and snapshots (spec 016; cl-cms-express-api spec 019) ──
+
+/** A syllable: text plus optional audio (it has no composition). */
+export interface Syllable {
+  readonly id: string
+  /** Stable, e.g. `sw.syllable.ki`; never changes when the text is edited. */
+  readonly key: string
+  readonly languageCode: string
+  readonly text: string
+  readonly hasAudio: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SyllableInput {
+  readonly languageCode: string
+  /** 1 to 100 characters, trimmed. */
+  readonly text: string
+}
+
+export interface SyllablePatch {
+  readonly text?: string
+}
+
+export interface Sentence {
+  readonly id: string
+  readonly key: string
+  readonly languageCode: string
+  readonly text: string
+  readonly gloss: string | null
+  readonly hasAudio: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SentenceInput {
+  readonly languageCode: string
+  /** 1 to 500 characters, trimmed. */
+  readonly text: string
+  /** At most 500 characters; `null` or `""` stores none. */
+  readonly gloss?: string | null
+}
+
+export interface SentencePatch {
+  readonly text?: string
+  /** `null` or `""` clears it. */
+  readonly gloss?: string | null
+}
+
+export type AssetType = 'grapheme' | 'phoneme' | 'syllable' | 'word' | 'sentence'
+export const ASSET_TYPES: readonly AssetType[] = ['grapheme', 'phoneme', 'syllable', 'word', 'sentence']
+
+/** A row of the library registry (contract §1). */
+export interface LibraryAssetSummary {
+  /** The asset's own id: use it with `/api/words/{id}`, `/api/syllables/{id}` and so on. */
+  readonly id: string
+  /** For display and references, e.g. `sw.word.kitabu`. */
+  readonly key: string
+  readonly type: AssetType
+  readonly languageCode: string
+  readonly text: string
+  /** Words and sentences; `null` otherwise. */
+  readonly gloss: string | null
+  /** A word's segments' IPA (or labels) joined by spaces, a phoneme's IPA; `null` otherwise. */
+  readonly pronunciation: string | null
+  /** Words; `[]` otherwise. */
+  readonly tags: readonly string[]
+  readonly audioState: 'linked' | 'missing'
+  /** Absolute, authenticated GET address of the audio; `null` when missing, and for graphemes and phonemes. */
+  readonly audioUrl: string | null
+  /** Graphemes only. */
+  readonly soundsWithAudio: number | null
+  /** Graphemes only. */
+  readonly soundsTotal: number | null
+  readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SoundView {
+  readonly id: string
+  readonly graphemeId: string
+  readonly graphemeText: string
+  readonly phoneme: PhonemeRef
+  readonly hasAudio: boolean
+  readonly audioUrl: string | null
+  readonly sortOrder: number
+}
+
+export interface SegmentView {
+  readonly position: number
+  readonly sound: SoundView
+}
+
+/** The type-specific part of an asset's detail. */
+export type AssetDetailPart =
+  | { readonly type: 'grapheme'; readonly notes: string; readonly hasImage: boolean; readonly sounds: readonly SoundView[] }
+  | { readonly type: 'phoneme'; readonly ipa: string | null; readonly sounds: readonly SoundView[] }
+  | { readonly type: 'syllable' }
+  | { readonly type: 'word'; readonly segments: readonly SegmentView[] }
+  | { readonly type: 'sentence' }
+
+export interface AssetUsedByContent {
+  readonly contentId: string
+  readonly contentName: string
+  readonly langCode: string
+  /** Some live version is on the app's active schema version. */
+  readonly active: boolean
+  /** `type` is a plain string: the contract does not close the set of kinds. */
+  readonly references: readonly { readonly path: string; readonly type: string; readonly id: string }[]
+}
+
+export interface AssetUsedBy {
+  readonly appId: string
+  readonly appName: string
+  readonly contents: readonly AssetUsedByContent[]
+}
+
+export interface LibraryAssetDetail extends LibraryAssetSummary {
+  readonly detail: AssetDetailPart
+  readonly usedBy: readonly AssetUsedBy[]
+}
+
+export interface LibrarySummary {
+  readonly languageCode: string
+  readonly counts: Readonly<Record<AssetType, { readonly total: number; readonly missingAudio: number }>>
+  /** `null` before the first snapshot. */
+  readonly latestSnapshotId: string | null
+}
+
+export interface LibrarySnapshot {
+  /** `<languageCode>-<YYYY-MM-DD>.<n>` */
+  readonly id: string
+  readonly languageCode: string
+  readonly day: string
+  readonly n: number
+  readonly digest: string
+  readonly assetCount: number
+  readonly counts: Readonly<Record<AssetType, number>>
+  readonly createdAt: string
+  readonly createdBy: string
+}
+
+export interface SnapshotItem {
+  readonly assetId: string
+  readonly type: AssetType
+  readonly key: string
+  readonly text: string
+  readonly contentFingerprint: string
+  readonly audioFingerprint: string | null
+}
+
+export interface LibrarySnapshotDetail extends LibrarySnapshot {
+  readonly items: readonly SnapshotItem[]
+}
+
+/** The answer to creating a snapshot: `unchanged` is true when the library equals the latest snapshot (nothing created). */
+export interface CreatedSnapshot extends LibrarySnapshotDetail {
+  readonly unchanged: boolean
+}
+
+export interface Page<T> {
+  readonly items: readonly T[]
+  /** Every match, ignoring paging. */
+  readonly total: number
+  readonly limit: number
+  readonly offset: number
 }
 
 // ── Apps and their contents (spec 008, docs/app-management/contract.md) ──────

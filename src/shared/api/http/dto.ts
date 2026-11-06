@@ -35,9 +35,11 @@ import {
   type ReservedCore,
   type ReservedEngine,
   type ResolvedEntry,
+  type Sentence,
   type SessionInfo,
   type Sound,
   type StaticChanges,
+  type Syllable,
   type TokenPermission,
   type Word,
   type WordSegment,
@@ -439,7 +441,33 @@ export const word: Decoder<Word> = object({
   text: string,
   hasAudio: boolean,
   publicAudioUrl,
+  // Additive fields (contract §6): a server that predates them still loads, with no gloss and no tags.
+  gloss: withDefault(optionalString, null),
+  tags: withDefault(array(string), []),
   segments: array(wordSegment),
+  createdAt: string,
+  updatedAt: string,
+})
+
+// ── Syllables and sentences (language library, contract §4 and §5) ──────────
+
+export const syllable: Decoder<Syllable> = object({
+  id: string,
+  key: string,
+  languageCode: string,
+  text: string,
+  hasAudio: boolean,
+  createdAt: string,
+  updatedAt: string,
+})
+
+export const sentence: Decoder<Sentence> = object({
+  id: string,
+  key: string,
+  languageCode: string,
+  text: string,
+  gloss: optionalString,
+  hasAudio: boolean,
   createdAt: string,
   updatedAt: string,
 })

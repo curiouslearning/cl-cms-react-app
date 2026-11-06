@@ -248,6 +248,8 @@ export const wordJson = {
   text: 'cat',
   hasAudio: false,
   publicAudioUrl: null,
+  gloss: 'a small furry pet',
+  tags: ['animal'],
   segments: [{ position: 0, sound: { ...soundJson, graphemeText: 'c' } }],
   createdAt: T,
   updatedAt: T,

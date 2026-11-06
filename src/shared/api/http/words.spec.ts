@@ -16,6 +16,8 @@ const decoded = {
   text: 'cat',
   hasAudio: false,
   publicAudioUrl: null,
+  gloss: 'a small furry pet',
+  tags: ['animal'],
   segments: [
     {
       position: 0,
@@ -75,6 +77,18 @@ describe('HTTP words (spec 007, contract v1)', () => {
     expect(fake.calls.map((c) => [c.method, c.body])).toEqual([
       ['PATCH', { text: 'cats' }],
       ['PATCH', { text: 'cat', segments: ['s-c'] }],
+    ])
+  })
+
+  it('sends gloss and tags only when given ("" clears a gloss; tags replace the list)', async () => {
+    const { fake, words } = setup({ 'POST /api/words': { status: 201, json: fx.wordJson }, [`PATCH /api/words/${W}`]: { json: fx.wordJson } })
+    await words.create({ languageCode: 'en', text: 'cat', segments: [], gloss: 'pet', tags: ['a'] })
+    await words.update(W, { gloss: '' })
+    await words.update(W, { tags: [] })
+    expect(fake.calls.map((c) => c.body)).toEqual([
+      { languageCode: 'en', text: 'cat', segments: [], gloss: 'pet', tags: ['a'] },
+      { gloss: '' },
+      { tags: [] },
     ])
   })
 

@@ -38,6 +38,8 @@ function word(text: string, withAudio: boolean): Word {
     text,
     hasAudio: withAudio,
     publicAudioUrl: withAudio ? `${API}/words/${id}/audio` : null,
+    gloss: null,
+    tags: [],
     segments: [],
     createdAt: T,
     updatedAt: `${T}-${text}`,

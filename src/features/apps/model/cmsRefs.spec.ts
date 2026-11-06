@@ -14,7 +14,7 @@ const grapheme = (id: string, text: string, sounds: { id: string; label: string;
   createdAt: T,
   updatedAt: T,
 })
-const word = (id: string, text: string, audio: boolean): Word => ({ id, languageCode: 'en', text, hasAudio: audio, publicAudioUrl: null, segments: [], createdAt: T, updatedAt: T })
+const word = (id: string, text: string, audio: boolean): Word => ({ id, languageCode: 'en', text, hasAudio: audio, publicAudioUrl: null, gloss: null, tags: [], segments: [], createdAt: T, updatedAt: T })
 const urls = { sound: (g: string, s: string) => `/g/${g}/s/${s}`, word: (w: string) => `/w/${w}` }
 const graphemes = [grapheme('g1', 'c', [{ id: 's1', label: '/k/', audio: true }, { id: 's2', label: '/s/', audio: false }])]
 const words = [word('w1', 'cat', true)]

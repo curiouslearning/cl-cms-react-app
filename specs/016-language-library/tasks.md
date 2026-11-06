@@ -18,7 +18,7 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 2: API client (foundation for every story)
 
-- [ ] T002 Types and word fields: in `src/shared/api/types.ts` add `AssetType`, `ASSET_TYPES`, `LibraryAssetSummary` (with `pronunciation`),
+- [X] T002 Types and word fields: in `src/shared/api/types.ts` add `AssetType`, `ASSET_TYPES`, `LibraryAssetSummary` (with `pronunciation`),
       `LibraryAssetDetail` (discriminated `detail`), `SoundView`, `SegmentView`, `AssetUsedBy`, `LibrarySummary`,
       `LibrarySnapshot`, `SnapshotItem`, `LibrarySnapshotDetail`, `CreatedSnapshot` (with `unchanged`), `Page<T>`, `Syllable` (text
       and audio, no segments), `Sentence` and their

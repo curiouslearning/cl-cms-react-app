@@ -253,6 +253,23 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.word, fx.wordJson).publicAudioUrl).toBeNull()
   })
 
+  it('reads a word without gloss and tags (a server that predates them) as no gloss and no tags, and decodes them when sent', () => {
+    const { gloss: _g, tags: _t, ...oldWord } = fx.wordJson
+    expect(decode(dto.word, oldWord)).toMatchObject({ gloss: null, tags: [] })
+    expect(decode(dto.word, { ...oldWord, gloss: null, tags: ['a', 'b'] })).toMatchObject({ gloss: null, tags: ['a', 'b'] })
+    expect(decode(dto.word, fx.wordJson)).toMatchObject({ gloss: 'a small furry pet', tags: ['animal'] })
+    expect(() => decode(dto.word, { ...fx.wordJson, tags: 'x' })).toThrow('$.tags')
+  })
+
+  it('reads syllables and sentences (contract §4, §5), dropping unknown fields', () => {
+    const base = { id: 's1', key: 'sw.syllable.ki', languageCode: 'sw', text: 'ki', hasAudio: false, createdAt: fx.T, updatedAt: fx.T, extra: 1 }
+    expect(decode(dto.syllable, base)).toEqual({ id: 's1', key: 'sw.syllable.ki', languageCode: 'sw', text: 'ki', hasAudio: false, createdAt: fx.T, updatedAt: fx.T })
+    expect(decode(dto.sentence, { ...base, gloss: null })).toMatchObject({ gloss: null })
+    expect(decode(dto.sentence, { ...base, gloss: 'hello' })).toMatchObject({ gloss: 'hello' })
+    expect(() => decode(dto.sentence, base)).toThrow('$.gloss')
+    expect(() => decode(dto.syllable, { ...base, hasAudio: 'no' })).toThrow('$.hasAudio')
+  })
+
   it('reads a missing publicAudioUrl as null while the API catches up (spec 009, research R4)', () => {
     const { publicAudioUrl: _sound, ...oldSound } = fx.soundJson
     const { publicAudioUrl: _word, ...oldWord } = fx.wordJson
