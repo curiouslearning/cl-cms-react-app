@@ -33,7 +33,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 - [X] T005 [P] `src/shared/ui/status-chip.tsx` (`StatusChip`, `StatusTone`, `STATUS_TONES`) with `status-chip.spec.tsx`
       (each tone's colours, label shown, native button only with `onClick`, jest-axe); `Badge` maps its variants onto the
       tones (`badge.spec.tsx` updated, labels unchanged)
-- [ ] T006 [P] `PageHeader` extended in `src/shared/ui/page.tsx` (`eyebrow`, `description`, `actions`; `children` kept as the
+- [X] T006 [P] `PageHeader` extended in `src/shared/ui/page.tsx` (`eyebrow`, `description`, `actions`; `children` kept as the
       actions alias; the `h1`) and new `src/shared/ui/section-card.tsx` (`SectionCard`: `section` named by its `h2`,
       `action`, `padding`), with `page.spec.tsx`, `section-card.spec.tsx` and jest-axe
 - [ ] T007 [P] `src/shared/ui/filter-bar.tsx` (`FilterBar`: named group, visible label, end-aligned summary, wraps) with

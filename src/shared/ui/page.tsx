@@ -3,14 +3,44 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
-/** Page heading used by every section. */
-export function PageHeader({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
+export interface PageHeaderProps {
+  /** The page's single `<h1>`. */
+  readonly title: string
+  /** Above the title: a small label, or a language/app picker. */
+  readonly eyebrow?: ReactNode
+  /** Below the title, in secondary text. */
+  readonly description?: ReactNode
+  /** The right-hand side (buttons, links); wraps under the title on narrow widths. */
+  readonly actions?: ReactNode
+  /** The legacy way to pass the actions; used by the pages written before `actions` existed. */
+  readonly children?: ReactNode
+}
+
+/** Page heading used by every section (spec 015): optional eyebrow, the `h1`, an optional description and actions. */
+export function PageHeader({ title, eyebrow, description, actions, children }: PageHeaderProps) {
+  const right = actions ?? children
   return (
-    <Stack direction="row" sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-      <Typography component="h1" variant="h5" sx={{ fontWeight: 600 }}>
-        {title}
-      </Typography>
-      {children}
+    <Stack direction="row" sx={{ mb: 2.5, flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1.5 }}>
+      <Stack sx={{ gap: 0.5, minWidth: 0 }}>
+        {eyebrow ? (
+          <Box sx={{ typography: 'caption', color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            {eyebrow}
+          </Box>
+        ) : null}
+        <Typography component="h1" variant="h1">
+          {title}
+        </Typography>
+        {description ? (
+          <Typography component="div" sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>
+            {description}
+          </Typography>
+        ) : null}
+      </Stack>
+      {right ? (
+        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {right}
+        </Stack>
+      ) : null}
     </Stack>
   )
 }
