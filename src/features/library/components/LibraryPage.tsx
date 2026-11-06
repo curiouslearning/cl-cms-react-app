@@ -14,7 +14,7 @@ import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 
 import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
-import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
+import { offsetOf, PAGE_SIZE, pageCount, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
 import { useAudioPlayback } from '../model/useAudioPlayback'
 import { AddAssetDialog } from './AddAssetDialog'
 import { AssetActions } from './AssetActions'
@@ -91,6 +91,11 @@ function Library({ language }: { readonly language: Language }) {
   const loaded = list.status === 'ready' ? list.data : null
   if (loaded && kept?.page !== loaded) setKept({ key: listKey, page: loaded })
   const current = kept?.key === listKey ? kept.page : null
+  // A page left empty (by a deletion) falls back to the last page that has items.
+  const emptyPage = loaded !== null && loaded.items.length === 0 && loaded.total > 0 && view.page > 1 ? pageCount(loaded.total) : null
+  useEffect(() => {
+    if (emptyPage !== null) show({ ...latestView.current, page: emptyPage }, true)
+  }, [emptyPage, show])
 
   const filter = useCallback(
     (change: FilterChange) => show({ ...latestView.current, ...change, page: 1 }, true),
@@ -105,6 +110,21 @@ function Library({ language }: { readonly language: Language }) {
   // Bumped when the selected item changes elsewhere (an edit): the panel loads it again.
   const [refresh, setRefresh] = useState(0)
   const reloadList = list.reload
+  // Delete: the selection clears, the counts and the list reload, focus goes to the list, and a page left empty by
+  // the deletion falls back to the last page that has items.
+  const tableHeading = useRef<HTMLHeadingElement>(null)
+  const usedByHeading = useRef<HTMLHeadingElement>(null)
+  const [focusTable, setFocusTable] = useState(0)
+  useEffect(() => {
+    if (focusTable > 0) tableHeading.current?.focus()
+  }, [focusTable])
+  const reloadSummary = summary.reload
+  const deleted = useCallback(() => {
+    show({ ...latestView.current, asset: null }, false)
+    reloadSummary()
+    reloadList()
+    setFocusTable((n) => n + 1)
+  }, [show, reloadSummary, reloadList])
   const changed = useCallback(() => {
     setRefresh((n) => n + 1)
     reloadList()
@@ -208,12 +228,15 @@ function Library({ language }: { readonly language: Language }) {
                 selectedId={view.asset}
                 onSelect={(asset) => show({ ...view, asset }, false)}
                 playback={playback}
+                headingRef={tableHeading}
               />
             )
           }
           detail={
-            <AssetDetail assetId={view.asset} refresh={refresh} editable={editable} onChanged={changed} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
-              {editable ? (asset) => <AssetActions asset={asset} onChanged={changed} /> : undefined}
+            <AssetDetail assetId={view.asset} usedByHeadingRef={usedByHeading} refresh={refresh} editable={editable} onChanged={changed} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
+              {editable
+                ? (asset) => <AssetActions asset={asset} onChanged={changed} onDeleted={deleted} onShowUsages={() => usedByHeading.current?.focus()} />
+                : undefined}
             </AssetDetail>
           }
         />

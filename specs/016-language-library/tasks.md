@@ -105,7 +105,7 @@ built in parallel, but each is its own commit, in order.
 - [X] T016 Audio actions (US4 5): `AssetAudio` gains "Upload audio"/"Replace audio" (hidden file input, `checkFile`, `PUT`) and
       "Remove audio" (confirm) for words, syllables and sentences; busy and error states; the row and summary counts
       refresh; specs: upload, replace, remove, refused file (type, 5 MB), 413/415, contributor
-- [ ] T017 Delete (US4 6, 7): Delete in `AssetActions` for all types (confirm, `remove`, `REFERENCED` -> `ReferencedNotice`
+- [X] T017 Delete (US4 6, 7): Delete in `AssetActions` for all types (confirm, `remove`, `REFERENCED` -> `ReferencedNotice`
       with "Show where" moving focus to "Used by", other errors), on success clear the selection, reload summary and list,
       fall back to the last non-empty page, move focus to the table; specs for each type incl. the 409 notice and a phoneme
       plain 409

@@ -4,6 +4,7 @@ import { axe } from 'jest-axe'
 
 import type { Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
 
 import { LibraryPage } from './LibraryPage'
@@ -500,5 +501,62 @@ describe('LibraryPage: audio actions in the panel (spec 016, US4 scenario 5)', (
     await waitFor(() => expect(rowOf('cat').getByText('Audio missing')).toBeInTheDocument())
     await waitFor(() => expect(aside.getByRole('button', { name: 'Upload audio' })).toHaveFocus())
     expect(aside.getByText('No audio yet')).toBeInTheDocument()
+  })
+})
+
+describe('LibraryPage: delete (spec 016, US4 scenarios 6, 7)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const confirmDelete = async (aside: ReturnType<typeof within>, title: string) => {
+    await userEvent.click(await aside.findByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: title })).getByRole('button', { name: 'Delete' }))
+  }
+
+  it('deletes the selected item: the selection clears, counts and list reload, focus moves to the list', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const dog = (await mock.api.words.list('en'))[1]
+    const { router } = render(`/library?tab=words&asset=${dog?.id ?? ''}`, 'user', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await aside.findByRole('heading', { level: 3, name: 'dog' })
+    await confirmDelete(aside, 'Delete word "dog"?')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'dog' })).not.toBeInTheDocument())
+    expect(search(router).get('asset')).toBeNull()
+    expect(await screen.findByRole('tab', { name: 'Words 2' })).toBeInTheDocument()
+    expect(await aside.findByText('Select an item to see its details.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Words' })).toHaveFocus())
+  })
+
+  it('refuses a referenced letter with the notice, and "Show where" moves focus to Used by', async () => {
+    render(`/library?tab=letters&asset=${seedIds.grapheme('c')}`)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await aside.findByRole('heading', { level: 3, name: 'c' })
+    await confirmDelete(aside, 'Delete letter "c"?')
+    expect(await aside.findByText(/is used by 2 contents and can’t be deleted/)).toBeInTheDocument()
+    await userEvent.click(aside.getByRole('button', { name: 'Show where' }))
+    expect(aside.getByRole('heading', { level: 3, name: 'Used by' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'c' })).toBeInTheDocument()
+  })
+
+  it('falls back to the last page that has items when the deletion empties the current one', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    for (let i = 0; i < 47; i += 1) await mock.api.words.create({ languageCode: 'en', text: `w${String(i).padStart(3, '0')}`, segments: [] })
+    // 3 + 47 = 50 words; one more makes a second page of one.
+    const extra = await mock.api.words.create({ languageCode: 'en', text: 'zzz', segments: [] })
+    const { router } = render(`/library?tab=words&page=2&asset=${extra.id}`, 'user', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await aside.findByRole('heading', { level: 3, name: 'zzz' })
+    await confirmDelete(aside, 'Delete word "zzz"?')
+    await waitFor(() => expect(search(router).get('page')).toBeNull())
+    expect(await screen.findByText('Page 1 of 1')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'cat' })).toBeInTheDocument()
+  })
+
+  it('shows no Delete button to a contributor', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const cat = (await mock.api.words.list('en'))[0]
+    render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'contributor', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await aside.findByRole('heading', { level: 3, name: 'cat' })
+    expect(aside.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })

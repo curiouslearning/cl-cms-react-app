@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 
 import type { LibraryAssetSummary, Page } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -38,6 +38,8 @@ export interface AssetTableProps {
   readonly selectedId: string | null
   readonly onSelect: (id: string) => void
   readonly playback: AudioPlayback
+  /** The card's title, which takes focus when the selected item is deleted. */
+  readonly headingRef?: Ref<HTMLHeadingElement>
 }
 
 const appsText = (n: number) => (n === 0 ? 'Not used yet' : `${String(n)} ${n === 1 ? 'app' : 'apps'}`)
@@ -48,10 +50,10 @@ const appsText = (n: number) => (n === 0 ? 'Not used yet' : `${String(n)} ${n ==
  * keyboard acts through its first-cell button; clicking the row is a shortcut to the same action.
  */
 export function AssetTable(props: AssetTableProps) {
-  const { tab, result, loading, error } = props
+  const { tab, result, loading, error, headingRef } = props
   const title = tab.label
   return (
-    <SectionCard title={title} padding="compact">
+    <SectionCard title={title} padding="compact" titleTabIndex={-1} {...(headingRef ? { titleRef: headingRef } : {})}>
       <Box aria-busy={loading || undefined}>
         {result ? <Rows {...props} result={result} /> : error ? <Problem {...props} error={error} /> : <LoadState />}
       </Box>
