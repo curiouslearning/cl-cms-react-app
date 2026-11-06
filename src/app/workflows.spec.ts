@@ -116,9 +116,9 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
       expect(job('request-test-deploy').if).toBe(ON_PUSH_TO_MAIN)
     })
 
-    it('has contents: read only and no Environment (US2-1)', () => {
+    it('has contents: read only and runs in the test Environment (US2-1)', () => {
       expect(job('request-test-deploy').permissions).toEqual({ contents: 'read' })
-      expect(job('request-test-deploy').environment).toBeUndefined()
+      expect(environmentOf(job('request-test-deploy'))).toBe('test')
     })
 
     it('runs one at a time in the concurrency group pin-test, never cancelled (US2-1)', () => {
