@@ -130,7 +130,7 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 6: Delivery
 
-- [ ] T021 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the Language library page, the library/syllables/sentences
+- [X] T021 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the Language library page, the library/syllables/sentences
       client and mock, word gloss and tags; Changed: Graphemes and Words pages replaced by the library with redirects),
       `specs/016-language-library/test-plan.md` from the template (traceability for every acceptance scenario and a row
       per former Graphemes/Words capability, coverage, `npm run verify` and `npm run smoke:prod` results, manual checks:
