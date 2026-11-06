@@ -141,24 +141,25 @@ Spec files are in `src/features/library/components/` unless a path is given. `LP
 
 ### Latest `npm run verify`
 
-Run in Docker (`node:22.23.3-bookworm-slim`) on `016-language-library` rebased on `main` (`a1fb50d`).
+Run in Docker (`node:22.23.3-bookworm-slim`) on `016-language-library` rebased on `main` (`a1fb50d`), after T024 to T030.
 
 | Gate      | Result | Notes |
 | --------- | ------ | ----- |
 | lint      | Pass   | oxlint: 0 warnings, 0 errors |
 | typecheck | Pass   | `tsc -b`, strict |
-| test      | Pass   | 209 suites, 4334 tests; two heavy suites (`a11y.spec.tsx`, `AppFormPage.spec.tsx`) time out when several Docker runs share the machine, and pass when run alone (a11y: 94/94) |
-| build     | Pass   | `library` chunk 16.11 kB gzip, lazy |
-| size      | Pass   | chunk graph: 68 chunks, no cycles; initial JS 137.39 kB gzip (budget 150 kB; 137.38 kB before the feature) |
+| test      | Pass   | 212 suites, 4409 tests. In the first full run five heavy suites (`NavDrawer`, `ImportDialog`, `PublishPage`, `DocumentForm`, `ContentFormPage`) failed (four on 15 to 60 s test timeouts, one on a missing region while the machine was loaded); re-run alone they pass (5 suites, 81 tests) |
+| build     | Pass   | Vite build; the `library` chunk stays lazy |
+| size      | Pass   | chunk graph: 68 chunks, no cycles; initial JS 137.40 kB gzip (budget 150 kB) |
 | `smoke:prod` | Not run | needs Edge or Chrome, not in the Docker image |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| `src/features/library/` | 93.83% | 89.77% | 94.27% | 94.54% |
+| `src/features/library/components` | 93.81% | 91.48% | 95.12% | 94.28% |
+| `src/features/library/model` | 98.24% | 91.78% | 100% | 100% |
 
-(Run on the library, mock library, phrases and HTTP specs: 44 suites, 600 tests.)
+(`npx jest --coverage src/features/library`: 20 suites, 207 tests; `index.ts` is a re-export.)
 
 ## 7. Known Gaps & Risks
 

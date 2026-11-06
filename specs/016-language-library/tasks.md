@@ -163,6 +163,7 @@ built in parallel, but each is its own commit, in order.
       `audioUrl` to `${baseUrl}${path}?v=<updatedAt>` are already specified in `dto.spec.ts` and `libraryDto.spec.ts`. Decision D10: no blob fallback
 - [X] T029 Fix T004: an audio address that does not end up on the API's origin (the page origin when `baseUrl` is empty) or is not http(s) is dropped by the
       HTTP decoder (`absolute()` returns null), so the row has no play button; `data:` and `blob:` stay with the mock, which does not decode (security review, LOW)
+- [X] T030 Docs: `CHANGELOG.md` and `test-plan.md` catch up with T024 to T029 (traceability rows, checklist, known gaps; results refreshed after the final gate)
 
 ## Dependencies and order
 
