@@ -63,7 +63,8 @@ The published image is proposed to cl-cms-infra-tofu as test's new `web` pin; me
 **Acceptance Scenarios**:
 
 1. **Given** `publish-image` succeeded on a push to `main`, **When** `request-test-deploy` runs, **Then** it needs
-   `publish-image`, has only `contents: read`, uses no GitHub Environment, runs one at a time in the concurrency
+   `publish-image`, has only `contents: read`, runs in the GitHub Environment `test` (so it can read `INFRA_REPO_TOKEN` as an
+   Environment secret), runs one at a time in the concurrency
    group `pin-test` without cancelling, and runs `scripts/ci/request-test-deploy.sh` with the published `image-ref`,
    the full history (`fetch-depth: 0`) and the run's `GITHUB_TOKEN`, so `propose-pin.sh` can refuse a commit that is
    not `main`'s tip or is older than the current pin.
@@ -95,7 +96,8 @@ Dev does not exist yet (ENV-PIPELINE.md section 8). A run of its workflow must d
 
 - A push to `main` whose required checks fail: `publish-image` does not run (`needs`).
 - Two merges close together: the pin requests run one after the other, never cancelled (`pin-test`).
-- `request-test-deploy` must not inherit the publisher's identity: it has no `id-token` and no Environment.
+- `request-test-deploy` must not inherit the publisher's identity: it has no `id-token`. It runs in Environment `test` only so it can read
+  `INFRA_REPO_TOKEN` as an Environment secret.
 
 ## Requirements
 

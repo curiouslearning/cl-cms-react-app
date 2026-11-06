@@ -6,7 +6,7 @@
 #
 #   bash scripts/ci/request-test-deploy.sh <workspace-dir>
 #
-# Repository variable INFRA_REPO (owner/name) and repository secret INFRA_REPO_TOKEN (git reads it through an askpass
+# Repository variable INFRA_REPO (owner/name) and Environment secret INFRA_REPO_TOKEN of `test` (git reads it through an askpass
 # helper: never on a command line, never printed); GITHUB_SHA from GitHub Actions. Never add `set -x` to this script.
 
 set -euo pipefail

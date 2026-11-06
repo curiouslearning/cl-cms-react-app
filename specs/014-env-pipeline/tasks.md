@@ -50,3 +50,5 @@ per task; `npm run verify` and `bash scripts/ci/test-ci.sh` pass before each. An
       (`GCP_PUBLISHER_SERVICE_ACCOUNT`) and `request-test-deploy`'s `fetch-depth: 0` and `GITHUB_TOKEN` (still
       `contents: read`); `spec.md` US1-1, US2-1 and `test-plan.md` updated
 - [X] T013 `docs/deploy.md` names the publisher variable as `ci.yml` reads it (`GCP_PUBLISHER_SERVICE_ACCOUNT`, not `GCP_SERVICE_ACCOUNT`)
+- [X] T014 `request-test-deploy` runs in Environment `test`, so `INFRA_REPO_TOKEN` is an Environment secret of `test` (main only), not a repo secret; `docs/deploy.md` updated
+- [X] T015 Follow T014 in the spec and its check: `workflows.spec.ts` expects `request-test-deploy` in Environment `test` (still `contents: read`); `spec.md` US2-1 and the edge case, `test-plan.md` updated
