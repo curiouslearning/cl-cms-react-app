@@ -17,6 +17,7 @@ import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
 import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
 import { useAudioPlayback } from '../model/useAudioPlayback'
 import { AddAssetDialog } from './AddAssetDialog'
+import { AssetActions } from './AssetActions'
 import { AssetDetail } from './AssetDetail'
 import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
 import { AssetTable } from './AssetTable'
@@ -101,6 +102,13 @@ function Library({ language }: { readonly language: Language }) {
   // The type of the item being added, while its dialog is open.
   const [adding, setAdding] = useState<AssetType | null>(null)
   const playback = useAudioPlayback()
+  // Bumped when the selected item changes elsewhere (an edit): the panel loads it again.
+  const [refresh, setRefresh] = useState(0)
+  const reloadList = list.reload
+  const changed = useCallback(() => {
+    setRefresh((n) => n + 1)
+    reloadList()
+  }, [reloadList])
   const filtered = view.q !== '' || view.audio !== 'any' || view.usedBy !== 'any'
   const refused = list.status === 'error' && view.usedBy !== 'any' && isBadRequest(list.error)
 
@@ -203,7 +211,11 @@ function Library({ language }: { readonly language: Language }) {
               />
             )
           }
-          detail={<AssetDetail assetId={view.asset} playback={playback} onClear={() => show({ ...view, asset: null }, false)} />}
+          detail={
+            <AssetDetail assetId={view.asset} refresh={refresh} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
+              {editable ? (asset) => <AssetActions asset={asset} onChanged={changed} /> : undefined}
+            </AssetDetail>
+          }
         />
       </Box>
     </>

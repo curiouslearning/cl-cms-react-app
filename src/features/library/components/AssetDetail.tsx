@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { ReactNode, Ref } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 
 import { errorMessage, isNotFound, useApi, type LibraryAssetDetail } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -27,8 +27,8 @@ export interface AssetDetailProps {
   /** Clears the selection (the "no longer exists" state). */
   readonly onClear: () => void
   readonly usedByHeadingRef?: Ref<HTMLHeadingElement>
-  /** More sections, appended to the column (the actions; later features). */
-  readonly children?: ReactNode
+  /** More sections, appended to the column (the actions; later features); a function gets the loaded asset. */
+  readonly children?: ReactNode | ((asset: LibraryAssetDetail) => ReactNode)
 }
 
 /** The panel beside the list (spec 016, FR-014 to FR-020): the selected asset as a column of independent sections. */
@@ -39,7 +39,15 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
 
 function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, children }: AssetDetailProps & { readonly assetId: string }) {
   const api = useApi()
-  const result = useAsync(() => api.library.asset(assetId), [api, assetId, refresh])
+  const result = useAsync(() => api.library.asset(assetId), [api, assetId])
+  // A change elsewhere (an edit, an audio upload) reloads the asset, keeping the panel's content on screen meanwhile.
+  const seen = useRef(refresh)
+  const { reload } = result
+  useEffect(() => {
+    if (seen.current === refresh) return
+    seen.current = refresh
+    reload()
+  }, [refresh, reload])
   if (result.status === 'error') {
     if (isNotFound(result.error)) {
       return (
@@ -61,7 +69,7 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, chi
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} /> : null}
       <AssetSounds asset={asset} playback={playback} />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
-      {children}
+      {typeof children === 'function' ? children(asset) : children}
     </Stack>
   )
 }

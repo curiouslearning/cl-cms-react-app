@@ -452,3 +452,32 @@ describe('LibraryPage: add or upload (spec 016, US4)', () => {
     expect(await screen.findByRole('dialog', { name: 'Add a sentence' })).toBeInTheDocument()
   })
 })
+
+describe('LibraryPage: edit (spec 016, US4 scenario 4)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('updates the row and the panel in place after saving, keeping the page and the selection', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const cat = (await mock.api.words.list('en'))[0]
+    const { router } = render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'user', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await userEvent.click(await aside.findByRole('button', { name: 'Edit' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit word' }))
+    await userEvent.clear(await dialog.findByLabelText('Gloss'))
+    await userEvent.type(dialog.getByLabelText('Gloss'), 'a purring pet')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'cat' })).toHaveTextContent('“a purring pet” · /k æ t/'))
+    expect(await aside.findByText('“a purring pet” · /k æ t/')).toBeInTheDocument()
+    expect(search(router).get('asset')).toBe(cat?.id)
+  })
+
+  it('shows no Edit button to a contributor', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const cat = (await mock.api.words.list('en'))[0]
+    render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'contributor', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    await aside.findByRole('heading', { level: 3, name: 'cat' })
+    expect(aside.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+})

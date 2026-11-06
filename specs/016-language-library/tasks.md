@@ -99,7 +99,7 @@ built in parallel, but each is its own commit, in order.
       audio file for words, syllables and sentences (checked with `checkFile`), upload after create, partial-failure message,
       select the new item and reload summary and list; "Add or upload" in `LibraryHeader` for editors; contributors see no
       button and the read-only note; specs for each type, partial failure and jest-axe per dialog
-- [ ] T015 Edit (US4 4, 8): `EditAssetDialog` and `AssetActions` (Edit button; grapheme edit = form + image + sounds section;
+- [X] T015 Edit (US4 4, 8): `EditAssetDialog` and `AssetActions` (Edit button; grapheme edit = form + image + sounds section;
       others = their form with `allowDelete={false}`); saving updates the row and panel in place (`refresh` counter), the
       list keeps its page; specs per type and jest-axe per dialog
 - [ ] T016 Audio actions (US4 5): `AssetAudio` gains "Upload audio"/"Replace audio" (hidden file input, `checkFile`, `PUT`) and
