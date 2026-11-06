@@ -48,6 +48,14 @@ describe('FilterBar (spec 015, US3 scenario 4)', () => {
     expect(group.lastElementChild).toBe(summary)
   })
 
+  it('keeps the bottom margin by default and lets sx override it', () => {
+    const { unmount } = renderThemed(<FilterBar>x</FilterBar>)
+    expect(getComputedStyle(screen.getByRole('group')).marginBottom).toBe('calc(1.5 * var(--mui-spacing))')
+    unmount()
+    renderThemed(<FilterBar sx={{ mb: 0 }}>x</FilterBar>)
+    expect(getComputedStyle(screen.getByRole('group')).marginBottom).toBe('0px')
+  })
+
   it('wraps when there is no room', () => {
     renderThemed(<Example />)
     expect(getComputedStyle(screen.getByRole('group')).flexWrap).toBe('wrap')

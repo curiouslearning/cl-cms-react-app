@@ -15,6 +15,11 @@ describe('ListDetailLayout (spec 015, US3 scenario 5)', () => {
     expect(aside).toHaveTextContent('Pick an item.')
   })
 
+  it('merges sx last into the outer grid', () => {
+    renderThemed(<ListDetailLayout list={<p>l</p>} detail={<p>d</p>} detailLabel="X" sx={{ gap: 4 }} />)
+    expect(getComputedStyle(screen.getByRole('complementary').parentElement as HTMLElement).gap).toBe('calc(4 * var(--mui-spacing))')
+  })
+
   it('puts the list before the panel in reading and focus order', () => {
     renderThemed(example)
     const list = screen.getByText('The list')

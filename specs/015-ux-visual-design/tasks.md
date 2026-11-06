@@ -103,6 +103,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T023 Fix T010: the current nav item has a non-colour cue (3px accent bar on the left, weight 700) besides `aria-current` and the tint
 
+- [X] T024 Fix T005 to T008: shared component API, additive. `SectionCard`, `FilterBar` and `ListDetailLayout` take `sx` (merged last); `SectionCard` takes `titleRef` and `titleTabIndex`; `PageHeader` `actions` and legacy `children` are mutually exclusive and `title` is a `ReactNode`; `StatusChip` and `Badge` take `aria-label` only with `onClick`
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:

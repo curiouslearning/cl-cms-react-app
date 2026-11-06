@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 
 export interface ListDetailLayoutProps {
@@ -8,6 +9,8 @@ export interface ListDetailLayoutProps {
   readonly detail: ReactNode
   /** The panel's accessible name, for example "Asset detail". */
   readonly detailLabel: string
+  /** Merged last into the outer grid. */
+  readonly sx?: SxProps<Theme>
 }
 
 /**
@@ -15,16 +18,19 @@ export interface ListDetailLayoutProps {
  * sticky, stacked (list first, then the panel) below it. The desktop layout is the default and narrow screens are
  * handled with a max-width query, so a test environment without media queries renders the desktop layout.
  */
-export function ListDetailLayout({ list, detail, detailLabel }: ListDetailLayoutProps) {
+export function ListDetailLayout({ list, detail, detailLabel, sx }: ListDetailLayoutProps) {
   return (
     <Box
-      sx={(theme) => ({
-        display: 'grid',
-        gap: 2,
-        alignItems: 'start',
-        gridTemplateColumns: 'minmax(0, 3fr) minmax(320px, 1fr)',
-        [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
-      })}
+      sx={[
+        (theme) => ({
+          display: 'grid',
+          gap: 2,
+          alignItems: 'start',
+          gridTemplateColumns: 'minmax(0, 3fr) minmax(320px, 1fr)',
+          [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+        }),
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
     >
       <Box sx={{ minWidth: 0 }}>{list}</Box>
       <Box

@@ -51,14 +51,16 @@ describe('PageHeader and LoadState (spec 004, T006)', () => {
     expect(screen.getByRole('button', { name: 'Add word' })).toBeInTheDocument()
   })
 
-  it('prefers `actions` over the legacy children', () => {
-    renderThemed(
-      <PageHeader title="Words" actions={<button type="button">New</button>}>
-        <button type="button">Old</button>
-      </PageHeader>,
-    )
-    expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Old' })).toBeNull()
+  it('keeps a node title as the single level-1 heading', () => {
+    renderThemed(<PageHeader title={<>Words <span>(Swahili)</span></>} />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Words (Swahili)')
+  })
+
+  it('does not accept `actions` together with the legacy children (a type error)', () => {
+    // @ts-expect-error actions and children are mutually exclusive
+    const both = <PageHeader title="Words" actions={<button type="button">New</button>}><span /></PageHeader>
+    expect(both).toBeTruthy()
   })
 
   it('wraps the actions under the title when there is no room', () => {

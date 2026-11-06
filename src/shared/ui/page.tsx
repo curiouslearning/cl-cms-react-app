@@ -3,18 +3,29 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
-export interface PageHeaderProps {
-  /** The page's single `<h1>`. */
-  readonly title: string
+interface PageHeaderBase {
+  /** The page's single `<h1>`; a node is allowed (for example a name with a visually hidden suffix), but it stays one h1. */
+  readonly title: ReactNode
   /** Above the title: a small label, or a language/app picker. */
   readonly eyebrow?: ReactNode
   /** Below the title, in secondary text. */
   readonly description?: ReactNode
-  /** The right-hand side (buttons, links); wraps under the title on narrow widths. */
-  readonly actions?: ReactNode
-  /** The legacy way to pass the actions; used by the pages written before `actions` existed. */
-  readonly children?: ReactNode
 }
+
+/** The right-hand side (buttons, links); wraps under the title on narrow widths. */
+interface PageHeaderWithActions extends PageHeaderBase {
+  readonly actions?: ReactNode
+  readonly children?: never
+}
+
+/** @deprecated The legacy way to pass the actions, used by the pages written before `actions` existed. Use `actions`. */
+interface PageHeaderWithChildren extends PageHeaderBase {
+  readonly children?: ReactNode
+  readonly actions?: never
+}
+
+/** `actions` and the legacy `children` are mutually exclusive. */
+export type PageHeaderProps = PageHeaderWithActions | PageHeaderWithChildren
 
 /** Page heading used by every section (spec 015): optional eyebrow, the `h1`, an optional description and actions. */
 export function PageHeader({ title, eyebrow, description, actions, children }: PageHeaderProps) {

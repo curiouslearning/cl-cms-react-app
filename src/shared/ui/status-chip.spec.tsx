@@ -39,6 +39,12 @@ describe('StatusChip (spec 015, US1 scenario 3 and 6)', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  it('takes aria-label only as a button (a type error on the plain chip)', () => {
+    // @ts-expect-error a plain chip has no role to name
+    const plain = <StatusChip tone="grey" aria-label="x">Plain</StatusChip>
+    expect(plain).toBeTruthy()
+  })
+
   it('passes a title through', () => {
     render(<StatusChip tone="blue" title="In development">Dev</StatusChip>)
     expect(screen.getByTitle('In development')).toHaveTextContent('Dev')

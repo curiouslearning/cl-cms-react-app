@@ -1,11 +1,30 @@
 import { screen } from '@testing-library/react'
 import { axe } from 'jest-axe'
+import { createRef } from 'react'
 
 import { renderThemed } from '@/test/style'
 
 import { SectionCard } from './section-card'
 
 describe('SectionCard (spec 015, US3 scenario 1)', () => {
+  it('keeps the bottom margin by default and lets sx override it', () => {
+    const { unmount } = renderThemed(<SectionCard title="A">x</SectionCard>)
+    expect(getComputedStyle(screen.getByRole('region')).marginBottom).toBe('calc(2 * var(--mui-spacing))')
+    unmount()
+    renderThemed(<SectionCard title="A" sx={{ mb: 0 }}>x</SectionCard>)
+    expect(getComputedStyle(screen.getByRole('region')).marginBottom).toBe('0px')
+  })
+
+  it('lets a page focus the title through titleRef and titleTabIndex', () => {
+    const ref = createRef<HTMLHeadingElement>()
+    renderThemed(<SectionCard title="A" titleRef={ref} titleTabIndex={-1}>x</SectionCard>)
+    const heading = screen.getByRole('heading', { level: 2, name: 'A' })
+    expect(ref.current).toBe(heading)
+    expect(heading).toHaveAttribute('tabindex', '-1')
+    ref.current?.focus()
+    expect(heading).toHaveFocus()
+  })
+
   it('is a section named by its level-2 title', () => {
     renderThemed(<SectionCard title="Languages">content</SectionCard>)
     const region = screen.getByRole('region', { name: 'Languages' })
