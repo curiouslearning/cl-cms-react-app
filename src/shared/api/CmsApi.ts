@@ -41,6 +41,12 @@ import type {
   PhonemeInput,
   PhonemePatch,
   PreparedContentVersion,
+  Sentence,
+  SentenceInput,
+  SentencePatch,
+  Syllable,
+  SyllableInput,
+  SyllablePatch,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
@@ -83,6 +89,8 @@ export interface CmsApi {
   readonly graphemes: GraphemesApi
   readonly phonemes: PhonemesApi
   readonly words: WordsApi
+  readonly syllables: SyllablesApi
+  readonly sentences: SentencesApi
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
@@ -223,6 +231,40 @@ export interface WordsApi {
   audioUrl(id: string, version?: string): string
   /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
   usages(id: string): Promise<Usage[]>
+}
+
+/**
+ * Syllables (language library, contract §4: `/api/syllables`): text plus optional audio. Reads: any signed-in role;
+ * writes: editors. Files are read through the synchronous URL builder, with an optional `?v=` cache version.
+ */
+export interface SyllablesApi {
+  /** The language's syllables, sorted by text. */
+  list(languageCode: string): Promise<Syllable[]>
+  /** Rejects with `ApiError` status 404 when the syllable does not exist. */
+  get(id: string): Promise<Syllable>
+  /** 409 when the text is taken in the language. */
+  create(input: SyllableInput): Promise<Syllable>
+  update(id: string, patch: SyllablePatch): Promise<Syllable>
+  /** 409 `REFERENCED` while a live content references it. */
+  remove(id: string): Promise<void>
+  usages(id: string): Promise<Usage[]>
+  /** Resolves to the syllable, now with its audio (`PUT …/audio` → `Syllable`). */
+  uploadAudio(id: string, file: File): Promise<Syllable>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
+}
+
+/** Sentences (language library, contract §5: `/api/sentences`): as syllables, plus a gloss. */
+export interface SentencesApi {
+  list(languageCode: string): Promise<Sentence[]>
+  get(id: string): Promise<Sentence>
+  create(input: SentenceInput): Promise<Sentence>
+  update(id: string, patch: SentencePatch): Promise<Sentence>
+  remove(id: string): Promise<void>
+  usages(id: string): Promise<Usage[]>
+  uploadAudio(id: string, file: File): Promise<Sentence>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

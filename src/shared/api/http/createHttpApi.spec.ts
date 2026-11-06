@@ -86,6 +86,22 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.remove', 'DELETE /api/words/w1', (a) => a.words.remove('w1')],
   ['words.uploadAudio', 'PUT /api/words/w1/audio', (a) => a.words.uploadAudio('w1', new File(['a'], 'cat.mp3'))],
   ['words.removeAudio', 'DELETE /api/words/w1/audio', (a) => a.words.removeAudio('w1')],
+  ['syllables.list', 'GET /api/syllables', (a) => a.syllables.list('sw')],
+  ['syllables.get', 'GET /api/syllables/x1', (a) => a.syllables.get('x1')],
+  ['syllables.create', 'POST /api/syllables', (a) => a.syllables.create({ languageCode: 'sw', text: 'ki' })],
+  ['syllables.update', 'PATCH /api/syllables/x1', (a) => a.syllables.update('x1', { text: 'ka' })],
+  ['syllables.remove', 'DELETE /api/syllables/x1', (a) => a.syllables.remove('x1')],
+  ['syllables.usages', 'GET /api/syllables/x1/usages', (a) => a.syllables.usages('x1')],
+  ['syllables.uploadAudio', 'PUT /api/syllables/x1/audio', (a) => a.syllables.uploadAudio('x1', new File(['a'], 'k.mp3'))],
+  ['syllables.removeAudio', 'DELETE /api/syllables/x1/audio', (a) => a.syllables.removeAudio('x1')],
+  ['sentences.list', 'GET /api/sentences', (a) => a.sentences.list('sw')],
+  ['sentences.get', 'GET /api/sentences/x1', (a) => a.sentences.get('x1')],
+  ['sentences.create', 'POST /api/sentences', (a) => a.sentences.create({ languageCode: 'sw', text: 'ki' })],
+  ['sentences.update', 'PATCH /api/sentences/x1', (a) => a.sentences.update('x1', { text: 'ka' })],
+  ['sentences.remove', 'DELETE /api/sentences/x1', (a) => a.sentences.remove('x1')],
+  ['sentences.usages', 'GET /api/sentences/x1/usages', (a) => a.sentences.usages('x1')],
+  ['sentences.uploadAudio', 'PUT /api/sentences/x1/audio', (a) => a.sentences.uploadAudio('x1', new File(['a'], 'k.mp3'))],
+  ['sentences.removeAudio', 'DELETE /api/sentences/x1/audio', (a) => a.sentences.removeAudio('x1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
   ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
@@ -146,6 +162,8 @@ const SYNCHRONOUS = [
   'graphemes.imageUrl',
   'graphemes.soundAudioUrl',
   'words.audioUrl',
+  'syllables.audioUrl',
+  'sentences.audioUrl',
 ] as const
 
 
@@ -156,12 +174,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 96 CmsApi members: 90 requests and 6 synchronous ones, with no stubs', () => {
+  it('covers all 114 CmsApi members: 106 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(96)
+    expect(names).toHaveLength(114)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(90)
+    expect(REQUESTS).toHaveLength(106)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

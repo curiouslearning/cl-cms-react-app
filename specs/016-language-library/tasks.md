@@ -27,7 +27,7 @@ built in parallel, but each is its own commit, in order.
       `gloss`), the mock (`WordRecord`, `toWord`, create/update validation: gloss <= 500, tags <= 20, each 1-40 trimmed,
       no duplicates, 400 otherwise), `sw` fixtures with glosses and tags; specs `dto.spec.ts`, `words.spec.ts`,
       `lexicon.spec.ts` (red first: absent fields default; a PATCH replaces tags); fix any spec reading the old `Word`
-- [ ] T003 Syllables and Sentences APIs: `SyllablesApi` and `SentencesApi` in `CmsApi.ts` (members as the plan), `syllables`
+- [X] T003 Syllables and Sentences APIs: `SyllablesApi` and `SentencesApi` in `CmsApi.ts` (members as the plan), `syllables`
       and `sentences` on `CmsApi`; `http/syllables.ts`, `http/sentences.ts` (+ specs with contract-shaped fixtures: list,
       create `201`, patch, delete `204`/`409 REFERENCED`, usages, `PUT` multipart audio, `DELETE` audio, `audioUrl`) and
       their decoders in `dto.ts`; mock `phrases.ts` (`mockSyllables`, `mockSentences`: validation, text unique per

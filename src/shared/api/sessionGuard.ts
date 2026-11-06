@@ -44,6 +44,8 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     graphemes: guardNamespace(api.graphemes, generation, notify),
     phonemes: guardNamespace(api.phonemes, generation, notify),
     words: guardNamespace(api.words, generation, notify),
+    syllables: guardNamespace(api.syllables, generation, notify),
+    sentences: guardNamespace(api.sentences, generation, notify),
     apps: guardNamespace(api.apps, generation, notify),
     schemas: guardNamespace(api.schemas, generation, notify),
     appContents: guardNamespace(api.appContents, generation, notify),
