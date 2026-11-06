@@ -4,14 +4,19 @@ import Tabs from '@mui/material/Tabs'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { canEdit, useCurrentUser } from '@/features/auth'
 import { RequireLanguage } from '@/features/current-language'
 import { ApiError, errorMessage, useApi, type Language, type LibraryAssetSummary, type Page } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { ListDetailLayout } from '@/shared/ui/list-detail'
 import { LoadFailure } from '@/shared/ui/load-failure'
+import Typography from '@mui/material/Typography'
 
 import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
 import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
+import { useAudioPlayback } from '../model/useAudioPlayback'
 import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
+import { AssetTable } from './AssetTable'
 import { LibraryHeader } from './LibraryHeader'
 
 function isBadRequest(error: unknown): boolean {
@@ -85,6 +90,10 @@ function Library({ language }: { readonly language: Language }) {
     [show],
   )
   const clearFilters = useCallback(() => show({ ...latestView.current, audio: 'any', usedBy: 'any', q: '', page: 1 }, true), [show])
+  const user = useCurrentUser()
+  const editable = canEdit(user.role)
+  const playback = useAudioPlayback()
+  const filtered = view.q !== '' || view.audio !== 'any' || view.usedBy !== 'any'
   const refused = list.status === 'error' && view.usedBy !== 'any' && isBadRequest(list.error)
 
   return (
@@ -135,6 +144,30 @@ function Library({ language }: { readonly language: Language }) {
           result={current ? { shown: current.items.length, total: current.total } : null}
           snapshotId={summary.status === 'ready' ? summary.data.latestSnapshotId : undefined}
           problem={refused ? errorMessage(list.error) : null}
+        />
+        <ListDetailLayout
+          detailLabel="Asset detail"
+          list={
+            refused ? null : (
+              <AssetTable
+                tab={tabOf(view.tab)}
+                languageName={language.displayName}
+                result={current}
+                loading={list.status === 'loading'}
+                error={list.status === 'error' ? errorMessage(list.error) : null}
+                onRetry={list.reload}
+                filtered={filtered}
+                onClearFilters={clearFilters}
+                editable={editable}
+                page={view.page}
+                onPage={(page) => show({ ...view, page }, true)}
+                selectedId={view.asset}
+                onSelect={(asset) => show({ ...view, asset }, false)}
+                playback={playback}
+              />
+            )
+          }
+          detail={<Typography color="text.secondary">Select an item to see its details.</Typography>}
         />
       </Box>
     </>

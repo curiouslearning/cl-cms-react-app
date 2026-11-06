@@ -188,3 +188,216 @@ describe('LibraryPage: filter bar (spec 016, US2)', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('')
   })
 })
+
+const mp3 = () => new File(['a'], 'a.mp3', { type: 'audio/mpeg' })
+const table = () => screen.findByRole('table')
+const rowOf = (text: string) => {
+  const button = screen.getByRole('button', { name: text })
+  const tr = button.closest('tr')
+  if (!tr) throw new Error(`no row for ${text}`)
+  return within(tr)
+}
+
+describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('lists a tab’s items with the type’s column, audio and used by; the second line is "gloss · /pronunciation/"', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
+    render('/library?tab=words', 'user', mock)
+    const t = within(await table())
+    expect(t.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Word', 'Audio', 'Used by'])
+    expect(t.getAllByRole('button', { name: /^(cat|dog|map)$/ }).map((b) => b.textContent)).toEqual([
+      'cat“a small furry pet” · /k æ t/',
+      'dog“a loyal pet that barks” · /d ɒ ɡ/',
+      'map“a drawing of a place” · /m æ p/',
+    ])
+    expect(rowOf('cat').getByRole('button', { name: 'Play cat' })).toBeInTheDocument()
+    expect(rowOf('cat').getByText('Audio linked')).toBeInTheDocument()
+    expect(rowOf('dog').queryByRole('button', { name: 'Play dog' })).not.toBeInTheDocument()
+    expect(rowOf('dog').getByText('Audio missing')).toBeInTheDocument()
+    expect(rowOf('dog').getByText('Not used yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Words' })).toBeInTheDocument()
+  })
+
+  it('has no second line when there is neither a gloss nor a pronunciation, and shows "1 app" for a used letter', async () => {
+    render('/library?tab=letters')
+    await table()
+    expect(rowOf('a').getByRole('button').textContent).toBe('a')
+    expect(rowOf('c').getByText('1 app')).toBeInTheDocument()
+    expect(rowOf('a').queryByRole('button', { name: /^Play/ })).not.toBeInTheDocument()
+  })
+
+  it('selects a row by clicking its button or the row, and by Enter and Space, writing asset to the URL (scenarios 1, 3)', async () => {
+    const { router } = render('/library?tab=words')
+    await table()
+    const dog = screen.getByRole('button', { name: 'dog' })
+    await userEvent.click(dog)
+    const dogId = search(router).get('asset')
+    expect(dogId).toBeTruthy()
+    expect(dog).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'cat' })).not.toHaveAttribute('aria-current')
+    await userEvent.click(rowOf('map').getByText('Not used yet'))
+    expect(screen.getByRole('button', { name: 'map' })).toHaveAttribute('aria-current', 'true')
+    screen.getByRole('button', { name: 'cat' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'cat' })).toHaveAttribute('aria-current', 'true')
+    screen.getByRole('button', { name: 'dog' }).focus()
+    await userEvent.keyboard(' ')
+    expect(search(router).get('asset')).toBe(dogId)
+    expect(screen.getByRole('button', { name: 'dog' })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('highlights the selected row from the URL', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const cat = (await mock.api.words.list('en'))[0]
+    render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'user', mock)
+    await table()
+    expect(screen.getByRole('button', { name: 'cat' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'cat' }).closest('tr')).toHaveClass('Mui-selected')
+  })
+
+  it('says there are none for a language without items, with a hint for editors only (scenario 5)', async () => {
+    const { unmount } = render('/library?tab=words', 'user', undefined, 'sw')
+    expect(await screen.findByText('No words in Swahili yet')).toBeInTheDocument()
+    expect(screen.getByText('Add or upload to create one.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    unmount()
+    render('/library?tab=sentences', 'contributor', undefined, 'sw')
+    expect(await screen.findByText('No sentences in Swahili yet')).toBeInTheDocument()
+    expect(screen.queryByText('Add or upload to create one.')).not.toBeInTheDocument()
+  })
+
+  it('replaces the table by "No items match these filters" with Clear filters when nothing matches (US2 scenario 6)', async () => {
+    const { router } = render('/library?tab=words&q=zzz&audio=linked')
+    expect(await screen.findByText('No items match these filters')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(await table()).toBeInTheDocument()
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'words' })
+  })
+
+  it('shows the list’s error with Try again while the tabs and filters stay usable (US1 scenario 6)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.library, 'assets').mockRejectedValueOnce(new Error('boom'))
+    render('/library?tab=words', 'user', mock)
+    expect(await screen.findByText("Couldn't load the words: boom")).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /^Words/ })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Audio' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await table()).toBeInTheDocument()
+  })
+
+  it('pages with Previous and Next ("Page p of q", focus stays, disabled at the ends) (US2 scenario 5)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    for (let i = 0; i < 120; i += 1) await mock.api.words.create({ languageCode: 'en', text: `w${String(i).padStart(3, '0')}`, segments: [] })
+    const { router } = render('/library?tab=words', 'user', mock)
+    await table()
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
+    expect(shown()).toHaveTextContent('Showing 50 of 123')
+    const previous = screen.getByRole('button', { name: 'Previous' })
+    const next = screen.getByRole('button', { name: 'Next' })
+    expect(previous).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(previous)
+    expect(search(router).get('page')).toBeNull()
+    await userEvent.click(next)
+    expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument()
+    expect(search(router).get('page')).toBe('2')
+    expect(next).toHaveFocus()
+    expect(previous).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(next)
+    expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument()
+    expect(shown()).toHaveTextContent('Showing 23 of 123')
+    expect(next).toHaveAttribute('aria-disabled', 'true')
+    expect(next).toHaveFocus()
+    await userEvent.click(next)
+    expect(search(router).get('page')).toBe('3')
+  })
+
+  it('keeps the previous rows on screen, marked busy, while the next page loads', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.library.assets.bind(mock.api.library)
+    for (let i = 0; i < 60; i += 1) await mock.api.words.create({ languageCode: 'en', text: `w${String(i).padStart(3, '0')}`, segments: [] })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    render('/library?tab=words', 'user', mock)
+    await table()
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    assets.mockImplementation(async (query) => {
+      await gate
+      return real(query)
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('button', { name: 'cat' })).toBeInTheDocument()
+    expect(screen.getByRole('table').closest('[aria-busy="true"]')).not.toBeNull()
+    release()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'cat' })).not.toBeInTheDocument())
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+  })
+
+  describe('playing from a row (US3 scenario 2)', () => {
+    class FakeAudio {
+      static instances: FakeAudio[] = []
+      static fail = false
+      onended: (() => void) | null = null
+      onerror: (() => void) | null = null
+      paused = false
+      readonly src: string
+      constructor(src: string) {
+        this.src = src
+        FakeAudio.instances.push(this)
+      }
+      play() {
+        return FakeAudio.fail ? Promise.reject(new Error('no')) : Promise.resolve()
+      }
+      pause() {
+        this.paused = true
+      }
+    }
+    const original = window.Audio
+    beforeEach(() => {
+      FakeAudio.instances = []
+      FakeAudio.fail = false
+      window.Audio = FakeAudio as unknown as typeof Audio
+    })
+    afterEach(() => {
+      window.Audio = original
+    })
+
+    it('plays, becomes "Pause cat", and starting another item stops the first', async () => {
+      const mock = createMockApi({ signedInAs: 'user' })
+      const [cat, dog] = await mock.api.words.list('en')
+      await mock.api.words.uploadAudio(cat?.id ?? '', mp3())
+      await mock.api.words.uploadAudio(dog?.id ?? '', mp3())
+      render('/library?tab=words', 'user', mock)
+      await table()
+      await userEvent.click(screen.getByRole('button', { name: 'Play cat' }))
+      expect(screen.getByRole('button', { name: 'Pause cat' })).toBeInTheDocument()
+      expect(FakeAudio.instances[0]?.src).toMatch(/^data:audio\/mpeg/)
+      await userEvent.click(screen.getByRole('button', { name: 'Play dog' }))
+      expect(screen.getByRole('button', { name: 'Play cat' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Pause dog' })).toBeInTheDocument()
+      expect(FakeAudio.instances[0]?.paused).toBe(true)
+      await userEvent.click(screen.getByRole('button', { name: 'Pause dog' }))
+      expect(screen.getByRole('button', { name: 'Play dog' })).toBeInTheDocument()
+    })
+
+    it('reports a file that cannot be played in a polite status next to the table, and nothing else breaks', async () => {
+      const mock = createMockApi({ signedInAs: 'user' })
+      await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
+      render('/library?tab=words', 'user', mock)
+      await table()
+      FakeAudio.fail = true
+      await userEvent.click(screen.getByRole('button', { name: 'Play cat' }))
+      expect(await screen.findByText('Couldn’t play the audio of cat')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Play cat' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'dog' })).toBeInTheDocument()
+    })
+  })
+
+  it.each(['letters', 'phonemes', 'syllables', 'words', 'sentences'])('has no accessibility violations on the %s tab with rows', async (tab) => {
+    const { container } = render(`/library?tab=${tab}`)
+    await table()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

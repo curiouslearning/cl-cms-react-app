@@ -68,7 +68,7 @@ built in parallel, but each is its own commit, in order.
       `apps.list()`, "Not used yet"), search box (`maxLength` 100, 300 ms debounce), the summary sentence in a polite
       `role="status"` ("Showing X of N · snapshot <id in mono>" or "no snapshot yet"); `AssetFilterBar.spec.tsx`: US2
       scenarios 1 to 4 (written URL, live region announced once per result set), a `usedBy` 400 shows its message with "Clear filters", jest-axe
-- [ ] T010 Table, paging and selection (US1, US2): `AssetTable.tsx` in a compact `SectionCard` inside `ListDetailLayout`
+- [X] T010 Table, paging and selection (US1, US2): `AssetTable.tsx` in a compact `SectionCard` inside `ListDetailLayout`
       (columns per FR-010, first-cell selection button with `aria-current`, `selectedRow` highlight, `PlayButton` and audio
       `StatusChip` (green Linked, amber Missing), "N apps"/"Not used yet", second line "gloss · /pronunciation/", previous rows kept while loading, empty state and
       "No items match these filters" + Clear filters, error + Retry), Previous/Next/"Page p of q" pager, one audio at a
