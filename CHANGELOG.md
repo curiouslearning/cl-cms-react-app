@@ -319,6 +319,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **UX and visual design review fixes** ([spec 015](specs/015-ux-visual-design/tasks.md), CLT-151, T022 to T028):
+  the navigation drawer closes when the window reaches `md` (it only hid before, so the app stayed `aria-hidden`
+  behind it); the current page has a non-colour cue (a 3px accent bar and bold text) besides the tint and
+  `aria-current`; shared components: `sx` on `SectionCard`, `FilterBar` and `ListDetailLayout`, `SectionCard`
+  `titleRef` and `titleTabIndex`, `PageHeader` takes `actions` or legacy `children` and a `ReactNode` title,
+  `StatusChip` and `Badge` take `aria-label` only when interactive; the scrollable detail panel is keyboard-focusable;
+  layout nits (user-card initial by whole code point, avatar `referrerPolicy`, menu button `aria-controls`,
+  breadcrumb keys, nav icon slot); the unknown-route page uses `PageHeader` with the title "Not found" so its h1
+  matches the breadcrumb; the Import dialog "asks before replacing unsaved edits" test has a 30 s timeout so it
+  doesn't fail on a loaded machine.
 - **Content Form with several levels open**: each open level (or other list item) now has its own field ids. Before,
   a second open level's fields had no accessible name, and their labels, help, problems and "Not in CMS" hints pointed
   at the first level's fields for screen readers ([spec 009, T017](specs/009-cms-pickers/tasks.md)).

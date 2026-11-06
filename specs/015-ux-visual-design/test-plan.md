@@ -100,7 +100,7 @@ See the table below (filled from the final run on this branch).
 | --------- | ------ | ----- |
 | lint      | Pass   | oxlint: 0 warnings, 0 errors |
 | typecheck | Pass   | `tsc -b` |
-| test      | Pass   | 186 suites, 3877 tests when run in parallel with 6 workers; under heavier load (default workers, coverage) a few heavy suites (`a11y`, `ContentFormPage`, `AppFormPage`, `DocumentForm`, `ImportDialog`) exceeded the 15 s test timeout and pass when run alone |
+| test      | Pass   | 186 suites, 3890 tests (`npm run verify`, and again with `npx jest --coverage --maxWorkers=4`); no timeouts in the final runs. In an earlier run on a loaded machine one `ImportDialog` test exceeded 15 s; T028 gives that file a 30 s timeout |
 | build     | Pass   | Vite production build |
 | size      | Pass   | initial JS 137.3 kB gzip (budget 150 kB; 136.8 kB before the shell) |
 | smoke:prod | Not run | no browser available |
@@ -109,9 +109,9 @@ See the table below (filled from the final run on this branch).
 
 | Scope                | Statements | Branches | Functions | Lines |
 | -------------------- | ---------- | -------- | --------- | ----- |
-| All files            | 94.14%     | 86.75%   | 96.9%     | 96.42% |
-| `src/app/layout/`    | 97.93%     | 91.3%    | 95.23%    | 98.8% |
-| `src/shared/ui/`     | 95.49%     | 92.68%   | 96.87%    | 97.7% |
+| All files            | 94.14%     | 86.68%   | 96.9%     | 96.43% |
+| `src/app/layout/`    | 98.01%     | 89.28%   | 95.23%    | 98.85% |
+| `src/shared/ui/`     | 95.51%     | 91.47%   | 96.87%    | 97.71% |
 | `src/app/theme.ts`   | 100%       | 100%     | 100%      | 100%  |
 
 ## 7. Known Gaps & Risks
@@ -119,8 +119,8 @@ See the table below (filled from the final run on this branch).
 - The responsive behaviour (md and lg breakpoints) is only checked as emitted CSS rules, not in a real browser; the manual 320px and zoom checks cover it.
 - jsdom ignores CSS specificity, so the sidebar focus ring is checked by looking up its rule (`focus.spec.tsx`); a real-browser look is in section 5.
 - Weights 500 and 600 render as 400 and 700 with Arial (accepted trade-off of system fonts, research R2).
-- Fixes found while implementing are their own tasks: T020 (a spec missed by T009) and T021 (long names in the user card).
-- Heavy suites can time out when the machine is loaded; they pass alone.
+- Fixes found while implementing and in QA are their own tasks: T020 (a spec missed by T009), T021 (long names in the user card), T022 (the drawer closes at `md`), T023 (a non-colour cue for the current page), T024 (shared component API: `sx`, `titleRef`, `titleTabIndex`, `PageHeader` `actions` and a `ReactNode` title, `aria-label` only when interactive), T025 (keyboard-focusable detail panel), T026 (layout nits), T027 (the Not found page uses `PageHeader`, h1 "Not found") and T028 (30 s timeout for the `ImportDialog` spec).
+- Heavy suites can time out when the machine is loaded; they pass alone (the `ImportDialog` spec now has a 30 s timeout, T028).
 
 ## 8. Sign-off
 

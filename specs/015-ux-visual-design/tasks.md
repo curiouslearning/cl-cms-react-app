@@ -113,6 +113,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T028 Fix test reliability: `ImportDialog.spec.tsx` sets a 30 s timeout for the file (heavy MUI dialog flows take about 10 s of the 15 s default and timed out on a loaded machine); no product code changed
 
+- [X] T029 Delivery catch-up: `CHANGELOG.md` entry for T022 to T028 and `test-plan.md` lists fixes T020 to T028 with the final test count and coverage
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
