@@ -54,7 +54,7 @@ built in parallel, but each is its own commit, in order.
 - [X] T006 [P] View model: `model/libraryParams.ts` (`parseView`, `writeView`, `withTab`, `typeOf`) and `model/assetTypes.ts`
       (`ASSET_TABS`: id, label, `AssetType`, singular noun, empty-state copy) with specs (red first): defaults, unknown
       values, `q` clipped to 100, `page` < 1 -> 1, tab change clears the rest, round trip, stable key order
-- [ ] T007 [P] Playback: `model/useAudioPlayback.ts` (one `Audio` at a time, `play(id, url)`, `stop()`, state
+- [X] T007 [P] Playback: `model/useAudioPlayback.ts` (one `Audio` at a time, `play(id, url)`, `stop()`, state
       `idle | playing | error`, cleanup on unmount; reuses `playAudio` where it fits) and `components/PlayButton.tsx`
       (name "Play <text>" / "Pause <text>", `IconButton` with the play and pause icons from `@mui/icons-material`,
       error shown by the caller) with specs: starting another stops the first, end resets, failure sets the error, jest-axe
