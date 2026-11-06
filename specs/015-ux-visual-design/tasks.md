@@ -101,8 +101,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 5: Delivery
 
-- [ ] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
-      look of every page, sign-out moved to the sidebar; Dependencies: the two fonts packages), generate
+- [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
+      look of every page, sign-out moved to the sidebar; Dependencies: none added, system fonts), generate
       `specs/015-ux-visual-design/test-plan.md` from the template (traceability for every acceptance scenario, coverage,
       `npm run verify` and `npm run smoke:prod` results, manual checks: 320px width, zoom 200%, light and dark, keyboard
       and screen reader pass, no font requests, forced colours, rendering on Windows, macOS and Linux)
