@@ -101,6 +101,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T022 Fix T010: the drawer closes when the window reaches `md` (it was only hidden, so MUI's modal kept `aria-hidden` on the app and its focus trap) and its paper has `aria-modal`
 
+- [X] T023 Fix T010: the current nav item has a non-colour cue (3px accent bar on the left, weight 700) besides `aria-current` and the tint
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:

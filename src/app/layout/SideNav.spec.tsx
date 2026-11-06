@@ -64,6 +64,17 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(current.map((a) => a.textContent)).toEqual(['Game library'])
   })
 
+  it('gives the current item a non-colour cue: a 3px accent bar on the left and bold text', async () => {
+    await shell('user', '/words')
+    const link = nav().getByRole('link', { name: 'Words' })
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(getComputedStyle(link).boxShadow).toBe('inset 3px 0 0 var(--mui-palette-sidebar-accent)')
+    expect(getComputedStyle(link).fontWeight).toBe('700')
+    const other = nav().getByRole('link', { name: 'Letters & sounds' })
+    expect(getComputedStyle(other).boxShadow).toBe('')
+    expect(getComputedStyle(other).fontWeight).toBe('500')
+  })
+
   it('draws the current item on the active tint with the accent icon', async () => {
     await shell('user', '/words')
     const link = nav().getByRole('link', { name: 'Words' })

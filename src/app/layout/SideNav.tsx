@@ -70,7 +70,7 @@ function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly on
           '&:hover': { color: 'sidebar.textStrong' },
           '&:focus-visible': sidebarRing,
           // NavLink marks the current section with aria-current="page" and the "active" class.
-          '&.active': { bgcolor: 'sidebar.active', color: 'sidebar.textStrong', '& svg': { color: 'sidebar.accent' } },
+          '&.active': { bgcolor: 'sidebar.active', color: 'sidebar.textStrong', fontWeight: 700, boxShadow: 'inset 3px 0 0 var(--mui-palette-sidebar-accent)', '& svg': { color: 'sidebar.accent' } },
         }}
       >
         {Icon ? <Icon aria-hidden="true" /> : null}
