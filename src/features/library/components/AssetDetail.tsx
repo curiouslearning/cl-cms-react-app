@@ -33,7 +33,7 @@ export interface AssetDetailProps {
 
 /** The panel beside the list (spec 016, FR-014 to FR-020): the selected asset as a column of independent sections. */
 export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
-  if (assetId === null) return <Typography color="text.secondary">Select an item to see its details.</Typography>
+  if (assetId === null) return <Typography color="textSecondary">Select an item to see its details.</Typography>
   return <Loaded key={assetId} assetId={assetId} {...rest} />
 }
 
@@ -70,7 +70,7 @@ function Header({ asset }: { readonly asset: LibraryAssetDetail }) {
   const second = secondLine(asset)
   return (
     <Box component="header" sx={{ display: 'grid', gap: 0.5 }}>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {`${nounOf(asset.type)} · `}
         <Box component="span" sx={{ typography: 'mono' }}>
           {asset.key}

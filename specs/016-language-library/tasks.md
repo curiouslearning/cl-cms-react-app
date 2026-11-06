@@ -136,6 +136,11 @@ built in parallel, but each is its own commit, in order.
       per former Graphemes/Words capability, coverage, `npm run verify` and `npm run smoke:prod` results, manual checks:
       320 px, zoom 200%, light and dark, keyboard and screen-reader pass, against the real API once it ships)
 
+## Phase 7: Fixes
+
+- [X] T022 Fix T010/T011: MUI 9 colour values on `color` props (`textSecondary`, or `sx` for a palette path), as `styling.spec.ts` requires; the
+      commits of T010 and T011 failed that spec, found by the checkpoint `npm run verify`
+
 ## Dependencies and order
 
 - T002 -> T003 -> T004 -> T005 (each extends `CmsApi` and the mock; T005 removes T004's stub).

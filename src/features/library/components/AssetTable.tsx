@@ -149,7 +149,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                   </Stack>
                 </TableCell>
                 <TableCell>
-                  <Typography variant="body2" color={asset.usedByApps.length === 0 ? 'text.secondary' : 'text.primary'} sx={{ whiteSpace: 'nowrap' }}>
+                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap', color: asset.usedByApps.length === 0 ? 'text.secondary' : 'text.primary' }}>
                     {appsText(asset.usedByApps.length)}
                   </Typography>
                 </TableCell>
@@ -163,7 +163,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
       </Typography>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', gap: 1, py: 1 }}>
         <Pager label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />
-        <Typography variant="body2" color="text.secondary" component="span">{`Page ${String(page)} of ${String(pages)}`}</Typography>
+        <Typography variant="body2" color="textSecondary" component="span">{`Page ${String(page)} of ${String(pages)}`}</Typography>
         <Pager label="Next" disabled={page >= pages} onClick={() => onPage(page + 1)} />
       </Stack>
     </>
