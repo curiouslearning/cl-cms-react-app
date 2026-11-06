@@ -1,14 +1,16 @@
-import Chip, { type ChipProps } from '@mui/material/Chip'
+import Chip from '@mui/material/Chip'
 import type { MouseEventHandler, ReactNode } from 'react'
+
+import { StatusChip, type StatusTone } from './status-chip'
 
 type Variant = 'default' | 'success' | 'warning' | 'destructive' | 'outline'
 
-const LOOK: Record<Variant, Pick<ChipProps, 'color' | 'variant'>> = {
-  default: { color: 'default', variant: 'filled' },
-  success: { color: 'success', variant: 'outlined' },
-  warning: { color: 'warning', variant: 'outlined' },
-  destructive: { color: 'error', variant: 'outlined' },
-  outline: { color: 'default', variant: 'outlined' },
+/** The status tone each filled variant maps onto (spec 015, research R7). `outline` stays an outlined chip. */
+const TONE: Record<Exclude<Variant, 'outline'>, StatusTone> = {
+  default: 'grey',
+  success: 'green',
+  warning: 'amber',
+  destructive: 'red',
 }
 
 interface BadgeProps {
@@ -21,15 +23,22 @@ interface BadgeProps {
 }
 
 /**
- * A small status label on MUI `Chip` (spec 004, research §R6). Semantic colors are outlined, so their text is the
- * palette's main color on the surface, which `theme.spec.tsx` checks for AA contrast.
+ * A small status label (spec 004, research §R6): the variants map onto the theme's status tones (`StatusChip`), whose
+ * pairs `theme.spec.tsx` checks for AA contrast. `outline` is a transparent chip with a border.
  */
 function Badge({ variant, children, onClick, ...props }: BadgeProps) {
-  const look = LOOK[variant ?? 'default']
-  if (onClick) {
-    return <Chip component="button" type="button" size="small" label={children} onClick={onClick} {...look} {...props} />
+  const chosen = variant ?? 'default'
+  if (chosen !== 'outline') {
+    return (
+      <StatusChip tone={TONE[chosen]} onClick={onClick} {...props}>
+        {children}
+      </StatusChip>
+    )
   }
-  return <Chip size="small" label={children} {...look} {...props} />
+  if (onClick) {
+    return <Chip component="button" type="button" size="small" label={children} onClick={onClick} variant="outlined" {...props} />
+  }
+  return <Chip size="small" label={children} variant="outlined" {...props} />
 }
 
 export { Badge }

@@ -7,17 +7,29 @@ import { Badge } from './badge'
 
 describe('Badge (spec 004, T006)', () => {
   it.each([
-    ['success', 'var(--mui-palette-success-main)'],
-    ['warning', 'var(--mui-palette-warning-main)'],
-    ['destructive', 'var(--mui-palette-error-main)'],
-    ['outline', 'var(--mui-palette-text-primary)'],
-  ] as const)('is a small label; the %s variant reads in %s on a clear background', (variant, color) => {
+    ['success', 'green'],
+    ['warning', 'amber'],
+    ['destructive', 'red'],
+    ['default', 'grey'],
+  ] as const)('is a small label; the %s variant takes the %s status tone', (variant, tone) => {
     renderThemed(<Badge variant={variant}>production</Badge>)
     const chip = screen.getByText('production').parentElement
     if (!chip) throw new Error('no chip')
-    expect(getComputedStyle(chip).color).toBe(color)
-    expect(getComputedStyle(chip).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(chip).color).toBe(`var(--mui-palette-status-${tone}-fg)`)
+    expect(getComputedStyle(chip).backgroundColor).toBe(`var(--mui-palette-status-${tone}-bg)`)
     expect(getComputedStyle(chip).height).toBe('24px')
+  })
+
+  it('shows no variant as the grey tone', () => {
+    renderThemed(<Badge>draft</Badge>)
+    expect(getComputedStyle(screen.getByText('draft').parentElement as HTMLElement).color).toBe('var(--mui-palette-status-grey-fg)')
+  })
+
+  it('draws the outline variant transparent, in the text colour', () => {
+    renderThemed(<Badge variant="outline">protected</Badge>)
+    const chip = screen.getByText('protected').parentElement as HTMLElement
+    expect(getComputedStyle(chip).color).toBe('var(--mui-palette-text-primary)')
+    expect(getComputedStyle(chip).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   })
 
   it('passes a title through', () => {

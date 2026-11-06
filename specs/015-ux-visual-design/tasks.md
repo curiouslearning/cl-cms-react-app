@@ -30,7 +30,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       and select (control border, 8px), `MuiChip` (pill), outlined `MuiPaper` (12px, divider), `MuiTableCell` (header
       and row divider), `MuiTab`, `MuiLink` (primary, hover), `MuiDrawer`; computed-style checks in `theme.spec.tsx`; fix
       `button.spec`, `input.spec`, `table.spec` and other shared-UI specs that read the old values
-- [ ] T005 [P] `src/shared/ui/status-chip.tsx` (`StatusChip`, `StatusTone`, `STATUS_TONES`) with `status-chip.spec.tsx`
+- [X] T005 [P] `src/shared/ui/status-chip.tsx` (`StatusChip`, `StatusTone`, `STATUS_TONES`) with `status-chip.spec.tsx`
       (each tone's colours, label shown, native button only with `onClick`, jest-axe); `Badge` maps its variants onto the
       tones (`badge.spec.tsx` updated, labels unchanged)
 - [ ] T006 [P] `PageHeader` extended in `src/shared/ui/page.tsx` (`eyebrow`, `description`, `actions`; `children` kept as the
