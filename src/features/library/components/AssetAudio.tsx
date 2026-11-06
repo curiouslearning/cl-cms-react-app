@@ -43,16 +43,16 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
   const errorId = useId()
   const input = useRef<HTMLInputElement>(null)
   const uploadButton = useRef<HTMLButtonElement>(null)
-  // After a removal the Remove button is gone: focus moves to Upload.
-  const focusUpload = useRef(false)
-  useEffect(() => {
-    if (!focusUpload.current) return
-    focusUpload.current = false
-    uploadButton.current?.focus()
-  })
   const [busy, setBusy] = useState<Busy>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const has = asset.audioState === 'linked' && asset.audioUrl !== null
+  // After a removal the Remove button goes away once the panel has reloaded: focus moves to Upload then.
+  const focusUpload = useRef(false)
+  useEffect(() => {
+    if (!focusUpload.current || has) return
+    focusUpload.current = false
+    uploadButton.current?.focus()
+  }, [has])
 
   const upload = (file: File): Promise<unknown> => {
     switch (asset.type) {

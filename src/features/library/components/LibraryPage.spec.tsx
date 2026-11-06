@@ -481,3 +481,24 @@ describe('LibraryPage: edit (spec 016, US4 scenario 4)', () => {
     expect(aside.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   })
 })
+
+describe('LibraryPage: audio actions in the panel (spec 016, US4 scenario 5)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('uploads audio for a word: the panel and the row show it; removing it moves focus to Upload audio', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const cat = (await mock.api.words.list('en'))[0]
+    render(`/library?tab=words&asset=${cat?.id ?? ''}`, 'user', mock)
+    const aside = within(await screen.findByRole('complementary', { name: 'Asset detail' }))
+    expect(await aside.findByText('No audio yet')).toBeInTheDocument()
+    await userEvent.setup({ applyAccept: false }).upload(await aside.findByLabelText('Choose the audio of cat file'), mp3())
+    expect(await aside.findByRole('button', { name: 'Play audio of cat' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Play cat' })).toBeInTheDocument()
+    expect(rowOf('cat').getByText('Audio linked')).toBeInTheDocument()
+    await userEvent.click(aside.getByRole('button', { name: 'Remove audio' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(rowOf('cat').getByText('Audio missing')).toBeInTheDocument())
+    await waitFor(() => expect(aside.getByRole('button', { name: 'Upload audio' })).toHaveFocus())
+    expect(aside.getByText('No audio yet')).toBeInTheDocument()
+  })
+})

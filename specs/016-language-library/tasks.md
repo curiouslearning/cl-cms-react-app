@@ -140,6 +140,9 @@ built in parallel, but each is its own commit, in order.
 
 - [X] T022 Fix T010/T011: MUI 9 colour values on `color` props (`textSecondary`, or `sx` for a palette path), as `styling.spec.ts` requires; the
       commits of T010 and T011 failed that spec, found by the checkpoint `npm run verify`
+- [X] T023 Fix T016: the T016 commit carried a failing assertion (focus to Upload after a removal ran before the panel reload,
+      and the dialog's focus return overrode it); focus now moves when the reloaded asset has no audio, and the page spec
+      covers it. Note: I committed T016 after a run that failed this spec (the shell chain hid the exit code)
 
 ## Dependencies and order
 

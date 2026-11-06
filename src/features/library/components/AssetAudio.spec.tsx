@@ -47,7 +47,7 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio?.dataUrl).not.toBe(before)
   })
 
-  it('removes the audio after a confirmation, reports it and moves focus to the upload button', async () => {
+  it('removes the audio after a confirmation and reports it', async () => {
     const { mock, onChanged } = await open({ withAudio: true })
     await userEvent.click(await (await audioSection()).findByRole('button', { name: 'Remove audio' }))
     const confirm = within(await screen.findByRole('alertdialog', { name: 'Remove the audio of "cat"?' }))
@@ -55,7 +55,6 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     expect(await screen.findByText('Audio removed')).toBeInTheDocument()
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio).toBeNull()
     expect(onChanged).toHaveBeenCalledTimes(1)
-    await waitFor(async () => expect((await audioSection()).getByRole('button', { name: /^(Replace|Upload) audio$/ })).toHaveFocus())
   })
 
   it('does nothing when the confirmation is cancelled', async () => {
