@@ -38,7 +38,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       `action`, `padding`), with `page.spec.tsx`, `section-card.spec.tsx` and jest-axe
 - [X] T007 [P] `src/shared/ui/filter-bar.tsx` (`FilterBar`: named group, visible label, end-aligned summary, wraps) with
       `filter-bar.spec.tsx` (composed with `NativeSelect compact`, keyboard order, jest-axe)
-- [ ] T008 [P] `src/shared/ui/list-detail.tsx` (`ListDetailLayout`: list, sticky named `aside`, side by side from `lg`,
+- [X] T008 [P] `src/shared/ui/list-detail.tsx` (`ListDetailLayout`: list, sticky named `aside`, side by side from `lg`,
       stacked below) with `list-detail.spec.tsx` (landmark and its name, order list then aside, jest-axe)
 
 ## Phase 3: Shell (US2)
