@@ -385,6 +385,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     expect(await main().findByRole('heading', { name: 'Publish' })).toBeInTheDocument()
 
+    await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: 'MCP & developer tools' }))
     expect(await main().findAllByText('ci bot')).not.toHaveLength(0)
 

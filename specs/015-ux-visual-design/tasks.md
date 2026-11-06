@@ -49,7 +49,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       look up the old link names are updated here; empty groups dropped; `navItemsFor` unchanged), exported from the
       feature's `index.ts`; pure `src/app/layout/breadcrumbs.ts` (`breadcrumbFor(pathname)`); specs for both (every role,
       nested routes, unknown path)
-- [ ] T010 `SideNav` (`src/app/layout/SideNav.tsx`) rebuilt: dark sidebar, brand block, labelled groups of `NavLink`s with
+- [X] T010 `SideNav` (`src/app/layout/SideNav.tsx`) rebuilt: dark sidebar, brand block, labelled groups of `NavLink`s with
       icons, current-item style, collapsible "Advanced" (`aria-expanded`/`aria-controls`, open when current), the
       sidebar focus ring; `SideNav.spec.tsx` per role (groups, no Review, no unbuilt links, `aria-current`, keyboard
       toggle) and jest-axe

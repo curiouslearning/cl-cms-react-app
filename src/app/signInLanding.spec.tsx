@@ -104,6 +104,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
+    // "Users" is under the collapsed "Advanced" group.
+    if (link === 'Users') await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as admin' }))
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
@@ -117,6 +119,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
+    // "Users" is under the collapsed "Advanced" group.
+    if (link === 'Users') await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
