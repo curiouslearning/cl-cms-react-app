@@ -27,6 +27,10 @@ export interface AssetDetailProps {
   /** Clears the selection (the "no longer exists" state). */
   readonly onClear: () => void
   readonly usedByHeadingRef?: Ref<HTMLHeadingElement>
+  /** Shows the audio's upload, replace and remove buttons (editors). */
+  readonly editable?: boolean
+  /** Something about the asset changed (its audio): reload its row and panel. */
+  readonly onChanged?: () => void
   /** More sections, appended to the column (the actions; later features); a function gets the loaded asset. */
   readonly children?: ReactNode | ((asset: LibraryAssetDetail) => ReactNode)
 }
@@ -37,7 +41,7 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
   return <Loaded key={assetId} assetId={assetId} {...rest} />
 }
 
-function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, children }: AssetDetailProps & { readonly assetId: string }) {
+function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string }) {
   const api = useApi()
   const result = useAsync(() => api.library.asset(assetId), [api, assetId])
   // A change elsewhere (an edit, an audio upload) reloads the asset, keeping the panel's content on screen meanwhile.
@@ -66,7 +70,7 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, chi
   return (
     <Stack sx={{ gap: 2.5 }}>
       <Header asset={asset} />
-      {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} /> : null}
+      {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
       {typeof children === 'function' ? children(asset) : children}

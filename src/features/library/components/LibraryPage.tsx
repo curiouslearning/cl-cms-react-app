@@ -212,7 +212,7 @@ function Library({ language }: { readonly language: Language }) {
             )
           }
           detail={
-            <AssetDetail assetId={view.asset} refresh={refresh} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
+            <AssetDetail assetId={view.asset} refresh={refresh} editable={editable} onChanged={changed} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
               {editable ? (asset) => <AssetActions asset={asset} onChanged={changed} /> : undefined}
             </AssetDetail>
           }

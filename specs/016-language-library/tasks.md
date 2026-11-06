@@ -102,7 +102,7 @@ built in parallel, but each is its own commit, in order.
 - [X] T015 Edit (US4 4, 8): `EditAssetDialog` and `AssetActions` (Edit button; grapheme edit = form + image + sounds section;
       others = their form with `allowDelete={false}`); saving updates the row and panel in place (`refresh` counter), the
       list keeps its page; specs per type and jest-axe per dialog
-- [ ] T016 Audio actions (US4 5): `AssetAudio` gains "Upload audio"/"Replace audio" (hidden file input, `checkFile`, `PUT`) and
+- [X] T016 Audio actions (US4 5): `AssetAudio` gains "Upload audio"/"Replace audio" (hidden file input, `checkFile`, `PUT`) and
       "Remove audio" (confirm) for words, syllables and sentences; busy and error states; the row and summary counts
       refresh; specs: upload, replace, remove, refused file (type, 5 MB), 413/415, contributor
 - [ ] T017 Delete (US4 6, 7): Delete in `AssetActions` for all types (confirm, `remove`, `REFERENCED` -> `ReferencedNotice`
