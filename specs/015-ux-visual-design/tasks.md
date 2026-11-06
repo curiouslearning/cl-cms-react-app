@@ -58,7 +58,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       `Outlet` as before) with the sign-out handler kept in `AppLayout`; update `AppLayout.spec.tsx`, `shell.spec.tsx`,
       `routes.spec.tsx`, `focus.spec.tsx` and any spec reading the old header line; new `SidebarUserCard.spec.tsx` and
       `TopBar.spec.tsx`; jest-axe on the shell
-- [ ] T012 Narrow screens: temporary `Drawer` around the sidebar content, menu button ("Open navigation",
+- [X] T012 Narrow screens: temporary `Drawer` around the sidebar content, menu button ("Open navigation",
       `aria-expanded`, hidden from `md` with a query that leaves jsdom on desktop), closes on link choice, Escape and
       route change, focus returns to the button; `SkipLink` ("Skip to content") as the first focusable element;
       specs for open, keyboard, Escape, link choice, focus return and skip link; `a11y.spec.tsx` adds the drawer open

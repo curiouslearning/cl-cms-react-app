@@ -64,6 +64,16 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     })
   })
 
+  it('the navigation drawer on a narrow screen, open, and the sidebar with "Advanced" open (spec 015)', async () => {
+    renderApp({ url: '/languages', signedInAs: 'admin' })
+    await sectionReady('Languages')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Advanced' }))
+    await expectNoViolations()
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    await screen.findByRole('dialog', { name: 'Navigation menu' })
+    await expectNoViolations()
+  })
+
   it.each([
     ['/languages/new', 'user'],
     ['/languages/sw/edit', 'user'],

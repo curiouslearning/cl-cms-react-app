@@ -1,5 +1,7 @@
+import MenuOutlined from '@mui/icons-material/MenuOutlined'
 import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
+import IconButton from '@mui/material/IconButton'
 
 import { LanguageSelector } from '@/features/current-language'
 import { useLocation } from 'react-router'
@@ -8,9 +10,9 @@ import { breadcrumbFor } from './breadcrumbs'
 
 /**
  * The page banner (spec 015): the breadcrumb for the current route and the language picker, on a white bar. No global
- * search. Group crumbs are plain text (a group has no page); the last crumb is the current page.
+ * search, and below `md` the button that opens the navigation drawer. Group crumbs are plain text (a group has no page); the last crumb is the current page.
  */
-export function TopBar() {
+export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => void; readonly menuOpen: boolean }) {
   const { pathname } = useLocation()
   const crumbs = breadcrumbFor(pathname)
   return (
@@ -28,6 +30,15 @@ export function TopBar() {
         borderColor: 'divider',
       }}
     >
+      {/* Below `md` the sidebar is a drawer; this opens it. Hidden from `md` up with a min-width query (research R6). */}
+      <IconButton
+        aria-label="Open navigation"
+        aria-expanded={menuOpen}
+        onClick={onMenuClick}
+        sx={(theme) => ({ [theme.breakpoints.up('md')]: { display: 'none' }, mr: -1 })}
+      >
+        <MenuOutlined aria-hidden="true" />
+      </IconButton>
       <Breadcrumbs aria-label="Breadcrumb" sx={{ flex: '1 1 200px', fontSize: '0.8125rem', color: 'text.secondary' }}>
         {crumbs.map((crumb, index) => (
           <Box
