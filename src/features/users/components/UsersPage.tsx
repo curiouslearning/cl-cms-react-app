@@ -119,7 +119,7 @@ export function UsersPage() {
 
   return (
     <>
-      <PageHeader title="User Management" />
+      <PageHeader title="Users" />
       <AddUserCard onAdded={result.reload} />
       <Card aria-label="Allowed users">
         <CardTitle>Allowed users</CardTitle>

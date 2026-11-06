@@ -10,7 +10,7 @@ import { renderApp, renderAppWithApi } from '../test/renderApp'
 describe('AppLayout: signing out (US3)', () => {
   it("says signing out failed, with the reason, and keeps me signed in on the same page", async () => {
     const { controls, router } = renderApp({ url: '/inventory', signedInAs: 'user' })
-    await screen.findByRole('heading', { name: 'Inventory' })
+    await screen.findByRole('heading', { name: 'Content versions' })
     controls.failNextNetwork()
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(
@@ -22,7 +22,7 @@ describe('AppLayout: signing out (US3)', () => {
 
   it('announces the failure in the polite live region (SC-003)', async () => {
     const { controls } = renderApp({ url: '/inventory', signedInAs: 'user' })
-    await screen.findByRole('heading', { name: 'Inventory' })
+    await screen.findByRole('heading', { name: 'Content versions' })
     controls.failNext('Internal Server Error')
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     const message = await screen.findByText("Couldn't sign out: Internal Server Error")
@@ -55,7 +55,7 @@ describe('AppLayout: signing out (US3)', () => {
 
   it('signs out when I try again and it works', async () => {
     const { controls, router } = renderApp({ url: '/inventory', signedInAs: 'user' })
-    await screen.findByRole('heading', { name: 'Inventory' })
+    await screen.findByRole('heading', { name: 'Content versions' })
     controls.failNext('Internal Server Error')
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByText("Couldn't sign out: Internal Server Error")).toBeInTheDocument()

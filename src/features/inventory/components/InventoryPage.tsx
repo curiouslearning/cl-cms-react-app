@@ -49,7 +49,7 @@ export function InventoryPage() {
 
   return (
     <>
-      <PageHeader title="Inventory" />
+      <PageHeader title="Content versions" />
       {result.status === 'ready' ? (
         tree.length === 0 ? (
           <Muted>No content yet.</Muted>

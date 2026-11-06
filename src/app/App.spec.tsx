@@ -26,7 +26,7 @@ describe('App shell and routing (US1)', () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Content versions' }))
     // Declarative routing navigates in a transition (T039): the location commits once the section's code is loaded.
-    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
     expect(within(nav()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav()).getByRole('link', { name: 'Languages' })).not.toHaveAttribute('aria-current')
@@ -35,7 +35,7 @@ describe('App shell and routing (US1)', () => {
   it('supports the browser back button', async () => {
     const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await userEvent.click(await within(await screen.findByRole('navigation', { name: 'Sections' })).findByRole('link', { name: 'Content versions' }))
-    await screen.findByRole('heading', { name: 'Inventory' })
+    await screen.findByRole('heading', { name: 'Content versions' })
     await router.navigate(-1)
     expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
   })
@@ -48,7 +48,7 @@ describe('App shell and routing (US1)', () => {
 
   it('lists User Management for admins', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    expect(await screen.findByRole('heading', { name: 'User Management' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument()
     expect(within(nav()).getByRole('link', { name: 'Users' })).toBeInTheDocument()
   })
 
@@ -70,7 +70,7 @@ describe('App shell and routing (US1)', () => {
 
   it('returns to sign-in with a notice when the session expires', async () => {
     const { controls, router } = renderApp({ url: '/inventory', signedInAs: 'admin' })
-    await screen.findByRole('heading', { name: 'Inventory' })
+    await screen.findByRole('heading', { name: 'Content versions' })
     controls.expireSession()
     await userEvent.click(within(nav()).getByRole('link', { name: 'Languages' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired. Sign in again to continue.')
@@ -122,7 +122,7 @@ describe('Server unavailable vs signed out (US1)', () => {
     controls.setOffline(false)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
   })
 
@@ -146,7 +146,7 @@ describe('Server unavailable vs signed out (US1)', () => {
     controls.setOffline(true)
     await userEvent.click(within(nav()).getByRole('link', { name: 'Content versions' }))
     const main = screen.getByRole('main')
-    expect(await within(main).findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await within(main).findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(
       (await within(main).findAllByRole('alert')).some((el) => el.textContent?.includes("Can't reach the CMS server")),
     ).toBe(true)
@@ -173,7 +173,7 @@ describe('Keyboard-only main flows (US4)', () => {
     await screen.findByRole('heading', { name: 'Languages' })
     await tabTo(user, within(nav()).getByRole('link', { name: 'Content versions' }))
     await user.keyboard('{Enter}')
-    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
     expect(within(nav()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('aria-current', 'page')
     // Shift+Tab walks back to an earlier section.
@@ -376,7 +376,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     expect(await main().findByText('Kiswahili')).toBeInTheDocument()
 
     await userEvent.click(within(nav()).getByRole('link', { name: 'Content versions' }))
-    expect(await main().findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(await main().findAllByText(/Word Garden/)).not.toHaveLength(0)
 
     await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
@@ -395,7 +395,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     expect(await main().findByText('contributor@curiouslearning.org')).toBeInTheDocument()
 
     await userEvent.click(within(nav()).getByRole('link', { name: 'Upload content' }))
-    expect(await main().findByRole('heading', { name: 'Upload' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Upload content' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/upload')
     // Every request carried the session cookie.
     expect(api.calls.every((c) => c.credentials === 'include')).toBe(true)

@@ -73,7 +73,7 @@ export function GraphemeDetailPage() {
   useListOnLanguageChange('/graphemes')
   return (
     <>
-      <PageHeader title="Graphemes" />
+      <PageHeader title="Letters & sounds" />
       <RequireLanguage>
         {(language) =>
           id === undefined ? (

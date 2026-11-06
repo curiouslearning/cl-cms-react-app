@@ -52,10 +52,10 @@ function describe_(element: Element): string {
 
 const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/languages', 'admin', 'Languages'],
-  ['/inventory', 'user', 'Inventory'],
+  ['/inventory', 'user', 'Content versions'],
   ['/manifests/mf-hindi-pilot', 'user', 'Manifests'],
-  ['/tokens', 'user', 'MCP tokens'],
-  ['/users', 'admin', 'User Management'],
+  ['/tokens', 'user', 'MCP & developer tools'],
+  ['/users', 'admin', 'Users'],
 ]
 
 describe('visible focus on every keyboard stop (US3 scenario 4)', () => {

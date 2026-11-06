@@ -80,7 +80,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 4b: Labels and brand (human review 2026-11-06)
 
-- [ ] T017 Page titles follow the nav labels (research R9): the `PageHeader title=` of every page of the renamed sections
+- [X] T017 Page titles follow the nav labels (research R9): the `PageHeader title=` of every page of the renamed sections
       (graphemes, words, inventory, upload, apps incl. schema, content, edit and version pages, tokens, users) takes its
       nav label; new `src/app/navLabels.spec.tsx` (red first) asserts, per nav item and role, that the sidebar link, the
       breadcrumb's last crumb and the `h1` are equal; update the specs that query the old headings (`a11y.spec.tsx`

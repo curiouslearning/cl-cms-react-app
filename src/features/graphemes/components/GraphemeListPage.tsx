@@ -74,7 +74,7 @@ function GraphemeList({ language }: { readonly language: Language }) {
 export function GraphemeListPage() {
   return (
     <>
-      <PageHeader title="Graphemes" />
+      <PageHeader title="Letters & sounds" />
       <RequireLanguage>{(language) => <GraphemeList language={language} />}</RequireLanguage>
     </>
   )

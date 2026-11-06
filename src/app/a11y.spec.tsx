@@ -34,23 +34,23 @@ async function sectionReady(title: string) {
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
   // Spec 007: the language-scoped sections, their lists and a saved item's page.
-  ['/graphemes', 'Graphemes'],
-  [`/graphemes/${seedIds.grapheme('c')}`, 'Graphemes'],
+  ['/graphemes', 'Letters & sounds'],
+  [`/graphemes/${seedIds.grapheme('c')}`, 'Letters & sounds'],
   ['/words', 'Words'],
   [`/words/${seedIds.word('cat')}`, 'Words'],
-  ['/inventory', 'Inventory'],
+  ['/inventory', 'Content versions'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
-  ['/upload', 'Upload'],
+  ['/upload', 'Upload content'],
   ['/publish', 'Publish'],
-  ['/tokens', 'MCP tokens'],
+  ['/tokens', 'MCP & developer tools'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
-  ['/apps', 'Apps'],
-  ['/apps/40000000-0000-4000-8000-000000000001', 'Apps'],
-  ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Apps'],
+  ['/apps', 'Game library'],
+  ['/apps/40000000-0000-4000-8000-000000000001', 'Game library'],
+  ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Game library'],
   // Spec 013: an app's schema versions and one version.
-  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions', 'Apps'],
-  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions/1', 'Apps'],
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions', 'Game library'],
+  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions/1', 'Game library'],
 ]
 
 const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
@@ -94,7 +94,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
   it('a content’s JSON tab and an opened level (spec 008)', async () => {
     renderApp({ url: '/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', signedInAs: 'user' })
-    await sectionReady('Apps')
+    await sectionReady('Game library')
     await userEvent.click(await screen.findByRole('button', { name: 'Open Level 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Open Puzzle 1' }))
     await expectNoViolations()
@@ -106,7 +106,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     'names every language select on %s distinctly from the header’s picker (spec 008)',
     async (url) => {
       renderApp({ url, signedInAs: 'user' })
-      await sectionReady('Apps')
+      await sectionReady('Game library')
       const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
       expect(names).toContain('Language')
       expect(new Set(names).size).toBe(names.length)
@@ -115,7 +115,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
   it('User Management (admin)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    await sectionReady('User Management')
+    await sectionReady('Users')
     await expectNoViolations()
   })
 
@@ -217,7 +217,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   describe('dialogs while open', () => {
     it('version notes', async () => {
       renderApp({ url: '/inventory', signedInAs: 'user' })
-      await sectionReady('Inventory')
+      await sectionReady('Content versions')
       await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
       await screen.findByRole('dialog', { name: 'Version notes' })
       await expectNoViolations()
@@ -225,7 +225,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
     it('a confirmation', async () => {
       renderApp({ url: '/inventory', signedInAs: 'user' })
-      await sectionReady('Inventory')
+      await sectionReady('Content versions')
       await userEvent.click(screen.getByRole('button', { name: 'development: promote to production — Engine runtime v2' }))
       await screen.findByRole('alertdialog', { name: 'Promote to production?' })
       await expectNoViolations()
@@ -233,7 +233,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
     it('the token reveal', async () => {
       renderApp({ url: '/tokens', signedInAs: 'user' })
-      await sectionReady('MCP tokens')
+      await sectionReady('MCP & developer tools')
       const create = within(screen.getByRole('region', { name: 'Create MCP token' }))
       await userEvent.type(create.getByLabelText('Token name'), 'ci bot')
       await userEvent.click(create.getByRole('button', { name: 'Create token' }))
@@ -244,7 +244,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
     it('the game preview', async () => {
       renderApp({ url: '/inventory', signedInAs: 'contributor' })
-      await sectionReady('Inventory')
+      await sectionReady('Content versions')
       await userEvent.click(within(screen.getByRole('list', { name: 'Feed The Monster content' })).getByRole('button', { name: 'Preview English v1' }))
       const dialog = await screen.findByRole('dialog')
       await within(dialog).findByTitle(/^Preview:/)

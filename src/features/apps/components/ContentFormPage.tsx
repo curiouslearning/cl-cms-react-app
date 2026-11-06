@@ -475,7 +475,7 @@ export function ContentFormPage() {
   const { id = '', contentId } = useParams()
   return (
     <>
-      <PageHeader title="Apps" />
+      <PageHeader title="Game library" />
       <LoadedContent key={`${id}/${contentId ?? ''}`} appId={id} contentId={contentId ?? null} />
     </>
   )
