@@ -124,7 +124,7 @@ built in parallel, but each is its own commit, in order.
       helpers; `prefetchManifest.ts` ('/library' replaces '/graphemes', '/words') and its spec; port any remaining old-page
       cases (language-change handling is now the library's); `routes.spec.tsx`, `shell.spec.tsx`; run `npm run size` and
       `npm run smoke:prod` once
-- [ ] T020 Accessibility and integration: `a11y.spec.tsx` adds `/library` for each tab (rows and a selection), every dialog and
+- [X] T020 Accessibility and integration: `a11y.spec.tsx` adds `/library` for each tab (rows and a selection), every dialog and
       the detail of each type; one keyboard-only spec runs US1 to US3 (tabs, filter, select a row, play, move to "Used by");
       a 320 px layout note for the manual check; fix whatever the specs find
 
