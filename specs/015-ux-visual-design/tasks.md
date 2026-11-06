@@ -15,7 +15,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 2: Theme (US1)
 
-- [ ] T002 Font stacks, no dependency: in `src/app/theme.ts` set `typography.fontFamily` to `Arial, "Helvetica Neue",
+- [X] T002 Font stacks, no dependency: in `src/app/theme.ts` set `typography.fontFamily` to `Arial, "Helvetica Neue",
       Helvetica, "Liberation Sans", sans-serif` and add the `mono` typography variant
       (`ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`); `src/app/fonts.spec.ts`
       (red first): the two stacks, no `fonts.googleapis.com` / `fonts.gstatic.com` / `@font-face` / `@fontsource` in

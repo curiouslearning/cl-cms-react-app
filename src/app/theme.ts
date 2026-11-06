@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { createTheme } from '@mui/material/styles'
 
 /**
@@ -12,7 +13,23 @@ declare module '@mui/material/styles' {
   interface CssThemeVariables {
     enabled: true
   }
+  interface TypographyVariants {
+    /** Ids, snapshot names and code: the monospace stack. */
+    mono: CSSProperties
+  }
+  interface TypographyVariantsOptions {
+    mono?: CSSProperties
+  }
 }
+
+declare module '@mui/material/Typography' {
+  interface TypographyPropsVariantOverrides {
+    mono: true
+  }
+}
+
+export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif'
+export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
 /** Light and dark palettes, exported for the contrast test. */
 export const palettes = {
@@ -57,8 +74,9 @@ export const theme = createTheme({
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+    // Free system stacks only (spec 015, research R2): no web font, no request, no dependency.
+    fontFamily: SANS,
+    mono: { fontFamily: MONO },
     button: { textTransform: 'none', fontWeight: 500 },
   },
   components: {
