@@ -71,7 +71,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 4: Stack hygiene (US4)
 
-- [ ] T015 `src/app/docs.spec.ts` (red first if any hit): `README.md`, `AGENTS.md`, `CLAUDE.md` name no shadcn, Radix or
+- [X] T015 `src/app/docs.spec.ts` (red first if any hit): `README.md`, `AGENTS.md`, `CLAUDE.md` name no shadcn, Radix or
       Tailwind as the current stack (history in specs and `CHANGELOG.md` is not scanned); fix any hit; update
       AGENTS.md §3 (UI) and §5 and README to name the theme tokens, the fonts and the shared building blocks;
       `styling.spec.ts` unchanged and green
