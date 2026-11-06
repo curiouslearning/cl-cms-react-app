@@ -7,6 +7,7 @@ import { RequireLanguage } from '@/features/current-language'
 import { ApiError, type Grapheme, type Role, type Word } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderSection } from '@/test/renderSection'
+import { quotedName } from '@/test/names'
 
 import { WordForm } from './WordForm'
 
@@ -107,7 +108,7 @@ describe('WordForm hosted by a page or a dialog (spec 016, T012, FR-029)', () =>
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete word "gone"?' })).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: quotedName('Delete word "gone"?') })).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Word "gone" deleted')).toBeInTheDocument()
     expect(onDeleted).toHaveBeenCalledWith(expect.objectContaining({ id: created.id }))
     first.unmount()

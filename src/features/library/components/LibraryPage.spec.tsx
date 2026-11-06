@@ -6,6 +6,7 @@ import type { Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
+import { quotedName } from '@/test/names'
 
 import { LibraryPage } from './LibraryPage'
 
@@ -408,7 +409,7 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
       await table()
       FakeAudio.fail = true
       await userEvent.click(screen.getByRole('button', { name: 'Play cat' }))
-      expect(await screen.findByText('Couldn’t play the audio of cat')).toBeInTheDocument()
+      await waitFor(() => expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain('Couldn’t play the audio of cat'))
       expect(screen.getByRole('button', { name: 'Play cat' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'dog' })).toBeInTheDocument()
     })
@@ -469,7 +470,8 @@ describe('LibraryPage: edit (spec 016, US4 scenario 4)', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('button', { name: 'cat' })).toHaveTextContent('“a purring pet” · /k æ t/'))
-    expect(await aside.findByText('“a purring pet” · /k æ t/')).toBeInTheDocument()
+    expect(await aside.findByText('“a purring pet”')).toBeInTheDocument()
+    expect(aside.getByText('/k æ t/')).toBeInTheDocument()
     expect(search(router).get('asset')).toBe(cat?.id)
   })
 
@@ -509,7 +511,7 @@ describe('LibraryPage: delete (spec 016, US4 scenarios 6, 7)', () => {
 
   const confirmDelete = async (aside: ReturnType<typeof within>, title: string) => {
     await userEvent.click(await aside.findByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog', { name: title })).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: quotedName(title) })).getByRole('button', { name: 'Delete' }))
   }
 
   it('deletes the selected item: the selection clears, counts and list reload, focus moves to the list', async () => {

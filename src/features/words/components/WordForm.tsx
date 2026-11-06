@@ -8,6 +8,7 @@ import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { ContentText } from '@/shared/ui/content-text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
@@ -87,7 +88,10 @@ export function WordForm({
   // One action at a time: Save and Delete are both busy while either is pending (T023).
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
-  const title = word ? `Word "${word.text}"` : 'New word'
+  const quoted = word ? (
+    <ContentText lang={word.languageCode}>{word.text}</ContentText>
+  ) : null
+  const title = word ? <>Word &quot;{quoted}&quot;</> : 'New word'
   const options = soundOptions(graphemes)
   const canDelete = Boolean(word) && formEditable && allowDelete
 
@@ -130,7 +134,11 @@ export function WordForm({
   const remove = async () => {
     if (!word || inFlight.current) return
     const ok = await confirm({
-      title: `Delete word "${word.text}"?`,
+      title: (
+        <>
+          Delete word &quot;<ContentText lang={word.languageCode}>{word.text}</ContentText>&quot;?
+        </>
+      ),
       description: 'Its audio is deleted with it. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
@@ -172,6 +180,8 @@ export function WordForm({
           <Label htmlFor={`${id}-text`}>Text</Label>
           <Input
             id={`${id}-text`}
+            dir="auto"
+            lang={language.code}
             value={text}
             disabled={!formEditable}
             onChange={(e) => setText(e.target.value)}
@@ -185,6 +195,8 @@ export function WordForm({
           <Label htmlFor={`${id}-gloss`}>Gloss</Label>
           <Input
             id={`${id}-gloss`}
+            dir="auto"
+            lang={language.code}
             value={gloss}
             disabled={!formEditable}
             onChange={(e) => setGloss(e.target.value)}
@@ -198,6 +210,8 @@ export function WordForm({
           <Label htmlFor={`${id}-tags`}>Tags</Label>
           <Input
             id={`${id}-tags`}
+            dir="auto"
+            lang={language.code}
             value={tags}
             disabled={!formEditable}
             onChange={(e) => setTags(e.target.value)}
@@ -219,7 +233,7 @@ export function WordForm({
         />
         {extra}
         {error ? <ErrorText>{error}</ErrorText> : null}
-        {usedBy !== null && word ? <ReferencedNotice what={`Word "${word.text}"`} count={usedBy} onShow={onShowUsages} /> : null}
+        {usedBy !== null && word ? <ReferencedNotice what={<>Word &quot;{quoted}&quot;</>} count={usedBy} onShow={onShowUsages} /> : null}
         {formEditable ? (
           <Row>
             <Button type="submit" aria-disabled={busy !== null || undefined}>

@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import { ApiError, type AssetType } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
+import { quotedName } from '@/test/names'
 
 import { AssetAudio } from './AssetAudio'
 import { renderForm } from './renderForm'
@@ -50,7 +51,7 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
   it('removes the audio after a confirmation and reports it', async () => {
     const { mock, onChanged } = await open({ withAudio: true })
     await userEvent.click(await (await audioSection()).findByRole('button', { name: 'Remove audio' }))
-    const confirm = within(await screen.findByRole('alertdialog', { name: 'Remove the audio of "cat"?' }))
+    const confirm = within(await screen.findByRole('alertdialog', { name: quotedName('Remove the audio of "cat"?') }))
     await userEvent.click(confirm.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Audio removed')).toBeInTheDocument()
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio).toBeNull()

@@ -6,6 +6,7 @@ import { useId, type Ref } from 'react'
 
 import type { LibraryAssetSummary, Page } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
+import { ContentText } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
@@ -15,9 +16,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import type { AssetTab } from '../model/assetTypes'
 import { pageCount } from '../model/libraryParams'
-import { secondLine } from '../model/rowText'
+import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from '../model/useAudioPlayback'
 import { PlayButton } from './PlayButton'
+import { SecondLine } from './SecondLine'
 
 export interface AssetTableProps {
   readonly tab: AssetTab
@@ -109,7 +111,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
         <TableBody>
           {result.items.map((asset) => {
             const selected = asset.id === selectedId
-            const second = secondLine(asset)
+            const second = hasSecondLine(asset)
             const textId = `${base}-${asset.id}-text`
             const noteId = `${base}-${asset.id}-note`
             return (
@@ -133,11 +135,11 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                     }}
                   >
                     <Box id={textId} component="span" sx={{ display: 'block', fontWeight: 700, overflowWrap: 'anywhere' }}>
-                      {asset.text}
+                      <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
                     </Box>
                     {second ? (
                       <Box id={noteId} component="span" sx={{ display: 'block', typography: 'body2', color: 'text.secondary', overflowWrap: 'anywhere' }}>
-                        {second}
+                        <SecondLine asset={asset} />
                       </Box>
                     ) : null}
                   </Box>
@@ -161,7 +163,12 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
         </TableBody>
       </Table>
       <Typography role="status" variant="body2" color="error" sx={{ minHeight: failed ? undefined : 0 }}>
-        {failed ? `Couldn’t play the audio of ${failed.text}` : null}
+        {failed ? (
+          <>
+            {'Couldn’t play the audio of '}
+            <ContentText lang={failed.languageCode}>{failed.text}</ContentText>
+          </>
+        ) : null}
       </Typography>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', gap: 1, py: 1 }}>
         <Pager label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />

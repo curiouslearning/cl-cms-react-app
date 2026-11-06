@@ -67,6 +67,8 @@ export function SyllableForm({ syllable, language, editable, onSaved, onCreated,
         <Label htmlFor={`${id}-text`}>Text</Label>
         <Input
           id={`${id}-text`}
+          dir="auto"
+          lang={language.code}
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-invalid={textError ? true : undefined}

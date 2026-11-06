@@ -68,6 +68,8 @@ export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, o
         <Label htmlFor={`${id}-label`}>Label</Label>
         <Input
           id={`${id}-label`}
+          dir="auto"
+          lang={language.code}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           aria-invalid={labelError ? true : undefined}

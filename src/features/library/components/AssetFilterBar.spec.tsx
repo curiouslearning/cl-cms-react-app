@@ -28,6 +28,7 @@ function Harness(props: Partial<AssetFilterBarProps> & { readonly onChange?: (c:
   return (
     <AssetFilterBar
       view={view}
+      languageCode="en"
       apps={APPS}
       result={{ shown: 8, total: 742 }}
       snapshotId="sw-2026-10-30.1"
@@ -92,11 +93,11 @@ describe('AssetFilterBar (spec 016, US2)', () => {
 
   it('shows what the URL holds, and follows a change of it (Clear filters)', () => {
     const view: LibraryView = { ...DEFAULT_VIEW, audio: 'linked', usedBy: 'a1', q: 'kit' }
-    const { rerender } = renderThemed(<AssetFilterBar view={view} apps={APPS} result={null} snapshotId={null} onChange={jest.fn()} onClear={jest.fn()} />)
+    const { rerender } = renderThemed(<AssetFilterBar view={view} languageCode="en" apps={APPS} result={null} snapshotId={null} onChange={jest.fn()} onClear={jest.fn()} />)
     expect(screen.getByRole('combobox', { name: 'Audio' })).toHaveValue('linked')
     expect(screen.getByRole('combobox', { name: 'Used by' })).toHaveValue('a1')
     expect(screen.getByRole('searchbox')).toHaveValue('kit')
-    rerender(<AssetFilterBar view={DEFAULT_VIEW} apps={APPS} result={null} snapshotId={null} onChange={jest.fn()} onClear={jest.fn()} />)
+    rerender(<AssetFilterBar view={DEFAULT_VIEW} languageCode="en" apps={APPS} result={null} snapshotId={null} onChange={jest.fn()} onClear={jest.fn()} />)
     expect(screen.getByRole('searchbox')).toHaveValue('')
   })
 

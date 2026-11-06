@@ -8,6 +8,7 @@ import { errorMessage, useApi, type LibraryAssetDetail } from '@/shared/api'
 import { acceptFor, checkFile } from '@/shared/lib/media'
 import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { ContentText } from '@/shared/ui/content-text'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -112,7 +113,13 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
 
   const remove = async () => {
     if (busy) return
-    const ok = await confirm({ title: `Remove the audio of "${asset.text}"?`, confirmLabel: 'Remove', destructive: true })
+    const ok = await confirm({ title: (
+        <>
+          {'Remove the audio of "'}
+          <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
+          {'"?'}
+        </>
+      ), confirmLabel: 'Remove', destructive: true })
     if (!ok) return
     setProblem(null)
     setBusy('removing')

@@ -8,6 +8,7 @@ import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { ContentText } from '@/shared/ui/content-text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
@@ -74,7 +75,10 @@ export function GraphemeForm({
   // One action at a time: Save and Delete are both busy while either is pending (T023).
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
   const inFlight = useRef(false)
-  const title = grapheme ? `Grapheme "${grapheme.text}"` : 'New grapheme'
+  const quoted = grapheme ? (
+    <ContentText lang={grapheme.languageCode}>{grapheme.text}</ContentText>
+  ) : null
+  const title = grapheme ? <>Grapheme &quot;{quoted}&quot;</> : 'New grapheme'
   const canDelete = Boolean(grapheme) && editable && allowDelete
 
   const save = async (event: FormEvent) => {
@@ -106,7 +110,11 @@ export function GraphemeForm({
   const remove = async () => {
     if (!grapheme || inFlight.current) return
     const ok = await confirm({
-      title: `Delete grapheme "${grapheme.text}"?`,
+      title: (
+        <>
+          Delete grapheme &quot;<ContentText lang={grapheme.languageCode}>{grapheme.text}</ContentText>&quot;?
+        </>
+      ),
       description: 'Its sounds, their audio and its image are deleted with it. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
@@ -149,6 +157,8 @@ export function GraphemeForm({
             <Label htmlFor={`${id}-text`}>Text</Label>
             <Input
               id={`${id}-text`}
+              dir="auto"
+              lang={language.code}
               value={text}
               onChange={(e) => setText(e.target.value)}
               aria-invalid={textError ? true : undefined}
@@ -164,7 +174,7 @@ export function GraphemeForm({
           {extra}
         </Box>
         {error ? <ErrorText>{error}</ErrorText> : null}
-        {usedBy !== null && grapheme ? <ReferencedNotice what={`Grapheme "${grapheme.text}"`} count={usedBy} onShow={onShowUsages} /> : null}
+        {usedBy !== null && grapheme ? <ReferencedNotice what={<>Grapheme &quot;{quoted}&quot;</>} count={usedBy} onShow={onShowUsages} /> : null}
         {editable ? (
           <Row>
             <Button type="submit" aria-disabled={busy !== null || undefined}>

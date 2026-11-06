@@ -8,7 +8,7 @@ import { theme } from './theme'
  */
 const root = process.cwd()
 
-const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif'
+const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
 function sourceFiles(dir: string): string[] {

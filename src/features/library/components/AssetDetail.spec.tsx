@@ -40,7 +40,8 @@ describe('AssetDetail (spec 016, US3)', () => {
     expect(await panel().findByRole('heading', { level: 3, name: 'cat' })).toBeInTheDocument()
     expect(panel().getByText('en.word.cat')).toBeInTheDocument()
     expect(panel().getByText(/^Word ·/)).toBeInTheDocument()
-    expect(panel().getByText('“a small furry pet” · /k æ t/')).toBeInTheDocument()
+    expect(panel().getByText('“a small furry pet”')).toBeInTheDocument()
+    expect(panel().getByText('/k æ t/')).toHaveAttribute('dir', 'ltr')
     expect(within(panel().getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['animal', 'pets'])
     expect(section('Audio').getByText('No audio yet')).toBeInTheDocument()
     expect(section('Used by').getByText('Not used yet')).toBeInTheDocument()
@@ -49,6 +50,19 @@ describe('AssetDetail (spec 016, US3)', () => {
       expect.stringContaining('a · /a/ [æ]'),
       expect.stringContaining('t · /t/ [t]'),
     ])
+  })
+
+  it('shows an Arabic word in a bdi with automatic direction and its language, and its IPA left to right (T024)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const created = await mock.api.words.create({ languageCode: 'en', text: 'كتاب', segments: [], gloss: 'book', tags: ['كتب'] })
+    const { container } = open(created.id, mock)
+    const heading = await panel().findByRole('heading', { level: 3, name: 'كتاب' })
+    const text = within(heading).getByText('كتاب')
+    expect(text.tagName).toBe('BDI')
+    expect(text).toHaveAttribute('dir', 'auto')
+    expect(text).toHaveAttribute('lang', 'en')
+    expect(within(panel().getByRole('list', { name: 'Tags' })).getByText('كتب')).toHaveAttribute('dir', 'auto')
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   describe('the player (scenario 3)', () => {
@@ -99,7 +113,7 @@ describe('AssetDetail (spec 016, US3)', () => {
     expect(await panel().findByRole('heading', { level: 3, name: 'c' })).toBeInTheDocument()
     expect(panel().getByText('en.grapheme.c')).toBeInTheDocument()
     expect(section('Sounds').getByText('1 of 1 sounds have audio')).toBeInTheDocument()
-    expect(section('Sounds').getByText('/k/ [k]')).toBeInTheDocument()
+    expect(section('Sounds').getByText((_, el) => el?.tagName === 'SPAN' && el.textContent?.startsWith('/k/ [k]') === true)).toBeInTheDocument()
     expect(section('Sounds').getByText('Audio linked')).toBeInTheDocument()
     await userEvent.click(section('Sounds').getByRole('button', { name: 'Play c /k/' }))
     expect(pb.play).toHaveBeenCalledWith(seedIds.sound('c'), expect.stringMatching(/^data:audio/))

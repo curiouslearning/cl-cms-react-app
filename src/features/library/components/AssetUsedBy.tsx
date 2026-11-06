@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography'
 import type { Ref } from 'react'
 
 import type { LibraryAssetDetail } from '@/shared/api'
+import { ContentText } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { StatusChip } from '@/shared/ui/status-chip'
@@ -27,7 +28,10 @@ export function AssetUsedBy({ asset, headingRef }: { readonly asset: LibraryAsse
               <Box component="ul" sx={{ m: 0, pl: 2, display: 'grid', gap: 0.75, mt: 0.5 }}>
                 {app.contents.map((content) => (
                   <li key={content.contentId}>
-                    <RouterLink to={contentHref(app.appId, content.contentId)}>{`${content.contentName} (${content.langCode})`}</RouterLink>{' '}
+                    <RouterLink to={contentHref(app.appId, content.contentId)}>
+                      <ContentText lang={content.langCode}>{content.contentName}</ContentText>
+                      {` (${content.langCode})`}
+                    </RouterLink>{' '}
                     <StatusChip tone={content.active ? 'green' : 'grey'}>{content.active ? 'Active' : 'Not active'}</StatusChip>
                     <Box component="ul" sx={{ m: 0, pl: 2 }}>
                       {content.references.map((ref) => (

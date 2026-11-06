@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import { ApiError, type AssetType } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
+import { quotedName } from '@/test/names'
 
 import { AssetActions } from './AssetActions'
 import { renderForm } from './renderForm'
@@ -38,7 +39,7 @@ async function open(type: AssetType = 'word', { role = 'user' as 'user' | 'contr
 }
 const confirmDelete = async (title: string) => {
   await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-  await userEvent.click(within(await screen.findByRole('alertdialog', { name: title })).getByRole('button', { name: 'Delete' }))
+  await userEvent.click(within(await screen.findByRole('alertdialog', { name: quotedName(title) })).getByRole('button', { name: 'Delete' }))
 }
 
 describe('AssetActions (spec 016, US4 scenarios 4, 6, 7)', () => {
@@ -87,7 +88,7 @@ describe('AssetActions (spec 016, US4 scenarios 4, 6, 7)', () => {
   it('refuses a letter that contents use (409 REFERENCED): the count, "Show where" moves to Used by, nothing is deleted (scenario 7)', async () => {
     const { onDeleted, onShowUsages } = await open('grapheme', { id: seedIds.grapheme('c') })
     await confirmDelete('Delete letter "c"?')
-    expect(await screen.findByText(/Letter "c" is used by 2 contents and can’t be deleted while they reference it\./)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Letter "c" is used by 2 contents and can’t be deleted while they reference it\./)
     await userEvent.click(screen.getByRole('button', { name: 'Show where' }))
     expect(onShowUsages).toHaveBeenCalled()
     expect(onDeleted).not.toHaveBeenCalled()
@@ -100,7 +101,7 @@ describe('AssetActions (spec 016, US4 scenarios 4, 6, 7)', () => {
     jest.spyOn(mock.api.syllables, 'remove').mockRejectedValueOnce(new ApiError('In use', 409, { code: 'REFERENCED', details: { contentCount: 1 } }))
     const { onDeleted } = await open('syllable', { mock, id })
     await confirmDelete('Delete syllable "ca"?')
-    expect(await screen.findByText('Syllable "ca" is used by 1 content and can’t be deleted while they reference it.')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Syllable "ca" is used by 1 content and can’t be deleted while they reference it.')
     expect(onDeleted).not.toHaveBeenCalled()
   })
 

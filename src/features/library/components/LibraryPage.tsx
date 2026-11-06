@@ -204,6 +204,7 @@ function Library({ language }: { readonly language: Language }) {
       <Box role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${view.tab}`}>
         <AssetFilterBar
           view={view}
+          languageCode={language.code}
           apps={apps.status === 'ready' ? apps.data : []}
           onChange={filter}
           onClear={clearFilters}

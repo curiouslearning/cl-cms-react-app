@@ -5,6 +5,7 @@ import { errorMessage, useApi, type LibraryAssetDetail } from '@/shared/api'
 import { referencedCountOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { ContentText } from '@/shared/ui/content-text'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { ReferencedNotice } from '@/shared/ui/referenced-notice'
 import { useToast } from '@/shared/ui/toast-context'
@@ -45,6 +46,13 @@ export function AssetActions({ asset, onChanged, onDeleted, onShowUsages }: Asse
   const [usedBy, setUsedBy] = useState<number | null>(null)
   const language = current.status === 'ready' ? current.language : null
   const what = `${nounOf(asset.type)} "${asset.text}"`
+  const quoted = (
+    <>
+      {`${nounOf(asset.type)} "`}
+      <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
+      {'"'}
+    </>
+  )
 
   const removeAsset = (): Promise<void> => {
     switch (asset.type) {
@@ -68,7 +76,13 @@ export function AssetActions({ asset, onChanged, onDeleted, onShowUsages }: Asse
   const remove = async () => {
     if (busy) return
     const ok = await confirm({
-      title: `Delete ${nounOf(asset.type).toLowerCase()} "${asset.text}"?`,
+      title: (
+        <>
+          {`Delete ${nounOf(asset.type).toLowerCase()} "`}
+          <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
+          {'"?'}
+        </>
+      ),
       description: DELETE_NOTE[asset.type],
       confirmLabel: 'Delete',
       destructive: true,
@@ -101,7 +115,7 @@ export function AssetActions({ asset, onChanged, onDeleted, onShowUsages }: Asse
         {busy ? <Muted>Deleting…</Muted> : null}
       </Row>
       {error ? <ErrorText>{error}</ErrorText> : null}
-      {usedBy !== null ? <ReferencedNotice what={what} count={usedBy} onShow={onShowUsages} /> : null}
+      {usedBy !== null ? <ReferencedNotice what={quoted} count={usedBy} onShow={onShowUsages} /> : null}
       {editing && language ? (
         <EditAssetDialog type={asset.type} id={asset.id} language={language} onClose={() => setEditing(false)} onChanged={onChanged} />
       ) : null}

@@ -73,6 +73,8 @@ export function SentenceForm({ sentence, language, editable, onSaved, onCreated,
         <Label htmlFor={`${id}-text`}>Text</Label>
         <Textarea
           id={`${id}-text`}
+          dir="auto"
+          lang={language.code}
           rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -85,6 +87,8 @@ export function SentenceForm({ sentence, language, editable, onSaved, onCreated,
         <Label htmlFor={`${id}-gloss`}>Gloss</Label>
         <Input
           id={`${id}-gloss`}
+          dir="auto"
+          lang={language.code}
           value={gloss}
           onChange={(e) => setGloss(e.target.value)}
           aria-invalid={glossError ? true : undefined}

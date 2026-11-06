@@ -1,7 +1,7 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 
 export interface ConfirmOptions {
-  readonly title: string
+  readonly title: ReactNode
   /** Body text; line breaks are preserved. */
   readonly description?: string
   readonly confirmLabel?: string

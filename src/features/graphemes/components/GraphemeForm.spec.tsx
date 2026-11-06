@@ -8,6 +8,7 @@ import type { Grapheme, Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
+import { quotedName } from '@/test/names'
 
 import { GraphemeForm } from './GraphemeForm'
 
@@ -96,7 +97,7 @@ describe('GraphemeForm hosted by a page or a dialog (spec 016, T012)', () => {
     const onDeleted = jest.fn()
     const first = open({ grapheme: z, onDeleted }, { mock })
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete grapheme "z"?' })).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: quotedName('Delete grapheme "z"?') })).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Grapheme "z" deleted')).toBeInTheDocument()
     expect(onDeleted).toHaveBeenCalledWith(expect.objectContaining({ id: z.id }))
     first.unmount()
@@ -113,7 +114,7 @@ describe('GraphemeForm hosted by a page or a dialog (spec 016, T012)', () => {
     open({ grapheme: c, bare: true, onDeleted, onShowUsages }, { mock })
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
-    expect(await screen.findByText(/Grapheme "c" is used by 2 contents and can’t be deleted while they reference it/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Grapheme "c" is used by 2 contents and can’t be deleted while they reference it/)
     await userEvent.click(screen.getByRole('button', { name: 'Show where' }))
     expect(onShowUsages).toHaveBeenCalled()
     expect(onDeleted).not.toHaveBeenCalled()

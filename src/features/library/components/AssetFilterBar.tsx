@@ -21,6 +21,8 @@ export interface FilterChange {
 
 export interface AssetFilterBarProps {
   readonly view: LibraryView
+  /** The language's code: the search text is in its script and direction. */
+  readonly languageCode: string
   /** The apps the "Used by" select offers. */
   readonly apps: readonly AppSummary[]
   readonly onChange: (change: FilterChange) => void
@@ -38,7 +40,7 @@ export interface AssetFilterBarProps {
  * (debounced), and the "Showing X of N · snapshot <id>" summary. Its polite status text changes only when a result set
  * arrives, so a screen reader hears it once per result, not per keystroke.
  */
-export function AssetFilterBar({ view, apps, onChange, onClear, result, snapshotId, problem = null }: AssetFilterBarProps) {
+export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, result, snapshotId, problem = null }: AssetFilterBarProps) {
   const [text, setText] = useState(view.q)
   const sent = useRef(view.q)
   // The URL changed elsewhere (another tab, Clear filters): show it. Adjusted while rendering, not in an effect.
@@ -101,6 +103,8 @@ export function AssetFilterBar({ view, apps, onChange, onClear, result, snapshot
         <Box sx={{ width: { xs: '100%', sm: 220 } }}>
           <Input
             type="search"
+            dir="auto"
+            lang={languageCode}
             aria-label="Search by text"
             placeholder="Search"
             maxLength={MAX_QUERY_LENGTH}

@@ -6,17 +6,19 @@ import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import { errorMessage, isNotFound, useApi, type LibraryAssetDetail } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
+import { ContentText } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { nounOf } from '../model/assetTypes'
-import { secondLine } from '../model/rowText'
+import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from '../model/useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
 import { AssetSounds } from './AssetSounds'
 import { AssetUsedBy } from './AssetUsedBy'
+import { SecondLine } from './SecondLine'
 
 export interface AssetDetailProps {
   /** The selected asset's id; `null` when nothing is selected. */
@@ -79,7 +81,7 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, edi
 }
 
 function Header({ asset }: { readonly asset: LibraryAssetDetail }) {
-  const second = secondLine(asset)
+  const second = hasSecondLine(asset)
   return (
     <Box component="header" sx={{ display: 'grid', gap: 0.5 }}>
       <Typography variant="caption" color="textSecondary">
@@ -89,14 +91,20 @@ function Header({ asset }: { readonly asset: LibraryAssetDetail }) {
         </Box>
       </Typography>
       <Typography component="h3" variant="h2" sx={{ fontSize: '1.75rem', overflowWrap: 'anywhere' }}>
-        {asset.text}
+        <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
       </Typography>
-      {second ? <Muted>{second}</Muted> : null}
+      {second ? (
+        <Muted>
+          <SecondLine asset={asset} />
+        </Muted>
+      ) : null}
       {asset.tags.length > 0 ? (
         <Stack component="ul" direction="row" aria-label="Tags" sx={{ m: 0, p: 0, listStyle: 'none', flexWrap: 'wrap', gap: 0.5 }}>
           {asset.tags.map((tag) => (
             <li key={tag}>
-              <StatusChip tone="grey">{tag}</StatusChip>
+              <StatusChip tone="grey">
+                <ContentText lang={asset.languageCode}>{tag}</ContentText>
+              </StatusChip>
             </li>
           ))}
         </Stack>
