@@ -118,6 +118,12 @@ Spec files are in `src/features/library/components/` unless a path is given. `LP
 | One action at a time per control | `SyllableForm.spec.tsx`, `AssetAudio.spec.tsx`, `AssetActions.spec.tsx`, `SnapshotAction.spec.tsx` | Pass |
 | Refused audio file (type, 5 MB), 413, 415 | `AssetAudio.spec.tsx`, `AddAssetDialog.spec.tsx` | Pass |
 | Redirect of an id that needs escaping | `LibraryRedirect.spec.tsx` | Pass |
+| Arabic (right-to-left) text in a `bdi` with `dir=auto` and `lang`; IPA `dir=ltr`; inputs take language and direction; line height 1.5; font fallbacks (T024) | `content-text.spec.tsx`; `AssetTable.spec.tsx`; `AssetDetail.spec.tsx`; `PhonemeForm.spec.tsx`; `app/fonts.spec.ts` | Pass |
+| Keyboard selection focuses the detail heading and announces "Details: <text>"; mouse selection does not (T025) | `LibraryPage.keyboard.spec.tsx` | Pass |
+| One sound at a time across rows and panel; stops on tab, filter, page, language or selection removal; replaced audio remounts the player (T026) | `LibraryPage.spec.tsx` (playing); `AssetDetail.spec.tsx` (player); `AssetAudio.spec.tsx` | Pass |
+| Pending search does not leak to the next tab; manual tab activation; no request with the old page after a language switch; failed list hides stale rows; page clamp; "Page X of Y"; no top-bar picker on `/library` (T027) | `LibraryPage.spec.tsx`; `AssetFilterBar.spec.tsx`; `libraryParams.spec.ts`; `TopBar.spec.tsx` | Pass |
+| Code-point truncation, 100-character limits, NFC before sending, `limit=50` always, `q` trimmed in the mock, open reference kinds, nullable `createdBy` (T028) | `shared/lib/text.spec.ts`; `wordRules.spec.ts`; `graphemeRules.spec.ts`; `assetRules.spec.ts`; `libraryParams.spec.ts`; `WordForm.spec.tsx`; `PhonemeForm.spec.tsx`; `http/library.spec.ts`; `http/graphemes.spec.ts`; `mock/library.spec.ts`; `dto.spec.ts` (missing gloss/tags) | Pass |
+| Audio address off the API origin, or `data:`/`blob:`/script, is dropped: no play button (T029) | `libraryDto.spec.ts`; `AssetTable.spec.tsx` | Pass |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -127,7 +133,8 @@ Spec files are in `src/features/library/components/` unless a path is given. `LP
 - [ ] Screen reader (NVDA / VoiceOver): tabs, the "Showing X of N" announcement, the play buttons' names, dialogs, delete and "Show where"
 - [ ] 320 px width: no sideways page scroll, the table scrolls inside its card, the panel stacks under the list
 - [ ] 200% zoom and light and dark schemes
-- [ ] The language picker appears twice on this page (top bar and the page header eyebrow, both specified): decide whether the top bar's should hide here
+- [ ] The language picker appears once on `/library` (the page header's; the top bar's is hidden there, T027)
+- [ ] Arabic or Hebrew content in a screen reader and with a Noto font installed: order, punctuation and shaping of words, glosses and the "Delete word ...?" confirmation
 - [ ] `npm run smoke:prod` in a machine with Edge or Chrome (it needs one; not available in the Docker image)
 
 ## 6. Results
@@ -159,7 +166,9 @@ Run in Docker (`node:22.23.3-bookworm-slim`) on `016-language-library` rebased o
 - No syllable or sentence content can reference a library item in the mock, so the mock never answers `REFERENCED` for them;
   the page's handling is tested with a stubbed rejection.
 - Live-region and focus behaviour is checked in jsdom; screen-reader output is not.
-- The two language pickers on this page (top bar and page header) are as specified; see section 5.
+- Content fonts are installed-font names only (Noto Sans, Noto Sans Arabic): a machine without them falls back to the system font; no web font is downloaded.
+- Language-aware sorting and a tag filter are not built (decided: sorting is server side, later).
+- Audio from another origin is deliberately not played; test runs the app and the API on one host (decision D10), so no blob fallback exists.
 
 ## 8. Sign-off
 

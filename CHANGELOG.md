@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read-only.
 - **Syllables and sentences**: new content types in `CmsApi` (`syllables`, `sentences`: list, get, create, update,
   remove, usages, audio) with HTTP clients and mocks; **words** gain a **gloss** and **tags** (word form fields).
+- **Right-to-left and mixed-script content in the library** (spec 016, T024): item text, glosses, tags and letters render in
+  an isolated `<bdi dir="auto" lang>` with the item's language (also in delete and remove confirmations), pronunciations and
+  IPA are separate left-to-right elements tagged `und-fonipa`, the form fields and the search box take the language and
+  direction, content has a line height of at least 1.5, and the sans font stack gains the installed fonts Noto Sans and Noto
+  Sans Arabic (nothing is downloaded).
 - **Library client**: `CmsApi.library` (summary, assets, asset, usages, snapshots) with its HTTP client and a mock that
   derives the registry from the mock data, following the backend contract
   (`cl-cms-express-api/specs/019-language-library`).
@@ -246,6 +251,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Library behaviour after review** (spec 016, T025 to T029): selecting a row with Enter or Space moves focus to the panel's
+  heading and announces "Details: <text>"; the panel's audio player shares the rows' single playback and everything stops when
+  the tab, filter, page, language or selection changes; tabs activate with Enter or Space (arrows only move focus); a
+  language switch asks for page 1 at once; a failed list shows only its error; `?page` is limited to 1 to 1,000,000; the
+  status text adds "Page X of Y"; the top bar's language picker is hidden on `/library` (the page header has its own). Word
+  text, grapheme text, phoneme label and IPA are limited to 100 characters, text is sent in Unicode NFC, the list request
+  always sends `limit=50`, usage reference kinds are open strings, a snapshot's `createdBy` may be `null` (contributors), and
+  audio addresses outside the API's origin are ignored (no play button).
 - **Graphemes and Words pages replaced by the library** (spec 016): the sidebar's Language library group holds
   Languages and Library; `/graphemes` and `/words` (and `/new`, `/:id`) redirect into the library, replacing the old
   URL in history. The forms for letters and words, the image, the sounds with their audio and the word segments are
