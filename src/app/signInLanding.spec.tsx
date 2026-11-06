@@ -98,21 +98,21 @@ describe('landing after sign-in (spec 005, T001)', () => {
   // Pages load several things at once, so a session that ended answers 401 to all of them (QA: User Management sends
   // 2 requests, Upload 3). Only the first 401 may record whose session it was (spec 005, T007).
   it.each([
-    ['User Management (2 requests)', 'Users', '/users'],
-    ['Upload (3 requests)', 'Upload content', '/upload'],
-  ])('keeps the expired person through the concurrent 401s of %s: the same person returns', async (_, link, path) => {
+    ['User Management (2 requests)', 'Users', 'User Management', '/users'],
+    ['Upload (3 requests)', 'Upload content', 'Upload', '/upload'],
+  ])('keeps the expired person through the concurrent 401s of %s: the same person returns', async (_, link, heading, path) => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as admin' }))
-    expect(await screen.findByRole('heading', { level: 1, name: link })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(path)
   })
 
   it.each([
-    ['User Management (2 requests)', 'User Management'],
-    ['Upload (3 requests)', 'Upload'],
+    ['User Management (2 requests)', 'Users'],
+    ['Upload (3 requests)', 'Upload content'],
   ])('keeps the expired person through the concurrent 401s of %s: someone else starts afresh', async (_, link) => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })

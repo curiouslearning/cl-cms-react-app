@@ -91,6 +91,11 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       and the README's first line; a check in `indexHtml.spec.ts` (red first) asserts the title and that no source file
       still says "Curious Reader · Content CMS"
 
+## Phase 4c: Fixes found while implementing
+
+- [X] T020 Fix T009: `src/app/signInLanding.spec.tsx` looked up the renamed nav links by their old names (the page
+      headings keep the old names until T017); the committed T009 had four failing tests there
+
 ## Phase 5: Delivery
 
 - [ ] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
