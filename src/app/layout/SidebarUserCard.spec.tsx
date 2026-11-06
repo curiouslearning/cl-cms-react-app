@@ -53,6 +53,15 @@ describe('SidebarUserCard (spec 015, US2 scenario 6)', () => {
     expect(getComputedStyle(card).backgroundColor).toBe('var(--mui-palette-sidebar-card)')
   })
 
+  it('truncates a very long name with an ellipsis and keeps the full text in its title', () => {
+    const long = 'a-very-long-address-that-would-not-fit-in-the-sidebar@curiouslearning.org'
+    renderThemed(<SidebarUserCard user={{ ...ada, name: null, email: long }} onSignOut={() => undefined} signingOut={false} />)
+    const name = screen.getByText(long)
+    expect(name).toHaveAttribute('title', long)
+    expect(getComputedStyle(name).textOverflow).toBe('ellipsis')
+    expect(getComputedStyle(name).whiteSpace).toBe('nowrap')
+  })
+
   it('has no accessibility violations', async () => {
     const { container } = renderThemed(<SidebarUserCard user={ada} onSignOut={() => undefined} signingOut={false} />)
     expect(await axe(container)).toHaveNoViolations()

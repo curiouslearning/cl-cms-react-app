@@ -35,7 +35,11 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
           </Box>
         )}
         <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Box component="span" sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'sidebar.textStrong', overflowWrap: 'anywhere' }}>
+          <Box
+            component="span"
+            title={user.name?.trim() || user.email}
+            sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'sidebar.textStrong', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
             {user.name?.trim() || user.email}
           </Box>
           <Box component="span" sx={{ fontSize: '0.75rem', color: 'sidebar.muted' }}>

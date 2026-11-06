@@ -96,6 +96,9 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 - [X] T020 Fix T009: `src/app/signInLanding.spec.tsx` looked up the renamed nav links by their old names (the page
       headings keep the old names until T017); the committed T009 had four failing tests there
 
+- [X] T021 Fix T011: a very long name or email in the sidebar user card truncates with an ellipsis and keeps the full
+      text in its `title` (spec edge case), instead of wrapping
+
 ## Phase 5: Delivery
 
 - [ ] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
