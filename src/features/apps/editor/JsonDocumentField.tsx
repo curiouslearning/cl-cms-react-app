@@ -89,7 +89,7 @@ export function JsonDocumentField({ ref, initialText, readOnly, problem = null, 
           'aria-invalid': shown ? true : undefined,
           'aria-describedby': shown ? `${id}-problem` : undefined,
         }}
-        sx={{ fontFamily: 'monospace', fontSize: '0.8125rem' }}
+        sx={{ typography: 'mono', fontSize: '0.8125rem' }}
       />
       {shown ? <ErrorText id={`${id}-problem`}>{shown}</ErrorText> : readOnly ? <Muted>Read-only.</Muted> : null}
     </Field>

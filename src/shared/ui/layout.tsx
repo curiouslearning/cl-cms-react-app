@@ -54,7 +54,7 @@ export function Code({ children }: { readonly children: ReactNode }) {
   return (
     <Box
       component="code"
-      sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 0.75, fontSize: '0.75rem', fontFamily: 'monospace', wordBreak: 'break-all' }}
+      sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 0.75, fontSize: '0.75rem', typography: 'mono', wordBreak: 'break-all' }}
     >
       {children}
     </Box>

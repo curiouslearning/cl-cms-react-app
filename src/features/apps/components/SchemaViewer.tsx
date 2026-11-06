@@ -58,7 +58,7 @@ export function JsonViewer({
           p: 1.5,
           maxHeight: 360,
           overflow: 'auto',
-          fontFamily: 'monospace',
+          typography: 'mono',
           fontSize: '0.75rem',
           bgcolor: 'action.hover',
           borderRadius: 1,

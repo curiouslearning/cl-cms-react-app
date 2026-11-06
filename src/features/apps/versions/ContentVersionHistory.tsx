@@ -51,7 +51,7 @@ function VersionDialog({
             role="region"
             aria-label="Document of this version"
             tabIndex={0}
-            sx={{ m: 0, p: 1.5, maxHeight: 320, overflow: 'auto', fontFamily: 'monospace', fontSize: '0.75rem', bgcolor: 'action.hover', borderRadius: 1 }}
+            sx={{ m: 0, p: 1.5, maxHeight: 320, overflow: 'auto', typography: 'mono', fontSize: '0.75rem', bgcolor: 'action.hover', borderRadius: 1 }}
           >
             {JSON.stringify(version.data, null, 2)}
           </Box>

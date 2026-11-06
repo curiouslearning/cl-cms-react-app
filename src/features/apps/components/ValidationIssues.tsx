@@ -24,7 +24,7 @@ export function ValidationIssues({ message, issues }: { readonly message: string
               color="error"
               // The same problem can be listed twice by a validator; the index keeps keys unique.
               key={`${String(i)}:${issue.path}`}
-              sx={{ fontFamily: 'monospace', fontSize: '0.75rem', overflowWrap: 'anywhere' }}
+              sx={{ typography: 'mono', fontSize: '0.75rem', overflowWrap: 'anywhere' }}
             >
               {formatIssue(issue)}
             </Typography>

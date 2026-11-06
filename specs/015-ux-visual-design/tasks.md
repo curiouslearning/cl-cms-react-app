@@ -65,7 +65,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 - [X] T013 `DeliveryBannerSlot` frame and `DeliveryBanner` states take the theme (radius, divider, status tones for
       current/queued/rebuilding/failed); behaviour and accessible names unchanged; their specs keep passing, plus tone
       assertions
-- [ ] T014 Existing pages adopt the look: `Code` uses the `mono` variant, `Card` the card radius, `Muted`/headings the
+- [X] T014 Existing pages adopt the look: `Code` uses the `mono` variant, `Card` the card radius, `Muted`/headings the
       new sizes, remove ad-hoc font sizes or colours on page titles that fight the theme; `a11y.spec.tsx` stays at zero
       violations for every route and dialog; no page behaviour or accessible name changes
 

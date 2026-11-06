@@ -18,4 +18,9 @@ describe('Card (spec 004, T006)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Add user' })).toBeInTheDocument()
     expect(getComputedStyle(screen.getByText('Only listed users can sign in.')).color).toBe('var(--mui-palette-text-secondary)')
   })
+
+  it('takes the theme\'s card radius (spec 015, US1 scenario 5)', () => {
+    renderThemed(<Card aria-label="Add user">content</Card>)
+    expect(getComputedStyle(screen.getByRole('region', { name: 'Add user' })).borderRadius).toBe('12px')
+  })
 })
