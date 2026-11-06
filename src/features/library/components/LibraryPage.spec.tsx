@@ -419,3 +419,36 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('LibraryPage: add or upload (spec 016, US4)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('offers "Add or upload" to editors; a contributor sees the read-only note instead (scenario 9)', async () => {
+    const { unmount } = render('/library?tab=words')
+    expect(await screen.findByRole('button', { name: 'Add or upload' })).toBeInTheDocument()
+    expect(screen.queryByText('Contributors have read-only access to the library.')).not.toBeInTheDocument()
+    unmount()
+    render('/library?tab=words', 'contributor')
+    expect(await screen.findByText('Contributors have read-only access to the library.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add or upload' })).not.toBeInTheDocument()
+  })
+
+  it('adds an item of the current tab: counts and list reload and the new item is selected (scenario 1)', async () => {
+    const { router } = render('/library?tab=words')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add or upload' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add a word' }))
+    await userEvent.type(await dialog.findByLabelText('Text'), 'bat')
+    await userEvent.click(dialog.getByRole('button', { name: 'Create word' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByRole('tab', { name: 'Words 4' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'bat' })).toHaveAttribute('aria-current', 'true'))
+    expect(search(router).get('asset')).toBeTruthy()
+    expect(await within(screen.getByRole('complementary', { name: 'Asset detail' })).findByRole('heading', { level: 3, name: 'bat' })).toBeInTheDocument()
+  })
+
+  it('opens the dialog of each tab’s type', async () => {
+    render('/library?tab=sentences')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add or upload' }))
+    expect(await screen.findByRole('dialog', { name: 'Add a sentence' })).toBeInTheDocument()
+  })
+})

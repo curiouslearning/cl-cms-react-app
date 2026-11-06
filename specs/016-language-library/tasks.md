@@ -94,7 +94,7 @@ built in parallel, but each is its own commit, in order.
       `SentenceForm` (text 1-500, gloss <= 500; `null`/`""` clears) in `features/library/components`, each following
       `GraphemeForm`'s patterns (trim, field errors with `aria-describedby`, one action at a time, server messages, read-only
       without `editable`) with specs and jest-axe
-- [ ] T014 Add or upload (US4 1 to 3, 8, 9): `AssetDialog` (shared dialog shell: title, close, busy), `AddAssetDialog` per tab
+- [X] T014 Add or upload (US4 1 to 3, 8, 9): `AssetDialog` (shared dialog shell: title, close, busy), `AddAssetDialog` per tab
       (`GraphemeForm`, `PhonemeForm`, `SyllableForm`, `WordForm` with the language's graphemes, `SentenceForm`), optional
       audio file for words, syllables and sentences (checked with `checkFile`), upload after create, partial-failure message,
       select the new item and reload summary and list; "Add or upload" in `LibraryHeader` for editors; contributors see no

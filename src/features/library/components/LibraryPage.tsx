@@ -5,15 +5,18 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { RequireLanguage } from '@/features/current-language'
-import { ApiError, errorMessage, useApi, type Language, type LibraryAssetSummary, type Page } from '@/shared/api'
+import { RequireLanguage, useCurrentLanguage } from '@/features/current-language'
+import { ApiError, errorMessage, useApi, type AssetType, type Language, type LibraryAssetSummary, type Page } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
+import { Button } from '@/shared/ui/button'
+import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 
 import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
 import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
 import { useAudioPlayback } from '../model/useAudioPlayback'
+import { AddAssetDialog } from './AddAssetDialog'
 import { AssetDetail } from './AssetDetail'
 import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
 import { AssetTable } from './AssetTable'
@@ -25,10 +28,13 @@ function isBadRequest(error: unknown): boolean {
 
 /** `/library` (spec 016): one page for a language's letters, phonemes, syllables, words and sentences. */
 export function LibraryPage() {
+  const current = useCurrentLanguage()
+  if (current.status === 'ready' && current.language) return <Library language={current.language} />
+  // Loading, failed or no language: the heading and picker stay, with what stands in for the page.
   return (
     <>
       <LibraryHeader />
-      <RequireLanguage>{(language) => <Library language={language} />}</RequireLanguage>
+      <RequireLanguage>{() => null}</RequireLanguage>
     </>
   )
 }
@@ -92,12 +98,42 @@ function Library({ language }: { readonly language: Language }) {
   const clearFilters = useCallback(() => show({ ...latestView.current, audio: 'any', usedBy: 'any', q: '', page: 1 }, true), [show])
   const user = useCurrentUser()
   const editable = canEdit(user.role)
+  // The type of the item being added, while its dialog is open.
+  const [adding, setAdding] = useState<AssetType | null>(null)
   const playback = useAudioPlayback()
   const filtered = view.q !== '' || view.audio !== 'any' || view.usedBy !== 'any'
   const refused = list.status === 'error' && view.usedBy !== 'any' && isBadRequest(list.error)
 
   return (
     <>
+      <LibraryHeader
+        {...(editable
+          ? {
+              actions: (
+                <Button onClick={() => setAdding(type)}>
+                  Add or upload
+                </Button>
+              ),
+            }
+          : {})}
+      />
+      {editable ? null : (
+        <Box sx={{ mb: 1.5 }}>
+          <Muted>Contributors have read-only access to the library.</Muted>
+        </Box>
+      )}
+      {adding ? (
+        <AddAssetDialog
+          type={adding}
+          language={language}
+          onClose={() => setAdding(null)}
+          onAdded={(asset, stillChosen) => {
+            summary.reload()
+            list.reload()
+            if (stillChosen) show({ ...latestView.current, asset }, false)
+          }}
+        />
+      ) : null}
       <Tabs
         value={view.tab}
         onChange={(_event, tab: AssetTabId) => show(withTab(view, tab), false)}
