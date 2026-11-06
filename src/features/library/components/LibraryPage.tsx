@@ -21,6 +21,7 @@ import { AssetActions } from './AssetActions'
 import { AssetDetail } from './AssetDetail'
 import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
 import { AssetTable } from './AssetTable'
+import { SnapshotAction } from './SnapshotAction'
 import { LibraryHeader } from './LibraryHeader'
 
 function isBadRequest(error: unknown): boolean {
@@ -138,9 +139,10 @@ function Library({ language }: { readonly language: Language }) {
         {...(editable
           ? {
               actions: (
-                <Button onClick={() => setAdding(type)}>
-                  Add or upload
-                </Button>
+                <>
+                  <SnapshotAction key={language.code} languageCode={language.code} onTaken={() => summary.reload()} />
+                  <Button onClick={() => setAdding(type)}>Add or upload</Button>
+                </>
               ),
             }
           : {})}

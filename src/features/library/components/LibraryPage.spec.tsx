@@ -560,3 +560,21 @@ describe('LibraryPage: delete (spec 016, US4 scenarios 6, 7)', () => {
     expect(aside.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })
+
+describe('LibraryPage: snapshots (spec 016, US5)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('takes a snapshot: the status says so and the filter bar shows the new id (scenario 1)', async () => {
+    render('/library?tab=words')
+    await waitFor(() => expect(shown()).toHaveTextContent('· no snapshot yet'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Take snapshot' }))
+    await waitFor(() => expect(shown()).toHaveTextContent(/· snapshot en-\d{4}-\d{2}-\d{2}\.1$/))
+    await waitFor(() => expect(screen.getAllByRole('status').some((e) => /^Snapshot .* created$/.test(e.textContent ?? ''))).toBe(true))
+  })
+
+  it('shows a contributor no snapshot button', async () => {
+    render('/library?tab=words', 'contributor')
+    await screen.findByText('Contributors have read-only access to the library.')
+    expect(screen.queryByRole('button', { name: 'Take snapshot' })).not.toBeInTheDocument()
+  })
+})

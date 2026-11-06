@@ -109,7 +109,7 @@ built in parallel, but each is its own commit, in order.
       with "Show where" moving focus to "Used by", other errors), on success clear the selection, reload summary and list,
       fall back to the last non-empty page, move focus to the table; specs for each type incl. the 409 notice and a phoneme
       plain 409
-- [ ] T018 Snapshots (US5): `SnapshotAction` ("Take snapshot", editors) in `LibraryHeader`: busy, polite status "Snapshot <id>
+- [X] T018 Snapshots (US5): `SnapshotAction` ("Take snapshot", editors) in `LibraryHeader`: busy, polite status "Snapshot <id>
       created" / "No changes since <id>" (from the answer's `unchanged`), errors, summary reload; `SnapshotAction.spec.tsx`
       (US5 scenarios 1 to 3) and jest-axe
 
