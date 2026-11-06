@@ -90,7 +90,7 @@ built in parallel, but each is its own commit, in order.
       indexes; the old pages pass callbacks that navigate, so everything stays green; port to the form specs the page
       cases that exercised them (create reports and stays in the dialog flow, a 409 `REFERENCED` notice, a language
       change mid-create); keep every existing assertion otherwise
-- [ ] T013 [P] New forms: `PhonemeForm` (label required, IPA optional, `phonemes.create`/`update`), `SyllableForm` (text 1-100),
+- [X] T013 [P] New forms: `PhonemeForm` (label required, IPA optional, `phonemes.create`/`update`), `SyllableForm` (text 1-100),
       `SentenceForm` (text 1-500, gloss <= 500; `null`/`""` clears) in `features/library/components`, each following
       `GraphemeForm`'s patterns (trim, field errors with `aria-describedby`, one action at a time, server messages, read-only
       without `editable`) with specs and jest-axe
