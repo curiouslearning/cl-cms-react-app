@@ -1,8 +1,22 @@
+import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
+import Link from '@mui/material/Link'
+import NativeSelect from '@mui/material/NativeSelect'
+import OutlinedInput from '@mui/material/OutlinedInput'
 import Paper from '@mui/material/Paper'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
 import { alpha, decomposeColor, getContrastRatio, recomposeColor, ThemeProvider } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
 
-import { palettes, STATUS_TONES, theme } from './theme'
+import { STATUS_TONES } from '@/shared/ui/status-tones'
+
+import { palettes, theme } from './theme'
 
 type Scheme = keyof typeof palettes
 
@@ -149,5 +163,87 @@ describe('theme (US4, FR-003, FR-004)', () => {
 
   it('keeps button labels as written (no upper-casing)', () => {
     expect(theme.typography.button.textTransform).toBe('none')
+  })
+
+  describe('component overrides (T004)', () => {
+    const styled = (ui: React.ReactElement) => {
+      render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>)
+    }
+    /** jsdom drops `border-color: var(...)` from computed styles, so those rules are read from the emitted CSS. */
+    const emittedCss = () =>
+      Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .map((rule) => rule.cssText)
+        .join('\n')
+        .replaceAll(' ', '')
+
+    it('gives buttons 8px corners and a 40px height, outlined ones the outline border', () => {
+      styled(<Button variant="outlined">Go</Button>)
+      const style = getComputedStyle(screen.getByRole('button', { name: 'Go' }))
+      expect(style.borderRadius).toBe('8px')
+      expect(style.minHeight).toBe('40px')
+      expect(emittedCss()).toContain('border-color:var(--mui-palette-outline)')
+    })
+
+    it('draws text fields and selects with the control border and 8px corners', () => {
+      styled(<OutlinedInput inputProps={{ 'aria-label': 'Name' }} />)
+      const root = screen.getByRole('textbox', { name: 'Name' }).parentElement as HTMLElement
+      expect(getComputedStyle(root).borderRadius).toBe('8px')
+      expect(emittedCss()).toContain('.MuiOutlinedInput-notchedOutline{border-color:var(--mui-palette-controlBorder);')
+    })
+
+    it('draws a native select with the control border', () => {
+      styled(
+        <NativeSelect input={<OutlinedInput inputProps={{ 'aria-label': 'Pick' }} />}>
+          <option>One</option>
+        </NativeSelect>,
+      )
+      expect(screen.getByRole('combobox', { name: 'Pick' })).toBeInTheDocument()
+      expect(emittedCss()).toContain('.MuiOutlinedInput-notchedOutline{border-color:var(--mui-palette-controlBorder);')
+    })
+
+    it('makes chips pills', () => {
+      styled(<Chip label="Pill" />)
+      expect(getComputedStyle(screen.getByText('Pill').parentElement as HTMLElement).borderRadius).toBe('999px')
+    })
+
+    it('draws outlined Paper with the card radius and the divider border', () => {
+      styled(<Paper variant="outlined">Card</Paper>)
+      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('12px')
+      expect(emittedCss()).toContain('border-color:var(--mui-palette-divider)')
+    })
+
+    it('draws table headers in secondary text and rows with the row divider', () => {
+      styled(
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Head</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>Body</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>,
+      )
+      expect(getComputedStyle(screen.getByRole('columnheader', { name: 'Head' })).color).toContain('--mui-palette-text-secondary')
+      expect(getComputedStyle(screen.getByRole('cell', { name: 'Body' })).borderBottomColor).toContain('--mui-palette-rowDivider')
+    })
+
+    it('marks the selected tab with a primary underline', () => {
+      styled(
+        <Tabs value={0}>
+          <Tab label="One" />
+        </Tabs>,
+      )
+      expect(getComputedStyle(screen.getByRole('tab', { name: 'One' })).color).toContain('--mui-palette-primary-main')
+    })
+
+    it('draws links in the primary colour', () => {
+      styled(<Link href="#x">Here</Link>)
+      expect(getComputedStyle(screen.getByRole('link', { name: 'Here' })).color).toContain('--mui-palette-primary-main')
+    })
   })
 })

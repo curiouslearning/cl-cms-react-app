@@ -26,7 +26,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       schemes (text, semantic and `info` on page, paper and the tints; the six status tones; the sidebar pairs; control
       border 3:1; focus ring including the sidebar accent; filled and hovered primary); fix any value that fails in the
       theme
-- [ ] T004 Component overrides in `theme.ts`: `MuiButton` (8px, 40px, outlined border, hover shade), `MuiOutlinedInput`
+- [X] T004 Component overrides in `theme.ts`: `MuiButton` (8px, 40px, outlined border, hover shade), `MuiOutlinedInput`
       and select (control border, 8px), `MuiChip` (pill), outlined `MuiPaper` (12px, divider), `MuiTableCell` (header
       and row divider), `MuiTab`, `MuiLink` (primary, hover), `MuiDrawer`; computed-style checks in `theme.spec.tsx`; fix
       `button.spec`, `input.spec`, `table.spec` and other shared-UI specs that read the old values

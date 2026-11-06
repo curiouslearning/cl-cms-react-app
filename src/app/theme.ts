@@ -73,10 +73,6 @@ declare module '@mui/system' {
 export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif'
 export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
-export type StatusTone = 'green' | 'purple' | 'grey' | 'red' | 'amber' | 'blue'
-/** The six status tones (research R1), in display order. */
-export const STATUS_TONES: readonly StatusTone[] = ['green', 'purple', 'grey', 'red', 'amber', 'blue']
-
 /** Light and dark palettes, exported for the contrast test. Values: specs/015-ux-visual-design/research.md R1, R3, R4. */
 export const palettes = {
   light: {
@@ -196,12 +192,76 @@ export const theme = createTheme({
       defaultProps: { disableRipple: true },
       styleOverrides: { root: { '&.Mui-focusVisible, &:focus-visible': focusRing } },
     },
-    MuiLink: { styleOverrides: { root: { '&.Mui-focusVisible, &:focus-visible': focusRing } } },
     // Text fields and selects: the same ring around the field, on top of MUI's thicker focused border.
-    MuiOutlinedInput: { styleOverrides: { root: { '&.Mui-focused': focusRing } } },
-    MuiButton: { defaultProps: { disableElevation: true } },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          borderRadius: 8,
+          backgroundColor: theme.vars.palette.background.paper,
+          '&.Mui-focused': focusRing,
+          // The boundary of a field is its only cue, so it takes the 3:1 control border (research R3).
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.controlBorder },
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.text.secondary },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: theme.vars.palette.primary.main },
+        }),
+      },
+    },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: {
+        root: { borderRadius: 8, minHeight: 40 },
+        sizeSmall: { minHeight: 36 },
+        outlined: ({ theme }) => ({
+          borderColor: theme.vars.palette.outline,
+          '&:hover': { borderColor: theme.vars.palette.outline },
+        }),
+      },
+    },
+    MuiChip: { styleOverrides: { root: { borderRadius: 999, fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' } } },
     // No elevation overlay: raised dark Paper (dialogs, toasts) keeps the paper color its text is checked against
     // (the overlay lowered dialog text below AA, QA MUI-3). Shadows still mark the elevation.
-    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    MuiPaper: {
+      styleOverrides: {
+        root: { backgroundImage: 'none' },
+        outlined: ({ theme }) => ({ borderRadius: 12, borderColor: theme.vars.palette.divider }),
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({ borderBottomColor: theme.vars.palette.rowDivider }),
+        head: ({ theme }) => ({ color: theme.vars.palette.text.secondary, fontWeight: 500, fontSize: '0.75rem' }),
+      },
+    },
+    MuiTab: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          fontWeight: 600,
+          '&.Mui-selected': { color: theme.vars.palette.primary.main },
+        }),
+      },
+    },
+    MuiTabs: {
+      styleOverrides: { indicator: ({ theme }) => ({ height: 2, backgroundColor: theme.vars.palette.primary.main }) },
+    },
+    MuiLink: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          color: theme.vars.palette.primary.main,
+          textDecorationColor: 'currentColor',
+          '&:hover': { color: theme.vars.palette.primary.dark },
+          '&.Mui-focusVisible, &:focus-visible': focusRing,
+        }),
+      },
+    },
+    // The temporary navigation drawer is the sidebar (spec 015): it takes the sidebar's colours.
+    MuiDrawer: {
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          backgroundColor: theme.vars.palette.sidebar.bg,
+          color: theme.vars.palette.sidebar.text,
+          backgroundImage: 'none',
+        }),
+      },
+    },
   },
 })

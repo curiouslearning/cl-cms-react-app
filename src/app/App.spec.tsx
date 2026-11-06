@@ -629,7 +629,7 @@ describe('Theme (spec 004, US4)', () => {
       .join(' ')
     expect(css).toContain('@media (prefers-color-scheme: dark)')
     // Both palettes are emitted as CSS variables: the dark success color is there for the media query to switch to.
-    expect(css.toLowerCase()).toContain('#43c07a')
+    expect(css.toLowerCase()).toContain('#6fd18f')
   })
 })
 
