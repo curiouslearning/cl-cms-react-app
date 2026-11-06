@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -86,6 +86,46 @@ describe('narrow screens: the navigation drawer (spec 015, US2 scenarios 8 and 9
     await userEvent.click(menuButton())
     await screen.findByRole('dialog')
     expect(await axe(document.body)).toHaveNoViolations()
+  })
+})
+
+describe('narrow screens: the drawer when the window widens', () => {
+  type Listener = () => void
+  const listeners = new Set<Listener>()
+  let wide = false
+  const original = window.matchMedia
+
+  beforeEach(() => {
+    wide = false
+    listeners.clear()
+    window.matchMedia = ((query: string) => ({
+      get matches() {
+        return query.includes('min-width') ? wide : false
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_: string, l: Listener) => listeners.add(l),
+      removeEventListener: (_: string, l: Listener) => listeners.delete(l),
+      addListener: (l: Listener) => listeners.add(l),
+      removeListener: (l: Listener) => listeners.delete(l),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  it('closes when the viewport reaches md, so the app is not left aria-hidden or trapped', async () => {
+    await shell()
+    await userEvent.click(menuButton())
+    const drawer = await screen.findByRole('dialog', { name: 'Navigation menu' })
+    expect(drawer).toHaveAttribute('aria-modal', 'true')
+    wide = true
+    act(() => listeners.forEach((l) => l()))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // MUI marks the app root (a child of body) aria-hidden while a modal is open.
+    expect(Array.from(document.body.children).filter((el) => el.hasAttribute('aria-hidden'))).toHaveLength(0)
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

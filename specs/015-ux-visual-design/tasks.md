@@ -99,6 +99,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 - [X] T021 Fix T011: a very long name or email in the sidebar user card truncates with an ellipsis and keeps the full
       text in its `title` (spec edge case), instead of wrapping
 
+- [X] T022 Fix T010: the drawer closes when the window reaches `md` (it was only hidden, so MUI's modal kept `aria-hidden` on the app and its focus trap) and its paper has `aria-modal`
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:

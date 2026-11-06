@@ -1,6 +1,8 @@
 import Box from '@mui/material/Box'
 import { Suspense, useRef, useState } from 'react'
 import Drawer from '@mui/material/Drawer'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useTheme } from '@mui/material/styles'
 import { Outlet, useLocation } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
@@ -31,6 +33,10 @@ export function AppLayout() {
     setDrawerPath(pathname)
     setNavOpen(false)
   }
+  // From md up the sidebar is permanent: a drawer left open by a narrow window must close, or MUI's modal keeps
+  // `aria-hidden` on the app and its focus trap after the window widens.
+  const wide = useMediaQuery(useTheme().breakpoints.up('md'))
+  if (wide && navOpen) setNavOpen(false)
 
   const handleSignOut = async () => {
     if (inFlight.current) return
@@ -57,7 +63,7 @@ export function AppLayout() {
         onClose={() => setNavOpen(false)}
         sx={(theme) => ({ [theme.breakpoints.up('md')]: { display: 'none' } })}
         slotProps={{
-          paper: { role: 'dialog', 'aria-label': 'Navigation menu', sx: { width: SIDEBAR_WIDTH, maxWidth: '85vw' } },
+          paper: { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation menu', sx: { width: SIDEBAR_WIDTH, maxWidth: '85vw' } },
         }}
       >
         <SideNavContent footer={card} onNavigate={() => setNavOpen(false)} />
