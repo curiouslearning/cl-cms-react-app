@@ -16,6 +16,7 @@ import { NAV_DRAWER_ID } from './SideNav'
 export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => void; readonly menuOpen: boolean }) {
   const { pathname } = useLocation()
   const crumbs = breadcrumbFor(pathname)
+  const hasOwnPicker = pathname === '/library' || pathname.startsWith('/library/')
   return (
     <Box
       component="header"
@@ -53,7 +54,8 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
           </Box>
         ))}
       </Breadcrumbs>
-      <LanguageSelector />
+      {/* The library's page header carries its own picker (spec 016), so the bar leaves it out there. */}
+      {hasOwnPicker ? null : <LanguageSelector />}
     </Box>
   )
 }

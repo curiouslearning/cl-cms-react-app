@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Language library** ([spec](specs/016-language-library/spec.md), CLT-121): a new **Library** page (`/library`) for one
+  language's letters and sounds, phonemes, syllables, words and sentences, as tabs with counts. A filter bar narrows by
+  audio state, by the app that uses an item and by text, and says "Showing X of N · snapshot <id>"; the table shows each
+  item with its gloss and pronunciation, an audio chip, a play button and how many apps use it, 50 to a page. Selecting
+  an item opens a panel with its audio player, its sounds or segments, and where it is used (apps, contents,
+  references). The tab, filters, page and selection are in the URL, so a link reopens the same view. Editors add
+  items ("Add or upload", with an optional audio file), edit them, upload, replace or remove audio, delete them (with the
+  "used by N contents" notice and "Show where"), and take a snapshot of the language's library; contributors see it
+  read-only.
+- **Syllables and sentences**: new content types in `CmsApi` (`syllables`, `sentences`: list, get, create, update,
+  remove, usages, audio) with HTTP clients and mocks; **words** gain a **gloss** and **tags** (word form fields).
+- **Right-to-left and mixed-script content in the library** (spec 016, T024): item text, glosses, tags and letters render in
+  an isolated `<bdi dir="auto" lang>` with the item's language (also in delete and remove confirmations), pronunciations and
+  IPA are separate left-to-right elements tagged `und-fonipa`, the form fields and the search box take the language and
+  direction, content has a line height of at least 1.5, and the sans font stack gains the installed fonts Noto Sans and Noto
+  Sans Arabic (nothing is downloaded).
+- **Library client**: `CmsApi.library` (summary, assets, asset, usages, snapshots) with its HTTP client and a mock that
+  derives the registry from the mock data, following the backend contract
+  (`cl-cms-express-api/specs/019-language-library`).
 - **New UX and visual design** ([spec](specs/015-ux-visual-design/spec.md), CLT-151): the signed-in shell has a dark
   sidebar with the brand block, labelled groups (Language library, Games, Release and a collapsible Advanced), icons,
   the current-page highlight and, at the bottom, the signed-in person's card with Sign out. A white top bar shows a
@@ -232,6 +251,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Library behaviour after review** (spec 016, T025 to T029): selecting a row with Enter or Space moves focus to the panel's
+  heading and announces "Details: <text>"; the panel's audio player shares the rows' single playback and everything stops when
+  the tab, filter, page, language or selection changes; tabs activate with Enter or Space (arrows only move focus); a
+  language switch asks for page 1 at once; a failed list shows only its error; `?page` is limited to 1 to 1,000,000; the
+  status text adds "Page X of Y"; the top bar's language picker is hidden on `/library` (the page header has its own). Word
+  text, grapheme text, phoneme label and IPA are limited to 100 characters, text is sent in Unicode NFC, the list request
+  always sends `limit=50`, usage reference kinds are open strings, a snapshot's `createdBy` may be `null` (contributors), and
+  audio addresses outside the API's origin are ignored (no play button).
+- **Graphemes and Words pages replaced by the library** (spec 016): the sidebar's Language library group holds
+  Languages and Library; `/graphemes` and `/words` (and `/new`, `/:id`) redirect into the library, replacing the old
+  URL in history. The forms for letters and words, the image, the sounds with their audio and the word segments are
+  the same ones, now hosted in the library's dialogs; the page heading is "Language library" while the sidebar item is
+  "Library" (the one route whose heading differs from its link).
 - **Look of every page** (spec 015): warm page background, white cards with 12px corners, orange-brown buttons with
   8px corners, 28px bold page titles, pill status chips (`Badge` now uses the status tones, same labels), monospace for
   ids and codes, and the dark scheme re-derived from the same base. Fonts are free system stacks (Arial, Helvetica or

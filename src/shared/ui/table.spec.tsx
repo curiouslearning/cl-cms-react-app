@@ -58,3 +58,23 @@ describe('Table (spec 004, T008)', () => {
     expect(onActivate).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Table: selected row (spec 016)', () => {
+  it('marks the selected row and gives it the theme’s selectedRow colour', () => {
+    renderThemed(
+      <Table>
+        <TableBody>
+          <TableRow selected onActivate={() => undefined}>
+            <TableCell>one</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>two</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    const rows = screen.getAllByRole('row')
+    expect(rows[0]).toHaveClass('Mui-selected')
+    expect(rows[1]).not.toHaveClass('Mui-selected')
+  })
+})

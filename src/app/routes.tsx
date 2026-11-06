@@ -11,11 +11,10 @@ import {
   AppFormPage,
   AppListPage,
   ContentFormPage,
-  GraphemeDetailPage,
-  GraphemeListPage,
   InventoryPage,
   LanguageForm,
   LanguagesPage,
+  LibraryPage,
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
@@ -26,9 +25,8 @@ import {
   TokensPage,
   UploadPage,
   UsersPage,
-  WordDetailPage,
-  WordListPage,
 } from './pages/lazyPages'
+import { LibraryRedirect } from './pages/LibraryRedirect'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
@@ -48,22 +46,25 @@ function sectionRoutes(): RouteObject[] {
         },
       ],
     },
+    // The former Graphemes and Words pages now live in the library (spec 016, FR-034); old links land in it, and the
+    // old URL is replaced in history, so Back does not loop.
     {
       path: 'graphemes',
       children: [
-        { index: true, element: <GraphemeListPage /> },
-        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <GraphemeDetailPage /> }] },
-        { path: ':id', element: <GraphemeDetailPage /> },
+        { index: true, element: <Navigate to="/library?tab=letters" replace /> },
+        { path: 'new', element: <Navigate to="/library?tab=letters" replace /> },
+        { path: ':id', element: <LibraryRedirect tab="letters" /> },
       ],
     },
     {
       path: 'words',
       children: [
-        { index: true, element: <WordListPage /> },
-        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <WordDetailPage /> }] },
-        { path: ':id', element: <WordDetailPage /> },
+        { index: true, element: <Navigate to="/library?tab=words" replace /> },
+        { path: 'new', element: <Navigate to="/library?tab=words" replace /> },
+        { path: ':id', element: <LibraryRedirect tab="words" /> },
       ],
     },
+    { path: 'library', element: <LibraryPage /> },
     { path: 'inventory', element: <InventoryPage /> },
     {
       path: 'manifests',

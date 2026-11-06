@@ -11,6 +11,8 @@ import type {
   PhonemeRecord,
   SchemaVersionRecord,
   SoundRecord,
+  SentenceRecord,
+  SyllableRecord,
   WordRecord,
 } from './db'
 import ftmDefinitionJson from './fixtures/ftm-definition.json'
@@ -203,6 +205,8 @@ const letterNumber = (letter: string) => LETTERS.indexOf(letter) + 1
 
 /** English words built from the seeded letters, with their segments. */
 const WORDS = ['cat', 'dog', 'map']
+const WORD_GLOSSES: Readonly<Record<string, string>> = { cat: 'a small furry pet', dog: 'a loyal pet that barks', map: 'a drawing of a place' }
+const WORD_TAGS: Readonly<Record<string, string[]>> = { cat: ['animal', 'pets'], dog: ['animal', 'pets'] }
 
 /**
  * Seed ids (spec 013, research R15): UUIDs, as the API's are, so references to them pass the compiled schemas' id
@@ -249,11 +253,39 @@ function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> 
     languageCode: 'en',
     text,
     audio: null,
+    gloss: WORD_GLOSSES[text] ?? null,
+    tags: WORD_TAGS[text] ?? [],
     segments: [...text].map(seedIds.sound),
     createdAt: stamp,
     updatedAt: stamp,
   }))
   return { graphemes, phonemes, sounds, words }
+}
+
+/** English syllables and sentences of the language library (spec 016). */
+function phrases(): Pick<MockDb, 'syllables' | 'sentences'> {
+  const stamp = at(2)
+  const syllables: SyllableRecord[] = ['ca', 'do', 'ma'].map((text, i) => ({
+    id: seedUuid(7, i + 1),
+    languageCode: 'en',
+    text,
+    audio: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  const sentences: SentenceRecord[] = [
+    ['The cat sat.', 'A short sentence about a cat.'],
+    ['Where is the dog?', null],
+  ].map(([text, gloss], i) => ({
+    id: seedUuid(8, i + 1),
+    languageCode: 'en',
+    text: text ?? '',
+    gloss: gloss ?? null,
+    audio: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }))
+  return { syllables, sentences }
 }
 
 /** Seed ids of the app management data (spec 008; spec 013 adds the legacy app and the schema versions). */
@@ -446,6 +478,9 @@ export function defaultSeed(): MockDb {
       publishError: null,
     },
     ...lexicon(),
+    ...phrases(),
+    assetKeys: {},
+    snapshots: [],
     ...appData(),
     nextId: 100,
   }

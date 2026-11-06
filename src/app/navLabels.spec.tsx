@@ -13,10 +13,6 @@ const APP = '40000000-0000-4000-8000-000000000001'
 
 const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Languages', '/languages'],
-  ['Letters & sounds', '/graphemes'],
-  ['Letters & sounds', `/graphemes/${seedIds.grapheme('c')}`],
-  ['Words', '/words'],
-  ['Words', `/words/${seedIds.word('cat')}`],
   ['Game library', '/apps'],
   ['Game library', `/apps/${APP}`],
   ['Game library', `/apps/${APP}/contents/50000000-0000-4000-8000-000000000001`],
@@ -36,6 +32,16 @@ const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Users', '/users'],
 ]
 
+/**
+ * The one named exception (spec 016, FR-044, D9): the library's sidebar item and last crumb are "Library" (it sits in the
+ * "Language library" group, whose label the crumb trail already shows), and its page heading is "Language library".
+ */
+const LIBRARY_PAGES: readonly (readonly [url: string])[] = [
+  ['/library'],
+  ['/library?tab=words'],
+  [`/library?tab=letters&asset=${seedIds.grapheme('c')}`],
+]
+
 describe('sidebar link, breadcrumb and page heading say the same (FR-027)', () => {
   it.each(PAGES)('%s at %s', async (label, url) => {
     renderApp({ url, signedInAs: 'admin' })
@@ -49,5 +55,24 @@ describe('sidebar link, breadcrumb and page heading say the same (FR-027)', () =
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('listitem')
     expect(crumbs[crumbs.length - 1]?.textContent).toBe(label)
     await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
+  })
+})
+
+describe('the library is the one section whose heading differs from its link (spec 016, FR-044)', () => {
+  it.each(LIBRARY_PAGES)('%s: link and last crumb "Library", heading "Language library"', async (url) => {
+    renderApp({ url, signedInAs: 'admin' })
+    const heading = await screen.findByRole('heading', { level: 1 })
+    expect(heading.textContent).toBe('Language library')
+    const link = within(screen.getByRole('navigation', { name: 'Sections' }))
+      .getAllByRole('link')
+      .find((a) => a.getAttribute('aria-current') === 'page')
+    expect(link?.textContent).toBe('Library')
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('listitem')
+    expect(crumbs.map((c) => c.textContent)).toEqual(['Language library', 'Library'])
+    await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
+  })
+
+  it('is the only route whose heading differs from its link: every other page keeps the three words equal', () => {
+    expect(PAGES.every(([label]) => label !== 'Library' && label !== 'Language library')).toBe(true)
   })
 })

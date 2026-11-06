@@ -7,9 +7,9 @@ import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
 
-import { GraphemeDetailPage } from './GraphemeDetailPage'
+import { BothHost, SoundsHost } from './testHosts'
 
-const routes = [{ path: '/graphemes/:id', element: <GraphemeDetailPage /> }]
+const routes = [{ path: '/graphemes/:id', element: <SoundsHost /> }]
 const open = (letter: string, role: Role = 'user', mock = createMockApi({ signedInAs: role })) =>
   renderSection(routes, { url: `/graphemes/${seedIds.grapheme(letter)}`, role, mock })
 const sounds = async () => within(await screen.findByRole('region', { name: 'Sounds' }))
@@ -216,7 +216,7 @@ describe('SoundsSection (spec 007, US3)', () => {
       await gate
       return real(...args)
     })
-    open('a', 'user', mock)
+    renderSection([{ path: '/graphemes/:id', element: <BothHost /> }], { url: `/graphemes/${seedIds.grapheme('a')}`, role: 'user', mock })
     const card = await sounds()
     const image = within(screen.getByRole('region', { name: 'Image' }))
     await userEvent.click(await image.findByRole('button', { name: 'Remove image of "a"' }))

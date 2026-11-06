@@ -206,6 +206,28 @@ describe('mock API: words', () => {
     expect(words[0]).toMatchObject({ languageCode: 'en', hasAudio: false })
   })
 
+  it('gives words a gloss and tags (library contract §6): absent defaults, trimmed, a PATCH replaces tags, "" clears the gloss', async () => {
+    const { api } = user()
+    const plain = await api.words.create({ languageCode: 'en', text: 'hmm', segments: [] })
+    expect(plain).toMatchObject({ gloss: null, tags: [] })
+    const word = await api.words.create({ languageCode: 'en', text: 'bat', segments: [], gloss: ' a flying mammal ', tags: [' animal ', 'night'] })
+    expect(word).toMatchObject({ gloss: 'a flying mammal', tags: ['animal', 'night'] })
+    expect(await api.words.update(word.id, { tags: ['sport'] })).toMatchObject({ gloss: 'a flying mammal', tags: ['sport'] })
+    expect(await api.words.update(word.id, { gloss: '' })).toMatchObject({ gloss: null, tags: ['sport'] })
+    expect(await api.words.get(word.id)).toMatchObject({ gloss: null, tags: ['sport'] })
+  })
+
+  it('refuses a gloss over 500 characters, more than 20 tags, an empty or 41-character tag and duplicate tags (400)', async () => {
+    const { api } = user()
+    const base = { languageCode: 'en', segments: [] as string[] }
+    expect(await status(api.words.create({ ...base, text: 'a1', gloss: 'x'.repeat(501) }))).toBe(400)
+    expect(await status(api.words.create({ ...base, text: 'a2', tags: Array.from({ length: 21 }, (_, i) => `t${String(i)}`) }))).toBe(400)
+    expect(await status(api.words.create({ ...base, text: 'a3', tags: [' '] }))).toBe(400)
+    expect(await status(api.words.create({ ...base, text: 'a4', tags: ['x'.repeat(41)] }))).toBe(400)
+    expect(await status(api.words.create({ ...base, text: 'a5', tags: ['a', ' a'] }))).toBe(400)
+    expect(await status(api.words.update(seedIds.word('cat'), { gloss: 'x'.repeat(501) }))).toBe(400)
+  })
+
   it('creates a word with ordered segments, updates its text and segments, and deletes it', async () => {
     const { api } = user()
     const word = await api.words.create({ languageCode: 'en', text: 'bat', segments: ['b', 'a', 't'].map(seedIds.sound) })

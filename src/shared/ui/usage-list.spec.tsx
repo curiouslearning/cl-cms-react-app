@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 
 import type { Usage } from '@/shared/api'
 
+import { contentHref } from './content-href'
 import { UsageList } from './usage-list'
 
 const usage = (over: Partial<Usage> = {}): Usage => ({
@@ -49,5 +50,13 @@ describe('UsageList (spec 013, US7 scenario 1)', () => {
     )
     expect(screen.getByText('Not used by any content.')).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('contentHref (spec 016)', () => {
+  it('builds a content page address, with the schema revision when given, escaping ids', () => {
+    expect(contentHref('a1', 'c1')).toBe('/apps/a1/contents/c1')
+    expect(contentHref('a1', 'c1', 2)).toBe('/apps/a1/contents/c1?schemaRevision=2')
+    expect(contentHref('a/1', 'c 1')).toBe('/apps/a%2F1/contents/c%201')
   })
 })

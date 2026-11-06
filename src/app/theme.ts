@@ -70,7 +70,9 @@ declare module '@mui/system' {
   }
 }
 
-export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif'
+// "Noto Sans" and "Noto Sans Arabic" are installed-font names only (nothing is downloaded): where a machine has them,
+// Arabic, Devanagari and other scripts the first fonts lack get a matching face instead of a mismatched fallback.
+export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif'
 export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
 /** Light and dark palettes, exported for the contrast test. Values: specs/015-ux-visual-design/research.md R1, R3, R4. */

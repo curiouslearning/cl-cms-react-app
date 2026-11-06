@@ -7,6 +7,14 @@ import type {
   AppPatch,
   AppSummary,
   AllowedUserPatch,
+  AssetType,
+  CreatedSnapshot,
+  LibraryAssetDetail,
+  LibraryAssetSummary,
+  LibrarySnapshot,
+  LibrarySnapshotDetail,
+  LibrarySummary,
+  Page,
   ContentInput,
   ContentPatch,
   ContentRef,
@@ -41,6 +49,12 @@ import type {
   PhonemeInput,
   PhonemePatch,
   PreparedContentVersion,
+  Sentence,
+  SentenceInput,
+  SentencePatch,
+  Syllable,
+  SyllableInput,
+  SyllablePatch,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
@@ -83,6 +97,9 @@ export interface CmsApi {
   readonly graphemes: GraphemesApi
   readonly phonemes: PhonemesApi
   readonly words: WordsApi
+  readonly syllables: SyllablesApi
+  readonly sentences: SentencesApi
+  readonly library: LibraryApi
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
@@ -223,6 +240,82 @@ export interface WordsApi {
   audioUrl(id: string, version?: string): string
   /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
   usages(id: string): Promise<Usage[]>
+}
+
+/**
+ * Syllables (language library, contract §4: `/api/syllables`): text plus optional audio. Reads: any signed-in role;
+ * writes: editors. Files are read through the synchronous URL builder, with an optional `?v=` cache version.
+ */
+export interface SyllablesApi {
+  /** The language's syllables, sorted by text. */
+  list(languageCode: string): Promise<Syllable[]>
+  /** Rejects with `ApiError` status 404 when the syllable does not exist. */
+  get(id: string): Promise<Syllable>
+  /** 409 when the text is taken in the language. */
+  create(input: SyllableInput): Promise<Syllable>
+  update(id: string, patch: SyllablePatch): Promise<Syllable>
+  /** 409 `REFERENCED` while a live content references it. */
+  remove(id: string): Promise<void>
+  usages(id: string): Promise<Usage[]>
+  /** Resolves to the syllable, now with its audio (`PUT …/audio` → `Syllable`). */
+  uploadAudio(id: string, file: File): Promise<Syllable>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
+}
+
+/** Sentences (language library, contract §5: `/api/sentences`): as syllables, plus a gloss. */
+export interface SentencesApi {
+  list(languageCode: string): Promise<Sentence[]>
+  get(id: string): Promise<Sentence>
+  create(input: SentenceInput): Promise<Sentence>
+  update(id: string, patch: SentencePatch): Promise<Sentence>
+  remove(id: string): Promise<void>
+  usages(id: string): Promise<Usage[]>
+  uploadAudio(id: string, file: File): Promise<Sentence>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
+}
+
+/** What the library list asks for (contract §2, `GET /api/library/assets`). Unset fields are not sent. */
+export interface LibraryQuery {
+  readonly language: string
+  readonly type: AssetType
+  /** Case-insensitive "text contains", at most 100 characters. */
+  readonly q?: string
+  /** Words only: an exact tag. The language library page does not offer it (research R9). */
+  readonly tag?: string
+  readonly audio?: 'missing' | 'linked'
+  /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
+  readonly usedBy?: 'any' | 'none' | string
+  /** Default `text`; the page does not offer it (research R9). */
+  readonly sort?: 'text' | 'updatedAt'
+  /** 1 to 200; default 50. */
+  readonly limit?: number
+  /** At least 0; default 0. */
+  readonly offset?: number
+}
+
+/**
+ * The language library (spec 016; cl-cms-express-api spec 019, contract §2 and §3): the registry of a language's
+ * letters, phonemes, syllables, words and sentences, and snapshots of it. Reads: any signed-in role; creating a
+ * snapshot: editors. Writes to the assets themselves go through their own namespaces; the next read reflects them.
+ */
+export interface LibraryApi {
+  /** Counts per type (`counts[type].total` for the tab badges) and the latest snapshot id. Unknown language: zeros. */
+  summary(language: string): Promise<LibrarySummary>
+  assets(query: LibraryQuery): Promise<Page<LibraryAssetSummary>>
+  /** Rejects with `ApiError` status 404 when the id is not a live asset. */
+  asset(id: string): Promise<LibraryAssetDetail>
+  /** Live content versions using the asset; 404 as `asset`. */
+  usages(id: string): Promise<Usage[]>
+  /** `unchanged: true` (and the latest snapshot) when the library equals it and nothing was created. 400 unknown language. */
+  createSnapshot(languageCode: string): Promise<CreatedSnapshot>
+  /** 404 when there is none yet. */
+  latestSnapshot(language: string): Promise<LibrarySnapshotDetail>
+  /** 404 for an unknown id. */
+  snapshot(id: string): Promise<LibrarySnapshotDetail>
+  /** Newest first. */
+  snapshots(language: string, page?: { readonly limit?: number; readonly offset?: number }): Promise<Page<LibrarySnapshot>>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

@@ -4,6 +4,7 @@ import MuiTableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import MuiTableHead from '@mui/material/TableHead'
 import MuiTableRow from '@mui/material/TableRow'
+import type { Theme } from '@mui/material/styles'
 import type { MouseEvent, ReactNode } from 'react'
 
 /**
@@ -34,16 +35,21 @@ interface RowProps {
    * form control inside the row are left to it.
    */
   readonly onActivate?: (() => void) | undefined
+  /** The row is the current selection: it takes the theme's `selectedRow` colour (never the only cue: give its control `aria-current`). */
+  readonly selected?: boolean | undefined
 }
 
-function TableRow({ children, onActivate }: RowProps) {
-  if (!onActivate) return <MuiTableRow hover>{children}</MuiTableRow>
+function TableRow({ children, onActivate, selected = false }: RowProps) {
+  const look = (theme: Theme) => ({
+    '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: theme.vars.palette.selectedRow },
+  })
+  if (!onActivate) return <MuiTableRow hover selected={selected} sx={look}>{children}</MuiTableRow>
   const click = (event: MouseEvent<HTMLTableRowElement>) => {
     if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea, label')) return
     onActivate()
   }
   return (
-    <MuiTableRow hover onClick={click} sx={{ cursor: 'pointer' }}>
+    <MuiTableRow hover selected={selected} onClick={click} sx={(theme) => ({ cursor: 'pointer', ...look(theme) })}>
       {children}
     </MuiTableRow>
   )

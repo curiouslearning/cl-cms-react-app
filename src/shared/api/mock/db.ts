@@ -1,5 +1,6 @@
 import type {
   AllowedUser,
+  LibrarySnapshotDetail,
   Channel,
   ContentVersionSource,
   Definition,
@@ -109,8 +110,31 @@ export interface WordRecord {
   readonly languageCode: string
   text: string
   audio: StoredFile | null
+  gloss: string | null
+  tags: string[]
   /** Sound ids, in order. */
   segments: string[]
+  readonly createdAt: string
+  updatedAt: string
+}
+
+/** A syllable of the language library (contract §4). */
+export interface SyllableRecord {
+  readonly id: string
+  readonly languageCode: string
+  text: string
+  audio: StoredFile | null
+  readonly createdAt: string
+  updatedAt: string
+}
+
+/** A sentence of the language library (contract §5). */
+export interface SentenceRecord {
+  readonly id: string
+  readonly languageCode: string
+  text: string
+  gloss: string | null
+  audio: StoredFile | null
   readonly createdAt: string
   updatedAt: string
 }
@@ -202,6 +226,12 @@ export interface MockDb {
   phonemes: PhonemeRecord[]
   sounds: SoundRecord[]
   words: WordRecord[]
+  syllables: SyllableRecord[]
+  sentences: SentenceRecord[]
+  /** Library keys by `<type>:<id>`, given on first sight and never changed after (contract §1: a key is stable). */
+  assetKeys: Record<string, string>
+  /** Library snapshots, oldest first. */
+  snapshots: LibrarySnapshotDetail[]
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   schemaActivations: SchemaActivationRecord[]

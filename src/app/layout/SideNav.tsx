@@ -1,5 +1,4 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
-import ArticleOutlined from '@mui/icons-material/ArticleOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import KeyOutlined from '@mui/icons-material/KeyOutlined'
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined'
@@ -28,8 +27,7 @@ export const SIDEBAR_WIDTH = 264
 /** One decorative icon per section, keyed by path (kept here so the navigation model stays pure TypeScript). */
 const ICONS: Record<string, SvgIconComponent> = {
   '/languages': TranslateOutlined,
-  '/graphemes': SortByAlphaOutlined,
-  '/words': ArticleOutlined,
+  '/library': SortByAlphaOutlined,
   '/apps': SportsEsportsOutlined,
   '/inventory': Inventory2Outlined,
   '/upload': UploadFileOutlined,

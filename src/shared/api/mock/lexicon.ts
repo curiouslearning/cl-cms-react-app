@@ -22,7 +22,7 @@ import { refuseIfReferenced, usagesOf, type Target } from './usages'
  * Uploaded files are kept as `data:` URLs so the mock can show and play them.
  */
 
-const conflict = (message: string) => new ApiError(message, 409)
+export const conflict = (message: string) => new ApiError(message, 409)
 
 const MAX_BYTES = 5 * 1024 * 1024
 type MediaKind = 'image' | 'audio'
@@ -63,7 +63,7 @@ function readAsDataUrl(file: File): Promise<string> {
 }
 
 /** Reads an acceptable file, then runs `apply` as an editor call; a refused file fails inside the call (after the role check). */
-async function withUpload<T>(rt: MockRuntime, file: File, kind: MediaKind, apply: (stored: StoredFile) => T): Promise<T> {
+export async function withUpload<T>(rt: MockRuntime, file: File, kind: MediaKind, apply: (stored: StoredFile) => T): Promise<T> {
   const problem = mediaProblem(file, kind)
   let stored: StoredFile | null = null
   if (!problem) {
@@ -79,18 +79,18 @@ async function withUpload<T>(rt: MockRuntime, file: File, kind: MediaKind, apply
 }
 
 /** A list's `language`: required (400), but an unknown one just lists nothing, as the real API does (T035). */
-function listLanguage(code: string | undefined): string {
+export function listLanguage(code: string | undefined): string {
   if (!code) throw badRequest('language is required')
   return code
 }
 
-function requireLanguage(db: MockDb, code: string | undefined): string {
+export function requireLanguage(db: MockDb, code: string | undefined): string {
   if (!code) throw badRequest('language is required')
   if (!findLanguage(db, code)) throw badRequest(`Unknown language "${code}"`)
   return code
 }
 
-function requireText(value: string, what: string): string {
+export function requireText(value: string, what: string): string {
   const text = value.trim()
   if (!text) throw badRequest(`${what} is required`)
   return text
@@ -123,7 +123,7 @@ function findWord(db: MockDb, id: string): WordRecord {
 }
 
 /** A grapheme and its sounds, as reference targets (contract v5 §8.5). */
-function graphemeTargets(db: MockDb, id: string): Target[] {
+export function graphemeTargets(db: MockDb, id: string): Target[] {
   return [{ type: 'grapheme', id }, ...soundsOf(db, id).map((s): Target => ({ type: 'sound', id: s.id }))]
 }
 
@@ -154,7 +154,7 @@ function toSound(rt: MockRuntime, sound: SoundRecord): Sound {
   }
 }
 
-function soundsOf(db: MockDb, graphemeId: string): SoundRecord[] {
+export function soundsOf(db: MockDb, graphemeId: string): SoundRecord[] {
   return db.sounds
     .filter((s) => s.graphemeId === graphemeId)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
@@ -185,6 +185,8 @@ function toWord(rt: MockRuntime, w: WordRecord): Word {
     text: w.text,
     hasAudio: w.audio !== null,
     publicAudioUrl: publicAudio(rt, w.audio, `/api/public/words/${encodeURIComponent(w.id)}/audio`),
+    gloss: w.gloss,
+    tags: [...w.tags],
     segments: w.segments.flatMap((soundId, position) => {
       const sound = db.sounds.find((s) => s.id === soundId)
       if (!sound) return []
@@ -216,6 +218,22 @@ function ensureUniqueWord(db: MockDb, languageCode: string, text: string, except
   }
 }
 
+/** A gloss as the contract stores it: trimmed, at most 500 characters, `""` (or `null`) stores none. */
+export function checkGloss(gloss: string | null | undefined): string | null {
+  const text = (gloss ?? '').trim()
+  if (text.length > 500) throw badRequest('gloss: must be at most 500 characters')
+  return text || null
+}
+
+/** Tags as the contract stores them: at most 20, each 1 to 40 characters once trimmed, no duplicates. */
+function checkTags(tags: readonly string[]): string[] {
+  if (tags.length > 20) throw badRequest('tags: at most 20 tags')
+  const clean = tags.map((t) => t.trim())
+  if (clean.some((t) => t.length < 1 || t.length > 40)) throw badRequest('tags: each tag must be 1 to 40 characters')
+  if (new Set(clean).size !== clean.length) throw badRequest('tags: duplicate tags')
+  return clean
+}
+
 /** Every sound must belong to a grapheme of `languageCode` (400 otherwise). */
 function checkSegments(db: MockDb, languageCode: string, segments: readonly string[]): string[] {
   return segments.map((soundId) => {
@@ -234,6 +252,8 @@ export function lexiconUsage(db: MockDb, languageCode: string): string | null {
     [db.graphemes.filter((g) => g.languageCode === languageCode).length, 'grapheme'],
     [db.phonemes.filter((p) => p.languageCode === languageCode).length, 'phoneme'],
     [db.words.filter((w) => w.languageCode === languageCode).length, 'word'],
+    [db.syllables.filter((s) => s.languageCode === languageCode).length, 'syllable'],
+    [db.sentences.filter((s) => s.languageCode === languageCode).length, 'sentence'],
   ] as const
   const present = parts.filter(([n]) => n > 0).map(([n, noun]) => plural(n, noun))
   return present.length ? present.join(', ') : null
@@ -461,6 +481,8 @@ export function mockWords(rt: MockRuntime): WordsApi {
         const languageCode = requireLanguage(rt.db, input.languageCode)
         const text = requireText(input.text, 'Text')
         const segments = checkSegments(rt.db, languageCode, input.segments)
+        const gloss = checkGloss(input.gloss)
+        const tags = checkTags(input.tags ?? [])
         ensureUniqueWord(rt.db, languageCode, text)
         const now = rt.nowIso()
         const record: WordRecord = {
@@ -468,6 +490,8 @@ export function mockWords(rt: MockRuntime): WordsApi {
           languageCode,
           text,
           audio: null,
+          gloss,
+          tags,
           segments,
           createdAt: now,
           updatedAt: now,
@@ -484,6 +508,8 @@ export function mockWords(rt: MockRuntime): WordsApi {
           record.text = text
         }
         if (patch.segments !== undefined) record.segments = checkSegments(rt.db, record.languageCode, patch.segments)
+        if (patch.gloss !== undefined) record.gloss = checkGloss(patch.gloss)
+        if (patch.tags !== undefined) record.tags = checkTags(patch.tags)
         record.updatedAt = rt.nowIso()
         return toWord(rt, record)
       }),

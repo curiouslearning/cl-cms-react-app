@@ -5,11 +5,11 @@ import { renderApp } from '../test/renderApp'
 
 describe('TopBar (spec 015, US2 scenario 5)', () => {
   it('is the page banner with a breadcrumb nav whose last crumb is the current page', async () => {
-    renderApp({ url: '/graphemes', signedInAs: 'user' })
+    renderApp({ url: '/library', signedInAs: 'user' })
     const banner = await screen.findByRole('banner')
     const crumbs = within(within(banner).getByRole('navigation', { name: 'Breadcrumb' }))
-    expect(crumbs.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Language library', 'Letters & sounds'])
-    expect(crumbs.getByText('Letters & sounds')).toHaveAttribute('aria-current', 'page')
+    expect(crumbs.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Language library', 'Library'])
+    expect(crumbs.getByText('Library')).toHaveAttribute('aria-current', 'page')
     expect(crumbs.getByText('Language library')).not.toHaveAttribute('aria-current')
   })
 
@@ -27,6 +27,13 @@ describe('TopBar (spec 015, US2 scenario 5)', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument()
   })
 
+  it('leaves the language picker to the library page, which has its own (T027)', async () => {
+    renderApp({ url: '/library', signedInAs: 'user' })
+    const banner = within(await screen.findByRole('banner'))
+    expect(banner.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
+    expect(await screen.findAllByRole('combobox', { name: 'Language' })).toHaveLength(1)
+  })
+
   it('is on the paper colour with a bottom border', async () => {
     renderApp({ url: '/inventory', signedInAs: 'user' })
     const banner = await screen.findByRole('banner')
@@ -35,7 +42,7 @@ describe('TopBar (spec 015, US2 scenario 5)', () => {
   })
 
   it('has no accessibility violations', async () => {
-    const { container } = renderApp({ url: '/graphemes', signedInAs: 'user' })
+    const { container } = renderApp({ url: '/library', signedInAs: 'user' })
     await screen.findByRole('navigation', { name: 'Breadcrumb' })
     expect(await axe(container)).toHaveNoViolations()
   })
