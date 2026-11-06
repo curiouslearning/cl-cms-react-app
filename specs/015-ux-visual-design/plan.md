@@ -9,7 +9,7 @@
 
 ## Summary
 
-Re-skin the CMS with the mockup's design: extend `src/app/theme.ts` (tokens, status tones, fonts, radii, dark
+Re-skin the CMS with the mockup's design: extend `src/app/theme.ts` (tokens, status tones, system font stacks, radii, dark
 equivalents, contrast tests), rebuild the signed-in shell in `src/app/layout/` (dark sidebar with grouped navigation,
 user card, white top bar with breadcrumb, narrow-screen drawer), and add five shared building blocks in
 `src/shared/ui/` for the next (Language-library) spec. Existing pages change only through the theme, `Badge`, `Code`,
@@ -19,7 +19,7 @@ user card, white top bar with breadcrumb, narrow-screen drawer), and add five sh
 
 **Language/Version**: TypeScript (strict), React 19, Vite, Node 22.23.3 in Docker (no host Node).
 
-**Primary Dependencies**: existing MUI (`@mui/material`, `@mui/icons-material`, Emotion). Two new, justified below.
+**Primary Dependencies**: existing MUI (`@mui/material`, `@mui/icons-material`, Emotion). No new dependency.
 
 **Storage**: N/A.
 
@@ -30,7 +30,7 @@ user card, white top bar with breadcrumb, narrow-screen drawer), and add five sh
 **Project Type**: web application (single project).
 
 **Performance Goals**: initial JS at most 150 kB gzip (`npm run size`); the shell stays lazy (`SignedInShell` chunk); no
-new JS in the entry chunk. Fonts are CSS plus on-demand woff2 files.
+new JS in the entry chunk. System fonts: no font files, no extra CSS.
 
 **Constraints**: WCAG 2.2 AA; no hex literals outside `theme.ts` (`styling.spec.ts`); no `className`; per-component MUI
 and icon imports; `shared/` imports nothing from `features/` or `app/`; jsdom must render the desktop layout (research R6).
@@ -45,23 +45,17 @@ layout files.
 | I Strict types | OK. Module augmentation is typed; the tone and group ids are unions handled with `never` checks. |
 | II Feature-driven | OK. New shared components in `src/shared/ui` (second consumer exists: pages plus the coming Language library; `PageHeader` and `Badge` already have 20+). Shell stays in `src/app/layout`. The nav model stays in the `auth` feature and is read through its `index.ts`. `shared/` imports nothing upward. |
 | III Colocated, behaviour-focused tests | OK. One `*.spec.tsx` per component; tests first (red) in each task; names follow the acceptance scenarios. |
-| IV Green build | OK. `npm run verify` before every commit; size gate watched at T002 (fonts) and T011 (shell). |
+| IV Green build | OK. `npm run verify` before every commit; size gate watched at T011 (shell). |
 | V MUI + one theme | OK. Every value from `theme.ts`; the departures from the mockup (control border, sidebar focus ring) are recorded in research R3. |
 | VI Accessibility | OK. Contrast tests extended for every new pair; jest-axe on the shell (drawer open and closed) and each component; landmarks, skip link, keyboard, visible focus. |
 | VII Simplicity and performance | OK. No state library; the drawer and Advanced toggles are local `useState`; the shell stays lazy; no memoization. `SignedInShell` already prefetches by role; the nav group change needs no prefetch change. |
 | VIII Spec-driven | OK. Spec, plan, research, tasks committed before the first task. |
-| IX Dependencies | Two fonts packages, justified below; deviation: licence. |
+| IX Dependencies | OK. No new dependency (system fonts, decided in review). |
 
 ## Dependencies (AGENTS.md §2)
 
-| Library | Version | Problem solved | Alternatives considered | Runtime or dev | Size (gzip) | License |
-| --- | --- | --- | --- | --- | --- | --- |
-| `@fontsource-variable/inter` | latest 5.x at install, pinned exactly in `package.json` | Inter, the design's UI font, served by the app (no Google Fonts request) | Google Fonts link (ruled out by the ticket and by privacy for a children's-education org); self-hosting a hand-downloaded woff2 (we would own updates and licence files); the system font (not the design) | Runtime (CSS + woff2 loaded on demand; no JS) | 0 kB JS. CSS and woff2 sizes measured after T002 and recorded in `test-plan.md` | OFL-1.1 (font), MIT (package scaffolding) |
-| `@fontsource-variable/jetbrains-mono` | same | JetBrains Mono for ids and snapshot names | same | Runtime (CSS + woff2; no JS) | same | OFL-1.1 |
-
-Check list: platform cannot ship a font we do not host; no existing dependency does it; no duplicate; both actively
-maintained (CSS and font files only); `npm audit` run at T002. Recorded in `CHANGELOG.md` at T017. The Technology Stack
-table does not change (Styling stays "MUI theme + Emotion"), so no constitution amendment.
+None. Fonts are free system stacks (research R2); icons come from the already approved `@mui/icons-material`. The
+Technology Stack table does not change. `package.json` and the lockfile are not touched.
 
 ## Project Structure
 
@@ -73,17 +67,19 @@ specs/015-ux-visual-design/
 ├── plan.md
 ├── research.md      # tokens, fonts, dark mapping, nav mapping, responsive rule
 ├── tasks.md
-└── test-plan.md     # generated at the end (T017)
+└── test-plan.md     # generated at the end (T019)
 ```
 
 ### Source Code
 
 ```text
-src/app/theme.ts                      # tokens, augmentation, overrides (T003, T004, T002)
+src/app/theme.ts                      # tokens, augmentation, overrides, font stacks (T002, T003, T004)
 src/app/theme.spec.tsx                # contrast rows for every new pair (T003, T004)
-src/app/fonts.spec.ts                 # new: fonts bundled, none from Google (T002)
+src/app/fonts.spec.ts                 # new: system stacks, no web font or Google request (T002)
 src/app/docs.spec.ts                  # new: current docs name no old stack (T015)
-src/main.tsx                          # imports the two font stylesheets (T002)
+index.html (+ indexHtml.spec.ts)      # title, cold-load colours (T018)
+src/app/navLabels.spec.tsx            # new: nav label = breadcrumb = h1 per item (T017)
+src/features/*/components/*Page.tsx   # page h1 renamed, one line each (T017)
 src/app/layout/
 ├── AppLayout.tsx / .spec.tsx         # shell composition, sign-out logic kept (T011)
 ├── SideNav.tsx / SideNav.spec.tsx    # sidebar content, groups, Advanced, drawer (T010, T012)
@@ -119,15 +115,18 @@ feature's internals; `shared/ui` takes data by props.
   `palette.sidebar.{bg,text,textStrong,muted,active,accent,card,avatar,divider,brand,brandGlyph}`; typography variant
   `mono`; `shape.borderRadius` stays 8 and a theme constant `cardRadius` (12) is exposed as `theme.shape.cardRadius` by
   augmenting `Shape`. Pill radius is `999` inline in the Chip override.
-- Typography: `fontFamily` Inter first; `h1` 28px/700/-0.01em; `h2` 16px/600 (card titles); `body1` 14px; `body2` 13px;
+- Typography: `fontFamily` `Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif`; `mono` variant `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`; `h1` 28px/700/-0.01em; `h2` 16px/600 (card titles); `body1` 14px; `body2` 13px;
   `caption` 12px; `button` 14px/600, no upper-casing (kept).
 - Component overrides: `MuiButton` (8px radius, 40px height, `outlined` border `outline`, hover `primary.dark`),
   `MuiOutlinedInput` (border `controlBorder`, 8px radius, focus ring kept), `MuiChip` (pill, 12px/600), `MuiPaper`
   outlined (border `divider`, 12px radius), `MuiTableCell` (header text secondary 500; body border `rowDivider`),
   `MuiTab` (2px primary underline), `MuiLink` (primary, hover `primary.dark`, underline on hover), `MuiDrawer`
   paper (sidebar bg). The focus ring stays; a sidebar-scoped override swaps its colour for `sidebar.accent`.
-- Fonts: imported in `src/main.tsx`; `index.html`'s cold-load placeholder colours follow the tokens (it is
-  hex-in-HTML, outside the `styling.spec.ts` scan; `indexHtml.spec.ts` keeps passing).
+- Fonts: system stacks only, set in `theme.ts` (no import, no file). `index.html`'s cold-load placeholder colours follow
+  the tokens (hex-in-HTML, outside the `styling.spec.ts` scan), its font stack matches the theme's and its `<title>`
+  becomes "Curious Learning · Content Management" (T018).
+- Labels: one label per nav item (research R9), used by the nav, the breadcrumb and the page `h1`s; `NavItem.label`
+  holds it (T009), the pages' `PageHeader title=` strings follow it (T017).
 
 ### Navigation model (`permissions.ts`, pure)
 
@@ -249,7 +248,6 @@ font sizes on titles); any such edit is the smallest one.
 
 | Item | Why needed | Simpler alternative rejected because |
 | --- | --- | --- |
-| Two `@fontsource-variable` packages (OFL-1.1, not in AGENTS.md §2's licence list) | The ticket requires Inter and JetBrains Mono bundled, no Google request | System fonts do not match the design; hand-hosting font files loses updates and licence tracking. Needs the human's acceptance of OFL-1.1. |
 | `palette.controlBorder` departs from the mockup's `#D6D3CB` on inputs | WCAG 1.4.11 (3:1) for text-field and select boundaries | Following the mockup literally fails the AA requirement the ticket also demands. |
 | Sidebar-scoped focus ring colour | Primary on the dark sidebar is 2.95:1 | One ring colour everywhere fails 3:1 inside the sidebar. |
 | Responsive rules written desktop-first with max-width queries | jsdom does not evaluate media queries; mobile-first rules would hide the nav in every existing test | Mocking `matchMedia` in every spec file is far more invasive. |

@@ -58,7 +58,8 @@ Failed `#FCEEEC/#F2CFCA/#B83A2B` (the banner is the publish feature's; it takes 
 
 ### Where the mockup and the ticket or code differ
 
-- The mockup loads Google Fonts; the ticket says bundle with `@fontsource` (no Google request). (CLT-151)
+- The mockup loads Google Fonts (Inter, JetBrains Mono); the human decided on free system font stacks instead: no web
+  font, no Google request, no dependency (R2). (CLT-151, review 2026-11-06)
 - The mockup's top bar holds a global search and the delivery banner; the ticket drops search and keeps
   `DeliveryBannerSlot` where it is. (CLT-151)
 - The mockup's Home, Review, Recording worklist, UI text audit, Game library, Custom editors, Gameplay data editor and
@@ -68,26 +69,23 @@ Failed `#FCEEEC/#F2CFCA/#B83A2B` (the banner is the publish feature's; it takes 
 
 ## R2. Fonts
 
-- **Choice**: `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (variable fonts: one file per
-  subset covers weights 400-700, instead of four static files each). The ticket says "@fontsource"; this is the
-  @fontsource family's variable build.
-- **Loading**: imported once in `src/main.tsx` (`@fontsource-variable/inter/wght.css`, `.../jetbrains-mono/wght.css`),
-  not in `theme.ts`, so Jest needs no CSS transform and `styling.spec.ts`'s source scan is unaffected. Vite emits the
-  woff2 files under `assets/`; the Caddy web image already serves `assets/*` with the long-cache rule. `font-display:
-  swap` (the packages' default). The CSS uses `unicode-range`, so the browser downloads only the subsets a page uses
-  (Latin, Latin Extended for Hausa/Wolof letters such as ɓ ɗ ƙ ŋ ë).
-- **Theme**: `typography.fontFamily = '"Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif'` (the existing stack stays as the fallback, so Bengali and other
-  scripts Inter lacks fall back to the system font). A custom typography variant `mono` (`"JetBrains Mono Variable",
-  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`) serves ids, snapshot names and `Code`.
-- **Budget**: the 150 kB gate counts JS only. Fonts add CSS (small, with the `@font-face` rules for every subset: a few
-  kB) and woff2 files fetched on demand. The size of the emitted CSS and the files actually requested on the sign-in and
-  Languages pages is recorded in `test-plan.md` after T002.
-- **No Google request**: a spec asserts `index.html` and `src` contain no `fonts.googleapis.com` / `fonts.gstatic.com`.
-  (The Caddyfile sets no CSP today, so same-origin font files need no header change; `webImage.spec.ts` pins the four
-  headers and is not touched.)
-- **Licence**: the fonts are SIL OFL-1.1, which permits bundling and redistribution; AGENTS.md §2 lists MIT, Apache-2.0,
-  BSD and ISC as compatible. This is a deviation to be accepted by the human (plan.md, Complexity Tracking).
+Decision (human review): free system fonts; no bundled web fonts, no `@fontsource`, no new dependency, so there is no
+licence question and nothing to download.
+
+- **Sans** (`typography.fontFamily`): `Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif`. Arial and
+  Helvetica cover Windows, macOS and iOS; Liberation Sans is the metric-compatible free font on Linux and ChromeOS;
+  Android falls through to its default sans-serif.
+- **Mono** (custom typography variant `mono`, used by `Code`, ids and snapshot names): `ui-monospace, SFMono-Regular,
+  Menlo, Consolas, "Liberation Mono", "Courier New", monospace`.
+- **Replaces** the current stack (`ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, ...`) in `theme.ts`.
+  Other scripts (for example Bengali) use the platform's own fallback, as today.
+- **Weights**: Arial has 400 and 700 only; weight 500 and 600 (mockup) render as 400 and 700. The theme's `button`,
+  card titles and chips keep their 500/600 declarations (a browser that has the weight uses it); the design does not
+  rely on the difference, and contrast is unaffected. Accepted trade-off of system fonts.
+- **No Google request**: a spec (`src/app/fonts.spec.ts`) asserts the theme's two stacks, that `index.html` and `src`
+  contain no `fonts.googleapis.com` / `fonts.gstatic.com`, no `@font-face` and no `@fontsource` import, and that
+  `package.json` has no `@fontsource` dependency.
+- **Budget**: no change to JS, CSS or assets.
 
 ## R3. Colour decisions beyond the mockup values
 
@@ -159,21 +157,20 @@ How custom tokens are typed: module augmentation of `Palette`/`PaletteOptions` (
 
 ## R5. Navigation mapping (existing routes only)
 
-Existing `NAV_ITEMS`: Languages, Graphemes, Words, Inventory, Manifests, Upload, Publish, Apps, MCP tokens, User
-Management (admin). Mapping (recommended; the human may overrule):
+Existing `NAV_ITEMS` (old labels): Languages, Graphemes, Words, Inventory, Manifests, Upload, Publish, Apps, MCP tokens,
+User Management (admin). Grouping below uses the new labels (R9); the human accepted the grouping.
 
 | Group (label) | Items | Reason |
 | --- | --- | --- |
-| Language library | Languages (`/languages`), Graphemes (`/graphemes`), Words (`/words`) | per-language content; Graphemes and Words are language-scoped (spec 007) |
-| Games | Apps (`/apps`), Inventory (`/inventory`), Upload (`/upload`) | apps/games, their engines/cores/language packs and uploading them |
+| Language library | Languages (`/languages`), Letters & sounds (`/graphemes`), Words (`/words`) | per-language content; Letters & sounds and Words are language-scoped (spec 007); spec 016 replaces the last two with one "Library" item |
+| Games | Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | the games and their content, the uploaded engine/core/language-pack versions, and uploading them |
 | Review | none exists | not shown (a group with no items does not render) |
 | Release | Manifests (`/manifests`), Publish (`/publish`) | what ships |
-| Advanced (collapsible, closed by default) | MCP tokens (`/tokens`), User Management (`/users`, admin) | matches the mockup's hint "MCP, developer spec, users, app tools" |
+| Advanced (collapsible, closed by default) | MCP & developer tools (`/tokens`), Users (`/users`, admin) | matches the mockup's hint "MCP, developer spec, users, app tools" |
 
 No Home item: no Home route exists and `/` redirects to `/languages` (sidebar group-less top slot is omitted). The
 mockup's "Library" item is the future Language-library screen: when its spec adds a route it adds a `NavItem` in the
-"Language library" group. Order inside a group follows `NAV_ITEMS` order. A contributor sees Languages, Graphemes,
-Words, Apps, Inventory, Upload and so on as `navItemsFor` returns today (every non-`requires` item); only the grouping is new.
+"Language library" group. Order inside a group follows `NAV_ITEMS` order. A contributor sees what `navItemsFor` returns today (every non-`requires` item); only the grouping is new.
 The model stays in `permissions.ts` (pure TS, no React): `NavItem.group`, `NAV_GROUPS`, `navGroupsFor(role)`.
 
 Breadcrumb: `breadcrumbFor(pathname)` (pure, `src/app/layout/breadcrumbs.ts`) finds the nav item whose path is the
@@ -213,4 +210,34 @@ hits are `src/app/styling.spec.ts` (the guard itself), `CHANGELOG.md` (history) 
 `.specify/memory/constitution.md` (history in the Sync Impact Report). `README.md`, `AGENTS.md`, `CLAUDE.md`, `package.json`,
 `vite.config.ts` and `jest.config.js` are clean; `components.json`, `src/index.css` and `lib/utils.ts` are gone.
 The one stale place is outside the repo: `.claude/agents/cms-app-dev.md` (workspace root), whose description says
-"shadcn/ui". T015 adds a spec that keeps the current docs clean; T016 (orchestrator) fixes the agent description.
+"shadcn/ui". T015 adds a spec that keeps the current docs clean; the agent description was fixed by the orchestrator (T016).
+
+## R9. Labels: old to new (nav, breadcrumb and page `h1` use the same name)
+
+Rule (human review): use the mockup's wording; where no mockup screen matches, the plain term a content editor (not a
+developer) understands. One label per section, identical in the sidebar, the breadcrumb's last crumb and the `h1` of
+every page in that section (list, detail, edit pages). Group labels follow the mockup too.
+
+| Route | Old nav label and page `h1` | New label | Basis |
+| --- | --- | --- | --- |
+| `/languages` | Languages | **Languages** | mockup "Languages" (unchanged) |
+| `/graphemes` | Graphemes | **Letters & sounds** | mockup's tab "Letters & sounds"; "graphemes" is linguist jargon. Replaced by "Library" in spec 016 |
+| `/words` | Words | **Words** | mockup tab "Words" (unchanged). Replaced by "Library" in spec 016 |
+| `/inventory` | Inventory | **Content versions** | the page lists each game engine, core and language pack with its versions, QA/production channel, notes and preview; no mockup screen matches, "Inventory" reads as stock-keeping |
+| `/upload` | Upload | **Upload content** | the page reserves names and uploads engine, core and language-pack files; says what is uploaded |
+| `/manifests` | Manifests | **Manifests** | mockup "Manifests" (unchanged) |
+| `/publish` | Publish | **Publish** | mockup says "Publish & audit log", but the page shows publish status, the change lists and the last job result, not an audit log (checked in `PublishPage.tsx`); so "Publish" |
+| `/apps` (and its schema, content, edit and version pages) | Apps | **Game library** | mockup "Game library"; these are the games (apps), their schema and content |
+| `/tokens` | MCP tokens | **MCP & developer tools** | mockup wording. Today the page only manages MCP access tokens; it is the one existing page of that area |
+| `/users` | User Management | **Users** | mockup "Users" |
+
+Group labels (sidebar): Language library, Games, Release, Advanced (mockup); "Review" has no route and is hidden.
+Brand block: "Curious Learning" / "Content Management". Browser tab and sign-in/error screens: "Curious Learning ·
+Content Management".
+
+Implementation notes: T009 renames the `NavItem.label`s in `permissions.ts`; T017 renames the page `h1`s; those are literal
+strings in the page components (`PageHeader title=`); about 20 of them across `graphemes`, `words`, `inventory`,
+`upload`, `apps`, `tokens` and `users` change. A spec (`src/app/navLabels.spec.tsx`) renders the first page of each nav
+item for an admin and asserts the nav link text, the breadcrumb's last crumb and the `h1` are equal. Specs that look up
+those headings or links by the old names (for example `findByRole('heading', { name: 'Inventory' })`) are updated in the
+same task; labels used inside prose or buttons ("Upload", "Publish" as verbs) stay.

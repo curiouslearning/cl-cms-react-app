@@ -7,7 +7,7 @@ Branch `015-ux-visual-design` from `main`. One commit per task: its tests (writt
 `[X]`; `npm run verify` passes before each (run in Docker: `node:22.23.3-bookworm-slim`, repo mounted). Subject
 `<type>(015-ux-visual-design): <TaskID> <summary>`, body `Spec: specs/015-ux-visual-design/tasks.md#<TaskID>`, trailer
 `Refs: CLT-151`. `[P]` tasks touch different files and may be built in parallel, but each is its own commit, in order.
-T016 is applied outside this repo by the orchestrator and has no commit here.
+T016 was applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 1: Spec
 
@@ -15,17 +15,17 @@ T016 is applied outside this repo by the orchestrator and has no commit here.
 
 ## Phase 2: Theme (US1)
 
-- [ ] T002 Fonts: add `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (exact versions, `npm audit`
-      clean), import their `wght.css` in `src/main.tsx`, set `typography.fontFamily` (Inter first, current stack as the
-      fallback) and a `mono` typography variant in `src/app/theme.ts`; `src/app/fonts.spec.ts` (red first): the theme's
-      font families, `main.tsx` imports both packages, and no `fonts.googleapis.com` / `fonts.gstatic.com` in `index.html`
-      or `src`; record the emitted CSS/woff2 sizes for `test-plan.md`
+- [ ] T002 Font stacks, no dependency: in `src/app/theme.ts` set `typography.fontFamily` to `Arial, "Helvetica Neue",
+      Helvetica, "Liberation Sans", sans-serif` and add the `mono` typography variant
+      (`ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`); `src/app/fonts.spec.ts`
+      (red first): the two stacks, no `fonts.googleapis.com` / `fonts.gstatic.com` / `@font-face` / `@fontsource` in
+      `index.html` or `src`, no `@fontsource` in `package.json`
 - [ ] T003 Tokens: in `theme.ts` replace the palettes with the research R1/R4 values for light and dark, add the typed
       augmentation (`outline`, `controlBorder`, `rowDivider`, `selectedRow`, `info`, `status`, `sidebar`, `Shape.cardRadius`),
       `h1` 28px/700, heading and body sizes, radii; extend `theme.spec.tsx` (red first) with every new pair in both
       schemes (text, semantic and `info` on page, paper and the tints; the six status tones; the sidebar pairs; control
       border 3:1; focus ring including the sidebar accent; filled and hovered primary); fix any value that fails in the
-      theme; update `index.html`'s cold-load colours
+      theme
 - [ ] T004 Component overrides in `theme.ts`: `MuiButton` (8px, 40px, outlined border, hover shade), `MuiOutlinedInput`
       and select (control border, 8px), `MuiChip` (pill), outlined `MuiPaper` (12px, divider), `MuiTableCell` (header
       and row divider), `MuiTab`, `MuiLink` (primary, hover), `MuiDrawer`; computed-style checks in `theme.spec.tsx`; fix
@@ -44,7 +44,9 @@ T016 is applied outside this repo by the orchestrator and has no commit here.
 ## Phase 3: Shell (US2)
 
 - [ ] T009 Navigation model in `src/features/auth/model/permissions.ts`: `NavGroupId`, `NavItem.group`, `NAV_GROUPS`,
-      `navGroupsFor(role)` (mapping in research R5; empty groups dropped; `navItemsFor` unchanged), exported from the
+      `navGroupsFor(role)` (mapping in research R5), with the nav labels renamed per research R9 (Languages, Letters & sounds,
+      Words, Content versions, Manifests, Upload content, Publish, Game library, MCP & developer tools, Users; specs that
+      look up the old link names are updated here; empty groups dropped; `navItemsFor` unchanged), exported from the
       feature's `index.ts`; pure `src/app/layout/breadcrumbs.ts` (`breadcrumbFor(pathname)`); specs for both (every role,
       nested routes, unknown path)
 - [ ] T010 `SideNav` (`src/app/layout/SideNav.tsx`) rebuilt: dark sidebar, brand block, labelled groups of `NavLink`s with
@@ -73,25 +75,37 @@ T016 is applied outside this repo by the orchestrator and has no commit here.
       Tailwind as the current stack (history in specs and `CHANGELOG.md` is not scanned); fix any hit; update
       AGENTS.md §3 (UI) and §5 and README to name the theme tokens, the fonts and the shared building blocks;
       `styling.spec.ts` unchanged and green
-- [ ] T016 Agent description (applied by the orchestrator, outside this repo; no commit here): in the workspace
-      `.claude/agents/cms-app-dev.md` replace "React 19 + Vite + TypeScript + shadcn/ui CMS frontend" with
-      "React 19 + Vite + TypeScript + MUI (Material UI) CMS frontend"
+- [X] T016 Agent description (done by the orchestrator, outside this repo; no commit here): the workspace
+      `.claude/agents/cms-app-dev.md` says "MUI (Material UI)" in place of "shadcn/ui"
+
+## Phase 4b: Labels and brand (human review 2026-11-06)
+
+- [ ] T017 Page titles follow the nav labels (research R9): the `PageHeader title=` of every page of the renamed sections
+      (graphemes, words, inventory, upload, apps incl. schema, content, edit and version pages, tokens, users) takes its
+      nav label; new `src/app/navLabels.spec.tsx` (red first) asserts, per nav item and role, that the sidebar link, the
+      breadcrumb's last crumb and the `h1` are equal; update the specs that query the old headings (`a11y.spec.tsx`
+      section titles, `routes.spec.tsx`, page specs); buttons
+      and prose keep their wording
+- [ ] T018 Brand name: `index.html` `<title>` becomes "Curious Learning · Content Management" and its cold-load text
+      follows; the sign-in page and the error page show the same product name (today "Curious Reader · Content CMS"),
+      and the README's first line; a check in `indexHtml.spec.ts` (red first) asserts the title and that no source file
+      still says "Curious Reader · Content CMS"
 
 ## Phase 5: Delivery
 
-- [ ] T017 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
+- [ ] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
       look of every page, sign-out moved to the sidebar; Dependencies: the two fonts packages), generate
       `specs/015-ux-visual-design/test-plan.md` from the template (traceability for every acceptance scenario, coverage,
       `npm run verify` and `npm run smoke:prod` results, manual checks: 320px width, zoom 200%, light and dark, keyboard
-      and screen reader pass, font requests, forced colours)
+      and screen reader pass, no font requests, forced colours, rendering on Windows, macOS and Linux)
 
 ## Dependencies and order
 
 - T002 → T003 → T004 first (theme). T005 to T008 depend on T003/T004 and are independent of each other ([P]).
-- T009 before T010 (SideNav reads the groups); T010 before T011; T011 before T012; T013 after T003 (any time after).
-- T014 after T004, T005 and T011 (the shell and primitives exist). T015, T016 independent. T017 last.
+- T009 before T010 (SideNav reads the groups); T017 after T009 and T011 (labels reach the breadcrumb and shell); T018 independent; T010 before T011; T011 before T012; T013 after T003 (any time after).
+- T014 after T004, T005 and T011 (the shell and primitives exist). T015 independent; T016 done. T019 last.
 
 ## Report mapping (acceptance scenario → task)
 
 US1: 1,2 → T003/T004; 3 → T005; 4 → T002; 5 → T014; 6 → T005. US2: 1,2 → T009/T010; 3,4 → T010; 5 → T009/T011;
-6 → T011; 7 → T013; 8,9 → T012. US3: 1,3 → T006; 2 → T005; 4 → T007; 5 → T008. US4: 1,2 → T015; 3 → T016.
+6 → T011; 7 → T013; 8,9 → T012. US3: 1,3 → T006; 2 → T005; 4 → T007; 5 → T008. US4: 1,2 → T015; 3 → T016 (done). FR-027 → T017; FR-028 → T018.

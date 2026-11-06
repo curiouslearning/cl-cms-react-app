@@ -29,8 +29,8 @@ In this repository, front end only:
 Out of scope (each with its reason):
 
 - **Global search** in the top bar: no search backend or spec; the ticket excludes it.
-- **A Home page, the Review group's screens, Recording worklist, UI text audit, Game library, custom editors,
-  Gameplay data editor, MCP and developer-tools screen**: the screens do not exist; the shell links only to routes that
+- **A Home page, the Review group's screens, Recording worklist, UI text audit, custom editors, Gameplay data editor and
+  a full MCP and developer-tools screen** (today's MCP tokens page is the only part that exists): the screens do not exist; the shell links only to routes that
   exist today (FR-008).
 - **The Language-library page** (tabs, filter bar, table and detail panel): its own later spec; this spec delivers
   the components it composes.
@@ -58,10 +58,11 @@ Out of scope (each with its reason):
 Settled from the ticket, the mockups and the code, with the recommended defaults recorded for the human to overrule
 (the report lists them as open questions):
 
-- Q: Which existing routes go in which navigation group? -> A: Language library: Languages, Graphemes, Words. Games:
-  Apps, Inventory, Upload. Release: Manifests, Publish. Advanced (collapsible): MCP tokens, User Management. Review:
+- Q: Which existing routes go in which navigation group? -> A (names are the new labels, research R9): Language library:
+  Languages, Letters & sounds, Words. Games: Game library, Content versions, Upload content. Release: Manifests, Publish.
+  Advanced (collapsible): MCP & developer tools, Users. Review:
   no route exists, so the group is not shown. There is no Home item (no Home route; `/` redirects to `/languages`).
-- Q: Is "Advanced" used? -> A: Yes. It holds MCP tokens and User Management, matching the mockup's own hint ("MCP,
+- Q: Is "Advanced" used? -> A: Yes. It holds MCP & developer tools and Users, matching the mockup's own hint ("MCP,
   developer spec, users, app tools"). Collapsed unless the current route is inside it.
 - Q: Where do the language picker and the delivery banner go? -> A: The language picker (spec 007) stays in the top
   bar. The delivery banner stays where it is, at the top of the main area, inside the delivery provider (the ticket:
@@ -73,21 +74,26 @@ Settled from the ticket, the mockups and the code, with the recommended defaults
   text identifies them (`research.md` R3).
 - Q: The sidebar focus ring (primary #B4410F is 2.95:1 on #1C1E21). -> A: Inside the sidebar the ring uses the accent
   #FF8A5C (7.19:1).
-- Q: Font licence (OFL-1.1) is not in AGENTS.md's licence list. -> A: Needs the human's acceptance; recorded in
-  `plan.md` Complexity Tracking. OFL permits bundling and redistribution.
+- Q: Fonts? -> A (human decision): no bundled web fonts, no `@fontsource`, no new dependency. The theme uses free system
+  font stacks (research R2), so there is no licence question and no font request at all.
+- Q: Controls' border `#8C8A84` on inputs and selects (3.45:1)? -> A: accepted by the human.
+- Q: Labels? -> A (human decision): navigation items and page titles take the mockup's wording; where no mockup screen
+  matches, the plain term a content editor understands. One label per page, identical in the sidebar, the breadcrumb
+  and the page `h1` (research R9, FR-027). Spec 016 will replace Letters & sounds and Words with one "Library" item.
+- Q: Browser tab title? -> A (human decision): `index.html` title becomes "Curious Learning · Content Management" (FR-028).
 
 ## User Scenarios & Testing
 
 ### User Story 1 - Every page looks like the new design (Priority: P1)
 
 A person signs in and every existing section shows the new look without changing what it does: warm page background,
-white cards with soft borders and 12px corners, orange-brown primary buttons with 8px corners, Inter text, 28px bold page
+white cards with soft borders and 12px corners, orange-brown primary buttons with 8px corners, system sans text, 28px bold page
 titles, pill status chips, and monospace for ids. The operating system's light or dark preference still applies.
 
 **Why this priority**: it is the visible point of the ticket and covers all screens at once.
 
 **Independent Test**: the theme spec checks every colour pair for contrast in both schemes; page specs and `a11y.spec.tsx`
-still pass; the font spec checks Inter and JetBrains Mono are bundled and nothing requests Google Fonts.
+still pass; the font spec checks the system stacks and that nothing requests web fonts.
 
 **Acceptance Scenarios**:
 
@@ -98,9 +104,9 @@ still pass; the font spec checks Inter and JetBrains Mono are bundled and nothin
    every text, semantic, status-chip, sidebar and focus colour pair still reaches WCAG AA (4.5:1 text, 3:1 UI).
 3. **Given** a status chip of each tone, **When** it renders, **Then** it uses that tone's background/foreground pair
    and a text label (state is never shown by colour alone).
-4. **Given** the built app, **When** the page loads, **Then** Inter and JetBrains Mono come from the app's own files and
-   no request goes to `fonts.googleapis.com` or `fonts.gstatic.com`.
-5. **Given** a code, id or snapshot name (`Code`), **When** it renders, **Then** it is in JetBrains Mono.
+4. **Given** the built app, **When** the page loads, **Then** text uses the system sans stack and no font is downloaded
+   (no request to `fonts.googleapis.com`, `fonts.gstatic.com` or a bundled font file).
+5. **Given** a code, id or snapshot name (`Code`), **When** it renders, **Then** it is in the system monospace stack.
 6. **Given** the existing badges (`Badge`), **When** they render, **Then** they use the status palette
    (success = green, warning = amber, destructive = red, default = grey) with the same labels as before.
 
@@ -121,17 +127,18 @@ role; the drawer is driven with the keyboard.
 **Acceptance Scenarios**:
 
 1. **Given** a user with role `user`, **When** the shell renders, **Then** a `nav` named "Sections" shows the groups
-   "Language library" (Languages, Graphemes, Words), "Games" (Apps, Inventory, Upload), "Release" (Manifests, Publish) and
+   "Language library" (Languages, Letters & sounds, Words), "Games" (Game library, Content versions, Upload content),
+   "Release" (Manifests, Publish) and
    a collapsed "Advanced" button; there is no "Review" group and no link to a screen that does not exist.
 2. **Given** a `contributor`, **When** the shell renders, **Then** the sidebar shows exactly the items
    `navItemsFor('contributor')` returns today, and a group whose items are all hidden is not shown; **Given** an `admin`,
-   **Then** "User Management" appears under "Advanced".
+   **Then** "Users" appears under "Advanced".
 3. **Given** the current route is `/tokens`, **When** the shell renders, **Then** "Advanced" starts expanded and the
-   "MCP tokens" item is marked current (`aria-current="page"`, highlighted `#2E3238` with the `#FF8A5C` icon).
+   "MCP & developer tools" item is marked current (`aria-current="page"`, highlighted `#2E3238` with the `#FF8A5C` icon).
 4. **Given** "Advanced" is collapsed, **When** I press Enter or Space on it, **Then** it expands (`aria-expanded` true)
    and its items are reachable by Tab.
 5. **Given** I am on `/graphemes`, **When** the top bar renders, **Then** it shows the breadcrumb
-   "Language library / Graphemes" in a `nav` named "Breadcrumb" whose last item is `aria-current="page"`, the language
+   "Language library / Letters & sounds" in a `nav` named "Breadcrumb" whose last item is `aria-current="page"`, the language
    picker, and no global search.
 6. **Given** I am signed in, **When** the shell renders, **Then** the bottom of the sidebar shows my name (or email),
    role and picture or initials, and a "Sign out" button with the behaviour of today's (one request at a time, the same
@@ -183,14 +190,14 @@ and a test keeps shadcn, Radix and Tailwind from coming back.
    classes, `cn()`, lucide, Radix, their packages or config).
 2. **Given** `README.md`, `AGENTS.md` and `CLAUDE.md`, **When** the docs check runs, **Then** none names shadcn, Radix or
    Tailwind as part of the current stack.
-3. **Given** `.claude/agents/cms-app-dev.md` at the workspace root, **When** T016 is applied by the orchestrator,
-   **Then** its description says "MUI (Material UI)" in place of "shadcn/ui".
+3. **Given** `.claude/agents/cms-app-dev.md` at the workspace root, **Then** its description says "MUI (Material UI)" in
+   place of "shadcn/ui" (done by the orchestrator, T016).
 
 ### Edge Cases
 
 - A role that sees no item in a group (a contributor with no "Release" items): the group heading is not rendered.
 - A route inside no nav item (for example `/apps/abc/schema`): the breadcrumb names the owning top-level item ("Games /
-  Apps"); an unknown route shows "Not found" as its last crumb.
+  Game library"); an unknown route shows "Not found" as its last crumb.
 - A very long email or name in the user card truncates with an ellipsis and keeps the full text available (title and
   accessible name).
 - A signed-in user without a picture shows initials from the name (or email); the image is decorative.
@@ -212,7 +219,7 @@ and a test keeps shadcn, Radix and Tailwind from coming back.
 - **FR-002**: Current docs (`README.md`, `AGENTS.md`, `CLAUDE.md`) MUST NOT describe shadcn, Radix or Tailwind as the
   current stack, and a spec MUST guard it; historical specs and `CHANGELOG.md` entries stay as written. The
   `cms-app-dev` agent description (workspace `.claude/agents/cms-app-dev.md`) MUST say MUI; it is outside this repo and
-  is applied by the orchestrator (T016).
+  was fixed by the orchestrator (T016).
 
 **Theme**
 
@@ -222,8 +229,9 @@ and a test keeps shadcn, Radix and Tailwind from coming back.
 - **FR-004**: The theme MUST define the six status tones, each a background/foreground pair: green `#E2F4E8`/`#1E6B3A`,
   purple `#F0E9FB`/`#5B3A99`, grey `#EEEEEC`/`#4A4D52`, red `#FCE8E6`/`#A2281C`, amber `#FFF1D6`/`#7A4F00`, blue
   `#E8EEF9`/`#2B4C8C`, and their dark equivalents.
-- **FR-005**: Fonts MUST be Inter (UI) and JetBrains Mono (ids, snapshots, codes), bundled with `@fontsource-variable`
-  packages and served by the app; no request to Google Fonts. The system sans stack is the fallback.
+- **FR-005**: Fonts MUST be free system stacks, with no web font, no `@fontsource` and no new dependency. Sans: `Arial,
+  "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif`. Monospace (ids, snapshots, codes): `ui-monospace,
+  SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`. No request to Google Fonts.
 - **FR-006**: Shape and type MUST be: 8px radius for controls, 12px for cards and panels, pill (999px) for chips; the
   page title (`h1`) 28px / 700 with -0.01em tracking.
 - **FR-007**: The existing dark scheme MUST be kept with derived dark equivalents of every new token, switching with
@@ -275,8 +283,12 @@ and a test keeps shadcn, Radix and Tailwind from coming back.
   sidebar (ring colour from the sidebar token, at least 3:1).
 - **FR-025**: `a11y.spec.tsx` keeps zero axe violations for every route and dialog, and adds the shell with the drawer
   open and each new component (jest-axe).
-- **FR-026**: The initial JS stays within the 150 kB gzip budget (`npm run size`); the fonts are CSS and files, not JS.
+- **FR-026**: The initial JS stays within the 150 kB gzip budget (`npm run size`); no font files are added.
   The shell stays in its lazy chunk.
+- **FR-027**: Every navigation item has one label that is also its breadcrumb crumb and its page `h1` (including the
+  detail and edit pages of the same section), taken from research R9; a spec asserts the three agree for each item.
+- **FR-028**: The browser tab title (`index.html`) is "Curious Learning · Content Management"; the sign-in and error
+  screens show the same product name; a spec asserts the title.
 
 ### Key Entities
 
@@ -305,7 +317,7 @@ and a test keeps shadcn, Radix and Tailwind from coming back.
 - The Language-library spec decides whether its language picker moves into the `PageHeader` eyebrow; until then the
   top-bar `LanguageSelector` serves Graphemes and Words (spec 007).
 - Roles and permission rules are unchanged; contributors keep seeing what they see now.
-- Inter and JetBrains Mono cover Latin and Latin Extended (Swahili, Hausa, Wolof); scripts they do not cover (for
-  example Bengali) fall back to the system font.
-- The page title in `index.html` ("Curious Reader · Content CMS") is not part of this spec (see the open question in the
-  report).
+- The system stacks render Latin and Latin Extended (Swahili, Hausa, Wolof); other scripts (for example Bengali) use
+  the platform's own fallback font, as today. Rendering differs slightly per operating system (accepted).
+- Brand wording: `index.html`'s title and the same name shown on the sign-in and error screens and in the README intro
+  become "Curious Learning · Content Management" (FR-028).
