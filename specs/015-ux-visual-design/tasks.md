@@ -53,7 +53,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       icons, current-item style, collapsible "Advanced" (`aria-expanded`/`aria-controls`, open when current), the
       sidebar focus ring; `SideNav.spec.tsx` per role (groups, no Review, no unbuilt links, `aria-current`, keyboard
       toggle) and jest-axe
-- [ ] T011 `SidebarUserCard` (picture or initials, name or email, role, Sign out) and `TopBar` (`header`, breadcrumb nav,
+- [X] T011 `SidebarUserCard` (picture or initials, name or email, role, Sign out) and `TopBar` (`header`, breadcrumb nav,
       `LanguageSelector`, no search); `AppLayout` recomposed (sidebar, top bar, `main#main-content`, `DeliveryBannerSlot` and
       `Outlet` as before) with the sign-out handler kept in `AppLayout`; update `AppLayout.spec.tsx`, `shell.spec.tsx`,
       `routes.spec.tsx`, `focus.spec.tsx` and any spec reading the old header line; new `SidebarUserCard.spec.tsx` and

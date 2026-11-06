@@ -17,7 +17,7 @@ describe('AppLayout: signing out (US3)', () => {
       await screen.findByText("Couldn't sign out: Can't reach the CMS server. Check your connection and try again."),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/inventory')
-    expect(screen.getByText('editor@curiouslearning.org · user')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Account' })).getByText('editor@curiouslearning.org')).toBeInTheDocument()
   })
 
   it('announces the failure in the polite live region (SC-003)', async () => {
@@ -79,21 +79,23 @@ describe('AppLayout: signing out (US3)', () => {
   })
 })
 
-describe('AppLayout: header', () => {
-  it('shows who is signed in, with their picture when they have one', async () => {
+describe('AppLayout: signed-in person and header (spec 015)', () => {
+  it('shows who is signed in at the bottom of the sidebar, with their picture when they have one', async () => {
     const seed = defaultSeed()
     seed.session.user = { email: 'ada@curiouslearning.org', name: 'Ada', picture: 'https://example.org/ada.png', role: 'admin' }
     const { container } = renderApp({ url: '/languages', seed })
-    expect(await screen.findByText('ada@curiouslearning.org · admin')).toBeInTheDocument()
-    // The picture is decorative (the email says who it is), so it has no accessible name.
-    expect(container.querySelector('header img')).toHaveAttribute('src', 'https://example.org/ada.png')
-    expect(container.querySelector('header img')).toHaveAttribute('alt', '')
+    const account = within(await screen.findByRole('region', { name: 'Account' }))
+    expect(account.getByText('Ada')).toBeInTheDocument()
+    expect(account.getByText('admin')).toBeInTheDocument()
+    // The picture is decorative (the name says who it is), so it has no accessible name.
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://example.org/ada.png')
+    expect(container.querySelector('img')).toHaveAttribute('alt', '')
   })
 
-  it('has a language picker in its upper right, English by default, kept across a reload (spec 007, US1)', async () => {
+  it('has a language picker in the top bar, English by default, kept across a reload (spec 007, US1)', async () => {
     window.localStorage.clear()
     const first = renderApp({ url: '/inventory', signedInAs: 'user' })
-    const header = within(first.container.querySelector('header') ?? document.body)
+    const header = within(await screen.findByRole('banner'))
     const picker = await header.findByRole('combobox', { name: 'Language' })
     expect(picker).toHaveValue('en')
     await userEvent.selectOptions(picker, 'sw')
@@ -103,10 +105,21 @@ describe('AppLayout: header', () => {
     window.localStorage.clear()
   })
 
-  it('shows no picture when the person has none', async () => {
+  it('shows initials, not a picture, when the person has none', async () => {
     const { container } = renderApp({ url: '/languages', signedInAs: 'user' })
-    expect(await screen.findByText('editor@curiouslearning.org · user')).toBeInTheDocument()
-    expect(container.querySelector('header img')).toBeNull()
+    const account = within(await screen.findByRole('region', { name: 'Account' }))
+    expect(account.getByText('editor@curiouslearning.org')).toBeInTheDocument()
+    expect(account.getByText('E')).toBeInTheDocument()
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('puts the page in main#main-content, after the top bar, with the delivery status above the section', async () => {
+    const { container } = renderApp({ url: '/inventory', signedInAs: 'user' })
+    const main = await screen.findByRole('main')
+    expect(main).toHaveAttribute('id', 'main-content')
+    const banner = screen.getByRole('banner')
+    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(main).getByRole('region', { name: 'Delivery status' })).toBeInTheDocument()
+    expect(container.querySelectorAll('main')).toHaveLength(1)
   })
 })
-

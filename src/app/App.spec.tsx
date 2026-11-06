@@ -60,7 +60,9 @@ describe('App shell and routing (US1)', () => {
 
   it('shows who is signed in and signs out to the sign-in screen', async () => {
     const { router } = renderApp({ url: '/publish', signedInAs: 'contributor' })
-    expect(await screen.findByText('contributor@curiouslearning.org · contributor')).toBeInTheDocument()
+    const account = within(await screen.findByRole('region', { name: 'Account' }))
+    expect(account.getByText('contributor@curiouslearning.org')).toBeInTheDocument()
+    expect(account.getByText('contributor')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
@@ -270,7 +272,7 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
     expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/manifests')
-    expect(screen.getByText('editor@curiouslearning.org · user')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Account' })).getByText('Ed Itor')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST' && c.path === '/api/session')?.body).toEqual({ role: 'user' })
   })
 

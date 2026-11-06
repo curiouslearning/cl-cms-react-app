@@ -189,11 +189,21 @@ export function SideNavContent({ footer, onNavigate }: { readonly footer?: React
   )
 }
 
-/** The permanent sidebar: sticky, full height, scrolling on its own when the window is short. */
+/** The permanent sidebar (from `md` up): sticky, full height, scrolling on its own when the window is short. */
 export function SideNav({ footer }: { readonly footer?: ReactNode }) {
   return (
     <Box
-      sx={{ width: SIDEBAR_WIDTH, flexShrink: 0, position: 'sticky', top: 0, height: '100svh', overflowY: 'auto', bgcolor: 'sidebar.bg' }}
+      sx={(theme) => ({
+        width: SIDEBAR_WIDTH,
+        flexShrink: 0,
+        position: 'sticky',
+        top: 0,
+        height: '100svh',
+        overflowY: 'auto',
+        bgcolor: 'sidebar.bg',
+        // Desktop first (research R6): jsdom has no media queries, so the sidebar is shown unless a max-width query hides it.
+        [theme.breakpoints.down('md')]: { display: 'none' },
+      })}
     >
       <SideNavContent footer={footer} />
     </Box>

@@ -75,7 +75,7 @@ describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
       if (!(focused instanceof HTMLElement) || focused === document.body || seen.has(focused)) break
       seen.add(focused)
       document.body.setAttribute('data-focus-probe', String(presses)) // invalidates jsdom's computed-style cache
-      const expected = focused.closest('nav[aria-label="Sections"]') ? SIDEBAR_RING : RING
+      const expected = focused.closest('nav[aria-label="Sections"], section[aria-label="Account"]') ? SIDEBAR_RING : RING
       const ring = focusRing(focused, expected)
       if (expected === SIDEBAR_RING ? !declaresRing(focused, expected) : !expected.test(ring)) missing.push(`${describe_(focused)}: ${ring || 'none'}`)
     }

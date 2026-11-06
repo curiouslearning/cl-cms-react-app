@@ -1,0 +1,46 @@
+import Box from '@mui/material/Box'
+import Breadcrumbs from '@mui/material/Breadcrumbs'
+
+import { LanguageSelector } from '@/features/current-language'
+import { useLocation } from 'react-router'
+
+import { breadcrumbFor } from './breadcrumbs'
+
+/**
+ * The page banner (spec 015): the breadcrumb for the current route and the language picker, on a white bar. No global
+ * search. Group crumbs are plain text (a group has no page); the last crumb is the current page.
+ */
+export function TopBar() {
+  const { pathname } = useLocation()
+  const crumbs = breadcrumbFor(pathname)
+  return (
+    <Box
+      component="header"
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '12px 20px',
+        px: '28px',
+        py: '12px',
+        bgcolor: 'background.paper',
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
+    >
+      <Breadcrumbs aria-label="Breadcrumb" sx={{ flex: '1 1 200px', fontSize: '0.8125rem', color: 'text.secondary' }}>
+        {crumbs.map((crumb, index) => (
+          <Box
+            key={crumb}
+            component="span"
+            {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
+            sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 600 : 400 }}
+          >
+            {crumb}
+          </Box>
+        ))}
+      </Breadcrumbs>
+      <LanguageSelector />
+    </Box>
+  )
+}
