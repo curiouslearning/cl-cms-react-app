@@ -9,7 +9,7 @@ import { Input } from '@/shared/ui/input'
 import { ErrorText } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
-import { MAX_QUERY_LENGTH, type LibraryView } from '../model/libraryParams'
+import { MAX_QUERY_LENGTH, pageCount, type LibraryView } from '../model/libraryParams'
 
 export const SEARCH_DEBOUNCE_MS = 300
 
@@ -81,6 +81,7 @@ export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, re
                   </Box>
                 </>
               )}
+              {` · Page ${String(view.page)} of ${String(pageCount(result.total))}`}
             </span>
           ) : null
         }

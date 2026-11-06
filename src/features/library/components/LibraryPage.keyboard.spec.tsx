@@ -29,7 +29,7 @@ describe('LibraryPage by keyboard alone (spec 016, T020)', () => {
     letters.focus()
     await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
     expect(letters).toHaveFocus()
-    expect(search(router).get('tab')).toBe('letters')
+    expect(search(router).get('tab')).toBeNull()
 
     // Filters: Tab reaches the audio and "Used by" selects and the search box; typing filters the list.
     await userEvent.tab()

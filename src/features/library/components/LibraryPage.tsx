@@ -45,7 +45,12 @@ function Library({ language }: { readonly language: Language }) {
   const api = useApi()
   const base = useId()
   const [params, setParams] = useSearchParams()
-  const view = useMemo(() => parseView(params), [params])
+  const urlView = useMemo(() => parseView(params), [params])
+  // Another language: its page 1, nothing selected (FR-005). Until the URL says so, the view is derived as such in the same
+  // render, so no request goes out with the old page. The first render keeps what the link says.
+  const [shownFor, setShownFor] = useState(language.code)
+  const switched = shownFor !== language.code
+  const view = useMemo(() => (switched ? { ...urlView, page: 1, asset: null } : urlView), [switched, urlView])
   // The newest view, for callbacks that must not change identity with every URL change (the debounced search).
   const latestView = useRef(view)
   useEffect(() => {
@@ -60,13 +65,11 @@ function Library({ language }: { readonly language: Language }) {
     [setParams],
   )
 
-  // Another language: its page 1, nothing selected (FR-005). The first render keeps what the link says.
-  const shownFor = useRef(language.code)
   useEffect(() => {
-    if (shownFor.current === language.code) return
-    shownFor.current = language.code
-    if (view.page !== 1 || view.asset !== null) show({ ...view, page: 1, asset: null }, true)
-  }, [language.code, show, view])
+    if (!switched) return
+    if (urlView.page === 1 && urlView.asset === null) setShownFor(language.code)
+    else show({ ...urlView, page: 1, asset: null }, true)
+  }, [switched, language.code, urlView, show])
 
   const summary = useAsync(() => api.library.summary(language.code), [api, language.code])
   const apps = useAsync(() => api.apps.list(), [api])
@@ -91,7 +94,8 @@ function Library({ language }: { readonly language: Language }) {
   const [kept, setKept] = useState<{ readonly key: string; readonly page: Page<LibraryAssetSummary> } | null>(null)
   const loaded = list.status === 'ready' ? list.data : null
   if (loaded && kept?.page !== loaded) setKept({ key: listKey, page: loaded })
-  const current = kept?.key === listKey ? kept.page : null
+  // A failed request hides the rows of the earlier filters: the error stands alone, with its retry.
+  const current = list.status !== 'error' && kept?.key === listKey ? kept.page : null
   // A page left empty (by a deletion) falls back to the last page that has items.
   const emptyPage = loaded !== null && loaded.items.length === 0 && loaded.total > 0 && view.page > 1 ? pageCount(loaded.total) : null
   useEffect(() => {
@@ -180,7 +184,6 @@ function Library({ language }: { readonly language: Language }) {
         value={view.tab}
         onChange={(_event, tab: AssetTabId) => show(withTab(view, tab), false)}
         aria-label="Asset types"
-        selectionFollowsFocus
         variant="scrollable"
         scrollButtons={false}
         sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
@@ -215,6 +218,8 @@ function Library({ language }: { readonly language: Language }) {
       ) : null}
       <Box role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${view.tab}`}>
         <AssetFilterBar
+          // A search still waiting for its pause must not leak into the next tab or language.
+          key={`${language.code}|${view.tab}`}
           view={view}
           languageCode={language.code}
           apps={apps.status === 'ready' ? apps.data : []}

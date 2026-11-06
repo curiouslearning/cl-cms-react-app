@@ -20,6 +20,9 @@ export interface LibraryView {
 
 export const MAX_QUERY_LENGTH = 100
 
+/** The largest `?page` accepted: a link with more is read as page 1. */
+export const MAX_PAGE = 1_000_000
+
 export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', usedBy: 'any', q: '', page: 1, asset: null }
 
 /** Reads the view from the URL; an unknown or malformed value falls back to its default. */
@@ -35,7 +38,7 @@ export function parseView(params: URLSearchParams): LibraryView {
     audio,
     usedBy,
     q: (params.get('q') ?? '').slice(0, MAX_QUERY_LENGTH),
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
     asset: params.get('asset') || null,
   }
 }

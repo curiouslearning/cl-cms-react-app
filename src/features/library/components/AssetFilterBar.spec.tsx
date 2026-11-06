@@ -113,11 +113,16 @@ describe('AssetFilterBar (spec 016, US2)', () => {
     expect(screen.getByText('sw-2026-10-30.1')).toBeInTheDocument()
   })
 
+  it('adds "Page X of Y" to the status text (T027)', () => {
+    renderThemed(<Harness view={{ ...DEFAULT_VIEW, page: 3 }} result={{ shown: 50, total: 742 }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 50 of 742 · snapshot sw-2026-10-30.1 · Page 3 of 15')
+  })
+
   it('says "no snapshot yet", and shows no snapshot text while the summary loads', () => {
     const { rerender } = renderThemed(<Harness snapshotId={null} />)
     expect(screen.getByRole('status')).toHaveTextContent('Showing 8 of 742 · no snapshot yet')
     rerender(<Harness snapshotId={undefined} />)
-    expect(screen.getByRole('status')).toHaveTextContent(/^Showing 8 of 742$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^Showing 8 of 742 · Page 1 of 15$/)
   })
 
   it('has no status before the first result set', () => {

@@ -151,6 +151,10 @@ built in parallel, but each is its own commit, in order.
 - [X] T026 Fix T012/T014: audio playback is single and stoppable: the panel player goes through the rows' `useAudioPlayback` (FR-012), the sound stops
       when the tab, filter, page or language changes or the selection is removed, its error sits in an always-mounted `role="status"`, and a
       replaced audio (new `updatedAt`) remounts the player (found by the frontend review)
+- [X] T027 Fix T008/T009/T014: URL and state edge cases: the filter bar is keyed by language and tab (a pending search cannot leak), manual tab
+      activation, a language switch derives page 1 and no selection in the same render (no request with the old page), a failed list hides
+      the stale rows and summary, `?page` clamped to 1..1e6, "Page X of Y" in the status text, and the top bar's language picker is hidden on
+      `/library` (the page header has its own) (found by the frontend review)
 
 ## Dependencies and order
 

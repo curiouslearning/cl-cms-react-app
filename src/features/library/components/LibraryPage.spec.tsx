@@ -8,6 +8,7 @@ import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
 import { quotedName } from '@/test/names'
 
+import { SEARCH_DEBOUNCE_MS } from './AssetFilterBar'
 import { LibraryPage } from './LibraryPage'
 
 const routes = [{ path: '/library', element: <LibraryPage /> }]
@@ -38,19 +39,28 @@ describe('LibraryPage: header and tabs (spec 016, US1)', () => {
     expect(screen.getByRole('tab', { name: /^Words/ })).toHaveAttribute('aria-controls', panel.id)
   })
 
-  it('moves focus and selection with the arrow keys, Home and End, and writes the tab to the URL (scenario 2)', async () => {
+  it('moves focus with the arrow keys, Home and End, and selects the tab with Enter or Space, writing it to the URL (scenario 2, T027)', async () => {
     const { router } = render()
     await screen.findByRole('tab', { name: 'Words 3' })
     screen.getByRole('tab', { name: /^Letters/ }).focus()
     await userEvent.keyboard('{ArrowRight}')
     expect(screen.getByRole('tab', { name: /^Phonemes/ })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: /^Phonemes/ })).toHaveAttribute('aria-selected', 'false')
+    expect(search(router).get('tab')).toBeNull()
+    await userEvent.keyboard('{Enter}')
     expect(screen.getByRole('tab', { name: /^Phonemes/ })).toHaveAttribute('aria-selected', 'true')
     expect(search(router).get('tab')).toBe('phonemes')
     await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: /^Sentences/ })).toHaveFocus()
+    expect(search(router).get('tab')).toBe('phonemes')
+    await userEvent.keyboard(' ')
     expect(screen.getByRole('tab', { name: /^Sentences/ })).toHaveAttribute('aria-selected', 'true')
     expect(search(router).get('tab')).toBe('sentences')
-    await userEvent.keyboard('{Home}')
+    await userEvent.keyboard('{Home}{Enter}')
     expect(search(router).get('tab')).toBe('letters')
+    // Each tab is a history entry.
+    await router.navigate(-1)
+    expect(search(router).get('tab')).toBe('sentences')
     // One tab stop: only the selected tab is in the tab order.
     expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1])
   })
@@ -96,6 +106,18 @@ describe('LibraryPage: header and tabs (spec 016, US1)', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'sw')
     await waitFor(() => expect(tabs().map((t) => t.textContent)).toEqual(['Letters & sounds 0', 'Phonemes 0', 'Syllables 0', 'Words 0', 'Sentences 0']))
     expect(Object.fromEntries(search(view.router))).toEqual({ tab: 'words' })
+  })
+
+  it('asks for page 1 of another language, never for its old page (T027)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    renderSection([{ path: '/library', element: <LibraryPage /> }], { url: '/library?tab=words&page=3&asset=abc', role: 'user', mock, language: 'en', picker: false })
+    await screen.findByRole('tab', { name: 'Words 3' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'sw')
+    await waitFor(() => expect(tabs().map((t) => t.textContent)).toContain('Words 0'))
+    const forSwahili = assets.mock.calls.map(([q]) => q).filter((q) => q.language === 'sw')
+    expect(forSwahili.length).toBeGreaterThan(0)
+    expect(forSwahili.every((q) => q.offset === 0)).toBe(true)
   })
 
   it('has no accessibility violations', async () => {
@@ -306,6 +328,29 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     expect(screen.getByRole('combobox', { name: 'Audio' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await table()).toBeInTheDocument()
+  })
+
+  it('does not carry a search still waiting for its pause into the next tab (T027)', async () => {
+    const { router } = render('/library?tab=words')
+    await table()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by text' }), 'ca')
+    await userEvent.click(screen.getByRole('tab', { name: /^Syllables/ }))
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 150))
+    expect(search(router).get('tab')).toBe('syllables')
+    expect(search(router).get('q')).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search by text' })).toHaveValue('')
+  })
+
+  it('hides the earlier rows and the summary when the next request fails, showing only the error (T027)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render('/library?tab=words', 'user', mock)
+    await table()
+    expect(shown()).toBeDefined()
+    jest.spyOn(mock.api.library, 'assets').mockRejectedValueOnce(new Error('boom'))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Audio' }), 'linked')
+    expect(await screen.findByText("Couldn't load the words: boom")).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(shown()).toBeUndefined()
   })
 
   it('pages with Previous and Next ("Page p of q", focus stays, disabled at the ends) (US2 scenario 5)', async () => {
@@ -618,7 +663,7 @@ describe('LibraryPage: snapshots (spec 016, US5)', () => {
     render('/library?tab=words')
     await waitFor(() => expect(shown()).toHaveTextContent('· no snapshot yet'))
     await userEvent.click(await screen.findByRole('button', { name: 'Take snapshot' }))
-    await waitFor(() => expect(shown()).toHaveTextContent(/· snapshot en-\d{4}-\d{2}-\d{2}\.1$/))
+    await waitFor(() => expect(shown()).toHaveTextContent(/· snapshot en-\d{4}-\d{2}-\d{2}\.1 · Page 1 of 1$/))
     await waitFor(() => expect(screen.getAllByRole('status').some((e) => /^Snapshot .* created$/.test(e.textContent ?? ''))).toBe(true))
   })
 

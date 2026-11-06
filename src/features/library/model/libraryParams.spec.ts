@@ -28,6 +28,12 @@ describe('library view <-> URL (spec 016, FR-004)', () => {
     expect(parse('usedBy=any').usedBy).toBe('any')
   })
 
+  it('reads a page from 1 to a million and falls back to page 1 beyond it', () => {
+    expect(parse('page=1000000').page).toBe(1_000_000)
+    expect(parse('page=1000001').page).toBe(1)
+    expect(parse('page=99999999999999999999').page).toBe(1)
+  })
+
   it('clips the search to 100 characters', () => {
     expect(parse(`q=${'x'.repeat(150)}`).q).toHaveLength(100)
     expect(writeView({ ...DEFAULT_VIEW, q: 'y'.repeat(150) }).get('q')).toHaveLength(100)

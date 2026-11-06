@@ -27,6 +27,13 @@ describe('TopBar (spec 015, US2 scenario 5)', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument()
   })
 
+  it('leaves the language picker to the library page, which has its own (T027)', async () => {
+    renderApp({ url: '/library', signedInAs: 'user' })
+    const banner = within(await screen.findByRole('banner'))
+    expect(banner.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
+    expect(await screen.findAllByRole('combobox', { name: 'Language' })).toHaveLength(1)
+  })
+
   it('is on the paper colour with a bottom border', async () => {
     renderApp({ url: '/inventory', signedInAs: 'user' })
     const banner = await screen.findByRole('banner')
