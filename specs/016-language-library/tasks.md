@@ -161,6 +161,8 @@ built in parallel, but each is its own commit, in order.
       kinds are open, unknown ones render raw); snapshot `createdBy` is `string | null` (the mock gives contributors null; nothing renders it).
       Also fixes the T027 render-time derivation (a lint warning: no setState in an effect). The missing word `gloss`/`tags` default and the relative
       `audioUrl` to `${baseUrl}${path}?v=<updatedAt>` are already specified in `dto.spec.ts` and `libraryDto.spec.ts`. Decision D10: no blob fallback
+- [X] T029 Fix T004: an audio address that does not end up on the API's origin (the page origin when `baseUrl` is empty) or is not http(s) is dropped by the
+      HTTP decoder (`absolute()` returns null), so the row has no play button; `data:` and `blob:` stay with the mock, which does not decode (security review, LOW)
 
 ## Dependencies and order
 

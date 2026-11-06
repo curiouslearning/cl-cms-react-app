@@ -69,6 +69,12 @@ describe('AssetTable content text (spec 016, T024)', () => {
     expect(ipa).toHaveAttribute('lang', 'und-fonipa')
   })
 
+  it('shows no play button for a row whose audio address was dropped (T029)', () => {
+    table({ ...arabic, audioState: 'linked', audioUrl: null })
+    expect(screen.queryByRole('button', { name: /^Play / })).not.toBeInTheDocument()
+    expect(screen.getByText('Audio linked')).toBeInTheDocument()
+  })
+
   it('has no accessibility violations', async () => {
     const { container } = table()
     expect(await axe(container)).toHaveNoViolations()

@@ -97,9 +97,24 @@ const phonemeRef = object({ id: string, label: string, ipa: optionalString })
  * same origin.
  */
 export function libraryDecoders(baseUrl: string) {
+  /**
+   * An audio address, made absolute against the API base and versioned. One that does not end up on the API's own origin
+   * (another host, a `data:` or `blob:` address, a protocol-relative one) is dropped, so a malformed or hostile answer
+   * cannot make the browser load audio from elsewhere: the row then has no play button. (The mock hands out `data:`
+   * addresses directly and does not pass through here.)
+   */
   const absolute = (path: string | null, version: string): string | null => {
     if (path === null) return null
-    return versioned(/^[a-z][a-z0-9+.-]*:/i.test(path) ? path : `${baseUrl}${path}`, version)
+    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : `${baseUrl}${path}`
+    try {
+      const own = new URL(baseUrl === '' ? window.location.origin : baseUrl, window.location.origin).origin
+      const url = new URL(candidate, window.location.origin)
+      // A `blob:` address reports its creator's origin, so the scheme is checked too.
+      if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== own) return null
+    } catch {
+      return null
+    }
+    return versioned(candidate, version)
   }
 
   const asset = summaryFields(absolute)

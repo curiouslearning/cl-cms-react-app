@@ -38,10 +38,37 @@ describe('library decoders (contract §1, §2)', () => {
     expect(decode(libraryDecoders('').asset, summaryJson).audioUrl).toBe(`/api/words/${fx.wordJson.id}/audio?v=2026-11-01T10%3A00%3A00.000Z`)
   })
 
-  it('keeps a null audioUrl and an already absolute one', () => {
+  it('keeps a null audioUrl and an absolute one on the API origin', () => {
     const { asset } = libraryDecoders('https://api.test')
     expect(decode(asset, { ...summaryJson, audioState: 'missing', audioUrl: null }).audioUrl).toBeNull()
-    expect(decode(asset, { ...summaryJson, audioUrl: 'https://cdn.test/a.mp3' }).audioUrl).toMatch(/^https:\/\/cdn\.test\/a\.mp3\?v=/)
+    expect(decode(asset, { ...summaryJson, audioUrl: 'https://api.test/media/a.mp3' }).audioUrl).toMatch(/^https:\/\/api\.test\/media\/a\.mp3\?v=/)
+  })
+
+  it.each([
+    ['another host', 'https://evil.example/x.mp3'],
+    ['another port', 'https://api.test:8443/x.mp3'],
+    ['another scheme', 'http://api.test/x.mp3'],
+    ['a data address', 'data:audio/mpeg;base64,AAAA'],
+    ['a blob address', 'blob:https://api.test/1234'],
+    ['a script address', 'javascript:alert(1)'],
+  ])('drops %s (T029): the row has no audio address, so no play button', (_, audioUrl) => {
+    expect(decode(libraryDecoders('https://api.test').asset, { ...summaryJson, audioUrl }).audioUrl).toBeNull()
+    expect(decode(libraryDecoders('').asset, { ...summaryJson, audioUrl }).audioUrl).toBeNull()
+  })
+
+  it('drops a protocol-relative address when the base is the page origin (T029)', () => {
+    expect(decode(libraryDecoders('').asset, { ...summaryJson, audioUrl: '//evil.example/x.mp3' }).audioUrl).toBeNull()
+  })
+
+  it('drops an off-origin address of a sound too (T029)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    const word = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'word', segments: [{ position: 0, sound: { ...soundJson, audioUrl: 'https://evil.example/s.mp3' } }, { position: 1, sound: soundJson }] } })
+    expect(word.detail.type === 'word' ? word.detail.segments.map((s) => s.sound.audioUrl) : []).toEqual([null, expect.stringMatching(/^https:\/\/api\.test\/api\/graphemes\/g1\/sounds\/s1\/audio\?v=/)])
+  })
+
+  it('checks against the page origin when the base is empty, and against the base when it has a path', () => {
+    expect(decode(libraryDecoders('').asset, { ...summaryJson, audioUrl: `${window.location.origin}/api/x.mp3` }).audioUrl).toMatch(/^http:\/\/localhost(:\d+)?\/api\/x\.mp3\?v=/)
+    expect(decode(libraryDecoders('https://api.test/v1').asset, { ...summaryJson, audioUrl: '/audio/a' }).audioUrl).toMatch(/^https:\/\/api\.test\/v1\/audio\/a\?v=/)
   })
 
   it('reads every summary field and drops unknown ones', () => {
