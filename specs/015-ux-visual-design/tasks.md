@@ -1,0 +1,97 @@
+# Tasks: 015-ux-visual-design
+
+**Jira**: [CLT-151](https://curiouslearning.atlassian.net/browse/CLT-151) · **Input**: [spec.md](spec.md),
+[plan.md](plan.md), [research.md](research.md). Front end only; no API change.
+
+Branch `015-ux-visual-design` from `main`. One commit per task: its tests (written first, seen failing), its code and its
+`[X]`; `npm run verify` passes before each (run in Docker: `node:22.23.3-bookworm-slim`, repo mounted). Subject
+`<type>(015-ux-visual-design): <TaskID> <summary>`, body `Spec: specs/015-ux-visual-design/tasks.md#<TaskID>`, trailer
+`Refs: CLT-151`. `[P]` tasks touch different files and may be built in parallel, but each is its own commit, in order.
+T016 is applied outside this repo by the orchestrator and has no commit here.
+
+## Phase 1: Spec
+
+- [X] T001 Spec artifacts: `spec.md`, `plan.md`, `research.md`, `tasks.md` (one `docs(015-ux-visual-design)` commit)
+
+## Phase 2: Theme (US1)
+
+- [ ] T002 Fonts: add `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (exact versions, `npm audit`
+      clean), import their `wght.css` in `src/main.tsx`, set `typography.fontFamily` (Inter first, current stack as the
+      fallback) and a `mono` typography variant in `src/app/theme.ts`; `src/app/fonts.spec.ts` (red first): the theme's
+      font families, `main.tsx` imports both packages, and no `fonts.googleapis.com` / `fonts.gstatic.com` in `index.html`
+      or `src`; record the emitted CSS/woff2 sizes for `test-plan.md`
+- [ ] T003 Tokens: in `theme.ts` replace the palettes with the research R1/R4 values for light and dark, add the typed
+      augmentation (`outline`, `controlBorder`, `rowDivider`, `selectedRow`, `info`, `status`, `sidebar`, `Shape.cardRadius`),
+      `h1` 28px/700, heading and body sizes, radii; extend `theme.spec.tsx` (red first) with every new pair in both
+      schemes (text, semantic and `info` on page, paper and the tints; the six status tones; the sidebar pairs; control
+      border 3:1; focus ring including the sidebar accent; filled and hovered primary); fix any value that fails in the
+      theme; update `index.html`'s cold-load colours
+- [ ] T004 Component overrides in `theme.ts`: `MuiButton` (8px, 40px, outlined border, hover shade), `MuiOutlinedInput`
+      and select (control border, 8px), `MuiChip` (pill), outlined `MuiPaper` (12px, divider), `MuiTableCell` (header
+      and row divider), `MuiTab`, `MuiLink` (primary, hover), `MuiDrawer`; computed-style checks in `theme.spec.tsx`; fix
+      `button.spec`, `input.spec`, `table.spec` and other shared-UI specs that read the old values
+- [ ] T005 [P] `src/shared/ui/status-chip.tsx` (`StatusChip`, `StatusTone`, `STATUS_TONES`) with `status-chip.spec.tsx`
+      (each tone's colours, label shown, native button only with `onClick`, jest-axe); `Badge` maps its variants onto the
+      tones (`badge.spec.tsx` updated, labels unchanged)
+- [ ] T006 [P] `PageHeader` extended in `src/shared/ui/page.tsx` (`eyebrow`, `description`, `actions`; `children` kept as the
+      actions alias; the `h1`) and new `src/shared/ui/section-card.tsx` (`SectionCard`: `section` named by its `h2`,
+      `action`, `padding`), with `page.spec.tsx`, `section-card.spec.tsx` and jest-axe
+- [ ] T007 [P] `src/shared/ui/filter-bar.tsx` (`FilterBar`: named group, visible label, end-aligned summary, wraps) with
+      `filter-bar.spec.tsx` (composed with `NativeSelect compact`, keyboard order, jest-axe)
+- [ ] T008 [P] `src/shared/ui/list-detail.tsx` (`ListDetailLayout`: list, sticky named `aside`, side by side from `lg`,
+      stacked below) with `list-detail.spec.tsx` (landmark and its name, order list then aside, jest-axe)
+
+## Phase 3: Shell (US2)
+
+- [ ] T009 Navigation model in `src/features/auth/model/permissions.ts`: `NavGroupId`, `NavItem.group`, `NAV_GROUPS`,
+      `navGroupsFor(role)` (mapping in research R5; empty groups dropped; `navItemsFor` unchanged), exported from the
+      feature's `index.ts`; pure `src/app/layout/breadcrumbs.ts` (`breadcrumbFor(pathname)`); specs for both (every role,
+      nested routes, unknown path)
+- [ ] T010 `SideNav` (`src/app/layout/SideNav.tsx`) rebuilt: dark sidebar, brand block, labelled groups of `NavLink`s with
+      icons, current-item style, collapsible "Advanced" (`aria-expanded`/`aria-controls`, open when current), the
+      sidebar focus ring; `SideNav.spec.tsx` per role (groups, no Review, no unbuilt links, `aria-current`, keyboard
+      toggle) and jest-axe
+- [ ] T011 `SidebarUserCard` (picture or initials, name or email, role, Sign out) and `TopBar` (`header`, breadcrumb nav,
+      `LanguageSelector`, no search); `AppLayout` recomposed (sidebar, top bar, `main#main-content`, `DeliveryBannerSlot` and
+      `Outlet` as before) with the sign-out handler kept in `AppLayout`; update `AppLayout.spec.tsx`, `shell.spec.tsx`,
+      `routes.spec.tsx`, `focus.spec.tsx` and any spec reading the old header line; new `SidebarUserCard.spec.tsx` and
+      `TopBar.spec.tsx`; jest-axe on the shell
+- [ ] T012 Narrow screens: temporary `Drawer` around the sidebar content, menu button ("Open navigation",
+      `aria-expanded`, hidden from `md` with a query that leaves jsdom on desktop), closes on link choice, Escape and
+      route change, focus returns to the button; `SkipLink` ("Skip to content") as the first focusable element;
+      specs for open, keyboard, Escape, link choice, focus return and skip link; `a11y.spec.tsx` adds the drawer open
+- [ ] T013 `DeliveryBannerSlot` frame and `DeliveryBanner` states take the theme (radius, divider, status tones for
+      current/queued/rebuilding/failed); behaviour and accessible names unchanged; their specs keep passing, plus tone
+      assertions
+- [ ] T014 Existing pages adopt the look: `Code` uses the `mono` variant, `Card` the card radius, `Muted`/headings the
+      new sizes, remove ad-hoc font sizes or colours on page titles that fight the theme; `a11y.spec.tsx` stays at zero
+      violations for every route and dialog; no page behaviour or accessible name changes
+
+## Phase 4: Stack hygiene (US4)
+
+- [ ] T015 `src/app/docs.spec.ts` (red first if any hit): `README.md`, `AGENTS.md`, `CLAUDE.md` name no shadcn, Radix or
+      Tailwind as the current stack (history in specs and `CHANGELOG.md` is not scanned); fix any hit; update
+      AGENTS.md §3 (UI) and §5 and README to name the theme tokens, the fonts and the shared building blocks;
+      `styling.spec.ts` unchanged and green
+- [ ] T016 Agent description (applied by the orchestrator, outside this repo; no commit here): in the workspace
+      `.claude/agents/cms-app-dev.md` replace "React 19 + Vite + TypeScript + shadcn/ui CMS frontend" with
+      "React 19 + Vite + TypeScript + MUI (Material UI) CMS frontend"
+
+## Phase 5: Delivery
+
+- [ ] T017 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:
+      look of every page, sign-out moved to the sidebar; Dependencies: the two fonts packages), generate
+      `specs/015-ux-visual-design/test-plan.md` from the template (traceability for every acceptance scenario, coverage,
+      `npm run verify` and `npm run smoke:prod` results, manual checks: 320px width, zoom 200%, light and dark, keyboard
+      and screen reader pass, font requests, forced colours)
+
+## Dependencies and order
+
+- T002 → T003 → T004 first (theme). T005 to T008 depend on T003/T004 and are independent of each other ([P]).
+- T009 before T010 (SideNav reads the groups); T010 before T011; T011 before T012; T013 after T003 (any time after).
+- T014 after T004, T005 and T011 (the shell and primitives exist). T015, T016 independent. T017 last.
+
+## Report mapping (acceptance scenario → task)
+
+US1: 1,2 → T003/T004; 3 → T005; 4 → T002; 5 → T014; 6 → T005. US2: 1,2 → T009/T010; 3,4 → T010; 5 → T009/T011;
+6 → T011; 7 → T013; 8,9 → T012. US3: 1,3 → T006; 2 → T005; 4 → T007; 5 → T008. US4: 1,2 → T015; 3 → T016.
