@@ -105,6 +105,8 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 
 - [X] T024 Fix T005 to T008: shared component API, additive. `SectionCard`, `FilterBar` and `ListDetailLayout` take `sx` (merged last); `SectionCard` takes `titleRef` and `titleTabIndex`; `PageHeader` `actions` and legacy `children` are mutually exclusive and `title` is a `ReactNode`; `StatusChip` and `Badge` take `aria-label` only with `onClick`
 
+- [X] T025 Fix T007: the detail panel is focusable (`tabIndex=0`) while it is the scroll container (from `lg`), so keyboard users can scroll it (axe `scrollable-region-focusable`)
+
 ## Phase 5: Delivery
 
 - [X] T019 Delivery: `CHANGELOG.md` under `[Unreleased]` (Added: the shell, shared building blocks, tokens; Changed:

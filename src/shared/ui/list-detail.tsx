@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
-import type { SxProps, Theme } from '@mui/material/styles'
+import { useTheme, type SxProps, type Theme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import type { ReactNode } from 'react'
 
 export interface ListDetailLayoutProps {
@@ -19,6 +20,9 @@ export interface ListDetailLayoutProps {
  * handled with a max-width query, so a test environment without media queries renders the desktop layout.
  */
 export function ListDetailLayout({ list, detail, detailLabel, sx }: ListDetailLayoutProps) {
+  // From `lg` the aside is the scroll container (overflow + max-height), so keyboard users must be able to focus it to
+  // scroll it (axe `scrollable-region-focusable`). Stacked below `lg` it does not scroll and stays out of the tab order.
+  const scrolls = !useMediaQuery(useTheme().breakpoints.down('lg'))
   return (
     <Box
       sx={[
@@ -36,6 +40,7 @@ export function ListDetailLayout({ list, detail, detailLabel, sx }: ListDetailLa
       <Box
         component="aside"
         aria-label={detailLabel}
+        {...(scrolls ? { tabIndex: 0 } : {})}
         sx={(theme) => ({
           position: 'sticky',
           top: 16,

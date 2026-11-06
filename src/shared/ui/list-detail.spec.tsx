@@ -20,6 +20,22 @@ describe('ListDetailLayout (spec 015, US3 scenario 5)', () => {
     expect(getComputedStyle(screen.getByRole('complementary').parentElement as HTMLElement).gap).toBe('calc(4 * var(--mui-spacing))')
   })
 
+  it('is keyboard-scrollable: jest-axe finds no scrollable-region-focusable violation with overflowing content', async () => {
+    // jsdom has no layout: report the panel as taller than it is so axe sees a scrollable region.
+    const scrollHeight = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000)
+    const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100)
+    try {
+      const { container } = renderThemed(
+        <ListDetailLayout list={<p>The list</p>} detail={<p>Long, not focusable content</p>} detailLabel="Asset detail" />,
+      )
+      expect(screen.getByRole('complementary')).toHaveAttribute('tabindex', '0')
+      expect(await axe(container, { rules: { 'scrollable-region-focusable': { enabled: true } } })).toHaveNoViolations()
+    } finally {
+      scrollHeight.mockRestore()
+      clientHeight.mockRestore()
+    }
+  })
+
   it('puts the list before the panel in reading and focus order', () => {
     renderThemed(example)
     const list = screen.getByText('The list')
