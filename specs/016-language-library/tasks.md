@@ -146,6 +146,8 @@ built in parallel, but each is its own commit, in order.
 - [X] T024 Fix T010/T011/T014/T015: content text carries its language and direction (`ContentText` renders `<bdi dir="auto" lang>`;
       pronunciation and IPA are separate `dir="ltr" lang="und-fonipa"` elements; inputs get `dir="auto"` and the language;
       line height at least 1.5; Noto Sans and Noto Sans Arabic as installed-font fallbacks), found by the content review
+- [X] T025 Fix T014/T020: selecting a row by keyboard (Enter or Space) moves focus to the detail heading and announces "Details: <text>" in a polite
+      live region; a mouse selection leaves focus alone (select-then-act), found by the frontend review
 
 ## Dependencies and order
 

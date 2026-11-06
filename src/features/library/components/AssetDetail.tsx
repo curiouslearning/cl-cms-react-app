@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { errorMessage, isNotFound, useApi, type LibraryAssetDetail } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -26,6 +26,11 @@ export interface AssetDetailProps {
   /** Changing it loads the asset again (after an edit or an audio change). */
   readonly refresh?: number
   readonly playback: AudioPlayback
+  /**
+   * Set when the item was selected by keyboard: once it has loaded, focus moves to its heading and "Details: <text>" is
+   * announced. `n` tells one request from the next; a mouse selection leaves it `null`.
+   */
+  readonly focusRequest?: { readonly id: string; readonly n: number } | null
   /** Clears the selection (the "no longer exists" state). */
   readonly onClear: () => void
   readonly usedByHeadingRef?: Ref<HTMLHeadingElement>
@@ -39,11 +44,25 @@ export interface AssetDetailProps {
 
 /** The panel beside the list (spec 016, FR-014 to FR-020): the selected asset as a column of independent sections. */
 export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
-  if (assetId === null) return <Typography color="textSecondary">Select an item to see its details.</Typography>
-  return <Loaded key={assetId} assetId={assetId} {...rest} />
+  // Always mounted, so a screen reader hears a change to it.
+  const [announcement, setAnnouncement] = useState('')
+  return (
+    <>
+      <Box role="status" sx={visuallyHidden}>
+        {announcement}
+      </Box>
+      {assetId === null ? (
+        <Typography color="textSecondary">Select an item to see its details.</Typography>
+      ) : (
+        <Loaded key={assetId} assetId={assetId} onAnnounce={setAnnouncement} {...rest} />
+      )}
+    </>
+  )
 }
 
-function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string }) {
+const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
+
+function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounce, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string; readonly onAnnounce: (text: string) => void }) {
   const api = useApi()
   const result = useAsync(() => api.library.asset(assetId), [api, assetId])
   // A change elsewhere (an edit, an audio upload) reloads the asset, keeping the panel's content on screen meanwhile.
@@ -54,6 +73,15 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, edi
     seen.current = refresh
     reload()
   }, [refresh, reload])
+  const heading = useRef<HTMLHeadingElement>(null)
+  const handled = useRef<number | null>(null)
+  const loadedText = result.status === 'ready' ? result.data.text : null
+  useEffect(() => {
+    if (loadedText === null || focusRequest === null || focusRequest.id !== assetId || handled.current === focusRequest.n) return
+    handled.current = focusRequest.n
+    heading.current?.focus()
+    onAnnounce(`Details: ${loadedText}`)
+  }, [loadedText, focusRequest, assetId, onAnnounce])
   if (result.status === 'error') {
     if (isNotFound(result.error)) {
       return (
@@ -71,7 +99,7 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, edi
   const asset = result.data
   return (
     <Stack sx={{ gap: 2.5 }}>
-      <Header asset={asset} />
+      <Header asset={asset} headingRef={heading} />
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
@@ -80,7 +108,7 @@ function Loaded({ assetId, refresh = 0, playback, onClear, usedByHeadingRef, edi
   )
 }
 
-function Header({ asset }: { readonly asset: LibraryAssetDetail }) {
+function Header({ asset, headingRef }: { readonly asset: LibraryAssetDetail; readonly headingRef: Ref<HTMLHeadingElement> }) {
   const second = hasSecondLine(asset)
   return (
     <Box component="header" sx={{ display: 'grid', gap: 0.5 }}>
@@ -90,7 +118,7 @@ function Header({ asset }: { readonly asset: LibraryAssetDetail }) {
           {asset.key}
         </Box>
       </Typography>
-      <Typography component="h3" variant="h2" sx={{ fontSize: '1.75rem', overflowWrap: 'anywhere' }}>
+      <Typography component="h3" variant="h2" ref={headingRef} tabIndex={-1} sx={{ fontSize: '1.75rem', overflowWrap: 'anywhere' }}>
         <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
       </Typography>
       {second ? (

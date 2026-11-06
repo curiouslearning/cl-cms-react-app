@@ -108,6 +108,8 @@ function Library({ language }: { readonly language: Language }) {
   // The type of the item being added, while its dialog is open.
   const [adding, setAdding] = useState<AssetType | null>(null)
   const playback = useAudioPlayback()
+  // Set when an item is selected by keyboard: the panel then takes focus.
+  const [focusDetail, setFocusDetail] = useState<{ readonly id: string; readonly n: number } | null>(null)
   // Bumped when the selected item changes elsewhere (an edit): the panel loads it again.
   const [refresh, setRefresh] = useState(0)
   const reloadList = list.reload
@@ -229,14 +231,17 @@ function Library({ language }: { readonly language: Language }) {
                 page={view.page}
                 onPage={(page) => show({ ...view, page }, true)}
                 selectedId={view.asset}
-                onSelect={(asset) => show({ ...view, asset }, false)}
+                onSelect={(asset, byKeyboard) => {
+                  setFocusDetail((last) => (byKeyboard ? { id: asset, n: (last?.n ?? 0) + 1 } : null))
+                  show({ ...view, asset }, false)
+                }}
                 playback={playback}
                 headingRef={tableHeading}
               />
             )
           }
           detail={
-            <AssetDetail assetId={view.asset} usedByHeadingRef={usedByHeading} refresh={refresh} editable={editable} onChanged={changed} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
+            <AssetDetail assetId={view.asset} focusRequest={focusDetail} usedByHeadingRef={usedByHeading} refresh={refresh} editable={editable} onChanged={changed} playback={playback} onClear={() => show({ ...view, asset: null }, false)}>
               {editable
                 ? (asset) => <AssetActions asset={asset} onChanged={changed} onDeleted={deleted} onShowUsages={() => usedByHeading.current?.focus()} />
                 : undefined}

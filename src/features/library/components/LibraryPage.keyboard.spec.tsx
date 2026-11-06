@@ -97,4 +97,37 @@ describe('LibraryPage by keyboard alone (spec 016, T020)', () => {
       window.Audio = original
     }
   })
+
+  describe('select, then act (T025)', () => {
+    it('moves focus to the detail heading and announces it when a row is selected by keyboard', async () => {
+      render('/library?tab=words')
+      const cat = await screen.findByRole('button', { name: 'cat' })
+      cat.focus()
+      await userEvent.keyboard('{Enter}')
+      const aside = within(screen.getByRole('complementary', { name: 'Asset detail' }))
+      const heading = await aside.findByRole('heading', { level: 3, name: 'cat' })
+      await waitFor(() => expect(heading).toHaveFocus())
+      expect(heading).toHaveAttribute('tabindex', '-1')
+      await waitFor(() => expect(within(screen.getByRole('complementary', { name: 'Asset detail' })).getByRole('status')).toHaveTextContent('Details: cat'))
+    })
+
+    it('does the same for Space', async () => {
+      render('/library?tab=words')
+      const dog = await screen.findByRole('button', { name: 'dog' })
+      dog.focus()
+      await userEvent.keyboard(' ')
+      const heading = await within(screen.getByRole('complementary', { name: 'Asset detail' })).findByRole('heading', { level: 3, name: 'dog' })
+      await waitFor(() => expect(heading).toHaveFocus())
+    })
+
+    it('leaves focus where it is when the row is selected with the mouse', async () => {
+      render('/library?tab=words')
+      const cat = await screen.findByRole('button', { name: 'cat' })
+      await userEvent.click(cat)
+      const heading = await within(screen.getByRole('complementary', { name: 'Asset detail' })).findByRole('heading', { level: 3, name: 'cat' })
+      expect(heading).not.toHaveFocus()
+      expect(cat).toHaveFocus()
+      expect(within(screen.getByRole('complementary', { name: 'Asset detail' })).getByRole('status')).toBeEmptyDOMElement()
+    })
+  })
 })

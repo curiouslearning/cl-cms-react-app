@@ -38,7 +38,8 @@ export interface AssetTableProps {
   readonly page: number
   readonly onPage: (page: number) => void
   readonly selectedId: string | null
-  readonly onSelect: (id: string) => void
+  /** `byKeyboard` is true for Enter and Space on the row's button (a click with no pointer), false for the mouse. */
+  readonly onSelect: (id: string, byKeyboard: boolean) => void
   readonly playback: AudioPlayback
   /** The card's title, which takes focus when the selected item is deleted. */
   readonly headingRef?: Ref<HTMLHeadingElement>
@@ -115,7 +116,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
             const textId = `${base}-${asset.id}-text`
             const noteId = `${base}-${asset.id}-note`
             return (
-              <TableRow key={asset.id} selected={selected} onActivate={() => onSelect(asset.id)}>
+              <TableRow key={asset.id} selected={selected} onActivate={() => onSelect(asset.id, false)}>
                 <TableCell>
                   <Box
                     component="button"
@@ -123,7 +124,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                     aria-current={selected ? 'true' : undefined}
                     aria-labelledby={textId}
                     aria-describedby={second ? noteId : undefined}
-                    onClick={() => onSelect(asset.id)}
+                    onClick={(event) => onSelect(asset.id, event.detail === 0)}
                     sx={{
                       all: 'unset',
                       boxSizing: 'border-box',
