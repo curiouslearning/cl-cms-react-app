@@ -36,7 +36,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
 - [X] T006 [P] `PageHeader` extended in `src/shared/ui/page.tsx` (`eyebrow`, `description`, `actions`; `children` kept as the
       actions alias; the `h1`) and new `src/shared/ui/section-card.tsx` (`SectionCard`: `section` named by its `h2`,
       `action`, `padding`), with `page.spec.tsx`, `section-card.spec.tsx` and jest-axe
-- [ ] T007 [P] `src/shared/ui/filter-bar.tsx` (`FilterBar`: named group, visible label, end-aligned summary, wraps) with
+- [X] T007 [P] `src/shared/ui/filter-bar.tsx` (`FilterBar`: named group, visible label, end-aligned summary, wraps) with
       `filter-bar.spec.tsx` (composed with `NativeSelect compact`, keyboard order, jest-axe)
 - [ ] T008 [P] `src/shared/ui/list-detail.tsx` (`ListDetailLayout`: list, sticky named `aside`, side by side from `lg`,
       stacked below) with `list-detail.spec.tsx` (landmark and its name, order list then aside, jest-axe)
