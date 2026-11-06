@@ -51,7 +51,7 @@ built in parallel, but each is its own commit, in order.
 
 ## Phase 3: Browse, filter, inspect (US1, US2, US3; P1)
 
-- [ ] T006 [P] View model: `model/libraryParams.ts` (`parseView`, `writeView`, `withTab`, `typeOf`) and `model/assetTypes.ts`
+- [X] T006 [P] View model: `model/libraryParams.ts` (`parseView`, `writeView`, `withTab`, `typeOf`) and `model/assetTypes.ts`
       (`ASSET_TABS`: id, label, `AssetType`, singular noun, empty-state copy) with specs (red first): defaults, unknown
       values, `q` clipped to 100, `page` < 1 -> 1, tab change clears the rest, round trip, stable key order
 - [ ] T007 [P] Playback: `model/useAudioPlayback.ts` (one `Audio` at a time, `play(id, url)`, `stop()`, state

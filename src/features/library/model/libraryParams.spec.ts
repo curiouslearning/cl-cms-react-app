@@ -1,0 +1,58 @@
+import { DEFAULT_VIEW, parseView, typeOf, withTab, writeView, type LibraryView } from './libraryParams'
+
+const parse = (query: string) => parseView(new URLSearchParams(query))
+
+describe('library view <-> URL (spec 016, FR-004)', () => {
+  it('defaults to the first tab, any audio, any app, no search, page 1, nothing selected', () => {
+    expect(parse('')).toEqual(DEFAULT_VIEW)
+    expect(DEFAULT_VIEW).toEqual({ tab: 'letters', audio: 'any', usedBy: 'any', q: '', page: 1, asset: null })
+  })
+
+  it('reads every parameter', () => {
+    expect(parse('tab=words&audio=missing&usedBy=none&q=kit&page=2&asset=abc')).toEqual({
+      tab: 'words',
+      audio: 'missing',
+      usedBy: 'none',
+      q: 'kit',
+      page: 2,
+      asset: 'abc',
+    })
+    expect(parse('usedBy=app-1&audio=linked')).toMatchObject({ usedBy: 'app-1', audio: 'linked' })
+  })
+
+  it('falls back to the defaults for unknown values', () => {
+    expect(parse('tab=nope&audio=maybe&usedBy=&page=0&asset=')).toEqual(DEFAULT_VIEW)
+    expect(parse('page=-3').page).toBe(1)
+    expect(parse('page=2.5').page).toBe(1)
+    expect(parse('page=abc').page).toBe(1)
+    expect(parse('usedBy=any').usedBy).toBe('any')
+  })
+
+  it('clips the search to 100 characters', () => {
+    expect(parse(`q=${'x'.repeat(150)}`).q).toHaveLength(100)
+    expect(writeView({ ...DEFAULT_VIEW, q: 'y'.repeat(150) }).get('q')).toHaveLength(100)
+  })
+
+  it('writes the tab and only the values that are not defaults, in a stable order', () => {
+    expect(writeView(DEFAULT_VIEW).toString()).toBe('tab=letters')
+    const view: LibraryView = { tab: 'words', audio: 'missing', usedBy: 'none', q: 'kit', page: 2, asset: 'abc' }
+    expect(writeView(view).toString()).toBe('tab=words&audio=missing&usedBy=none&q=kit&page=2&asset=abc')
+    expect(writeView({ ...view, asset: null, page: 1 }).toString()).toBe('tab=words&audio=missing&usedBy=none&q=kit')
+  })
+
+  it('round-trips a view', () => {
+    const view: LibraryView = { tab: 'sentences', audio: 'linked', usedBy: 'a b&c', q: 'a&b=c', page: 7, asset: 'x' }
+    expect(parseView(writeView(view))).toEqual(view)
+  })
+
+  it('clears everything but the tab when the tab changes, and keeps the view when it does not', () => {
+    const view: LibraryView = { tab: 'words', audio: 'missing', usedBy: 'none', q: 'kit', page: 2, asset: 'abc' }
+    expect(withTab(view, 'syllables')).toEqual({ ...DEFAULT_VIEW, tab: 'syllables' })
+    expect(withTab(view, 'words')).toEqual(view)
+  })
+
+  it('maps a tab to its asset type', () => {
+    expect(typeOf('letters')).toBe('grapheme')
+    expect(typeOf('sentences')).toBe('sentence')
+  })
+})
