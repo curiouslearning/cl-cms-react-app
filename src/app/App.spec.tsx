@@ -54,7 +54,7 @@ describe('App shell and routing (US1)', () => {
 
   it('shows "page not found" for unknown addresses', async () => {
     renderApp({ url: '/nowhere', signedInAs: 'contributor' })
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to the CMS home' })).toHaveAttribute('href', '/')
   })
 

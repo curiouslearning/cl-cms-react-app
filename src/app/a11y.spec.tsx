@@ -135,7 +135,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
 
   it('the not-found screen', async () => {
     renderApp({ url: '/no-such-page', signedInAs: 'user' })
-    await screen.findByRole('heading', { name: /not found/i })
+    await screen.findByRole('heading', { level: 1, name: 'Not found' })
     await expectNoViolations()
   })
 
