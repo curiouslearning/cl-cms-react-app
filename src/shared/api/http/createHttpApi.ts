@@ -5,6 +5,7 @@ import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
 import { httpLanguages } from './languages'
+import { httpLibrary } from './library'
 import { httpManifests } from './manifests'
 import { createClientMemory } from './memory'
 import { httpPhonemes } from './phonemes'
@@ -54,6 +55,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     words: httpWords(transport, baseUrl),
     syllables: httpSyllables(transport, baseUrl),
     sentences: httpSentences(transport, baseUrl),
+    library: httpLibrary(transport, baseUrl),
     apps: httpApps(transport),
     schemas: httpSchemas(transport),
     appContents: httpAppContents(transport),

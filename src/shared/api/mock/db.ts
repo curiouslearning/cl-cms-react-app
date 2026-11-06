@@ -1,5 +1,6 @@
 import type {
   AllowedUser,
+  LibrarySnapshotDetail,
   Channel,
   ContentVersionSource,
   Definition,
@@ -229,6 +230,8 @@ export interface MockDb {
   sentences: SentenceRecord[]
   /** Library keys by `<type>:<id>`, given on first sight and never changed after (contract §1: a key is stable). */
   assetKeys: Record<string, string>
+  /** Library snapshots, oldest first. */
+  snapshots: LibrarySnapshotDetail[]
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   schemaActivations: SchemaActivationRecord[]

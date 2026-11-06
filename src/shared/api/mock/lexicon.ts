@@ -123,7 +123,7 @@ function findWord(db: MockDb, id: string): WordRecord {
 }
 
 /** A grapheme and its sounds, as reference targets (contract v5 §8.5). */
-function graphemeTargets(db: MockDb, id: string): Target[] {
+export function graphemeTargets(db: MockDb, id: string): Target[] {
   return [{ type: 'grapheme', id }, ...soundsOf(db, id).map((s): Target => ({ type: 'sound', id: s.id }))]
 }
 
@@ -154,7 +154,7 @@ function toSound(rt: MockRuntime, sound: SoundRecord): Sound {
   }
 }
 
-function soundsOf(db: MockDb, graphemeId: string): SoundRecord[] {
+export function soundsOf(db: MockDb, graphemeId: string): SoundRecord[] {
   return db.sounds
     .filter((s) => s.graphemeId === graphemeId)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))

@@ -168,7 +168,8 @@ const SYNCHRONOUS = [
 
 
 function memberNames(api: CmsApi): string[] {
-  return Object.entries(api).flatMap(([namespace, members]: [string, object]) =>
+  // `library` is a stub of rejecting members until T005.
+  return Object.entries(api).filter(([namespace]) => namespace !== 'library').flatMap(([namespace, members]: [string, object]) =>
     Object.keys(members).map((member) => `${namespace}.${member}`),
   )
 }

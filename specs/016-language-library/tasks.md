@@ -33,7 +33,7 @@ built in parallel, but each is its own commit, in order.
       their decoders in `dto.ts`; mock `phrases.ts` (`mockSyllables`, `mockSentences`: validation, text unique per
       language (409), editor role (403), `REFERENCED` from the mock usages, audio store like words) + `db.ts` collections +
       `sw` fixtures (syllables, sentences) + `phrases.spec.ts`; wired in `createHttpApi.ts` and `createMockApi.ts`
-- [ ] T004 Library API, interface and mock: `LibraryQuery`, `LibraryApi`, `CmsApi.library`; `mock/library.ts` (+ spec, red
+- [X] T004 Library API, interface and mock: `LibraryQuery`, `LibraryApi`, `CmsApi.library`; `mock/library.ts` (+ spec, red
       first): registry derived on every read from graphemes, phonemes, words, syllables and sentences (key
       `<lang>.<type>.<slug>`, audio-state rules of contract §1, `usedByApps` from `usagesOf`); `summary` (counts, missing
       audio, `latestSnapshotId`); `assets` (`q` contains case-insensitive, `audio`, `usedBy` any/none/app id, `sort`,

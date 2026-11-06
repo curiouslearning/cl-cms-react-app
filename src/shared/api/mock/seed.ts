@@ -480,6 +480,7 @@ export function defaultSeed(): MockDb {
     ...lexicon(),
     ...phrases(),
     assetKeys: {},
+    snapshots: [],
     ...appData(),
     nextId: 100,
   }

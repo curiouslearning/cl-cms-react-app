@@ -5,6 +5,7 @@ import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from 
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
+import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { mockSentences, mockSyllables } from './phrases'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
@@ -80,6 +81,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     words: mockWords(rt),
     syllables: mockSyllables(rt),
     sentences: mockSentences(rt),
+    library: mockLibrary(rt),
     apps: mockApps(rt),
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),

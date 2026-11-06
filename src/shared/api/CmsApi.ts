@@ -7,6 +7,14 @@ import type {
   AppPatch,
   AppSummary,
   AllowedUserPatch,
+  AssetType,
+  CreatedSnapshot,
+  LibraryAssetDetail,
+  LibraryAssetSummary,
+  LibrarySnapshot,
+  LibrarySnapshotDetail,
+  LibrarySummary,
+  Page,
   ContentInput,
   ContentPatch,
   ContentRef,
@@ -91,6 +99,7 @@ export interface CmsApi {
   readonly words: WordsApi
   readonly syllables: SyllablesApi
   readonly sentences: SentencesApi
+  readonly library: LibraryApi
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
@@ -265,6 +274,48 @@ export interface SentencesApi {
   uploadAudio(id: string, file: File): Promise<Sentence>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
+}
+
+/** What the library list asks for (contract §2, `GET /api/library/assets`). Unset fields are not sent. */
+export interface LibraryQuery {
+  readonly language: string
+  readonly type: AssetType
+  /** Case-insensitive "text contains", at most 100 characters. */
+  readonly q?: string
+  /** Words only: an exact tag. The language library page does not offer it (research R9). */
+  readonly tag?: string
+  readonly audio?: 'missing' | 'linked'
+  /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
+  readonly usedBy?: 'any' | 'none' | string
+  /** Default `text`; the page does not offer it (research R9). */
+  readonly sort?: 'text' | 'updatedAt'
+  /** 1 to 200; default 50. */
+  readonly limit?: number
+  /** At least 0; default 0. */
+  readonly offset?: number
+}
+
+/**
+ * The language library (spec 016; cl-cms-express-api spec 019, contract §2 and §3): the registry of a language's
+ * letters, phonemes, syllables, words and sentences, and snapshots of it. Reads: any signed-in role; creating a
+ * snapshot: editors. Writes to the assets themselves go through their own namespaces; the next read reflects them.
+ */
+export interface LibraryApi {
+  /** Counts per type (`counts[type].total` for the tab badges) and the latest snapshot id. Unknown language: zeros. */
+  summary(language: string): Promise<LibrarySummary>
+  assets(query: LibraryQuery): Promise<Page<LibraryAssetSummary>>
+  /** Rejects with `ApiError` status 404 when the id is not a live asset. */
+  asset(id: string): Promise<LibraryAssetDetail>
+  /** Live content versions using the asset; 404 as `asset`. */
+  usages(id: string): Promise<Usage[]>
+  /** `unchanged: true` (and the latest snapshot) when the library equals it and nothing was created. 400 unknown language. */
+  createSnapshot(languageCode: string): Promise<CreatedSnapshot>
+  /** 404 when there is none yet. */
+  latestSnapshot(language: string): Promise<LibrarySnapshotDetail>
+  /** 404 for an unknown id. */
+  snapshot(id: string): Promise<LibrarySnapshotDetail>
+  /** Newest first. */
+  snapshots(language: string, page?: { readonly limit?: number; readonly offset?: number }): Promise<Page<LibrarySnapshot>>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
