@@ -86,7 +86,7 @@ T016 was applied outside this repo by the orchestrator and has no commit here.
       breadcrumb's last crumb and the `h1` are equal; update the specs that query the old headings (`a11y.spec.tsx`
       section titles, `routes.spec.tsx`, page specs); buttons
       and prose keep their wording
-- [ ] T018 Brand name: `index.html` `<title>` becomes "Curious Learning · Content Management" and its cold-load text
+- [X] T018 Brand name: `index.html` `<title>` becomes "Curious Learning · Content Management" and its cold-load text
       follows; the sign-in page and the error page show the same product name (today "Curious Reader · Content CMS"),
       and the README's first line; a check in `indexHtml.spec.ts` (red first) asserts the title and that no source file
       still says "Curious Reader · Content CMS"

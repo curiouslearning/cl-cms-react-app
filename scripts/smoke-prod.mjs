@@ -60,7 +60,7 @@ try {
   })
 
   await page.goto(`${BASE}/sign-in`)
-  await page.getByRole('heading', { level: 1, name: 'Curious Reader · Content CMS' }).waitFor({ timeout: 15_000 })
+  await page.getByRole('heading', { level: 1, name: 'Curious Learning · Content Management' }).waitFor({ timeout: 15_000 })
   console.log('✓ /sign-in renders its heading')
 
   await page.getByRole('button', { name: 'Sign in as admin' }).click()

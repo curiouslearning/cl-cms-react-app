@@ -1,6 +1,6 @@
-# cl-cms-app
+# Curious Learning · Content Management (cl-cms-app)
 
-The Curious Reader **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
+The Curious Learning **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
 notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
