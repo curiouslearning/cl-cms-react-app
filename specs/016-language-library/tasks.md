@@ -64,7 +64,7 @@ built in parallel, but each is its own commit, in order.
       `library.summary`, `tabpanel` labelled by its tab, `RequireLanguage`, URL sync with `useSearchParams`, language
       change clears `page` and `asset`, summary loading/error/Retry; `LibraryPage.spec.tsx` (red first): US1 scenarios 1,
       2, 3, 4, 6 (summary part), 7; run `npm run size` and keep the entry chunk unchanged (the chunk is lazy)
-- [ ] T009 Filter bar (US2): `AssetFilterBar.tsx` on 015's `FilterBar`: audio select, "Used by" select (options from
+- [X] T009 Filter bar (US2): `AssetFilterBar.tsx` on 015's `FilterBar`: audio select, "Used by" select (options from
       `apps.list()`, "Not used yet"), search box (`maxLength` 100, 300 ms debounce), the summary sentence in a polite
       `role="status"` ("Showing X of N · snapshot <id in mono>" or "no snapshot yet"); `AssetFilterBar.spec.tsx`: US2
       scenarios 1 to 4 (written URL, live region announced once per result set), a `usedBy` 400 shows its message with "Clear filters", jest-axe

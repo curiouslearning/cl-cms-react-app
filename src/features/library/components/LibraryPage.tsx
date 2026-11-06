@@ -1,17 +1,22 @@
 import Box from '@mui/material/Box'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { RequireLanguage } from '@/features/current-language'
-import { errorMessage, useApi, type Language } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type Language, type LibraryAssetSummary, type Page } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { LoadFailure } from '@/shared/ui/load-failure'
 
-import { ASSET_TABS, type AssetTabId } from '../model/assetTypes'
-import { parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
+import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
+import { offsetOf, PAGE_SIZE, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
+import { AssetFilterBar, type FilterChange } from './AssetFilterBar'
 import { LibraryHeader } from './LibraryHeader'
+
+function isBadRequest(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 400
+}
 
 /** `/library` (spec 016): one page for a language's letters, phonemes, syllables, words and sentences. */
 export function LibraryPage() {
@@ -28,6 +33,11 @@ function Library({ language }: { readonly language: Language }) {
   const base = useId()
   const [params, setParams] = useSearchParams()
   const view = useMemo(() => parseView(params), [params])
+  // The newest view, for callbacks that must not change identity with every URL change (the debounced search).
+  const latestView = useRef(view)
+  useEffect(() => {
+    latestView.current = view
+  }, [view])
 
   /** Writes the view to the URL: a new history entry for the tab and the selection, a replaced one for the rest. */
   const show = useCallback(
@@ -46,6 +56,36 @@ function Library({ language }: { readonly language: Language }) {
   }, [language.code, show, view])
 
   const summary = useAsync(() => api.library.summary(language.code), [api, language.code])
+  const apps = useAsync(() => api.apps.list(), [api])
+
+  const type = tabOf(view.tab).type
+  const list = useAsync(
+    () =>
+      api.library.assets({
+        language: language.code,
+        type,
+        ...(view.q === '' ? {} : { q: view.q }),
+        ...(view.audio === 'any' ? {} : { audio: view.audio }),
+        ...(view.usedBy === 'any' ? {} : { usedBy: view.usedBy }),
+        limit: PAGE_SIZE,
+        offset: offsetOf(view.page),
+      }),
+    [api, language.code, type, view.q, view.audio, view.usedBy, view.page],
+  )
+
+  // The last result set of this language and type stays on screen while the next one loads.
+  const listKey = `${language.code}|${type}`
+  const [kept, setKept] = useState<{ readonly key: string; readonly page: Page<LibraryAssetSummary> } | null>(null)
+  const loaded = list.status === 'ready' ? list.data : null
+  if (loaded && kept?.page !== loaded) setKept({ key: listKey, page: loaded })
+  const current = kept?.key === listKey ? kept.page : null
+
+  const filter = useCallback(
+    (change: FilterChange) => show({ ...latestView.current, ...change, page: 1 }, true),
+    [show],
+  )
+  const clearFilters = useCallback(() => show({ ...latestView.current, audio: 'any', usedBy: 'any', q: '', page: 1 }, true), [show])
+  const refused = list.status === 'error' && view.usedBy !== 'any' && isBadRequest(list.error)
 
   return (
     <>
@@ -86,7 +126,17 @@ function Library({ language }: { readonly language: Language }) {
           <LoadFailure message={`Couldn't load the counts: ${errorMessage(summary.error)}`} onRetry={summary.reload} />
         </Box>
       ) : null}
-      <Box role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${view.tab}`} />
+      <Box role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${view.tab}`}>
+        <AssetFilterBar
+          view={view}
+          apps={apps.status === 'ready' ? apps.data : []}
+          onChange={filter}
+          onClear={clearFilters}
+          result={current ? { shown: current.items.length, total: current.total } : null}
+          snapshotId={summary.status === 'ready' ? summary.data.latestSnapshotId : undefined}
+          problem={refused ? errorMessage(list.error) : null}
+        />
+      </Box>
     </>
   )
 }

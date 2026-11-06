@@ -12,6 +12,8 @@ const routes = [{ path: '/library', element: <LibraryPage /> }]
 const render = (url = '/library', role: Role = 'user', mock = createMockApi({ signedInAs: role }), language = 'en') =>
   renderSection(routes, { url, role, mock, language, picker: false })
 const tabs = () => within(screen.getByRole('tablist', { name: 'Asset types' })).getAllByRole('tab')
+/** The "Showing X of N" status (the toaster has a status region too). */
+const shown = () => screen.getAllByRole('status').find((e) => /^Showing/.test(e.textContent ?? ''))
 const search = (router: { state: { location: { search: string } } }) => new URLSearchParams(router.state.location.search)
 
 describe('LibraryPage: header and tabs (spec 016, US1)', () => {
@@ -98,5 +100,91 @@ describe('LibraryPage: header and tabs (spec 016, US1)', () => {
     const { container } = render()
     await screen.findByRole('tab', { name: 'Words 3' })
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('LibraryPage: filter bar (spec 016, US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const lastQuery = (spy: jest.SpyInstance) => spy.mock.lastCall?.[0] as Record<string, unknown>
+
+  it('asks for the list with the language, type and paging, and shows "Showing X of N · no snapshot yet" (scenarios 1, 4)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    render('/library?tab=words', 'user', mock)
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 3 of 3 · no snapshot yet'))
+    expect(lastQuery(assets)).toEqual({ language: 'en', type: 'word', limit: 50, offset: 0 })
+  })
+
+  it('shows the latest snapshot id in mono once there is one', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.library.createSnapshot('en')
+    render('/library?tab=words', 'user', mock)
+    expect(await screen.findByText(/^en-\d{4}-\d{2}-\d{2}\.1$/)).toBeInTheDocument()
+    expect(shown()).toHaveTextContent(/Showing 3 of 3 · snapshot en-/)
+  })
+
+  it('chooses "Audio missing": the request and the URL carry it and the page returns to 1', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', new File(['a'], 'a.mp3', { type: 'audio/mpeg' }))
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library?tab=words&page=2', 'user', mock)
+    await waitFor(() => expect(shown()).toBeDefined())
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Audio' }), 'missing')
+    await waitFor(() => expect(lastQuery(assets)).toEqual({ language: 'en', type: 'word', audio: 'missing', limit: 50, offset: 0 }))
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'words', audio: 'missing' })
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 2 of 2'))
+  })
+
+  it('offers the apps in "Used by" and sends the app id, or "none"', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library', 'user', mock)
+    const usedBy = await screen.findByRole('combobox', { name: 'Used by' })
+    await waitFor(() => expect(within(usedBy).getAllByRole('option').map((o) => o.textContent)).toContain('FTM references preview'))
+    await userEvent.selectOptions(usedBy, 'FTM references preview')
+    await waitFor(() => expect(lastQuery(assets)).toMatchObject({ usedBy: expect.any(String) }))
+    expect(search(router).get('usedBy')).toBe(lastQuery(assets)['usedBy'])
+    await userEvent.selectOptions(usedBy, 'none')
+    await waitFor(() => expect(lastQuery(assets)).toMatchObject({ usedBy: 'none' }))
+  })
+
+  it('searches 300 ms after typing stops: the request and the URL carry q', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library?tab=words', 'user', mock)
+    await waitFor(() => expect(shown()).toBeDefined())
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by text' }), 'CA')
+    await waitFor(() => expect(search(router).get('q')).toBe('CA'))
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
+    expect(lastQuery(assets)).toMatchObject({ q: 'CA' })
+    expect(assets.mock.calls.filter(([q]) => q.q !== undefined)).toHaveLength(1)
+  })
+
+  it('announces once per result set: its text does not change while a request is pending', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const real = mock.api.library.assets.bind(mock.api.library)
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    render('/library?tab=words', 'user', mock)
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 3 of 3'))
+    assets.mockImplementation(async (query) => {
+      await gate
+      return real(query)
+    })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Audio' }), 'missing')
+    expect(shown()).toHaveTextContent('Showing 3 of 3')
+    release()
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 3 of 3'))
+  })
+
+  it('shows a usedBy the API refuses (400) with its message and Clear filters, which empties the filters', async () => {
+    const { router } = render('/library?tab=words&audio=linked&usedBy=gone&q=x')
+    expect(await screen.findByRole('alert')).toHaveTextContent('usedBy: "gone" is not an app')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'words' })
+    expect(screen.getByRole('searchbox')).toHaveValue('')
   })
 })

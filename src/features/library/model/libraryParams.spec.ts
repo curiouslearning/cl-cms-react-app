@@ -1,4 +1,4 @@
-import { DEFAULT_VIEW, parseView, typeOf, withTab, writeView, type LibraryView } from './libraryParams'
+import { DEFAULT_VIEW, offsetOf, PAGE_SIZE, pageCount, parseView, typeOf, withTab, writeView, type LibraryView } from './libraryParams'
 
 const parse = (query: string) => parseView(new URLSearchParams(query))
 
@@ -54,5 +54,16 @@ describe('library view <-> URL (spec 016, FR-004)', () => {
   it('maps a tab to its asset type', () => {
     expect(typeOf('letters')).toBe('grapheme')
     expect(typeOf('sentences')).toBe('sentence')
+  })
+})
+
+describe('paging helpers', () => {
+  it('uses 50 rows a page', () => {
+    expect(PAGE_SIZE).toBe(50)
+    expect([offsetOf(1), offsetOf(2), offsetOf(15)]).toEqual([0, 50, 700])
+  })
+
+  it('counts pages, at least one', () => {
+    expect([0, 1, 50, 51, 742].map(pageCount)).toEqual([1, 1, 1, 2, 15])
   })
 })

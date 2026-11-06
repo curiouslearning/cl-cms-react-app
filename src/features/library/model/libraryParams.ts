@@ -60,3 +60,12 @@ export function withTab(view: LibraryView, tab: AssetTabId): LibraryView {
 export function typeOf(tab: AssetTabId): AssetType {
   return tabOf(tab).type
 }
+
+/** Rows per page (the contract's default `limit`). */
+export const PAGE_SIZE = 50
+
+/** The `offset` of a 1-based page. */
+export const offsetOf = (page: number): number => (page - 1) * PAGE_SIZE
+
+/** The number of pages for `total` matches, at least 1. */
+export const pageCount = (total: number): number => Math.max(1, Math.ceil(total / PAGE_SIZE))
