@@ -1,4 +1,5 @@
 import type { LibraryApi, LibraryQuery } from '../CmsApi'
+import { LIBRARY_PAGE_SIZE } from '../types'
 import { array } from './decode'
 import { createdSnapshot, libraryDecoders, librarySnapshot, librarySnapshotDetail, librarySummary, page } from './libraryDto'
 import { usage } from './schemaDto'
@@ -14,7 +15,7 @@ function assetsQuery(q: LibraryQuery): Record<string, string> {
   if (q.audio !== undefined) query['audio'] = q.audio
   if (q.usedBy !== undefined) query['usedBy'] = q.usedBy
   if (q.sort !== undefined) query['sort'] = q.sort
-  if (q.limit !== undefined) query['limit'] = String(q.limit)
+  query['limit'] = String(q.limit ?? LIBRARY_PAGE_SIZE)
   if (q.offset !== undefined) query['offset'] = String(q.offset)
   return query
 }

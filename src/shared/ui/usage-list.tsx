@@ -1,13 +1,13 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 
-import type { ReferenceKind, Usage } from '@/shared/api'
+import type { Usage } from '@/shared/api'
 
 import { contentHref } from './content-href'
 import { Muted } from './layout'
 import { RouterLink } from './link'
 
-const NAMES: Readonly<Record<ReferenceKind, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound' }
+const NAMES: Readonly<Record<string, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound' }
 
 /**
  * Where a grapheme, sound or word is used (spec 013, US7; contract v5 §8.5): one entry per live content version (app,
@@ -27,7 +27,7 @@ export function UsageList({ usages, label = 'Used in' }: { readonly usages: read
           <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
             {u.references.map((r) => (
               <Typography component="li" variant="body2" key={`${r.path}:${r.id}`} sx={{ overflowWrap: 'anywhere' }}>
-                {r.path} ({NAMES[r.type]})
+                {r.path} ({NAMES[r.type] ?? r.type})
               </Typography>
             ))}
           </Box>

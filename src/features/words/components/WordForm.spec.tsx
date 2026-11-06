@@ -79,6 +79,26 @@ describe('WordForm hosted by a page or a dialog (spec 016, T012, FR-029)', () =>
     expect(create).not.toHaveBeenCalled()
   })
 
+  it('sends text, gloss and tags in NFC, and refuses a text over 100 characters (T028)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.words, 'create')
+    await open({}, { mock })
+    await userEvent.click(await screen.findByLabelText('Text'))
+    await userEvent.paste('x'.repeat(101))
+    await userEvent.click(screen.getByRole('button', { name: 'Create word' }))
+    expect(screen.getByLabelText('Text')).toHaveAccessibleDescription('Text must be at most 100 characters.')
+    expect(create).not.toHaveBeenCalled()
+    await userEvent.clear(screen.getByLabelText('Text'))
+    await userEvent.paste('cafe\u0301')
+    await userEvent.click(screen.getByLabelText('Gloss'))
+    await userEvent.paste('cafe\u0301 au lait')
+    await userEvent.click(screen.getByLabelText('Tags'))
+    await userEvent.paste('cafe\u0301')
+    await userEvent.click(screen.getByRole('button', { name: 'Create word' }))
+    await screen.findByText(/created/)
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ text: 'caf\u00e9', gloss: 'caf\u00e9 au lait', tags: ['caf\u00e9'] }))
+  })
+
   it('tells its host the language changed while the create ran (T022)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const real = mock.api.words.create

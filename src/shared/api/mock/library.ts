@@ -349,7 +349,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
   }
   const limit = intIn(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT, 'limit')
   const offset = intIn(query.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset')
-  const needle = query.q?.toLowerCase()
+  const needle = query.q?.trim().toLowerCase()
   const matches = entries(db, language, query.type)
     .map((e) => e.summary)
     .filter((a) => (needle ? a.text.toLowerCase().includes(needle) : true))
@@ -392,6 +392,11 @@ function snapshotItems(db: MockDb, language: string): SnapshotItem[] {
 
 function withoutItems({ items: _items, ...snapshot }: LibrarySnapshotDetail) {
   return snapshot
+}
+
+/** Contributors do not see who took a snapshot (the API hides the email from them). */
+function forReader<T extends { readonly createdBy: string | null }>(rt: MockRuntime, snapshot: T): T {
+  return rt.user?.role === 'contributor' ? { ...snapshot, createdBy: null } : snapshot
 }
 
 export function mockLibrary(rt: MockRuntime): LibraryApi {
@@ -455,13 +460,13 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
       rt.call('signed-in', () => {
         const latest = latestOf(rt.db, requireCode(language, 'language'))
         if (!latest) throw notFound('No snapshot yet')
-        return latest
+        return forReader(rt, latest)
       }),
     snapshot: (id) =>
       rt.call('signed-in', () => {
         const found = rt.db.snapshots.find((s) => s.id === id)
         if (!found) throw notFound('Snapshot not found')
-        return found
+        return forReader(rt, found)
       }),
     snapshots: (language, page = {}) =>
       rt.call('signed-in', () => {
@@ -469,7 +474,7 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         const limit = intIn(page.limit, DEFAULT_LIMIT, 1, MAX_LIMIT, 'limit')
         const offset = intIn(page.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset')
         const all = rt.db.snapshots.filter((s) => s.languageCode === code).reverse()
-        return { items: all.slice(offset, offset + limit).map(withoutItems), total: all.length, limit, offset }
+        return { items: all.slice(offset, offset + limit).map(withoutItems).map((s) => forReader(rt, s)), total: all.length, limit, offset }
       }),
   }
 }

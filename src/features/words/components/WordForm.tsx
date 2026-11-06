@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ContentText } from '@/shared/ui/content-text'
+import { clean } from '@/shared/lib/text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
@@ -112,14 +113,14 @@ export function WordForm({
     try {
       const soundIds = toSoundIds(segments)
       // `""` clears a gloss; tags replace the whole list.
-      const fields = { gloss: gloss.trim(), tags: tagList }
+      const fields = { gloss: clean(gloss), tags: tagList }
       if (word) {
-        const saved = await api.words.update(word.id, { text: text.trim(), segments: soundIds, ...fields })
+        const saved = await api.words.update(word.id, { text: clean(text), segments: soundIds, ...fields })
         setSegments(fromWord(saved))
         onSaved(saved)
         toast.show('Word saved')
       } else {
-        const created = await api.words.create({ languageCode: language.code, text: text.trim(), segments: soundIds, ...fields })
+        const created = await api.words.create({ languageCode: language.code, text: clean(text), segments: soundIds, ...fields })
         toast.show(`Word "${created.text}" created`)
         onCreated?.(created, stillChosen(language.code))
       }

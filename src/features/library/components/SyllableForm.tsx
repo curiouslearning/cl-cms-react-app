@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useStillChosen } from '@/features/current-language'
 import { useApi, type Language, type Syllable } from '@/shared/api'
+import { clean } from '@/shared/lib/text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field } from '@/shared/ui/layout'
@@ -40,10 +41,10 @@ export function SyllableForm({ syllable, language, editable, onSaved, onCreated,
     if (problem) return
     void run(async () => {
       if (syllable) {
-        onSaved(await api.syllables.update(syllable.id, { text: text.trim() }))
+        onSaved(await api.syllables.update(syllable.id, { text: clean(text) }))
         toast.show('Syllable saved')
       } else {
-        const created = await api.syllables.create({ languageCode: language.code, text: text.trim() })
+        const created = await api.syllables.create({ languageCode: language.code, text: clean(text) })
         toast.show(`Syllable "${created.text}" created`)
         onCreated?.(created, stillChosen(language.code))
       }

@@ -5,6 +5,24 @@ describe('word rules (spec 007, US4)', () => {
     expect(wordTextProblem(' \t ')).toBe('Text is required.')
     expect(wordTextProblem('cat')).toBeNull()
   })
+
+  it('takes at most 100 characters, counted as characters (T028)', () => {
+    expect(wordTextProblem('x'.repeat(100))).toBeNull()
+    expect(wordTextProblem('x'.repeat(101))).toBe('Text must be at most 100 characters.')
+    expect(wordTextProblem('😀'.repeat(100))).toBeNull()
+    expect(wordTextProblem('😀'.repeat(101))).toBe('Text must be at most 100 characters.')
+  })
+})
+
+describe('word tags in NFC and by characters (T028)', () => {
+  it('normalises tags to NFC, so one letter typed two ways is one tag', () => {
+    expect(parseTags('e\u0301, \u00e9')).toEqual(['\u00e9', '\u00e9'])
+    expect(tagsProblem(parseTags('e\u0301, \u00e9'))).toBe('Tags must not repeat ("\u00e9").')
+  })
+
+  it('cuts the "too long" snippet on characters, never inside one', () => {
+    expect(tagsProblem(['😀'.repeat(41)])).toBe(`Each tag must be at most 40 characters ("${'😀'.repeat(12)}…" is too long).`)
+  })
 })
 
 describe('word gloss and tags rules (spec 016, FR-029)', () => {

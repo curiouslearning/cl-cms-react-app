@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useStillChosen } from '@/features/current-language'
 import { useApi, type Language, type Sentence } from '@/shared/api'
+import { clean } from '@/shared/lib/text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field } from '@/shared/ui/layout'
@@ -46,10 +47,10 @@ export function SentenceForm({ sentence, language, editable, onSaved, onCreated,
     void run(async () => {
       if (sentence) {
         // `null` clears the gloss.
-        onSaved(await api.sentences.update(sentence.id, { text: text.trim(), gloss: gloss.trim() === '' ? null : gloss.trim() }))
+        onSaved(await api.sentences.update(sentence.id, { text: clean(text), gloss: clean(gloss) === '' ? null : clean(gloss) }))
         toast.show('Sentence saved')
       } else {
-        const created = await api.sentences.create({ languageCode: language.code, text: text.trim(), ...(gloss.trim() === '' ? {} : { gloss: gloss.trim() }) })
+        const created = await api.sentences.create({ languageCode: language.code, text: clean(text), ...(clean(gloss) === '' ? {} : { gloss: clean(gloss) }) })
         toast.show('Sentence created')
         onCreated?.(created, stillChosen(language.code))
       }

@@ -181,4 +181,11 @@ describe('HTTP graphemes (spec 007, contract v1)', () => {
     await expect(api.usages('g1')).resolves.toEqual([used])
     await expect(api.soundUsages('g1', 's1')).resolves.toEqual([])
   })
+
+  it('keeps a reference kind it does not know as a plain string (the contract leaves the set open) (T028)', async () => {
+    const used = { appId: 'a1', appName: 'FTM', contentId: 'c1', contentName: 'English', langCode: 'en', contentVersionId: 'v1', schemaRevision: 2, schemaVersion: '3.0.0', active: false, references: [{ path: '/a', type: 'phrase', id: 'p1' }] }
+    const fake = fakeFetch({ 'GET /api/graphemes/g1/usages': { json: [used] } })
+    const api = httpGraphemes(createTransport({ baseUrl: '', fetch: fake.fetch }), '')
+    await expect(api.usages('g1')).resolves.toEqual([used])
+  })
 })

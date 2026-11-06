@@ -349,5 +349,6 @@ export const usage: Decoder<Usage> = object({
   schemaRevision: integer,
   schemaVersion: string,
   active: boolean,
-  references: array(object({ path: string, type: oneOf(REFERENCE_KINDS), id: string })),
+  // The kind is a plain string: the contract leaves the set of kinds open (library usages share this decoder).
+  references: array(object({ path: string, type: string, id: string })),
 })

@@ -43,7 +43,7 @@ const snapshotFields = {
   assetCount: integer,
   counts: counts(integer),
   createdAt: string,
-  createdBy: string,
+  createdBy: optionalString,
 }
 
 export const librarySnapshot: Decoder<LibrarySnapshot> = object(snapshotFields)

@@ -155,6 +155,12 @@ built in parallel, but each is its own commit, in order.
       activation, a language switch derives page 1 and no selection in the same render (no request with the old page), a failed list hides
       the stale rows and summary, `?page` clamped to 1..1e6, "Page X of Y" in the status text, and the top bar's language picker is hidden on
       `/library` (the page header has its own) (found by the frontend review)
+- [X] T028 Fix T002/T003/T008/T012/T013: limits, normalisation and the client contract: search and tag snippets cut on code points; client limits of 100
+      characters for word text, grapheme text, phoneme label and IPA; text, gloss, tags, labels and IPA sent in NFC (tags normalised before the
+      uniqueness check); `limit=50` always sent (`LIBRARY_PAGE_SIZE`); the mock trims `q`; `usage.references[].type` decoded as a plain string (the
+      kinds are open, unknown ones render raw); snapshot `createdBy` is `string | null` (the mock gives contributors null; nothing renders it).
+      Also fixes the T027 render-time derivation (a lint warning: no setState in an effect). The missing word `gloss`/`tags` default and the relative
+      `audioUrl` to `${baseUrl}${path}?v=<updatedAt>` are already specified in `dto.spec.ts` and `libraryDto.spec.ts`. Decision D10: no blob fallback
 
 ## Dependencies and order
 

@@ -237,6 +237,22 @@ describe('mock library: snapshots (contract §3)', () => {
     expect((await api.library.createSnapshot('en')).id).toBe('en-2026-11-06.3')
   })
 
+  it('hides who took a snapshot from contributors (createdBy null), and shows it to editors (T028)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.library.createSnapshot('en')
+    const editorView = await mock.api.library.latestSnapshot('en')
+    expect(editorView.createdBy).toEqual(expect.stringContaining('@'))
+    mock.controls.signInAs('contributor')
+    expect((await mock.api.library.latestSnapshot('en')).createdBy).toBeNull()
+    expect((await mock.api.library.snapshot(editorView.id)).createdBy).toBeNull()
+    expect((await mock.api.library.snapshots('en')).items[0]?.createdBy).toBeNull()
+  })
+
+  it('trims q before matching (T028)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    expect((await api.library.assets({ language: 'en', type: 'sentence', q: '  WHERE  ' })).items.map((a) => a.text)).toEqual(['Where is the dog?'])
+  })
+
   it('reads the latest, one by id and the list newest first; 404 when there is none; 400 for an unknown language; editors only', async () => {
     const { api } = editor()
     expect(await status(api.library.latestSnapshot('en'))).toBe(404)

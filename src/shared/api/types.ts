@@ -613,7 +613,8 @@ export interface LibrarySnapshot {
   readonly assetCount: number
   readonly counts: Readonly<Record<AssetType, number>>
   readonly createdAt: string
-  readonly createdBy: string
+  /** Who took it; `null` for contributors, to whom the API hides the email. */
+  readonly createdBy: string | null
 }
 
 export interface SnapshotItem {
@@ -826,6 +827,9 @@ export interface ContentPatch {
 
 /** What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`. */
 export type ReferenceKind = 'grapheme' | 'word' | 'sound'
+/** Rows per page of the library's list: the contract's default `limit`, sent explicitly. */
+export const LIBRARY_PAGE_SIZE = 50
+
 export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
 
 /** A free-text string's picker hint (contract §2.4, v3's `x-cms-source`). */
@@ -1097,7 +1101,8 @@ export interface Usage {
   readonly schemaVersion: string
   /** That schema version is the app's active one. */
   readonly active: boolean
-  readonly references: readonly { readonly path: string; readonly type: ReferenceKind; readonly id: string }[]
+  /** The kind is a plain string: the contract does not close the set, so an unknown kind shows as it came. */
+  readonly references: readonly { readonly path: string; readonly type: string; readonly id: string }[]
 }
 
 export type OutdatedReason = 'changed' | 'missing' | 'wrong-language' | 'snapshot-stale'

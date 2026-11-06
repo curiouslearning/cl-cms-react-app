@@ -74,10 +74,11 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(page.items[0]?.audioUrl).toBe(`https://api.test/api/words/${ID}/audio?v=${encodeURIComponent(fx.T)}`)
     await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
     await library.assets({ language: 'sw', type: 'word', q: '' })
+    // The page size is always sent, so a server default that changes cannot change the page arithmetic (T028).
     expect(fake.calls.map((c) => c.query)).toEqual([
-      { language: 'sw', type: 'word' },
+      { language: 'sw', type: 'word', limit: '50' },
       { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
-      { language: 'sw', type: 'word' },
+      { language: 'sw', type: 'word', limit: '50' },
     ])
   })
 
@@ -102,10 +103,21 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(asset.usedBy[0]?.contents[0]?.references).toEqual([{ path: '/a', type: 'word', id: ID }])
   })
 
+  it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {
+    const used = { appId: 'a1', appName: 'FTM', contentId: 'c1', contentName: 'English', langCode: 'en', contentVersionId: 'v1', schemaRevision: 2, schemaVersion: '3.0.0', active: true, references: [{ path: '/a', type: 'syllable', id: 'x' }] }
+    const { library } = setup({ [`GET /api/library/assets/${ID}/usages`]: { json: [used] } })
+    await expect(library.usages(ID)).resolves.toEqual([used])
+  })
+
   it('reads usages with GET /api/library/assets/{id}/usages', async () => {
     const { fake, library } = setup({ [`GET /api/library/assets/${ID}/usages`]: { json: [] } })
     await expect(library.usages(ID)).resolves.toEqual([])
     expect(fake.only().path).toBe(`/api/library/assets/${ID}/usages`)
+  })
+
+  it('reads a snapshot whose createdBy is null, as sent to contributors (T028)', async () => {
+    const { library } = setup({ 'GET /api/library/snapshots/latest': { json: { ...snapshotJson, createdBy: null, items: [itemJson] } } })
+    expect((await library.latestSnapshot('sw')).createdBy).toBeNull()
   })
 
   it('creates a snapshot with POST {languageCode}: 201 is new (unchanged false), 200 is the latest (unchanged true)', async () => {

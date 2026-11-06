@@ -2,12 +2,13 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useStillChosen } from '@/features/current-language'
 import { useApi, type Language, type Phoneme } from '@/shared/api'
+import { clean } from '@/shared/lib/text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field } from '@/shared/ui/layout'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { phonemeLabelProblem } from '../model/assetRules'
+import { phonemeIpaProblem, phonemeLabelProblem } from '../model/assetRules'
 import { useFormAction } from '../model/useFormAction'
 import { AssetFormShell } from './AssetFormShell'
 
@@ -32,19 +33,22 @@ export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, o
   const [label, setLabel] = useState(phoneme?.label ?? '')
   const [ipa, setIpa] = useState(phoneme?.ipa ?? '')
   const [labelError, setLabelError] = useState<string | null>(null)
+  const [ipaError, setIpaError] = useState<string | null>(null)
   const { busy, error, run } = useFormAction()
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const problem = phonemeLabelProblem(label)
+    const ipaIssue = phonemeIpaProblem(ipa)
     setLabelError(problem)
-    if (problem) return
+    setIpaError(ipaIssue)
+    if (problem || ipaIssue) return
     void run(async () => {
       if (phoneme) {
-        onSaved(await api.phonemes.update(phoneme.id, { label: label.trim(), ipa: ipa.trim() === '' ? null : ipa.trim() }))
+        onSaved(await api.phonemes.update(phoneme.id, { label: clean(label), ipa: clean(ipa) === '' ? null : clean(ipa) }))
         toast.show('Phoneme saved')
       } else {
-        const created = await api.phonemes.create({ languageCode: language.code, label: label.trim(), ...(ipa.trim() === '' ? {} : { ipa: ipa.trim() }) })
+        const created = await api.phonemes.create({ languageCode: language.code, label: clean(label), ...(clean(ipa) === '' ? {} : { ipa: clean(ipa) }) })
         toast.show(`Phoneme "${created.label}" created`)
         onCreated?.(created, stillChosen(language.code))
       }
@@ -80,7 +84,17 @@ export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, o
       </Field>
       <Field>
         <Label htmlFor={`${id}-ipa`}>IPA</Label>
-        <Input id={`${id}-ipa`} value={ipa} onChange={(e) => setIpa(e.target.value)} autoComplete="off" />
+        <Input
+          id={`${id}-ipa`}
+          dir="ltr"
+          lang="und-fonipa"
+          value={ipa}
+          onChange={(e) => setIpa(e.target.value)}
+          aria-invalid={ipaError ? true : undefined}
+          aria-describedby={ipaError ? `${id}-ipa-error` : undefined}
+          autoComplete="off"
+        />
+        {ipaError ? <ErrorText id={`${id}-ipa-error`}>{ipaError}</ErrorText> : null}
       </Field>
     </AssetFormShell>
   )

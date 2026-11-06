@@ -39,6 +39,13 @@ describe('library view <-> URL (spec 016, FR-004)', () => {
     expect(writeView({ ...DEFAULT_VIEW, q: 'y'.repeat(150) }).get('q')).toHaveLength(100)
   })
 
+  it('cuts the search on characters, not UTF-16 units (T028)', () => {
+    const cut = parse(`q=${'😀'.repeat(150)}`).q
+    expect(Array.from(cut)).toHaveLength(100)
+    expect(cut).toBe('😀'.repeat(100))
+    expect(writeView({ ...DEFAULT_VIEW, q: '😀'.repeat(150) }).get('q')).toBe('😀'.repeat(100))
+  })
+
   it('writes the tab and only the values that are not defaults, in a stable order', () => {
     expect(writeView(DEFAULT_VIEW).toString()).toBe('tab=letters')
     const view: LibraryView = { tab: 'words', audio: 'missing', usedBy: 'none', q: 'kit', page: 2, asset: 'abc' }

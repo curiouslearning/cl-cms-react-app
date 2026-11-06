@@ -1,4 +1,5 @@
-import type { AssetType } from '@/shared/api'
+import { LIBRARY_PAGE_SIZE, type AssetType } from '@/shared/api'
+import { truncate } from '@/shared/lib/text'
 
 import { ASSET_TABS, DEFAULT_TAB, tabOf, type AssetTabId } from './assetTypes'
 
@@ -37,7 +38,7 @@ export function parseView(params: URLSearchParams): LibraryView {
     tab,
     audio,
     usedBy,
-    q: (params.get('q') ?? '').slice(0, MAX_QUERY_LENGTH),
+    q: truncate(params.get('q') ?? '', MAX_QUERY_LENGTH),
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
     asset: params.get('asset') || null,
   }
@@ -49,7 +50,7 @@ export function writeView(view: LibraryView): URLSearchParams {
   params.set('tab', view.tab)
   if (view.audio !== 'any') params.set('audio', view.audio)
   if (view.usedBy !== 'any') params.set('usedBy', view.usedBy)
-  if (view.q !== '') params.set('q', view.q.slice(0, MAX_QUERY_LENGTH))
+  if (view.q !== '') params.set('q', truncate(view.q, MAX_QUERY_LENGTH))
   if (view.page > 1) params.set('page', String(view.page))
   if (view.asset !== null) params.set('asset', view.asset)
   return params
@@ -65,7 +66,7 @@ export function typeOf(tab: AssetTabId): AssetType {
 }
 
 /** Rows per page (the contract's default `limit`). */
-export const PAGE_SIZE = 50
+export const PAGE_SIZE = LIBRARY_PAGE_SIZE
 
 /** The `offset` of a 1-based page. */
 export const offsetOf = (page: number): number => (page - 1) * PAGE_SIZE

@@ -65,11 +65,12 @@ function Library({ language }: { readonly language: Language }) {
     [setParams],
   )
 
+  const urlReset = urlView.page === 1 && urlView.asset === null
+  // The URL has caught up: the derived view is no longer needed. Adjusted while rendering, not in an effect.
+  if (switched && urlReset) setShownFor(language.code)
   useEffect(() => {
-    if (!switched) return
-    if (urlView.page === 1 && urlView.asset === null) setShownFor(language.code)
-    else show({ ...urlView, page: 1, asset: null }, true)
-  }, [switched, language.code, urlView, show])
+    if (switched && !urlReset) show({ ...urlView, page: 1, asset: null }, true)
+  }, [switched, urlReset, urlView, show])
 
   const summary = useAsync(() => api.library.summary(language.code), [api, language.code])
   const apps = useAsync(() => api.apps.list(), [api])

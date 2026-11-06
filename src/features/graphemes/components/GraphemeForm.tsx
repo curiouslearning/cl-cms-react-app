@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ContentText } from '@/shared/ui/content-text'
+import { clean } from '@/shared/lib/text'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
@@ -92,10 +93,10 @@ export function GraphemeForm({
     setBusy('saving')
     try {
       if (grapheme) {
-        onSaved(await api.graphemes.update(grapheme.id, { text: text.trim(), notes: notes.trim() }))
+        onSaved(await api.graphemes.update(grapheme.id, { text: clean(text), notes: notes.trim() }))
         toast.show('Grapheme saved')
       } else {
-        const created = await api.graphemes.create({ languageCode: language.code, text: text.trim(), notes: notes.trim() })
+        const created = await api.graphemes.create({ languageCode: language.code, text: clean(text), notes: notes.trim() })
         toast.show(`Grapheme "${created.text}" created`)
         onCreated?.(created, stillChosen(language.code))
       }
