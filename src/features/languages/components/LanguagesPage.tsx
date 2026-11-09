@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -35,7 +35,25 @@ export function LanguagesPage() {
   const result = useAsync(() => api.languages.listWithCounts(), [api])
   const states = useStateMachine(LANGUAGE_STATES_PATH)
   const [filter, setFilter] = useState<StatusFilter>(ALL)
+  const filterGroup = useRef<HTMLDivElement>(null)
+  // The code of the row someone just changed: once the list has reloaded, focus is put somewhere that still exists.
+  const changed = useRef<string | null>(null)
   const staff = canEdit(user.role)
+
+  const listData = result.status === 'ready' ? result.data : null
+  useEffect(() => {
+    const code = changed.current
+    if (code === null || listData === null) return
+    changed.current = null
+    const language = listData.find((l) => l.code === code)
+    if (!language || filterByStatus([language], filter).length === 0) {
+      // The row left the filtered list (WCAG 2.4.3): focus its filter, not the page top.
+      filterGroup.current?.focus()
+    } else if (!document.activeElement || document.activeElement === document.body) {
+      // Its button went away with the move: land on the row's Edit link.
+      Array.from(document.querySelectorAll<HTMLElement>('a')).find((a) => a.getAttribute('aria-label') === `Edit ${code}`)?.focus()
+    }
+  }, [listData, filter])
 
   const remove = async (language: LanguageWithCounts) => {
     const ok = await confirm({
@@ -81,7 +99,13 @@ export function LanguagesPage() {
             <Muted>No languages yet.</Muted>
           ) : (
             <>
-              <LanguageStatusFilter config={states.data} languages={result.data} value={filter} onChange={setFilter} />
+              <LanguageStatusFilter
+                config={states.data}
+                languages={result.data}
+                value={filter}
+                onChange={setFilter}
+                groupRef={filterGroup}
+              />
               {filterByStatus(result.data, filter).length === 0 ? (
                 <Muted>No languages in this status.</Muted>
               ) : (
@@ -131,6 +155,7 @@ export function LanguagesPage() {
                                 language={language}
                                 config={states.data}
                                 onChanged={() => {
+                                  changed.current = language.code
                                   result.reload()
                                   // The header's picker drops a retired language and shows a reactivated one now.
                                   refreshLanguages()

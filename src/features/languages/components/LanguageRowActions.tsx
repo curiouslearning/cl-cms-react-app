@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { errorMessage, useApi, type LanguageStatus, type LanguageWithCounts, type StateMachineConfig } from '@/shared/api'
@@ -31,9 +31,12 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
   const confirm = useConfirm()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  // A second click while a call runs does nothing; the buttons stay focusable (`aria-disabled`, not `disabled`).
+  const running = useRef(false)
   const blocked = deleteBlockReason(language)
 
   const move = async (to: LanguageStatus) => {
+    if (running.current) return
     const step = transitionOf(config, language.status, to)
     const label = step?.label ?? stateLabel(config, to)
     if (step?.confirm) {
@@ -45,6 +48,7 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
       })
       if (!ok) return
     }
+    running.current = true
     setBusy(true)
     try {
       const updated = await api.languages.setStatus(language.code, to)
@@ -53,18 +57,22 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
       // A refused move (409 INVALID_TRANSITION) means the row was stale: the API's message is shown, then the row reloads.
       toast.show(errorMessage(e), 'error')
     } finally {
+      running.current = false
       setBusy(false)
       onChanged()
     }
   }
 
   const seed = async () => {
+    if (running.current) return
+    running.current = true
     setBusy(true)
     try {
       toast.show(`Language "${language.code}": ${seedSummary(await api.languages.seedFromTemplate(language.code))}`)
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     } finally {
+      running.current = false
       setBusy(false)
       onChanged()
     }
@@ -84,7 +92,7 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
             key={to}
             variant="outline"
             size="sm"
-            disabled={busy}
+            aria-disabled={busy || undefined}
             aria-label={`${label} ${language.code}`}
             onClick={() => void move(to)}
           >
@@ -96,8 +104,8 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
         <Button
           variant="outline"
           size="sm"
-          disabled={busy}
-          aria-label={`Seed ${language.code} from template`}
+          aria-disabled={busy || undefined}
+          aria-label={`Seed from template for ${language.code}`}
           title="Copy the English words and sentences into this language (safe to repeat)"
           onClick={() => void seed()}
         >

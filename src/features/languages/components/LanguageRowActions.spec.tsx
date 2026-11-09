@@ -120,11 +120,11 @@ describe('LanguageRowActions (spec 017, US2)', () => {
     const { mock } = render()
     await screen.findByRole('table')
     const english = mock.controls.db.words.filter((w) => w.languageCode === 'en').length
-    await userEvent.click(row('zu').getByRole('button', { name: 'Seed zu from template' }))
+    await userEvent.click(row('zu').getByRole('button', { name: 'Seed from template for zu' }))
     expect(await screen.findByText(/^Language "zu": Seeded \d+ words? and \d+ sentences? from the English template$/)).toBeInTheDocument()
     await waitFor(() => expect(row('zu').getAllByRole('cell')[4]).toHaveTextContent(String(english)))
     // Safe to repeat: the second run creates nothing.
-    await userEvent.click(row('zu').getByRole('button', { name: 'Seed zu from template' }))
+    await userEvent.click(row('zu').getByRole('button', { name: 'Seed from template for zu' }))
     expect(await screen.findByText('Language "zu": Seeded 0 words and 0 sentences from the English template')).toBeInTheDocument()
   })
 
@@ -133,9 +133,74 @@ describe('LanguageRowActions (spec 017, US2)', () => {
     await screen.findByRole('table')
     const zulu = mock.controls.db.languages.find((l) => l.code === 'zu')
     if (zulu) zulu.status = 'active'
-    await userEvent.click(row('zu').getByRole('button', { name: 'Seed zu from template' }))
+    await userEvent.click(row('zu').getByRole('button', { name: 'Seed from template for zu' }))
     expect(await screen.findByText('Language "zu" is not in setup')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Seed zu from template' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Seed from template for zu' })).not.toBeInTheDocument())
+  })
+
+  it('names the seed action by its visible text first (WCAG 2.5.3)', async () => {
+    render()
+    await screen.findByRole('table')
+    const seed = row('zu').getByRole('button', { name: 'Seed from template for zu' })
+    expect(seed).toHaveTextContent('Seed from template')
+    expect(seed.getAttribute('aria-label')?.startsWith('Seed from template')).toBe(true)
+  })
+
+  it('keeps focus on a button that is working: aria-disabled, not disabled, and a second click does nothing (WCAG 2.4.3)', async () => {
+    const { mock } = render()
+    await screen.findByRole('table')
+    let release: () => void = () => undefined
+    const original = mock.api.languages.setStatus.bind(mock.api.languages)
+    const setStatus = jest.spyOn(mock.api.languages, 'setStatus').mockImplementation(async (code, status) => {
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+      return original(code, status)
+    })
+    const activate = row('zu').getByRole('button', { name: 'Activate zu' })
+    activate.focus()
+    await userEvent.click(activate)
+    await waitFor(() => expect(activate).toHaveAttribute('aria-disabled', 'true'))
+    expect(activate).not.toBeDisabled()
+    expect(activate).toHaveFocus()
+    await userEvent.click(activate)
+    expect(setStatus).toHaveBeenCalledTimes(1)
+    release()
+    expect(await screen.findByText('Language "zu" is now Active')).toBeInTheDocument()
+  })
+
+  it('puts focus back in the row when the changed button goes away and the row stays in the list', async () => {
+    render()
+    await screen.findByRole('table')
+    const activate = row('zu').getByRole('button', { name: 'Activate zu' })
+    activate.focus()
+    await userEvent.click(activate)
+    await waitFor(() => expect(row('zu').getAllByRole('cell')[1]).toHaveTextContent('Active'))
+    await waitFor(() => expect(rowElement('zu').contains(document.activeElement)).toBe(true))
+    expect(document.activeElement).toHaveAttribute('aria-label', 'Edit zu')
+  })
+
+  it('keeps focus on the seed button after a seed, because the row stays in setup', async () => {
+    render()
+    await screen.findByRole('table')
+    const seed = row('zu').getByRole('button', { name: 'Seed from template for zu' })
+    seed.focus()
+    await userEvent.click(seed)
+    expect(await screen.findByText(/Seeded/)).toBeInTheDocument()
+    await waitFor(() => expect(row('zu').getAllByRole('cell')[4]).not.toHaveTextContent(/^0$/))
+    expect(row('zu').getByRole('button', { name: 'Seed from template for zu' })).toHaveFocus()
+  })
+
+  it('moves focus to the status filter when the changed row leaves the filtered list', async () => {
+    render()
+    await screen.findByRole('table')
+    const group = screen.getByRole('group', { name: 'Filter by status' })
+    await userEvent.click(within(group).getByRole('button', { name: 'In setup 1' }))
+    const activate = row('zu').getByRole('button', { name: 'Activate zu' })
+    activate.focus()
+    await userEvent.click(activate)
+    await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
+    await waitFor(() => expect(group).toHaveFocus())
   })
 
   it('shows no actions to contributors', async () => {
