@@ -11,7 +11,7 @@
 Extend the Language type and API client to the contract (status, `allowedTransitions`, script, direction, counts; status
 filter; `setStatus`; `seedFromTemplate`), mirrored by the mock. Languages page gets status chips, richer columns and
 row actions built from `allowedTransitions`; the form gains script, direction and a seed checkbox; one shared
-`usePickableLanguages` hook (and the provider on the same query) removes retired languages from every picker. No new
+`usePickableLanguages` hook (and the provider on the same query) removes retired languages from every picker. Per Addendum A, all labels, chips, action labels, confirm text and the picker status query come from the API's state config through a generic `useStateMachine(path)` hook; a 409 `INVALID_TRANSITION` reloads the row. No new
 dependency.
 
 ## Technical Context
@@ -53,7 +53,9 @@ src/shared/api/types.ts                      + LanguageStatus, LanguageScript, L
 src/shared/api/CmsApi.ts                     LanguagesApi: list(query?), create/update input, setStatus, seedFromTemplate
 src/shared/api/http/dto.ts, languages.ts     decoders, query string, status + seed calls (+ specs)
 src/shared/api/mock/catalog.ts, db.ts, seed  language records (status/script/direction), filter, state machine, seeding, counts, manifest refusal
-src/shared/hooks/usePickableLanguages.ts     the one picker selector (+ spec)
+src/shared/api/types.ts, CmsApi.ts, http/, mock/   + StateMachineConfig, `stateMachines.get(path)`, mock `_states`, typed INVALID_TRANSITION
+src/shared/hooks/useStateMachine.ts          generic config hook, cached per API instance (+ spec)
+src/shared/hooks/usePickableLanguages.ts     the one picker selector, over the config's pickable states (+ spec)
 src/features/current-language/               provider uses the pickable query; fallback to first pickable
 src/features/languages/model/                languageRules (script/direction, labels, seed message), statusFilter
 src/features/languages/components/           LanguagesPage (chips, table, note), LanguageStatusFilter, LanguageRowActions, LanguageForm
@@ -77,21 +79,31 @@ interface SeedResult { words: number; sentences: number }
 //   setStatus(code, status): Promise<Language>, seedFromTemplate(code): Promise<SeedResult>, remove(code)
 ```
 
-`LanguageWithCounts` keeps the games counts and extends the new `Language`. `PICKABLE_STATUSES = ['draft','active']`
-is exported from `shared/api`.
+`LanguageWithCounts` keeps the games counts and extends the new `Language`. The picker statuses are not a constant: they are the `pickable: true` states of the config.
 
 ### Shared picker selector
 
-`usePickableLanguages()` returns the `useAsync` result of `api.languages.list({ status: PICKABLE_STATUSES })`.
+`usePickableLanguages()` waits for `useStateMachine('/api/languages/_states')`, then returns the `useAsync` result of `api.languages.list({ status: <pickable values> })`.
 `ManifestEditorPage`, `ContentsTable`, `ContentFormPage` and `UploadPage` replace their `list()` call with it (or add the
-query in their existing `Promise.all`, using the exported constant). `CurrentLanguageProvider` calls the same query,
+query in their existing `Promise.all`). `CurrentLanguageProvider` calls the same query,
 so `pickLanguage` only ever sees pickable languages and the fallback is automatic; stored values are never overwritten.
+
+### State config (Addendum A2)
+
+```ts
+interface StateMachineConfig { initial: string; states: { value; label; pickable }[]; transitions: { from; to; label; confirm? }[] }
+// CmsApi.stateMachines.get(path: string): Promise<StateMachineConfig>   GET <path> (http), keyed lookup (mock)
+// useStateMachine(path) -> { status: 'loading' | 'ready' | 'error', config, retry }; cache: WeakMap<CmsApi, Map<path, Promise>>
+```
+
+`stateConfig.ts` (pure, in `shared/lib`) has `labelOf(config, value)`, `transitionOf(config, from, to)`, `pickableValues(config)`.
+A 409 keeps `code: 'INVALID_TRANSITION'` and `details` on `ApiError` (check `errors.ts`).
 
 ### Languages page
 
 `LanguagesPage` keeps loading `listWithCounts()`. `LanguageStatusFilter` (toggle group) is controlled by a `filter` state
 (`'all' | LanguageStatus`); `statusFilter.ts` has the pure count and filter helpers. `LanguageRowActions` renders Edit,
-one button per `allowedTransitions` entry (label table keyed by from/to, R5), Delete. Retire goes through `useConfirm`;
+one button per `allowedTransitions` entry (label and confirm text from the config transition for from/to), "Seed from template" for drafts, Delete. A transition with `confirm` goes through `useConfirm`;
 any outcome ends in `result.reload()` and `refreshLanguages()`.
 
 ### Form

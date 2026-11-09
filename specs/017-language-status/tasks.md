@@ -16,7 +16,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 ## Phase 2: API client (foundation)
 
 - [ ] T002 Language fields end to end: `types.ts` (`LanguageStatus`, `LanguageScript`, `LanguageDirection`, `LanguageCounts`, `LanguageQuery`,
-      `PICKABLE_STATUSES`; `Language` gains `status`, `allowedTransitions`, `script`, `direction`, `counts`; `LanguageInput` gains optional `script`,
+      (no picker constant: pickable states come from the config, T011); `Language` gains `status`, `allowedTransitions`, `script`, `direction`, `counts`; `LanguageInput` gains optional `script`,
       `direction`), `CmsApi.list(query?)`, decoders in `dto.ts` (`counts` members default 0, unknown status/script/direction rejected), `http/languages.ts`
       (`?status=a,b` only when given; create sends `script`/`direction` and never `status`; PATCH sends them), mock records with `status` (`'active'` for the existing
       fixtures plus one draft and one retired language), `script`, `direction`, `counts` derived from the mock library, `list` status filter (400 on unknown),
@@ -27,9 +27,11 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
       sentences, skip existing texts, nothing for `en` itself or a missing `en`, 409 `Language "<code>" is not in setup` when not draft), DELETE 409 text ending
       `; retire it instead`, manifest create/`langCode` change to a retired language 409 `Language "<code>" is retired`; specs `languages.spec.ts`, `createMockApi.spec.ts`
 
+- [ ] T011 State config (Addendum A2): `StateMachineConfig` type; `CmsApi.stateMachines.get(path)`; `http/stateMachines.ts` (+ decoder, spec); mock config for `/api/languages/_states` (the contract's seeded labels, `pickable`, `confirm`) from which the mock's `allowedTransitions` derive, 404 for other paths; the mock's `setStatus` throws the typed 409 `INVALID_TRANSITION` with `details { from, to, allowed }` and 400 for an unknown status (Addendum A1, replaces the plain 409 of T003); `src/shared/hooks/useStateMachine.ts` (cached per API instance, failed loads evicted, spec) and pure `shared/lib/stateConfig.ts` helpers (+ spec); `ApiError` keeps `code` and `details` if it does not
+
 ## Phase 3: Pickers hide retired languages (US4; P2)
 
-- [ ] T004 Shared selector and global picker: `src/shared/hooks/usePickableLanguages.ts` (+ spec) over `list({ status: PICKABLE_STATUSES })`;
+- [ ] T004 (after T011) Shared selector and global picker: `src/shared/hooks/usePickableLanguages.ts` (+ spec) over the config's `pickable` states (`list({ status })`), no hardcoded statuses;
       `CurrentLanguageProvider` uses the same query; `pickLanguage` falls back to English then the first pickable language without overwriting the stored value;
       specs `CurrentLanguageProvider`/`LanguageSelector.spec.tsx` (retired not listed, stored retired falls back, picker refreshes after `refreshLanguages`)
 - [ ] T005 [P] Manifest pickers: `ManifestEditorPage` loads pickable languages, `ManifestEditor` keeps the manifest's current retired value as the only extra option (D7),
@@ -41,11 +43,11 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 - [ ] T007 Language form: Script and Direction selects (defaults Latin/LTR), code helper text "Cannot be changed after creation", the create-only checkbox
       "Seed asset lists from the English template" (seed after create, toast with counts, failure toast keeps the language), submit "Create language" / "Save changes";
       `languageRules.ts` option lists and `seedSummary`; specs `LanguageForm.spec.tsx`, `languageRules.spec.ts` (US3 scenarios 1 to 6, jest-axe)
-- [ ] T008 Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group ("All N · Active N · In setup N · Retired N"), new columns
+- [ ] T008 (after T011) Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group (one chip per configured state plus All, labels from the config; seeded: "All N · Active N · In setup N · Retired N"), status chip label from the config, new columns
       (Language with `code · script`, Status chip with text, Letters, Phonemes, Words, Sentences, games, Actions), the library note, empty-state for an empty filter;
       `LanguagesPage.spec.tsx` (US1 scenarios 1 to 6, keyboard on the group, jest-axe)
-- [ ] T009 Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with the label table and fallback, Delete with the
-      "Retire it instead" hint), Retire via `useConfirm` with the contract text, success toast + `reload()` + `refreshLanguages()`, error toast + reload;
+- [ ] T009 (after T011) Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with label and `confirm` text from the config transition, a "Seed from template" action for `draft` rows calling `seedFromTemplate` with a counts toast and the API's 409 text, Delete with the
+      "Retire it instead" hint), a transition with `confirm` via `useConfirm`, success toast + `reload()` + `refreshLanguages()`, error toast + reload (a 409 `INVALID_TRANSITION` shows the API message and reloads); the failed-seed toast after create (T007) mentions the row action;
       specs `LanguageRowActions.spec.tsx` and `LanguagesPage.spec.tsx` (US2 scenarios 1 to 6, focus into and back from the dialog, contributor read-only, jest-axe with the dialog open)
 
 ## Phase 5: Delivery

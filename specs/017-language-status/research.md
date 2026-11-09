@@ -11,7 +11,7 @@ as "contract"; the rest were taken while reading the code.
 `listWithCounts()` is used only by `LanguagesPage`. There is no separate language select in the words or graphemes
 pages: spec 016 replaced them with the library, which uses the global picker. So "words, graphemes and app-contents
 language selects" resolve to the global picker plus the app-contents selects. Decision: one hook,
-`usePickableLanguages` (`src/shared/hooks/`), wrapping `api.languages.list({ status: PICKABLE_STATUSES })`; the provider
+`usePickableLanguages` (`src/shared/hooks/`), wrapping `api.languages.list({ status })` with the config's pickable states (R10); the provider
 calls the same query. (Contract: "prefer one shared hook".)
 
 ## R2. API shape and decoding
@@ -30,12 +30,11 @@ counts in the chips come from the same list. No request per chip.
 
 `POST /api/languages` returns no body (the client returns void today), so the form calls
 `seedFromTemplate(code)` right after. If it fails the language still exists: the form navigates to the list and the toast
-explains. Retrying: the seed is idempotent and allowed only while the language is draft, so the language's Edit form
-offers the same checkbox only on create (contract); a retry is therefore not offered in the UI in this ticket; the
-error message says the language was created and that the seed can be run again by the team (API call). Flagged as an
-open question rather than inventing a "Seed" row action (not in the contract).
+explains. Retrying (orchestrator decision): the seed is idempotent and draft-only, so a "Seed from template" row action is shown for `draft` rows (T009) calling the same endpoint, no contract change; the post-create failure toast mentions it.
 
-## R5. Row action labels
+## R5. Row action labels (superseded by Addendum A2)
+
+Originally a front-end label table keyed by (from, to). Now the labels, confirm text and state labels come from the served config; the paragraph below is kept for the reasoning on fallbacks.
 
 Labels are keyed by the pair (from, to) because "Retire" appears for two sources and "Activate"/"Reactivate" differ by
 source. The map is presentation only (label text), it never decides whether a transition is valid: buttons render for
@@ -57,6 +56,14 @@ and shown (Languages table shows script; direction in the edit form only).
 - Retire confirm: the existing `useConfirm` dialog (MUI `Dialog`, focus trap and restore, Escape); T009 asserts focus
   moves in and returns.
 - Row action buttons get `aria-label="<Label> <code>"` like Edit/Delete today.
+
+## R10. State config and typed conflicts (Addendum A)
+
+- `useStateMachine(path)` caches per API instance (a `WeakMap` keyed by the `CmsApi` object) so specs with fresh mocks do not share state, and in the app the cache lives for the session. A rejected load is evicted so Retry works. `GET <path>` goes through `CmsApi.stateMachines.get(path)`; the mock serves its config only for `/api/languages/_states` and 404s other paths.
+- Pickers (`usePickableLanguages`, `CurrentLanguageProvider`) wait for the config to build `?status=`; while it loads they show their normal loading state, and if it fails they show the error with Retry.
+- A transition missing from the config (should not happen) still shows a button, labelled by its target state's label, so it is not silently dropped.
+- `INVALID_TRANSITION` is read from `ApiError.code`; the message is the API's.
+- The seeded labels ("In setup" ...) remain in the mock config only.
 
 ## R8. Mock mirrors the API
 
