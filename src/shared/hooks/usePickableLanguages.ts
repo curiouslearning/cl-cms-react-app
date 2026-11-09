@@ -1,7 +1,6 @@
-import { LANGUAGE_STATES_PATH, LANGUAGE_STATUSES, useApi, type CmsApi, type Language, type LanguageStatus } from '@/shared/api'
+import { LANGUAGE_STATES_PATH, LANGUAGE_STATUSES, type CmsApi, type Language, type LanguageStatus } from '@/shared/api'
 import { pickableValues } from '@/shared/lib/stateConfig'
 
-import { useAsync, type AsyncResult } from './useAsync'
 import { loadStateMachine } from './useStateMachine'
 
 const isLanguageStatus = (value: string): value is LanguageStatus => LANGUAGE_STATUSES.some((s) => s === value)
@@ -14,9 +13,4 @@ const isLanguageStatus = (value: string): value is LanguageStatus => LANGUAGE_ST
 export async function loadPickableLanguages(api: CmsApi): Promise<Language[]> {
   const config = await loadStateMachine(api, LANGUAGE_STATES_PATH)
   return api.languages.list({ status: pickableValues(config).filter(isLanguageStatus) })
-}
-
-export function usePickableLanguages(): AsyncResult<Language[]> {
-  const api = useApi()
-  return useAsync(() => loadPickableLanguages(api), [api])
 }

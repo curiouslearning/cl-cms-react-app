@@ -41,10 +41,12 @@ export interface ManifestEditorProps {
   /** `null` for a new manifest. */
   readonly detail: ManifestDetail | null
   readonly languages: readonly Language[]
+  /** Every language's name, retired ones too. */
+  readonly languageNames: ReadonlyMap<string, string>
   readonly items: readonly InventoryItem[]
 }
 
-export function ManifestEditor({ detail, languages, items }: ManifestEditorProps) {
+export function ManifestEditor({ detail, languages, languageNames, items }: ManifestEditorProps) {
   const api = useApi()
   const user = useCurrentUser()
   const confirm = useConfirm()
@@ -192,7 +194,10 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
                   <option value="">—</option>
                   {/* A language retired after this manifest was made stays as its current value only (spec 017, D7). */}
                   {draft.langCode && !languages.some((l) => l.code === draft.langCode) ? (
-                    <option value={draft.langCode}>{draft.langCode}</option>
+                    <option value={draft.langCode}>
+                      {draft.langCode}
+                      {languageNames.has(draft.langCode) ? ` — ${languageNames.get(draft.langCode) ?? ''}` : ''}
+                    </option>
                   ) : null}
                   {languages.map((l) => (
                     <option key={l.code} value={l.code}>

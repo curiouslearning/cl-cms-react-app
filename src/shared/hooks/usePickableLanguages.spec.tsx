@@ -1,16 +1,19 @@
 import { render, screen } from '@testing-library/react'
 
-import { ApiProvider } from '@/shared/api'
+import { ApiProvider, useApi } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
-import { usePickableLanguages } from './usePickableLanguages'
+
+import { useAsync } from './useAsync'
+import { loadPickableLanguages } from './usePickableLanguages'
 
 function View() {
-  const result = usePickableLanguages()
+  const api = useApi()
+  const result = useAsync(() => loadPickableLanguages(api), [api])
   return <p>{result.status === 'ready' ? result.data.map((l) => l.code).join(',') : result.status}</p>
 }
 
-describe('usePickableLanguages', () => {
+describe('loadPickableLanguages', () => {
   it('lists the languages in the states the config marks pickable, asking with exactly those statuses', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     const list = jest.spyOn(api.languages, 'list')

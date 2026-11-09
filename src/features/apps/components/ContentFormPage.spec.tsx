@@ -63,7 +63,9 @@ describe('ContentFormPage (spec 008, US4)', () => {
   it('keeps a retired language as the value when the address names it (spec 017, D7)', async () => {
     render(`${NEW}?lang=bn`)
     await ready()
-    expect(screen.getByRole('combobox', { name: 'Content language' })).toHaveValue('bn')
+    const select = screen.getByRole('combobox', { name: 'Content language' })
+    expect(select).toHaveValue('bn')
+    expect(within(select).getByRole('option', { name: 'Bengali (bn)' })).toBeInTheDocument()
   })
 
   it('starts a new content from the schema’s defaults, in the filter’s language (scenario 18)', async () => {
