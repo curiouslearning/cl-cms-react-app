@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
 import { useApi, type Language } from '@/shared/api'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 
 import { browserLanguageStore, pickLanguage, type LanguageStore } from '../model/currentLanguage'
 import { CurrentLanguageContext, RefreshLanguagesContext, type CurrentLanguage } from './current-language-context'
@@ -31,7 +32,8 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
   // `pathname` and `attempt` are triggers: each navigation and each retry fetches the list again.
   useEffect(() => {
     let active = true
-    api.languages.list().then(
+    // Only pickable languages (retired ones are hidden), so `pickLanguage` falls back to a usable one (spec 017, FR-012).
+    loadPickableLanguages(api).then(
       (list) => {
         if (!active) return
         setLanguages(list)

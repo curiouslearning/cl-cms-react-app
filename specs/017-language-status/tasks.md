@@ -33,7 +33,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 
 ## Phase 3: Pickers hide retired languages (US4; P2)
 
-- [ ] T004 (after T011) Shared selector and global picker: `src/shared/hooks/usePickableLanguages.ts` (+ spec) over the config's `pickable` states (`list({ status })`), no hardcoded statuses;
+- [X] T004 (after T011) Shared selector and global picker: `src/shared/hooks/usePickableLanguages.ts` (+ spec) over the config's `pickable` states (`list({ status })`), no hardcoded statuses;
       `CurrentLanguageProvider` uses the same query; `pickLanguage` falls back to English then the first pickable language without overwriting the stored value;
       specs `CurrentLanguageProvider`/`LanguageSelector.spec.tsx` (retired not listed, stored retired falls back, picker refreshes after `refreshLanguages`)
 - [ ] T005 [P] Manifest pickers: `ManifestEditorPage` loads pickable languages, `ManifestEditor` keeps the manifest's current retired value as the only extra option (D7),
