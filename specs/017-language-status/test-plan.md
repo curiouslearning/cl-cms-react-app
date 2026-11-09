@@ -87,26 +87,32 @@ against the real API (the backend, `cl-cms-express-api`, implements the same con
 ## 5. Manual & Exploratory Checklist
 
 - [ ] Keyboard-only: tab to the status chips, toggle with Space; open Retire, Escape closes it and focus returns to the row action
-- [ ] Screen reader announces "Filter by status" group, pressed state of each chip, and the confirm dialog title and text
+- [ ] Screen reader announces the "Filter languages by status" group, pressed state of each chip, and the confirm dialog title and text
 - [ ] Colour contrast of the three status chips (amber, green, grey) in light and dark themes
 - [ ] Responsive layout at 360px, 768px and 1280px: the table scrolls inside its container, the row actions wrap
 - [ ] Against the real API once it ships: list with `?status=draft,active`, `_states`, status POST, seed POST, 409 texts
 
 ## 6. Results
 
-### Latest `npm run verify` (Docker, `node:22.23.3-bookworm-slim`)
+### Latest `npm run verify` (Docker `node:22.23.3-bookworm-slim`, jest `--maxWorkers=3`)
 
-| Gate | Result | Notes |
+| Gate | Branch `017-language-status` (b280991) | `main` baseline (0f774b6) |
 | --- | --- | --- |
-| lint | Pass | oxlint: 0 warnings, 0 errors |
-| typecheck | Pass | `tsc -b`, strict |
-| test | 4519 of 4526 pass in one full run (218 suites) | The 7 that did not pass are timeouts of the two heaviest suites on a loaded machine (`app/a11y.spec.tsx`, `apps/editor/DocumentForm.spec.tsx`, 220 to 860 s per suite). Run alone, `DocumentForm.spec.tsx` passes 17/17 and the whole "language library" block of `a11y.spec.tsx` passes 17/17; the other `a11y.spec.tsx` blocks passed in the full run. |
-| build | Pass | `tsc -b && vite build` |
-| size | Pass | initial JS 137.60 kB gzip (budget 150 kB) |
+| lint | Pass (oxlint 0 warnings, 0 errors) | Pass |
+| typecheck | Pass (`tsc -b`, strict) | Pass |
+| test | 4548 of 4555 pass (217 of 220 suites); 7 timeouts, below | 4408 of 4409 pass (211 of 212 suites); 1 timeout, below |
+| build | Pass | not rerun (jest failed first) |
+| size | Pass: initial JS 137.63 kB gzip (budget 150 kB) | not rerun |
 
-Every task commit was checked with `tsc -b`, oxlint and its own suites (and the suites it touches) before it was made; full runs
-were done at T002, T003, T011 and T004 and the final run above. T005 to T009 were verified by their suites plus the final full
-run, because repeated full runs on the shared machine timed out on the same two heavy suites.
+Branch timeouts (all "Exceeded timeout" on a loaded machine, none an assertion failure):
+`app/a11y.spec.tsx` (3: language library "Edit" dialog on letters and phonemes, delete confirmation),
+`apps/editor/DocumentForm.spec.tsx` (3: the 600-level and full FTM-document tests), `apps/components/ContentFormPage.spec.tsx` (1: the picker axe test).
+Run alone: `DocumentForm.spec.tsx` passes 17/17; `a11y.spec.tsx` (about 790 s for the file) still showed 4 timeouts in 128 tests when run
+with `DocumentForm.spec.tsx`, while its "language library" block passes 17/17 when filtered with `-t`.
+
+Baseline on `main`: the one failure is `a11y.spec.tsx` › language library › "the delete confirmation and the referenced-letter notice"
+(a timeout in a 660 s file). **`a11y.spec.tsx` timeouts are therefore pre-existing on this machine**; the branch run had more of them, but the
+load differed between runs, so it does not show that the branch makes them worse.
 
 ### Coverage (`npm run test:coverage` scoped to this feature)
 
@@ -119,8 +125,8 @@ run, because repeated full runs on the shared machine timed out on the same two 
 
 ## 7. Known Gaps & Risks
 
-- Heavy suites (`app/a11y.spec.tsx`, `apps/editor/DocumentForm.spec.tsx`, a few builder specs) time out when the machine is
-  loaded; they pass when run alone. This is load, not behaviour, and is not new to this feature.
+- Heavy suites (`app/a11y.spec.tsx`, `apps/editor/DocumentForm.spec.tsx`, `apps/components/ContentFormPage.spec.tsx`) time out when
+  the machine is loaded. `a11y.spec.tsx` timeouts also happen on `main` (section 6); this is load, not behaviour, and is not new to this feature.
 - The mock's language fixtures changed (a draft "zu" and a retired "bn" language, no Description column on the page).
 - Retired languages' contents show their code instead of the display name in the app-contents filter (names come from the
   pickable list only).

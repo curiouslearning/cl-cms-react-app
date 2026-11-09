@@ -21,7 +21,7 @@ interface LanguageStatusFilterProps {
  */
 export function LanguageStatusFilter({ config, languages, value, onChange, groupRef }: LanguageStatusFilterProps) {
   return (
-    <FilterBar label="Filter by status" {...(groupRef ? { groupRef } : {})}>
+    <FilterBar label="Filter languages by status" {...(groupRef ? { groupRef } : {})}>
       {filterChips(config, languages).map((chip) => (
         <ToggleButton
           key={chip.value}
@@ -29,7 +29,6 @@ export function LanguageStatusFilter({ config, languages, value, onChange, group
           selected={chip.value === value}
           size="small"
           onChange={() => onChange(chip.value)}
-          aria-label={`${chip.label}, ${String(chip.count)} languages`}
           sx={{ textTransform: 'none', borderRadius: 4, px: 1.5, py: 0.25 }}
         >
           {chip.label} ({chip.count})

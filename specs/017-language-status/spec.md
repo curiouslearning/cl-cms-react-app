@@ -97,7 +97,7 @@ phonemes, words and sentences, and can filter by status.
 **Acceptance Scenarios**:
 
 1. **Given** 5 languages (3 active, 1 in setup, 1 retired), **When** I open `/languages`, **Then** a group named "Filter
-   by status" shows "All 5", "In setup 1", "Active 3", "Retired 1" (one per configured state, in the config order), "All" pressed.
+   languages by status" shows "All (5)", "In setup (1)", "Active (3)", "Retired (1)" (one per configured state, in the config order), "All" pressed.
 2. **Given** the group, **When** I press "Retired", **Then** only retired rows show, that button is pressed and the others are
    not; pressing "All" restores the list. Keyboard: Tab reaches the group, Space/Enter toggle. The chip labels come from the state config, one chip per configured state plus All, in config order.
 3. **Given** a row, **Then** it shows the display name with "`code` · script" beneath, a status chip with its text, Letters,
@@ -177,8 +177,8 @@ An editor activates, moves to setup, retires or reactivates a language from its 
 
 ### Functional Requirements
 
-- **FR-001**: The Languages page MUST show filter chips whose text is "<label> (<n>)" and whose accessible name is "<label>, <n> languages" ("All" first, then one per state of the state config, in its order; with the seeded config "All N · In setup N · Active N · Retired N") as an exclusive toggle
-  group named "Filter by status" (WCAG 2.2 AA: `aria-pressed`, keyboard, visible focus), counting over all languages.
+- **FR-001**: The Languages page MUST show filter chips whose text is "<label> (<n>)" and whose accessible name is that same text (WCAG 2.5.3; the group, named "Filter languages by status", gives the context) ("All" first, then one per state of the state config, in its order; with the seeded config "All N · In setup N · Active N · Retired N") as an exclusive toggle
+  group named "Filter languages by status" (WCAG 2.2 AA: `aria-pressed`, keyboard, visible focus), counting over all languages.
 - **FR-002**: The table MUST have columns Language (display name, then native name, then "`code` · script"), Status (chip with text), Letters
   (`counts.graphemes`), Phonemes, Words, Sentences, In production, In development, and Actions (editors only).
 - **FR-003**: A note under the table MUST read: "Word counts show items in the language library; the target set is

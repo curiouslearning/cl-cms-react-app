@@ -204,8 +204,8 @@ describe('LanguageRowActions (spec 017, US2)', () => {
   it('moves focus to the status filter when the changed row leaves the filtered list', async () => {
     render()
     await screen.findByRole('table')
-    const group = screen.getByRole('group', { name: 'Filter by status' })
-    await userEvent.click(within(group).getByRole('button', { name: 'In setup, 1 languages' }))
+    const group = screen.getByRole('group', { name: 'Filter languages by status' })
+    await userEvent.click(within(group).getByRole('button', { name: 'In setup (1)' }))
     const activate = row('zu').getByRole('button', { name: 'Activate zu' })
     activate.focus()
     await userEvent.click(activate)
