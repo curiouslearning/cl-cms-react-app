@@ -54,5 +54,5 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 
 ## Phase 5: Delivery
 
-- [ ] T010 Delivery: `CHANGELOG.md` under `## [Unreleased]` linking the spec folder, `specs/017-language-status/test-plan.md` from the template (every acceptance scenario,
+- [X] T010 Delivery: `CHANGELOG.md` under `## [Unreleased]` linking the spec folder, `specs/017-language-status/test-plan.md` from the template (every acceptance scenario,
       coverage, `verify` results), copy of the contract notes if the API changed meanwhile; final `npm run verify` and `npm run smoke:prod` if a browser is available
