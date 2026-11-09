@@ -1,8 +1,8 @@
 import { aLanguageWithCounts } from '@/test/languages'
 
-import { deleteBlockReason, normalizeCode, totalGames, validateLanguage } from './languageRules'
+import { deleteBlockReason, normalizeCode, seedSummary, totalGames, validateLanguage } from './languageRules'
 
-const values = { code: 'yo', displayName: 'Yoruba', displayNameNative: '', description: '' }
+const values = { code: 'yo', displayName: 'Yoruba', displayNameNative: '', description: '', script: 'Latin' as const, direction: 'ltr' as const }
 const lang = (production: number, development: number) => aLanguageWithCounts('x', { production, development })
 
 describe('language rules', () => {
@@ -24,5 +24,10 @@ describe('language rules', () => {
       'Cannot delete: this language has 1 game (1 production, 0 development). Remove its content first.',
     )
     expect(deleteBlockReason(lang(2, 1))).toContain('3 games (2 production, 1 development)')
+  })
+
+  it('words the seed result with the right plurals', () => {
+    expect(seedSummary({ words: 120, sentences: 40 })).toBe('Seeded 120 words and 40 sentences from the English template')
+    expect(seedSummary({ words: 1, sentences: 0 })).toBe('Seeded 1 word and 0 sentences from the English template')
   })
 })

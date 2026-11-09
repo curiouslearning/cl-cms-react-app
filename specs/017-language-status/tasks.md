@@ -42,7 +42,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 
 ## Phase 4: Languages page and form (US1, US2, US3; P1)
 
-- [ ] T007 Language form: Script and Direction selects (defaults Latin/LTR), code helper text "Cannot be changed after creation", the create-only checkbox
+- [X] T007 Language form: Script and Direction selects (defaults Latin/LTR), code helper text "Cannot be changed after creation", the create-only checkbox
       "Seed asset lists from the English template" (seed after create, toast with counts, failure toast keeps the language), submit "Create language" / "Save changes";
       `languageRules.ts` option lists and `seedSummary`; specs `LanguageForm.spec.tsx`, `languageRules.spec.ts` (US3 scenarios 1 to 6, jest-axe)
 - [ ] T008 (after T011) Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group (one chip per configured state plus All, labels from the config; seeded: "All N · Active N · In setup N · Retired N"), status chip label from the config, new columns

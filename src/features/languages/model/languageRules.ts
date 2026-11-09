@@ -1,10 +1,28 @@
-import type { LanguageWithCounts } from '@/shared/api'
+import type { LanguageDirection, LanguageScript, LanguageWithCounts, SeedResult } from '@/shared/api'
 
 export interface LanguageFormValues {
   readonly code: string
   readonly displayName: string
   readonly displayNameNative: string
   readonly description: string
+  readonly script: LanguageScript
+  readonly direction: LanguageDirection
+}
+
+/** Choices of the Direction select; the values are the API's, the labels what people read. */
+export const DIRECTION_OPTIONS: readonly { readonly value: LanguageDirection; readonly label: string }[] = [
+  { value: 'ltr', label: 'LTR' },
+  { value: 'rtl', label: 'RTL' },
+]
+
+export const DEFAULT_SCRIPT: LanguageScript = 'Latin'
+export const DEFAULT_DIRECTION: LanguageDirection = 'ltr'
+
+const count = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? '' : 's'}`
+
+/** What seeding from the English template created, for the toast. */
+export function seedSummary(result: SeedResult): string {
+  return `Seeded ${count(result.words, 'word')} and ${count(result.sentences, 'sentence')} from the English template`
 }
 
 export function normalizeCode(code: string): string {

@@ -200,12 +200,12 @@ describe('Keyboard-only main flows (US4)', () => {
     await user.keyboard('{Enter}')
     const form = await screen.findByRole('region', { name: 'Add language' })
     // The form puts focus in its first field.
-    await waitFor(() => expect(within(form).getByLabelText('Lang code')).toHaveFocus())
+    await waitFor(() => expect(within(form).getByLabelText('Language code')).toHaveFocus())
     await user.keyboard('yo')
     await user.tab()
     expect(within(form).getByLabelText('Display name')).toHaveFocus()
     await user.keyboard('Yoruba{Enter}')
-    expect(await screen.findByText('Language added — it can now receive content uploads')).toBeInTheDocument()
+    expect(await screen.findByText('Language created (in setup)')).toBeInTheDocument()
     expect(controls.db.languages.some((l) => l.code === 'yo' && l.displayName === 'Yoruba')).toBe(true)
   })
 
