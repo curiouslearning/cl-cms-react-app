@@ -1,6 +1,6 @@
 import type { LanguagesApi } from '../CmsApi'
 import { array } from './decode'
-import { language, languageWithCounts } from './dto'
+import { language, languageWithCounts, seedResult } from './dto'
 import type { Transport } from './transport'
 
 const path = (code: string) => `/api/languages/${encodeURIComponent(code)}`
@@ -36,6 +36,8 @@ export function httpLanguages(transport: Transport): LanguagesApi {
           direction: input.direction,
         },
       }),
+    setStatus: (code, status) => transport.request('POST', `${path(code)}/status`, language, { body: { status } }),
+    seedFromTemplate: (code) => transport.request('POST', `${path(code)}/seed-from-template`, seedResult),
     remove: (code) => transport.send('DELETE', path(code)),
   }
 }

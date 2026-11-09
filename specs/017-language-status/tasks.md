@@ -23,7 +23,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
       (`?status=a,b` only when given; create sends `script`/`direction` and never `status`; PATCH sends them), mock records with `status` (`'active'` for the existing
       fixtures plus one draft and one retired language), `script`, `direction`, `counts` derived from the mock library, `list` status filter (400 on unknown),
       create as `draft` with defaults and script/direction validation; fix every spec and fixture reading `Language`; specs `dto.spec.ts`, `languages.spec.ts`, `createMockApi.spec.ts`
-- [ ] T003 Transitions and seeding: `LanguagesApi.setStatus(code, status): Promise<Language>` and `seedFromTemplate(code): Promise<SeedResult>`; `http/languages.ts`
+- [X] T003 Transitions and seeding: `LanguagesApi.setStatus(code, status): Promise<Language>` and `seedFromTemplate(code): Promise<SeedResult>`; `http/languages.ts`
       (`POST /status` body `{status}`, `POST /seed-from-template`; 404/400/409 through the transport with the API message); mock: the contract's state machine
       (five pairs, 409 `Cannot change language "<code>" from <from> to <to>`, editor role, 404), seeding rules (live `en` words with gloss and `template` tag and
       sentences, skip existing texts, nothing for `en` itself or a missing `en`, 409 `Language "<code>" is not in setup` when not draft), DELETE 409 text ending

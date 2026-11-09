@@ -109,6 +109,11 @@ function checkDraft(db: MockDb, draft: ManifestDraft, selfId: string | null): vo
   if (draft.type === 'language') {
     const lang = draft.langCode
     if (!lang) throw badRequest('Language manifests need a language code')
+    // New language manifests, and a changed language, refuse a retired language; existing ones are untouched.
+    const current = selfId === null ? undefined : db.manifests.find((m) => m.id === selfId)
+    if (lang !== current?.langCode && findLanguage(db, lang)?.status === 'retired') {
+      throw new ApiError(`Language "${lang}" is retired`, 409)
+    }
     if (db.manifests.some((m) => m.id !== selfId && m.type === 'language' && m.langCode === lang)) {
       throw badRequest(`A manifest for language "${lang}" already exists`)
     }

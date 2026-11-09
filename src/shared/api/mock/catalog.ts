@@ -8,6 +8,7 @@ import {
   findCore,
   findEngine,
   findLanguage,
+  newUuid,
   lineage,
   newId,
   toInventoryItem,
@@ -16,6 +17,7 @@ import {
   type ItemRecord,
   type MockDb,
 } from './db'
+import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { lexiconUsage } from './lexicon'
@@ -54,6 +56,9 @@ export function mockSession(rt: MockRuntime, google: FakeGoogle): SessionApi {
     },
   }
 }
+
+/** The language the template seeding copies from. */
+const TEMPLATE_LANGUAGE = 'en'
 
 const CREATE_KEYS = ['code', 'displayName', 'displayNameNative', 'description', 'script', 'direction']
 const UPDATE_KEYS = CREATE_KEYS.filter((k) => k !== 'code')
@@ -130,6 +135,56 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         }
         rt.touch()
       }),
+    setStatus: (code, status) =>
+      rt.call('editor', () => {
+        const index = rt.db.languages.findIndex((l) => l.code === code)
+        const current = rt.db.languages[index]
+        if (!current) throw notFound(`Language "${code}" not found`)
+        if (!LANGUAGE_STATUSES.includes(status)) throw badRequest(`Unknown status "${String(status)}"`)
+        if (!allowedTransitionsOf(current.status).includes(status)) {
+          throw new ApiError(`Cannot change language "${code}" from ${current.status} to ${status}`, 409)
+        }
+        const next = { ...current, status }
+        rt.db.languages[index] = next
+        rt.touch()
+        return toLanguage(rt.db, next)
+      }),
+    seedFromTemplate: (code) =>
+      rt.call('editor', () => {
+        const target = findLanguage(rt.db, code)
+        if (!target) throw notFound(`Language "${code}" not found`)
+        if (target.status !== 'draft') throw new ApiError(`Language "${code}" is not in setup`, 409)
+        if (code === TEMPLATE_LANGUAGE || !findLanguage(rt.db, TEMPLATE_LANGUAGE)) return { words: 0, sentences: 0 }
+        const now = rt.nowIso()
+        const words = new Set(rt.db.words.filter((w) => w.languageCode === code).map((w) => w.text))
+        const sentences = new Set(rt.db.sentences.filter((s) => s.languageCode === code).map((s) => s.text))
+        let createdWords = 0
+        let createdSentences = 0
+        for (const w of rt.db.words.filter((x) => x.languageCode === TEMPLATE_LANGUAGE)) {
+          if (words.has(w.text)) continue
+          words.add(w.text)
+          rt.db.words.push({
+            id: newUuid(rt.db),
+            languageCode: code,
+            text: w.text,
+            audio: null,
+            gloss: w.text,
+            tags: [...new Set([...w.tags, 'template'])],
+            segments: [],
+            createdAt: now,
+            updatedAt: now,
+          })
+          createdWords += 1
+        }
+        for (const s of rt.db.sentences.filter((x) => x.languageCode === TEMPLATE_LANGUAGE)) {
+          if (sentences.has(s.text)) continue
+          sentences.add(s.text)
+          rt.db.sentences.push({ id: newUuid(rt.db), languageCode: code, text: s.text, gloss: s.text, audio: null, createdAt: now, updatedAt: now })
+          createdSentences += 1
+        }
+        rt.touch()
+        return { words: createdWords, sentences: createdSentences }
+      }),
     remove: (code) =>
       rt.call('editor', () => {
         const language = findLanguage(rt.db, code)
@@ -137,16 +192,16 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         const counts = withCounts(rt.db, language)
         if (counts.gamesInProduction + counts.gamesInDevelopment > 0) {
           throw badRequest(
-            `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted`,
+            `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted; retire it instead`,
           )
         }
         // Contract v1 (spec 007) extends the server's guard: a language with graphemes, phonemes or words → 409.
         const lexicon = lexiconUsage(rt.db, code)
-        if (lexicon) throw new ApiError(`Language "${code}" has ${lexicon} and cannot be deleted`, 409)
+        if (lexicon) throw new ApiError(`Language "${code}" has ${lexicon} and cannot be deleted; retire it instead`, 409)
         // Spec 008: app contents reference their language too.
         const contents = appContentUsage(rt.db, code)
         if (contents) {
-          throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted`, 409)
+          throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted; retire it instead`, 409)
         }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         rt.touch()

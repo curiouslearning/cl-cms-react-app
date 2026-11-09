@@ -63,6 +63,31 @@ describe('HTTP languages (US2)', () => {
     expect(fake.only()).toMatchObject({ method: 'PATCH', path: '/api/languages/haitian-creole', body: input })
   })
 
+  it('changes the status with POST /api/languages/{code}/status and passes the API refusals on', async () => {
+    const { fake, languages } = setup({
+      'POST /api/languages/sw/status': { json: { ...fx.languageJson, status: 'retired', allowedTransitions: ['active'] } },
+      'POST /api/languages/zu/status': {
+        status: 409,
+        json: fx.errorJson('CONFLICT', 'Cannot change language "zu" from retired to draft'),
+      },
+      'POST /api/languages/nope/status': { status: 404, json: fx.errorJson('NOT_FOUND', 'Language "nope" not found') },
+    })
+    await expect(languages.setStatus('sw', 'retired')).resolves.toMatchObject({ status: 'retired', allowedTransitions: ['active'] })
+    expect(fake.only()).toMatchObject({ method: 'POST', path: '/api/languages/sw/status', body: { status: 'retired' } })
+    await expect(languages.setStatus('zu', 'draft')).rejects.toEqual(new ApiError('Cannot change language "zu" from retired to draft', 409))
+    await expect(languages.setStatus('nope', 'active')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('seeds from the English template with POST /api/languages/{code}/seed-from-template', async () => {
+    const { fake, languages } = setup({
+      'POST /api/languages/zu/seed-from-template': { json: { words: 120, sentences: 40 } },
+      'POST /api/languages/sw/seed-from-template': { status: 409, json: fx.errorJson('CONFLICT', 'Language "sw" is not in setup') },
+    })
+    await expect(languages.seedFromTemplate('zu')).resolves.toEqual({ words: 120, sentences: 40 })
+    expect(fake.only()).toMatchObject({ method: 'POST', path: '/api/languages/zu/seed-from-template', body: undefined })
+    await expect(languages.seedFromTemplate('sw')).rejects.toEqual(new ApiError('Language "sw" is not in setup', 409))
+  })
+
   it('deletes with DELETE /api/languages/{code}, passing a 409 on with its message', async () => {
     const { fake, languages } = setup({
       'DELETE /api/languages/zu': { status: 204 },

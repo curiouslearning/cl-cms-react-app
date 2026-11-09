@@ -154,6 +154,55 @@ describe('mock API: languages', () => {
     expect((await api.languages.list()).find((l) => l.code === 'yo')).toMatchObject({ script: 'Bengali', direction: 'ltr' })
   })
 
+  it('moves a language along the allowed transitions only, as an editor', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await expect(api.languages.setStatus('zu', 'active')).resolves.toMatchObject({ status: 'active', allowedTransitions: ['draft', 'retired'] })
+    await expect(api.languages.setStatus('zu', 'retired')).resolves.toMatchObject({ status: 'retired', allowedTransitions: ['active'] })
+    await expect(api.languages.setStatus('zu', 'draft')).rejects.toMatchObject({
+      status: 409,
+      message: 'Cannot change language "zu" from retired to draft',
+    })
+    await expect(api.languages.setStatus('zu', 'retired')).rejects.toMatchObject({ status: 409 })
+    await expect(api.languages.setStatus('xx', 'active')).rejects.toMatchObject({ status: 404 })
+    // @ts-expect-error the API answers 400 to an unknown status
+    await expect(api.languages.setStatus('zu', 'gone')).rejects.toMatchObject({ status: 400 })
+    const contributor = createMockApi({ signedInAs: 'contributor' })
+    await expect(contributor.api.languages.setStatus('zu', 'active')).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('seeds a draft language from the English template, idempotently', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const english = controls.db.words.filter((w) => w.languageCode === 'en')
+    expect(english.length).toBeGreaterThan(0)
+    const first = await api.languages.seedFromTemplate('zu')
+    expect(first.words).toBe(english.length)
+    const zulu = controls.db.words.filter((w) => w.languageCode === 'zu')
+    expect(zulu[0]).toMatchObject({ gloss: zulu[0]?.text, segments: [], audio: null })
+    expect(zulu.every((w) => w.tags.includes('template'))).toBe(true)
+    await expect(api.languages.seedFromTemplate('zu')).resolves.toEqual({ words: 0, sentences: 0 })
+    expect((await api.languages.list()).find((l) => l.code === 'zu')?.counts.words).toBe(english.length)
+  })
+
+  it('refuses to seed a language that is not in setup (409) or unknown (404), and seeds nothing for English', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await expect(api.languages.seedFromTemplate('sw')).rejects.toMatchObject({ status: 409, message: 'Language "sw" is not in setup' })
+    await expect(api.languages.seedFromTemplate('xx')).rejects.toMatchObject({ status: 404 })
+    await api.languages.setStatus('en', 'draft')
+    await expect(api.languages.seedFromTemplate('en')).resolves.toEqual({ words: 0, sentences: 0 })
+  })
+
+  it('refuses a retired language for a new language manifest or a changed manifest language, not for existing ones', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const draft = { type: 'language' as const, name: 'Bengali', langCode: 'bn', displayName: 'Bengali', displayNameNative: 'বাংলা', description: '', enabled: true, entries: [] }
+    await expect(api.manifests.create(draft)).rejects.toMatchObject({ status: 409, message: 'Language "bn" is retired' })
+    const existing = controls.db.manifests.find((m) => m.type === 'language')
+    expect(existing).toBeDefined()
+    if (!existing) return
+    await api.languages.setStatus(existing.langCode ?? '', 'retired')
+    await expect(api.manifests.update(existing.id, { ...existing, name: 'Renamed' })).resolves.toBeDefined()
+    await expect(api.manifests.update(existing.id, { ...existing, langCode: 'bn', entries: [] })).rejects.toMatchObject({ status: 409 })
+  })
+
   it('creates, updates and deletes a language', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     await api.languages.create({ code: ' YO ', displayName: 'Yoruba', displayNameNative: '', description: '' })
@@ -178,7 +227,7 @@ describe('mock API: languages', () => {
     await api.appContents.create('40000000-0000-4000-8000-000000000001', { name: 'Zulu', langCode: 'zu', data: seeded.data })
     await expect(api.languages.remove('zu')).rejects.toMatchObject({
       status: 409,
-      message: 'Language "zu" is used by 1 app content and cannot be deleted',
+      message: 'Language "zu" is used by 1 app content and cannot be deleted; retire it instead',
     })
   })
 })

@@ -37,8 +37,10 @@ import type {
   Language,
   LanguageInput,
   LanguageQuery,
+  LanguageStatus,
   LanguagePackUpload,
   LanguageWithCounts,
+  SeedResult,
   ManifestDetail,
   ManifestDraft,
   ManifestEntry,
@@ -119,6 +121,10 @@ export interface LanguagesApi {
   /** Creates the language as `draft`. */
   create(input: LanguageInput & { readonly code: string }): Promise<void>
   update(code: string, input: LanguageInput): Promise<void>
+  /** Moves the language to `status`; the API refuses (409) a move its state machine does not allow. */
+  setStatus(code: string, status: LanguageStatus): Promise<Language>
+  /** Copies the English words and sentences into a draft language (idempotent); resolves to the created counts. */
+  seedFromTemplate(code: string): Promise<SeedResult>
   remove(code: string): Promise<void>
 }
 
