@@ -177,7 +177,7 @@ An editor activates, moves to setup, retires or reactivates a language from its 
 
 ### Functional Requirements
 
-- **FR-001**: The Languages page MUST show filter chips "All N · <label> N ..." (one per state of the state config, in its order; with the seeded config "All N · In setup N · Active N · Retired N") as an exclusive toggle
+- **FR-001**: The Languages page MUST show filter chips whose text is "<label> (<n>)" and whose accessible name is "<label>, <n> languages" ("All" first, then one per state of the state config, in its order; with the seeded config "All N · In setup N · Active N · Retired N") as an exclusive toggle
   group named "Filter by status" (WCAG 2.2 AA: `aria-pressed`, keyboard, visible focus), counting over all languages.
 - **FR-002**: The table MUST have columns Language (display name, then native name, then "`code` · script"), Status (chip with text), Letters
   (`counts.graphemes`), Phonemes, Words, Sentences, In production, In development, and Actions (editors only).

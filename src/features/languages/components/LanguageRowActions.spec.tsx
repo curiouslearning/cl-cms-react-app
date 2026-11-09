@@ -205,7 +205,7 @@ describe('LanguageRowActions (spec 017, US2)', () => {
     render()
     await screen.findByRole('table')
     const group = screen.getByRole('group', { name: 'Filter by status' })
-    await userEvent.click(within(group).getByRole('button', { name: 'In setup 1' }))
+    await userEvent.click(within(group).getByRole('button', { name: 'In setup, 1 languages' }))
     const activate = row('zu').getByRole('button', { name: 'Activate zu' })
     activate.focus()
     await userEvent.click(activate)

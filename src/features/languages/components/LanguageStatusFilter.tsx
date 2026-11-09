@@ -29,9 +29,10 @@ export function LanguageStatusFilter({ config, languages, value, onChange, group
           selected={chip.value === value}
           size="small"
           onChange={() => onChange(chip.value)}
+          aria-label={`${chip.label}, ${String(chip.count)} languages`}
           sx={{ textTransform: 'none', borderRadius: 4, px: 1.5, py: 0.25 }}
         >
-          {chip.label} {chip.count}
+          {chip.label} ({chip.count})
         </ToggleButton>
       ))}
     </FilterBar>
