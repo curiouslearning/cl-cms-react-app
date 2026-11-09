@@ -190,6 +190,10 @@ export function ManifestEditor({ detail, languages, items }: ManifestEditorProps
                 <Label htmlFor="mf-lang">Language code</Label>
                 <NativeSelect id="mf-lang" value={draft.langCode ?? ''} onChange={(e) => pickLanguage(e.target.value)}>
                   <option value="">—</option>
+                  {/* A language retired after this manifest was made stays as its current value only (spec 017, D7). */}
+                  {draft.langCode && !languages.some((l) => l.code === draft.langCode) ? (
+                    <option value={draft.langCode}>{draft.langCode}</option>
+                  ) : null}
                   {languages.map((l) => (
                     <option key={l.code} value={l.code}>
                       {l.code} — {l.displayName}

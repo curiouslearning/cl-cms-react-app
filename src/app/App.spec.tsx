@@ -342,6 +342,7 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
         'GET /api/me': { json: fx.firebaseSignedOutJson },
         'POST /api/session': { status: 200, json: fx.firebaseSignedInJson },
         'GET /api/languages': { json: [fx.languageJson] },
+        'GET /api/languages/_states': { json: fx.languageStatesJson },
         'GET /api/publishing': { json: fx.deliveryStatusJson },
         'GET /api/publishing/changes': { json: fx.changesJson },
       },
@@ -359,6 +360,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     'GET /api/publishing': { json: fx.deliveryStatusJson },
     'GET /api/publishing/changes': { json: fx.changesJson },
     'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
     'GET /api/engines': { json: [fx.engineJson] },
     'GET /api/manifests': { json: [fx.manifestSummaryJson] },
@@ -407,6 +409,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
       routes: {
         ...server,
         'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'GET /api/languages/_states': { json: fx.languageStatesJson },
         'DELETE /api/languages/zu': { status: 409, json: fx.errorJson('CONFLICT', 'Language "zu" is still in use') },
       },
     })
@@ -421,6 +424,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
       routes: {
         ...server,
         'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'GET /api/languages/_states': { json: fx.languageStatesJson },
         'DELETE /api/languages/zu': {
           status: 409,
           headers: { 'X-Request-Id': 'fd142c5e' },
@@ -473,6 +477,7 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
     'GET /api/me': { json: fx.signedInJson },
     'GET /api/publishing': { json: fx.deliveryStatusJson },
     'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
     'GET /api/engines': { json: [fx.engineJson] },
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
@@ -524,6 +529,7 @@ describe('Against the CMS API over HTTP: unknown user types survive a save (spec
         'GET /api/me': { json: fx.signedInJson },
         'GET /api/publishing': { json: fx.deliveryStatusJson },
         'GET /api/languages': { json: [fx.languageJson] },
+        'GET /api/languages/_states': { json: fx.languageStatesJson },
         'GET /api/content-items': { json: [fx.contentItemJson] },
         [`GET /api/manifests/${id}`]: { json: other },
         [`PATCH /api/manifests/${id}`]: { json: { ...other, name: 'Pilot renamed' } },
@@ -551,6 +557,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     'GET /api/me': { json: fx.signedInJson },
     'GET /api/publishing': { json: fx.deliveryStatusJson },
     'GET /api/languages': { json: [fx.languageJson] },
+    'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/engines': { json: [fx.engineJson, storybook.engine] },
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson, storybook] },
     'GET /api/core-slugs': { json: [fx.coreSlugJson] },

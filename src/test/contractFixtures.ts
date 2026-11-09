@@ -21,6 +21,23 @@ export const firebaseConfigJson = { apiKey: 'AIza-test', authDomain: 'cms-auth.f
 export const firebaseSignedOutJson = { authenticated: false, provider: 'firebase', user: null, firebase: firebaseConfigJson }
 export const firebaseSignedInJson = { authenticated: true, provider: 'firebase', user: sessionUserJson, firebase: firebaseConfigJson }
 
+/** `GET /api/languages/_states` (CLT-122, Addendum A2). */
+export const languageStatesJson = {
+  initial: 'draft',
+  states: [
+    { value: 'draft', label: 'In setup', pickable: true },
+    { value: 'active', label: 'Active', pickable: true },
+    { value: 'retired', label: 'Retired', pickable: false },
+  ],
+  transitions: [
+    { from: 'draft', to: 'active', label: 'Activate' },
+    { from: 'active', to: 'draft', label: 'Move to setup' },
+    { from: 'draft', to: 'retired', label: 'Retire', confirm: 'A language with content is retired, not deleted.' },
+    { from: 'active', to: 'retired', label: 'Retire', confirm: 'A language with content is retired, not deleted.' },
+    { from: 'retired', to: 'active', label: 'Reactivate' },
+  ],
+}
+
 export const languageJson = {
   code: 'sw',
   tagId: 'Swahili',

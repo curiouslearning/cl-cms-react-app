@@ -2,6 +2,7 @@ import { useParams } from 'react-router'
 
 import { errorMessage, isNotFound, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
@@ -15,7 +16,7 @@ export function ManifestEditorPage() {
   const api = useApi()
   const result = useAsync(async () => {
     const [languages, items, detail] = await Promise.all([
-      api.languages.list(),
+      loadPickableLanguages(api),
       api.content.inventory(),
       id === undefined ? Promise.resolve(null) : api.manifests.get(id),
     ])
