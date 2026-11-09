@@ -36,18 +36,23 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
     if (running.current) return
     const step = transitionOf(config, language.status, to)
     const label = step?.label ?? stateLabel(config, to)
-    if (step?.confirm) {
-      const ok = await confirm({
-        title: `${label} language "${language.code}" (${language.displayName})?`,
-        description: step.confirm,
-        confirmLabel: label,
-        destructive: true,
-      })
-      if (!ok) return
-    }
+    // Held from the click, so a second click cannot open a second confirmation or start a second call.
     running.current = true
     setBusy(true)
     try {
+      if (step?.confirm) {
+        const ok = await confirm({
+          title: `${label} language "${language.code}" (${language.displayName})?`,
+          description: step.confirm,
+          confirmLabel: label,
+          destructive: true,
+        })
+        if (!ok) {
+          running.current = false
+          setBusy(false)
+          return
+        }
+      }
       const updated = await api.languages.setStatus(language.code, to)
       toast.show(`Language "${language.code}" is now ${stateLabel(config, updated.status)}`)
     } catch (e) {
@@ -78,7 +83,7 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
   return (
     <Row>
       <Button asChild variant="outline" size="sm">
-        <Link to={`/languages/${encodeURIComponent(language.code)}/edit`} aria-label={`Edit ${language.code}`}>
+        <Link to={`/languages/${encodeURIComponent(language.code)}/edit`} aria-label={`Edit ${language.code}`} data-language-edit={language.code}>
           Edit
         </Link>
       </Button>

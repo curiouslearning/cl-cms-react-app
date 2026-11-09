@@ -63,8 +63,8 @@ describe('ManifestEditorPage (US4)', () => {
     const edit = within(await editor())
     const select = edit.getByLabelText('Language code')
     expect(select).toHaveValue('en')
-    expect(within(select).getByRole('option', { name: 'en — English' })).toBeInTheDocument()
-    expect(within(select).getAllByRole('option').filter((o) => o.textContent?.startsWith('en'))).toHaveLength(1)
+    expect(within(select).getByRole('option', { name: 'English (en)' })).toBeInTheDocument()
+    expect(within(select).getAllByRole('option').filter((o) => o.textContent?.includes('(en)'))).toHaveLength(1)
     retired.unmount()
   })
 

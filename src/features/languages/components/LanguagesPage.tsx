@@ -39,21 +39,30 @@ export function LanguagesPage() {
   const changed = useRef<string | null>(null)
   const staff = canEdit(user.role)
 
+  // The filter as of the last render, read by the focus effect without making it a trigger (a chip click never moves focus).
+  const filterNow = useRef(filter)
+  useEffect(() => {
+    filterNow.current = filter
+  }, [filter])
   const failure = result.status === 'error' ? result.error : states.status === 'error' ? states.error : null
   const listData = result.status === 'ready' ? result.data : null
+  useEffect(() => {
+    // A reload that failed leaves nothing to place focus for: drop the request.
+    if (result.status === 'error') changed.current = null
+  }, [result.status])
   useEffect(() => {
     const code = changed.current
     if (code === null || listData === null) return
     changed.current = null
     const language = listData.find((l) => l.code === code)
-    if (!language || filterByStatus([language], filter).length === 0) {
+    if (!language || filterByStatus([language], filterNow.current).length === 0) {
       // The row left the filtered list (WCAG 2.4.3): focus its filter, not the page top.
       filterGroup.current?.focus()
     } else if (!document.activeElement || document.activeElement === document.body) {
       // Its button went away with the move: land on the row's Edit link.
-      Array.from(document.querySelectorAll<HTMLElement>('a')).find((a) => a.getAttribute('aria-label') === `Edit ${code}`)?.focus()
+      document.querySelector<HTMLElement>(`[data-language-edit="${code}"]`)?.focus()
     }
-  }, [listData, filter])
+  }, [listData])
 
   const remove = async (language: LanguageWithCounts) => {
     const ok = await confirm({

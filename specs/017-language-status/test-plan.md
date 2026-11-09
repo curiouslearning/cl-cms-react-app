@@ -79,10 +79,20 @@ against the real API (the backend, `cl-cms-express-api`, implements the same con
 | --- | --- | --- |
 | Missing `counts` members decode as 0; unknown status, script or direction is a decode error | `http/dto.spec.ts` | Pass |
 | The config renames a state or an action | `LP` → "follows the config…", `RA` → "takes the action names from the config…", `statusFilter.spec.ts` | Pass |
-| Config cannot be loaded | `usePickableLanguages.spec.tsx` → "shows the error when the config cannot be loaded" | Pass |
+| Config cannot be loaded: pickers keep working on every language; with no pickable state nothing is offered and no request is made | `usePickableLanguages.spec.tsx` → "falls back to every language…", "returns nothing, without asking for languages…", "shows the error when even the fallback list cannot be loaded"; `LanguageSelector.spec.tsx` → "keeps working on every language when the state config cannot be loaded" | Pass |
 | A state stops being pickable | `usePickableLanguages.spec.tsx` → "follows the config, not a fixed list…" | Pass |
 | Seeding twice creates nothing the second time | `createMockApi.spec.ts`, `RA` → "seeds a language in setup…" | Pass |
 | A move is refused because the row was stale | `RA` → "shows the API message for a refused move…" | Pass |
+| Seed button's name starts with its visible text (WCAG 2.5.3) | `RA` → "names the seed action by its visible text first…" | Pass |
+| A working button keeps focus and ignores a second click (`aria-disabled`, WCAG 2.4.3); it looks busy, not disabled | `RA` → "keeps focus on a button that is working…"; `shared/ui/button.spec.tsx` → "looks busy, not disabled…" | Pass |
+| A double click on Retire opens one confirmation | `RA` → "opens one confirmation, however often Retire is clicked…" | Pass |
+| Focus after a change: Edit link when the button went away; seed button kept; filter group when the row leaves the filter | `RA` → "puts focus back in the row…", "keeps focus on the seed button…", "moves focus to the status filter…" | Pass |
+| A chip click after a change, or after a failed reload, never moves focus | `LP` → "does not move focus when a chip is clicked after a change…", "drops the focus request when the reload fails…" | Pass |
+| Chips are named by their visible text `<label> (<n>)`; the group says what it filters | `LP` → "filters by status with one pressed chip at a time…" | Pass |
+| A retired language shows its real name, as `Name (code)`, in app contents, the content form and the manifest editor | `ContentsTable.spec.tsx` → "shows a retired language's real name…", "keeps a retired language as the filter value…"; `ContentFormPage.spec.tsx`; `ManifestEditorPage.spec.tsx`; `hooks/useLanguageNames.spec.tsx` | Pass |
+| The content form opens even when the language names cannot be loaded | `ContentFormPage.spec.tsx` → "still opens the editor when the language names cannot be loaded…" | Pass |
+| The seed action follows the config's initial state; an unknown status is grey | `RA` → "offers the seed action in the config's initial state…"; `model/statusTone.spec.ts` | Pass |
+| The languages page can retry the list and the config together; an empty status filter asks for all | `LP` → "retries both the list and the config…"; `http/languages.spec.ts` → "asks for every language when the status filter is empty…" | Pass |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -96,19 +106,18 @@ against the real API (the backend, `cl-cms-express-api`, implements the same con
 
 ### Latest `npm run verify` (Docker `node:22.23.3-bookworm-slim`, jest `--maxWorkers=3`)
 
-| Gate | Branch `017-language-status` (b280991) | `main` baseline (0f774b6) |
+| Gate | Branch `017-language-status` (655db1c, QA run) | `main` baseline (0f774b6) |
 | --- | --- | --- |
 | lint | Pass (oxlint 0 warnings, 0 errors) | Pass |
 | typecheck | Pass (`tsc -b`, strict) | Pass |
-| test | 4548 of 4555 pass (217 of 220 suites); 7 timeouts, below | 4408 of 4409 pass (211 of 212 suites); 1 timeout, below |
+| test | 4554 of 4555 pass (219 of 220 suites); 1 load timeout, below | 4408 of 4409 pass (211 of 212 suites); 1 timeout, below |
 | build | Pass | not rerun (jest failed first) |
 | size | Pass: initial JS 137.63 kB gzip (budget 150 kB) | not rerun |
 
-Branch timeouts (all "Exceeded timeout" on a loaded machine, none an assertion failure):
-`app/a11y.spec.tsx` (3: language library "Edit" dialog on letters and phonemes, delete confirmation),
-`apps/editor/DocumentForm.spec.tsx` (3: the 600-level and full FTM-document tests), `apps/components/ContentFormPage.spec.tsx` (1: the picker axe test).
-Run alone: `DocumentForm.spec.tsx` passes 17/17; `a11y.spec.tsx` (about 790 s for the file) still showed 4 timeouts in 128 tests when run
-with `DocumentForm.spec.tsx`, while its "language library" block passes 17/17 when filtered with `-t`.
+Branch timeout: `focus.spec.tsx` (the `/inventory` test), a load timeout; it passes when run alone. An earlier branch run at b280991 had 7 load
+timeouts (`app/a11y.spec.tsx` 3, `apps/editor/DocumentForm.spec.tsx` 3, `apps/components/ContentFormPage.spec.tsx` 1); `DocumentForm.spec.tsx`
+passed 17/17 alone, and the `a11y.spec.tsx` "language library" block passes 17/17 when filtered with `-t`. Which heavy suite times out varies
+with machine load.
 
 Baseline on `main`: the one failure is `a11y.spec.tsx` › language library › "the delete confirmation and the referenced-letter notice"
 (a timeout in a 660 s file). **`a11y.spec.tsx` timeouts are therefore pre-existing on this machine**; the branch run had more of them, but the
@@ -128,8 +137,6 @@ load differed between runs, so it does not show that the branch makes them worse
 - Heavy suites (`app/a11y.spec.tsx`, `apps/editor/DocumentForm.spec.tsx`, `apps/components/ContentFormPage.spec.tsx`) time out when
   the machine is loaded. `a11y.spec.tsx` timeouts also happen on `main` (section 6); this is load, not behaviour, and is not new to this feature.
 - The mock's language fixtures changed (a draft "zu" and a retired "bn" language, no Description column on the page).
-- Retired languages' contents show their code instead of the display name in the app-contents filter (names come from the
-  pickable list only).
 
 ## 8. Sign-off
 

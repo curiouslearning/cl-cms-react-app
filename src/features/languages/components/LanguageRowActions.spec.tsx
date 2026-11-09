@@ -179,6 +179,21 @@ describe('LanguageRowActions (spec 017, US2)', () => {
     expect(await screen.findByText('Language "zu" is now Active')).toBeInTheDocument()
   })
 
+  it('opens one confirmation, however often Retire is clicked while it is open', async () => {
+    const { mock } = render()
+    await screen.findByRole('table')
+    const setStatus = jest.spyOn(mock.api.languages, 'setStatus')
+    const retire = row('sw').getByRole('button', { name: 'Retire sw' })
+    await userEvent.dblClick(retire)
+    expect(await screen.findAllByRole('alertdialog')).toHaveLength(1)
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(setStatus).not.toHaveBeenCalled()
+    // Released after Cancel: the button works again.
+    await userEvent.click(retire)
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+  })
+
   it('puts focus back in the row when the changed button goes away and the row stays in the list', async () => {
     render()
     await screen.findByRole('table')

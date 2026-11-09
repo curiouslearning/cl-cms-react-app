@@ -92,6 +92,31 @@ describe('LanguagesPage (US2)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('does not move focus when a chip is clicked after a change (the focus request is spent)', async () => {
+    render('user')
+    await screen.findByRole('table')
+    await userEvent.click(row('zu').getByRole('button', { name: 'Activate zu' }))
+    await waitFor(() => expect(row('zu').getAllByRole('cell')[1]).toHaveTextContent('Active'))
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-language-edit', 'zu'))
+    const chip = within(screen.getByRole('group', { name: 'Filter languages by status' })).getByRole('button', { name: 'Retired (1)' })
+    await userEvent.click(chip)
+    expect(chip).toHaveFocus()
+  })
+
+  it('drops the focus request when the reload fails, so nothing moves focus afterwards', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    const original = mock.api.languages.listWithCounts.bind(mock.api.languages)
+    jest.spyOn(mock.api.languages, 'listWithCounts').mockRejectedValueOnce(new ApiError('Down')).mockImplementation(original)
+    await userEvent.click(row('zu').getByRole('button', { name: 'Activate zu' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Down')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the languages' }))
+    const chip = await screen.findByRole('button', { name: 'Retired (1)' })
+    await userEvent.click(chip)
+    expect(chip).toHaveFocus()
+  })
+
   it('says how word counts relate to the target under the table', async () => {
     render('user')
     await screen.findByRole('table')

@@ -195,8 +195,7 @@ export function ManifestEditor({ detail, languages, languageNames, items }: Mani
                   {/* A language retired after this manifest was made stays as its current value only (spec 017, D7). */}
                   {draft.langCode && !languages.some((l) => l.code === draft.langCode) ? (
                     <option value={draft.langCode}>
-                      {draft.langCode}
-                      {languageNames.has(draft.langCode) ? ` — ${languageNames.get(draft.langCode) ?? ''}` : ''}
+                      {languageNames.has(draft.langCode) ? `${languageNames.get(draft.langCode) ?? ''} (${draft.langCode})` : draft.langCode}
                     </option>
                   ) : null}
                   {languages.map((l) => (

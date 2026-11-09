@@ -117,6 +117,9 @@ function versionFailureText(error: unknown): string | null {
  * read-only for contributors. The document is checked against the app's schema in the browser before it is sent;
  * problems (the browser's or the server's 422) are listed and shown on the Form tab's fields.
  */
+/** Names are a nicety for a record's own retired language: until they load (or if they cannot), the code stands in. */
+const NO_NAMES: ReadonlyMap<string, string> = new Map()
+
 function ContentForm({ app, content: loaded, schemaVersions, targetRevision, schema, languages, languageNames, initialLang, editable, prepared, onCreateVersion, onDiscardPrepared }: ContentFormProps) {
   const api = useApi()
   const confirm = useConfirm()
@@ -430,15 +433,15 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const [preparing, setPreparing] = useState<string | null>(null)
 
   if (app.status === 'error' && isMissing(app.error)) return <AppNotFound id={appId} />
-  const failed = [app, languages, languageNames, loaded].find((r) => r.status === 'error')
+  const failed = [app, languages, loaded].find((r) => r.status === 'error')
   if (failed?.status === 'error') {
     if (app.status === 'ready' && contentId !== null && loaded.status === 'error' && isMissing(loaded.error)) {
       return <ContentNotFound app={app.data} contentId={contentId} revision={wanted} />
     }
-    const retry = () => [app, languages, languageNames, loaded].forEach((r) => r.reload())
+    const retry = () => [app, languages, loaded].forEach((r) => r.reload())
     return <LoadFailure message={`Couldn't load the content: ${errorMessage(failed.error)}`} onRetry={retry} />
   }
-  if (loaded.status !== 'ready' || languages.status !== 'ready' || languageNames.status !== 'ready') return <LoadState />
+  if (loaded.status !== 'ready' || languages.status !== 'ready') return <LoadState />
   const data = loaded.data
   const createVersion = async (revision: number, fromVersionId?: string) => {
     if (!data.content) return
@@ -464,7 +467,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
         targetRevision={prepared ? prepared.copy.schemaRevision : data.targetRevision}
         schema={prepared ? prepared.schema : data.schema}
         languages={languages.data}
-        languageNames={languageNames.data}
+        languageNames={languageNames.status === 'ready' ? languageNames.data : NO_NAMES}
         initialLang={params.get('lang') ?? ''}
         editable={canEdit(user.role)}
         prepared={prepared?.copy ?? null}
