@@ -1,0 +1,54 @@
+# Tasks: 017-language-status
+
+**Jira**: [CLT-122](https://curiouslearning.atlassian.net/browse/CLT-122) · **Input**: [spec.md](spec.md),
+[plan.md](plan.md), [research.md](research.md), [contracts/language-status-contract.md](contracts/language-status-contract.md).
+Front end only; the back end implements the same contract in parallel.
+
+Branch `017-language-status` from `main`. One commit per task: its tests (written first, seen failing), its code and its `[X]`;
+`npm run verify` passes before each (run in Docker: `node:22.23.3-bookworm-slim`, repo mounted). Subject
+`<type>(017-language-status): <TaskID> <summary>`, body `Spec: specs/017-language-status/tasks.md#<TaskID>`, trailer
+`Refs: CLT-122`. `[P]` tasks touch different files and may be built in parallel, but each is its own commit, in order.
+
+## Phase 1: Spec
+
+- [X] T001 Spec artifacts: `spec.md`, `plan.md`, `research.md`, `contracts/language-status-contract.md`, `tasks.md` (one `docs(017-language-status)` commit)
+
+## Phase 2: API client (foundation)
+
+- [ ] T002 Language fields end to end: `types.ts` (`LanguageStatus`, `LanguageScript`, `LanguageDirection`, `LanguageCounts`, `LanguageQuery`,
+      `PICKABLE_STATUSES`; `Language` gains `status`, `allowedTransitions`, `script`, `direction`, `counts`; `LanguageInput` gains optional `script`,
+      `direction`), `CmsApi.list(query?)`, decoders in `dto.ts` (`counts` members default 0, unknown status/script/direction rejected), `http/languages.ts`
+      (`?status=a,b` only when given; create sends `script`/`direction` and never `status`; PATCH sends them), mock records with `status` (`'active'` for the existing
+      fixtures plus one draft and one retired language), `script`, `direction`, `counts` derived from the mock library, `list` status filter (400 on unknown),
+      create as `draft` with defaults and script/direction validation; fix every spec and fixture reading `Language`; specs `dto.spec.ts`, `languages.spec.ts`, `createMockApi.spec.ts`
+- [ ] T003 Transitions and seeding: `LanguagesApi.setStatus(code, status): Promise<Language>` and `seedFromTemplate(code): Promise<SeedResult>`; `http/languages.ts`
+      (`POST /status` body `{status}`, `POST /seed-from-template`; 404/400/409 through the transport with the API message); mock: the contract's state machine
+      (five pairs, 409 `Cannot change language "<code>" from <from> to <to>`, editor role, 404), seeding rules (live `en` words with gloss and `template` tag and
+      sentences, skip existing texts, nothing for `en` itself or a missing `en`, 409 `Language "<code>" is not in setup` when not draft), DELETE 409 text ending
+      `; retire it instead`, manifest create/`langCode` change to a retired language 409 `Language "<code>" is retired`; specs `languages.spec.ts`, `createMockApi.spec.ts`
+
+## Phase 3: Pickers hide retired languages (US4; P2)
+
+- [ ] T004 Shared selector and global picker: `src/shared/hooks/usePickableLanguages.ts` (+ spec) over `list({ status: PICKABLE_STATUSES })`;
+      `CurrentLanguageProvider` uses the same query; `pickLanguage` falls back to English then the first pickable language without overwriting the stored value;
+      specs `CurrentLanguageProvider`/`LanguageSelector.spec.tsx` (retired not listed, stored retired falls back, picker refreshes after `refreshLanguages`)
+- [ ] T005 [P] Manifest pickers: `ManifestEditorPage` loads pickable languages, `ManifestEditor` keeps the manifest's current retired value as the only extra option (D7),
+      `LanguageChecklist` stays keyed by the manifest's `langCode`; specs `ManifestEditorPage.spec.tsx`, `ManifestEditor` and `LanguageChecklist.spec.tsx` (retired hidden, current kept, API 409 message shown)
+- [ ] T006 [P] App-contents and upload pickers: `ContentsTable`, `ContentFormPage`, `UploadPage` use `usePickableLanguages` (current/selected retired value kept); specs for each
+
+## Phase 4: Languages page and form (US1, US2, US3; P1)
+
+- [ ] T007 Language form: Script and Direction selects (defaults Latin/LTR), code helper text "Cannot be changed after creation", the create-only checkbox
+      "Seed asset lists from the English template" (seed after create, toast with counts, failure toast keeps the language), submit "Create language" / "Save changes";
+      `languageRules.ts` option lists and `seedSummary`; specs `LanguageForm.spec.tsx`, `languageRules.spec.ts` (US3 scenarios 1 to 6, jest-axe)
+- [ ] T008 Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group ("All N · Active N · In setup N · Retired N"), new columns
+      (Language with `code · script`, Status chip with text, Letters, Phonemes, Words, Sentences, games, Actions), the library note, empty-state for an empty filter;
+      `LanguagesPage.spec.tsx` (US1 scenarios 1 to 6, keyboard on the group, jest-axe)
+- [ ] T009 Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with the label table and fallback, Delete with the
+      "Retire it instead" hint), Retire via `useConfirm` with the contract text, success toast + `reload()` + `refreshLanguages()`, error toast + reload;
+      specs `LanguageRowActions.spec.tsx` and `LanguagesPage.spec.tsx` (US2 scenarios 1 to 6, focus into and back from the dialog, contributor read-only, jest-axe with the dialog open)
+
+## Phase 5: Delivery
+
+- [ ] T010 Delivery: `CHANGELOG.md` under `## [Unreleased]` linking the spec folder, `specs/017-language-status/test-plan.md` from the template (every acceptance scenario,
+      coverage, `verify` results), copy of the contract notes if the API changed meanwhile; final `npm run verify` and `npm run smoke:prod` if a browser is available
