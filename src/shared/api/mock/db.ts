@@ -9,6 +9,9 @@ import type {
   ItemKind,
   JsonObject,
   Language,
+  LanguageDirection,
+  LanguageScript,
+  LanguageStatus,
   LanguageWithCounts,
   Manifest,
   McpToken,
@@ -20,6 +23,7 @@ import type {
   SessionUser,
   VersionSuggestion,
 } from '../types'
+import { allowedTransitionsOf } from './languageStatus'
 import type { StoredReference } from './schema/references'
 
 /** A reserved core slug; `title` is set by its first core upload. */
@@ -48,7 +52,15 @@ export interface ItemRecord {
   demotedBy: string | null
 }
 
-export interface LanguageRecord extends Language {
+/** What the mock stores of a language; `allowedTransitions` and `counts` are derived on every read. */
+export interface LanguageRecord {
+  readonly code: string
+  displayName: string
+  displayNameNative: string
+  description: string
+  status: LanguageStatus
+  script: LanguageScript
+  direction: LanguageDirection
   readonly createdAt: string
 }
 
@@ -307,8 +319,8 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
   }
 }
 
-/** Counts distinct games (engine + core) per language and channel, like the server's Languages table. */
-export function withCounts(db: MockDb, language: Language): LanguageWithCounts {
+/** The language as the API returns it: derived transitions and live library counts, plus the games counts. */
+export function withCounts(db: MockDb, language: LanguageRecord): LanguageWithCounts {
   const games = (status: Channel) =>
     new Set(
       db.items
@@ -316,11 +328,29 @@ export function withCounts(db: MockDb, language: Language): LanguageWithCounts {
         .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
     ).size
   return {
+    ...toLanguage(db, language),
+    gamesInProduction: games('production'),
+    gamesInDevelopment: games('development'),
+  }
+}
+
+/** The `Language` resource: the record plus `allowedTransitions` and `counts` from the mock's own library data. */
+export function toLanguage(db: MockDb, language: LanguageRecord): Language {
+  const inLanguage = (rows: readonly { readonly languageCode: string }[]) => rows.filter((r) => r.languageCode === language.code).length
+  return {
     code: language.code,
     displayName: language.displayName,
     displayNameNative: language.displayNameNative,
     description: language.description,
-    gamesInProduction: games('production'),
-    gamesInDevelopment: games('development'),
+    status: language.status,
+    allowedTransitions: allowedTransitionsOf(language.status),
+    script: language.script,
+    direction: language.direction,
+    counts: {
+      graphemes: inLanguage(db.graphemes),
+      phonemes: inLanguage(db.phonemes),
+      words: inLanguage(db.words),
+      sentences: inLanguage(db.sentences),
+    },
   }
 }

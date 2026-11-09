@@ -57,14 +57,54 @@ export type SignInMethod =
 
 // ── Languages ────────────────────────────────────────────────────────────────
 
+export type LanguageStatus = 'draft' | 'active' | 'retired'
+export const LANGUAGE_STATUSES: readonly LanguageStatus[] = ['draft', 'active', 'retired']
+
+export type LanguageScript = 'Latin' | 'Bengali' | 'Arabic'
+export const LANGUAGE_SCRIPTS: readonly LanguageScript[] = ['Latin', 'Bengali', 'Arabic']
+
+export type LanguageDirection = 'ltr' | 'rtl'
+export const LANGUAGE_DIRECTIONS: readonly LanguageDirection[] = ['ltr', 'rtl']
+
+/** Live language-library items of a language (contract: `counts`). */
+export interface LanguageCounts {
+  readonly graphemes: number
+  readonly phonemes: number
+  readonly words: number
+  readonly sentences: number
+}
+
 export interface LanguageInput {
   readonly displayName: string
   readonly displayNameNative: string
   readonly description: string
+  /** Sent only when given; the API defaults to `Latin` / `ltr`. */
+  readonly script?: LanguageScript
+  readonly direction?: LanguageDirection
 }
 
-export interface Language extends LanguageInput {
+export interface Language {
   readonly code: string
+  readonly displayName: string
+  readonly displayNameNative: string
+  readonly description: string
+  readonly status: LanguageStatus
+  /** The statuses this one may move to, from the API's state machine; the front end never encodes the rules. */
+  readonly allowedTransitions: readonly LanguageStatus[]
+  readonly script: LanguageScript
+  readonly direction: LanguageDirection
+  readonly counts: LanguageCounts
+}
+
+export interface LanguageQuery {
+  /** Only languages in these statuses; omitted means all. */
+  readonly status?: readonly LanguageStatus[]
+}
+
+/** What seeding a language from the English template created. */
+export interface SeedResult {
+  readonly words: number
+  readonly sentences: number
 }
 
 export interface LanguageWithCounts extends Language {

@@ -59,7 +59,7 @@ describe('mock database', () => {
   it('leaves at least one language without content so it can be deleted', () => {
     const db = createDb(defaultSeed())
     const empty = db.languages.map((l) => withCounts(db, l)).filter((l) => l.gamesInProduction + l.gamesInDevelopment === 0)
-    expect(empty.map((l) => l.code)).toEqual(['zu'])
+    expect(empty.map((l) => l.code)).toEqual(['zu', 'bn'])
   })
 
   it('counts distinct games per language and channel', () => {

@@ -1,3 +1,4 @@
+import { aLanguage } from '@/test/languages'
 import { type InventoryItem, type ManifestEntry } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
@@ -78,7 +79,7 @@ describe('manifest model', () => {
       type: 'language' as const,
       entries: [entry({ engineSlug: 'a', langCode: 'en' }), entry({ engineSlug: 'b', langCode: 'sw' })],
     }
-    const languages = [{ code: 'sw', displayName: 'Swahili', displayNameNative: 'Kiswahili', description: '' }]
+    const languages = [aLanguage('sw', { displayName: 'Swahili', displayNameNative: 'Kiswahili' })]
     const { draft: next, dropped } = applyLanguage(draft, 'sw', languages)
     expect(next).toMatchObject({ langCode: 'sw', displayName: 'Swahili', displayNameNative: 'Kiswahili' })
     expect(next.entries.map((e) => e.engineSlug)).toEqual(['b'])

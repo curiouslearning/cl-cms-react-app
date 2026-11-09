@@ -68,6 +68,7 @@ describe('LanguageSelector (spec 007, US1)', () => {
     const select = await picker()
     expect(select).toHaveValue('en')
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Bengali (bn)',
       'English (en)',
       'Haitian Creole (haitian-creole)',
       'Hindi (hi)',
@@ -79,7 +80,7 @@ describe('LanguageSelector (spec 007, US1)', () => {
 
   it('takes the first language when there is no English', async () => {
     const seed = defaultSeed()
-    seed.languages = seed.languages.filter((l) => l.code !== 'en')
+    seed.languages = seed.languages.filter((l) => l.code !== 'en' && l.code !== 'bn')
     setup({ mock: createMockApi({ signedInAs: 'user', seed }) })
     expect(await picker()).toHaveValue('haitian-creole')
   })

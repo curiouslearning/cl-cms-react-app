@@ -70,21 +70,32 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.inventoryItem, { ...fx.contentItemJson, status: 'staging' }).status).toBe('production')
   })
 
-  it('reads languages with and without counts', () => {
-    expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({
+  it('reads languages with and without the games counts', () => {
+    const language = {
       code: 'sw',
       displayName: 'Swahili',
       displayNameNative: 'Kiswahili',
       description: 'East Africa',
-      gamesInProduction: 2,
-      gamesInDevelopment: 1,
+      status: 'active',
+      allowedTransitions: ['draft', 'retired'],
+      script: 'Latin',
+      direction: 'ltr',
+      counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
+    }
+    expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({ ...language, gamesInProduction: 2, gamesInDevelopment: 1 })
+    expect(decode(dto.language, fx.languageJson)).toEqual(language)
+  })
+
+  it('defaults missing completeness counts to 0 and rejects an unknown status, script or direction', () => {
+    expect(decode(dto.language, { ...fx.languageJson, counts: { words: 4 } }).counts).toEqual({
+      graphemes: 0,
+      phonemes: 0,
+      words: 4,
+      sentences: 0,
     })
-    expect(decode(dto.language, fx.languageJson)).toEqual({
-      code: 'sw',
-      displayName: 'Swahili',
-      displayNameNative: 'Kiswahili',
-      description: 'East Africa',
-    })
+    expect(() => decode(dto.language, { ...fx.languageJson, status: 'archived' })).toThrow('$.status')
+    expect(() => decode(dto.language, { ...fx.languageJson, script: 'Cyrillic' })).toThrow('$.script')
+    expect(() => decode(dto.language, { ...fx.languageJson, direction: 'ttb' })).toThrow('$.direction')
   })
 
   it('reads engines, content items, references and demotion cascades', () => {

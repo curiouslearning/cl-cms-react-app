@@ -16,7 +16,14 @@ describe('HTTP languages (US2)', () => {
   it('lists languages from GET /api/languages, without and with counts', async () => {
     const { fake, languages } = setup({ 'GET /api/languages': { json: [fx.languageJson] } })
     await expect(languages.list()).resolves.toEqual([
-      { code: 'sw', displayName: 'Swahili', displayNameNative: 'Kiswahili', description: 'East Africa' },
+      expect.objectContaining({
+        code: 'sw',
+        status: 'active',
+        allowedTransitions: ['draft', 'retired'],
+        script: 'Latin',
+        direction: 'ltr',
+        counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
+      }),
     ])
     await expect(languages.listWithCounts()).resolves.toEqual([
       expect.objectContaining({ code: 'sw', gamesInProduction: 2, gamesInDevelopment: 1 }),
@@ -24,10 +31,30 @@ describe('HTTP languages (US2)', () => {
     expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /api/languages', 'GET /api/languages'])
   })
 
+  it('sends the status filter as a comma-separated query only when given', async () => {
+    const { fake, languages } = setup({ 'GET /api/languages': { json: [fx.languageJson] } })
+    await languages.list({ status: ['draft', 'active'] })
+    await languages.list()
+    expect(fake.calls.map((c) => c.query)).toEqual([{ status: 'draft,active' }, {}])
+  })
+
   it('creates a language with POST /api/languages', async () => {
     const { fake, languages } = setup({ 'POST /api/languages': { status: 201, json: { ...fx.languageJson, code: 'yo' } } })
     await languages.create({ code: 'yo', ...input })
     expect(fake.only()).toMatchObject({ method: 'POST', path: '/api/languages', body: { code: 'yo', ...input } })
+  })
+
+  it('sends script and direction on create and update, and only the keys the strict API accepts', async () => {
+    const { fake, languages } = setup({
+      'POST /api/languages': { status: 201, json: fx.languageJson },
+      'PATCH /api/languages/yo': { json: fx.languageJson },
+    })
+    await languages.create({ code: 'yo', ...input, script: 'Arabic', direction: 'rtl' })
+    await languages.update('yo', { ...input, script: 'Bengali', direction: 'ltr' })
+    const [create, update] = fake.calls
+    expect(create?.body).toEqual({ code: 'yo', ...input, script: 'Arabic', direction: 'rtl' })
+    expect(update?.body).toEqual({ ...input, script: 'Bengali', direction: 'ltr' })
+    expect(Object.keys(create?.body as object)).not.toContain('status')
   })
 
   it('updates the display fields with PATCH /api/languages/{code}', async () => {

@@ -27,7 +27,7 @@ describe('LanguageForm (US2)', () => {
     await userEvent.type(card.getByLabelText('Display name'), 'Yoruba')
     await userEvent.click(card.getByRole('button', { name: 'Add language' }))
     expect(card.getByRole('alert')).toHaveTextContent('Lang code is required')
-    expect(controls.db.languages).toHaveLength(5)
+    expect(controls.db.languages).toHaveLength(6)
   })
 
   it('warns that the code is permanent', async () => {

@@ -8,8 +8,13 @@ const path = (code: string) => `/api/languages/${encodeURIComponent(code)}`
 /** Languages (contract: `/api/languages`). Both lists read the same collection (http-mapping.md, mismatch 6). */
 export function httpLanguages(transport: Transport): LanguagesApi {
   return {
-    list: () => transport.request('GET', '/api/languages', array(language)),
+    list: (query) => {
+      const status = query?.status
+      const url = status ? `/api/languages?status=${status.join(",")}` : '/api/languages'
+      return transport.request('GET', url, array(language))
+    },
     listWithCounts: () => transport.request('GET', '/api/languages', array(languageWithCounts)),
+    // The API's body schemas are strict (an unknown key is a 400): send exactly these keys, never `status`.
     create: (input) =>
       transport.send('POST', '/api/languages', {
         body: {
@@ -17,11 +22,19 @@ export function httpLanguages(transport: Transport): LanguagesApi {
           displayName: input.displayName,
           displayNameNative: input.displayNameNative,
           description: input.description,
+          script: input.script,
+          direction: input.direction,
         },
       }),
     update: (code, input) =>
       transport.send('PATCH', path(code), {
-        body: { displayName: input.displayName, displayNameNative: input.displayNameNative, description: input.description },
+        body: {
+          displayName: input.displayName,
+          displayNameNative: input.displayNameNative,
+          description: input.description,
+          script: input.script,
+          direction: input.direction,
+        },
       }),
     remove: (code) => transport.send('DELETE', path(code)),
   }

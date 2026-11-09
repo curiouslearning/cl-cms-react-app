@@ -2,7 +2,8 @@ import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from 
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
 import type { ContentRef, InventoryItem, ItemKind, Orientation, SignInMethod } from '../types'
-import { ORIENTATIONS } from '../types'
+import type { LanguageDirection, LanguageScript } from '../types'
+import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
   findCore,
   findEngine,
@@ -10,6 +11,7 @@ import {
   lineage,
   newId,
   toInventoryItem,
+  toLanguage,
   withCounts,
   type ItemRecord,
   type MockDb,
@@ -53,37 +55,68 @@ export function mockSession(rt: MockRuntime, google: FakeGoogle): SessionApi {
   }
 }
 
+const CREATE_KEYS = ['code', 'displayName', 'displayNameNative', 'description', 'script', 'direction']
+const UPDATE_KEYS = CREATE_KEYS.filter((k) => k !== 'code')
+
+/** Like the API's strict body schemas: any other key (for example `status`) is a 400. */
+function rejectUnknownKeys(input: object, allowed: readonly string[]): void {
+  const extra = Object.keys(input).filter((k) => !allowed.includes(k))
+  if (extra.length) throw badRequest(`Unrecognized key${extra.length === 1 ? '' : 's'}: ${extra.join(', ')}`)
+}
+
+function checkScript(script: string | undefined): LanguageScript {
+  if (script === undefined) return 'Latin'
+  const match = LANGUAGE_SCRIPTS.find((s) => s === script)
+  if (!match) throw badRequest(`Script must be one of ${LANGUAGE_SCRIPTS.join(', ')}`)
+  return match
+}
+
+function checkDirection(direction: string | undefined): LanguageDirection {
+  if (direction === undefined) return 'ltr'
+  const match = LANGUAGE_DIRECTIONS.find((d) => d === direction)
+  if (!match) throw badRequest(`Direction must be one of ${LANGUAGE_DIRECTIONS.join(', ')}`)
+  return match
+}
+
 export function mockLanguages(rt: MockRuntime): LanguagesApi {
   const sorted = () => [...rt.db.languages].sort((a, b) => a.code.localeCompare(b.code))
   return {
-    list: () =>
-      rt.call('signed-in', () =>
-        sorted().map(({ code, displayName, displayNameNative, description }) => ({
-          code,
-          displayName,
-          displayNameNative,
-          description,
-        })),
-      ),
+    list: (query) =>
+      rt.call('signed-in', () => {
+        const wanted = query?.status
+        for (const status of wanted ?? []) {
+          if (!LANGUAGE_STATUSES.includes(status)) throw badRequest(`Unknown status "${String(status)}"`)
+        }
+        return sorted()
+          .filter((l) => !wanted || wanted.includes(l.status))
+          .map((l) => toLanguage(rt.db, l))
+      }),
     listWithCounts: () => rt.call('signed-in', () => sorted().map((l) => withCounts(rt.db, l))),
     create: (input) =>
       rt.call('editor', () => {
+        rejectUnknownKeys(input, CREATE_KEYS)
         const code = input.code.trim().toLowerCase()
         const displayName = input.displayName.trim()
         if (!SLUG_PATTERN.test(code)) throw badRequest('Lang code must be lowercase letters, digits and dashes')
         if (!displayName) throw badRequest('Display name is required')
         if (findLanguage(rt.db, code)) throw badRequest(`Language "${code}" already exists`)
+        const script = checkScript(input.script)
+        const direction = checkDirection(input.direction)
         rt.db.languages.push({
           code,
           displayName,
           displayNameNative: input.displayNameNative.trim() || displayName,
           description: input.description.trim(),
+          status: 'draft',
+          script,
+          direction,
           createdAt: rt.nowIso(),
         })
         rt.touch()
       }),
     update: (code, input) =>
       rt.call('editor', () => {
+        rejectUnknownKeys(input, UPDATE_KEYS)
         const index = rt.db.languages.findIndex((l) => l.code === code)
         const current = rt.db.languages[index]
         if (!current) throw badRequest(`Language "${code}" not found`)
@@ -92,6 +125,8 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           displayName: input.displayName.trim() || current.displayName,
           displayNameNative: input.displayNameNative.trim() || current.displayNameNative,
           description: input.description.trim(),
+          script: input.script === undefined ? current.script : checkScript(input.script),
+          direction: input.direction === undefined ? current.direction : checkDirection(input.direction),
         }
         rt.touch()
       }),

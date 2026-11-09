@@ -17,7 +17,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 
 ## Phase 2: API client (foundation)
 
-- [ ] T002 Language fields end to end: `types.ts` (`LanguageStatus`, `LanguageScript`, `LanguageDirection`, `LanguageCounts`, `LanguageQuery`,
+- [X] T002 Language fields end to end: `types.ts` (`LanguageStatus`, `LanguageScript`, `LanguageDirection`, `LanguageCounts`, `LanguageQuery`,
       (no picker constant: pickable states come from the config, T011); `Language` gains `status`, `allowedTransitions`, `script`, `direction`, `counts`; `LanguageInput` gains optional `script`,
       `direction`), `CmsApi.list(query?)`, decoders in `dto.ts` (`counts` members default 0, unknown status/script/direction rejected), `http/languages.ts`
       (`?status=a,b` only when given; create sends `script`/`direction` and never `status`; PATCH sends them), mock records with `status` (`'active'` for the existing

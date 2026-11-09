@@ -1,14 +1,9 @@
+import { aLanguageWithCounts } from '@/test/languages'
+
 import { deleteBlockReason, normalizeCode, totalGames, validateLanguage } from './languageRules'
 
 const values = { code: 'yo', displayName: 'Yoruba', displayNameNative: '', description: '' }
-const lang = (gamesInProduction: number, gamesInDevelopment: number) => ({
-  code: 'x',
-  displayName: 'X',
-  displayNameNative: 'X',
-  description: '',
-  gamesInProduction,
-  gamesInDevelopment,
-})
+const lang = (production: number, development: number) => aLanguageWithCounts('x', { production, development })
 
 describe('language rules', () => {
   it('normalizes codes to trimmed lowercase', () => {

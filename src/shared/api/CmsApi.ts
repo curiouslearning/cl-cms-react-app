@@ -36,6 +36,7 @@ import type {
   InventoryItem,
   Language,
   LanguageInput,
+  LanguageQuery,
   LanguagePackUpload,
   LanguageWithCounts,
   ManifestDetail,
@@ -112,8 +113,10 @@ export interface SessionApi {
 }
 
 export interface LanguagesApi {
-  list(): Promise<Language[]>
+  /** All languages, or only those in `query.status`; pickers pass `PICKABLE_STATUSES`. */
+  list(query?: LanguageQuery): Promise<Language[]>
   listWithCounts(): Promise<LanguageWithCounts[]>
+  /** Creates the language as `draft`. */
   create(input: LanguageInput & { readonly code: string }): Promise<void>
   update(code: string, input: LanguageInput): Promise<void>
   remove(code: string): Promise<void>
