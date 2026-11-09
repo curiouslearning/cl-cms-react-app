@@ -146,6 +146,16 @@ describe('LanguageRowActions (spec 017, US2)', () => {
     expect(seed.getAttribute('aria-label')?.startsWith('Seed from template')).toBe(true)
   })
 
+  it('offers the seed action in the config\'s initial state, not by a status name', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const original = mock.api.stateMachines.get.bind(mock.api.stateMachines)
+    jest.spyOn(mock.api.stateMachines, 'get').mockImplementation(async (path) => ({ ...(await original(path)), initial: 'active' }))
+    render('user', mock)
+    await screen.findByRole('table')
+    expect(actionsOf('sw')).toContain('Seed from template')
+    expect(actionsOf('zu')).not.toContain('Seed from template')
+  })
+
   it('keeps focus on a button that is working: aria-disabled, not disabled, and a second click does nothing (WCAG 2.4.3)', async () => {
     const { mock } = render()
     await screen.findByRole('table')

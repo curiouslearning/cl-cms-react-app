@@ -3,26 +3,24 @@ import { Link, Outlet, useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { useRefreshLanguages } from '@/features/current-language'
-import { errorMessage, LANGUAGE_STATES_PATH, useApi, type LanguageStatus, type LanguageWithCounts } from '@/shared/api'
+import { errorMessage, LANGUAGE_STATES_PATH, useApi, type LanguageWithCounts } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useStateMachine } from '@/shared/hooks/useStateMachine'
 import { stateLabel } from '@/shared/lib/stateConfig'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Code, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
-import { StatusChip, type StatusTone } from '@/shared/ui/status-chip'
+import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { ALL, filterByStatus, type StatusFilter } from '../model/statusFilter'
+import { statusTone } from '../model/statusTone'
 import { LanguageRowActions } from './LanguageRowActions'
 import { LanguageStatusFilter } from './LanguageStatusFilter'
 import type { LanguagesOutletContext } from './outlet'
-
-/** How a status looks (colour only; the chip's text is the config's label, so state never rests on colour alone). */
-const STATUS_TONE: Readonly<Record<LanguageStatus, StatusTone>> = { draft: 'amber', active: 'green', retired: 'grey' }
 
 export function LanguagesPage() {
   const api = useApi()
@@ -141,7 +139,7 @@ export function LanguagesPage() {
                             </Muted>
                           </TableCell>
                           <TableCell>
-                            <StatusChip tone={STATUS_TONE[language.status]}>{stateLabel(states.data, language.status)}</StatusChip>
+                            <StatusChip tone={statusTone(language.status)}>{stateLabel(states.data, language.status)}</StatusChip>
                           </TableCell>
                           <TableCell>{language.counts.graphemes}</TableCell>
                           <TableCell>{language.counts.phonemes}</TableCell>

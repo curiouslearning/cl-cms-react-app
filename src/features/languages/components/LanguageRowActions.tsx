@@ -10,9 +10,6 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { deleteBlockReason, seedSummary } from '../model/languageRules'
 
-/** The status in which a language can be seeded from the English template (the API refuses it otherwise). */
-const SEEDABLE: LanguageStatus = 'draft'
-
 interface LanguageRowActionsProps {
   readonly language: LanguageWithCounts
   readonly config: StateMachineConfig
@@ -100,7 +97,8 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
           </Button>
         )
       })}
-      {language.status === SEEDABLE ? (
+      {/* Seeding is for a language still in setup: the state machine's initial state (the API refuses it otherwise). */}
+      {language.status === config.initial ? (
         <Button
           variant="outline"
           size="sm"
