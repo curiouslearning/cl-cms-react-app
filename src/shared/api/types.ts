@@ -107,6 +107,32 @@ export interface SeedResult {
   readonly sentences: number
 }
 
+/** A model's state machine as the API serves it at `GET /api/<model>/_states` (CLT-122, Addendum A2). */
+export interface StateConfig {
+  readonly value: string
+  readonly label: string
+  /** Whether pickers offer records in this state. */
+  readonly pickable: boolean
+}
+
+export interface TransitionConfig {
+  readonly from: string
+  readonly to: string
+  /** The action's name, e.g. "Retire". */
+  readonly label: string
+  /** When present, the action asks for confirmation with this text first. */
+  readonly confirm?: string
+}
+
+export interface StateMachineConfig {
+  readonly initial: string
+  readonly states: readonly StateConfig[]
+  readonly transitions: readonly TransitionConfig[]
+}
+
+/** The language state machine's config path. */
+export const LANGUAGE_STATES_PATH = '/api/languages/_states'
+
 export interface LanguageWithCounts extends Language {
   readonly gamesInProduction: number
   readonly gamesInDevelopment: number

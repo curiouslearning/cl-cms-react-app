@@ -140,9 +140,15 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         const index = rt.db.languages.findIndex((l) => l.code === code)
         const current = rt.db.languages[index]
         if (!current) throw notFound(`Language "${code}" not found`)
-        if (!LANGUAGE_STATUSES.includes(status)) throw badRequest(`Unknown status "${String(status)}"`)
-        if (!allowedTransitionsOf(current.status).includes(status)) {
-          throw new ApiError(`Cannot change language "${code}" from ${current.status} to ${status}`, 409)
+        if (!LANGUAGE_STATUSES.includes(status)) {
+          throw new ApiError(`Unknown status "${String(status)}"`, 400, { code: 'VALIDATION_ERROR' })
+        }
+        const allowed = allowedTransitionsOf(current.status)
+        if (!allowed.includes(status)) {
+          throw new ApiError(`Cannot change language "${code}" from ${current.status} to ${status}`, 409, {
+            code: 'INVALID_TRANSITION',
+            details: { from: current.status, to: status, allowed },
+          })
         }
         const next = { ...current, status }
         rt.db.languages[index] = next

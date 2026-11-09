@@ -154,18 +154,38 @@ describe('mock API: languages', () => {
     expect((await api.languages.list()).find((l) => l.code === 'yo')).toMatchObject({ script: 'Bengali', direction: 'ltr' })
   })
 
+  it('serves the language state config, from which the transitions derive', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const config = await api.stateMachines.get('/api/languages/_states')
+    expect(config.initial).toBe('draft')
+    expect(config.states.map((s) => [s.value, s.label, s.pickable])).toEqual([
+      ['draft', 'In setup', true],
+      ['active', 'Active', true],
+      ['retired', 'Retired', false],
+    ])
+    expect(config.transitions.find((t) => t.from === 'active' && t.to === 'retired')).toMatchObject({ label: 'Retire', confirm: expect.stringContaining('retired, not deleted') })
+    await expect(api.stateMachines.get('/api/nothing/_states')).rejects.toMatchObject({ status: 404 })
+    const all = await api.languages.list()
+    for (const language of all) {
+      const fromConfig = config.transitions.filter((t) => t.from === language.status).map((t) => t.to)
+      expect(language.allowedTransitions).toEqual(fromConfig)
+    }
+  })
+
   it('moves a language along the allowed transitions only, as an editor', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     await expect(api.languages.setStatus('zu', 'active')).resolves.toMatchObject({ status: 'active', allowedTransitions: ['draft', 'retired'] })
     await expect(api.languages.setStatus('zu', 'retired')).resolves.toMatchObject({ status: 'retired', allowedTransitions: ['active'] })
     await expect(api.languages.setStatus('zu', 'draft')).rejects.toMatchObject({
       status: 409,
+      code: 'INVALID_TRANSITION',
       message: 'Cannot change language "zu" from retired to draft',
+      details: { from: 'retired', to: 'draft', allowed: ['active'] },
     })
     await expect(api.languages.setStatus('zu', 'retired')).rejects.toMatchObject({ status: 409 })
     await expect(api.languages.setStatus('xx', 'active')).rejects.toMatchObject({ status: 404 })
     // @ts-expect-error the API answers 400 to an unknown status
-    await expect(api.languages.setStatus('zu', 'gone')).rejects.toMatchObject({ status: 400 })
+    await expect(api.languages.setStatus('zu', 'gone')).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
     const contributor = createMockApi({ signedInAs: 'contributor' })
     await expect(contributor.api.languages.setStatus('zu', 'active')).rejects.toMatchObject({ status: 403 })
   })

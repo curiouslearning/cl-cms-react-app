@@ -41,6 +41,7 @@ import type {
   LanguagePackUpload,
   LanguageWithCounts,
   SeedResult,
+  StateMachineConfig,
   ManifestDetail,
   ManifestDraft,
   ManifestEntry,
@@ -90,6 +91,7 @@ import type {
 export interface CmsApi {
   readonly session: SessionApi
   readonly languages: LanguagesApi
+  readonly stateMachines: StateMachinesApi
   readonly content: ContentApi
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
@@ -126,6 +128,11 @@ export interface LanguagesApi {
   /** Copies the English words and sentences into a draft language (idempotent); resolves to the created counts. */
   seedFromTemplate(code: string): Promise<SeedResult>
   remove(code: string): Promise<void>
+}
+
+/** State machine configs served by the API, read by path (spec 017: labels, pickable states, transitions). */
+export interface StateMachinesApi {
+  get(path: string): Promise<StateMachineConfig>
 }
 
 export interface ContentApi {

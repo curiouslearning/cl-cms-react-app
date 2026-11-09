@@ -39,6 +39,8 @@ import {
   type ReservedCore,
   type ReservedEngine,
   type SeedResult,
+  type StateMachineConfig,
+  type TransitionConfig,
   type ResolvedEntry,
   type Sentence,
   type SessionInfo,
@@ -162,6 +164,17 @@ export const languageWithCounts: Decoder<LanguageWithCounts> = object({
 })
 
 export const language: Decoder<Language> = map(languageWithCounts, ({ gamesInProduction: _p, gamesInDevelopment: _d, ...l }) => l)
+
+export const stateMachine: Decoder<StateMachineConfig> = object({
+  initial: string,
+  states: array(object({ value: string, label: string, pickable: boolean })),
+  transitions: array(
+    map(
+      object({ from: string, to: string, label: string, confirm: withDefault(nullable(string), null) }),
+      ({ confirm, ...t }): TransitionConfig => (confirm === null ? t : { ...t, confirm }),
+    ),
+  ),
+})
 
 export const seedResult: Decoder<SeedResult> = object({ words: number, sentences: number })
 
