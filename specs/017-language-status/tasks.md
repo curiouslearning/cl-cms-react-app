@@ -13,6 +13,8 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 
 - [X] T001 Spec artifacts: `spec.md`, `plan.md`, `research.md`, `contracts/language-status-contract.md`, `tasks.md` (one `docs(017-language-status)` commit)
 
+- [X] T012 Spec update: contract Addendum A (state config, typed `INVALID_TRANSITION`) and the orchestrator's decisions applied to spec, plan, research and tasks (one `docs(017-language-status)` commit, da7f01d; the subject says T012 although the line was added after)
+
 ## Phase 2: API client (foundation)
 
 - [ ] T002 Language fields end to end: `types.ts` (`LanguageStatus`, `LanguageScript`, `LanguageDirection`, `LanguageCounts`, `LanguageQuery`,
