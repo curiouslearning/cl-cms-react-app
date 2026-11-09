@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
 import { ReserveCoreCard, ReserveEngineCard } from './ReserveCards'
@@ -12,7 +13,7 @@ export function UploadPage() {
   const api = useApi()
   const user = useCurrentUser()
   const result = useAsync(async () => {
-    const [engines, cores, languages] = await Promise.all([api.slugs.engines(), api.slugs.cores(), api.languages.list()])
+    const [engines, cores, languages] = await Promise.all([api.slugs.engines(), api.slugs.cores(), loadPickableLanguages(api)])
     return { engines, cores, languages }
   }, [api])
   // Selections shared between cards: reserving a slug preselects it in the matching upload form.

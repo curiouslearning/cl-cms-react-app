@@ -6,6 +6,7 @@ import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type App, type ContentSummary, type Language } from '@/shared/api'
 import { buildLaunchUrl } from '@/shared/api/launchUrl'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -45,7 +46,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
   const editor = canEdit(user.role)
   const [params, setParams] = useSearchParams()
   const lang = params.get('lang') ?? ''
-  const languages = useAsync(() => api.languages.list(), [api])
+  const languages = useAsync(() => loadPickableLanguages(api), [api])
   const contents = useAsync(() => api.appContents.list(app.id, lang || undefined), [api, app.id, lang])
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)

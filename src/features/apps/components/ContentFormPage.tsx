@@ -20,6 +20,7 @@ import {
 } from '@/shared/api'
 import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -417,7 +418,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const [params] = useSearchParams()
   const wanted = revisionParam(params.get('schemaRevision'))
   const app = useAsync(() => api.apps.get(appId), [api, appId])
-  const languages = useAsync(() => api.languages.list(), [api])
+  const languages = useAsync(() => loadPickableLanguages(api), [api])
   const loaded = useAsync(() => load(api, appId, contentId, wanted), [api, appId, contentId, wanted])
   const [prepared, setPrepared] = useState<{ readonly copy: PreparedContentVersion; readonly schema: JsonObject } | null>(null)
   const [preparing, setPreparing] = useState<string | null>(null)

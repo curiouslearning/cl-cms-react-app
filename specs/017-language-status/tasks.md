@@ -38,7 +38,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
       specs `CurrentLanguageProvider`/`LanguageSelector.spec.tsx` (retired not listed, stored retired falls back, picker refreshes after `refreshLanguages`)
 - [X] T005 [P] Manifest pickers: `ManifestEditorPage` loads pickable languages, `ManifestEditor` keeps the manifest's current retired value as the only extra option (D7),
       `LanguageChecklist` stays keyed by the manifest's `langCode`; specs `ManifestEditorPage.spec.tsx`, `ManifestEditor` and `LanguageChecklist.spec.tsx` (retired hidden, current kept, API 409 message shown)
-- [ ] T006 [P] App-contents and upload pickers: `ContentsTable`, `ContentFormPage`, `UploadPage` use `usePickableLanguages` (current/selected retired value kept); specs for each
+- [X] T006 [P] App-contents and upload pickers: `ContentsTable`, `ContentFormPage`, `UploadPage` use `usePickableLanguages` (current/selected retired value kept); specs for each
 
 ## Phase 4: Languages page and form (US1, US2, US3; P1)
 
