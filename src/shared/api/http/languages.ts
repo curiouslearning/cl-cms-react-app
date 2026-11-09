@@ -10,7 +10,8 @@ export function httpLanguages(transport: Transport): LanguagesApi {
   return {
     list: (query) => {
       const status = query?.status
-      const url = status ? `/api/languages?status=${status.join(",")}` : '/api/languages'
+      // No filter, or an empty one, asks for every language (an empty `?status=` would be a 400).
+      const url = status && status.length > 0 ? `/api/languages?status=${status.map(encodeURIComponent).join(',')}` : '/api/languages'
       return transport.request('GET', url, array(language))
     },
     listWithCounts: () => transport.request('GET', '/api/languages', array(languageWithCounts)),

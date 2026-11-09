@@ -11,6 +11,14 @@ const isLanguageStatus = (value: string): value is LanguageStatus => LANGUAGE_ST
  * own loader; the config is loaded once per session.
  */
 export async function loadPickableLanguages(api: CmsApi): Promise<Language[]> {
-  const config = await loadStateMachine(api, LANGUAGE_STATES_PATH)
-  return api.languages.list({ status: pickableValues(config).filter(isLanguageStatus) })
+  let config
+  try {
+    config = await loadStateMachine(api, LANGUAGE_STATES_PATH)
+  } catch {
+    // Without the config the pickers keep working on every language (a retired one may show until the config loads).
+    return api.languages.list()
+  }
+  const status = pickableValues(config).filter(isLanguageStatus)
+  // No state is pickable: nothing to offer, and an empty filter would mean "all".
+  return status.length === 0 ? [] : api.languages.list({ status })
 }

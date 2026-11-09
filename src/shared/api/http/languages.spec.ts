@@ -38,6 +38,14 @@ describe('HTTP languages (US2)', () => {
     expect(fake.calls.map((c) => c.query)).toEqual([{ status: 'draft,active' }, {}])
   })
 
+  it('asks for every language when the status filter is empty, and encodes each status', async () => {
+    const { fake, languages } = setup({ 'GET /api/languages': { json: [fx.languageJson] } })
+    await languages.list({ status: [] })
+    // @ts-expect-error an unusual value must still be encoded, not break the query
+    await languages.list({ status: ['a b', 'c&d'] })
+    expect(fake.calls.map((c) => c.url)).toEqual(['/api/languages', '/api/languages?status=a%20b,c%26d'])
+  })
+
   it('creates a language with POST /api/languages', async () => {
     const { fake, languages } = setup({ 'POST /api/languages': { status: 201, json: { ...fx.languageJson, code: 'yo' } } })
     await languages.create({ code: 'yo', ...input })

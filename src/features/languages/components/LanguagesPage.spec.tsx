@@ -176,6 +176,16 @@ describe('LanguagesPage (US2)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
+
+  it('retries both the list and the config from one button when the config cannot be loaded', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const get = jest.spyOn(mock.api.stateMachines, 'get').mockRejectedValueOnce(new ApiError('Config unavailable'))
+    renderRoute(<LanguagesPage />, { path: '/languages', api: mock.api, controls: mock.controls, requireSession: true })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Config unavailable')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the languages' }))
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(get).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('LanguagesPage and the header\'s language picker (spec 007, T036)', () => {

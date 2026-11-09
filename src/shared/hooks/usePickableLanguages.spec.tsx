@@ -10,7 +10,7 @@ import { loadPickableLanguages } from './usePickableLanguages'
 function View() {
   const api = useApi()
   const result = useAsync(() => loadPickableLanguages(api), [api])
-  return <p>{result.status === 'ready' ? result.data.map((l) => l.code).join(',') : result.status}</p>
+  return <p>{result.status === 'ready' ? result.data.map((l) => l.code).join(',') || 'ready' : result.status}</p>
 }
 
 describe('loadPickableLanguages', () => {
@@ -45,9 +45,38 @@ describe('loadPickableLanguages', () => {
     expect(await screen.findByText('bn,en,haitian-creole,hi,sw')).toBeInTheDocument()
   })
 
-  it('shows the error when the config cannot be loaded', async () => {
+  it('falls back to every language when the config cannot be loaded, so pickers keep working', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.stateMachines, 'get').mockRejectedValue(new Error('Boom'))
+    render(
+      <ApiProvider api={api}>
+        <View />
+      </ApiProvider>,
+    )
+    expect(await screen.findByText('bn,en,haitian-creole,hi,sw,zu')).toBeInTheDocument()
+  })
+
+  it('returns nothing, without asking for languages, when no state is pickable', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.stateMachines, 'get').mockResolvedValue({
+      initial: 'draft',
+      states: [{ value: 'draft', label: 'In setup', pickable: false }],
+      transitions: [],
+    })
+    const list = jest.spyOn(api.languages, 'list')
+    render(
+      <ApiProvider api={api}>
+        <View />
+      </ApiProvider>,
+    )
+    expect(await screen.findByText('ready')).toBeInTheDocument()
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it('shows the error when even the fallback list cannot be loaded', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
-    controls.failNext('Boom')
+    jest.spyOn(api.stateMachines, 'get').mockRejectedValue(new Error('Boom'))
+    controls.failNext('Down')
     render(
       <ApiProvider api={api}>
         <View />

@@ -103,6 +103,15 @@ describe('LanguageSelector (spec 007, US1)', () => {
     expect(screen.getByRole('combobox')).toHaveValue('en')
   })
 
+  it('keeps working on every language when the state config cannot be loaded', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.stateMachines, 'get').mockRejectedValue(new Error('Boom'))
+    setup({ mock })
+    const select = await picker()
+    expect(select).toHaveValue('en')
+    expect(within(select).getAllByRole('option')).toHaveLength(6)
+  })
+
   it('remembers the choice in this browser', async () => {
     const first = setup()
     await userEvent.selectOptions(await picker(), 'sw')

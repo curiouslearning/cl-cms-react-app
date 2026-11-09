@@ -12,6 +12,7 @@ import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Code, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
@@ -38,6 +39,7 @@ export function LanguagesPage() {
   const changed = useRef<string | null>(null)
   const staff = canEdit(user.role)
 
+  const failure = result.status === 'error' ? result.error : states.status === 'error' ? states.error : null
   const listData = result.status === 'ready' ? result.data : null
   useEffect(() => {
     const code = changed.current
@@ -173,16 +175,17 @@ export function LanguagesPage() {
               </Muted>
             </>
           )
-        ) : (
-          <LoadState
-            error={
-              result.status === 'error'
-                ? errorMessage(result.error)
-                : states.status === 'error'
-                  ? errorMessage(states.error)
-                  : undefined
-            }
+        ) : result.status === 'error' || states.status === 'error' ? (
+          <LoadFailure
+            message={errorMessage(failure)}
+            onRetry={() => {
+              result.reload()
+              states.reload()
+            }}
+            retryLabel="Try again loading the languages"
           />
+        ) : (
+          <LoadState />
         )}
       </Card>
       {result.status === 'ready' ? (
