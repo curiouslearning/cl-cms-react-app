@@ -45,7 +45,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 - [X] T007 Language form: Script and Direction selects (defaults Latin/LTR), code helper text "Cannot be changed after creation", the create-only checkbox
       "Seed asset lists from the English template" (seed after create, toast with counts, failure toast keeps the language), submit "Create language" / "Save changes";
       `languageRules.ts` option lists and `seedSummary`; specs `LanguageForm.spec.tsx`, `languageRules.spec.ts` (US3 scenarios 1 to 6, jest-axe)
-- [ ] T008 (after T011) Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group (one chip per configured state plus All, labels from the config; seeded: "All N · Active N · In setup N · Retired N"), status chip label from the config, new columns
+- [X] T008 (after T011) Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group (one chip per configured state plus All, labels from the config; seeded: "All N · Active N · In setup N · Retired N"), status chip label from the config, new columns
       (Language with `code · script`, Status chip with text, Letters, Phonemes, Words, Sentences, games, Actions), the library note, empty-state for an empty filter;
       `LanguagesPage.spec.tsx` (US1 scenarios 1 to 6, keyboard on the group, jest-axe)
 - [ ] T009 (after T011) Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with label and `confirm` text from the config transition, a "Seed from template" action for `draft` rows calling `seedFromTemplate` with a counts toast and the API's 409 text, Delete with the

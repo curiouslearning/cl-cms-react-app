@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
 import { ApiError } from '@/shared/api'
@@ -17,20 +18,107 @@ const row = (code: string) => {
 }
 
 describe('LanguagesPage (US2)', () => {
-  it('lists languages with names, description and game counts', async () => {
+  it('lists languages with name, native name, code and script, status, completeness counts and game counts', async () => {
     render('user')
     const table = await screen.findByRole('table')
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((h) => h.textContent)
-    expect(headers).toEqual(['Lang code', 'Display name', 'Native name', 'Description', 'In production', 'In development', 'Actions'])
-    expect(row('hi').getByText('हिन्दी')).toBeInTheDocument()
-    expect(row('hi').getByText('Devanagari script')).toBeInTheDocument()
-    const [prod, dev] = row('en')
-      .getAllByRole('cell')
-      .slice(4, 6)
-      .map((c) => c.textContent)
-    expect([prod, dev]).toEqual(['3', '3'])
+    expect(headers).toEqual([
+      'Language',
+      'Status',
+      'Letters',
+      'Phonemes',
+      'Words',
+      'Sentences',
+      'In production',
+      'In development',
+      'Actions',
+    ])
+    const hindi = row('hi').getAllByRole('cell')
+    expect(hindi[0]).toHaveTextContent('Hindi')
+    expect(hindi[0]).toHaveTextContent('हिन्दी')
+    expect(hindi[0]).toHaveTextContent('hi · Latin')
+    expect(row('bn').getAllByRole('cell')[0]).toHaveTextContent('bn · Bengali')
+    const cells = row('en').getAllByRole('cell')
+    expect(cells[1]).toHaveTextContent('Active')
+    const counts = cells.slice(2, 6).map((c) => c.textContent)
+    expect(counts.every((c) => /^\d+$/.test(c ?? ''))).toBe(true)
+    expect(Number(counts[2])).toBeGreaterThan(0)
+    expect(cells.slice(6, 8).map((c) => c.textContent)).toEqual(['3', '3'])
+  })
+
+  it('shows the status as text from the API config, not by colour alone', async () => {
+    render('user')
+    await screen.findByRole('table')
+    expect(row('zu').getAllByRole('cell')[1]).toHaveTextContent('In setup')
+    expect(row('bn').getAllByRole('cell')[1]).toHaveTextContent('Retired')
+  })
+
+  it('filters by status with one pressed chip at a time, counting every language', async () => {
+    render('user')
+    await screen.findByRole('table')
+    const group = screen.getByRole('group', { name: 'Filter by status' })
+    const chips = within(group).getAllByRole('button')
+    expect(chips.map((c) => c.textContent)).toEqual(['All 6', 'In setup 1', 'Active 4', 'Retired 1'])
+    expect(chips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false'])
+    await userEvent.click(within(group).getByRole('button', { name: 'Retired 1' }))
+    expect(within(group).getByRole('button', { name: 'Retired 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group).getByRole('button', { name: 'All 6' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('bn', { selector: 'code' })).toBeInTheDocument()
+    expect(screen.queryByText('en', { selector: 'code' })).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: 'All 6' }))
+    expect(screen.getByText('en', { selector: 'code' })).toBeInTheDocument()
+  })
+
+  it('reaches the chips with the keyboard and toggles them with Space', async () => {
+    render('user')
+    await screen.findByRole('table')
+    const group = screen.getByRole('group', { name: 'Filter by status' })
+    within(group).getByRole('button', { name: 'In setup 1' }).focus()
+    await userEvent.keyboard(' ')
+    expect(within(group).getByRole('button', { name: 'In setup 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('zu', { selector: 'code' })).toBeInTheDocument()
+    expect(screen.queryByText('hi', { selector: 'code' })).not.toBeInTheDocument()
+  })
+
+  it('names a filter that matches nothing instead of an empty table', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    for (const l of mock.controls.db.languages) if (l.status === 'retired') l.status = 'active'
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    await userEvent.click(within(screen.getByRole('group', { name: 'Filter by status' })).getByRole('button', { name: 'Retired 0' }))
+    expect(screen.getByText('No languages in this status.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('says how word counts relate to the target under the table', async () => {
+    render('user')
+    await screen.findByRole('table')
+    expect(
+      screen.getByText('Word counts show items in the language library; the target set is 500–1,000 words per language.'),
+    ).toBeInTheDocument()
+  })
+
+  it('follows the config: a state label the API renames shows renamed', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const original = mock.api.stateMachines.get.bind(mock.api.stateMachines)
+    jest.spyOn(mock.api.stateMachines, 'get').mockImplementation(async (path) => {
+      const config = await original(path)
+      return { ...config, states: config.states.map((s) => (s.value === 'draft' ? { ...s, label: 'Setting up' } : s)) }
+    })
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    expect(row('zu').getAllByRole('cell')[1]).toHaveTextContent('Setting up')
+    expect(screen.getByRole('button', { name: 'Setting up 1' })).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations, with a status filter pressed too', async () => {
+    const { container } = render('user')
+    await screen.findByRole('table')
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(screen.getByRole('group', { name: 'Filter by status' })).getByRole('button', { name: 'Retired 1' }))
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   it('offers add and edit to editors', async () => {
