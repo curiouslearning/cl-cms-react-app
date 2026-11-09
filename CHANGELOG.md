@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Language status** ([spec](specs/017-language-status/spec.md), CLT-122): languages are **In setup**, **Active** or
+  **Retired**. The Languages page shows each language's status, script, and counts of letters, phonemes, words and
+  sentences; chips ("All", then one per status) filter the list; each row offers Edit, the status moves the API allows
+  (named by the API, for example "Activate", "Retire", "Reactivate"; "Retire" asks first), "Seed from template" while in
+  setup, and Delete. The add/edit form gains **Script** (Latin, Bengali, Arabic) and **Direction** (LTR, RTL), and, on
+  create, "Seed asset lists from the English template".
+- **Retired languages are hidden from every language picker** (header picker, manifests, upload, app contents) through one
+  shared selector; a stored current language that is retired falls back to English, then the first available one.
+- **State machine config**: `CmsApi.stateMachines.get(path)` and a generic `useStateMachine(path)` hook read a model's
+  state config (`GET /api/languages/_states`: labels, pickable states, transitions with confirmation text), cached for the
+  session; no status label or transition rule lives in the UI. `CmsApi.languages` gains `list({ status })`,
+  `setStatus` and `seedFromTemplate`; the mock mirrors the API (state machine, typed `INVALID_TRANSITION` 409, seeding,
+  strict request bodies, retired languages refused for new language manifests).
+
 - **Language library** ([spec](specs/016-language-library/spec.md), CLT-121): a new **Library** page (`/library`) for one
   language's letters and sounds, phonemes, syllables, words and sentences, as tabs with counts. A filter bar narrows by
   audio state, by the app that uses an item and by text, and says "Showing X of N · snapshot <id>"; the table shows each

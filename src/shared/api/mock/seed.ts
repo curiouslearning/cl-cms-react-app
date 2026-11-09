@@ -420,11 +420,12 @@ export function defaultSeed(): MockDb {
   const seed: MockDb = {
     session: { configured: true, provider: 'mock', user: null },
     languages: [
-      { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', createdAt: at(1) },
-      { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', createdAt: at(1) },
-      { code: 'hi', displayName: 'Hindi', displayNameNative: 'हिन्दी', description: 'Devanagari script', createdAt: at(1) },
-      { code: 'sw', displayName: 'Swahili', displayNameNative: 'Kiswahili', description: 'East Africa', createdAt: at(1) },
-      { code: 'zu', displayName: 'Zulu', displayNameNative: 'isiZulu', description: 'Planned for 2027', createdAt: at(29) },
+      { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
+      { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
+      { code: 'hi', displayName: 'Hindi', displayNameNative: 'हिन्दी', description: 'Devanagari script', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
+      { code: 'sw', displayName: 'Swahili', displayNameNative: 'Kiswahili', description: 'East Africa', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
+      { code: 'zu', displayName: 'Zulu', displayNameNative: 'isiZulu', description: 'Planned for 2027', status: 'draft', script: 'Latin', direction: 'ltr', createdAt: at(29) },
+      { code: 'bn', displayName: 'Bengali', displayNameNative: 'বাংলা', description: 'Pilot ended', status: 'retired', script: 'Bengali', direction: 'ltr', createdAt: at(2) },
     ],
     engineSlugs: ['feed-the-monster', 'number-hop', 'sight-words', 'story-reader', 'word-garden'],
     engines: [

@@ -34,6 +34,7 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
   return {
     session: guardNamespace(api.session, generation, notify),
     languages: guardNamespace(api.languages, generation, notify),
+    stateMachines: guardNamespace(api.stateMachines, generation, notify),
     content: guardNamespace(api.content, generation, notify),
     slugs: guardNamespace(api.slugs, generation, notify),
     uploads: guardNamespace(api.uploads, generation, notify),

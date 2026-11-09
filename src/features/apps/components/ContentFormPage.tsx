@@ -20,6 +20,8 @@ import {
 } from '@/shared/api'
 import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -76,6 +78,8 @@ interface ContentFormProps {
   /** That revision's authoring schema (`app.schema` for the active one). */
   readonly schema: JsonObject
   readonly languages: readonly Language[]
+  /** Every language's name, retired ones too, for a record's own language that is not offered. */
+  readonly languageNames: ReadonlyMap<string, string>
   /** The language preselected for a new content (`?lang=`). */
   readonly initialLang: string
   readonly editable: boolean
@@ -113,7 +117,10 @@ function versionFailureText(error: unknown): string | null {
  * read-only for contributors. The document is checked against the app's schema in the browser before it is sent;
  * problems (the browser's or the server's 422) are listed and shown on the Form tab's fields.
  */
-function ContentForm({ app, content: loaded, schemaVersions, targetRevision, schema, languages, initialLang, editable, prepared, onCreateVersion, onDiscardPrepared }: ContentFormProps) {
+/** Names are a nicety for a record's own retired language: until they load (or if they cannot), the code stands in. */
+const NO_NAMES: ReadonlyMap<string, string> = new Map()
+
+function ContentForm({ app, content: loaded, schemaVersions, targetRevision, schema, languages, languageNames, initialLang, editable, prepared, onCreateVersion, onDiscardPrepared }: ContentFormProps) {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -134,7 +141,9 @@ function ContentForm({ app, content: loaded, schemaVersions, targetRevision, sch
   const inFlight = useRef(false)
   const options = languages.map((l) => ({ code: l.code, label: `${l.displayName} (${l.code})` }))
   // A content of a language the CMS no longer has (or an unknown `?lang=`) keeps its code as an option.
-  if (langCode && !languages.some((l) => l.code === langCode)) options.push({ code: langCode, label: langCode })
+  if (langCode && !languages.some((l) => l.code === langCode)) {
+    options.push({ code: langCode, label: languageNames.has(langCode) ? `${languageNameOf(languageNames, langCode)} (${langCode})` : langCode })
+  }
 
   const target = schemaVersions.find((v) => v.revision === targetRevision) ?? null
   const targetName = target ? `${target.schemaVersion} (revision ${String(target.revision)}${target.active ? ', active' : ''})` : app.schemaVersion
@@ -417,7 +426,8 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const [params] = useSearchParams()
   const wanted = revisionParam(params.get('schemaRevision'))
   const app = useAsync(() => api.apps.get(appId), [api, appId])
-  const languages = useAsync(() => api.languages.list(), [api])
+  const languages = useAsync(() => loadPickableLanguages(api), [api])
+  const languageNames = useLanguageNames()
   const loaded = useAsync(() => load(api, appId, contentId, wanted), [api, appId, contentId, wanted])
   const [prepared, setPrepared] = useState<{ readonly copy: PreparedContentVersion; readonly schema: JsonObject } | null>(null)
   const [preparing, setPreparing] = useState<string | null>(null)
@@ -457,6 +467,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
         targetRevision={prepared ? prepared.copy.schemaRevision : data.targetRevision}
         schema={prepared ? prepared.schema : data.schema}
         languages={languages.data}
+        languageNames={languageNames.status === 'ready' ? languageNames.data : NO_NAMES}
         initialLang={params.get('lang') ?? ''}
         editable={canEdit(user.role)}
         prepared={prepared?.copy ?? null}

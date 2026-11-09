@@ -2,6 +2,7 @@ import type { CmsApi } from '../CmsApi'
 import type { Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
+import { mockStateMachines } from './stateMachines'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
@@ -69,6 +70,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
   const api: CmsApi = {
     session: mockSession(rt, google),
     languages: mockLanguages(rt),
+    stateMachines: mockStateMachines(rt),
     content: mockContent(rt),
     slugs: mockSlugs(rt),
     uploads: mockUploads(rt),

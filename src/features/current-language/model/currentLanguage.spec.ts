@@ -1,8 +1,8 @@
-import type { Language } from '@/shared/api'
+import { aLanguage } from '@/test/languages'
 
 import { browserLanguageStore, DEFAULT_LANGUAGE, LANGUAGE_KEY, pickLanguage } from './currentLanguage'
 
-const lang = (code: string): Language => ({ code, displayName: code, displayNameNative: code, description: '' })
+const lang = (code: string) => aLanguage(code)
 const LIST = [lang('haitian-creole'), lang('en'), lang('sw')]
 
 describe('pickLanguage (spec 007, US1)', () => {

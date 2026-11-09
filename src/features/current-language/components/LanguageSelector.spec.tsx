@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 import { Link, Outlet } from 'react-router'
@@ -63,7 +63,7 @@ describe('LanguageSelector (spec 007, US1)', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(() => jest.restoreAllMocks())
 
-  it('lists every language, with English chosen when nothing is remembered', async () => {
+  it('lists every pickable language (in setup and active, not retired), with English chosen when nothing is remembered', async () => {
     setup()
     const select = await picker()
     expect(select).toHaveValue('en')
@@ -82,6 +82,34 @@ describe('LanguageSelector (spec 007, US1)', () => {
     seed.languages = seed.languages.filter((l) => l.code !== 'en')
     setup({ mock: createMockApi({ signedInAs: 'user', seed }) })
     expect(await picker()).toHaveValue('haitian-creole')
+  })
+
+  it('falls back to English when the remembered language is retired, without overwriting the remembered one', async () => {
+    window.localStorage.setItem(LANGUAGE_KEY, 'bn')
+    setup()
+    expect(await picker()).toHaveValue('en')
+    expect(window.localStorage.getItem(LANGUAGE_KEY)).toBe('bn')
+  })
+
+  it('drops a language retired meanwhile at the next navigation, and falls back if it was the chosen one', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    window.localStorage.setItem(LANGUAGE_KEY, 'sw')
+    setup({ mock })
+    expect(await picker()).toHaveValue('sw')
+    await mock.api.languages.setStatus('sw', 'retired')
+    await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
+    expect(await screen.findByText('elsewhere page')).toBeInTheDocument()
+    await waitFor(() => expect(within(screen.getByRole('combobox')).queryByRole('option', { name: /Swahili/ })).toBeNull())
+    expect(screen.getByRole('combobox')).toHaveValue('en')
+  })
+
+  it('keeps working on every language when the state config cannot be loaded', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.stateMachines, 'get').mockRejectedValue(new Error('Boom'))
+    setup({ mock })
+    const select = await picker()
+    expect(select).toHaveValue('en')
+    expect(within(select).getAllByRole('option')).toHaveLength(6)
   })
 
   it('remembers the choice in this browser', async () => {

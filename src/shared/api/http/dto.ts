@@ -4,6 +4,9 @@
  * required; the free-text `userType` is kept as it is, known or not (contracts/http-mapping.md, mismatch 5).
  */
 import {
+  LANGUAGE_DIRECTIONS,
+  LANGUAGE_SCRIPTS,
+  LANGUAGE_STATUSES,
   ORIENTATIONS,
   ROLES,
   type AllowedUser,
@@ -22,6 +25,7 @@ import {
   type InventoryItem,
   type ItemKind,
   type Language,
+  type LanguageCounts,
   type LanguageWithCounts,
   type ManifestDetail,
   type ManifestSummary,
@@ -34,6 +38,9 @@ import {
   type RebuildStateName,
   type ReservedCore,
   type ReservedEngine,
+  type SeedResult,
+  type StateMachineConfig,
+  type TransitionConfig,
   type ResolvedEntry,
   type Sentence,
   type SessionInfo,
@@ -135,21 +142,41 @@ export const sessionAnswer: Decoder<SessionAnswer> = (value, path) => {
 
 // ── Languages and content ────────────────────────────────────────────────────
 
+const languageCounts: Decoder<LanguageCounts> = object({
+  graphemes: withDefault(number, 0),
+  phonemes: withDefault(number, 0),
+  words: withDefault(number, 0),
+  sentences: withDefault(number, 0),
+})
+
 export const languageWithCounts: Decoder<LanguageWithCounts> = object({
   code: string,
   displayName: string,
   displayNameNative: string,
   description: string,
-  gamesInProduction: number,
-  gamesInDevelopment: number,
+  status: oneOf(LANGUAGE_STATUSES),
+  allowedTransitions: array(oneOf(LANGUAGE_STATUSES)),
+  script: oneOf(LANGUAGE_SCRIPTS),
+  direction: oneOf(LANGUAGE_DIRECTIONS),
+  counts: languageCounts,
+  gamesInProduction: withDefault(number, 0),
+  gamesInDevelopment: withDefault(number, 0),
 })
 
-export const language: Decoder<Language> = map(languageWithCounts, (l) => ({
-  code: l.code,
-  displayName: l.displayName,
-  displayNameNative: l.displayNameNative,
-  description: l.description,
-}))
+export const language: Decoder<Language> = map(languageWithCounts, ({ gamesInProduction: _p, gamesInDevelopment: _d, ...l }) => l)
+
+export const stateMachine: Decoder<StateMachineConfig> = object({
+  initial: string,
+  states: array(object({ value: string, label: string, pickable: boolean })),
+  transitions: array(
+    map(
+      object({ from: string, to: string, label: string, confirm: withDefault(nullable(string), null) }),
+      ({ confirm, ...t }): TransitionConfig => (confirm === null ? t : { ...t, confirm }),
+    ),
+  ),
+})
+
+export const seedResult: Decoder<SeedResult> = object({ words: number, sentences: number })
 
 export const engine: Decoder<Engine> = object({
   slug: string,

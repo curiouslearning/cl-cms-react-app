@@ -44,6 +44,42 @@ describe('ManifestEditorPage (US4)', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: 'Edit manifest' })).toBeInTheDocument())
   })
 
+  it('does not offer retired languages, but keeps a manifest\'s own retired language as its current value (spec 017)', async () => {
+    const created = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const card = within(await editor('New manifest'))
+    await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
+    const options = within(card.getByLabelText('Language code')).getAllByRole('option').map((o) => o.textContent)
+    expect(options.some((o) => o?.includes('bn'))).toBe(false)
+    expect(options.some((o) => o?.includes('zu'))).toBe(true)
+    created.unmount()
+    const retired = renderApp({
+      url: '/manifests/mf-en',
+      signedInAs: 'user',
+      beforeRender: ({ db }) => {
+        const english = db.languages.find((l) => l.code === 'en')
+        if (english) english.status = 'retired'
+      },
+    })
+    const edit = within(await editor())
+    const select = edit.getByLabelText('Language code')
+    expect(select).toHaveValue('en')
+    expect(within(select).getByRole('option', { name: 'English (en)' })).toBeInTheDocument()
+    expect(within(select).getAllByRole('option').filter((o) => o.textContent?.includes('(en)'))).toHaveLength(1)
+    retired.unmount()
+  })
+
+  it('shows the API refusal when the chosen language was retired meanwhile (409)', async () => {
+    const { controls } = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const card = within(await editor('New manifest'))
+    await userEvent.type(card.getByLabelText('Name / title'), 'Hindi')
+    await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
+    await userEvent.selectOptions(card.getByLabelText('Language code'), 'hi')
+    const hindi = controls.db.languages.find((l) => l.code === 'hi')
+    if (hindi) hindi.status = 'retired'
+    await userEvent.click(card.getByRole('button', { name: 'Save manifest' }))
+    expect(await card.findByRole('alert')).toHaveTextContent('Language "hi" is retired')
+  })
+
   it('refuses to save without a name or a language', async () => {
     const { controls } = renderApp({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))

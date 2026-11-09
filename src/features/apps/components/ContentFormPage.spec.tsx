@@ -52,6 +52,33 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(screen.getByRole('button', { name: 'Load from file' })).toBeInTheDocument()
   })
 
+  it('does not offer retired languages in the content language select, but keeps the content\'s own (spec 017)', async () => {
+    render(`${NEW}?lang=sw`)
+    await ready()
+    const select = screen.getByRole('combobox', { name: 'Content language' })
+    expect(within(select).queryByRole('option', { name: /Bengali/ })).toBeNull()
+    expect(within(select).getByRole('option', { name: /Zulu/ })).toBeInTheDocument()
+  })
+
+  it('still opens the editor when the language names cannot be loaded, showing the code instead (spec 017)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const original = mock.api.languages.list.bind(mock.api.languages)
+    jest.spyOn(mock.api.languages, 'list').mockImplementation((query) => (query ? original(query) : Promise.reject(new Error('Names down'))))
+    render(`${NEW}?lang=bn`, 'user', mock)
+    await ready()
+    const select = screen.getByRole('combobox', { name: 'Content language' })
+    expect(select).toHaveValue('bn')
+    expect(within(select).getByRole('option', { name: 'bn' })).toBeInTheDocument()
+  })
+
+  it('keeps a retired language as the value when the address names it (spec 017, D7)', async () => {
+    render(`${NEW}?lang=bn`)
+    await ready()
+    const select = screen.getByRole('combobox', { name: 'Content language' })
+    expect(select).toHaveValue('bn')
+    expect(within(select).getByRole('option', { name: 'Bengali (bn)' })).toBeInTheDocument()
+  })
+
   it('starts a new content from the schema’s defaults, in the filter’s language (scenario 18)', async () => {
     render(`${NEW}?lang=sw`)
     expect(await ready()).toHaveValue('')

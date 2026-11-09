@@ -97,6 +97,14 @@ describe('upload forms (US5)', () => {
     expect(controls.db.items.find((i) => i.langCode === 'zu')).toMatchObject({ engineSlug: 'feed-the-monster', hasIcon: true, status: 'development' })
   })
 
+  it('does not offer retired languages for a language pack (spec 017)', async () => {
+    render()
+    const lang = await card('Upload language pack ZIP')
+    const options = within(lang.getByLabelText('Language')).getAllByRole('option').map((o) => o.textContent)
+    expect(options.some((o) => o?.includes('Bengali'))).toBe(false)
+    expect(options.some((o) => o?.includes('Zulu'))).toBe(true)
+  })
+
   it('requires a core for core-level engines', async () => {
     render()
     const lang = await card('Upload language pack ZIP')

@@ -36,8 +36,12 @@ import type {
   InventoryItem,
   Language,
   LanguageInput,
+  LanguageQuery,
+  LanguageStatus,
   LanguagePackUpload,
   LanguageWithCounts,
+  SeedResult,
+  StateMachineConfig,
   ManifestDetail,
   ManifestDraft,
   ManifestEntry,
@@ -87,6 +91,7 @@ import type {
 export interface CmsApi {
   readonly session: SessionApi
   readonly languages: LanguagesApi
+  readonly stateMachines: StateMachinesApi
   readonly content: ContentApi
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
@@ -112,11 +117,22 @@ export interface SessionApi {
 }
 
 export interface LanguagesApi {
-  list(): Promise<Language[]>
+  /** All languages, or only those in `query.status`; pickers pass `PICKABLE_STATUSES`. */
+  list(query?: LanguageQuery): Promise<Language[]>
   listWithCounts(): Promise<LanguageWithCounts[]>
+  /** Creates the language as `draft`. */
   create(input: LanguageInput & { readonly code: string }): Promise<void>
   update(code: string, input: LanguageInput): Promise<void>
+  /** Moves the language to `status`; the API refuses (409) a move its state machine does not allow. */
+  setStatus(code: string, status: LanguageStatus): Promise<Language>
+  /** Copies the English words and sentences into a draft language (idempotent); resolves to the created counts. */
+  seedFromTemplate(code: string): Promise<SeedResult>
   remove(code: string): Promise<void>
+}
+
+/** State machine configs served by the API, read by path (spec 017: labels, pickable states, transitions). */
+export interface StateMachinesApi {
+  get(path: string): Promise<StateMachineConfig>
 }
 
 export interface ContentApi {

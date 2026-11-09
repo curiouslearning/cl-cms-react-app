@@ -33,7 +33,10 @@ function Button({ variant, size, asChild = false, children, ...props }: ButtonPr
   const look = VARIANTS[variant ?? 'default']
   const { sx, ...scale } = SIZES[size ?? 'default']
   const linkLook = variant === 'link' ? { minWidth: 0, p: 0, textDecoration: 'underline', textUnderlineOffset: 4 } : {}
-  const common = { ...look, ...scale, sx: { ...sx, ...linkLook } }
+  // A working button is `aria-disabled` (it keeps focus): dimmed and no pointer, but still readable: 0.7 keeps the primary text at 3.25:1 on white
+  // (light theme) and 4.2:1 on the dark paper, above the 3:1 of WCAG 1.4.11 (not MUI's disabled grey, which is below it).
+  const busyLook = { '&[aria-disabled="true"]': { opacity: 0.7, cursor: 'default' } }
+  const common = { ...look, ...scale, sx: { ...sx, ...linkLook, ...busyLook } }
 
   if (asChild) {
     const child = Children.only(children)

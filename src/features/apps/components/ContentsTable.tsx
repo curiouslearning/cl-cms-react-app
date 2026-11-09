@@ -6,6 +6,8 @@ import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type App, type ContentSummary, type Language } from '@/shared/api'
 import { buildLaunchUrl } from '@/shared/api/launchUrl'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
+import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -23,10 +25,20 @@ import { useToast } from '@/shared/ui/toast-context'
 import { contentPath, newContentPath } from '../model/appRules'
 import { contentFlags, launchBlocked } from '../model/contentFlags'
 
-/** The filter's options: every CMS language, plus the filtered code when the CMS doesn't know it (research R7). */
-function languageOptions(languages: readonly Language[], selected: string): { code: string; label: string }[] {
+/**
+ * The filter's options: the pickable languages, plus the filtered code when it is not among them (a retired language, or one
+ * the CMS doesn't know: research R7), shown by its name when it has one.
+ */
+function languageOptions(
+  languages: readonly Language[],
+  selected: string,
+  names: ReadonlyMap<string, string> | null,
+): { code: string; label: string }[] {
   const options = languages.map((l) => ({ code: l.code, label: `${l.displayName} (${l.code})` }))
-  if (selected && !languages.some((l) => l.code === selected)) options.push({ code: selected, label: selected })
+  if (selected && !languages.some((l) => l.code === selected)) {
+    const name = names?.get(selected)
+    options.push({ code: selected, label: name ? `${name} (${selected})` : selected })
+  }
   return options
 }
 
@@ -45,13 +57,15 @@ export function ContentsTable({ app }: { readonly app: App }) {
   const editor = canEdit(user.role)
   const [params, setParams] = useSearchParams()
   const lang = params.get('lang') ?? ''
-  const languages = useAsync(() => api.languages.list(), [api])
+  const languages = useAsync(() => loadPickableLanguages(api), [api])
+  const names = useLanguageNames()
   const contents = useAsync(() => api.appContents.list(app.id, lang || undefined), [api, app.id, lang])
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const inFlight = useRef(false)
   const known = languages.status === 'ready' ? languages.data : []
-  const languageName = (code: string) => known.find((l) => l.code === code)?.displayName ?? code
+  const knownNames = names.status === 'ready' ? names.data : null
+  const languageName = (code: string) => languageNameOf(knownNames, code)
 
   const filter = (code: string) => {
     setParams(
@@ -102,7 +116,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
           <Label htmlFor={`${id}-lang`}>Filter by language</Label>
           <NativeSelect id={`${id}-lang`} value={lang} onChange={(e) => filter(e.target.value)}>
             <option value="">All languages</option>
-            {languageOptions(known, lang).map((o) => (
+            {languageOptions(known, lang, knownNames).map((o) => (
               <option key={o.code} value={o.code}>
                 {o.label}
               </option>

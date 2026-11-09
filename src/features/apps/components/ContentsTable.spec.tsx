@@ -68,6 +68,32 @@ describe('ContentsTable (spec 008, US4)', () => {
     expect(region.getByRole('combobox', { name: 'Filter by language' })).toHaveValue('sw')
   })
 
+  it('hides retired languages from the filter, but keeps one that ?lang= already names (spec 017)', async () => {
+    render('user', undefined, `/apps/${FTM}`)
+    const region = await contents()
+    const filter = await region.findByRole('combobox', { name: 'Filter by language' })
+    expect(within(filter).queryByRole('option', { name: /Bengali/ })).toBeNull()
+    expect(within(filter).getByRole('option', { name: /Zulu/ })).toBeInTheDocument()
+  })
+
+  it('keeps a retired language as the filter value when ?lang= names it (spec 017, D7)', async () => {
+    render('user', undefined, `/apps/${FTM}?lang=bn`)
+    const region = await contents()
+    expect(await region.findByText('No contents in Bengali.')).toBeInTheDocument()
+    const filter = region.getByRole('combobox', { name: 'Filter by language' })
+    expect(filter).toHaveValue('bn')
+    expect(within(filter).getByRole('option', { name: 'Bengali (bn)' })).toBeInTheDocument()
+  })
+
+  it('shows a retired language\'s real name on its contents (spec 017)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const starter = await mock.api.appContents.get(FTM, STARTER)
+    await mock.api.appContents.create(FTM, { name: 'Bengali pilot', langCode: 'bn', data: starter.data })
+    render('user', mock)
+    expect(await screen.findByRole('link', { name: 'Bengali pilot' })).toBeInTheDocument()
+    expect(row('Bengali pilot').getByText('Bengali')).toBeInTheDocument()
+  })
+
   it('keeps an unknown ?lang= code as an option (edge case)', async () => {
     render('user', undefined, `/apps/${FTM}?lang=xx`)
     const region = await contents()

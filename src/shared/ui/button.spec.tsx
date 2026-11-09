@@ -84,6 +84,21 @@ describe('Button (spec 004, T005)', () => {
     expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
   })
 
+  it('looks busy, not disabled, while aria-disabled: dimmed, default cursor, text colour kept', () => {
+    renderThemed(
+      <>
+        <Button aria-disabled>Busy</Button>
+        <Button>Ready</Button>
+      </>,
+    )
+    const busy = screen.getByRole('button', { name: 'Busy' })
+    const ready = screen.getByRole('button', { name: 'Ready' })
+    expect(resolvedStyle(busy, 'opacity')).toBe('0.7')
+    expect(resolvedStyle(busy, 'cursor')).toBe('default')
+    expect(resolvedStyle(ready, 'opacity')).not.toBe('0.7')
+    expect(resolvedStyle(busy, 'color')).toBe(resolvedStyle(ready, 'color'))
+  })
+
   it('keeps the submit type in forms', () => {
     renderThemed(
       <form>

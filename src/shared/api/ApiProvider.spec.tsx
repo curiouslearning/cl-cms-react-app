@@ -35,7 +35,7 @@ describe('ApiProvider', () => {
       </ApiProvider>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Load' }))
-    expect(await screen.findByText('loaded 5')).toBeInTheDocument()
+    expect(await screen.findByText('loaded 6')).toBeInTheDocument()
   })
 
   it('notifies listeners when any call reports an expired session', async () => {
