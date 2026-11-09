@@ -48,7 +48,7 @@ Branch `017-language-status` from `main`. One commit per task: its tests (writte
 - [X] T008 (after T011) Languages page table and status filter: `statusFilter.ts` (+ spec), `LanguageStatusFilter` toggle group (one chip per configured state plus All, labels from the config; seeded: "All N · Active N · In setup N · Retired N"), status chip label from the config, new columns
       (Language with `code · script`, Status chip with text, Letters, Phonemes, Words, Sentences, games, Actions), the library note, empty-state for an empty filter;
       `LanguagesPage.spec.tsx` (US1 scenarios 1 to 6, keyboard on the group, jest-axe)
-- [ ] T009 (after T011) Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with label and `confirm` text from the config transition, a "Seed from template" action for `draft` rows calling `seedFromTemplate` with a counts toast and the API's 409 text, Delete with the
+- [X] T009 (after T011) Row actions and retire confirmation: `LanguageRowActions` (Edit, one button per `allowedTransitions` entry with label and `confirm` text from the config transition, a "Seed from template" action for `draft` rows calling `seedFromTemplate` with a counts toast and the API's 409 text, Delete with the
       "Retire it instead" hint), a transition with `confirm` via `useConfirm`, success toast + `reload()` + `refreshLanguages()`, error toast + reload (a 409 `INVALID_TRANSITION` shows the API message and reloads); the failed-seed toast after create (T007) mentions the row action;
       specs `LanguageRowActions.spec.tsx` and `LanguagesPage.spec.tsx` (US2 scenarios 1 to 6, focus into and back from the dialog, contributor read-only, jest-axe with the dialog open)
 

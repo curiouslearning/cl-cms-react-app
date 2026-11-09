@@ -16,8 +16,8 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { deleteBlockReason } from '../model/languageRules'
 import { ALL, filterByStatus, type StatusFilter } from '../model/statusFilter'
+import { LanguageRowActions } from './LanguageRowActions'
 import { LanguageStatusFilter } from './LanguageStatusFilter'
 import type { LanguagesOutletContext } from './outlet'
 
@@ -105,7 +105,6 @@ export function LanguagesPage() {
                   </TableHeader>
                   <TableBody>
                     {filterByStatus(result.data, filter).map((language) => {
-                      const blocked = deleteBlockReason(language)
                       return (
                         <TableRow key={language.code}>
                           <TableCell>
@@ -128,26 +127,16 @@ export function LanguagesPage() {
                           <TableCell>{language.gamesInDevelopment}</TableCell>
                           {staff ? (
                             <TableCell>
-                              <Row>
-                                <Button asChild variant="outline" size="sm">
-                                  <Link
-                                    to={`/languages/${encodeURIComponent(language.code)}/edit`}
-                                    aria-label={`Edit ${language.code}`}
-                                  >
-                                    Edit
-                                  </Link>
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={blocked !== null}
-                                  title={blocked ?? 'Delete this language (it has no content)'}
-                                  aria-label={`Delete ${language.code}`}
-                                  onClick={() => void remove(language)}
-                                >
-                                  Delete
-                                </Button>
-                              </Row>
+                              <LanguageRowActions
+                                language={language}
+                                config={states.data}
+                                onChanged={() => {
+                                  result.reload()
+                                  // The header's picker drops a retired language and shows a reactivated one now.
+                                  refreshLanguages()
+                                }}
+                                onDelete={(l) => void remove(l)}
+                              />
                             </TableCell>
                           ) : null}
                         </TableRow>
