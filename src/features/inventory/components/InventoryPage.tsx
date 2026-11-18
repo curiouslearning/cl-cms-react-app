@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
+import { Link as RouterDomLink } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { PreviewDialog } from '@/features/preview'
 import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
@@ -49,7 +51,15 @@ export function InventoryPage() {
 
   return (
     <>
-      <PageHeader title="Content versions" />
+      <PageHeader
+        title="Content versions"
+        actions={
+          // POC (CLT-129): what each game needs from a language library.
+          <Button asChild variant="outline" size="sm">
+            <RouterDomLink to="/inventory/requirements">Asset requirements</RouterDomLink>
+          </Button>
+        }
+      />
       {result.status === 'ready' ? (
         tree.length === 0 ? (
           <Muted>No content yet.</Muted>

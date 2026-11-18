@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { type EngineUpload, type InventoryItem } from '@/shared/api'
+import { type CoreUpload, type EngineUpload, type PackageUploadResult } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
@@ -124,7 +124,7 @@ describe('upload forms: one upload at a time per card (T040)', () => {
     let finish: () => void = () => undefined
     const uploadEngine = jest.fn(
       (u: EngineUpload) =>
-        new Promise<InventoryItem>((resolve, reject) => {
+        new Promise<PackageUploadResult>((resolve, reject) => {
           finish = () => void api.uploads.uploadEngine(u).then(resolve, reject)
         }),
     )
@@ -156,3 +156,49 @@ describe('upload forms: one upload at a time per card (T040)', () => {
   })
 })
 
+describe("upload forms: the ZIP's requirements file (POC, CLT-129)", () => {
+  it('keeps a note with the version an engine ZIP requirements file was saved as, linking to the versions', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const uploadEngine = jest.fn(
+      async (u: EngineUpload): Promise<PackageUploadResult> => ({
+        ...(await api.uploads.uploadEngine(u)),
+        requirements: { outcome: 'saved', revision: 3 },
+      }),
+    )
+    renderRoute(<UploadPage />, { path: '/upload', role: 'user', api: { ...api, uploads: { ...api.uploads, uploadEngine } }, controls })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await engine.findByText(/saved as version 3 of the requirements list/)).toBeInTheDocument()
+    expect(engine.getByRole('link', { name: 'Requirement versions' })).toHaveAttribute('href', '/inventory/requirements/feed-the-monster/versions')
+  })
+
+  it('says why a book ZIP requirements file was not used', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const uploadCore = jest.fn(
+      async (u: CoreUpload): Promise<PackageUploadResult> => ({
+        ...(await api.uploads.uploadCore(u)),
+        requirements: { outcome: 'invalid', message: 'rules.0.minCount: Too small' },
+      }),
+    )
+    renderRoute(<UploadPage />, { path: '/upload', role: 'user', api: { ...api, uploads: { ...api.uploads, uploadCore } }, controls })
+    const core = await card('Upload core content ZIP')
+    await userEvent.selectOptions(core.getByLabelText('Initialized core-level engine'), 'story-reader')
+    await userEvent.selectOptions(core.getByLabelText('Reserved core slug'), 'moon-song')
+    await userEvent.upload(core.getByLabelText('ZIP file'), zip())
+    await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
+    expect(await core.findByRole('alert')).toHaveTextContent('was not used: rules.0.minCount: Too small')
+    expect(core.queryByRole('link', { name: 'Requirement versions' })).toBeNull()
+  })
+
+  it('shows no note when the ZIP has no requirements file', async () => {
+    render()
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(engine.queryByText(/asset-requirements.json/)).toBeNull()
+  })
+})

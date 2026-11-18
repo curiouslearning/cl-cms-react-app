@@ -1,12 +1,34 @@
 import type { UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import type { InventoryItem, ItemKind } from '../types'
-import { object } from './decode'
+import type { ItemKind, PackageUploadResult, RequirementsUploadNotice } from '../types'
+import { nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import { inventoryItem } from './dto'
 import type { Transport } from './transport'
 
-/** `UploadResult` → its item (`autoAddedTo` and `deduped` have no place in `CmsApi`; http-mapping.md, mismatch 10). */
-const uploadResult = object({ item: inventoryItem })
+/** POC (CLT-129): what became of an engine or book ZIP's asset-requirements.json. */
+const requirementsNotice: Decoder<RequirementsUploadNotice> = (value, path) => {
+  const { outcome } = object({ outcome: oneOf(['none', 'saved', 'unchanged', 'invalid', 'error']) })(value, path)
+  switch (outcome) {
+    case 'none':
+      return { outcome }
+    case 'saved':
+    case 'unchanged':
+      return { outcome, revision: object({ revision: number })(value, path).revision }
+    case 'invalid':
+    case 'error':
+      return { outcome, message: object({ message: string })(value, path).message }
+    default: {
+      const unknown: never = outcome
+      return unknown
+    }
+  }
+}
+
+/**
+ * `UploadResult` → its item and what became of the ZIP's requirements file (`autoAddedTo` and `deduped` have no place
+ * in `CmsApi`; http-mapping.md, mismatch 10). A server without the requirements feature sends none.
+ */
+const uploadResult = object({ item: inventoryItem, requirements: withDefault(nullable(requirementsNotice), null) })
 
 export interface UploadOptions {
   /** Makes an idempotency key; injectable for tests. */
@@ -52,7 +74,7 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
     file: File,
     fields: Readonly<Record<string, string>>,
     icon: File | null = null,
-  ): Promise<InventoryItem> => {
+  ): Promise<PackageUploadResult> => {
     const fingerprint = JSON.stringify([kind, Object.entries(fields), iconId(icon)])
     let pending = keys.get(file)
     if (!pending) {
@@ -76,7 +98,7 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
         headers: { 'Idempotency-Key': key },
       })
       forget()
-      return result.item
+      return result
     } catch (error) {
       if (!outcomeUncertain(error)) forget()
       throw error
@@ -117,7 +139,7 @@ export function httpUploads(transport: Transport, { newKey = () => crypto.random
           versionNotes: u.versionNotes,
         },
         u.icon,
-      ),
+      ).then(({ item }) => item),
   }
   return api
 }

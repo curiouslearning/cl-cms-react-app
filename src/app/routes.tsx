@@ -18,6 +18,9 @@ import {
   ManifestEditorPage,
   ManifestListPage,
   NotFoundPage,
+  RequirementsBuilderPage,
+  RequirementsPage,
+  RequirementVersionsPage,
   SchemaBuilderPage,
   SchemaVersionPage,
   SchemaVersionsPage,
@@ -66,6 +69,15 @@ function sectionRoutes(): RouteObject[] {
     },
     { path: 'library', element: <LibraryPage /> },
     { path: 'inventory', element: <InventoryPage /> },
+    // POC (CLT-129): game asset requirements, in the inventory section until CLT-132's screen exists.
+    {
+      path: 'inventory/requirements',
+      children: [
+        { index: true, element: <RequirementsPage /> },
+        { path: ':engine/versions', element: <RequirementVersionsPage /> },
+        { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
+      ],
+    },
     {
       path: 'manifests',
       children: [

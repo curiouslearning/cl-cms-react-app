@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { ContentRef, InventoryItem, ItemKind, Orientation, SignInMethod } from '../types'
+import type { ContentRef, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -404,6 +404,9 @@ function requireInitializedEngine(db: MockDb, slug: string) {
   return engine
 }
 
+/** POC (CLT-129): the mock doesn't open ZIPs, so an engine or book upload never carries a requirements file. */
+const NO_REQUIREMENTS_FILE: RequirementsUploadNotice = { outcome: 'none' }
+
 export function mockUploads(rt: MockRuntime): UploadsApi {
   const isContributor = () => rt.user?.role === 'contributor'
   return {
@@ -427,7 +430,8 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
           rt.db.engines[index] = { ...existing, ...meta, title: meta.title.trim() || existing.title }
         }
         const kind: ItemKind = 'engine'
-        return addItem(rt, { kind, engineSlug: upload.engineSlug, bookSlug: null, langCode: null }, upload.file, upload.versionNotes, false)
+        const item = addItem(rt, { kind, engineSlug: upload.engineSlug, bookSlug: null, langCode: null }, upload.file, upload.versionNotes, false)
+        return { item, requirements: NO_REQUIREMENTS_FILE }
       }),
     uploadCore: (upload) =>
       rt.call('signed-in', () => {
@@ -441,7 +445,8 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         }
         if (title && !isContributor()) core.title = title
         if (title && !core.title) core.title = title
-        return addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
+        const item = addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
+        return { item, requirements: NO_REQUIREMENTS_FILE }
       }),
     uploadLanguagePack: (upload) =>
       rt.call('signed-in', () => {

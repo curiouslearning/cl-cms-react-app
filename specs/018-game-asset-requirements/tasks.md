@@ -44,7 +44,7 @@ implementation, is one commit (plan.md, Complexity Tracking).
 
 ## Phase 2: The delivered implementation (US1 to US6)
 
-- [ ] T003 Game asset requirements, as built for CLT-129 (FR-001 to FR-029; US1 to US6), one commit.
+- [X] T003 Game asset requirements, as built for CLT-129 (FR-001 to FR-029; US1 to US6), one commit.
   - **Pages** `src/features/requirements/`: `index.ts`, `model/requirements.ts`, `components/RequirementsPage.tsx`,
     `components/RequirementVersionsPage.tsx`, `components/RequirementsBuilderPage.tsx`,
     `components/RequirementTables.tsx`.

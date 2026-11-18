@@ -1180,3 +1180,165 @@ export interface OutdatedReference {
   readonly id: string
   readonly reason: OutdatedReason
 }
+
+// --- POC (CLT-129): game asset requirements (cl-cms-express-api `/api/requirements`). ---
+
+export type RequirementSeverity = 'blocking' | 'warning'
+
+/**
+ * The validation catalogue (D5). PIN A5: no "image required" yet (only letters have an image). `maxStones` is the
+ * POC's addition: the most stones (segments) a word may have, for word rules only.
+ */
+export type RequirementValidation =
+  | { readonly type: 'audioRequired'; readonly severity: RequirementSeverity }
+  | { readonly type: 'maxTextLength'; readonly severity: RequirementSeverity; readonly max: number }
+  | { readonly type: 'maxStones'; readonly severity: RequirementSeverity; readonly max: number }
+
+export type RequirementAssetType = 'grapheme' | 'phoneme' | 'syllable' | 'word' | 'sentence'
+
+export interface RequirementFilter {
+  readonly tag?: string
+  readonly usedBy?: string
+}
+
+/** One line of a requirements list: which library items count, how many are needed, and their checks. */
+export interface RequirementRule {
+  readonly key: string
+  readonly label: string
+  readonly assetType: RequirementAssetType
+  readonly filter: RequirementFilter
+  readonly minCount: number
+  /** Every matching item must pass, and `minCount` is a floor. Left out (or false) otherwise. */
+  readonly allMustPass?: boolean
+  readonly validations: readonly RequirementValidation[]
+}
+
+/** An engine's own list (`coreSlug` null), or one book's additions and replacements on top of it (D2). */
+export interface RequirementScope {
+  readonly engineSlug: string
+  readonly coreSlug: string | null
+}
+
+export type RequirementSavedSource = 'admin' | 'import' | 'package'
+export type RequirementListSource = RequirementSavedSource | 'built-in' | 'dry-run'
+
+/** The list in use: the active version, or (an engine only) its built-in draft. */
+export interface RequirementList extends RequirementScope {
+  readonly revision: number | null
+  readonly source: RequirementListSource
+  readonly note: string
+  readonly rules: readonly RequirementRule[]
+  readonly savedAt: string | null
+  readonly savedBy: string | null
+}
+
+export interface RequirementVersionSummary extends RequirementScope {
+  readonly revision: number
+  readonly note: string
+  readonly source: RequirementSavedSource
+  readonly active: boolean
+  readonly savedAt: string
+  readonly savedBy: string
+  readonly ruleCount: number
+}
+
+export interface RequirementVersion extends Omit<RequirementVersionSummary, 'ruleCount'> {
+  readonly rules: readonly RequirementRule[]
+}
+
+export interface RequirementImport extends RequirementVersion {
+  /** False when the file's rules equal one of the list's versions (the one returned), so nothing was saved. */
+  readonly created: boolean
+}
+
+export type RequirementLogEntry =
+  | {
+      readonly action: 'saved'
+      readonly at: string
+      readonly by: string
+      readonly revision: number
+      readonly source: RequirementSavedSource
+      readonly note: string
+    }
+  | {
+      readonly action: 'activated'
+      readonly at: string
+      readonly by: string
+      readonly revision: number
+      readonly previousRevision: number | null
+    }
+
+export type RequirementStatus = 'complete' | 'warnings' | 'blocking'
+
+export interface RequirementFailure {
+  readonly id: string
+  readonly key: string
+  readonly text: string
+  /** Each failed check, with what it measured: characters, stones (0: not split yet), or null for audio. */
+  readonly failed: readonly {
+    readonly type: RequirementValidation['type']
+    readonly severity: RequirementSeverity
+    readonly measured: number | null
+  }[]
+}
+
+export interface RequirementRuleResult {
+  readonly key: string
+  readonly label: string
+  readonly assetType: RequirementAssetType
+  readonly needed: number
+  /** The rule requires every matching item to pass (`needed` is then at least `matching`). */
+  readonly allMustPass: boolean
+  readonly matching: number
+  readonly passing: number
+  readonly short: number
+  readonly status: RequirementStatus
+  readonly failures: readonly RequirementFailure[]
+  /** The engine's rule, or the book's (an added or replacing rule). */
+  readonly origin: 'engine' | 'core'
+  /** A book's rule that takes the place of the game's rule with the same key. False for every other rule. */
+  readonly replaces: boolean
+  /** Why the rule matched nothing although items may exist: its "used by" app no longer exists. */
+  readonly note: string | null
+}
+
+export interface RequirementListRef {
+  readonly revision: number | null
+  readonly source: RequirementListSource
+}
+
+/**
+ * The overall answer: the worst rule's status, or `no-requirements` when neither the game nor the book has a list in
+ * use. No list is an answer, not an error.
+ */
+export type RequirementCheckStatus = RequirementStatus | 'no-requirements'
+
+export interface RequirementCheck extends RequirementScope {
+  readonly languageCode: string
+  readonly engineList: RequirementListRef | null
+  readonly coreList: RequirementListRef | null
+  readonly status: RequirementCheckStatus
+  readonly rules: readonly RequirementRuleResult[]
+}
+
+export interface RequirementSaveInput {
+  readonly note: string
+  readonly rules: readonly RequirementRule[]
+  /** The latest version the editor started from, or null for a list's first version (the API refuses a stale one). */
+  readonly baseRevision: number | null
+}
+
+/**
+ * What became of an engine or book ZIP's asset-requirements.json when it was uploaded: none in the ZIP; saved as a
+ * version waiting for an admin; unchanged (it equals the version named); invalid, or an error while saving it (why).
+ */
+export type RequirementsUploadNotice =
+  | { readonly outcome: 'none' }
+  | { readonly outcome: 'saved' | 'unchanged'; readonly revision: number }
+  | { readonly outcome: 'invalid' | 'error'; readonly message: string }
+
+/** An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file (null: none read). */
+export interface PackageUploadResult {
+  readonly item: InventoryItem
+  readonly requirements: RequirementsUploadNotice | null
+}

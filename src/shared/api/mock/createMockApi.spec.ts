@@ -336,13 +336,15 @@ describe('mock API: slugs and uploads', () => {
     await expect(api.uploads.uploadEngine({ engineSlug: 'number-hop', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
       'required on the first upload',
     )
-    const item = await api.uploads.uploadEngine({
+    const { item, requirements } = await api.uploads.uploadEngine({
       engineSlug: 'number-hop',
       file: zip(4096),
       versionNotes: ' first ',
       meta: { title: 'Number Hop', urlTemplate: 'https://x/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto' },
     })
     expect(item).toMatchObject({ kind: 'engine', version: 1, status: 'development', size: 4096, versionNotes: 'first' })
+    // The mock doesn't open ZIPs (POC, CLT-129).
+    expect(requirements).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
   })
 
@@ -352,13 +354,13 @@ describe('mock API: slugs and uploads', () => {
     await expect(api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta })).rejects.toMatchObject({
       status: 403,
     })
-    const item = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
+    const { item } = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
     expect(item.version).toBe(3)
   })
 
   it('uploads core content and language packs with the server rules', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
-    const core = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
+    const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
 
     const base = { versionNotes: '', file: zip(), icon: null }

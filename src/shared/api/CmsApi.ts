@@ -14,6 +14,7 @@ import type {
   LibrarySnapshot,
   LibrarySnapshotDetail,
   LibrarySummary,
+  PackageUploadResult,
   Page,
   ContentInput,
   ContentPatch,
@@ -77,6 +78,15 @@ import type {
   Word,
   WordInput,
   WordPatch,
+  RequirementCheck,
+  RequirementImport,
+  RequirementList,
+  RequirementLogEntry,
+  RequirementRule,
+  RequirementSaveInput,
+  RequirementScope,
+  RequirementVersion,
+  RequirementVersionSummary,
 } from './types'
 
 /**
@@ -108,6 +118,8 @@ export interface CmsApi {
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
+  /** POC (CLT-129): game asset requirements. */
+  readonly requirements: RequirementsApi
 }
 
 export interface SessionApi {
@@ -159,8 +171,9 @@ export interface SlugsApi {
 }
 
 export interface UploadsApi {
-  uploadEngine(upload: EngineUpload): Promise<InventoryItem>
-  uploadCore(upload: CoreUpload): Promise<InventoryItem>
+  /** POC (CLT-129): the answer also says what became of the ZIP's asset-requirements.json. */
+  uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
+  uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
 }
 
@@ -410,4 +423,30 @@ export interface AppContentsApi {
   prepare(appId: string, contentId: string, input: { readonly schemaRevision: number; readonly fromVersionId?: string }): Promise<PreparedContentVersion>
   /** Re-resolves the live version of `schemaRevision` (default: active) as a new version; 409 `CONTENT_VERSION_MISSING`. */
   resolve(appId: string, contentId: string, input?: { readonly schemaRevision?: number }): Promise<AppContent>
+}
+
+/**
+ * POC (CLT-129): game asset requirements, per engine and per book (cl-cms-express-api `/api/requirements`). Reading and
+ * checking are for anyone signed in; saving, activating, dry runs and imports are for admins.
+ */
+export interface RequirementsApi {
+  /** The list in use: the active version, or (an engine only) its built-in draft. 404 when there's none. */
+  get(scope: RequirementScope): Promise<RequirementList>
+  /** Every version, newest first. */
+  versions(scope: RequirementScope): Promise<RequirementVersionSummary[]>
+  version(scope: RequirementScope, revision: number): Promise<RequirementVersion>
+  /** Saves the next version; a list's first version becomes active. 409 when `baseRevision` is stale. */
+  save(scope: RequirementScope, input: RequirementSaveInput): Promise<RequirementVersion>
+  activate(scope: RequirementScope, revision: number): Promise<RequirementVersion>
+  /** Every save and activation, newest first. */
+  log(scope: RequirementScope): Promise<RequirementLogEntry[]>
+  /**
+   * Checks a language against the list in use. `status` is `no-requirements` when neither the game nor the book has one;
+   * 404 for an unknown game, book or language.
+   */
+  check(scope: RequirementScope, language: string): Promise<RequirementCheck>
+  /** Checks an unsaved list in place of the scope's own; stores nothing. */
+  dryRun(scope: RequirementScope, language: string, rules: readonly RequirementRule[]): Promise<RequirementCheck>
+  /** Imports an `asset-requirements.json` file (already parsed). */
+  importFile(scope: RequirementScope, file: unknown): Promise<RequirementImport>
 }

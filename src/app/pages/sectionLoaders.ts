@@ -7,3 +7,5 @@ export const loadUpload = () => import('@/features/upload')
 export const loadTokens = () => import('@/features/tokens')
 export const loadUsers = () => import('@/features/users')
 export const loadApps = () => import('@/features/apps')
+// POC (CLT-129): game asset requirements.
+export const loadRequirements = () => import('@/features/requirements')

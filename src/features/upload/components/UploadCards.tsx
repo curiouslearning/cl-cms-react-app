@@ -4,13 +4,23 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
-import { errorMessage, ORIENTATIONS, useApi, type Language, type Orientation, type ReservedCore, type ReservedEngine } from '@/shared/api'
+import {
+  errorMessage,
+  ORIENTATIONS,
+  useApi,
+  type Language,
+  type Orientation,
+  type RequirementsUploadNotice,
+  type ReservedCore,
+  type ReservedEngine,
+} from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { RouterLink } from '@/shared/ui/link'
 import { NativeSelect } from '@/shared/ui/native-select'
+import { Notice } from '@/shared/ui/notice'
 import { useToast } from '@/shared/ui/toast-context'
 
 import {
@@ -22,6 +32,8 @@ import {
   engineUploadMeta,
   initializedEngines,
   languagePackEngineLabel,
+  requirementsOutcome,
+  requirementVersionsLink,
   type EngineFormValues,
 } from '../model/uploadRules'
 
@@ -100,6 +112,30 @@ interface EngineUploadCardProps {
   readonly onUploaded: () => void
 }
 
+/** POC (CLT-129): what an engine or book upload did with its ZIP's asset-requirements.json; kept until the next upload. */
+interface UploadedRequirements {
+  readonly notice: RequirementsUploadNotice | null
+  readonly engineSlug: string
+  readonly coreSlug: string | null
+}
+
+function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirements | null }) {
+  const outcome = requirementsOutcome(uploaded?.notice ?? null)
+  if (uploaded === null || outcome === null) return null
+  return (
+    <Notice tone={outcome.tone} role={outcome.tone === 'error' ? 'alert' : 'note'}>
+      {outcome.text}
+      {/* Saved, or the same as a version: that version is on the versions page. */}
+      {outcome.tone === 'info' ? (
+        <>
+          {' '}
+          <RouterLink to={requirementVersionsLink(uploaded.engineSlug, uploaded.coreSlug)}>Requirement versions</RouterLink>
+        </>
+      ) : null}
+    </Notice>
+  )
+}
+
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
 export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
   const api = useApi()
@@ -110,6 +146,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   const [values, setValues] = useState<EngineFormValues>(engineFormFor(reserved))
   const [notes, setNotes] = useState('')
   const [shownFor, setShownFor] = useState(selected)
+  const [uploaded, setUploaded] = useState<UploadedRequirements | null>(null)
   if (shownFor !== selected) {
     // A different engine was picked (here or by reserving a new slug): show its metadata.
     setShownFor(selected)
@@ -124,9 +161,11 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     const zip = file.get()
     if (!zip) return toast.show('Choose a ZIP', 'error')
     if (!selected) return toast.show('Pick a reserved engine', 'error')
+    setUploaded(null)
     try {
-      await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      const { requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
       toast.show('Engine uploaded (development)')
+      setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
       file.clear()
       setNotes('')
       onUploaded()
@@ -196,6 +235,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
         <UploadButton busy={flight.busy}>Upload engine</UploadButton>
+        <RequirementsNote uploaded={uploaded} />
       </Stack>
     </Card>
   )
@@ -217,15 +257,18 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
   const file = useFile()
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
+  const [uploaded, setUploaded] = useState<UploadedRequirements | null>(null)
 
   const flight = useInFlight()
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const zip = file.get()
     if (!zip) return toast.show('Choose a ZIP', 'error')
+    setUploaded(null)
     try {
-      await api.uploads.uploadCore({ engineSlug: selected.engineSlug, bookSlug: selected.slug, bookTitle: title.trim(), versionNotes: notes.trim(), file: zip })
+      const { requirements } = await api.uploads.uploadCore({ engineSlug: selected.engineSlug, bookSlug: selected.slug, bookTitle: title.trim(), versionNotes: notes.trim(), file: zip })
       toast.show('Core content uploaded (development)')
+      setUploaded({ notice: requirements, engineSlug: selected.engineSlug, coreSlug: selected.slug })
       file.clear()
       setNotes('')
       onUploaded()
@@ -282,6 +325,7 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
         <UploadButton busy={flight.busy}>Upload core content</UploadButton>
+        <RequirementsNote uploaded={uploaded} />
       </Stack>
     </Card>
   )
