@@ -9,9 +9,9 @@
 **Jira**: [CLT-129](https://curiouslearning.atlassian.net/browse/CLT-129) ("F26 · Game asset requirements")
 
 **Input**: CLT-129; Miguel's decisions D1-D11 (2026-11-09; D3 makes a CMS screen required); the API spec
-`027-game-asset-requirements` in `cl-cms-express-api`; and the POC built with Bernhard on
-`poc/clt-129-asset-requirements` (2026-11-12 to 2026-11-18). **This spec describes exactly what the POC does.** Open
-product questions keep the POC's answer as a PIN (see the contract's
+`027-game-asset-requirements` in `cl-cms-express-api`; and the CLT-129 code built with Bernhard on this branch
+(2026-11-12 to 2026-11-18), before this spec. **This spec describes exactly what that code does.** Open
+product questions keep the code's current answer as a PIN (see the contract's
 [Open questions](contracts/game-asset-requirements-contract.md#open-questions-pin)). Both repos share
 [contracts/game-asset-requirements-contract.md](contracts/game-asset-requirements-contract.md).
 
@@ -47,7 +47,7 @@ Out of scope, with the reason:
 
 ## Clarifications
 
-### Sessions 2026-11-12 to 2026-11-18 (POC, with Bernhard)
+### Sessions 2026-11-12 to 2026-11-18 (with Bernhard, while CLT-129 was built)
 
 - Q: Where do the screens go? → A: under Content versions, reached by an "Asset requirements" button (PIN #20).
 - Q: Which language does the results page start in? → A: the header's language; a link's `?language=` wins (N8).
@@ -305,7 +305,7 @@ Anyone signed in sees every version of a list and its log; an admin activates on
 
 - **FR-029**: Every field MUST have a label; toggles MUST have `aria-expanded`; a field's error MUST be tied to it
   (`aria-invalid`, `aria-describedby`); the refused-file note on an upload card MUST be an alert, the other notes plain
-  notes. (The automated jest-axe check of the three pages is the build's, plan.md.)
+  notes. (The automated jest-axe check of the three pages is task T005.)
 
 ### Key Entities
 
@@ -327,4 +327,4 @@ Anyone signed in sees every version of a list and its log; an admin activates on
 
 - The API ships the contract as written (spec 027).
 - The inventory lists every uploaded item with its book's title.
-- What the POC leaves for later (plan.md, "Known limitations") is not a requirement of this spec.
+- What the code leaves for later (plan.md, "Known limitations") is not a requirement of this spec.

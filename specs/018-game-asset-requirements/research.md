@@ -1,6 +1,6 @@
 # Research: Game asset requirements (front end)
 
-Decisions behind [spec.md](spec.md), each settled while the POC was built (2026-11-12 to 2026-11-18) and kept as built.
+Decisions behind [spec.md](spec.md), each settled while CLT-129 was built (2026-11-12 to 2026-11-18) and kept as built.
 "Finding N" is from the overseer's review (2026-11-16); "#N" and "N…" from the Fable assessment (2026-11-17).
 
 ## R1 · Three pages under Content versions (PIN #20)
@@ -19,7 +19,7 @@ Decisions behind [spec.md](spec.md), each settled while the POC was built (2026-
 
 - **Decision**: the latest saved version, or `?from=N`; it says which, whether it is active and the latest, and links
   to the active one. A save always sends the latest revision as `baseRevision`, whatever the form started from.
-- **Rationale**: the POC first started from the newest version without saying so, even an unapproved ZIP version, so
+- **Rationale**: the first version of the builder started from the newest version without saying so, even an unapproved ZIP version, so
   an admin could save on top of it unknowingly.
 
 ## R4 · Number fields stay strings until sent (finding 10)
