@@ -227,7 +227,8 @@ export interface LanguagePackUpload {
   readonly bookSlug: string | null
   readonly versionNotes: string
   readonly file: File
-  readonly icon: File | null
+  /** The app icon PNG. Required: an app without an icon is not published, so every new version carries one (spec 019). */
+  readonly icon: File
 }
 
 // ── Manifests ────────────────────────────────────────────────────────────────

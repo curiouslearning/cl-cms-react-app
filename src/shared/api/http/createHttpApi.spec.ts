@@ -160,7 +160,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
         bookSlug: null,
         versionNotes: '',
         file: new File(['z'], 'l.zip'),
-        icon: null,
+        icon: new File(['p'], 'icon.png', { type: 'image/png' }),
       }),
   ],
 ]

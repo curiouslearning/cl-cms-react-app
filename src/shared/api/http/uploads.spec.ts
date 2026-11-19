@@ -211,12 +211,23 @@ describe('HTTP uploads: language packs (US4 scenario 1)', () => {
     expect(call.headers['idempotency-key']).toBe('key-1')
   })
 
-  it('sends the book slug for a core-level engine, and no icon when there is none', async () => {
+  it('sends the book slug and the icon for a core-level engine', async () => {
     const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(fx.contentItemJson) } })
-    await uploads.uploadLanguagePack({ engineSlug: 'storybook', langCode: 'sw', bookSlug: 'the-lion', versionNotes: '', file: zip(), icon: null })
+    await uploads.uploadLanguagePack({ engineSlug: 'storybook', langCode: 'sw', bookSlug: 'the-lion', versionNotes: '', file: zip(), icon: png() })
     const call = fake.only()
     expect(fields(call.form)).toMatchObject({ bookSlug: 'the-lion' })
-    expect(call.form?.has('icon')).toBe(false)
+    const icon = call.form?.get('icon')
+    expect(icon instanceof File ? icon.name : '').toBe('icon.png')
+  })
+
+  it('does not accept a language pack upload without an icon (spec 019)', () => {
+    const base = { engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip() }
+    // Each directive fails typecheck if the type loosens: icon is required for language packs (spec 019, CLT-206).
+    // @ts-expect-error no icon at all
+    const missing: LanguagePackUpload = base
+    // @ts-expect-error "no icon" is not an icon
+    const none: LanguagePackUpload = { ...base, icon: null }
+    expect([missing, none].map((u) => u.icon ?? null)).toEqual([null, null])
   })
 
   it('says when to try again while the same upload is still in progress (US4 scenario 5)', async () => {
@@ -228,7 +239,7 @@ describe('HTTP uploads: language packs (US4 scenario 1)', () => {
       },
     })
     await expect(
-      uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip(), icon: null }),
+      uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip(), icon: png() }),
     ).rejects.toEqual(new ApiError('This upload is already in progress. Try again in 3 s.', 409))
   })
 })
@@ -241,7 +252,7 @@ describe('HTTP uploads: the key follows the whole upload, not just the file (T03
     bookSlug: null,
     versionNotes: '',
     file: zip(),
-    icon: null,
+    icon: png(),
     ...over,
   })
 
@@ -285,16 +296,16 @@ describe('HTTP uploads: one key per file and fingerprint (T039)', () => {
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-1'])
   })
 
-  it('gives a removed icon and a replaced icon each their own key', async () => {
-    const { fake, uploads } = setup({ 'POST /api/content-items': [dropped, dropped, dropped, dropped] })
+  // The server's key ignores the icon; the client's does not, so a new icon is never dropped by a replay (spec 019, R4).
+  it('gives a replaced icon its own key, and the first icon its first key again', async () => {
+    const { fake, uploads } = setup({ 'POST /api/content-items': [dropped, dropped, dropped] })
     const file = zip()
     const first = png('first.png')
     const u = { engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: '', file }
     await expect(uploads.uploadLanguagePack({ ...u, icon: first })).rejects.toBeInstanceOf(NetworkError)
-    await expect(uploads.uploadLanguagePack({ ...u, icon: null })).rejects.toBeInstanceOf(NetworkError)
     await expect(uploads.uploadLanguagePack({ ...u, icon: png('second.png') })).rejects.toBeInstanceOf(NetworkError)
     await expect(uploads.uploadLanguagePack({ ...u, icon: first })).rejects.toBeInstanceOf(NetworkError)
-    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-3', 'key-1'])
+    expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-2', 'key-1'])
   })
 
   it('does not let one finished upload delete the key of another one still pending for the same file', async () => {

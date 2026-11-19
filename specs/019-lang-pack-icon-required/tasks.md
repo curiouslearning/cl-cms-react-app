@@ -86,7 +86,7 @@ when present, and still shows server refusals.
 
 **Independent Test**: `npm run typecheck && npx jest src/shared/api`
 
-- [ ] T003 [US2] Make the icon required in the upload type (AC4; the type lives in `src/shared/api/types.ts`, not in
+- [X] T003 [US2] Make the icon required in the upload type (AC4; the type lives in `src/shared/api/types.ts`, not in
   `uploads.ts`). Tests first:
   - `src/shared/api/http/uploads.spec.ts`: rename "sends the book slug for a core-level engine, and no icon when there
     is none" to `it('sends the book slug and the icon for a core-level engine')` (sends `png()`, expects `bookSlug`
