@@ -36,7 +36,7 @@ when present, and still shows server refusals.
 
 **Independent Test**: `npx jest src/features/upload src/app/App.spec.tsx src/app/a11y.spec.tsx`
 
-- [ ] T002 [US1] Language pack card requires the icon. Tests first (run red, then implement):
+- [X] T002 [US1] Language pack card requires the icon. Tests first (run red, then implement):
   - In `src/features/upload/components/UploadCards.spec.tsx`, look the card up by its new region name
     "Upload language pack (ZIP + app icon)" (lines 85, 102, 110), then:
     - AC1 `it('says the app icon is required and why')`: the card's heading reads "Upload language pack (ZIP + app

@@ -1,15 +1,36 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { type EngineUpload, type InventoryItem } from '@/shared/api'
+import { ApiError, type EngineUpload, type InventoryItem, type LanguagePackUpload } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
 
 import { UploadPage } from './UploadPage'
 
 const zip = (name = 'pack.zip', size = 3000) => new File([new Uint8Array(size)], name, { type: 'application/zip' })
+const png = (size = 8, name = 'icon.png') => new File([new Uint8Array(size)], name, { type: 'image/png' })
 const card = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
 const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<UploadPage />, { path: '/upload', role })
+const LANG_CARD = 'Upload language pack (ZIP + app icon)'
+const ICON_HINT = 'Needed for every new version. Without it, the app is hidden from learners.'
+const TWO_MB = 2 * 1024 * 1024
+
+/** The page with `uploadLanguagePack` replaced (by default a spy that delegates to the mock), as the T040 test does. */
+function renderWithLangUpload(impl?: (u: LanguagePackUpload) => Promise<InventoryItem>) {
+  const { api, controls } = createMockApi({ signedInAs: 'user' })
+  const uploadLanguagePack = jest.fn(impl ?? ((u: LanguagePackUpload) => api.uploads.uploadLanguagePack(u)))
+  renderRoute(<UploadPage />, { path: '/upload', role: 'user', api: { ...api, uploads: { ...api.uploads, uploadLanguagePack } }, controls })
+  return { uploadLanguagePack, controls }
+}
+
+/** Fills the language pack card for a two-tier engine, everything but the icon. */
+async function fillLanguagePack() {
+  const lang = await card(LANG_CARD)
+  await userEvent.selectOptions(lang.getByLabelText('Initialized engine'), 'feed-the-monster — no core')
+  await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
+  await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
+  return lang
+}
 
 describe('upload forms (US5)', () => {
   it('prefills engine metadata from an initialized engine', async () => {
@@ -81,8 +102,8 @@ describe('upload forms (US5)', () => {
   })
 
   it('uploads a language pack with an icon, and needs a language', async () => {
-    const { controls } = render()
-    const lang = await card('Upload language pack ZIP')
+    const { uploadLanguagePack, controls } = renderWithLangUpload()
+    const lang = await card(LANG_CARD)
     await userEvent.selectOptions(lang.getByLabelText('Initialized engine'), 'feed-the-monster — no core')
     expect(lang.getByLabelText('Reserved core slug (required for core-level engines)')).toBeDisabled()
     await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
@@ -91,15 +112,19 @@ describe('upload forms (US5)', () => {
     expect(lang.getByRole('link', { name: 'Languages tab' })).toHaveAttribute('href', '/languages')
 
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
-    await userEvent.upload(lang.getByLabelText('App icon PNG (optional)'), new File(['png'], 'icon.png', { type: 'image/png' }))
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
     expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    // AC3 (spec 019): the icon is sent with the pack; the mock's stored hasIcon alone would not prove it.
+    expect(uploadLanguagePack).toHaveBeenCalledWith(expect.objectContaining({ langCode: 'zu', icon: expect.any(File) }))
     expect(controls.db.items.find((i) => i.langCode === 'zu')).toMatchObject({ engineSlug: 'feed-the-monster', hasIcon: true, status: 'development' })
+    expect(lang.getByLabelText('ZIP file')).toHaveProperty('value', '')
+    expect(lang.getByLabelText('App icon (PNG)')).toHaveProperty('value', '')
   })
 
   it('does not offer retired languages for a language pack (spec 017)', async () => {
     render()
-    const lang = await card('Upload language pack ZIP')
+    const lang = await card(LANG_CARD)
     const options = within(lang.getByLabelText('Language')).getAllByRole('option').map((o) => o.textContent)
     expect(options.some((o) => o?.includes('Bengali'))).toBe(false)
     expect(options.some((o) => o?.includes('Zulu'))).toBe(true)
@@ -107,14 +132,60 @@ describe('upload forms (US5)', () => {
 
   it('requires a core for core-level engines', async () => {
     render()
-    const lang = await card('Upload language pack ZIP')
+    const lang = await card(LANG_CARD)
     await userEvent.selectOptions(lang.getByLabelText('Initialized engine'), 'word-garden — core required')
     const coreSelect = lang.getByLabelText('Reserved core slug (required for core-level engines)')
     expect(coreSelect).toBeEnabled()
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'hi')
     await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
     expect(await screen.findByText('Engine "word-garden" requires a core slug')).toBeInTheDocument()
+  })
+})
+
+describe('language pack upload: the app icon is required (spec 019)', () => {
+  it('says the app icon is required and why', async () => {
+    render()
+    const lang = await card(LANG_CARD)
+    expect(lang.getByText(LANG_CARD)).toBeInTheDocument()
+    expect(lang.getByLabelText('App icon (PNG)')).toHaveAccessibleDescription(ICON_HINT)
+    expect(lang.queryByLabelText('App icon PNG (optional)')).toBeNull()
+    expect(lang.queryByText(/App icon.*optional/)).toBeNull()
+  })
+
+  it('asks for an app icon before uploading a language pack, and sends nothing', async () => {
+    const { uploadLanguagePack } = renderWithLangUpload()
+    const lang = await fillLanguagePack()
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('Choose an app icon (PNG). Every new version needs one.')).toBeInTheDocument()
+    expect(uploadLanguagePack).not.toHaveBeenCalled()
+  })
+
+  it('refuses an app icon over 2 MB before uploading, and sends nothing', async () => {
+    const { uploadLanguagePack } = renderWithLangUpload()
+    const lang = await fillLanguagePack()
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png(TWO_MB + 1))
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('The app icon must be 2 MB or smaller.')).toBeInTheDocument()
+    expect(uploadLanguagePack).not.toHaveBeenCalled()
+  })
+
+  it('accepts an app icon of exactly 2 MB', async () => {
+    const { uploadLanguagePack } = renderWithLangUpload()
+    const lang = await fillLanguagePack()
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png(TWO_MB))
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    expect(uploadLanguagePack).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows the server's message when it refuses the icon", async () => {
+    renderWithLangUpload(() => Promise.reject(new ApiError('The icon is not a PNG image (request r-1)', 400)))
+    const lang = await fillLanguagePack()
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText(/The icon is not a PNG image/)).toBeInTheDocument()
   })
 })
 
