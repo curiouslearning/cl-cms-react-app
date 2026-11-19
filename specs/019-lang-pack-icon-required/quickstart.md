@@ -1,22 +1,31 @@
 # Quickstart: Language pack upload requires the app icon
 
+Run every command from the repository root (for this branch, the worktree
+`/home/miguelc/curiouslearning/repo/.ai-workspace/cl-cms-react-app-clt238`).
+
 ## Automated
 
 ```sh
-cd "$CL_WORKSPACE/cl-cms-react-app" && npx jest src/features/upload src/shared/api/http/uploads.spec.ts src/app/App.spec.tsx
-cd "$CL_WORKSPACE/cl-cms-react-app" && npm run verify
+cd /home/miguelc/curiouslearning/repo/.ai-workspace/cl-cms-react-app-clt238 && npx jest src/features/upload src/shared/api src/app/App.spec.tsx src/app/a11y.spec.tsx
+cd /home/miguelc/curiouslearning/repo/.ai-workspace/cl-cms-react-app-clt238 && npm run verify
 ```
 
 ## Manual (mock API, `npm run dev`)
 
-1. Sign in, open **Upload**. The language pack card's icon field reads "App icon PNG" (no "(optional)").
+1. Sign in, open **Upload**. The language pack card is titled "Upload language pack (ZIP + app icon)"; its icon field
+   reads "App icon (PNG)" (no "(optional)"), with the hint "Needed for every new version. Without it, the app is
+   hidden from learners." under it.
 2. Pick an initialized engine with no core, a language, and a ZIP; leave the icon empty; press **Upload language
-   pack**. Expect the error "Choose an app icon PNG". Inventory has no new item.
-3. Add a PNG icon; press again. Expect "Language pack uploaded (development)"; the new item shows its icon in
-   Inventory.
+   pack**. Expect "Choose an app icon (PNG). Every new version needs one." Inventory has no new item.
+3. Pick a PNG larger than 2 MB as the icon; press again. Expect "The app icon must be 2 MB or smaller." Nothing is
+   uploaded.
+4. Pick a small PNG; press again. Expect "Language pack uploaded (development)"; the new version shows its icon as its
+   thumbnail in Inventory.
 
 ## Manual (real API, optional)
 
-Against an API at or after `0e3f984`: with the icon, the upload succeeds. To see AC5, send a pack without an icon from
-outside the form (for example `curl -F kind=lang …` with no `icon`): expect 400 and the message above. The form itself
-can no longer send one.
+Against an API at or after `0e3f984`:
+
+- With a valid icon, the upload succeeds and the icon shows in Inventory.
+- AC5: rename a non-PNG file to `icon.png` (or pick "All files" in the picker) and upload it as the icon. Expect the
+  server's "The icon is not a PNG image (request <id>)" in the error toast.

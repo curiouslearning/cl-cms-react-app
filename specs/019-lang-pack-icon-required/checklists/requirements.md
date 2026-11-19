@@ -33,4 +33,6 @@
 
 - The ticket's AC4 is about the API client's type, so User Story 2 and FR-004 name the "upload client" and its type
   check. That is the ticket's own wording, kept on purpose; the rest of the spec stays at the user level.
-- Two wording defaults (label "App icon PNG", message "Choose an app icon PNG") are listed in Assumptions for review.
+- The UI wording (title, label, hint, missing-icon and size messages) is listed in Assumptions as proposed, for
+  Miguel to confirm at spec review. Review fixes (tech lead, architect, PM/analyst) applied 2026-11-19; re-validated:
+  all items still pass.
