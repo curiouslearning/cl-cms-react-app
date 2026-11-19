@@ -124,7 +124,7 @@ that narrows to `File`).
 - [X] T005 Update `CHANGELOG.md` under `## [Unreleased]` → `Changed`: the language pack upload now requires its app
   icon (title, label, hint, missing and oversized icon refused in the form), with links to
   `specs/019-lang-pack-icon-required/spec.md` and CLT-238. (`docs`)
-- [ ] T006 Generate `specs/019-lang-pack-icon-required/test-plan.md` from `.specify/templates/test-plan-template.md`:
+- [X] T006 Generate `specs/019-lang-pack-icon-required/test-plan.md` from `.specify/templates/test-plan-template.md`:
   traceability AC1–AC5 / FR-001–FR-008 → spec file → test name, coverage from `npm run test:coverage`, latest
   `npm run verify`, manual checks from `quickstart.md`, known limitations from the spec. (`docs`)
 
