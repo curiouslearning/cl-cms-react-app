@@ -68,6 +68,8 @@ this file and the API's contract disagree, the API's contract wins and this file
 | `users.update(email, patch)` | `PATCH /api/users/{email} {role?, autoAddManifest?}` | `AllowedUser` |
 | `users.remove(email)` | `DELETE /api/users/{email}` | 204 |
 
+> **Superseded by [spec 019](../../019-lang-pack-icon-required/spec.md) (2026-11-19, CLT-238)**: `icon` is required for `uploads.uploadLanguagePack` (the API answers 400 without it); `icon?` above is kept for history.
+
 Path segments are encoded with `encodeURIComponent`.
 
 ## Mismatches between the contract and `CmsApi`

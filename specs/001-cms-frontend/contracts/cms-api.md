@@ -87,6 +87,8 @@
 | `users.update(email, patch): AllowedUser` | `PATCH /api/allowlist/:email` → `{ user }` | Send `autoAddManifest: ''` to clear it |
 | `users.remove(email)` | `DELETE /api/allowlist/:email` | |
 
+> **Superseded by [spec 019](../../019-lang-pack-icon-required/spec.md) (2026-11-19, CLT-238)**: `icon` is required for `uploads.uploadLanguagePack` (`LanguagePackUpload.icon: File`); `icon?` above is kept for history.
+
 All methods except `content.iconUrl`, `manifests.publicUrl` and `session.signIn` return a `Promise`.
 
 ## Role gates (the server is the authority; the UI hides what the role can't use)

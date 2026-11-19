@@ -114,7 +114,7 @@ that narrows to `File`).
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T004 [P] Notes in older specs (FR-008): one dated line each, pointing to spec 019, in
+- [X] T004 [P] Notes in older specs (FR-008): one dated line each, pointing to spec 019, in
   `specs/001-cms-frontend/spec.md` (User Story 5 intro, "with an optional icon"; scenario 7's valid upload now
   includes an icon), `specs/001-cms-frontend/contracts/cms-api.md` (line 68, `icon?` for
   `uploads.uploadLanguagePack`), `specs/003-http-client/research.md` (R10, "`icon` when present") and

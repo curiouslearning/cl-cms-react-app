@@ -85,6 +85,8 @@
   page change: the upload forms keep the `File` they submitted.
 - **Not surfaced**: `autoAddedTo` and `deduped` (http-mapping.md, mismatch 10).
 
+> **Superseded by [spec 019](../019-lang-pack-icon-required/spec.md) (2026-11-19, CLT-238)**: a language pack always sends `icon` (`LanguagePackUpload.icon: File`); the API refuses one without it (400). "`icon` when present" above is kept for history.
+
 ## R11. Icons and previews
 
 - **Icons**: `iconUrl(id)` = `${baseUrl}/api/content-items/${id}/icon`. Same origin (the proxy, or production per M1),
