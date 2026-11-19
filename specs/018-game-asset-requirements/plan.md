@@ -68,7 +68,7 @@ specs/018-game-asset-requirements/
 ├── research.md
 ├── data-model.md
 ├── quickstart.md
-├── contracts/game-asset-requirements-contract.md   # identical in cl-cms-express-api specs/027
+├── contracts/game-asset-requirements-contract.md   # identical in cl-cms-express-api specs/029
 ├── tasks.md
 ├── checklists/requirements.md
 └── test-plan.md                                    # T008

@@ -10,7 +10,7 @@ description: "Tasks for spec 018, game asset requirements (front end)"
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/game-asset-requirements-contract.md](contracts/game-asset-requirements-contract.md), [quickstart.md](quickstart.md)
 
-**Prerequisites**: branch `clt-129` from `main` (`53a0fa5`). The API side is spec 027 in `cl-cms-express-api`, on its
+**Prerequisites**: branch `clt-129` from `main` (`53a0fa5`). The API side is spec 029 in `cl-cms-express-api`, on its
 own `clt-129` branch.
 
 **How this feature was built**: CLT-129 was built first, one piece at a time with the product owner, to find out what
@@ -81,7 +81,14 @@ implementation, is one commit (plan.md, Complexity Tracking).
   `specs/018-game-asset-requirements/test-plan.md` from the template (every acceptance scenario, coverage, `verify`
   results); a final `npm run verify`.
 - [ ] T009 QA verification: an independent QA agent checks every acceptance criterion against the code and the specs,
-  and re-runs `npm run verify`. Findings become new tasks (T010 onwards), one commit each.
+  and re-runs `npm run verify`. Findings become new tasks (T011 onwards), one commit each.
+
+---
+
+## Phase 4: Keeping up with the API
+
+- [X] T010 Fix T001: the API's spec is now `029-game-asset-requirements` (its `main` gave the number 027 to CLT-203),
+  so this spec and the shared contract name it so. Docs only.
 
 ---
 

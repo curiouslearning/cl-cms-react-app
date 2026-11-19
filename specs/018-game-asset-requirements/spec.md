@@ -9,7 +9,7 @@
 **Jira**: [CLT-129](https://curiouslearning.atlassian.net/browse/CLT-129) ("F26 · Game asset requirements")
 
 **Input**: CLT-129; Miguel's decisions D1-D11 (2026-11-09; D3 makes a CMS screen required); the API spec
-`027-game-asset-requirements` in `cl-cms-express-api`; and the CLT-129 code built with Bernhard on this branch
+`029-game-asset-requirements` in `cl-cms-express-api`; and the CLT-129 code built with Bernhard on this branch
 (2026-11-12 to 2026-11-18), before this spec. **This spec describes exactly what that code does.** Open
 product questions keep the code's current answer as a PIN (see the contract's
 [Open questions](contracts/game-asset-requirements-contract.md#open-questions-pin)). Both repos share
@@ -33,7 +33,7 @@ Out of scope, with the reason:
 - **Where the screens finally live**: under Content versions until CLT-132 builds the game's own screen (PIN #20).
 - **A readiness percentage** (A10, CLT-135) and **listing matched items** (A9): not in the contract.
 - **Pushing missing items to a recording worklist** (D8): CLT-125 doesn't exist.
-- **Any API behaviour**: spec 027 owns it.
+- **Any API behaviour**: spec 029 owns it.
 
 ## Ticket requirements mapping
 
@@ -325,6 +325,6 @@ Anyone signed in sees every version of a list and its log; an admin activates on
 
 ## Assumptions
 
-- The API ships the contract as written (spec 027).
+- The API ships the contract as written (spec 029).
 - The inventory lists every uploaded item with its book's title.
 - What the code leaves for later (plan.md, "Known limitations") is not a requirement of this spec.

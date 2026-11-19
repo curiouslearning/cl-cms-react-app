@@ -11,5 +11,5 @@
 - [x] Every functional requirement describes what the code does (cross-checked against it on 2026-11-18); what
   the code leaves undone is in plan.md's Known limitations, not in the requirements
 - [x] Every acceptance scenario names the visible text, label or role a spec can query
-- [x] The shared contract is identical to the one in `cl-cms-express-api` spec 027
+- [x] The shared contract is identical to the one in `cl-cms-express-api` spec 029
 - [x] Scope is bounded: front end only; no readiness percentage, matched-item list or worklist push
