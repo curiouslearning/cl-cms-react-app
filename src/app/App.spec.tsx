@@ -489,11 +489,11 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
 
   it('uploads a language pack with its icon to the server', async () => {
     const { server: api } = renderHttpApp({ url: '/upload', routes: server })
-    const lang = within(await screen.findByRole('region', { name: 'Upload language pack ZIP' }))
+    const lang = within(await screen.findByRole('region', { name: 'Upload language pack (ZIP + app icon)' }))
     await userEvent.selectOptions(await lang.findByLabelText('Initialized engine'), 'wordgarden — no core')
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'sw')
     await userEvent.upload(lang.getByLabelText('ZIP file'), new File([new Uint8Array(3000)], 'sw.zip', { type: 'application/zip' }))
-    await userEvent.upload(lang.getByLabelText('App icon PNG (optional)'), new File(['png'], 'icon.png', { type: 'image/png' }))
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), new File(['png'], 'icon.png', { type: 'image/png' }))
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
     expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
     const upload = api.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
@@ -501,6 +501,23 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
     expect(upload?.form?.get('langCode')).toBe('sw')
     expect(upload?.form?.get('icon')).toBeInstanceOf(File)
     expect(upload?.headers['idempotency-key']).toEqual(expect.any(String))
+  })
+
+  it("shows the server's refusal of the icon with its request id (spec 019, AC5)", async () => {
+    renderHttpApp({
+      url: '/upload',
+      routes: {
+        ...server,
+        'POST /api/content-items': { status: 400, headers: { 'X-Request-Id': 'r-1' }, json: fx.errorJson('BAD_REQUEST', 'The icon is not a PNG image') },
+      },
+    })
+    const lang = within(await screen.findByRole('region', { name: 'Upload language pack (ZIP + app icon)' }))
+    await userEvent.selectOptions(await lang.findByLabelText('Initialized engine'), 'wordgarden — no core')
+    await userEvent.selectOptions(lang.getByLabelText('Language'), 'sw')
+    await userEvent.upload(lang.getByLabelText('ZIP file'), new File([new Uint8Array(3000)], 'sw.zip', { type: 'application/zip' }))
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), new File(['png'], 'icon.png', { type: 'image/png' }))
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(await screen.findByText('The icon is not a PNG image (request r-1)')).toBeInTheDocument()
   })
 
   it('shows the pack icon from the server and plays its preview from the address the server gives', async () => {

@@ -174,6 +174,8 @@ content needs a double confirmation. The protected "all-development" manifest ca
 A staff member reserves permanent engine and core slugs, then uploads an engine ZIP, a core content ZIP or a language
 pack ZIP (with an optional icon). New uploads always land in the development channel.
 
+> **Superseded by [spec 019](../019-lang-pack-icon-required/spec.md) (2026-11-19, CLT-238)**: a language pack upload now needs its app icon (PNG, at most 2 MB); the form refuses one without it, so scenario 7's "valid upload" of a language pack includes an icon. The text above is kept for history.
+
 **Why this priority**: uploading is essential, but a person can check inventory and manifests without it.
 
 **Independent Test**: With mock data, reserve an engine slug, upload an engine, reserve a core slug, upload core

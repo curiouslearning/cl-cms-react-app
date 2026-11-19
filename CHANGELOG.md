@@ -265,6 +265,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Language pack uploads require the app icon** ([spec](specs/019-lang-pack-icon-required/spec.md), CLT-238): the
+  upload card is titled "Upload language pack (ZIP + app icon)", labels the field "App icon (PNG)" with the hint
+  "Needed for every new version. Without it, the app is hidden from learners.", and refuses, before sending anything,
+  an upload without an icon ("Choose an app icon (PNG). Every new version needs one.") or with one over 2 MB ("The app
+  icon must be 2 MB or smaller."). This matches the API, which refuses a language pack without its icon (CLT-206),
+  since a new version without one would hide a live app. `LanguagePackUpload.icon` is now required (`File`).
+
 - **Library behaviour after review** (spec 016, T025 to T029): selecting a row with Enter or Space moves focus to the panel's
   heading and announces "Details: <text>"; the panel's audio player shares the rows' single playback and everything stops when
   the tab, filter, page, language or selection changes; tabs activate with Enter or Space (arrows only move focus); a
