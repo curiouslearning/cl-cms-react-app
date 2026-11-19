@@ -46,7 +46,7 @@ manual checks pending in a desktop browser.
 | US1 | 3 (FR-003) Icon over 2 MB → "The app icon must be 2 MB or smaller.", nothing sent | `UploadCards.spec.tsx` → "refuses an app icon over 2 MB before uploading, and sends nothing"; "accepts an app icon of exactly 2 MB" | `UploadCards.tsx`, `uploadRules.ts` | ✅ Pass |
 | US1 | 4 (AC3, FR-004) With an icon the upload works as before; icon sent; files and notes cleared | `UploadCards.spec.tsx` → "uploads a language pack with an icon, and needs a language" (spy called with `icon: expect.any(File)`, inputs cleared); HTTP-level: `App.spec.tsx` → "uploads a language pack with its icon to the server" (`form.get('icon')` is a `File`) | `UploadCards.tsx` | ✅ Pass |
 | US1 | 4 (AC3) The new version shows its icon in Inventory | Existing: `App.spec.tsx` → "shows the pack icon from the server and plays its preview from the address the server gives" (unchanged behavior) | `PreviewThumb.tsx` | ✅ Pass |
-| US1 | 5 (AC5, FR-006) A server refusal of the icon is shown | `UploadCards.spec.tsx` → "shows the server's message when it refuses the icon" (contains); `App.spec.tsx` → "shows the server's refusal of the icon with its request id (spec 019, AC5)" | `UploadCards.tsx`, `transport.ts` | ✅ Pass |
+| US1 | 5 (AC5, FR-006) A server refusal of the icon is shown | `UploadCards.spec.tsx` → "shows the server's message when it refuses the icon" (contains; files kept); `App.spec.tsx` → "shows the server's refusal of the icon with its request id (spec 019, AC5)" | `UploadCards.tsx`, `transport.ts` | ✅ Pass |
 | US2 | 1 (AC4, FR-005) The type rejects a pack without an icon | `uploads.spec.ts` → "does not accept a language pack upload without an icon (spec 019)" (two `@ts-expect-error` directives; typecheck failed against the old type, TS2578) | `types.ts` | ✅ Pass |
 | US2 | 2 (AC4) Core-level pack sends book slug and icon | `uploads.spec.ts` → "sends the book slug and the icon for a core-level engine" (replaces "…no icon when there is none") | `uploads.ts` | ✅ Pass |
 | US2 | 3 New icon → new key; first icon → first key | `uploads.spec.ts` → "gives a replaced icon its own key, and the first icon its first key again"; "starts a new key when the icon changes" | `uploads.ts` | ✅ Pass |
@@ -62,7 +62,7 @@ manual checks pending in a desktop browser.
 | Core-level engine without a core still gets the server's core message | `UploadCards.spec.tsx` → "requires a core for core-level engines" (now with an icon) | ✅ |
 | Non-PNG icon forced past the picker | `UploadCards.spec.tsx` / `App.spec.tsx` AC5 cases (server answer simulated) | ✅ |
 | New version of a pack that already has an icon | Same as AC2 (the form always asks); hint text in AC1 | ✅ |
-| Files kept after a refused upload | Unchanged behavior; not re-tested here | ⏳ manual (§5) |
+| Files kept after a refused upload | `UploadCards.spec.tsx` → "shows the server's message when it refuses the icon" (both file inputs still hold their files) | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -71,7 +71,7 @@ manual checks pending in a desktop browser.
 - [ ] Color contrast of the hint (theme `textSecondary`, already checked by `theme.spec`) in light and dark
 - [ ] Responsive layout at 360px, 768px and 1280px
 - [ ] Against a real API at or after `0e3f984`: upload with a PNG succeeds and the icon shows in Inventory; a renamed
-      non-PNG gives "The icon is not a PNG image (request <id>)"; after that refusal the files are still selected
+      non-PNG gives "The icon is not a PNG image (request <id>)"
 - [ ] Cross-browser: Chrome, Firefox, Safari, Edge (latest)
 
 ## 6. Results

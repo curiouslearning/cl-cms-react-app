@@ -139,7 +139,7 @@ that narrows to `File`).
 | (review) icon over 2 MB blocked | US1-3, FR-003 | T002 | `UploadCards.spec.tsx` "refuses an app icon over 2 MB…" |
 | AC3 works with icon | US1-4, FR-004 | T002 | `UploadCards.spec.tsx` "uploads a language pack with an icon…" (spy called with `icon: expect.any(File)`); HTTP-level proof: `App.spec.tsx` "uploads a language pack with its icon to the server" (`form.get('icon')`, line 502) |
 | AC4 client type, specs | US2-1..3, FR-005 | T003 | `uploads.spec.ts` renamed cases + `@ts-expect-error` case |
-| AC5 server refusal shown | US1-5, FR-006 | T002 | `UploadCards.spec.tsx` "shows the server's message when it refuses the icon" (contains); `App.spec.tsx` "shows the server's refusal of the icon with its request id" |
+| AC5 server refusal shown (+ edge case: files kept after a refused upload) | US1-5, FR-006 | T002, QA follow-up | `UploadCards.spec.tsx` "shows the server's message when it refuses the icon" (contains; both file inputs keep their files); `App.spec.tsx` "shows the server's refusal of the icon with its request id" |
 | (scope) engine/core unchanged | FR-007 | T002, T003 | existing engine/core tests stay green |
 | (docs) older specs | FR-008 | T004 | review |
 

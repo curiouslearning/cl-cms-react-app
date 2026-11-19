@@ -186,6 +186,9 @@ describe('language pack upload: the app icon is required (spec 019)', () => {
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
     expect(await screen.findByText(/The icon is not a PNG image/)).toBeInTheDocument()
+    // Files kept after a refused upload: the editor can fix the cause and press again without picking them again.
+    expect(lang.getByLabelText<HTMLInputElement>('ZIP file').files?.[0]?.name).toBe('pack.zip')
+    expect(lang.getByLabelText<HTMLInputElement>('App icon (PNG)').files?.[0]?.name).toBe('icon.png')
   })
 })
 
