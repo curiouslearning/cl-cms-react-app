@@ -1,7 +1,7 @@
 # Research: Language pack upload requires the app icon
 
 No `NEEDS CLARIFICATION` remained in the technical context. These are the decisions and what they rest on. Wording in
-R2 and R8 is **proposed**; Miguel confirms it at spec review.
+R2 and R8, the 2 MB form check (R8) and the older-spec notes (R7) were **accepted by Miguel on 2026-11-19**.
 
 ## R1. Where the checks live
 
@@ -16,7 +16,7 @@ R2 and R8 is **proposed**; Miguel confirms it at spec review.
   jsdom's support for blocking submit is uneven); a check in `uploads.ts` that throws (the type already makes a
   missing icon impossible, and a runtime check would duplicate it).
 
-## R2. Title, label and hint (proposed)
+## R2. Title, label and hint (accepted by Miguel, 2026-11-19)
 
 - **Decision**: title and region name "Upload language pack (ZIP + app icon)"; label "App icon (PNG)"; hint under the
   field "Needed for every new version. Without it, the app is hidden from learners.", as the input's
@@ -85,7 +85,7 @@ R2 and R8 is **proposed**; Miguel confirms it at spec review.
 - **Rationale**: the repo already marks changed decisions in place ("Superseded by …" in specs 003, 008, 017) rather
   than rewriting them.
 
-## R8. Icon size check (proposed message)
+## R8. Icon size check (accepted by Miguel, 2026-11-19)
 
 - **Decision**: `MAX_ICON_BYTES = 2 * 1024 * 1024` in `src/features/upload/model/uploadRules.ts`; refuse when
   `size > MAX_ICON_BYTES` with "The app icon must be 2 MB or smaller."

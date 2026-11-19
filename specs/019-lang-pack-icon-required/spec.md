@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-19
 
-**Status**: Draft (review fixes from tech lead, architect and PM/analyst applied 2026-11-19)
+**Status**: Approved by Miguel 2026-11-19 (after review fixes from tech lead, architect and PM/analyst)
 
 **Jira**: [CLT-238](https://curiouslearning.atlassian.net/browse/CLT-238) ("[CMS] CMS app · Language pack upload: make
 the app icon required", epic [CLT-198](https://curiouslearning.atlassian.net/browse/CLT-198) "CMS manifests and release")
@@ -151,7 +151,7 @@ check fails for an upload without one.
 ## Assumptions
 
 - The API contract is the one merged in CLT-206 (see [plan.md](plan.md), "Verified API contract").
-- **Proposed wording, for Miguel to confirm at spec review**: title "Upload language pack (ZIP + app icon)", label
+- **Wording accepted by Miguel on 2026-11-19** (with the 2 MB form check, FR-003, and the older-spec notes, FR-008): title "Upload language pack (ZIP + app icon)", label
   "App icon (PNG)", hint "Needed for every new version. Without it, the app is hidden from learners.", missing-icon
   error "Choose an app icon (PNG). Every new version needs one.", size error "The app icon must be 2 MB or smaller."
 - The form checks presence and size only; whether the file is a valid PNG is left to the server, as it is today.

@@ -16,7 +16,7 @@ the same task commit.
 
 One commit per task (`<type>(019-lang-pack-icon-required): <TaskID> <summary>`, footer
 `Spec: specs/019-lang-pack-icon-required/tasks.md#<TaskID>` and `Refs: CLT-238`). `npm run verify` before each commit.
-All UI wording below is the **proposed** wording from spec Assumptions; if Miguel changes it at review, update the spec
+All UI wording below was accepted by Miguel on 2026-11-19 (spec Assumptions); if it changes later, update the spec
 first, then these tasks.
 
 ## Phase 1: Setup
