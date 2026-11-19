@@ -121,7 +121,7 @@ that narrows to `File`).
   `specs/003-http-client/contracts/http-mapping.md` (the `uploads.uploadLanguagePack` row, `icon?`). Leave
   `specs/003-http-client/test-plan.md` and the past `CHANGELOG.md` entry ("language pack (+ icon) uploads")
   unchanged. (`docs`)
-- [ ] T005 Update `CHANGELOG.md` under `## [Unreleased]` → `Changed`: the language pack upload now requires its app
+- [X] T005 Update `CHANGELOG.md` under `## [Unreleased]` → `Changed`: the language pack upload now requires its app
   icon (title, label, hint, missing and oversized icon refused in the form), with links to
   `specs/019-lang-pack-icon-required/spec.md` and CLT-238. (`docs`)
 - [ ] T006 Generate `specs/019-lang-pack-icon-required/test-plan.md` from `.specify/templates/test-plan-template.md`:
