@@ -163,6 +163,32 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
         icon: new File(['p'], 'icon.png', { type: 'image/png' }),
       }),
   ],
+  // POC (CLT-129): game asset requirements.
+  ['requirements.get', 'GET /api/requirements/ftm', (a) => a.requirements.get({ engineSlug: 'ftm', coreSlug: null })],
+  ['requirements.versions', 'GET /api/requirements/ftm/versions', (a) => a.requirements.versions({ engineSlug: 'ftm', coreSlug: null })],
+  ['requirements.version', 'GET /api/requirements/ftm/versions/2', (a) => a.requirements.version({ engineSlug: 'ftm', coreSlug: null }, 2)],
+  [
+    'requirements.save',
+    'POST /api/requirements/ftm',
+    (a) => a.requirements.save({ engineSlug: 'ftm', coreSlug: null }, { note: '', rules: [], baseRevision: null }),
+  ],
+  [
+    'requirements.activate',
+    'POST /api/requirements/ftm/versions/2/activate',
+    (a) => a.requirements.activate({ engineSlug: 'ftm', coreSlug: null }, 2),
+  ],
+  ['requirements.log', 'GET /api/requirements/ftm/log', (a) => a.requirements.log({ engineSlug: 'ftm', coreSlug: null })],
+  [
+    'requirements.check',
+    'GET /api/requirements/crwp/cores/my-family/check',
+    (a) => a.requirements.check({ engineSlug: 'crwp', coreSlug: 'my-family' }, 'en'),
+  ],
+  ['requirements.dryRun', 'POST /api/requirements/ftm/dry-run', (a) => a.requirements.dryRun({ engineSlug: 'ftm', coreSlug: null }, 'en', [])],
+  [
+    'requirements.importFile',
+    'POST /api/requirements/ftm/import',
+    (a) => a.requirements.importFile({ engineSlug: 'ftm', coreSlug: null }, { formatVersion: 1, rules: [] }),
+  ],
 ]
 
 /** Members that send no request of their own. */
@@ -185,12 +211,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 125 CmsApi members: 117 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 134 CmsApi members: 126 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(125)
+    expect(names).toHaveLength(134)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(117)
+    expect(REQUESTS).toHaveLength(126)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

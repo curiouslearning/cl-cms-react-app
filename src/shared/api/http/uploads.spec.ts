@@ -38,8 +38,9 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(engineItem) } })
     const file = zip('engine.zip')
     await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file, versionNotes: 'First', meta })).resolves.toMatchObject({
-      id: fx.contentItemJson.id,
-      kind: 'engine',
+      item: { id: fx.contentItemJson.id, kind: 'engine' },
+      // A server without the requirements feature (POC, CLT-129) sends none.
+      requirements: null,
     })
     const call = fake.only()
     expect(call).toMatchObject({ method: 'POST', path: '/api/content-items', credentials: 'include' })
@@ -65,6 +66,27 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     expect(fields(fake.only().form)).toEqual({ kind: 'engine', engineSlug: 'wordgarden', versionNotes: '' })
   })
 
+  it.each([
+    [{ outcome: 'saved', revision: 3 }],
+    [{ outcome: 'unchanged', revision: 1 }],
+    [{ outcome: 'invalid', message: 'rules.0.minCount: Too small' }],
+    [{ outcome: 'error', message: 'connection lost' }],
+    [{ outcome: 'none' }],
+  ])('passes on what became of the ZIP requirements file: %o (POC, CLT-129)', async (requirements) => {
+    const { uploads } = setup({ 'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements } } })
+    const answer = await uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })
+    expect(answer.requirements).toEqual(requirements)
+  })
+
+  it('refuses a requirements outcome it does not know (POC, CLT-129)', async () => {
+    const { uploads } = setup({
+      'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements: { outcome: 'lost' } } },
+    })
+    await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
+      'The CMS server sent an unexpected answer',
+    )
+  })
+
   it('reuses the key when the same file is resubmitted after no answer, so the server replays it (US4 scenario 2)', async () => {
     const { fake, uploads } = setup({
       'POST /api/content-items': [{ reject: new TypeError('Failed to fetch') }, { status: 200, json: result(engineItem, true) }],
@@ -72,7 +94,7 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     const file = zip()
     const u = { engineSlug: 'wordgarden', file, versionNotes: '', meta: null }
     await expect(uploads.uploadEngine(u)).rejects.toBeInstanceOf(NetworkError)
-    await expect(uploads.uploadEngine(u)).resolves.toMatchObject({ kind: 'engine' })
+    await expect(uploads.uploadEngine(u)).resolves.toMatchObject({ item: { kind: 'engine' } })
     expect(fake.calls.map((c) => c.headers['idempotency-key'])).toEqual(['key-1', 'key-1'])
   })
 
@@ -172,7 +194,7 @@ describe('HTTP uploads: cores (US4 scenario 1)', () => {
     const { fake, uploads } = setup({ 'POST /api/content-items': { status: 201, json: result(coreItem) } })
     await expect(
       uploads.uploadCore({ engineSlug: 'storybook', bookSlug: 'the-lion', bookTitle: 'The Lion', versionNotes: 'v1', file: zip() }),
-    ).resolves.toMatchObject({ kind: 'core', bookSlug: 'the-lion' })
+    ).resolves.toMatchObject({ item: { kind: 'core', bookSlug: 'the-lion' } })
     const call = fake.only()
     expect(call.headers['idempotency-key']).toBe('key-1')
     expect(fields(call.form)).toEqual({

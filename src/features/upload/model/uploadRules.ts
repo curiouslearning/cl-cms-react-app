@@ -1,4 +1,4 @@
-import type { EngineMeta, Orientation, ReservedCore, ReservedEngine } from '@/shared/api'
+import type { EngineMeta, Orientation, RequirementsUploadNotice, ReservedCore, ReservedEngine } from '@/shared/api'
 
 export interface EngineFormValues {
   readonly title: string
@@ -57,3 +57,46 @@ export function coreSelectDisabled(engines: readonly ReservedEngine[], engineSlu
   if (!engineSlug) return true
   return engines.find((e) => e.slug === engineSlug)?.engine?.hasCoreLevel !== true
 }
+
+/** The note under an engine or book upload form, about the ZIP's asset-requirements.json. */
+export interface RequirementsOutcome {
+  readonly tone: 'info' | 'error'
+  readonly text: string
+}
+
+/**
+ * POC (CLT-129): what an engine or book upload did with its ZIP's asset-requirements.json (finding 9); null when there's
+ * nothing to say (no such file in the ZIP, or a language pack).
+ */
+export function requirementsOutcome(notice: RequirementsUploadNotice | null): RequirementsOutcome | null {
+  if (notice === null) return null
+  switch (notice.outcome) {
+    case 'none':
+      return null
+    case 'saved':
+      return {
+        tone: 'info',
+        text: `The ZIP's asset-requirements.json was saved as version ${String(notice.revision)} of the requirements list. It isn't used until an admin activates it.`,
+      }
+    case 'unchanged':
+      return {
+        tone: 'info',
+        text: `The ZIP's asset-requirements.json matches version ${String(notice.revision)} of the requirements list, so no new version was saved.`,
+      }
+    case 'invalid':
+      return { tone: 'error', text: `The ZIP's asset-requirements.json was not used: ${notice.message}` }
+    case 'error':
+      return { tone: 'error', text: `The ZIP's asset-requirements.json could not be saved: ${notice.message}` }
+    default: {
+      const unknown: never = notice
+      return unknown
+    }
+  }
+}
+
+/**
+ * The requirements versions page of a game, or of one of its books. The requirements feature's own route (its
+ * `versionsPath`), written out here because features link to each other by path, not by import.
+ */
+export const requirementVersionsLink = (engineSlug: string, coreSlug: string | null): string =>
+  `/inventory/requirements/${encodeURIComponent(engineSlug)}/versions${coreSlug === null ? '' : `?book=${encodeURIComponent(coreSlug)}`}`
