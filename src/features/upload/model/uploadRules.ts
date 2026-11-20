@@ -7,6 +7,12 @@ export interface EngineFormValues {
   readonly orientation: Orientation
 }
 
+/**
+ * The largest app icon a language pack upload may carry: the API's icon limit (`DEFAULT_UPLOAD_LIMITS.icon`, 2 MiB,
+ * refused with 413 when larger). Checked in the form so the editor does not wait for the whole ZIP first (spec 019).
+ */
+export const MAX_ICON_BYTES = 2 * 1024 * 1024
+
 const BLANK_ENGINE: EngineFormValues = { title: '', urlTemplate: '', hasCoreLevel: false, orientation: 'portrait' }
 
 /** Engine form values for a picked reservation: its metadata once initialized, blanks before. */

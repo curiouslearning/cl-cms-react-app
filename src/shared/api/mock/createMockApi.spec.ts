@@ -363,7 +363,7 @@ describe('mock API: slugs and uploads', () => {
     const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
 
-    const base = { versionNotes: '', file: zip(), icon: null }
+    const base = { versionNotes: '', file: zip(), icon: new File(['png'], 'icon.png', { type: 'image/png' }) }
     await expect(api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'en', bookSlug: null })).rejects.toThrow(
       'requires a core slug',
     )

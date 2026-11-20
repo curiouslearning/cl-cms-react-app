@@ -32,6 +32,7 @@ import {
   engineUploadMeta,
   initializedEngines,
   languagePackEngineLabel,
+  MAX_ICON_BYTES,
   requirementsOutcome,
   requirementVersionsLink,
   type EngineFormValues,
@@ -338,7 +339,7 @@ interface LanguagePackCardProps {
   readonly onUploaded: () => void
 }
 
-/** Upload a language pack ZIP with an optional app icon (US5 scenarios 5–7). */
+/** Upload a language pack ZIP with its required app icon (spec 019; US5 scenarios 5–7 of spec 001). */
 export function LanguagePackCard({ engines, cores, languages, onUploaded }: LanguagePackCardProps) {
   const api = useApi()
   const toast = useToast()
@@ -357,6 +358,11 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
     const zip = file.get()
     if (!zip) return toast.show('Choose a ZIP', 'error')
     if (!langCode) return toast.show('Pick a language (add new ones in the Languages tab)', 'error')
+    // Spec 019: an app without an icon is not published, so the newest pack must carry one (the API refuses it too,
+    // but only after the whole ZIP has been sent).
+    const png = icon.get()
+    if (!png) return toast.show('Choose an app icon (PNG). Every new version needs one.', 'error')
+    if (png.size > MAX_ICON_BYTES) return toast.show('The app icon must be 2 MB or smaller.', 'error')
     try {
       await api.uploads.uploadLanguagePack({
         engineSlug,
@@ -364,7 +370,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         bookSlug: coreDisabled ? null : bookSlug || null,
         versionNotes: notes.trim(),
         file: zip,
-        icon: icon.get(),
+        icon: png,
       })
       toast.show('Language pack uploaded (development)')
       file.clear()
@@ -377,8 +383,8 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
   }
 
   return (
-    <Card aria-label="Upload language pack ZIP">
-      <CardTitle>Upload language pack ZIP (+ icon)</CardTitle>
+    <Card aria-label="Upload language pack (ZIP + app icon)">
+      <CardTitle>Upload language pack (ZIP + app icon)</CardTitle>
       <Stack component="form" onSubmit={(e) => {
           e.preventDefault()
           void flight.run(() => submit(e))
@@ -441,8 +447,15 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         <Field id={`${id}-file`} label="ZIP file">
           {(fid) => <Input id={fid} ref={file.ref} type="file" accept=".zip" />}
         </Field>
-        <Field id={`${id}-icon`} label="App icon PNG (optional)">
-          {(fid) => <Input id={fid} ref={icon.ref} type="file" accept="image/png" />}
+        <Field id={`${id}-icon`} label="App icon (PNG)">
+          {(fid) => (
+            <>
+              <Input id={fid} ref={icon.ref} type="file" accept="image/png" aria-describedby={`${fid}-hint`} />
+              <Typography id={`${fid}-hint`} variant="body2" color="textSecondary">
+                Needed for every new version. Without it, the app is hidden from learners.
+              </Typography>
+            </>
+          )}
         </Field>
         <UploadButton busy={flight.busy}>Upload language pack</UploadButton>
       </Stack>

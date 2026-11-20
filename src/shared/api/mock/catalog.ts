@@ -465,7 +465,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
           { kind: 'lang', engineSlug: engine.slug, bookSlug, langCode: upload.langCode },
           upload.file,
           upload.versionNotes,
-          upload.icon !== null,
+          true, // every language pack carries its icon (spec 019)
         )
         autoAddToAllDevelopment(rt.db, engine.slug, bookSlug, upload.langCode, rt.nowIso())
         return item

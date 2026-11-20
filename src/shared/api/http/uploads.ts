@@ -54,6 +54,10 @@ function outcomeUncertain(error: unknown): boolean {
  * a dropped connection replays the first upload instead of storing a second version. Keys are kept per file **and**
  * per fingerprint, so changing a field and changing it back reuses the first key, and two uploads of one file never
  * delete each other's keys (T039).
+ *
+ * A language pack always carries its icon (spec 019). The icon is part of the fingerprint although the server's key
+ * ignores it: a new icon after an uncertain attempt gets a new key, so the server stores it instead of replaying the
+ * first item and silently dropping the new icon (spec 019, research R4).
  */
 export function httpUploads(transport: Transport, { newKey = () => crypto.randomUUID() }: UploadOptions = {}) {
   const keys = new WeakMap<File, Map<string, string>>()

@@ -81,11 +81,21 @@ implementation, is one commit (plan.md, Complexity Tracking).
   `specs/018-game-asset-requirements/test-plan.md` from the template (every acceptance scenario, coverage, `verify`
   results); a final `npm run verify`.
 - [ ] T009 QA verification: an independent QA agent checks every acceptance criterion against the code and the specs,
-  and re-runs `npm run verify`. Findings become new tasks (T010 onwards), one commit each.
+  and re-runs `npm run verify`. Findings become new tasks (T012 onwards), one commit each.
+
+---
+
+## Phase 4: Keeping up with `main`
+
+- [X] T011 Fix T003: merge `main` (CLT-238, spec 019: a language pack upload requires its app icon) into `clt-129`, as
+  one merge commit. Both changed the upload cards: `main` made the language pack card require the icon, and CLT-129
+  added the requirements note to the engine and core cards. Only the imports overlapped (`UploadCards.tsx` and its
+  spec); both changes are kept. (T010 was a docs commit, reverted in `bc4414f`.)
 
 ---
 
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 → T004, T005, T006, T007 → T008 → T009.
+- T011 (the merge with `main`) came after T003.
 - T004 and T005 both read the pages, so T006 (which changes the builder) goes before or after them, not alongside.
