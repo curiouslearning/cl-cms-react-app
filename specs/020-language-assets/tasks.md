@@ -42,7 +42,7 @@ redone task by task.
 
 ## Phase 2: The delivered implementation (US1, US2)
 
-- [ ] T002 The Language assets page, as built for CLT-130 (FR-001 to FR-012; US1, US2), one commit.
+- [X] T002 The Language assets page, as built for CLT-130 (FR-001 to FR-012; US1, US2), one commit.
   - **Page**: `src/features/requirements/components/LanguageAssetsPage.tsx`; `model/requirements.ts`
     (`LANGUAGE_ASSETS_PATH`); `index.ts`; the "Language assets" link in `RequirementsPage.tsx`.
   - **Route**: `src/app/routes.tsx`, `src/app/pages/lazyPages.ts`.

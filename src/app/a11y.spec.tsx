@@ -42,6 +42,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
   [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
   ['/inventory', 'Content versions'],
+  // CLT-130: a language's asset set and its apps' checks.
+  ['/inventory/requirements/language-assets', 'Language assets'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
   ['/upload', 'Upload content'],

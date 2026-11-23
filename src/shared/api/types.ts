@@ -1322,6 +1322,60 @@ export interface RequirementCheck extends RequirementScope {
   readonly rules: readonly RequirementRuleResult[]
 }
 
+// --- CLT-130: a language's asset set and its apps' checks (cl-cms-express-api `GET /api/languages/{code}/assets`). ---
+
+/** One language-library asset a language's published apps use (by key, never by id). */
+export interface LanguageAsset {
+  /** The library key `<language>.<type>.<slug>`. */
+  readonly key: string
+  readonly type: RequirementAssetType
+  /** Bytes of its stored files (a letter: its picture and all its sounds); 0 without a file; null when a size isn't known. */
+  readonly size: number | null
+}
+
+/** The download-size estimate of a language's asset set: library assets only. */
+export interface LanguageAssetEstimate {
+  /** The sum of the known sizes. */
+  readonly bytes: number
+  /** Assets whose size isn't known yet (stored before sizes were kept): counted, never guessed. */
+  readonly unknownSizes: number
+  /** What the estimate leaves out. */
+  readonly note: string
+}
+
+/** One rule of an app's check: its counts and status, with the failing items by key. */
+export interface LanguageAssetRule
+  extends Pick<RequirementRuleResult, 'key' | 'label' | 'assetType' | 'needed' | 'matching' | 'passing' | 'short' | 'status' | 'note'> {
+  readonly failing: readonly Omit<RequirementFailure, 'id'>[]
+}
+
+/** The check's overall status, or `check-failed` when it couldn't run (the check informs only). */
+export type LanguageAppCheckStatus = RequirementCheckStatus | 'check-failed'
+
+/** Required versus available for one app the language publishes. */
+export interface LanguageAppAssetCheck {
+  readonly appId: string
+  readonly engine: string
+  readonly book: string | null
+  readonly title: string
+  readonly status: LanguageAppCheckStatus
+  /** Why the check couldn't run; null otherwise. */
+  readonly message: string | null
+  readonly rules: readonly LanguageAssetRule[]
+}
+
+/** A language's asset set, its download estimate, and the check of each app it publishes. */
+export interface LanguageAssets {
+  readonly langCode: string
+  /** True when Publish writes this language's file: the language is Active with at least one published app. */
+  readonly published: boolean
+  /** Sorted by key. */
+  readonly assets: readonly LanguageAsset[]
+  readonly estimate: LanguageAssetEstimate
+  /** The apps the language publishes, in display order. */
+  readonly apps: readonly LanguageAppAssetCheck[]
+}
+
 export interface RequirementSaveInput {
   readonly note: string
   readonly rules: readonly RequirementRule[]

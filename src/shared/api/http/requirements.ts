@@ -81,12 +81,8 @@ const logEntry: Decoder<RequirementLogEntry> = (value, path) =>
 const log = object({ entries: array(logEntry) })
 
 const listRef = object({ revision: nullable(number), source: listSource })
-const failure = object({
-  id: string,
-  key: string,
-  text: string,
-  failed: array(object({ type: validationType, severity, measured: withDefault(nullable(number), null) })),
-})
+const failedChecks = array(object({ type: validationType, severity, measured: withDefault(nullable(number), null) }))
+const failure = object({ id: string, key: string, text: string, failed: failedChecks })
 const ruleResult = object({
   key: string,
   label: string,
@@ -111,6 +107,39 @@ const check = object({
   rules: array(ruleResult),
 })
 
+// CLT-130: a language's asset set and its apps' checks.
+const appCheckStatus = oneOf(['complete', 'warnings', 'blocking', 'no-requirements', 'check-failed'])
+const languageAssets = object({
+  langCode: string,
+  published: boolean,
+  assets: array(object({ key: string, type: assetType, size: nullable(number) })),
+  estimate: object({ bytes: number, unknownSizes: number, note: string }),
+  apps: array(
+    object({
+      appId: string,
+      engine: string,
+      book: nullable(string),
+      title: string,
+      status: appCheckStatus,
+      message: nullable(string),
+      rules: array(
+        object({
+          key: string,
+          label: string,
+          assetType,
+          needed: number,
+          matching: number,
+          passing: number,
+          short: number,
+          status,
+          note: withDefault(nullable(string), null),
+          failing: array(object({ key: string, text: string, failed: failedChecks })),
+        }),
+      ),
+    }),
+  ),
+})
+
 const base = ({ engineSlug, coreSlug }: RequirementScope): string =>
   `/api/requirements/${encodeURIComponent(engineSlug)}${coreSlug === null ? '' : `/cores/${encodeURIComponent(coreSlug)}`}`
 
@@ -130,5 +159,6 @@ export function httpRequirements(transport: Transport): RequirementsApi {
     dryRun: (scope, language, rules) =>
       transport.request('POST', `${base(scope)}/dry-run`, check, { body: { language, rules } }),
     importFile: (scope, file) => transport.request('POST', `${base(scope)}/import`, imported, { body: file }),
+    languageAssets: (language) => transport.request('GET', `/api/languages/${encodeURIComponent(language)}/assets`, languageAssets),
   }
 }
