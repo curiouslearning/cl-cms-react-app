@@ -1,0 +1,73 @@
+---
+
+description: "Tasks for spec 020, the Language assets page (React)"
+---
+
+# Tasks: Language assets page (React)
+
+**Jira**: [CLT-130](https://curiouslearning.atlassian.net/browse/CLT-130)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md),
+[contracts/language-asset-sets-contract.md](contracts/language-asset-sets-contract.md), [quickstart.md](quickstart.md)
+
+**Prerequisites**: branch `clt-130` from `main` (`f64206b`); the API's spec 033 on its `clt-130` branch.
+
+**How this feature was built**: CLT-130 was built first, in pieces with the product owner, then reviewed by an
+independent reviewer; this spec was written from that code. The implementation is recorded as delivered (T002), not
+redone task by task.
+
+**Tests**: MANDATORY. T002 lists the specs the delivered code has.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependencies)
+- **[Story]**: the user story (US1, US2)
+
+## Commits
+
+- One task = one commit: the task's code, its tests, and its `[X]` in this file. `npm run verify` passes at every
+  commit.
+- Subject: `<type>(020-language-assets): <TaskID> <imperative summary>`; body line:
+  `Spec: specs/020-language-assets/tasks.md#<TaskID>`; trailer `Refs: CLT-130`.
+- T002, the delivered implementation, is one commit (plan.md, Complexity Tracking).
+
+---
+
+## Phase 1: Spec
+
+- [X] T001 Spec artifacts: `specs/020-language-assets/` (spec, plan, research, data model, quickstart, contract,
+  tasks, checklist), one `docs(020-language-assets)` commit.
+
+---
+
+## Phase 2: The delivered implementation (US1, US2)
+
+- [ ] T002 The Language assets page, as built for CLT-130 (FR-001 to FR-012; US1, US2), one commit.
+  - **Page**: `src/features/requirements/components/LanguageAssetsPage.tsx`; `model/requirements.ts`
+    (`LANGUAGE_ASSETS_PATH`); `index.ts`; the "Language assets" link in `RequirementsPage.tsx`.
+  - **Route**: `src/app/routes.tsx`, `src/app/pages/lazyPages.ts`.
+  - **Client**: `src/shared/api/types.ts` (`LanguageAssets` and its parts), `CmsApi.ts`
+    (`RequirementsApi.languageAssets`), `http/requirements.ts` (the decoder and the call), `mock/requirements.ts`.
+  - **Specs**: `LanguageAssetsPage.spec.tsx` (13, axe included), `http/requirements.spec.ts` (3), the member count in
+    `http/createHttpApi.spec.ts`, the route in `src/app/a11y.spec.tsx` (for each role).
+  - **Delivery artifacts**: `CHANGELOG.md` (Unreleased, Added), [test-plan.md](test-plan.md).
+  - **Gates at the commit** (2026-11-23): see the commit message.
+
+---
+
+## Phase 3: Before merge
+
+- [ ] T003 QA verification: an independent QA agent checks every acceptance scenario of spec.md against the code and
+  the specs, and re-runs `npm run verify`. Findings become new tasks (T005 onwards), one commit each.
+- [ ] T004 [P] Security review (the `curiouslearning/claude` template's workflow, step 9): `/security-review` on the
+  branch diff. HIGH findings become new tasks.
+
+The code review (the template's step 8) was done before this spec by an independent reviewer at maximum effort
+(2026-11-23); its React findings (#12, #13, #15, and #8, #11) are fixed in T002.
+
+---
+
+## Dependencies & Execution Order
+
+- T001 → T002 → T003 and T004 (independent) → findings as new tasks.
+- The API (spec 033) merges first: the page calls its route. If `main` takes spec number 020, this folder moves.
