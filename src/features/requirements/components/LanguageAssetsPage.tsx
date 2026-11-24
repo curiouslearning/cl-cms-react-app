@@ -47,7 +47,9 @@ function AppCheck({ app, langCode }: { readonly app: LanguageAppAssetCheck; read
           </Notice>
         ) : app.status === 'no-requirements' ? (
           <Notice tone="info" role="note">
-            This app&apos;s game has no requirements list in use yet, so nothing is checked.
+            {app.book === null
+              ? "This app's game has no requirements list in use yet, so nothing is checked."
+              : 'Neither the game nor this book has a requirements list in use yet, so nothing is checked.'}
           </Notice>
         ) : (
           <Table>

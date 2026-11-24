@@ -42,7 +42,7 @@ against the local API on 5713 (manual).
 | US1 | 2. Publish ships the language, or doesn't | → "says Publish ships the language when it does (CLT-130 review #8)"; "says Publish doesn't ship a language that isn't Active or has no published app (CLT-130 review #8)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 3. An app's card: status, id, rules table, the named toggle, the failing item | → "shows each published app's check, with the failing items behind a toggle" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 4. Failing item text in the language's own direction | → "shows a failing item's text in the language's own direction (CLT-130 review #12)" | `LanguageAssetsPage.tsx` | ✅ Pass |
-| US1 | 5. A check that couldn't run; a game with no list | → "says when an app's check couldn't run, and when its game has no list" | `LanguageAssetsPage.tsx` | ✅ Pass |
+| US1 | 5. A check that couldn't run; no list for a game app, and for a book app | → "says when an app's check couldn't run, and when neither a book app's game nor its book has a list"; "says when a game app's game has no list (CLT-130 QA)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 6. The assets table: key, type, size, "unknown" | → "lists every asset by key, with its type and size" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 7. The header's language, and picking another | → "starts with the header's language when the link names none"; "asks for another language when one is picked" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 7. The page's picker is named apart from the header's "Language" (FR-002, spec 008) | `a11y.spec.tsx` → "names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)" | `LanguageAssetsPage.tsx` | ✅ Pass |

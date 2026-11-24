@@ -79,7 +79,7 @@ in the app-wide list.
 4. **Given** a failing item, **When** it shows, **Then** its text is in the language's own direction (`bdi`, `dir=auto`,
    `lang`).
 5. **Given** an app whose check couldn't run, **When** its card shows, **Then** it says "The check couldn't run" with the
-   reason; **given** an app whose game has no list, it says so.
+   reason; **given** an app with no list in use, it says so: for a book app, that neither the game nor the book has one.
 6. **Given** the set, **When** the page shows, **Then** "Assets (3)" lists each key, its type and its size ("unknown"
    when not known).
 7. **Given** no `?language=`, **When** the page opens, **Then** it asks for the header's language; picking another

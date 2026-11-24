@@ -124,12 +124,19 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(screen.getByRole('link', { name: 'Asset requirements' })).toHaveAttribute('href', '/inventory/requirements?language=hi')
   })
 
-  it("says when an app's check couldn't run, and when its game has no list", async () => {
+  it("says when an app's check couldn't run, and when neither a book app's game nor its book has a list", async () => {
     render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     const cat = within(await screen.findByRole('region', { name: 'The Cat' }))
     expect(cat.getByText(/The check couldn't run: Unknown book/)).toBeInTheDocument()
     const family = within(screen.getByRole('region', { name: 'My Family' }))
-    expect(family.getByText(/no requirements list in use yet/)).toBeInTheDocument()
+    expect(family.getByText('Neither the game nor this book has a requirements list in use yet, so nothing is checked.')).toBeInTheDocument()
+  })
+
+  it("says when a game app's game has no list (CLT-130 QA)", async () => {
+    const game: LanguageAssets['apps'][number] = { appId: 'ftm::en', engine: 'ftm', book: null, title: 'Feed The Monster', status: 'no-requirements', message: null, rules: [] }
+    render(`${LANGUAGE_ASSETS_PATH}?language=en`, () => Promise.resolve({ ...ENGLISH, apps: [game] }))
+    const ftm = within(await screen.findByRole('region', { name: 'Feed The Monster' }))
+    expect(ftm.getByText("This app's game has no requirements list in use yet, so nothing is checked.")).toBeInTheDocument()
   })
 
   it('says Publish ships the language when it does (CLT-130 review #8)', async () => {
