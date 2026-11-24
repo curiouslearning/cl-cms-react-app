@@ -62,8 +62,13 @@ redone task by task.
   - **Done** 2026-11-23 (report: `Ticket MDs/To Do/CLT-130/qa-react.md`): PASS WITH ISSUES, no blocker or major;
     the contract matches the API field by field. Its findings are T005 to T007. `npm run verify` after them, at
     `6009616` (2026-11-24): see test-plan.md §6.
-- [ ] T004 [P] Security review (the `curiouslearning/claude` template's workflow, step 9): `/security-review` on the
+- [X] T004 [P] Security review (the `curiouslearning/claude` template's workflow, step 9): `/security-review` on the
   branch diff. HIGH findings become new tasks.
+  - **Done** 2026-11-23, by hand (report: `Ticket MDs/To Do/CLT-130/security-review.md`). `/security-review` must
+    run inside the checkout, which the session couldn't reach, so a security-engineer reviewer applied its method to
+    `f64206b..b3a1481` (the T002 tree) with the API's diff, then every category of the security guidance. PASS:
+    nothing HIGH, MEDIUM or LOW with a concrete exploit; library text is rendered as text (`ContentText`), no raw
+    HTML sink, no link built from data. T005 to T007 came after it and change a label, a message and specs only.
 
 The code review (the template's step 8) was done before this spec by an independent reviewer at maximum effort
 (2026-11-23); its React findings (#12, #13, #15, and #8, #11) are fixed in T002.
