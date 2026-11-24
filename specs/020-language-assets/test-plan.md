@@ -4,7 +4,8 @@
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
 **Status**: Ready for sign-off
 
-> Generated when the delivered implementation (T002) was complete. T003 (QA) and T004 (security review) are open.
+> Generated when the delivered implementation (T002) was complete; updated after T003 (QA) and T004 (security
+> review), whose findings are T005 to T007.
 
 ## 1. Scope
 
@@ -78,13 +79,13 @@ against the local API on 5713 (manual).
 
 ## 6. Results
 
-### Latest `npm run verify` (2026-11-23, `web-checks.sh`)
+### Latest `npm run verify` (2026-11-24, `web-checks.sh`, at `6009616`, after T005 to T007)
 
 | Gate | Result | Notes |
 | --- | --- | --- |
 | lint | ✅ | oxlint, 0 warnings |
 | typecheck | ✅ | |
-| test | ✅ 4,659 of 4,660 | The one failure, `a11y.spec.tsx` › "the language library … the delete confirmation and the referenced-letter notice", is the known timeout under load (not this feature); it passes alone |
+| test | ✅ 4,667 of 4,668 | The one failure, `a11y.spec.tsx` › "the language library … the delete confirmation and the referenced-letter notice", is the known timeout under load (not this feature); it passes alone |
 | build | ✅ | |
 | size | ✅ 137.87 kB initial JS (budget 150 kB) | 137.66 kB on `main`; no chunk cycles, lazy chunks only loaded lazily |
 
@@ -101,7 +102,7 @@ their CLT-130 parts are covered by the client specs above.
 
 - The Asset requirements page's new link has no spec (CLT-129's pages have none yet).
 - The mock's set is always empty, so real data is tried against the API.
-- QA (T003) and the security review (T004) are open.
+- QA (T003): PASS WITH ISSUES, fixed in T005 to T007. The security review (T004): PASS.
 
 ## 8. Sign-off
 

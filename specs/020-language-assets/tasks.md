@@ -57,8 +57,11 @@ redone task by task.
 
 ## Phase 3: Before merge
 
-- [ ] T003 QA verification: an independent QA agent checks every acceptance scenario of spec.md against the code and
+- [X] T003 QA verification: an independent QA agent checks every acceptance scenario of spec.md against the code and
   the specs, and re-runs `npm run verify`. Findings become new tasks (T005 onwards), one commit each.
+  - **Done** 2026-11-23 (report: `Ticket MDs/To Do/CLT-130/qa-react.md`): PASS WITH ISSUES, no blocker or major;
+    the contract matches the API field by field. Its findings are T005 to T007. `npm run verify` after them, at
+    `6009616` (2026-11-24): see test-plan.md §6.
 - [ ] T004 [P] Security review (the `curiouslearning/claude` template's workflow, step 9): `/security-review` on the
   branch diff. HIGH findings become new tasks.
 
