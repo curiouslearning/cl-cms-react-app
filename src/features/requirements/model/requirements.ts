@@ -17,6 +17,9 @@ import type {
 /** POC (CLT-129): the requirements screens live under the inventory section (CLT-132's screen isn't built). */
 export const REQUIREMENTS_PATH = '/inventory/requirements'
 
+/** CLT-130: a language's asset set and its apps' checks, next to the requirements pages (PIN P5). */
+export const LANGUAGE_ASSETS_PATH = `${REQUIREMENTS_PATH}/language-assets`
+
 const bookQuery = (coreSlug: string | null) => (coreSlug === null ? '' : `?book=${encodeURIComponent(coreSlug)}`)
 
 /** The builder for a game or a book; `from` starts it from that version instead of the latest. */

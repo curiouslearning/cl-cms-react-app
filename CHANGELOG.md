@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Language assets** ([spec](specs/020-language-assets/spec.md), CLT-130): a new page (Content versions → Asset
+  requirements → Language assets, `/inventory/requirements/language-assets`) shows, for the picked language (the
+  header's by default), whether Publish ships it, its estimated download (how many assets, their known size, how many
+  sizes are unknown, and what isn't counted), each published app's check against its requirements list (its status,
+  its rules and the failing items, named by key) and every language-library asset the language uses, with its size.
+  `CmsApi.requirements.languageAssets(language)` reads `GET /api/languages/{code}/assets`; the mock answers an empty
+  set. The Asset requirements page links to it, keeping the picked language.
+
 - **Language status** ([spec](specs/017-language-status/spec.md), CLT-122): languages are **In setup**, **Active** or
   **Retired**. The Languages page shows each language's status, script, and counts of letters, phonemes, words and
   sentences; chips ("All", then one per status) filter the list; each row offers Edit, the status moves the API allows

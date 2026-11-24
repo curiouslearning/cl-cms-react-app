@@ -78,6 +78,7 @@ import type {
   Word,
   WordInput,
   WordPatch,
+  LanguageAssets,
   RequirementCheck,
   RequirementImport,
   RequirementList,
@@ -449,4 +450,9 @@ export interface RequirementsApi {
   dryRun(scope: RequirementScope, language: string, rules: readonly RequirementRule[]): Promise<RequirementCheck>
   /** Imports an `asset-requirements.json` file (already parsed). */
   importFile(scope: RequirementScope, file: unknown): Promise<RequirementImport>
+  /**
+   * CLT-130: a language's asset set, its download estimate and the check of each app it publishes
+   * (`GET /api/languages/{code}/assets`). It informs only: nothing in it blocks Publish. 404 for an unknown language.
+   */
+  languageAssets(language: string): Promise<LanguageAssets>
 }

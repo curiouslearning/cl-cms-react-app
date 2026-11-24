@@ -12,6 +12,7 @@ import {
   AppListPage,
   ContentFormPage,
   InventoryPage,
+  LanguageAssetsPage,
   LanguageForm,
   LanguagesPage,
   LibraryPage,
@@ -74,6 +75,8 @@ function sectionRoutes(): RouteObject[] {
       path: 'inventory/requirements',
       children: [
         { index: true, element: <RequirementsPage /> },
+        // CLT-130: a language's asset set and its apps' checks.
+        { path: 'language-assets', element: <LanguageAssetsPage /> },
         { path: ':engine/versions', element: <RequirementVersionsPage /> },
         { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
       ],

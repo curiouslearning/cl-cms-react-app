@@ -15,7 +15,15 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
-import { builderPath, SOURCE_LABELS, STATUS_BADGES, uploadedBooks, versionsPath, waitingVersion } from '../model/requirements'
+import {
+  builderPath,
+  LANGUAGE_ASSETS_PATH,
+  SOURCE_LABELS,
+  STATUS_BADGES,
+  uploadedBooks,
+  versionsPath,
+  waitingVersion,
+} from '../model/requirements'
 import { CheckResultTable } from './RequirementTables'
 
 const describeList = (ref: RequirementListRef | null) =>
@@ -113,9 +121,16 @@ export function RequirementsPage() {
         title="Asset requirements"
         description="What each game needs from a language's library, and what one language still lacks. POC for CLT-129."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <RouterDomLink to="/inventory">Content versions</RouterDomLink>
-          </Button>
+          <Row gap={1}>
+            <Button asChild variant="outline" size="sm">
+              <RouterDomLink to={language ? `${LANGUAGE_ASSETS_PATH}?${new URLSearchParams({ language }).toString()}` : LANGUAGE_ASSETS_PATH}>
+                Language assets
+              </RouterDomLink>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <RouterDomLink to="/inventory">Content versions</RouterDomLink>
+            </Button>
+          </Row>
         }
       />
       {ready ? (

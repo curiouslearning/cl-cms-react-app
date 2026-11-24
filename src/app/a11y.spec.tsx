@@ -42,6 +42,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
   [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
   ['/inventory', 'Content versions'],
+  // CLT-130: a language's asset set and its apps' checks.
+  ['/inventory/requirements/language-assets', 'Language assets'],
   ['/manifests', 'Manifests'],
   ['/manifests/mf-hindi-pilot', 'Manifests'],
   ['/upload', 'Upload content'],
@@ -113,6 +115,15 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
       expect(new Set(names).size).toBe(names.length)
     },
   )
+
+  it('names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)', async () => {
+    renderApp({ url: '/inventory/requirements/language-assets', signedInAs: 'user' })
+    await sectionReady('Language assets')
+    await screen.findByLabelText('Language to check')
+    const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
+    expect(names).toContain('Language')
+    expect(new Set(names).size).toBe(names.length)
+  })
 
   describe('the language library (spec 016, FR-040)', () => {
     const TABS = ['letters', 'phonemes', 'syllables', 'words', 'sentences'] as const

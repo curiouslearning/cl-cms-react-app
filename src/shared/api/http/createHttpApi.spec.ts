@@ -189,6 +189,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
     'POST /api/requirements/ftm/import',
     (a) => a.requirements.importFile({ engineSlug: 'ftm', coreSlug: null }, { formatVersion: 1, rules: [] }),
   ],
+  // CLT-130: a language's asset set and its apps' checks.
+  ['requirements.languageAssets', 'GET /api/languages/en/assets', (a) => a.requirements.languageAssets('en')],
 ]
 
 /** Members that send no request of their own. */
@@ -211,12 +213,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 134 CmsApi members: 126 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 135 CmsApi members: 127 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(134)
+    expect(names).toHaveLength(135)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(126)
+    expect(REQUESTS).toHaveLength(127)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

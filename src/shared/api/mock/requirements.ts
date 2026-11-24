@@ -12,6 +12,10 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const keyOf = (scope: RequirementScope) => `${scope.engineSlug}/${scope.coreSlug ?? ''}`
 
+/** CLT-130: the estimate's note, as the API words it. */
+const ESTIMATE_NOTE =
+  "Library assets only. Audio the library has no type for yet (such as Feed The Monster's feedback audio) stays in the language packs and is not counted."
+
 /** A list in use, or a dry run's unsaved one. */
 interface Listed {
   readonly revision: number | null
@@ -175,6 +179,12 @@ export function mockRequirements(rt: MockRuntime): RequirementsApi {
         const rules = (file as { rules?: unknown }).rules
         if (!Array.isArray(rules)) throw badRequest('rules: expected an array')
         return { ...store(scope, 'Imported', rules as RequirementRule[], 'import'), created: true }
+      }),
+    // CLT-130. PIN: the mock publishes no app (it has no unpacked packs), so every language's asset set is empty.
+    languageAssets: (language) =>
+      rt.call('signed-in', () => {
+        if (!findLanguage(rt.db, language)) throw notFound(`Unknown language "${language}"`)
+        return { langCode: language, published: false, assets: [], estimate: { bytes: 0, unknownSizes: 0, note: ESTIMATE_NOTE }, apps: [] }
       }),
   }
 }
