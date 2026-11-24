@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { CurrentLanguageProvider } from '@/features/current-language'
+import { CurrentLanguageProvider, LANGUAGE_KEY } from '@/features/current-language'
 import { ApiError, type CmsApi, type LanguageAssets } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderRoute } from '@/test/render'
@@ -77,12 +77,19 @@ const render = (url: string, answer: (code: string) => Promise<LanguageAssets> =
 }
 
 describe('LanguageAssetsPage (CLT-130)', () => {
+  afterEach(() => window.localStorage.clear())
+
   it("shows the language's download estimate, and says what it leaves out", async () => {
     render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     expect(await screen.findByText('3 assets, about 1.3 KB to download')).toBeInTheDocument()
     expect(screen.getByText(/1 asset has no known size yet/)).toBeInTheDocument()
     expect(screen.getByText(/Audio with no library type stays in the language packs/)).toBeInTheDocument()
     expect(screen.getByText(/It informs only: it never blocks Publish/)).toBeInTheDocument()
+  })
+
+  it('counts several unknown sizes in the plural (CLT-130 QA)', async () => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=en`, () => Promise.resolve({ ...ENGLISH, estimate: { ...ENGLISH.estimate, unknownSizes: 2 } }))
+    expect(await screen.findByText(/^2 assets have no known size yet/)).toBeInTheDocument()
   })
 
   it("shows each published app's check, with the failing items behind a toggle", async () => {
@@ -163,17 +170,28 @@ describe('LanguageAssetsPage (CLT-130)', () => {
   })
 
   it("starts with the header's language when the link names none", async () => {
+    // Hindi, not the mock's first and default language, so the header's choice is what the page asks for.
+    window.localStorage.setItem(LANGUAGE_KEY, 'hi')
     const { calls } = render(LANGUAGE_ASSETS_PATH)
     await screen.findByRole('region', { name: 'Assets (3)' })
-    expect(calls).toHaveLength(1)
-    expect((screen.getByLabelText('Language to check') as HTMLSelectElement).value).toBe(calls[0])
+    expect(calls).toEqual(['hi'])
+    expect(screen.getByLabelText('Language to check')).toHaveValue('hi')
   })
 
-  it('asks for another language when one is picked', async () => {
-    const { calls } = render(`${LANGUAGE_ASSETS_PATH}?language=en`)
+  it('asks for another language when one is picked, and keeps it in the URL and on the link back', async () => {
+    const { calls, router } = render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     await screen.findByRole('region', { name: 'Assets (3)' })
     await userEvent.selectOptions(screen.getByLabelText('Language to check'), 'hi')
-    expect(calls).toContain('hi')
+    expect(calls).toEqual(['en', 'hi'])
+    expect(router.state.location.search).toBe('?language=hi')
+    expect(screen.getByRole('link', { name: 'Asset requirements' })).toHaveAttribute('href', '/inventory/requirements?language=hi')
+  })
+
+  it("still offers a link's language that isn't one to pick (CLT-130 QA)", async () => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=zz`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    expect(screen.getByLabelText('Language to check')).toHaveValue('zz')
+    expect(screen.getByRole('option', { name: 'zz' })).toBeInTheDocument()
   })
 
   it("shows the API's error for an unknown language", async () => {
@@ -185,6 +203,7 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     renderRoute(page, { path: LANGUAGE_ASSETS_PATH, url: `${LANGUAGE_ASSETS_PATH}?language=en`, role: 'user' })
     expect(await screen.findByText(/publishes no app yet/)).toBeInTheDocument()
     expect(screen.getByText('0 assets, about 0 B to download')).toBeInTheDocument()
+    expect(screen.getByText(/Publish doesn't ship this language now/)).toBeInTheDocument()
   })
 
   it('has no accessibility violations, with the failing items open too', async () => {

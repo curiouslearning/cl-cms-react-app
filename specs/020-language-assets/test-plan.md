@@ -44,21 +44,22 @@ against the local API on 5713 (manual).
 | US1 | 4. Failing item text in the language's own direction | → "shows a failing item's text in the language's own direction (CLT-130 review #12)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 5. A check that couldn't run; no list for a game app, and for a book app | → "says when an app's check couldn't run, and when neither a book app's game nor its book has a list"; "says when a game app's game has no list (CLT-130 QA)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 6. The assets table: key, type, size, "unknown" | → "lists every asset by key, with its type and size" | `LanguageAssetsPage.tsx` | ✅ Pass |
-| US1 | 7. The header's language, and picking another | → "starts with the header's language when the link names none"; "asks for another language when one is picked" | `LanguageAssetsPage.tsx` | ✅ Pass |
+| US1 | 7. The header's language, and picking another | → "starts with the header's language when the link names none" (the header on Hindi, not the default); "asks for another language when one is picked, and keeps it in the URL and on the link back" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 7. The page's picker is named apart from the header's "Language" (FR-002, spec 008) | `a11y.spec.tsx` → "names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 8. An unknown language shows the API's error | → "shows the API's error for an unknown language" | `LanguageAssetsPage.tsx` | ✅ Pass |
-| US1 | 9. A language that publishes no app (the mock) | → "says so when the language publishes no app (the mock API has none)" | `LanguageAssetsPage.tsx`, `mock/requirements.ts` | ✅ Pass |
+| US1 | 9. A language that publishes no app (the mock) | → "says so when the language publishes no app (the mock API has none)" (with "Publish doesn't ship"); `mock/requirements.spec.ts` → both cases | `LanguageAssetsPage.tsx`, `mock/requirements.ts` | ✅ Pass |
 | US1 | 10. No axe violations, with the items open too | → "has no accessibility violations, with the failing items open too"; `a11y.spec.tsx` → "/inventory/requirements/language-assets" (each role) | `LanguageAssetsPage.tsx` | ✅ Pass |
-| US2 | 1. The link back keeps `?language=` | → "keeps the picked language on the link back to the asset requirements (CLT-130 review #15)" | `LanguageAssetsPage.tsx` | ✅ Pass |
+| US2 | 1. The link back keeps `?language=` | → "keeps the picked language on the link back to the asset requirements (CLT-130 review #15)"; "asks for another language when one is picked, and keeps it in the URL and on the link back" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US2 | 1. The Asset requirements page's link keeps its language | Manual (§5): CLT-129's page has no spec yet (its open task T004) | `RequirementsPage.tsx` | ⏳ Manual |
-| FR-011 | The client calls the route and decodes the answer strictly | `http/requirements.spec.ts` → "reads a language's asset set, estimate and app checks from GET /api/languages/{code}/assets"; "encodes the language code in the path"; "refuses an answer with an unknown app status"; `createHttpApi.spec.ts` → "covers all 135 CmsApi members …" | `http/requirements.ts` | ✅ Pass |
+| FR-011 | The client calls the route and decodes the answer strictly | `http/requirements.spec.ts` → "reads a language's asset set, estimate and app checks from GET /api/languages/{code}/assets"; "encodes the language code in the path"; "refuses an answer with an unknown app status"; `mock/requirements.spec.ts` → "answers an empty set that Publish does not ship, for a known language", "is 404 for an unknown language, as the API is"; `createHttpApi.spec.ts` → "covers all 135 CmsApi members …" | `http/requirements.ts` | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
 
 | Case | Covered by | Status |
 | --- | --- | --- |
 | A size of `null` shows "unknown" | "lists every asset by key, with its type and size" | ✅ |
-| Several unknown sizes ("1 asset has" vs "N assets have") | "shows the language's download estimate, and says what it leaves out" (singular) | ✅ |
+| Several unknown sizes ("1 asset has" vs "N assets have") | "shows the language's download estimate, and says what it leaves out" (singular); "counts several unknown sizes in the plural (CLT-130 QA)" | ✅ |
+| A link's language that isn't one to pick is still offered (spec edge case) | "still offers a link's language that isn't one to pick (CLT-130 QA)" | ✅ |
 | An unknown app status from the API is refused | "refuses an answer with an unknown app status" | ✅ |
 | A language code with a space is encoded | "encodes the language code in the path" | ✅ |
 | No language at all (empty picker) | Not automated: the page says "Pick a language." | ⏳ |
