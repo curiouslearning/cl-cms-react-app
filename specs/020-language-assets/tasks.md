@@ -67,6 +67,19 @@ The code review (the template's step 8) was done before this spec by an independ
 
 ---
 
+## Phase 4: Findings from T003 and T004
+
+The QA pass (T003, 2026-11-23) found these; one commit each. The security pass (T004) found nothing to fix.
+
+- [X] T005 [US1] Name the page's picker "Language to check", apart from the header's "Language" picker (spec 008's
+  rule; two "Language" dropdowns read the same to a screen reader). FR-002; a check in `src/app/a11y.spec.tsx`.
+- [ ] T006 [US1] For a book app with no list, say that neither the game nor the book has one (CLT-129's wording).
+- [ ] T007 Strengthen the weak specs (the header's language, the URL and the back link after picking, the plural
+  unknown-sizes line, the mock's 404 and `published: false`), drop the unchecked cast, and correct the test plan's
+  claims.
+
+---
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 and T004 (independent) → findings as new tasks.

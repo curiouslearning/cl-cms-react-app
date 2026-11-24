@@ -108,6 +108,7 @@ in the app-wide list.
 - **FR-001**: The CMS MUST offer a Language assets page at `/inventory/requirements/language-assets`, loaded on first
   visit, for anyone signed in.
 - **FR-002**: The page's language MUST be `?language=` when given, else the header's; picking one MUST update the URL.
+  Its picker MUST be named apart from the header's "Language" picker ("Language to check", as spec 008 asks).
 - **FR-003**: The page MUST say whether Publish ships the language.
 - **FR-004**: The page MUST show the estimate: the asset count, the known bytes, how many sizes are unknown, and the note.
 - **FR-005**: The page MUST show one card per visible app with its status and id; a notice for `check-failed` and

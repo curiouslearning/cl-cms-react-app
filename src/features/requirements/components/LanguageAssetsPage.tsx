@@ -230,7 +230,7 @@ export function LanguageAssetsPage() {
         <Stack sx={{ gap: 2 }}>
           <FieldGrid columns={3}>
             <Field>
-              <Label htmlFor="assets-language">Language</Label>
+              <Label htmlFor="assets-language">Language to check</Label>
               <NativeSelect id="assets-language" value={language} onChange={(e) => pick(e.target.value)}>
                 {language && !ready.some((l) => l.code === language) ? <option value={language}>{language}</option> : null}
                 {ready.map((l) => (

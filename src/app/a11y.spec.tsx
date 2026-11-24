@@ -116,6 +116,15 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     },
   )
 
+  it('names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)', async () => {
+    renderApp({ url: '/inventory/requirements/language-assets', signedInAs: 'user' })
+    await sectionReady('Language assets')
+    await screen.findByLabelText('Language to check')
+    const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
+    expect(names).toContain('Language')
+    expect(new Set(names).size).toBe(names.length)
+  })
+
   describe('the language library (spec 016, FR-040)', () => {
     const TABS = ['letters', 'phonemes', 'syllables', 'words', 'sentences'] as const
     const FIRST_FIELD = { letters: 'Text', phonemes: 'Label', syllables: 'Text', words: 'Text', sentences: 'Text' } as const

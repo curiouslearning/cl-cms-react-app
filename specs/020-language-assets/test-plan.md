@@ -45,6 +45,7 @@ against the local API on 5713 (manual).
 | US1 | 5. A check that couldn't run; a game with no list | → "says when an app's check couldn't run, and when its game has no list" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 6. The assets table: key, type, size, "unknown" | → "lists every asset by key, with its type and size" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 7. The header's language, and picking another | → "starts with the header's language when the link names none"; "asks for another language when one is picked" | `LanguageAssetsPage.tsx` | ✅ Pass |
+| US1 | 7. The page's picker is named apart from the header's "Language" (FR-002, spec 008) | `a11y.spec.tsx` → "names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 8. An unknown language shows the API's error | → "shows the API's error for an unknown language" | `LanguageAssetsPage.tsx` | ✅ Pass |
 | US1 | 9. A language that publishes no app (the mock) | → "says so when the language publishes no app (the mock API has none)" | `LanguageAssetsPage.tsx`, `mock/requirements.ts` | ✅ Pass |
 | US1 | 10. No axe violations, with the items open too | → "has no accessibility violations, with the failing items open too"; `a11y.spec.tsx` → "/inventory/requirements/language-assets" (each role) | `LanguageAssetsPage.tsx` | ✅ Pass |

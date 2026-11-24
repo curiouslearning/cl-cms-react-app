@@ -159,13 +159,13 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     const { calls } = render(LANGUAGE_ASSETS_PATH)
     await screen.findByRole('region', { name: 'Assets (3)' })
     expect(calls).toHaveLength(1)
-    expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe(calls[0])
+    expect((screen.getByLabelText('Language to check') as HTMLSelectElement).value).toBe(calls[0])
   })
 
   it('asks for another language when one is picked', async () => {
     const { calls } = render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     await screen.findByRole('region', { name: 'Assets (3)' })
-    await userEvent.selectOptions(screen.getByLabelText('Language'), 'hi')
+    await userEvent.selectOptions(screen.getByLabelText('Language to check'), 'hi')
     expect(calls).toContain('hi')
   })
 
