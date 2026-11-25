@@ -20,9 +20,10 @@ function whose(file: MissingFile): string {
   return parts.length > 0 ? ` (${parts.join(', ')})` : ''
 }
 
-function Failure({ view }: { readonly view: FailureView }) {
+/** A publish that failed, in plain words (AC3 to AC5), announced as an alert. */
+export function PublishFailure({ view }: { readonly view: FailureView }) {
   return (
-    <Stack role="alert" sx={{ gap: 0.75, px: 2, py: 1.5, border: 1, borderColor: 'error.main', borderRadius: 1, typography: 'body2' }}>
+    <Stack role="alert" sx={{ gap: 0.75, mb: 2, px: 2, py: 1.5, border: 1, borderColor: 'error.main', borderRadius: 1, typography: 'body2' }}>
       <Typography component="p" variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>
         {view.headline}
         {view.since ? (
@@ -52,29 +53,20 @@ function Failure({ view }: { readonly view: FailureView }) {
   )
 }
 
-/** The outcome of the publish just made: success with the counts (AC2, AC6) or the failure in plain words (AC3 to AC5). */
-export function PublishResult({ outcome }: { readonly outcome: PublishOutcome }) {
-  switch (outcome.kind) {
-    case 'published':
-      return (
-        <Stack role="status" sx={{ gap: 0.5, px: 2, py: 1.5, border: 1, borderColor: 'success.main', borderRadius: 1, typography: 'body2' }}>
-          <Typography component="p" variant="body2" sx={{ fontWeight: 600 }}>
-            {publishedSummary(outcome.revision)}
-          </Typography>
-          {outcome.revision.warnings.length > 0 ? (
-            <Box component="ul" aria-label="Warnings" sx={{ pl: 2.5, my: 0 }}>
-              {outcome.revision.warnings.map((warning) => (
-                <WarningLine key={`${warning.code}:${warning.message}`} warning={warning} />
-              ))}
-            </Box>
-          ) : null}
-        </Stack>
-      )
-    case 'failed':
-      return <Failure view={outcome.view} />
-    default: {
-      const exhaustive: never = outcome
-      return exhaustive
-    }
-  }
+/** A publish that succeeded (AC2, AC6). The page renders it inside a status region that is always mounted (T013). */
+export function PublishSuccess({ revision }: { readonly revision: Revision }) {
+  return (
+    <Stack sx={{ gap: 0.5, mb: 2, px: 2, py: 1.5, border: 1, borderColor: 'success.main', borderRadius: 1, typography: 'body2' }}>
+      <Typography component="p" variant="body2" sx={{ fontWeight: 600 }}>
+        {publishedSummary(revision)}
+      </Typography>
+      {revision.warnings.length > 0 ? (
+        <Box component="ul" aria-label="Warnings" sx={{ pl: 2.5, my: 0 }}>
+          {revision.warnings.map((warning) => (
+            <WarningLine key={`${warning.code}:${warning.message}`} warning={warning} />
+          ))}
+        </Box>
+      ) : null}
+    </Stack>
+  )
 }

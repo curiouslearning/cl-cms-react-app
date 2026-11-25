@@ -150,6 +150,10 @@ of the old delivery labels or banner.
   change" (spec D2 and US3 scenario 9 amended): a 2xx whose body couldn't be decoded, or a 5xx without one of the
   contract's publish codes (gateway timeout, unexpected error). `revisionErrors.ts` (variant `unknown`),
   `publishOutcome.ts`, their specs and a page case in `PublishPage.spec.tsx`.
+- [X] T013 Fix T005 to T007 (code review, accessibility): the Publish button is `aria-disabled` while busy (it keeps
+  keyboard focus, as the shared `Button` intends) with an in-flight guard against a second publish; the success is
+  written into a "Publish result" status region that is always mounted, so it is announced; when "Check again" finds
+  the publish over, focus moves to the "Live revision" heading. `PublishPage.tsx`, `PublishResult.tsx`, page spec.
 
 ---
 

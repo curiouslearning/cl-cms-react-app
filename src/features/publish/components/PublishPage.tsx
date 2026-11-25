@@ -1,5 +1,5 @@
-import Stack from '@mui/material/Stack'
-import { useState } from 'react'
+import Box from '@mui/material/Box'
+import { useEffect, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
@@ -13,7 +13,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 
 import { describeFailure } from '../model/publishOutcome'
 import { LiveRevision } from './LiveRevision'
-import { PublishResult, type PublishOutcome } from './PublishResult'
+import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
 
 /**
  * The v2 Publish page (spec 021, CLT-211): the live revision and the running publish for everyone signed in, and a
@@ -27,8 +27,37 @@ export function PublishPage() {
   const status = useAsync(() => api.revisions.live(), [api])
   const [publishing, setPublishing] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | null>(null)
+  // The button is `aria-disabled` while busy (it keeps focus, T013), so this guard is what stops a second publish.
+  const inFlight = useRef(false)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const focusTitleAfterCheck = useRef(false)
+
+  const ready = status.status === 'ready' ? status.data : null
+  const busy = publishing || ready === null || ready.running !== null
+
+  // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
+  useEffect(() => {
+    if (!focusTitleAfterCheck.current || ready === null) return
+    focusTitleAfterCheck.current = false
+    if (ready.running === null) titleRef.current?.focus()
+  }, [ready])
+
+  const checkAgain = () => {
+    focusTitleAfterCheck.current = true
+    status.reload()
+  }
 
   const publish = async () => {
+    if (busy || inFlight.current) return
+    inFlight.current = true
+    try {
+      await confirmAndPublish()
+    } finally {
+      inFlight.current = false
+    }
+  }
+
+  const confirmAndPublish = async () => {
     const confirmed = await confirm({
       title: 'Publish to app users?',
       description: 'App users get the current content of every Active language. It takes a few seconds.',
@@ -51,11 +80,10 @@ export function PublishPage() {
     }
   }
 
-  const ready = status.status === 'ready' ? status.data : null
   const editor = canEdit(user.role)
   const action =
     editor && ready ? (
-      <Button disabled={publishing || ready.running !== null} onClick={() => void publish()}>
+      <Button aria-disabled={busy || undefined} onClick={() => void publish()}>
         {publishing ? 'Publishing…' : 'Publish'}
       </Button>
     ) : null
@@ -63,14 +91,16 @@ export function PublishPage() {
   return (
     <>
       <PageHeader title="Publish" description="What app users get now, and publishing the current content to them." />
-      <Stack sx={{ gap: 2 }}>
-        {outcome ? <PublishResult outcome={outcome} /> : null}
-        <SectionCard title="Live revision" action={action} sx={{ mb: 0 }}>
-          {status.status === 'loading' ? <LoadState /> : null}
-          {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
-          {ready ? <LiveRevision status={ready} onCheckAgain={status.reload} /> : null}
-        </SectionCard>
-      </Stack>
+      {/* Always mounted, so screen readers announce the success written into it (T013). */}
+      <Box role="status" aria-label="Publish result">
+        {outcome?.kind === 'published' ? <PublishSuccess revision={outcome.revision} /> : null}
+      </Box>
+      {outcome?.kind === 'failed' ? <PublishFailure view={outcome.view} /> : null}
+      <SectionCard title="Live revision" action={action} titleRef={titleRef} titleTabIndex={-1}>
+        {status.status === 'loading' ? <LoadState /> : null}
+        {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
+        {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
+      </SectionCard>
     </>
   )
 }

@@ -56,12 +56,18 @@ describe('PublishPage: see what is live (spec 021, US1)', () => {
     const { controls } = renderApp({ url: '/publish', signedInAs: 'admin', seed })
     const live = await liveRegion()
     expect(await live.findByText(/A publish by other@curiouslearning\.org is running/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute('aria-disabled', 'true')
+
+    // A busy button keeps focus but does nothing (T013).
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
     controls.db.revisions.running = null
     await userEvent.click(live.getByRole('button', { name: 'Check again' }))
     await waitFor(() => expect(live.queryByText(/is running/)).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    // The focused "Check again" is gone: focus moves to the card's heading, not to the page body (T013).
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Live revision' })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('shows the page without the Publish button to a contributor (AC7, AC9 read-only user)', async () => {
@@ -74,7 +80,7 @@ describe('PublishPage: see what is live (spec 021, US1)', () => {
   it.each(['user', 'admin'] as const)('shows the Publish button to an editor (%s)', async (role) => {
     renderApp({ url: '/publish', signedInAs: role })
     await (await liveRegion()).findByText('Revision 3')
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('no longer shows the delivery banner or the CMS/PUBLIC labels (AC8)', async () => {
@@ -130,9 +136,13 @@ describe('PublishPage: publish (spec 021, US2)', () => {
     const { controls } = renderApp({ url: '/publish', signedInAs: 'admin', delayMs: 50 })
     const live = await liveRegion()
     await live.findByText('Revision 3')
+    const announcer = screen.getByRole('status', { name: 'Publish result' })
     await userEvent.click(publishButton())
     await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
-    expect(await screen.findByRole('button', { name: 'Publishing…' })).toBeDisabled()
+    const busy = await screen.findByRole('button', { name: 'Publishing…' })
+    expect(busy).toHaveAttribute('aria-disabled', 'true')
+    // The busy button keeps keyboard focus (T013), so the person hears "Publishing…" and stays in place.
+    await waitFor(() => expect(busy).toHaveFocus())
 
     const result = await screen.findByText(/^Published revision 4/)
     const summary = controls.db.revisions.list.at(-1)?.summary
@@ -140,9 +150,10 @@ describe('PublishPage: publish (spec 021, US2)', () => {
     const languages = `${String(summary.languageCount)} language${summary.languageCount === 1 ? '' : 's'}`
     const apps = `${String(summary.appCount)} app${summary.appCount === 1 ? '' : 's'}`
     expect(result).toHaveTextContent(`Published revision 4: ${languages}, ${apps}.`)
-    expect(result.closest('[role="status"]')).not.toBeNull()
+    // Announced: the success is written into a status region that was already on the page (T013).
+    expect(announcer).toContainElement(result)
     expect(await live.findByText('Revision 4')).toBeInTheDocument()
-    expect(publishButton()).toBeEnabled()
+    expect(publishButton()).not.toHaveAttribute('aria-disabled')
   })
 
   it('says devices may take a few minutes when the CDN cache could not be cleared (AC6)', async () => {
@@ -215,7 +226,7 @@ describe('PublishPage: understand a failed publish (spec 021, US3)', () => {
     expect(alert.getByRole('time')).toHaveAttribute('datetime', running.startedAt)
     expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
     expect(await (await liveRegion()).findByText(/A publish by other@curiouslearning\.org is running/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('says there is nothing to publish (AC5, AC9 nothing to publish)', async () => {
