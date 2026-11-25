@@ -21,7 +21,7 @@ describe('test environment', () => {
   })
 })
 
-describe('the selector engine behind getComputedStyle (spec 021)', () => {
+describe('the selector engine behind getComputedStyle (spec 022)', () => {
   afterEach(() => {
     document.head.innerHTML = ''
     document.body.innerHTML = ''

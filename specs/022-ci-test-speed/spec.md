@@ -1,6 +1,6 @@
 # Feature Specification: CI Test Speed
 
-**Feature Branch**: `021-ci-test-speed`
+**Feature Branch**: `022-ci-test-speed`
 
 **Created**: 2026-11-26
 

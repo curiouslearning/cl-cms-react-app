@@ -1,6 +1,6 @@
 # Implementation Plan: CI Test Speed
 
-**Branch**: `021-ci-test-speed` | **Date**: 2026-11-26 | **Spec**: [spec.md](./spec.md)
+**Branch**: `022-ci-test-speed` | **Date**: 2026-11-26 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 
@@ -35,7 +35,7 @@ by `src/test/jsdom-environment.spec.tsx`. No test's assertions, data or timeout 
 ```text
 src/test/jsdom-environment.cjs        # loads nwsapi with the two changes
 src/test/jsdom-environment.spec.tsx   # matching stays correct, and fast
-specs/021-ci-test-speed/              # this feature
+specs/022-ci-test-speed/              # this feature
 CHANGELOG.md
 ```
 
