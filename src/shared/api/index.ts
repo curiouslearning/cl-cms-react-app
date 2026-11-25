@@ -24,7 +24,6 @@ export {
   SignInError,
   type SignInFailure,
 } from './errors'
-export { readPublishError, type PublishError } from './revisionErrors'
 export { ApiProvider } from './ApiProvider'
 export { useApi, useNewSession, useSessionExpired } from './apiContext'
 export { createApi, type ApiEnv, type ApiMode, type CreatedApi } from './createApi'

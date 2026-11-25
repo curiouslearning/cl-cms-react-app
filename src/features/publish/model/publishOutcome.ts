@@ -1,4 +1,5 @@
-import type { MissingFile, PublishError, Revision, RevisionWarning } from '@/shared/api'
+import type { MissingFile, Revision, RevisionWarning } from '@/shared/api'
+import type { PublishError } from '@/shared/api/revisionErrors'
 
 /**
  * A publish's outcome in plain words (spec 021, AC2 to AC6, AC3 as amended by the CLT-209 hand-off). Pure: the page

@@ -1,4 +1,5 @@
-import type { PublishError, Revision } from '@/shared/api'
+import type { Revision } from '@/shared/api'
+import type { PublishError } from '@/shared/api/revisionErrors'
 
 import { CDN_NOTE, describeFailure, publishedSummary, UNCHANGED, warningNote } from './publishOutcome'
 

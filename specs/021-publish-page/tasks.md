@@ -36,6 +36,9 @@ fail, then implements (Red → Green).
   checklist, tasks), one `docs(021-publish-page)` commit.
 
 - [X] T010 Fix T001: remove the tool state files (`specs/021-publish-page/.omc/`) committed with the spec by mistake.
+- [X] T011 Fix T003: don't re-export `readPublishError` from `src/shared/api/index.ts`; import it from
+  `@/shared/api/revisionErrors`, as pages import `schemaErrors`. Through the index, the lazy Publish page's use of it
+  made the bundler split `@/shared/api` into extra start-up chunks (+1.8 kB gzip initial JS, found in T007).
 
 ---
 
