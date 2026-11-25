@@ -59,7 +59,7 @@ fail, then implements (Red → Green).
     `src/shared/api/mock/createMockApi.ts` (`failNextRevision`), `src/test/contractFixtures.ts` (revision JSON),
     `src/shared/api/index.ts` (type exports).
 
-- [ ] T003 [P] A typed reader for publish refusals in `src/shared/api/revisionErrors.ts` (data-model.md "Publish
+- [X] T003 [P] A typed reader for publish refusals in `src/shared/api/revisionErrors.ts` (data-model.md "Publish
   refusal").
   - **Red**: `src/shared/api/revisionErrors.spec.ts` — each code of the contract table becomes its variant with its
     details narrowed (`MISSING_FILES` → its files, `liveChanged` read as a boolean, `written` as strings); malformed or
