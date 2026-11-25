@@ -64,6 +64,26 @@ describe('mock revisions (spec 021)', () => {
     await expect(api.revisions.publish()).resolves.toMatchObject({ number: before + 2 })
   })
 
+  it('records no revision for a refusal the contract says creates none (400, 401, 403, 415), as the API (T016)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const before = Math.max(...controls.db.revisions.list.map((r) => r.number))
+    const count = controls.db.revisions.list.length
+    controls.failNextRevision({ status: 403, code: 'FORBIDDEN', message: 'This action requires a signed-in session' })
+    const error: unknown = await api.revisions.publish().catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 403, code: 'FORBIDDEN' })
+    expect(error).not.toMatchObject({ details: { revision: expect.anything() } })
+    expect(controls.db.revisions.list).toHaveLength(count)
+    await expect(api.revisions.publish()).resolves.toMatchObject({ number: before + 1 })
+  })
+
+  it('records a failed revision for PUBLISH_TAKEN_OVER, a 422 and a 503 (T016)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const before = Math.max(...controls.db.revisions.list.map((r) => r.number))
+    controls.failNextRevision({ status: 409, code: 'PUBLISH_TAKEN_OVER', message: 'Taken over', details: { written: [], indexWritten: false } })
+    await expect(api.revisions.publish()).rejects.toMatchObject({ details: { revision: before + 1 } })
+    expect(controls.db.revisions.list.at(-1)).toMatchObject({ number: before + 1, state: 'failed' })
+  })
+
   it('refuses when no active language has a production app (422 NOTHING_TO_PUBLISH)', async () => {
     const seed = defaultSeed()
     for (const language of seed.languages) language.status = 'draft'

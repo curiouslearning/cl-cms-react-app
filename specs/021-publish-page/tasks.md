@@ -158,6 +158,9 @@ of the old delivery labels or banner.
   from an earlier refused publish can't bring the old revision back (spec D4 amended). `PublishPage.tsx`, page spec.
 - [X] T015 Fix T005 and T007 (code review): list keys that stay unique when `MISSING_FILES` lists a shared pack once per
   app, or a revision carries the same warning twice. `PublishResult.tsx`, `LiveRevision.tsx`, page spec.
+- [X] T016 Fix T002 (code review): the mock records a failed revision and sends `details.revision` only for the
+  refusals that create one in the contract (`PUBLISH_TAKEN_OVER`, 422, 503), not for 400/401/403/415 or an injected
+  `PUBLISH_RUNNING`. `mock/revisions.ts`, its spec.
 
 ---
 

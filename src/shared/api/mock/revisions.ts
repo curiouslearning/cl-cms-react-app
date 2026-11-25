@@ -1,9 +1,17 @@
 import type { RevisionsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type { LiveRevision, Revision } from '../types'
+import type { MockRevisionFailure } from './db'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
+
+/**
+ * Whether a refusal records a failed revision and sends its number (the contract): `PUBLISH_TAKEN_OVER`, every 422 and
+ * every 503 do; 400, 401, 403, 415 and `PUBLISH_RUNNING` create none.
+ */
+const takesRevision = (failure: MockRevisionFailure) =>
+  failure.code === 'PUBLISH_TAKEN_OVER' || failure.status === 422 || failure.status === 503
 
 /** The next revision number: every attempt takes one, failed ones too (the API's spec 032). */
 const nextNumber = (rt: MockRuntime) => Math.max(0, ...rt.db.revisions.list.map((r) => r.number)) + 1
@@ -44,6 +52,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const failure = db.revisions.nextFailure
         if (failure) {
           db.revisions.nextFailure = null
+          if (!takesRevision(failure)) fail(failure.status, failure.code, failure.message, { ...failure.details })
           recordFailed(number, startedAt)
           fail(failure.status, failure.code, failure.message, { revision: number, ...failure.details })
         }
