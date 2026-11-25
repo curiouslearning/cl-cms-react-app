@@ -279,7 +279,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Editors get a **Publish** button: it asks to confirm, publishes, and says "Published revision N: X languages, Y apps."
   A refused publish is explained in plain words (the missing files with their apps, who is already publishing, nothing
   to publish, a server restart) with "The live content did not change.", or, when it stopped part-way, how many
-  languages were already updated and to publish again. Contributors see the page without the button. The CMS
+  languages were already updated and to publish again; when the answer can't tell (no answer, a gateway timeout), it
+  says it isn't known whether the publish ran. Contributors see the page without the button. The CMS
   reconciliation, PUBLIC publishing and bucket details are gone from the page, and the delivery banner is hidden on it
   (the other pages keep it until CLT-221). `CmsApi.revisions` (`live`, `publish`) reads `GET /api/revisions/live` and
   sends `POST /api/revisions` with no body and the session cookie only; the mock implements both.

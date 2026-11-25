@@ -75,6 +75,8 @@ taken here, each derivable from those sources:
   be read (the publish ran), or a 5xx without one of the contract's publish codes (a gateway timeout or an unexpected
   server error while the synchronous publish may still be writing). Only the contract's codes and 4xx refusals say "did
   not change". A 401 keeps the app-wide "session expired" handling (the sign-in page replaces the signed-in shell).
+  Flagged for Miguel to confirm: it narrows the hand-off's "for any other error, AC3 stands" for 5xx answers without a
+  publish code.
 - D3: the count in the part-way message is the number of entries in `details.written` (the language files written);
   the page writes it itself rather than relying on the server's wording.
 - D4: on success the page shows the new revision as live straight from the answer and clears any running publish,

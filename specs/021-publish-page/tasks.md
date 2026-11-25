@@ -165,6 +165,8 @@ of the old delivery labels or banner.
   `PUBLISH_WRITE_FAILED` without writes and `PUBLISH_TAKEN_OVER` with and without writes (US3 scenarios 5 to 7, until
   now covered only by the model's specs), and that the page reads the status again after any refusal (D4). Tests only:
   they pass on the code as it is. `PublishPage.spec.tsx`.
+- [X] T018 Record the QA pass, the code review and the QA re-check in `test-plan.md` (results, traceability of T012 to
+  T017, gaps for Miguel), and flag spec D2's narrowing of the hand-off for Miguel.
 
 ---
 
