@@ -392,6 +392,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **CI tests finish again** ([spec](specs/022-ci-test-speed/spec.md)): the `verify` job had failed since 2026-11-20 with
+  Jest timeouts (Jest took 1005 s of the 20-minute job), so no frontend change reached the test environment. The
+  cause was jsdom's selector engine (nwsapi 2.2.28) behind `getComputedStyle`, which role queries and axe call on every
+  element: an identifier expression that backtracks exponentially on MUI NativeSelect's `:has()` rule, and a
+  1000-entry compiled-selector cache that missed on every lookup once the stylesheet had more rules. The Jest
+  environment (`src/test/jsdom-environment.cjs`) now loads nwsapi with those two lines fixed; what selectors match is
+  unchanged, no test was weakened and no dependency was added. Locally with `CI=true`: the a11y suite 229 s → 38 s,
+  the whole suite 326 s → 119 s.
+
 - **UX and visual design review fixes** ([spec 015](specs/015-ux-visual-design/tasks.md), CLT-151, T022 to T028):
   the navigation drawer closes when the window reaches `md` (it only hid before, so the app stayed `aria-hidden`
   behind it); the current page has a non-colour cue (a 3px accent bar and bold text) besides the tint and
