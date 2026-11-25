@@ -344,6 +344,44 @@ describe('PublishPage: understand a failed publish (spec 021, US3)', () => {
     expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['V2_INVALID_FILE', 422, { file: 'static/v2/index.json', issues: [] }, 'The generated files did not pass their check (revision 4).', 'Ask a developer to look at it.'],
+    ['STORAGE_UNAVAILABLE', 503, {}, "The content storage couldn't be reached.", 'Try again in a minute.'],
+    ['PUBLISH_WRITE_FAILED', 503, { failedPath: 'static/v2/languages/en.json', written: [], liveChanged: false }, 'Publish stopped part-way: a file could not be written.', 'Try again.'],
+    ['PUBLISH_TAKEN_OVER', 409, { written: [], indexWritten: false }, 'This publish took over 10 minutes and the next publish stopped it.', 'Publish again.'],
+  ] as const)('shows %s in plain words, what to do, and that the live content did not change (US3, T017)', async (code, status, details, headline, next) => {
+    const { alert } = await publishAndFail(({ controls }) => controls.failNextRevision({ status, code, message: 'Server words', details }))
+    expect(alert.getByText(headline)).toBeInTheDocument()
+    expect(alert.getByText(next)).toBeInTheDocument()
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+  })
+
+  it('says how many languages a taken-over publish already updated, without "did not change" (D1, T017)', async () => {
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({
+        status: 409,
+        code: 'PUBLISH_TAKEN_OVER',
+        message: 'Server words',
+        details: { written: ['static/v2/languages/en.json', 'static/v2/languages/sw.json'], indexWritten: false },
+      }),
+    )
+    expect(alert.getByText('2 languages were already updated for app users. Publish again to finish.')).toBeInTheDocument()
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
+  })
+
+  it('reads the live status again after any refusal (D4, T017)', async () => {
+    let reads = 0
+    await publishAndFail(({ api, controls }) => {
+      const live = api.revisions.live.bind(api.revisions)
+      jest.spyOn(api.revisions, 'live').mockImplementation(() => {
+        reads += 1
+        return live()
+      })
+      controls.failNextRevision({ status: 422, code: 'NOTHING_TO_PUBLISH', message: 'Nothing to publish.' })
+    })
+    await waitFor(() => expect(reads).toBe(1))
+  })
+
   it('has no accessibility violations with a failure shown', async () => {
     const { container } = await publishAndFail(({ controls }) =>
       controls.failNextRevision({ status: 422, code: 'MISSING_FILES', message: 'Files are missing.', details: { missing: [{ path: 'a.json', kind: 'icon' }] } }),

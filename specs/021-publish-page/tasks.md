@@ -161,6 +161,10 @@ of the old delivery labels or banner.
 - [X] T016 Fix T002 (code review): the mock records a failed revision and sends `details.revision` only for the
   refusals that create one in the contract (`PUBLISH_TAKEN_OVER`, 422, 503), not for 400/401/403/415 or an injected
   `PUBLISH_RUNNING`. `mock/revisions.ts`, its spec.
+- [X] T017 Fix T007 (QA and code review, test gaps): page tests for `V2_INVALID_FILE`, `STORAGE_UNAVAILABLE`,
+  `PUBLISH_WRITE_FAILED` without writes and `PUBLISH_TAKEN_OVER` with and without writes (US3 scenarios 5 to 7, until
+  now covered only by the model's specs), and that the page reads the status again after any refusal (D4). Tests only:
+  they pass on the code as it is. `PublishPage.spec.tsx`.
 
 ---
 
