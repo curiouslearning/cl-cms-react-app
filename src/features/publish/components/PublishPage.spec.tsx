@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -166,6 +166,34 @@ describe('PublishPage: publish (spec 021, US2)', () => {
     if (!(status instanceof HTMLElement)) throw new Error('the success is a status')
     expect(within(status).getByText('The CDN cache could not be cleared: timeout')).toBeInTheDocument()
     expect(within(status).getByText('Devices may take a few minutes to see the change.')).toBeInTheDocument()
+  })
+
+  it('keeps a newer publish when a status read from before it answers late (D4, T014)', async () => {
+    const { api, controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const live = await liveRegion()
+    await live.findByText('Revision 3')
+    let answerStale: (value: Awaited<ReturnType<typeof api.revisions.live>>) => void = () => undefined
+    const stale = await api.revisions.live()
+    const read = jest.spyOn(api.revisions, 'live').mockImplementationOnce(
+      () => new Promise((resolve) => {
+        answerStale = resolve
+      }),
+    )
+    // A refused publish starts a status read that stays pending.
+    controls.failNextRevision({ status: 422, code: 'NOTHING_TO_PUBLISH', message: 'Nothing to publish.' })
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+    // The next publish succeeds while that read is still out.
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
+    await screen.findByText(/^Published revision 5/)
+    expect(await live.findByText('Revision 5')).toBeInTheDocument()
+    // The old read answers last: it must not bring revision 3 back.
+    await act(async () => answerStale(stale))
+    expect(live.getByText('Revision 5')).toBeInTheDocument()
+    expect(live.queryByText('Revision 3')).not.toBeInTheDocument()
   })
 
   it('has no accessibility violations with the confirmation open, and after a success', async () => {

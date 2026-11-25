@@ -77,9 +77,10 @@ taken here, each derivable from those sources:
   not change". A 401 keeps the app-wide "session expired" handling (the sign-in page replaces the signed-in shell).
 - D3: the count in the part-way message is the number of entries in `details.written` (the language files written);
   the page writes it itself rather than relying on the server's wording.
-- D4: on success the page shows the new revision as live straight from the answer (no second request) and clears any
-  running publish. After a `PUBLISH_RUNNING` refusal or any failure it reads the live status again, so the running
-  notice and the live revision are current.
+- D4: on success the page shows the new revision as live straight from the answer and clears any running publish,
+  then reads the status again so that a read still out from before the publish can't bring the old revision back
+  (amended by T014, from the code review). After a `PUBLISH_RUNNING` refusal or any failure it reads the live status
+  again, so the running notice and the live revision are current.
 - D5: the running notice (AC4 before anyone clicks) offers "Check again", which reads the live status again; the page
   does not poll.
 - D6: the delivery banner is hidden on the Publish page only (AC8 "on this page"); other pages keep it until CLT-221.

@@ -154,6 +154,8 @@ of the old delivery labels or banner.
   keyboard focus, as the shared `Button` intends) with an in-flight guard against a second publish; the success is
   written into a "Publish result" status region that is always mounted, so it is announced; when "Check again" finds
   the publish over, focus moves to the "Live revision" heading. `PublishPage.tsx`, `PublishResult.tsx`, page spec.
+- [X] T014 Fix T006 (code review): after a success the page also reads the status again, so a status read still out
+  from an earlier refused publish can't bring the old revision back (spec D4 amended). `PublishPage.tsx`, page spec.
 
 ---
 

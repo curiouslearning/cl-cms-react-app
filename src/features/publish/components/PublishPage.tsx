@@ -69,8 +69,10 @@ export function PublishPage() {
     try {
       const revision = await api.revisions.publish()
       setOutcome({ kind: 'published', revision })
-      // D4: the answer is the new live revision; nothing runs any more.
+      // D4: the answer is the new live revision; nothing runs any more. Reading the status again also drops a read
+      // still out from before this publish (a refused one's), which would otherwise bring the old revision back (T014).
       status.setData(() => ({ live: revision, running: null }))
+      status.reload()
     } catch (error) {
       setOutcome({ kind: 'failed', view: describeFailure(readPublishError(error)) })
       // D4: show what is live and running now.
