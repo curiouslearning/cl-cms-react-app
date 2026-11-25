@@ -125,7 +125,7 @@ of the old delivery labels or banner.
 
 **Independent Test**: `PublishPage.spec.tsx` US3 cases.
 
-- [ ] T007 [US3] Show refusals in `PublishResult.tsx` and re-read the status after them in `PublishPage.tsx` (FR-008 to
+- [X] T007 [US3] Show refusals in `PublishResult.tsx` and re-read the status after them in `PublishPage.tsx` (FR-008 to
   FR-014; US3 scenarios 1 to 9).
   - **Red**: missing files listed with app and language plus "The live content did not change."; `PUBLISH_RUNNING`
     names who and when, then the running notice shows; nothing to publish; part-way (`liveChanged: true`) says 1

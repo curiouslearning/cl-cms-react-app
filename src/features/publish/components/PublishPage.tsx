@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
+import { readPublishError } from '@/shared/api/revisionErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -10,6 +11,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
+import { describeFailure } from '../model/publishOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishResult, type PublishOutcome } from './PublishResult'
 
@@ -40,8 +42,9 @@ export function PublishPage() {
       setOutcome({ kind: 'published', revision })
       // D4: the answer is the new live revision; nothing runs any more.
       status.setData(() => ({ live: revision, running: null }))
-    } catch {
-      // D4: show what is live and running now. Saying why it failed comes with T007.
+    } catch (error) {
+      setOutcome({ kind: 'failed', view: describeFailure(readPublishError(error)) })
+      // D4: show what is live and running now.
       status.reload()
     } finally {
       setPublishing(false)

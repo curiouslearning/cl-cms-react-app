@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
+import { NetworkError } from '@/shared/api'
 import type { MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
@@ -164,6 +165,122 @@ describe('PublishPage: publish (spec 021, US2)', () => {
     expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
     await screen.findByText(/^Published revision 4/)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('PublishPage: understand a failed publish (spec 021, US3)', () => {
+  const UNCHANGED = 'The live content did not change.'
+
+  /** Opens the page as an editor, lets `prepare` set up the refusal, publishes and confirms; returns the alert. */
+  async function publishAndFail(prepare: (r: ReturnType<typeof renderApp>) => void) {
+    const rendered = renderApp({ url: '/publish', signedInAs: 'user' })
+    await (await liveRegion()).findByText('Revision 3')
+    prepare(rendered)
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Publish to app users?' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Publish' }))
+    return { ...rendered, alert: within(await screen.findByRole('alert')) }
+  }
+
+  it('lists the missing files with their apps and says the live content did not change (AC3, AC9 failure with missing files)', async () => {
+    const message = '2 files are missing. Re-upload the pack in the Library.'
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({
+        status: 422,
+        code: 'MISSING_FILES',
+        message,
+        details: {
+          missing: [
+            { path: 'static/packs/p1/manifest.json', kind: 'lang-pack', langCode: 'es', appId: 'ftm::es', engine: 'ftm', packId: 'p1' },
+            { path: 'static/icons/ftm-es.png', kind: 'icon', langCode: 'es', appId: 'ftm::es', engine: 'ftm', packId: null },
+          ],
+        },
+      }),
+    )
+    expect(alert.getByText(message)).toBeInTheDocument()
+    const files = within(alert.getByRole('list', { name: 'Missing files' })).getAllByRole('listitem')
+    expect(files).toHaveLength(2)
+    expect(files[0]).toHaveTextContent('static/packs/p1/manifest.json (app ftm::es, language es)')
+    expect(files[1]).toHaveTextContent('static/icons/ftm-es.png (app ftm::es, language es)')
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+  })
+
+  it('says who started the publish that is running, and then shows it as running (AC4)', async () => {
+    const running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    const { alert } = await publishAndFail(({ controls }) => {
+      controls.db.revisions.running = running
+    })
+    expect(alert.getByText(/A publish by other@curiouslearning\.org is already running\./)).toBeInTheDocument()
+    expect(alert.getByRole('time')).toHaveAttribute('datetime', running.startedAt)
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+    expect(await (await liveRegion()).findByText(/A publish by other@curiouslearning\.org is running/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+  })
+
+  it('says there is nothing to publish (AC5, AC9 nothing to publish)', async () => {
+    const { alert } = await publishAndFail(({ controls }) => {
+      for (const language of controls.db.languages) language.status = 'draft'
+    })
+    expect(alert.getByText(/^Nothing to publish: make at least one language Active/)).toBeInTheDocument()
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+  })
+
+  it('says some languages were already updated and asks to publish again when it stopped part-way (AC3 amendment)', async () => {
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({
+        status: 503,
+        code: 'PUBLISH_WRITE_FAILED',
+        message: 'Publish stopped part-way: 1 language(s) were already updated for app users. Publish again to finish.',
+        details: { failedPath: 'static/v2/languages/es.json', written: ['static/v2/languages/en.json'], liveChanged: true },
+      }),
+    )
+    expect(alert.getByText('1 language was already updated for app users. Publish again to finish.')).toBeInTheDocument()
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
+  })
+
+  it('asks to try again when the server restarted, and says the live content did not change', async () => {
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({
+        status: 503,
+        code: 'PUBLISH_INTERRUPTED',
+        message: 'The server is restarting. Publish again in a minute.',
+        details: { written: [], liveChanged: false },
+      }),
+    )
+    expect(alert.getByText('The server restarted during the publish.')).toBeInTheDocument()
+    expect(alert.getByText('Publish again in a minute.')).toBeInTheDocument()
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+  })
+
+  it("shows the server's message for another refusal, such as a role the API refuses (403)", async () => {
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({ status: 403, code: 'FORBIDDEN', message: 'This action requires a signed-in session' }),
+    )
+    expect(alert.getByText('This action requires a signed-in session')).toBeInTheDocument()
+    expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
+  })
+
+  it('says the outcome is unknown when the request got no answer, and reads the status again (D2)', async () => {
+    let reads = 0
+    const { alert } = await publishAndFail(({ api }) => {
+      const live = api.revisions.live.bind(api.revisions)
+      jest.spyOn(api.revisions, 'live').mockImplementation(() => {
+        reads += 1
+        return live()
+      })
+      jest.spyOn(api.revisions, 'publish').mockRejectedValueOnce(new NetworkError())
+    })
+    expect(alert.getByText("The CMS server didn't answer, so it isn't known whether the publish ran.")).toBeInTheDocument()
+    expect(alert.getByText('Check the live revision before publishing again.')).toBeInTheDocument()
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(1))
+  })
+
+  it('has no accessibility violations with a failure shown', async () => {
+    const { container } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({ status: 422, code: 'MISSING_FILES', message: 'Files are missing.', details: { missing: [{ path: 'a.json', kind: 'icon' }] } }),
+    )
     expect(await axe(container)).toHaveNoViolations()
   })
 })
