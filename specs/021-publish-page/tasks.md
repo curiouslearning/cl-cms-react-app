@@ -139,7 +139,7 @@ of the old delivery labels or banner.
 ## Phase 6: Polish
 
 - [X] T008 Update `CHANGELOG.md` under `## [Unreleased]` (Changed: the Publish page; link to the spec folder).
-- [ ] T009 Generate `specs/021-publish-page/test-plan.md` from `.specify/templates/test-plan-template.md`: traceability
+- [X] T009 Generate `specs/021-publish-page/test-plan.md` from `.specify/templates/test-plan-template.md`: traceability
   of AC1 to AC10 (amended AC3) and every scenario, coverage from `npm run test:coverage`, the latest `npm run verify`.
 
 ---
