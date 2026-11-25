@@ -109,3 +109,61 @@ describe('PublishPage: see what is live (spec 021, US1)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('PublishPage: publish (spec 021, US2)', () => {
+  const publishButton = () => screen.getByRole('button', { name: 'Publish' })
+  const confirmDialog = () => screen.findByRole('alertdialog', { name: 'Publish to app users?' }).then((el) => within(el))
+
+  it('asks to confirm first; cancelling publishes nothing (AC2)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await (await liveRegion()).findByText('Revision 3')
+    const before = controls.db.revisions.list.length
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(controls.db.revisions.list).toHaveLength(before)
+    expect(screen.queryByText(/^Published revision/)).not.toBeInTheDocument()
+  })
+
+  it('disables the button while publishing, then says the new revision number and counts and shows it as live (AC2, AC9 success)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'admin', delayMs: 50 })
+    const live = await liveRegion()
+    await live.findByText('Revision 3')
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByRole('button', { name: 'Publishing…' })).toBeDisabled()
+
+    const result = await screen.findByText(/^Published revision 4/)
+    const summary = controls.db.revisions.list.at(-1)?.summary
+    if (!summary) throw new Error('the mock records the counts')
+    const languages = `${String(summary.languageCount)} language${summary.languageCount === 1 ? '' : 's'}`
+    const apps = `${String(summary.appCount)} app${summary.appCount === 1 ? '' : 's'}`
+    expect(result).toHaveTextContent(`Published revision 4: ${languages}, ${apps}.`)
+    expect(result.closest('[role="status"]')).not.toBeNull()
+    expect(await live.findByText('Revision 4')).toBeInTheDocument()
+    expect(publishButton()).toBeEnabled()
+  })
+
+  it('says devices may take a few minutes when the CDN cache could not be cleared (AC6)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await (await liveRegion()).findByText('Revision 3')
+    controls.warnNextRevision([{ code: 'CDN_PURGE_FAILED', message: 'The CDN cache could not be cleared: timeout' }])
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
+    const status = (await screen.findByText(/^Published revision 4/)).closest('[role="status"]')
+    if (!(status instanceof HTMLElement)) throw new Error('the success is a status')
+    expect(within(status).getByText('The CDN cache could not be cleared: timeout')).toBeInTheDocument()
+    expect(within(status).getByText('Devices may take a few minutes to see the change.')).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with the confirmation open, and after a success', async () => {
+    const { container } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await (await liveRegion()).findByText('Revision 3')
+    await userEvent.click(publishButton())
+    await confirmDialog()
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click((await confirmDialog()).getByRole('button', { name: 'Publish' }))
+    await screen.findByText(/^Published revision 4/)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

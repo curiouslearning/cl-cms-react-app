@@ -19,6 +19,7 @@ import type {
   PublishSummary,
   RebuildSummary,
   Revision,
+  RevisionWarning,
   RunningRevision,
   SchemaActivation,
   SchemaSource,
@@ -238,6 +239,8 @@ export interface RevisionsRecord {
   nextFailure: MockRevisionFailure | null
   /** The next `live()` read fails with this message (500), for the page's load failure. */
   nextReadFailure: string | null
+  /** Stored on the next published revision, as the API stores a failed CDN purge. */
+  nextWarnings: RevisionWarning[]
 }
 
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */

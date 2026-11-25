@@ -65,8 +65,9 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
           startedAt,
           finishedAt: rt.nowIso(),
           summary: { languageCount: languages.size, appCount: apps.size },
-          warnings: [],
+          warnings: db.revisions.nextWarnings,
         }
+        db.revisions.nextWarnings = []
         db.revisions.list.push(revision)
         return revision
       }),

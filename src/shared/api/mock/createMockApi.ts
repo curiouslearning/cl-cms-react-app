@@ -1,5 +1,5 @@
 import type { CmsApi } from '../CmsApi'
-import type { Role } from '../types'
+import type { RevisionWarning, Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
@@ -36,6 +36,8 @@ export interface MockControls {
   failNextPublish(message: string): void
   /** Spec 021: the next v2 publish (`revisions.publish`) is refused with this error (it takes a revision number). */
   failNextRevision(failure: MockRevisionFailure): void
+  /** Spec 021: the next published revision carries these warnings (e.g. `CDN_PURGE_FAILED`). */
+  warnNextRevision(warnings: readonly RevisionWarning[]): void
   /** Spec 021: the next read of the live revision (`revisions.live`) fails with this message. */
   failNextRevisionsRead(message: string): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
@@ -106,6 +108,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     },
     failNextRevision: (failure) => {
       rt.db.revisions.nextFailure = failure
+    },
+    warnNextRevision: (warnings) => {
+      rt.db.revisions.nextWarnings = [...warnings]
     },
     failNextRevisionsRead: (message) => {
       rt.db.revisions.nextReadFailure = message

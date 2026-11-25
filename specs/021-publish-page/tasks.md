@@ -106,12 +106,13 @@ of the old delivery labels or banner.
 
 **Independent Test**: `PublishPage.spec.tsx` US2 cases.
 
-- [ ] T006 [US2] Publish with a confirmation and report success in `PublishPage.tsx` and `PublishResult.tsx` (FR-005
+- [X] T006 [US2] Publish with a confirmation and report success in `PublishPage.tsx` and `PublishResult.tsx` (FR-005
   to FR-007; US2 scenarios 1 to 4).
   - **Red**: cancelling sends nothing; confirming disables the button ("Publishing…") until the answer; success says
     "Published revision 4: 2 languages, 3 apps" and the live card shows 4; a CDN warning on the answer adds the "few
     minutes" sentence; axe on the confirm dialog and on the result.
-  - **Green**: `PublishPage.tsx`, `PublishResult.tsx`.
+  - **Green**: `PublishPage.tsx`, `PublishResult.tsx`; the mock control `warnNextRevision(warnings)`
+    (`createMockApi.ts`, `mock/revisions.ts`, `db.ts`, `seed.ts`), since the mock never fails a CDN purge itself.
 
 ---
 

@@ -493,6 +493,7 @@ export function defaultSeed(): MockDb {
       running: null,
       nextFailure: null,
       nextReadFailure: null,
+      nextWarnings: [],
     },
     nextId: 100,
   }
