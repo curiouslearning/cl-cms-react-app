@@ -35,6 +35,8 @@ fail, then implements (Red → Green).
 - [X] T001 Spec artifacts in `specs/021-publish-page/` (spec, plan, research, data model, quickstart, contract copy,
   checklist, tasks), one `docs(021-publish-page)` commit.
 
+- [X] T010 Fix T001: remove the tool state files (`specs/021-publish-page/.omc/`) committed with the spec by mistake.
+
 ---
 
 ## Phase 2: Foundational (the revisions client; blocks every story)
