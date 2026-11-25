@@ -437,3 +437,24 @@ export const contentInvalidJson = {
     ],
   },
 }
+
+// ── Revisions (spec 021, the API's spec 032) ────────────────────────────────
+
+/** A published revision, as `POST /api/revisions` answers it (201) and `GET /api/revisions/live` lists it. */
+export const revisionJson = {
+  number: 4,
+  state: 'published',
+  startedBy: 'editor@curiouslearning.org',
+  startedAt: '2026-11-20T09:30:00.000Z',
+  finishedAt: '2026-11-20T09:30:02.000Z',
+  summary: { languageCount: 2, appCount: 3 },
+  warnings: [],
+}
+
+/** A publish that is running (`GET /api/revisions/live`'s `running`). */
+export const runningRevisionJson = {
+  number: 5,
+  startedBy: 'other@curiouslearning.org',
+  startedAt: '2026-11-20T10:00:00.000Z',
+  releasesAt: '2026-11-20T10:10:00.000Z',
+}

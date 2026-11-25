@@ -52,5 +52,6 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     schemas: guardNamespace(api.schemas, generation, notify),
     appContents: guardNamespace(api.appContents, generation, notify),
     requirements: guardNamespace(api.requirements, generation, notify),
+    revisions: guardNamespace(api.revisions, generation, notify),
   }
 }

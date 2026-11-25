@@ -18,6 +18,9 @@ import type {
   Problem,
   PublishSummary,
   RebuildSummary,
+  Revision,
+  RevisionWarning,
+  RunningRevision,
   SchemaActivation,
   SchemaSource,
   SessionUser,
@@ -220,6 +223,26 @@ export interface ContentVersionRecord {
   readonly references: readonly StoredReference[]
 }
 
+/** A refusal the next publish answers with (spec 021, `MockControls.failNextRevision`). */
+export interface MockRevisionFailure {
+  readonly status: number
+  readonly code: string
+  readonly message: string
+  /** Sent as the error's `details`, with the failed revision's number added as `revision`. */
+  readonly details?: Readonly<Record<string, unknown>>
+}
+
+/** The v2 publish state (spec 021): every attempt, oldest first; the running publish; an injected refusal. */
+export interface RevisionsRecord {
+  list: Revision[]
+  running: RunningRevision | null
+  nextFailure: MockRevisionFailure | null
+  /** The next `live()` read fails with this message (500), for the page's load failure. */
+  nextReadFailure: string | null
+  /** Stored on the next published revision, as the API stores a failed CDN purge. */
+  nextWarnings: RevisionWarning[]
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -249,6 +272,8 @@ export interface MockDb {
   schemaActivations: SchemaActivationRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
+  /** Spec 021: the v2 publish's revisions. */
+  revisions: RevisionsRecord
   nextId: number
 }
 

@@ -191,6 +191,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ],
   // CLT-130: a language's asset set and its apps' checks.
   ['requirements.languageAssets', 'GET /api/languages/en/assets', (a) => a.requirements.languageAssets('en')],
+  // Spec 021 (CLT-211): the live revision and publishing (the API's spec 032).
+  ['revisions.live', 'GET /api/revisions/live', (a) => a.revisions.live()],
+  ['revisions.publish', 'POST /api/revisions', (a) => a.revisions.publish()],
 ]
 
 /** Members that send no request of their own. */
@@ -213,12 +216,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 135 CmsApi members: 127 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 137 CmsApi members: 129 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(135)
+    expect(names).toHaveLength(137)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(127)
+    expect(REQUESTS).toHaveLength(129)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
