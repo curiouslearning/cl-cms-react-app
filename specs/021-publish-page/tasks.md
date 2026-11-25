@@ -67,7 +67,7 @@ fail, then implements (Red → Green).
     code or a plain `ApiError` → `other` with its status; `NetworkError` → `no-answer`.
   - **Green**: `revisionErrors.ts`, exported from `src/shared/api/index.ts`.
 
-- [ ] T004 The plain-words model in `src/features/publish/model/publishOutcome.ts` (spec D1 to D3, FR-008 to
+- [X] T004 The plain-words model in `src/features/publish/model/publishOutcome.ts` (spec D1 to D3, FR-008 to
   FR-014).
   - **Red**: `src/features/publish/model/publishOutcome.spec.ts` — `describeFailure` for each variant: `live` is
     `changed` for `liveChanged: true` and for `PUBLISH_TAKEN_OVER` with files written or `indexWritten`, with
