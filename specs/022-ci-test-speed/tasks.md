@@ -27,7 +27,7 @@ description: "Task list for CI test speed"
 - [X] T004 Renumber the spec folder 021 → 022: CLT-211's publish page (pull request #14) already uses
   `specs/021-publish-page/`
 - [X] T005 Update `CHANGELOG.md`
-- [ ] T006 Generate `test-plan.md` (traceability, `npm run verify`, the CI run)
+- [X] T006 Generate `test-plan.md` (traceability, `npm run verify`, the CI run)
 
 ## Phase 4: Review fixes
 
