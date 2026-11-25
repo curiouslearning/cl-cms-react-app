@@ -25,6 +25,11 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
   return {
     live: () =>
       rt.call('signed-in', (): LiveRevision => {
+        const readFailure = rt.db.revisions.nextReadFailure
+        if (readFailure !== null) {
+          rt.db.revisions.nextReadFailure = null
+          throw new ApiError(readFailure, 500)
+        }
         const published = rt.db.revisions.list.filter((r) => r.state === 'published')
         const live = published.reduce<Revision | null>((best, r) => (best === null || r.number > best.number ? r : best), null)
         return { live, running: rt.db.revisions.running }

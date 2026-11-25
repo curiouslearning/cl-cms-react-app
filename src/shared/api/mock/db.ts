@@ -236,6 +236,8 @@ export interface RevisionsRecord {
   list: Revision[]
   running: RunningRevision | null
   nextFailure: MockRevisionFailure | null
+  /** The next `live()` read fails with this message (500), for the page's load failure. */
+  nextReadFailure: string | null
 }
 
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */

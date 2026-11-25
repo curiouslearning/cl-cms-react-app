@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Component, Suspense, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 
 import { DeliveryBanner } from '@/features/publish'
 import { Button } from '@/shared/ui/button'
@@ -42,11 +43,17 @@ class BannerBoundary extends Component<{ readonly children: ReactNode }, { faile
   }
 }
 
+/** The Publish page replaced the delivery detail with the live revision (spec 021, AC8): no banner there. */
+const WITHOUT_BANNER = '/publish'
+
 /**
  * The lazily loaded delivery banner (T042): the same loading line as the banner while its code downloads, and if
- * that fails, a message with a reload in the banner's place, so the section and navigation stay usable.
+ * that fails, a message with a reload in the banner's place, so the section and navigation stay usable. Not shown on
+ * the Publish page (spec 021); the other pages keep it until CLT-221 removes the old publish code.
  */
 export function DeliveryBannerSlot() {
+  const { pathname } = useLocation()
+  if (pathname === WITHOUT_BANNER || pathname.startsWith(`${WITHOUT_BANNER}/`)) return null
   return (
     <BannerBoundary>
       <Suspense

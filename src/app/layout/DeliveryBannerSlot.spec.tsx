@@ -28,4 +28,11 @@ describe('the delivery banner loads on demand (spec 004, T042)', () => {
     await userEvent.click(within(banner).getByRole('button', { name: 'Reload page' }))
     expect(reloadPage).toHaveBeenCalledTimes(1)
   })
+
+  it('is not shown on the Publish page, which replaced the delivery detail (spec 021, AC8)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Live revision' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Delivery status' })).not.toBeInTheDocument()
+  })
 })

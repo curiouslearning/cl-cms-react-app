@@ -1,92 +1,111 @@
-import { act, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
+import type { MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
-const NOW = () => new Date('2026-09-30T09:00:00.000Z')
-const region = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
+const liveRegion = () => screen.findByRole('region', { name: 'Live revision' }).then((el) => within(el))
 
-describe('PublishPage (US6)', () => {
-  afterEach(() => jest.useRealTimers())
+/** The seed with the CDN purge warning stored on its live revision (3). */
+function withCdnWarning(seed: MockDb): MockDb {
+  const warnings = [{ code: 'CDN_PURGE_FAILED', message: 'The CDN cache could not be cleared: timeout' }]
+  seed.revisions.list = seed.revisions.list.map((r) => (r.number === 3 ? { ...r, warnings } : r))
+  return seed
+}
 
-  it('shows the last publish with its age, backends, CDN and the delivery detail', async () => {
-    renderApp({ url: '/publish', signedInAs: 'user', now: NOW })
-    const status = await region('Publish status')
-    expect(status.getByText(/Last publish to PUBLIC bucket:/)).toHaveTextContent('3 days ago')
-    const cms = within(status.getByRole('region', { name: 'CMS reconciliation' }))
-    expect(cms.getByText('Current')).toBeInTheDocument()
-    const pub = within(status.getByRole('region', { name: 'PUBLIC publishing' }))
-    expect(pub.getByText('Pending')).toBeInTheDocument()
-    expect(pub.getByText('12 / 10')).toBeInTheDocument()
+const running = {
+  number: 9,
+  startedBy: 'other@curiouslearning.org',
+  startedAt: '2026-11-25T11:58:00.000Z',
+  releasesAt: '2026-11-25T12:08:00.000Z',
+}
 
-    const publishing = await region('Static content publishing')
-    expect(publishing.getByRole('cell', { name: 'Cloudflare R2' })).toBeInTheDocument()
-    expect(publishing.getByText('✓ configured')).toBeInTheDocument()
-    expect(publishing.getByText('https://crparentcontent.curiouslearning.net/')).toBeInTheDocument()
+describe('PublishPage: see what is live (spec 021, US1)', () => {
+  it('shows the live revision number, when and by whom it was published, and its counts (AC1)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user' })
+    const live = await liveRegion()
+    expect(await live.findByText('Revision 3')).toBeInTheDocument()
+    expect(live.getByText(/by editor@curiouslearning\.org/)).toBeInTheDocument()
+    expect(live.getByText('2 languages, 3 apps')).toBeInTheDocument()
+    expect(live.getByRole('time')).toHaveAttribute('datetime', '2026-09-27T10:00:02.000Z')
   })
 
-  it('lists what changed since the last publish', async () => {
-    renderApp({ url: '/publish', signedInAs: 'user', now: NOW })
-    const status = await region('Publish status')
-    await userEvent.click(status.getByRole('button', { name: 'What changed since last publish?' }))
-    const uploads = within(await status.findByRole('region', { name: 'Uploaded content' }))
-    expect(uploads.getByRole('heading', { name: 'Uploaded content (4)' })).toBeInTheDocument()
-    expect(uploads.getByText('engine feed-the-monster v2')).toBeInTheDocument()
-    expect(status.getByRole('region', { name: 'Manifest changes' })).toHaveTextContent('English')
-    expect(status.getByRole('region', { name: 'New languages' })).toHaveTextContent('Zulu')
-  })
-
-  it('says when nothing changed', async () => {
+  it('says "Nothing published yet" when nothing was ever published (AC1, AC9 never published)', async () => {
     const seed = defaultSeed()
-    seed.delivery.lastPublishAt = '2026-09-30T08:00:00.000Z'
-    renderApp({ url: '/publish', signedInAs: 'user', now: NOW, seed })
-    const status = await region('Publish status')
-    await userEvent.click(status.getByRole('button', { name: 'What changed since last publish?' }))
-    expect(await status.findByText('No changes since the last publish.')).toBeInTheDocument()
+    seed.revisions.list = []
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const live = await liveRegion()
+    expect(await live.findByText('Nothing published yet')).toBeInTheDocument()
+    expect(live.queryByText(/^Revision/)).not.toBeInTheDocument()
   })
 
-  it('publishes to PUBLIC, disabling the button until the status reports it finished', async () => {
-    jest.useFakeTimers()
-    let t = NOW().getTime()
-    const { controls } = renderApp({ url: '/publish', signedInAs: 'admin', now: () => new Date(t), publishMs: 3000 })
-    const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
-    const publishing = await region('Static content publishing')
-    await user.click(publishing.getByRole('button', { name: 'Publish to PUBLIC bucket' }))
-    expect(await publishing.findByRole('button', { name: 'Publishing…' })).toBeDisabled()
-    expect(screen.getByText('Publish started — running in background')).toBeInTheDocument()
-
-    t += 3000
-    await act(async () => {
-      jest.advanceTimersByTime(2000)
-    })
-    expect(await publishing.findByRole('button', { name: 'Publish to PUBLIC bucket' })).toBeEnabled()
-    expect(controls.db.delivery.publicRevision).toBe(12)
-    expect(within(await publishing.findByRole('region', { name: 'Last job result' })).getByText('✓ OK')).toBeInTheDocument()
+  it('shows a warning stored on the live revision, and that devices may take a few minutes (AC1, AC6)', async () => {
+    const seed = withCdnWarning(defaultSeed())
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const live = await liveRegion()
+    expect(await live.findByText('The CDN cache could not be cleared: timeout')).toBeInTheDocument()
+    expect(live.getByText('Devices may take a few minutes to see the change.')).toBeInTheDocument()
   })
 
-  it('starts a fresh full reconciliation', async () => {
-    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
-    const publishing = await region('Static content publishing')
-    await userEvent.click(publishing.getByRole('button', { name: 'Start fresh full reconciliation' }))
-    expect(await screen.findByText('Fresh full reconciliation requested')).toBeInTheDocument()
-    expect(controls.db.delivery.rebuildStartedAt).not.toBeNull()
-    expect(await publishing.findByRole('button', { name: 'Reconciling…' })).toBeDisabled()
+  it('says who started a running publish and disables Publish; "Check again" reads the status again (AC4, AC9 running)', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = running
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'admin', seed })
+    const live = await liveRegion()
+    expect(await live.findByText(/A publish by other@curiouslearning\.org is running/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+
+    controls.db.revisions.running = null
+    await userEvent.click(live.getByRole('button', { name: 'Check again' }))
+    await waitFor(() => expect(live.queryByText(/is running/)).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
   })
 
-  it('lets contributors see the status but not act on it', async () => {
+  it('shows the page without the Publish button to a contributor (AC7, AC9 read-only user)', async () => {
     renderApp({ url: '/publish', signedInAs: 'contributor' })
-    const publishing = await region('Static content publishing')
-    expect(publishing.queryByRole('button', { name: 'Publish to PUBLIC bucket' })).not.toBeInTheDocument()
-    expect(publishing.queryByRole('button', { name: 'Start fresh full reconciliation' })).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Publish status' })).toBeInTheDocument()
+    const live = await liveRegion()
+    expect(await live.findByText('Revision 3')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
   })
 
-  it('opens from the banner link', async () => {
+  it.each(['user', 'admin'] as const)('shows the Publish button to an editor (%s)', async (role) => {
+    renderApp({ url: '/publish', signedInAs: role })
+    await (await liveRegion()).findByText('Revision 3')
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+  })
+
+  it('no longer shows the delivery banner or the CMS/PUBLIC labels (AC8)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'admin' })
+    await (await liveRegion()).findByText('Revision 3')
+    expect(screen.queryByRole('region', { name: 'Delivery status' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/PUBLIC/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/CMS (reconciliation|bucket)/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Publish to PUBLIC bucket|reconciliation/ })).not.toBeInTheDocument()
+  })
+
+  it('says when the status could not be loaded, and loads it on "Try again"', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (controls) => controls.failNextRevisionsRead('Database unavailable') })
+    const live = await liveRegion()
+    expect(await live.findByText('Database unavailable')).toBeInTheDocument()
+    await userEvent.click(live.getByRole('button', { name: 'Try again' }))
+    expect(await live.findByText('Revision 3')).toBeInTheDocument()
+  })
+
+  it('opens from the delivery banner on another page', async () => {
     const { router } = renderApp({ url: '/inventory', signedInAs: 'user' })
-    const banner = within(await screen.findByRole('region', { name: 'Delivery status' }))
-    await userEvent.click(banner.getByRole('link', { name: 'Publish detail' }))
+    // The banner's code loads on demand: wait for the loaded banner, not its loading frame.
+    await userEvent.click(await screen.findByRole('link', { name: 'Publish detail' }))
     expect(router.state.location.pathname).toBe('/publish')
-    expect(await screen.findByRole('region', { name: 'Publish status' })).toBeInTheDocument()
+    expect(await (await liveRegion()).findByText('Revision 3')).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations, with a running publish and a warning', async () => {
+    const seed = withCdnWarning(defaultSeed())
+    seed.revisions.running = running
+    const { container } = renderApp({ url: '/publish', signedInAs: 'admin', seed })
+    await (await liveRegion()).findByText(/is running/)
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

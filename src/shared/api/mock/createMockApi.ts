@@ -36,6 +36,8 @@ export interface MockControls {
   failNextPublish(message: string): void
   /** Spec 021: the next v2 publish (`revisions.publish`) is refused with this error (it takes a revision number). */
   failNextRevision(failure: MockRevisionFailure): void
+  /** Spec 021: the next read of the live revision (`revisions.live`) fails with this message. */
+  failNextRevisionsRead(message: string): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
   expireSession(): void
   signInAs(role: Role): void
@@ -104,6 +106,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     },
     failNextRevision: (failure) => {
       rt.db.revisions.nextFailure = failure
+    },
+    failNextRevisionsRead: (message) => {
+      rt.db.revisions.nextReadFailure = message
     },
     expireSession: () => rt.expireSession(),
     signInAs: (role) => {

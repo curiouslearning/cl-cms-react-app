@@ -86,7 +86,7 @@ of the old delivery labels or banner.
 
 **Independent Test**: `PublishPage.spec.tsx` US1 cases against the mock.
 
-- [ ] T005 [US1] Rewrite `src/features/publish/components/PublishPage.tsx` (with `LiveRevision.tsx`) to show the live
+- [X] T005 [US1] Rewrite `src/features/publish/components/PublishPage.tsx` (with `LiveRevision.tsx`) to show the live
   status, and hide the delivery banner on `/publish` in `src/app/layout/DeliveryBannerSlot.tsx` (FR-001 to FR-004,
   FR-015, FR-016, FR-019; US1 scenarios 1 to 7).
   - **Red**: `src/features/publish/components/PublishPage.spec.tsx` (replacing the old delivery cases) — live revision
@@ -94,8 +94,9 @@ of the old delivery labels or banner.
     an email, the disabled button and "Check again"; contributor: no button; no "Delivery status" region and no
     CMS/PUBLIC text; load failure and "Try again"; the banner link from another page opens the page; axe.
     `src/app/layout/DeliveryBannerSlot.spec.tsx` — the banner shows on other pages and not on `/publish`.
-  - **Green**: `PublishPage.tsx`, `LiveRevision.tsx`, `DeliveryBannerSlot.tsx`. The Publish button is present for
-    editors (its action lands in T006).
+  - **Green**: `PublishPage.tsx`, `LiveRevision.tsx`, `DeliveryBannerSlot.tsx`; the mock control
+    `failNextRevisionsRead(message)` (`createMockApi.ts`, `mock/revisions.ts`, `db.ts`, `seed.ts`) for the load
+    failure. The Publish button is present for editors (its action lands in T006).
 
 ---
 
