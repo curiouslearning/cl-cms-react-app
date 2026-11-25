@@ -28,6 +28,11 @@ export type PublishError =
   | (Answered & { readonly code: 'other'; readonly status: number | null })
   /** The request got no answer: whether the publish ran is unknown. */
   | { readonly code: 'no-answer'; readonly message: string }
+  /**
+   * An answer that can't say whether anything was written (spec D2, T012): a success whose body couldn't be read (the
+   * publish ran), or a 5xx without one of the contract's publish codes (a gateway's timeout page, an unexpected error).
+   */
+  | { readonly code: 'unknown'; readonly message: string; readonly status: number | null }
 
 const SIMPLE = ['NOTHING_TO_PUBLISH', 'V2_INVALID_FILE', 'STORAGE_UNAVAILABLE', 'PUBLISH_WRITE_FAILED', 'PUBLISH_INTERRUPTED'] as const
 type SimpleCode = (typeof SIMPLE)[number]
@@ -66,12 +71,18 @@ function missingFiles(value: unknown): MissingFile[] {
 
 const isSimple = (code: string): code is SimpleCode => SIMPLE.some((c) => c === code)
 
+/** Every publish code of the contract's table. */
+const KNOWN: readonly string[] = ['PUBLISH_RUNNING', 'PUBLISH_TAKEN_OVER', 'MISSING_FILES', ...SIMPLE]
+
 /** What a failed `revisions.publish()` means. */
 export function readPublishError(error: unknown): PublishError {
   if (error instanceof NetworkError) return { code: 'no-answer', message: error.message }
   if (!(error instanceof ApiError)) {
     return { code: 'other', message: errorMessage(error), status: null, revision: null, written: [], liveChanged: false }
   }
+  const status = error.status ?? 0
+  const known = error.code !== null && KNOWN.some((c) => c === error.code)
+  if ((status >= 200 && status < 300) || (status >= 500 && !known)) return { code: 'unknown', message: error.message, status: error.status }
   const details = isRecord(error.details) ? error.details : {}
   const answered: Answered = {
     message: error.message,

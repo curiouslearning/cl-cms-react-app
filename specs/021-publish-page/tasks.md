@@ -144,6 +144,15 @@ of the old delivery labels or banner.
 
 ---
 
+## Phase 7: QA and code review fixes
+
+- [X] T012 Fix T003 and T004: an answer that can't say whether anything was written is "unknown", not "did not
+  change" (spec D2 and US3 scenario 9 amended): a 2xx whose body couldn't be decoded, or a 5xx without one of the
+  contract's publish codes (gateway timeout, unexpected error). `revisionErrors.ts` (variant `unknown`),
+  `publishOutcome.ts`, their specs and a page case in `PublishPage.spec.tsx`.
+
+---
+
 ## Dependencies
 
 - T001 → T002 → (T003 ∥ T004) → T005 → T006 → T007 → T008 → T009.

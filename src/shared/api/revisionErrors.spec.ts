@@ -84,7 +84,21 @@ describe('readPublishError (spec 021, the API contract table)', () => {
   })
 
   it('reads liveChanged on any code that sends it', () => {
-    expect(readPublishError(refusal(500, 'INTERNAL_ERROR', { written: ['a'], liveChanged: true }))).toMatchObject({ code: 'other', liveChanged: true, written: ['a'] })
+    expect(readPublishError(refusal(409, 'SOMETHING_NEW', { written: ['a'], liveChanged: true }))).toMatchObject({ code: 'other', liveChanged: true, written: ['a'] })
+  })
+
+  it('reads a success it could not decode as "unknown": the publish ran (spec D2, T012)', () => {
+    expect(readPublishError(new ApiError('The CMS server sent an unexpected answer (not JSON).', 201))).toEqual({
+      code: 'unknown',
+      message: 'The CMS server sent an unexpected answer (not JSON).',
+      status: 201,
+    })
+  })
+
+  it('reads a 5xx without one of the contract\'s publish codes as "unknown" (a gateway timeout, an unexpected error)', () => {
+    expect(readPublishError(new ApiError('HTTP 504', 504))).toMatchObject({ code: 'unknown', status: 504 })
+    expect(readPublishError(refusal(500, 'INTERNAL_ERROR'))).toMatchObject({ code: 'unknown', status: 500 })
+    expect(readPublishError(refusal(503, 'STORAGE_UNAVAILABLE', { revision: 4 }))).toMatchObject({ code: 'STORAGE_UNAVAILABLE' })
   })
 
   it('reads a request that got no answer as "no-answer"', () => {

@@ -70,8 +70,11 @@ taken here, each derivable from those sources:
   editor to publish again. (The hand-off says `PUBLISH_TAKEN_OVER` "also reports `written` and `indexWritten`"; treating
   written files as live is the same rule the contract gives for `PUBLISH_WRITE_FAILED`.) Flagged for Miguel to confirm.
 - D2: when the publish request gets **no answer** (network failure), the page cannot know whether the publish ran: it
-  says so, does not claim the live content is unchanged, and reads the live status again. A 401 keeps the app-wide
-  "session expired" handling.
+  says so, does not claim the live content is unchanged, and reads the live status again. The same holds (amended by
+  T012, from the code review) when the answer **cannot be trusted to say nothing was written**: a 2xx whose body can't
+  be read (the publish ran), or a 5xx without one of the contract's publish codes (a gateway timeout or an unexpected
+  server error while the synchronous publish may still be writing). Only the contract's codes and 4xx refusals say "did
+  not change". A 401 keeps the app-wide "session expired" handling (the sign-in page replaces the signed-in shell).
 - D3: the count in the part-way message is the number of entries in `details.written` (the language files written);
   the page writes it itself rather than relying on the server's wording.
 - D4: on success the page shows the new revision as live straight from the answer (no second request) and clears any
@@ -155,10 +158,10 @@ When a publish is refused or fails, the editor learns why in plain words and whe
    developer, with the revision number) and says the live content did not change.
 7. **Given** `PUBLISH_TAKEN_OVER` with files written, **Then** the page says how many language files were already
    updated and asks to publish again; with nothing written it says the live content did not change.
-8. **Given** a refusal without a known code (for example 403 for a role, or a server error), **Then** the page shows
-   the server's message and says the live content did not change.
-9. **Given** the request gets no answer, **Then** the page says it could not tell whether the publish ran and to check
-   the live revision, and reads the status again.
+8. **Given** a 4xx refusal without a known code (for example 403 for a role), **Then** the page shows the server's
+   message and says the live content did not change.
+9. **Given** the request gets no answer, or a 5xx without a known code, or a success it can't read (D2), **Then** the
+   page says it could not tell whether the publish ran and to check the live revision, and reads the status again.
 
 ### Edge Cases
 
@@ -191,7 +194,8 @@ When a publish is refused or fails, the editor learns why in plain words and whe
   editor to publish again, and MUST NOT say the live content did not change.
 - **FR-011**: `STORAGE_UNAVAILABLE`, `PUBLISH_INTERRUPTED` and `PUBLISH_WRITE_FAILED` without written files MUST ask the
   editor to try again; `V2_INVALID_FILE` MUST show a generic message with the revision number.
-- **FR-012**: With no answer, the page MUST say the outcome is unknown and read the live status again (D2).
+- **FR-012**: With no answer, a 5xx without a known code, or an unreadable 2xx, the page MUST say the outcome is
+  unknown and read the live status again (D2).
 - **FR-013**: For `PUBLISH_RUNNING`, the page MUST say who started the running publish and when, and read the live
   status again.
 - **FR-014**: For `NOTHING_TO_PUBLISH`, the page MUST say there is nothing to publish.

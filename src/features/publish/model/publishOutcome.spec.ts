@@ -74,6 +74,13 @@ describe('describeFailure (spec 021, AC3 as amended)', () => {
     expect(describeFailure({ ...base, code: 'other', status: 500, written: ['a'], liveChanged: true }).live).toBe('changed')
   })
 
+  it('says the outcome is unknown when the answer could not be read or came from outside the API (T012)', () => {
+    const view = describeFailure({ code: 'unknown', message: 'HTTP 504', status: 504 })
+    expect(view).toMatchObject({ live: 'unknown', liveText: null })
+    expect(view.headline).toBe("The CMS server's answer couldn't be read, so it isn't known whether the publish ran.")
+    expect(view.next).toBe('Check the live revision before publishing again.')
+  })
+
   it('says the outcome is unknown when the request got no answer', () => {
     const view = describeFailure({ code: 'no-answer', message: "Can't reach the CMS server." })
     expect(view).toMatchObject({ live: 'unknown', liveText: null })

@@ -33,7 +33,7 @@ const plural = (count: number, one: string, many: string) => `${String(count)} $
 
 /** D1: files were written when the contract says so (`liveChanged`), or a taken-over publish reports writes. */
 function liveEffect(error: PublishError): LiveEffect {
-  if (error.code === 'no-answer') return 'unknown'
+  if (error.code === 'no-answer' || error.code === 'unknown') return 'unknown'
   if (error.liveChanged) return 'changed'
   if (error.code === 'PUBLISH_TAKEN_OVER' && (error.written.length > 0 || error.indexWritten)) return 'changed'
   return 'unchanged'
@@ -86,6 +86,12 @@ function words(error: PublishError): Pick<FailureView, 'headline' | 'next' | 'si
         headline: "The CMS server didn't answer, so it isn't known whether the publish ran.",
         next: 'Check the live revision before publishing again.',
       }
+    case 'unknown':
+      return {
+        ...plain,
+        headline: "The CMS server's answer couldn't be read, so it isn't known whether the publish ran.",
+        next: 'Check the live revision before publishing again.',
+      }
     default: {
       const exhaustive: never = error
       return exhaustive
@@ -96,7 +102,7 @@ function words(error: PublishError): Pick<FailureView, 'headline' | 'next' | 'si
 /** The page's message for a failed publish. */
 export function describeFailure(error: PublishError): FailureView {
   const live = liveEffect(error)
-  const written = error.code === 'no-answer' ? 0 : error.written.length
+  const written = error.code === 'no-answer' || error.code === 'unknown' ? 0 : error.written.length
   const text = words(error)
   // The part-way sentence already asks to publish again.
   return { ...text, next: live === 'changed' ? null : text.next, live, liveText: liveSentence(live, written) }

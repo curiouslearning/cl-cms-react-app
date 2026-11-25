@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
-import { NetworkError } from '@/shared/api'
+import { ApiError, NetworkError } from '@/shared/api'
 import type { MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
@@ -275,6 +275,14 @@ describe('PublishPage: understand a failed publish (spec 021, US3)', () => {
     expect(alert.getByText('Check the live revision before publishing again.')).toBeInTheDocument()
     expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
     await waitFor(() => expect(reads).toBe(1))
+  })
+
+  it('says the outcome is unknown for a gateway timeout, not that the live content did not change (D2, T012)', async () => {
+    const { alert } = await publishAndFail(({ api }) => {
+      jest.spyOn(api.revisions, 'publish').mockRejectedValueOnce(new ApiError('HTTP 504', 504))
+    })
+    expect(alert.getByText("The CMS server's answer couldn't be read, so it isn't known whether the publish ran.")).toBeInTheDocument()
+    expect(screen.queryByText(UNCHANGED)).not.toBeInTheDocument()
   })
 
   it('has no accessibility violations with a failure shown', async () => {
