@@ -20,3 +20,39 @@ describe('test environment', () => {
     expect(await screen.findByText('next')).toBeInTheDocument()
   })
 })
+
+describe('the selector engine behind getComputedStyle (spec 021)', () => {
+  afterEach(() => {
+    document.head.innerHTML = ''
+    document.body.innerHTML = ''
+  })
+
+  // MUI's NativeSelect rule has this shape: a long hyphenated class inside `:has()`, followed by `~`.
+  const longClass = `css-${Array.from({ length: 24 }, (_, i) => `Mui${String(i)}`).join('-')}`
+
+  it('matches a :has() selector with a long hyphenated class before "~" correctly, in milliseconds (US1-1)', () => {
+    document.body.innerHTML = `<div class="root"><input class="${longClass}"><span class="adorn"></span></div><div class="root"><input class="${longClass}"></div>`
+    const [withAdornment, without] = document.querySelectorAll('.root')
+    const selector = `.root:has(> .${longClass} ~ .adorn)`
+    const start = performance.now()
+    expect(withAdornment?.matches(selector)).toBe(true)
+    expect(without?.matches(selector)).toBe(false)
+    // nwsapi's own expression backtracks exponentially in the hyphens: seconds per match at this length.
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
+  it('matches identifiers that start with or contain hyphens, and escaped characters, as before (US2-1)', () => {
+    document.head.innerHTML = '<style>.-a { display: none } .c--d- { visibility: hidden } #-x--y { color: red }</style>'
+    document.body.innerHTML = '<p class="-a"></p><p class="--b"></p><p class="c--d-"></p><p id="-x--y"></p><p class="e:f"></p>'
+    expect(document.querySelectorAll('.-a')).toHaveLength(1)
+    expect(document.querySelectorAll('.--b')).toHaveLength(1)
+    expect(document.querySelectorAll('.c--d-')).toHaveLength(1)
+    expect(document.querySelectorAll('.c-d-')).toHaveLength(0)
+    expect(document.querySelectorAll('#-x--y')).toHaveLength(1)
+    expect(document.querySelectorAll('.e\\:f')).toHaveLength(1)
+    const [a, , cd, xy] = document.querySelectorAll('p')
+    expect(a && getComputedStyle(a).display).toBe('none')
+    expect(cd && getComputedStyle(cd).visibility).toBe('hidden')
+    expect(xy && getComputedStyle(xy).color).toBe('rgb(255, 0, 0)')
+  })
+})

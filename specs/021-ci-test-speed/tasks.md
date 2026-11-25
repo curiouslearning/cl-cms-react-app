@@ -16,7 +16,7 @@ description: "Task list for CI test speed"
 
 ## Phase 2: The selector engine
 
-- [ ] T002 [US1, US2] Load nwsapi with an unambiguous identifier expression (`src/test/jsdom-environment.cjs`); specs:
+- [X] T002 [US1, US2] Load nwsapi with an unambiguous identifier expression (`src/test/jsdom-environment.cjs`); specs:
   a `:has(> <long hyphenated class> ~ …)` match is correct and fast, hyphen/escape identifiers match as before, and the
   environment throws if the line is gone (`jsdom-environment.spec.tsx`)
 - [ ] T003 [US1] Load nwsapi with a compiled-selector cache of 50 000 entries; spec: with more than 1000 rules, a
