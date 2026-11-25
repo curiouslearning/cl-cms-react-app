@@ -58,20 +58,24 @@ describe('the selector engine behind getComputedStyle (spec 022)', () => {
 
   it('compiles each selector once when the document has more than 1000 rules (US1-2)', () => {
     /**
-     * The mean time of getComputedStyle per element with `rules` rules in the document, after a first element has
+     * The median time of getComputedStyle per element with `rules` rules in the document, after a first element has
      * compiled them. The selectors are slow to compile and quick to reject, as in a real stylesheet.
      */
     function perElement(rules: number) {
       const rule = (i: number) =>
         `main > :is(section, article, aside, nav, header, footer) .r${String(rules)}-${String(i)}:not([data-off], :disabled) { order: ${String(i)} }`
       document.head.innerHTML = `<style>${Array.from({ length: rules }, (_, i) => rule(i)).join('\n')}</style>`
-      document.body.innerHTML = Array.from({ length: 11 }, () => '<p class="rule"></p>').join('')
+      document.body.innerHTML = Array.from({ length: 31 }, () => '<p class="rule"></p>').join('')
       const [first, ...rest] = document.querySelectorAll('p')
       if (!first) throw new Error('no paragraphs')
       expect(getComputedStyle(first).order).toBe('')
-      const start = performance.now()
-      for (const element of rest) expect(getComputedStyle(element).order).toBe('')
-      return (performance.now() - start) / rest.length
+      // The median of 30 elements, so a garbage-collection pause or a busy CI runner during one of them doesn't count.
+      const times = rest.map((element) => {
+        const start = performance.now()
+        expect(getComputedStyle(element).order).toBe('')
+        return performance.now() - start
+      })
+      return times.sort((a, b) => a - b)[Math.floor(times.length / 2)] ?? 0
     }
     // With every selector compiled once, 6× the rules costs about 6× the time (4–5× measured). nwsapi's own cache holds
     // 1000, so past that it compiled every selector again for every element: about 35× measured.
