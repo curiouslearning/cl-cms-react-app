@@ -245,6 +245,26 @@ describe('PublishPage: understand a failed publish (spec 021, US3)', () => {
     expect(alert.getByText(UNCHANGED)).toBeInTheDocument()
   })
 
+  it('lists a shared pack once per app that misses it, each row its own (T015)', async () => {
+    const errors = jest.spyOn(console, 'error')
+    const shared = { path: 'static/packs/engine-ftm/manifest.json', kind: 'engine-pack', langCode: null, engine: 'ftm', packId: 'engine-ftm' }
+    const { alert } = await publishAndFail(({ controls }) =>
+      controls.failNextRevision({
+        status: 422,
+        code: 'MISSING_FILES',
+        message: 'Files are missing.',
+        details: { missing: [{ ...shared, appId: 'ftm::en' }, { ...shared, appId: 'ftm::sw' }] },
+      }),
+    )
+    const files = within(alert.getByRole('list', { name: 'Missing files' })).getAllByRole('listitem')
+    expect(files.map((f) => f.textContent)).toEqual([
+      'static/packs/engine-ftm/manifest.json (app ftm::en)',
+      'static/packs/engine-ftm/manifest.json (app ftm::sw)',
+    ])
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+    errors.mockRestore()
+  })
+
   it('says who started the publish that is running, and then shows it as running (AC4)', async () => {
     const running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
     const { alert } = await publishAndFail(({ controls }) => {

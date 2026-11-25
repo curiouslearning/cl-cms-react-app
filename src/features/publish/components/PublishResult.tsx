@@ -35,8 +35,9 @@ export function PublishFailure({ view }: { readonly view: FailureView }) {
       </Typography>
       {view.missing.length > 0 ? (
         <Box component="ul" aria-label="Missing files" sx={{ pl: 2.5, my: 0 }}>
-          {view.missing.map((file) => (
-            <li key={file.path}>
+          {/* A shared pack is listed once per app that misses it: the path alone isn't unique (T015). */}
+          {view.missing.map((file, index) => (
+            <li key={`${String(index)}:${file.path}`}>
               <Code>{file.path}</Code>
               {whose(file)}
             </li>
@@ -62,8 +63,8 @@ export function PublishSuccess({ revision }: { readonly revision: Revision }) {
       </Typography>
       {revision.warnings.length > 0 ? (
         <Box component="ul" aria-label="Warnings" sx={{ pl: 2.5, my: 0 }}>
-          {revision.warnings.map((warning) => (
-            <WarningLine key={`${warning.code}:${warning.message}`} warning={warning} />
+          {revision.warnings.map((warning, index) => (
+            <WarningLine key={`${String(index)}:${warning.code}`} warning={warning} />
           ))}
         </Box>
       ) : null}

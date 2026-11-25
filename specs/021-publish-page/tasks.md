@@ -156,6 +156,8 @@ of the old delivery labels or banner.
   the publish over, focus moves to the "Live revision" heading. `PublishPage.tsx`, `PublishResult.tsx`, page spec.
 - [X] T014 Fix T006 (code review): after a success the page also reads the status again, so a status read still out
   from an earlier refused publish can't bring the old revision back (spec D4 amended). `PublishPage.tsx`, page spec.
+- [X] T015 Fix T005 and T007 (code review): list keys that stay unique when `MISSING_FILES` lists a shared pack once per
+  app, or a revision carries the same warning twice. `PublishResult.tsx`, `LiveRevision.tsx`, page spec.
 
 ---
 

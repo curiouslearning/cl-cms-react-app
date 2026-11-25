@@ -45,8 +45,8 @@ export function LiveRevision({ status, onCheckAgain }: { readonly status: LiveSt
           {counts ? <Muted>{counts}</Muted> : null}
           {live.warnings.length > 0 ? (
             <Box component="ul" aria-label="Warnings" sx={{ pl: 2.5, my: 0, typography: 'body2' }}>
-              {live.warnings.map((warning) => (
-                <WarningLine key={`${warning.code}:${warning.message}`} warning={warning} />
+              {live.warnings.map((warning, index) => (
+                <WarningLine key={`${String(index)}:${warning.code}`} warning={warning} />
               ))}
             </Box>
           ) : null}
