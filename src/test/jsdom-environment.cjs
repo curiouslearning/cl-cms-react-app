@@ -27,6 +27,14 @@ const NWSAPI_FIXES = [
     find: "identifier = '(?:-|--|' + unicode",
     replace: "identifier = '(?:' + unicode",
   },
+  {
+    // Compiled selectors are kept in LRU caches of 1000 entries. getComputedStyle walks every rule of every
+    // stylesheet in the same order for each element, and the app's MUI/Emotion stylesheet has more than 1000 rules,
+    // so a cyclic scan larger than the cache missed on every lookup: every selector was parsed and compiled again for
+    // every element. The caches hold compiled matchers only, never DOM results, so their size can't change a match.
+    find: 'CACHE_LIMIT = 1000,',
+    replace: 'CACHE_LIMIT = 50000,',
+  },
 ]
 
 function loadFastNwsapi() {

@@ -55,4 +55,28 @@ describe('the selector engine behind getComputedStyle (spec 021)', () => {
     expect(cd && getComputedStyle(cd).visibility).toBe('hidden')
     expect(xy && getComputedStyle(xy).color).toBe('rgb(255, 0, 0)')
   })
+
+  it('compiles each selector once when the document has more than 1000 rules (US1-2)', () => {
+    /**
+     * The mean time of getComputedStyle per element with `rules` rules in the document, after a first element has
+     * compiled them. The selectors are slow to compile and quick to reject, as in a real stylesheet.
+     */
+    function perElement(rules: number) {
+      const rule = (i: number) =>
+        `main > :is(section, article, aside, nav, header, footer) .r${String(rules)}-${String(i)}:not([data-off], :disabled) { order: ${String(i)} }`
+      document.head.innerHTML = `<style>${Array.from({ length: rules }, (_, i) => rule(i)).join('\n')}</style>`
+      document.body.innerHTML = Array.from({ length: 11 }, () => '<p class="rule"></p>').join('')
+      const [first, ...rest] = document.querySelectorAll('p')
+      if (!first) throw new Error('no paragraphs')
+      expect(getComputedStyle(first).order).toBe('')
+      const start = performance.now()
+      for (const element of rest) expect(getComputedStyle(element).order).toBe('')
+      return (performance.now() - start) / rest.length
+    }
+    // With every selector compiled once, 6× the rules costs about 6× the time (4–5× measured). nwsapi's own cache holds
+    // 1000, so past that it compiled every selector again for every element: about 35× measured.
+    const few = perElement(500)
+    const many = perElement(3000)
+    expect(many / few).toBeLessThan(15)
+  })
 })
