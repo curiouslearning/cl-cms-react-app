@@ -273,6 +273,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Publish page: the live revision and a Publish button** ([spec](specs/021-publish-page/spec.md), CLT-211, Manifest
+  v2): the Publish page shows the live revision (its number, when and by whom it was published, its languages and apps
+  counts and any stored warning) or "Nothing published yet", and a publish that is running, by its editor's email.
+  Editors get a **Publish** button: it asks to confirm, publishes, and says "Published revision N: X languages, Y apps."
+  A refused publish is explained in plain words (the missing files with their apps, who is already publishing, nothing
+  to publish, a server restart) with "The live content did not change.", or, when it stopped part-way, how many
+  languages were already updated and to publish again. Contributors see the page without the button. The CMS
+  reconciliation, PUBLIC publishing and bucket details are gone from the page, and the delivery banner is hidden on it
+  (the other pages keep it until CLT-221). `CmsApi.revisions` (`live`, `publish`) reads `GET /api/revisions/live` and
+  sends `POST /api/revisions` with no body and the session cookie only; the mock implements both.
+
 - **Language pack uploads require the app icon** ([spec](specs/019-lang-pack-icon-required/spec.md), CLT-238): the
   upload card is titled "Upload language pack (ZIP + app icon)", labels the field "App icon (PNG)" with the hint
   "Needed for every new version. Without it, the app is hidden from learners.", and refuses, before sending anything,
