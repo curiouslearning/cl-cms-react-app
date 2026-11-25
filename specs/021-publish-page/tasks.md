@@ -41,7 +41,7 @@ fail, then implements (Red → Green).
 
 ## Phase 2: Foundational (the revisions client; blocks every story)
 
-- [ ] T002 The `revisions` API namespace, HTTP client and mock (FR-001, FR-017; data-model.md).
+- [X] T002 The `revisions` API namespace, HTTP client and mock (FR-001, FR-017; data-model.md).
   - **Red**: `src/shared/api/http/revisions.spec.ts` — reads `GET /api/revisions/live` field for field (`live` and
     `running` set; both `null`); publishes with `POST /api/revisions` and decodes the 201 `Revision`; the POST has no
     body, no `Content-Type` and no `Authorization` header and `credentials: 'include'`; a refusal keeps `status`,

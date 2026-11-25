@@ -88,6 +88,8 @@ import type {
   RequirementScope,
   RequirementVersion,
   RequirementVersionSummary,
+  LiveRevision,
+  Revision,
 } from './types'
 
 /**
@@ -121,6 +123,8 @@ export interface CmsApi {
   readonly appContents: AppContentsApi
   /** POC (CLT-129): game asset requirements. */
   readonly requirements: RequirementsApi
+  /** Spec 021 (CLT-211): the live revision and the v2 Publish. */
+  readonly revisions: RevisionsApi
 }
 
 export interface SessionApi {
@@ -455,4 +459,18 @@ export interface RequirementsApi {
    * (`GET /api/languages/{code}/assets`). It informs only: nothing in it blocks Publish. 404 for an unknown language.
    */
   languageAssets(language: string): Promise<LanguageAssets>
+}
+
+/**
+ * Spec 021 (CLT-211): the v2 Publish (cl-cms-express-api spec 032, `/api/revisions`). Reading is for anyone signed in;
+ * publishing is for editors, from a signed-in session only (a bearer token gets 403).
+ */
+export interface RevisionsApi {
+  /** The live revision (null before the first publish) and the running publish (null when none runs). */
+  live(): Promise<LiveRevision>
+  /**
+   * Publishes now and answers when done: the new revision. A refusal rejects with `ApiError` carrying the API's
+   * `code` and `details` (read them with `readPublishError`); no answer rejects with `NetworkError`.
+   */
+  publish(): Promise<Revision>
 }

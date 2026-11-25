@@ -1397,3 +1397,58 @@ export interface PackageUploadResult {
   readonly item: InventoryItem
   readonly requirements: RequirementsUploadNotice | null
 }
+
+// ── Revisions: the v2 Publish (spec 021, CLT-211; the API's spec 032) ──────
+
+/** A publish attempt's state. Failed attempts take numbers too, so the live number can jump (3 → 5). */
+export type RevisionState = 'running' | 'published' | 'failed'
+
+export interface RevisionSummary {
+  readonly languageCount: number
+  readonly appCount: number
+}
+
+/** A warning stored on a revision; `CDN_PURGE_FAILED` is the one the API sends today (others are kept as text). */
+export interface RevisionWarning {
+  readonly code: string
+  readonly message: string
+}
+
+/** A publish attempt (`POST /api/revisions`'s 201, `GET /api/revisions/live`'s `live`). */
+export interface Revision {
+  readonly number: number
+  readonly state: RevisionState
+  /** The editor's email. */
+  readonly startedBy: string
+  readonly startedAt: string
+  readonly finishedAt: string | null
+  /** `null` while running or when it failed before counting. */
+  readonly summary: RevisionSummary | null
+  readonly warnings: readonly RevisionWarning[]
+}
+
+/** A publish started less than 10 minutes ago that is still running. */
+export interface RunningRevision {
+  readonly number: number
+  /** The editor's email (no display name, by decision). */
+  readonly startedBy: string
+  readonly startedAt: string
+  /** When the 10-minute rule frees the slot. */
+  readonly releasesAt: string
+}
+
+/** `GET /api/revisions/live`: `live` is null before the first publish; `running` is null when none runs. */
+export interface LiveRevision {
+  readonly live: Revision | null
+  readonly running: RunningRevision | null
+}
+
+/** One file a publish found missing (422 `MISSING_FILES`); `kind` is `lang-pack`, `engine-pack`, `core-pack` or `icon`. */
+export interface MissingFile {
+  readonly path: string
+  readonly kind: string
+  readonly langCode: string | null
+  readonly appId: string | null
+  readonly engine: string | null
+  readonly packId: string | null
+}

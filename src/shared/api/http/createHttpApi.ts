@@ -11,6 +11,7 @@ import { createClientMemory } from './memory'
 import { httpPhonemes } from './phonemes'
 import { httpPublish } from './publish'
 import { httpRequirements } from './requirements'
+import { httpRevisions } from './revisions'
 import { httpSchemas } from './schemas'
 import { httpSentences } from './sentences'
 import { httpSession } from './session'
@@ -63,5 +64,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     schemas: httpSchemas(transport),
     appContents: httpAppContents(transport),
     requirements: httpRequirements(transport),
+    revisions: httpRevisions(transport),
   }
 }

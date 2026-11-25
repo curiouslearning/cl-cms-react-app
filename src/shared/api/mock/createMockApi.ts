@@ -4,13 +4,14 @@ import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
 import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
-import { createDb, type MockDb, type MockProvider } from './db'
+import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { mockSentences, mockSyllables } from './phrases'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { mockRequirements } from './requirements'
+import { mockRevisions } from './revisions'
 import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
 
@@ -33,6 +34,8 @@ export interface MockControls {
   setOffline(offline: boolean): void
   /** Makes the next publish to the PUBLIC bucket fail with this message. */
   failNextPublish(message: string): void
+  /** Spec 021: the next v2 publish (`revisions.publish`) is refused with this error (it takes a revision number). */
+  failNextRevision(failure: MockRevisionFailure): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
   expireSession(): void
   signInAs(role: Role): void
@@ -89,6 +92,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
     requirements: mockRequirements(rt),
+    revisions: mockRevisions(rt),
   }
 
   const controls: MockControls = {
@@ -97,6 +101,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     setOffline: (offline) => rt.setOffline(offline),
     failNextPublish: (message) => {
       rt.db.delivery.publishFailure = message
+    },
+    failNextRevision: (failure) => {
+      rt.db.revisions.nextFailure = failure
     },
     expireSession: () => rt.expireSession(),
     signInAs: (role) => {

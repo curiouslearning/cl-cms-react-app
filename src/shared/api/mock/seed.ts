@@ -483,6 +483,16 @@ export function defaultSeed(): MockDb {
     assetKeys: {},
     snapshots: [],
     ...appData(),
+    // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
+    revisions: {
+      list: [
+        { number: 1, state: 'published', startedBy: MOCK_EMAILS.admin, startedAt: at(20), finishedAt: '2026-09-20T10:00:02.000Z', summary: { languageCount: 1, appCount: 1 }, warnings: [] },
+        { number: 2, state: 'failed', startedBy: MOCK_EMAILS.user, startedAt: at(26), finishedAt: '2026-09-26T10:00:01.000Z', summary: null, warnings: [] },
+        { number: 3, state: 'published', startedBy: MOCK_EMAILS.user, startedAt: at(27), finishedAt: '2026-09-27T10:00:02.000Z', summary: { languageCount: 2, appCount: 3 }, warnings: [] },
+      ],
+      running: null,
+      nextFailure: null,
+    },
     nextId: 100,
   }
   // Spec 013: the references preview and the legacy app (research R15).
