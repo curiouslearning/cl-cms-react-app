@@ -33,5 +33,5 @@ description: "Task list for CI test speed"
 
 - [X] T007 Fix T003: the cache spec timed 10 elements in all, so one garbage-collection pause on a busy CI runner
   could push the ratio past its threshold. It takes the median of 30 elements (`jsdom-environment.spec.tsx`)
-- [ ] T008 Fix T002: if nwsapi was already loaded before the environment, the fixes were skipped silently. The
+- [X] T008 Fix T002: if nwsapi was already loaded before the environment, the fixes were skipped silently. The
   environment marks the module it loads and throws if a cached one isn't marked (`jsdom-environment.cjs`)

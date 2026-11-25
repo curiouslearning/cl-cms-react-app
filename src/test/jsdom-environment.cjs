@@ -37,10 +37,17 @@ const NWSAPI_FIXES = [
   },
 ]
 
+/** Marks the nwsapi module loaded here, so a copy loaded without the fixes isn't mistaken for it. */
+const FIXED = Symbol.for('cl-cms.nwsapi-fixed')
+
 function loadFastNwsapi() {
   const jsdomDir = path.dirname(require.resolve('jsdom/package.json'))
   const file = require.resolve('nwsapi', { paths: [jsdomDir] })
-  if (require.cache[file]) return
+  const cached = require.cache[file]
+  if (cached) {
+    if (cached[FIXED]) return
+    throw new Error(`${file} was loaded before src/test/jsdom-environment.cjs could apply NWSAPI_FIXES`)
+  }
   let source = fs.readFileSync(file, 'utf8')
   for (const { find, replace } of NWSAPI_FIXES) {
     if (!source.includes(find)) {
@@ -53,6 +60,7 @@ function loadFastNwsapi() {
   fixed.paths = Module._nodeModulePaths(path.dirname(file))
   fixed._compile(source, file)
   fixed.loaded = true
+  fixed[FIXED] = true
   require.cache[file] = fixed
 }
 
