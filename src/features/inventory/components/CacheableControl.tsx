@@ -20,14 +20,10 @@ export function CacheableControl({ engineTitle, value, busy = false, onChange }:
   if (!onChange) {
     return <Badge variant="outline">{value ? LABEL : 'Online only'}</Badge>
   }
-  // Keep clicks and keys on the switch from toggling the surrounding <details>.
-  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  // Rendered below the engine's <summary> (InventoryTree), so its clicks and keys can't toggle the <details>.
   return (
     <FormControlLabel
       label={LABEL}
-      onClick={stop}
-      onKeyDown={stop}
-      onKeyUp={stop}
       sx={{ m: 0, gap: 0.5, '& .MuiFormControlLabel-label': { typography: 'body2' } }}
       control={
         <Switch

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 
@@ -130,7 +130,7 @@ describe('InventoryPage: offline switch per engine (spec 023, US3)', () => {
     expect(engine && within(engine).getByRole('combobox', { name: 'Screen orientation for Word Garden' })).toBeInTheDocument()
   })
 
-  it('saves it with a toast, and keeps it after a reload (scenario 2)', async () => {
+  it('saves it with a toast (scenario 2)', async () => {
     const { controls } = render()
     await userEvent.click(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' }))
     expect(await screen.findByText('Word Garden can no longer be played offline')).toBeInTheDocument()
@@ -138,6 +138,28 @@ describe('InventoryPage: offline switch per engine (spec 023, US3)', () => {
     expect(controls.db.engines.find((e) => e.slug === 'word-garden')?.cacheable).toBe(false)
     await userEvent.click(screen.getByRole('switch', { name: 'Can be played offline for Sight Words' }))
     expect(await screen.findByText('Sight Words can now be played offline')).toBeInTheDocument()
+  })
+
+  it('shows the saved value when the page is opened again (scenario 2, T014)', async () => {
+    const first = render()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' }))
+    await screen.findByText('Word Garden can no longer be played offline')
+    first.unmount()
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api: first.api, controls: first.controls })
+    expect(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })).not.toBeChecked()
+  })
+
+  it('sends one save at a time for an engine (T014)', async () => {
+    const { api } = render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    const save = jest.spyOn(api.content, 'setCacheable')
+    // Two change events before React re-renders: the second must not send a second save.
+    act(() => {
+      fireEvent.click(toggle)
+      fireEvent.click(toggle)
+    })
+    await screen.findByText(/Word Garden can/)
+    expect(save).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the old value and says why when saving fails (scenario 3)', async () => {

@@ -118,6 +118,11 @@ fail, then implements (Red → Green).
   list in place and focus moves to its list, else its book's or engine's summary. Also removes the race where a
   reload started by a delete could overwrite a newer offline-switch save.
 
+- [X] T014 Fix T006 (QA findings): drop the switch's click/key handlers that claimed to stop `<details>` toggling
+  (the control sits outside `<summary>`, so they did nothing); rename the test that said "after a reload" but did
+  not reload, and add one that opens the page again; pin "one save at a time" with two clicks before a re-render (the
+  race QA suspected in the state-based guard does not reproduce, so the guard is unchanged).
+
 ## Phase 8: Polish
 
 - [ ] T009 Update `CHANGELOG.md` (Unreleased, link to the spec).
