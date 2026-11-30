@@ -1,0 +1,73 @@
+import type { AppState, LanguageApp, LanguageAppList } from '@/shared/api'
+
+import { packKindLabel } from './problemText'
+
+/** The apps in the main list (not removed, in list order) and the removed ones (spec 024 FR-003). */
+export function splitApps(apps: readonly LanguageApp[]): { readonly listed: LanguageApp[]; readonly removed: LanguageApp[] } {
+  return { listed: apps.filter((a) => a.state !== 'removed'), removed: apps.filter((a) => a.state === 'removed') }
+}
+
+export type AppStateLabel = 'Visible' | 'Off' | 'Not published' | 'Removed'
+
+/** What a row says of its state (FR-004): on and visible, off, on but kept out by a problem, or removed. */
+export function stateLabel(app: LanguageApp): AppStateLabel {
+  switch (app.state) {
+    case 'on':
+      return app.visible ? 'Visible' : 'Not published'
+    case 'off':
+      return 'Off'
+    case 'removed':
+      return 'Removed'
+    default: {
+      const exhaustive: never = app.state
+      return exhaustive
+    }
+  }
+}
+
+const KIND_ORDER = { engine: 0, core: 1, lang: 2 } as const
+
+/** The pack versions that go live, e.g. "Engine v3 · Book v2 · Language v5" (AC2). */
+export function packText(app: LanguageApp): string {
+  return [...app.packs]
+    .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+    .map((p) => `${packKindLabel(p.kind)} v${String(p.version)}`)
+    .join(' · ')
+}
+
+/** Whether the app has anything Reset would clear: a state other than on, an edited title, or a saved order (D4). */
+export function hasOverride(app: LanguageApp): boolean {
+  return app.state !== 'on' || !app.isDefaultTitle || app.order !== null
+}
+
+/** A list with these apps and its visible count recounted. */
+const withApps = (list: LanguageAppList, apps: readonly LanguageApp[]): LanguageAppList => ({
+  ...list,
+  apps,
+  visibleCount: apps.filter((a) => a.visible).length,
+})
+
+const replace = (list: LanguageAppList, appKey: string, change: (app: LanguageApp) => LanguageApp): LanguageAppList =>
+  withApps(list, list.apps.map((a) => (a.appKey === appKey ? change(a) : a)))
+
+/** The list as it will look once the state is saved, shown at once (D3); the API's answer replaces it. */
+export function withState(list: LanguageAppList, appKey: string, state: AppState): LanguageAppList {
+  return replace(list, appKey, (a) => ({ ...a, state, visible: state === 'on' && a.problems.length === 0 }))
+}
+
+/** The list once the title is saved: an empty title shows the default (AC5). */
+export function withTitle(list: LanguageAppList, appKey: string, title: string): LanguageAppList {
+  const trimmed = title.trim()
+  return replace(list, appKey, (a) => ({ ...a, title: trimmed === '' ? a.defaultTitle : trimmed, isDefaultTitle: trimmed === '' }))
+}
+
+/** The list with the apps that are not removed in the order of `keys` (removed apps keep their place after them). */
+export function withOrder(list: LanguageAppList, keys: readonly string[]): LanguageAppList {
+  const { listed, removed } = splitApps(list.apps)
+  const byKey = new Map(listed.map((a) => [a.appKey, a]))
+  const ordered = keys.flatMap((k, i): LanguageApp[] => {
+    const app = byKey.get(k)
+    return app === undefined ? [] : [{ ...app, order: i + 1 }]
+  })
+  return withApps(list, [...ordered, ...removed])
+}

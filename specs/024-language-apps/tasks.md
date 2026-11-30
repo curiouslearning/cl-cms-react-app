@@ -47,7 +47,7 @@ fail, then implements (Red → Green).
   (+ `.spec.ts`: list built from the language's packs with problems and list order, the API's 404/400/403 rules,
   overrides kept only when they differ from the default) with `db.languageAppOverrides`, wired in `createMockApi.ts`;
   type exports in `index.ts`. Additive blocks only (plan: merge with CLT-215).
-- [ ] T003 [P] Pure model in `src/features/languages/model/`: `appOrder.ts` (`moveKey`, `orderKeys`), `problemText.ts`
+- [X] T003 [P] Pure model in `src/features/languages/model/`: `appOrder.ts` (`moveKey`, `orderKeys`), `problemText.ts`
   (each code in plain words, unknown codes generic), `appRows.ts` (`splitApps`, `stateLabel`, `packText`,
   `hasOverride`, and the optimistic transforms `withState`, `withTitle`, `withOrder`), each with its `.spec.ts`.
 
