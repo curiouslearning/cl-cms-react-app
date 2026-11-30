@@ -108,6 +108,11 @@ fail, then implements (Red → Green).
     (vN). It goes live on the next Publish."; `UploadPage` text has no "manifest" or "development".
   - **Green**: `UploadCards.tsx`.
 
+## Phase 9: QA fixes
+
+- [X] T012 Fix T007: the delete button's accessible name ("Delete Engine runtime v2") did not contain its visible
+  label "Delete this version" (WCAG 2.5.3, found by QA). It is now "Delete this version, <label> v<N>".
+
 ## Phase 8: Polish
 
 - [ ] T009 Update `CHANGELOG.md` (Unreleased, link to the spec).

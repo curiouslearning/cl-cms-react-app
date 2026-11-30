@@ -169,9 +169,11 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('gives editors "Delete this version" per line, named with the version (scenario 1)', async () => {
     render()
-    const button = await screen.findByRole('button', { name: 'Delete Engine runtime v2' })
+    const button = await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' })
     expect(button).toHaveTextContent('Delete this version')
-    expect((await ftm()).getByRole('button', { name: 'Delete Swahili v1' })).toBeInTheDocument()
+    // WCAG 2.5.3 (label in name, T012): the name starts with the words on the button.
+    expect(button.textContent).toBe('Delete this version')
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Swahili v1' })).toBeInTheDocument()
   })
 
   it('offers no delete to contributors (scenario 1)', async () => {
@@ -182,7 +184,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('deletes a version that is not live after one confirmation (scenario 2)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
     expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v2)')
     expect(dialog).toHaveTextContent('cannot be undone')
@@ -194,7 +196,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(has(controls, 'item-002')).toBe(true)
@@ -203,7 +205,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
   it('explains a live version and deletes it with "Delete anyway", saying to publish again (scenarios 4, 5, 8)', async () => {
     const { controls } = render()
     // Engine runtime v1 (item-001) is used by the live revision 3 in the seed.
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete Engine runtime v1' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })).getByRole('button', { name: 'Delete' }))
     const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
     expect(live).toHaveTextContent('Version 1 is used by the live revision 3.')
@@ -218,18 +220,18 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('keeps a live version when the second dialog is cancelled (scenario 6)', async () => {
     const { controls } = render()
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete Engine runtime v1' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
     await userEvent.click(within(live).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(has(controls, 'item-001')).toBe(true)
-    expect((await ftm()).getByRole('button', { name: 'Delete Engine runtime v1' })).toBeInTheDocument()
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' })).toBeInTheDocument()
   })
 
   it('shows any other failure and keeps the version (scenario 7)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
     controls.failNext('Storage is unavailable')
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Storage is unavailable')).toBeInTheDocument()
@@ -239,7 +241,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('passes axe with the delete buttons and the first confirmation (Constitution VI)', async () => {
     const { container } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
     await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
     expect(await axe(container.ownerDocument.body)).toHaveNoViolations()
   })

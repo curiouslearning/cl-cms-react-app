@@ -149,7 +149,7 @@ On a live version: the second dialog explains, "Delete anyway" deletes it and sa
 **Acceptance Scenarios**:
 
 1. **Given** an editor, **Then** each version line has a "Delete this version" button named with the version (e.g.
-   "Delete Swahili v2"); contributors have none.
+   "Delete this version, Swahili v2", amended by T012); contributors have none.
 2. **Given** the editor confirms the delete of a version the live revision does not use, **Then**
    `DELETE /api/content-items/<id>` is sent, a toast says "Version deleted", and the list no longer has it.
 3. **Given** the editor cancels the confirmation, **Then** nothing is sent.

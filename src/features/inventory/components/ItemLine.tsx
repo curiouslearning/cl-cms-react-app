@@ -61,7 +61,7 @@ export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, 
             </Badge>
           ) : null}
           {onDelete ? (
-            <Button variant="ghost" size="sm" aria-label={`Delete ${notesLabel}`} onClick={() => onDelete(item)}>
+            <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={() => onDelete(item)}>
               Delete this version
             </Button>
           ) : null}
