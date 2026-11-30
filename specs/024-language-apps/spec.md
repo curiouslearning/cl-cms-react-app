@@ -166,7 +166,8 @@ An editor sets the order the apps appear in on devices.
   rollback always returns to the last list the API answered (amended in T005: no queue of changes). Leaving a changed
   title field by clicking another control saves the title first, so that click is ignored too (T012).
 - A 401 keeps the app-wide "session expired" handling.
-- A 404 for the app list (the language was deleted) shows "Language not found".
+- A 404 for the app list (the language was deleted after the page loaded) says "This language no longer exists."
+  with a link to the list, not "Try again" (T013). An unknown code in the address shows "Language not found" (D7).
 
 ## Requirements
 

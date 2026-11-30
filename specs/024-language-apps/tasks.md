@@ -106,6 +106,8 @@ fail, then implements (Red → Green).
 - [X] T015 Fix T002: a known problem code whose fields changed shape is kept as an unknown one instead of failing the
   whole list; the mock lets a removed app whose lang pack is gone be set back on, checks a title's length before
   trimming as the API does, and drops an unexplained cast.
+- [X] T016 Fix T013: the spec's edge case names the text the tab shows for a deleted language ("This language no
+  longer exists."), apart from the page's "Language not found" for an unknown code (found by the QA re-check).
 
 ---
 
