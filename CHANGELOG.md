@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Language page with an Apps tab** ([spec](specs/024-language-apps/spec.md), CLT-214): a language's name in the
+  Languages list opens its page (`/languages/:code`) with two tabs. **Apps** lists every app that has a lang pack in the
+  language: its icon, title (default or edited), engine and book, the pack versions that will go live, its state
+  (Visible, Off, Not published) and its problems in plain words (for example "Missing game runtime: upload the … engine
+  ZIP"), then a "Removed" section. Editors turn apps off and on (an off app stays in place, greyed), remove them after
+  a confirm and re-add them, edit a title inline (empty restores the default), Reset an app, and reorder with Move up /
+  Move down or by dragging a row (the browser's own drag and drop, no new library); each reorder is saved in one call
+  and announced. Every change shows at once and is undone with the error if its save fails. Notices say when no app is
+  visible or the language is draft or retired; a language without lang packs links to Upload; the tab says changes go
+  live only after Publish, with a link. Contributors see a read-only list. **Details** shows the language and, for
+  editors, links to its edit form. `CmsApi.languageApps` (`list`, `setState`, `setTitle`, `setOrder`, `reset`) calls the
+  API's CLT-213 routes under `/api/languages/:code/apps`; the mock follows the API's rules.
+
 - **Language assets** ([spec](specs/020-language-assets/spec.md), CLT-130): a new page (Content versions → Asset
   requirements → Language assets, `/inventory/requirements/language-assets`) shows, for the picked language (the
   header's by default), whether Publish ships it, its estimated download (how many assets, their known size, how many

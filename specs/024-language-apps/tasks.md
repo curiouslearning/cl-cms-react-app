@@ -113,7 +113,7 @@ fail, then implements (Red → Green).
 
 ## Phase 7: Polish
 
-- [ ] T008 `CHANGELOG.md` under `[Unreleased]`, linking the spec folder.
+- [X] T008 `CHANGELOG.md` under `[Unreleased]`, linking the spec folder.
 - [ ] T009 `specs/024-language-apps/test-plan.md` from the template: traceability for AC1 to AC13, coverage and
   `verify` results.
 
