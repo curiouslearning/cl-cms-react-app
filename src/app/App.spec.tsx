@@ -382,7 +382,6 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
     'GET /api/engines': { json: [fx.engineJson] },
-    'GET /api/manifests': { json: [fx.manifestSummaryJson] },
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
     'GET /api/core-slugs': { json: [fx.coreSlugJson] },
     'GET /api/mcp-tokens': { json: [fx.tokenJson] },

@@ -63,7 +63,7 @@ fail, then implements (Red → Green).
     (`signInLanding.spec.tsx`, `App.spec.tsx`, `a11y.spec.tsx`, `prefetch.spec.ts`, layout specs) move to another
     section.
   - **Green**: `permissions.ts`, `routes.tsx`.
-- [ ] T004 [US1] Hide the Users page's "Auto-add manifest" column and stop loading manifests there (FR-003).
+- [X] T004 [US1] Hide the Users page's "Auto-add manifest" column and stop loading manifests there (FR-003).
   - **Red**: `src/features/users/components/UsersPage.spec.tsx` — no "Auto-add manifest" column header or control;
     no `manifests.list` call.
   - **Green**: `UsersPage.tsx`.

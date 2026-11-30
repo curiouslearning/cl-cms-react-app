@@ -1,26 +1,34 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 const region = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
 const rowOf = (email: string) => within(screen.getByRole('cell', { name: email }).closest('tr') ?? document.body)
 
 describe('UsersPage (US8)', () => {
-  it('lists allowed users with role, auto-add manifest, note and who added them', async () => {
+  it('lists allowed users with role, note and who added them', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     const users = await region('Allowed users')
     await users.findByRole('table')
     const reviewer = rowOf('reviewer@partner.org')
     expect(reviewer.getByRole('combobox', { name: 'Role of reviewer@partner.org' })).toHaveValue('user')
-    expect(reviewer.getByRole('combobox', { name: 'Auto-add manifest of reviewer@partner.org' })).toHaveDisplayValue('hindi-pilot')
     expect(reviewer.getByText('Reviewer')).toBeInTheDocument()
     expect(reviewer.getByText('admin@curiouslearning.org')).toBeInTheDocument()
-    expect(
-      within(reviewer.getByRole('combobox', { name: 'Auto-add manifest of reviewer@partner.org' }))
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['—', 'English (en)', 'Kiswahili (sw)', 'all-development', 'hindi-pilot'])
+  })
+
+  it('has no "Auto-add manifest" column and does not load manifests (spec 023, US1, FR-003)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const listManifests = jest.spyOn(api.manifests, 'list')
+    renderAppWithApi(api, { url: '/users' })
+    const users = await region('Allowed users')
+    await users.findByRole('table')
+    expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
+    expect(screen.queryByRole('combobox', { name: /Auto-add manifest/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/manifest/i)).not.toBeInTheDocument()
+    expect(listManifests).not.toHaveBeenCalled()
+    expect(controls.db.users.length).toBeGreaterThan(0)
   })
 
   it('adds a user, and asks for an email first', async () => {
@@ -36,14 +44,12 @@ describe('UsersPage (US8)', () => {
     expect(controls.db.users.find((u) => u.email === 'new@partner.org')).toMatchObject({ role: 'contributor', note: 'Translator' })
   })
 
-  it('changes a role and an auto-add manifest', async () => {
+  it('changes a role', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('Allowed users')).findByRole('table')
     await userEvent.selectOptions(rowOf('reviewer@partner.org').getByRole('combobox', { name: /Role of/ }), 'contributor')
     expect(await screen.findByText('Role updated')).toBeInTheDocument()
-    await userEvent.selectOptions(rowOf('reviewer@partner.org').getByRole('combobox', { name: /Auto-add manifest/ }), 'mf-en')
-    expect(await screen.findByText('Auto-add manifest updated')).toBeInTheDocument()
-    expect(controls.db.users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ role: 'contributor', autoAddManifest: 'mf-en' })
+    expect(controls.db.users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ role: 'contributor' })
   })
 
   it('puts the previous value back when saving fails', async () => {
