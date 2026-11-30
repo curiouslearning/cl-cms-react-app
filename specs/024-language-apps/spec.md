@@ -162,7 +162,8 @@ An editor sets the order the apps appear in on devices.
 
 - An unknown problem code (the API's union is open) shows a generic "Can't be published (code)" line.
 - An app whose icon is missing or fails to load shows a placeholder, not a broken image.
-- Two quick changes: a change made while another save runs waits its turn; controls stay focusable (`aria-disabled`).
+- Two quick changes: while a save runs, the other controls do nothing (they stay focusable, `aria-disabled`), so a
+  rollback always returns to the last list the API answered (amended in T005: no queue of changes).
 - A 401 keeps the app-wide "session expired" handling.
 - A 404 for the app list (the language was deleted) shows "Language not found".
 

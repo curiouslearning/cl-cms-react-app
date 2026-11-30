@@ -1,16 +1,19 @@
 import Box from '@mui/material/Box'
+import { useEffect, useRef, useState } from 'react'
 
-import { errorMessage, useApi, type Language } from '@/shared/api'
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { Muted } from '@/shared/ui/layout'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { ErrorText, Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
-import { splitApps } from '../model/appRows'
-import { LanguageAppRow } from './LanguageAppRow'
+import { controlId, splitApps, withState } from '../model/appRows'
+import { LanguageAppRow, type AppRowActions } from './LanguageAppRow'
 
 /** The status notice (AC8): a language in one of these statuses is not published, whatever its apps. */
 const UNPUBLISHED_STATUS: Partial<Record<Language['status'], string>> = {
@@ -20,12 +23,83 @@ const UNPUBLISHED_STATUS: Partial<Record<Language['status'], string>> = {
 
 /**
  * The Apps tab of a language (spec 024, CLT-214): the apps that have a lang pack in it, what goes live with each and
- * why one can't, then the removed ones. Changes go live only after Publish (AC12).
+ * why one can't, then the removed ones. Editors change them; every change shows at once and is undone, with the error,
+ * when its save fails (AC10, D3). One save runs at a time: the controls stay focusable but do nothing meanwhile.
+ * Changes go live only after Publish (AC12).
  */
 export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const api = useApi()
+  const user = useCurrentUser()
+  const confirm = useConfirm()
   const result = useAsync(() => api.languageApps.list(language.code), [api, language.code])
+  // What the screen shows while a save runs (the change already applied); null shows the API's last answer.
+  const [pending, setPending] = useState<LanguageAppList | null>(null)
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const editable = canEdit(user.role)
   const statusNotice = UNPUBLISHED_STATUS[language.status]
+  const saved = result.status === 'ready' ? result.data : null
+  const shown = pending ?? saved
+  // The control to focus once a change is done: a removed or re-added app moves to the other list, and its button with it.
+  const focusNext = useRef<string | null>(null)
+  useEffect(() => {
+    const target = focusNext.current
+    if (busy || target === null) return
+    focusNext.current = null
+    const controls = document.querySelectorAll<HTMLElement>('[data-app-control]')
+    ;[...controls].find((el) => el.dataset['appControl'] === target)?.focus()
+  }, [busy, shown])
+
+  /**
+   * Shows `next(list)` at once, saves with `save`, then shows the API's answer; on failure the screen goes back to the
+   * last answer and the error is shown (D3). `focus` names the control to focus afterwards, saved or undone.
+   */
+  const change = async (
+    next: (list: LanguageAppList) => LanguageAppList,
+    save: () => Promise<LanguageAppList>,
+    focus?: (done: boolean) => string,
+  ) => {
+    if (running.current || saved === null) return
+    running.current = true
+    setBusy(true)
+    setFailure(null)
+    setPending(next(saved))
+    try {
+      const answer = await save()
+      result.setData(() => answer)
+      if (focus) focusNext.current = focus(true)
+    } catch (error) {
+      setFailure(`Couldn't save the change, so it was undone: ${errorMessage(error)}`)
+      if (focus) focusNext.current = focus(false)
+    } finally {
+      setPending(null)
+      running.current = false
+      setBusy(false)
+    }
+  }
+
+  const setState = (app: LanguageApp, state: AppState, focus?: (done: boolean) => string) =>
+    change((list) => withState(list, app.appKey, state), () => api.languageApps.setState(language.code, app.appKey, state), focus)
+
+  const actions: AppRowActions = {
+    busy,
+    onToggle: (app) => void setState(app, app.state === 'on' ? 'off' : 'on'),
+    onRemove: (app) => {
+      if (running.current) return
+      void (async () => {
+        const ok = await confirm({
+          title: `Remove "${app.title}" from ${language.displayName}?`,
+          description: `It leaves this language's apps and stays out, even when new packs are uploaded. You can re-add it from "Removed".`,
+          confirmLabel: 'Remove',
+          destructive: true,
+        })
+        // Done: focus its Re-add in "Removed"; undone: its Remove again.
+        if (ok) await setState(app, 'removed', (done) => controlId(app, done ? 're-add' : 'remove'))
+      })()
+    },
+    onReAdd: (app) => void setState(app, 'on', (done) => controlId(app, done ? 'remove' : 're-add')),
+  }
 
   return (
     <>
@@ -38,19 +112,20 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
             {statusNotice}
           </Notice>
         ) : null}
+        {failure ? <ErrorText>{failure}</ErrorText> : null}
       </Box>
-      {result.status === 'loading' ? (
-        <LoadState />
-      ) : result.status === 'error' ? (
+      {result.status === 'error' ? (
         <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the apps" />
-      ) : result.data.apps.length === 0 ? (
+      ) : shown === null ? (
+        <LoadState />
+      ) : shown.apps.length === 0 ? (
         <SectionCard title="Apps">
           <Muted>
             This language has no lang packs yet, so it has no apps. <RouterLink to="/upload">Upload a lang pack</RouterLink>
           </Muted>
         </SectionCard>
       ) : (
-        <AppLists language={language} apps={result.data.apps} visibleCount={result.data.visibleCount} />
+        <AppLists language={language} list={shown} actions={editable ? actions : null} />
       )}
     </>
   )
@@ -58,17 +133,18 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
 
 function AppLists({
   language,
-  apps,
-  visibleCount,
+  list,
+  actions,
 }: {
   readonly language: Language
-  readonly apps: Parameters<typeof splitApps>[0]
-  readonly visibleCount: number
+  readonly list: LanguageAppList
+  /** Null for users without an editor role: a read-only list (AC11). */
+  readonly actions: AppRowActions | null
 }) {
-  const { listed, removed } = splitApps(apps)
+  const { listed, removed } = splitApps(list.apps)
   return (
     <>
-      {visibleCount === 0 ? (
+      {list.visibleCount === 0 ? (
         <Box sx={{ mb: 2 }}>
           <Notice tone="error" role="note">
             No app is visible: {language.displayName} will not be published until at least one app is visible.
@@ -81,7 +157,7 @@ function AppLists({
         ) : (
           <Box component="ol" aria-label="Apps in order" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {listed.map((app) => (
-              <LanguageAppRow key={app.appKey} app={app} />
+              <LanguageAppRow key={app.appKey} app={app} actions={actions} />
             ))}
           </Box>
         )}
@@ -91,7 +167,7 @@ function AppLists({
           <Muted>Removed apps stay out of this language, even when new packs are uploaded.</Muted>
           <Box component="ul" aria-label="Removed apps" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {removed.map((app) => (
-              <LanguageAppRow key={app.appKey} app={app} />
+              <LanguageAppRow key={app.appKey} app={app} actions={actions} />
             ))}
           </Box>
         </SectionCard>

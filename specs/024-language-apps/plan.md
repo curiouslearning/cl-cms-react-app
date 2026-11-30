@@ -109,8 +109,9 @@ src/app/a11y.spec.tsx         # + /languages/:code
   so a new API code never breaks the page.
 - **Tab state** (`LanguageAppsTab`): `list` (the API's last answer) and `view` (what the screen shows). A change sets
   `view` at once from a pure transform of the current view, queues the call, and on success sets both to the answer;
-  on failure sets `view` back to `list` and shows the error (toast, `role="alert"`, plus an inline error under the
-  list). Changes run one at a time (a promise chain), so answers never overtake each other (D3).
+  on failure sets `view` back to `list` and shows the error in an inline `role="alert"` above the list. One change
+  runs at a time: while a save runs, every control is `aria-disabled` and does nothing (amended in T005), so answers
+  never overtake each other and a rollback always returns to the last answer (D3).
 - **Reorder**: `move(keys, from, to)` returns a new key array; Move up/down use `from ± 1`; drag uses the index of the
   row dropped on. After a button move, focus goes to the same button of the moved app, or to the other one when that
   button is now unavailable (first/last). Each move is announced: "Moved <title> to position n of m".

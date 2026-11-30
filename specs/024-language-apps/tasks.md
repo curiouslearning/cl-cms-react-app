@@ -68,8 +68,8 @@ fail, then implements (Red → Green).
 
 ## Phase 4: User Story 2 - Off and on, remove and re-add (P1)
 
-- [ ] T005 [US2] Editors only: the on/off switch (greyed "Off" row), Remove with its confirm, Re-add in the Removed
-  section; optimistic change queue with rollback and the error shown (toast and inline alert); contributors see no
+- [X] T005 [US2] Editors only: the on/off switch (greyed "Off" row), Remove with its confirm, Re-add in the Removed
+  section; optimistic change queue with rollback and the error shown (inline alert); one save at a time; contributors see no
   control. Specs: `LanguageAppsTab.spec.tsx` (US2 scenarios 1 to 5, US1 scenario 7, axe on the confirm).
 
 ---

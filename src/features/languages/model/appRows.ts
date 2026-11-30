@@ -71,3 +71,8 @@ export function withOrder(list: LanguageAppList, keys: readonly string[]): Langu
   })
   return withApps(list, [...ordered, ...removed])
 }
+
+/** The `data-app-control` value of one of an app's controls, so the tab can put focus back on it after a change. */
+export function controlId(app: Pick<LanguageApp, 'appKey'>, control: string): string {
+  return `${app.appKey}|${control}`
+}

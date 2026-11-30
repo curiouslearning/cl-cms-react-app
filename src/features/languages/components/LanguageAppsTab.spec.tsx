@@ -1,15 +1,22 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
-import type { MockDb } from '@/shared/api/mock/db'
+import type { LanguageAppOverrideRecord, MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
 const appsList = () => screen.findByRole('list', { name: 'Apps in order' })
 /** The app rows of a list (not the problem lines nested in them). */
 const appItems = (list: HTMLElement) => within(list).getAllByRole('listitem').filter((li) => li.parentElement === list)
 const row = async (title: string) => within(await appsList()).getByRole('listitem', { name: title })
+
+/** The seed with one app's override. */
+function withOverride(langCode: string, appKey: string, change: Partial<Pick<LanguageAppOverrideRecord, 'state' | 'title' | 'sortOrder'>>): MockDb {
+  const seed = defaultSeed()
+  seed.languageAppOverrides = [{ langCode, appKey, state: 'on', title: null, sortOrder: null, updatedBy: 'x', updatedAt: 'y', ...change }]
+  return seed
+}
 
 /** The seed with Swahili's Feed The Monster set to a saved title. */
 function withTitle(seed: MockDb): MockDb {
@@ -133,6 +140,103 @@ describe('LanguageAppsTab: see a language\'s apps (spec 024, US1)', () => {
   it('has no accessibility violations with problems and notices (AC13)', async () => {
     const { container } = renderApp({ url: '/languages/hi', signedInAs: 'contributor' })
     await appsList()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US2)', () => {
+  it('turns an app off: it stays in its place, greyed and marked "Off", and the state is saved (AC3)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const before = within(await appsList()).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))
+    await userEvent.click(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' }))
+    const fox = within(await row('The Fox'))
+    expect(await fox.findByText('Off')).toBeInTheDocument()
+    expect(fox.getByRole('switch', { name: 'Show The Fox' })).not.toBeChecked()
+    expect(within(await appsList()).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(before)
+    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([expect.objectContaining({ appKey: 'word-garden:the-fox', state: 'off' })]))
+  })
+
+  it('turns an off app on again (AC3)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'off' }) })
+    await userEvent.click(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' }))
+    expect(await within(await row('The Fox')).findByText('Visible')).toBeInTheDocument()
+    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([]))
+  })
+
+  it('asks before removing, and cancelling changes nothing (AC4)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Remove The Fox' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove "The Fox" from English?' })
+    expect(within(dialog).getByText(/stays out, even when new packs are uploaded/)).toBeInTheDocument()
+    expect(await axe(dialog)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(controls.db.languageAppOverrides).toEqual([])
+    expect(within(await appsList()).getByRole('listitem', { name: 'The Fox' })).toBeInTheDocument()
+  })
+
+  it('removes an app after the confirm: it shows in "Removed" with Re-add, which gets focus (AC4)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Remove The Fox' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    const removed = await screen.findByRole('list', { name: 'Removed apps' })
+    const reAdd = within(removed).getByRole('button', { name: 'Re-add The Fox' })
+    expect(within(await appsList()).queryByRole('listitem', { name: 'The Fox' })).not.toBeInTheDocument()
+    await waitFor(() => expect(reAdd).toHaveFocus())
+  })
+
+  it('re-adds a removed app: it is back in the list, on (AC4)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'removed' }) })
+    await userEvent.click(within(await screen.findByRole('list', { name: 'Removed apps' })).getByRole('button', { name: 'Re-add The Fox' }))
+    const fox = within(await row('The Fox'))
+    expect(fox.getByRole('switch', { name: 'Show The Fox' })).toBeChecked()
+    expect(screen.queryByRole('list', { name: 'Removed apps' })).not.toBeInTheDocument()
+    await waitFor(() => expect(fox.getByRole('button', { name: 'Remove The Fox' })).toHaveFocus())
+  })
+
+  it('undoes the change on screen and shows the error when the save fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const toggle = within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' })
+    controls.failNext('The server is down')
+    await userEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the change, so it was undone: The server is down")
+    expect(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' })).toBeChecked()
+    expect(within(await row('The Fox')).getByText('Visible')).toBeInTheDocument()
+    expect(controls.db.languageAppOverrides).toEqual([])
+  })
+
+  it('shows the change at once, while the save runs, and ignores a second change meanwhile', async () => {
+    const { api, controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    let release = () => undefined as void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const setState = api.languageApps.setState.bind(api.languageApps)
+    jest.spyOn(api.languageApps, 'setState').mockImplementation(async (...args) => {
+      await gate
+      return setState(...args)
+    })
+    await userEvent.click(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' }))
+    expect(within(await row('The Fox')).getByText('Off')).toBeInTheDocument()
+    const other = within(await row('The Lost Kite')).getByRole('switch', { name: 'Show The Lost Kite' })
+    expect(other).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(other)
+    release()
+    await waitFor(() => expect(controls.db.languageAppOverrides).toHaveLength(1))
+    expect(within(await row('The Lost Kite')).getByRole('switch', { name: 'Show The Lost Kite' })).toBeChecked()
+  })
+
+  it('gives contributors a read-only list: no switch, Remove or Re-add (AC11)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'contributor', seed: withOverride('en', 'sight-words', { state: 'removed' }) })
+    await appsList()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Remove|Re-add) / })).not.toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with the controls, an off app and a removed app (AC13)', async () => {
+    const seed = withOverride('en', 'sight-words', { state: 'removed' })
+    seed.languageAppOverrides.push({ langCode: 'en', appKey: 'word-garden:the-fox', state: 'off', title: null, sortOrder: null, updatedBy: 'x', updatedAt: 'y' })
+    const { container } = renderApp({ url: '/languages/en', signedInAs: 'user', seed })
+    await screen.findByRole('list', { name: 'Removed apps' })
     expect(await axe(container)).toHaveNoViolations()
   })
 })
