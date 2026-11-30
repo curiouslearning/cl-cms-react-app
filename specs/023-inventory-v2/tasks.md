@@ -83,7 +83,7 @@ fail, then implements (Red → Green).
 
 ## Phase 5: User Story 3 - Offline switch per engine (P1)
 
-- [ ] T006 [US3] "Can be played offline" switch for editors, tag for contributors (FR-008 to FR-010).
+- [X] T006 [US3] "Can be played offline" switch for editors, tag for contributors (FR-008 to FR-010).
   - **Red**: `src/features/inventory/components/CacheableControl.spec.tsx` — switch named "Can be played offline for
     <engine>", checked from the value, calls `onChange(next)`; busy → disabled; without `onChange` a tag "Can be played
     offline" / "Online only". `InventoryPage.spec.tsx` — editor turns it off: engine saved `cacheable: false`, toast

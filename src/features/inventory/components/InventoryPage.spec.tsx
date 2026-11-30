@@ -110,3 +110,42 @@ describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
     expect(sight.every((l) => l.endsWith('goes live on next Publish'))).toBe(true)
   })
 })
+
+describe('InventoryPage: offline switch per engine (spec 023, US3)', () => {
+  it('shows the switch next to the orientation control, from the engine (scenario 1)', async () => {
+    render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    expect(toggle).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Sight Words' })).not.toBeChecked()
+    const engine = toggle.closest('details')
+    expect(engine && within(engine).getByRole('combobox', { name: 'Screen orientation for Word Garden' })).toBeInTheDocument()
+  })
+
+  it('saves it with a toast, and keeps it after a reload (scenario 2)', async () => {
+    const { controls } = render()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' }))
+    expect(await screen.findByText('Word Garden can no longer be played offline')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Word Garden' })).not.toBeChecked()
+    expect(controls.db.engines.find((e) => e.slug === 'word-garden')?.cacheable).toBe(false)
+    await userEvent.click(screen.getByRole('switch', { name: 'Can be played offline for Sight Words' }))
+    expect(await screen.findByText('Sight Words can now be played offline')).toBeInTheDocument()
+  })
+
+  it('keeps the old value and says why when saving fails (scenario 3)', async () => {
+    const { controls } = render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    controls.failNext('Engine is locked')
+    await userEvent.click(toggle)
+    expect(await screen.findByText('Failed: Engine is locked')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Word Garden' })).toBeChecked()
+    expect(controls.db.engines.find((e) => e.slug === 'word-garden')?.cacheable).toBe(true)
+  })
+
+  it('shows contributors a tag and no switch (scenario 4)', async () => {
+    render('contributor')
+    await screen.findByRole('list', { name: 'Word Garden content' })
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Can be played offline').length).toBeGreaterThan(0)
+    expect(screen.getByText('Online only')).toBeInTheDocument()
+  })
+})

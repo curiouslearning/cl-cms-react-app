@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack'
 import { useMemo, useState } from 'react'
 import { Link as RouterDomLink } from 'react-router'
 
@@ -12,6 +13,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { buildTree } from '../model/buildTree'
 import { newestVersionIds } from '../model/newestVersions'
+import { CacheableControl } from './CacheableControl'
 import { InventoryTree } from './InventoryTree'
 import { ItemLine } from './ItemLine'
 import { NotesDialog } from './NotesDialog'
@@ -46,6 +48,29 @@ export function InventoryPage() {
     }
   }
 
+  const cacheableOf = (slug: string): boolean =>
+    (result.status === 'ready' ? result.data.engines.find((e) => e.slug === slug)?.cacheable : undefined) ?? true
+
+  // Spec 023 (US3): one save at a time per engine; the switch shows the saved value, or the old one after a failure.
+  const [savingCacheable, setSavingCacheable] = useState<ReadonlySet<string>>(new Set())
+  const setCacheable = async (slug: string, title: string, cacheable: boolean) => {
+    if (savingCacheable.has(slug)) return
+    setSavingCacheable((s) => new Set(s).add(slug))
+    try {
+      const saved = await api.content.setCacheable(slug, cacheable)
+      result.setData((d) => ({ ...d, engines: d.engines.map((e) => (e.slug === slug ? { ...e, cacheable: saved } : e)) }))
+      toast.show(saved ? `${title} can now be played offline` : `${title} can no longer be played offline`)
+    } catch (e) {
+      toast.show(`Failed: ${errorMessage(e)}`, 'error')
+    } finally {
+      setSavingCacheable((s) => {
+        const next = new Set(s)
+        next.delete(slug)
+        return next
+      })
+    }
+  }
+
   const notesSaved = (itemId: string, versionNotes: string) =>
     result.setData((d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, versionNotes } : i)) }))
 
@@ -67,11 +92,19 @@ export function InventoryPage() {
           <InventoryTree
             engines={tree}
             renderOrientation={(engine) => (
-              <OrientationControl
-                engineTitle={engine.title}
-                value={orientationOf(engine.slug)}
-                {...(staff ? { onChange: (o: Orientation) => void setOrientation(engine.slug, o) } : {})}
-              />
+              <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                <OrientationControl
+                  engineTitle={engine.title}
+                  value={orientationOf(engine.slug)}
+                  {...(staff ? { onChange: (o: Orientation) => void setOrientation(engine.slug, o) } : {})}
+                />
+                <CacheableControl
+                  engineTitle={engine.title}
+                  value={cacheableOf(engine.slug)}
+                  busy={savingCacheable.has(engine.slug)}
+                  {...(staff ? { onChange: (c: boolean) => void setCacheable(engine.slug, engine.title, c) } : {})}
+                />
+              </Stack>
             )}
             renderItem={(item, label) => (
               <ItemLine
