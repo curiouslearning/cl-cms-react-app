@@ -123,6 +123,10 @@ fail, then implements (Red → Green).
   not reload, and add one that opens the page again; pin "one save at a time" with two clicks before a re-render (the
   race QA suspected in the state-based guard does not reproduce, so the guard is unchanged).
 
+- [X] T015 Fix T002 and T007 (QA findings): the mock kept a deleted version's id in the live revision's items;
+  tests for the spec's edge case "a 409 that is not `VERSION_IS_LIVE` is an ordinary failure" and for "one delete at
+  a time" (a second delete button pressed while a confirmation is open does nothing).
+
 ## Phase 8: Polish
 
 - [ ] T009 Update `CHANGELOG.md` (Unreleased, link to the spec).

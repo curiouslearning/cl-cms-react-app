@@ -307,6 +307,7 @@ export function mockContent(rt: MockRuntime): ContentApi {
           )
         }
         rt.db.items = rt.db.items.filter((i) => i.id !== item.id)
+        rt.db.revisions.liveItemIds = rt.db.revisions.liveItemIds.filter((id) => id !== item.id)
         rt.touch()
         if (!live) return { kind: 'deleted' }
         return {

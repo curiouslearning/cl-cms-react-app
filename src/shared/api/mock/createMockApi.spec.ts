@@ -336,6 +336,8 @@ describe('mock API: v2 editor actions (spec 023)', () => {
     const result = await api.content.deleteVersion('item-001', { force: true })
     expect(result).toEqual({ kind: 'deleted-live', message: expect.stringContaining('Publish again') })
     expect(controls.db.items.some((i) => i.id === 'item-001')).toBe(false)
+    // T015: the mock's live set no longer names a version that is gone.
+    expect(controls.db.revisions.liveItemIds).not.toContain('item-001')
   })
 
   it('refuses contributors (403) and unknown versions (404)', async () => {

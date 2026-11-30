@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 
+import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -259,6 +260,32 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     expect(await screen.findByText('Storage is unavailable')).toBeInTheDocument()
     expect(has(controls, 'item-002')).toBe(true)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('treats a 409 with another code as an ordinary failure, with no second dialog (edge case, T015)', async () => {
+    const { api, controls } = render()
+    jest
+      .spyOn(api.content, 'deleteVersion')
+      .mockRejectedValueOnce(new ApiError('Another delete of this version is running.', 409, { code: 'CONFLICT' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Another delete of this version is running.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(has(controls, 'item-002')).toBe(true)
+  })
+
+  it('runs one delete at a time: a second click while one is open does nothing (T015)', async () => {
+    const { api } = render()
+    const remove = jest.spyOn(api.content, 'deleteVersion')
+    const list = await ftm()
+    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
+    fireEvent.click(list.getByRole('button', { name: 'Delete this version, Swahili v1', hidden: true }))
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await screen.findByText('Version deleted')
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith('item-002')
   })
 
   it('passes axe with the delete buttons and the first confirmation (Constitution VI)', async () => {
