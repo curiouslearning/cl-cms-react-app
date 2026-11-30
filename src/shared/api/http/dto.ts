@@ -184,6 +184,8 @@ export const engine: Decoder<Engine> = object({
   urlTemplate: string,
   hasCoreLevel: boolean,
   orientation,
+  // Spec 023 (D3): an API from before CLT-206 leaves it out; `true` is the API's default.
+  cacheable: withDefault(boolean, true),
 })
 
 export const inventoryItem: Decoder<InventoryItem> = object({

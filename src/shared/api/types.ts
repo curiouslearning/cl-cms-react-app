@@ -146,7 +146,15 @@ export interface Engine {
   readonly urlTemplate: string
   readonly hasCoreLevel: boolean
   readonly orientation: Orientation
+  /** Whether devices may cache the engine's packs: "Can be played offline" (spec 023; the API's default is `true`). */
+  readonly cacheable: boolean
 }
+
+/**
+ * What deleting one version did (spec 023): `deleted`, or `deleted-live` when the live revision still uses it (only
+ * after `force`) and the editor must publish again; `message` is the server's.
+ */
+export type DeleteVersionResult = { readonly kind: 'deleted' } | { readonly kind: 'deleted-live'; readonly message: string }
 
 export interface InventoryItem {
   readonly id: string

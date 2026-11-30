@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { ContentRef, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
+import type { ContentRef, DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -244,6 +244,11 @@ function cascadeOf(db: MockDb, item: ItemRecord): ItemRecord[] {
   }
 }
 
+/** The number of the published revision with the highest number; 0 when none is published. */
+function liveRevisionNumber(db: MockDb): number {
+  return Math.max(0, ...db.revisions.list.filter((r) => r.state === 'published').map((r) => r.number))
+}
+
 function findItem(db: MockDb, id: string): ItemRecord {
   const item = db.items.find((i) => i.id === id)
   if (!item) throw notFound('Content item not found')
@@ -278,6 +283,36 @@ export function mockContent(rt: MockRuntime): ContentApi {
         rt.db.engines[index] = { ...engine, orientation: next }
         rt.touch()
         return next
+      }),
+    setCacheable: (engineSlug, cacheable) =>
+      rt.call('editor', () => {
+        const index = rt.db.engines.findIndex((e) => e.slug === engineSlug)
+        const engine = rt.db.engines[index]
+        if (!engine) throw notFound('Engine not found')
+        rt.db.engines[index] = { ...engine, cacheable }
+        rt.touch()
+        return cacheable
+      }),
+    // Spec 023 (CLT-213): a version the live revision uses is refused unless forced, as the API does.
+    deleteVersion: (itemId, options = {}) =>
+      rt.call('editor', (): DeleteVersionResult => {
+        const item = findItem(rt.db, itemId)
+        const live = rt.db.revisions.liveItemIds.includes(item.id)
+        if (live && !options.force) {
+          const liveRevision = liveRevisionNumber(rt.db)
+          throw new ApiError(
+            `Version ${String(item.version)} is used by the live revision ${String(liveRevision)}. Publish without it first, or delete it with force=true and publish again.`,
+            409,
+            { code: 'VERSION_IS_LIVE', details: { liveRevision } },
+          )
+        }
+        rt.db.items = rt.db.items.filter((i) => i.id !== item.id)
+        rt.touch()
+        if (!live) return { kind: 'deleted' }
+        return {
+          kind: 'deleted-live',
+          message: `Version ${String(item.version)} was deleted, but the live revision still uses it. Publish again so app users stop using it; its public files are kept until no recent revision uses them.`,
+        }
       }),
     updateNotes: (itemId, versionNotes) =>
       rt.call('editor', () => {
@@ -425,7 +460,8 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
           if (!meta?.title.trim() || !meta.urlTemplate.trim()) {
             throw badRequest('Title and URL template are required on the first upload')
           }
-          rt.db.engines.push({ slug: upload.engineSlug, ...meta, title: meta.title.trim() })
+          // The API's default (spec 023): a new engine can be played offline; a re-upload keeps the value.
+          rt.db.engines.push({ slug: upload.engineSlug, ...meta, title: meta.title.trim(), cacheable: true })
         } else if (meta) {
           rt.db.engines[index] = { ...existing, ...meta, title: meta.title.trim() || existing.title }
         }

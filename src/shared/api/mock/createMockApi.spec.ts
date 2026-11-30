@@ -310,6 +310,50 @@ describe('mock API: content', () => {
   })
 })
 
+describe('mock API: v2 editor actions (spec 023)', () => {
+  it('saves whether an engine can be played offline, and refuses contributors', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    expect((await api.content.engines()).find((e) => e.slug === 'feed-the-monster')?.cacheable).toBe(true)
+    expect(await api.content.setCacheable('feed-the-monster', false)).toBe(false)
+    expect((await api.content.engines()).find((e) => e.slug === 'feed-the-monster')?.cacheable).toBe(false)
+    const contributor = createMockApi({ signedInAs: 'contributor' }).api
+    await expect(contributor.content.setCacheable('feed-the-monster', false)).rejects.toMatchObject({ status: 403 })
+    await expect(api.content.setCacheable('nope', false)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('deletes a version the live revision does not use', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await expect(api.content.deleteVersion('item-002')).resolves.toEqual({ kind: 'deleted' })
+    expect(controls.db.items.some((i) => i.id === 'item-002')).toBe(false)
+  })
+
+  it('refuses a live version with VERSION_IS_LIVE unless forced, then says to publish again', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const error: unknown = await api.content.deleteVersion('item-001').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 409, code: 'VERSION_IS_LIVE', details: { liveRevision: 3 } })
+    expect(controls.db.items.some((i) => i.id === 'item-001')).toBe(true)
+    const result = await api.content.deleteVersion('item-001', { force: true })
+    expect(result).toEqual({ kind: 'deleted-live', message: expect.stringContaining('Publish again') })
+    expect(controls.db.items.some((i) => i.id === 'item-001')).toBe(false)
+  })
+
+  it('refuses contributors (403) and unknown versions (404)', async () => {
+    await expect(createMockApi({ signedInAs: 'contributor' }).api.content.deleteVersion('item-002')).rejects.toMatchObject({ status: 403 })
+    await expect(createMockApi({ signedInAs: 'user' }).api.content.deleteVersion('nope')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('makes the newest version of every slot live on publish', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.revisions.publish()
+    // Feed The Monster's engine v2 (item-002) replaces v1 (item-001) as the live runtime.
+    expect(controls.db.revisions.liveItemIds).toContain('item-002')
+    expect(controls.db.revisions.liveItemIds).not.toContain('item-001')
+    await expect(api.content.deleteVersion('item-001')).resolves.toEqual({ kind: 'deleted' })
+    await expect(api.content.deleteVersion('item-002')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
+  })
+})
+
 describe('mock API: slugs and uploads', () => {
   it('reserves an engine slug, rejecting duplicates and bad slugs', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })

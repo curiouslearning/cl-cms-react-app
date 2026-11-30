@@ -62,6 +62,7 @@ export const engineJson = {
   userType: 'child',
   hasCoreLevel: false,
   orientation: 'landscape',
+  cacheable: true,
   createdAt: T,
 }
 

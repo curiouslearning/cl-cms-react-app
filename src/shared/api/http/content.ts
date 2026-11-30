@@ -1,6 +1,6 @@
 import type { ContentApi } from '../CmsApi'
 import { ApiError, NetworkError } from '../errors'
-import type { PreviewInfo } from '../types'
+import type { DeleteVersionResult, PreviewInfo } from '../types'
 import { array, isRecord, object, string } from './decode'
 import { demotionCascade, engine, inventoryItem, preview } from './dto'
 import type { FetchLike, Transport } from './transport'
@@ -57,6 +57,22 @@ export function httpContent(transport: Transport, baseUrl: string, fetch: FetchL
           body: { orientation },
         })
       ).orientation,
+    setCacheable: async (engineSlug, cacheable) =>
+      (
+        await transport.request('PATCH', `/api/engines/${encodeURIComponent(engineSlug)}`, engine, {
+          body: { cacheable },
+        })
+      ).cacheable,
+    deleteVersion: async (itemId, options = {}): Promise<DeleteVersionResult> => {
+      if (!options.force) {
+        await transport.send('DELETE', item(itemId))
+        return { kind: 'deleted' }
+      }
+      const answer = await transport.requestOrEmpty('DELETE', item(itemId), object({ message: string }), {
+        query: { force: 'true' },
+      })
+      return answer === null ? { kind: 'deleted' } : { kind: 'deleted-live', message: answer.message }
+    },
     updateNotes: async (itemId, versionNotes) =>
       (await transport.request('PATCH', item(itemId), object({ versionNotes: string }), { body: { versionNotes } }))
         .versionNotes,

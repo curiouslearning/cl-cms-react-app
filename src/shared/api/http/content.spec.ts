@@ -60,6 +60,48 @@ describe('HTTP content (US2)', () => {
     await expect(content.demote(id)).rejects.toEqual(new ApiError('Item is not in production', 409))
   })
 
+  it('reads whether an engine can be played offline, true when the answer leaves it out (spec 023, D3)', async () => {
+    const { content } = setup({ 'GET /api/engines': { json: [{ ...fx.engineJson, cacheable: false }, { ...fx.engineJson, slug: 'old', cacheable: undefined }] } })
+    const engines = await content.engines()
+    expect(engines.map((e) => e.cacheable)).toEqual([false, true])
+  })
+
+  it('sets cacheable with PATCH /api/engines/{slug}, sending only that field (spec 023, FR-009)', async () => {
+    const { fake, content } = setup({ 'PATCH /api/engines/wordgarden': { json: { ...fx.engineJson, cacheable: false } } })
+    await expect(content.setCacheable('wordgarden', false)).resolves.toBe(false)
+    expect(fake.only().body).toEqual({ cacheable: false })
+  })
+
+  it('deletes a version with DELETE /api/content-items/{id} and no query (spec 023, FR-013)', async () => {
+    const { fake, content } = setup({ [`DELETE /api/content-items/${id}`]: { status: 204 } })
+    await expect(content.deleteVersion(id)).resolves.toEqual({ kind: 'deleted' })
+    expect(fake.only()).toMatchObject({ method: 'DELETE', query: {}, body: undefined })
+  })
+
+  it('deletes a live version with ?force=true and passes on the "publish again" message (spec 023, FR-014)', async () => {
+    const message = 'Version 3 was deleted, but the live revision still uses it. Publish again so app users stop using it.'
+    const { fake, content } = setup({
+      [`DELETE /api/content-items/${id}`]: { json: { item: fx.contentItemJson, publicFilesKept: true, message } },
+    })
+    await expect(content.deleteVersion(id, { force: true })).resolves.toEqual({ kind: 'deleted-live', message })
+    expect(fake.only().query).toEqual({ force: 'true' })
+  })
+
+  it('treats a forced delete answered 204 as a plain delete (the version was not live)', async () => {
+    const { content } = setup({ [`DELETE /api/content-items/${id}`]: { status: 204 } })
+    await expect(content.deleteVersion(id, { force: true })).resolves.toEqual({ kind: 'deleted' })
+  })
+
+  it('keeps the code and details of a VERSION_IS_LIVE refusal (spec 023, FR-014)', async () => {
+    const { content } = setup({
+      [`DELETE /api/content-items/${id}`]: {
+        status: 409,
+        json: { error: { code: 'VERSION_IS_LIVE', message: 'Version 3 is used by the live revision 7.', details: { liveRevision: 7 } } },
+      },
+    })
+    await expect(content.deleteVersion(id)).rejects.toMatchObject({ status: 409, code: 'VERSION_IS_LIVE', details: { liveRevision: 7 } })
+  })
+
   it('gives the icon address of an item, under the API base URL (US4 scenario 3)', () => {
     const fake = fakeFetch()
     const content = httpContent(createTransport({ baseUrl: 'https://api.test', fetch: fake.fetch }), 'https://api.test', fake.fetch)

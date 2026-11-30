@@ -37,7 +37,7 @@ fail, then implements (Red → Green).
 
 ## Phase 2: Foundational (the API client; blocks US3 and US4)
 
-- [ ] T002 `Engine.cacheable`, `content.setCacheable` and `content.deleteVersion` over HTTP and in the mock (FR-007,
+- [X] T002 `Engine.cacheable`, `content.setCacheable` and `content.deleteVersion` over HTTP and in the mock (FR-007,
   FR-018; data-model.md).
   - **Red**: `src/shared/api/http/content.spec.ts` — `engines()` decodes `cacheable` and defaults it to `true` when
     absent; `setCacheable('wg', false)` sends `PATCH /api/engines/wg` with exactly `{"cacheable":false}` and resolves to
