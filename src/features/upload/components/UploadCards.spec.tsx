@@ -52,7 +52,7 @@ describe('upload forms (US5)', () => {
     expect(controls.db.items).toHaveLength(19)
   })
 
-  it('initializes a reserved engine with its first upload into development', async () => {
+  it('initializes a reserved engine with its first upload', async () => {
     const { controls } = render('contributor')
     const engine = await card('Upload engine game ZIP')
     await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'number-hop')
@@ -61,7 +61,7 @@ describe('upload forms (US5)', () => {
     await userEvent.selectOptions(engine.getByLabelText('Orientation'), 'auto')
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText('Engine uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
     expect(controls.db.engines.find((e) => e.slug === 'number-hop')).toMatchObject({ title: 'Number Hop', orientation: 'auto' })
     expect(controls.db.items.find((i) => i.engineSlug === 'number-hop')).toMatchObject({ kind: 'engine', status: 'development', version: 1 })
   })
@@ -73,7 +73,7 @@ describe('upload forms (US5)', () => {
     expect(engine.getByLabelText('Title (required on first upload)')).toBeDisabled()
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     expect(controls.db.items.filter((i) => i.kind === 'engine' && i.engineSlug === 'feed-the-monster')).toHaveLength(3)
   })
 
@@ -97,7 +97,7 @@ describe('upload forms (US5)', () => {
     await userEvent.type(core.getByLabelText('Core title'), 'Moon Song')
     await userEvent.upload(core.getByLabelText('ZIP file'), zip())
     await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
-    expect(await screen.findByText('Core content uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText('Core content uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
     expect(controls.db.cores.find((c) => c.slug === 'moon-song')?.title).toBe('Moon Song')
   })
 
@@ -114,7 +114,7 @@ describe('upload forms (US5)', () => {
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText('Language pack uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
     // AC3 (spec 019): the icon is sent with the pack; the mock's stored hasIcon alone would not prove it.
     expect(uploadLanguagePack).toHaveBeenCalledWith(expect.objectContaining({ langCode: 'zu', icon: expect.any(File) }))
     expect(controls.db.items.find((i) => i.langCode === 'zu')).toMatchObject({ engineSlug: 'feed-the-monster', hasIcon: true, status: 'development' })
@@ -141,6 +141,14 @@ describe('upload forms (US5)', () => {
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
     expect(await screen.findByText('Engine "word-garden" requires a core slug')).toBeInTheDocument()
+  })
+})
+
+describe('Manifest v2: no manifests and no development channel on the upload page (spec 023, US5, FR-017)', () => {
+  it('mentions neither a manifest nor the development channel', async () => {
+    render()
+    await card(LANG_CARD)
+    expect(document.body.textContent).not.toMatch(/manifest|development|production/i)
   })
 })
 
@@ -176,7 +184,7 @@ describe('language pack upload: the app icon is required (spec 019)', () => {
     const lang = await fillLanguagePack()
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png(TWO_MB))
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Language pack uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     expect(uploadLanguagePack).toHaveBeenCalledTimes(1)
   })
 
@@ -223,7 +231,7 @@ describe('upload forms: one upload at a time per card (T040)', () => {
     expect(button).toHaveAccessibleName('Upload engine')
     expect(engine.getByRole('status')).toHaveTextContent('Uploading…')
     act(() => finish())
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     expect(button).not.toHaveAttribute('aria-disabled')
     expect(button.querySelector('[role="progressbar"]')).toBeNull()
     expect(engine.getByRole('status')).toHaveTextContent('')
@@ -272,7 +280,7 @@ describe("upload forms: the ZIP's requirements file (POC, CLT-129)", () => {
     await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     expect(engine.queryByText(/asset-requirements.json/)).toBeNull()
   })
 })

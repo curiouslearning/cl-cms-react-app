@@ -103,7 +103,7 @@ fail, then implements (Red → Green).
 
 ## Phase 7: User Story 5 - Upload page without the old channel (P2)
 
-- [ ] T008 [US5] Upload toasts without "(development)"; nothing on the page mentions manifests (FR-017).
+- [X] T008 [US5] Upload toasts without "(development)"; nothing on the page mentions manifests (FR-017).
   - **Red**: `src/features/upload/components/UploadCards.spec.tsx` — the three success toasts read "<What> uploaded
     (vN). It goes live on the next Publish."; `UploadPage` text has no "manifest" or "development".
   - **Green**: `UploadCards.tsx`.
