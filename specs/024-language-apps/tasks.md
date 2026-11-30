@@ -76,7 +76,7 @@ fail, then implements (Red → Green).
 
 ## Phase 5: User Story 3 - Rename and reset (P2)
 
-- [ ] T006 [US3] Inline title edit (Edit title → labelled field, max 200, Enter/blur saves, empty sends null, Escape
+- [X] T006 [US3] Inline title edit (Edit title → labelled field, max 200, Enter/blur saves, empty sends null, Escape
   cancels, focus back) and Reset (only with an override; reads the list again). Specs: US3 scenarios 1 to 5.
 
 ---

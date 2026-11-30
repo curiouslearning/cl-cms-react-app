@@ -9,7 +9,7 @@ import { defaultSeed } from '@/shared/api/mock/seed'
 const appsList = () => screen.findByRole('list', { name: 'Apps in order' })
 /** The app rows of a list (not the problem lines nested in them). */
 const appItems = (list: HTMLElement) => within(list).getAllByRole('listitem').filter((li) => li.parentElement === list)
-const row = async (title: string) => within(await appsList()).getByRole('listitem', { name: title })
+const row = async (title: string) => within(await appsList()).findByRole('listitem', { name: title })
 
 /** The seed with one app's override. */
 function withOverride(langCode: string, appKey: string, change: Partial<Pick<LanguageAppOverrideRecord, 'state' | 'title' | 'sortOrder'>>): MockDb {
@@ -237,6 +237,90 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
     seed.languageAppOverrides.push({ langCode: 'en', appKey: 'word-garden:the-fox', state: 'off', title: null, sortOrder: null, updatedBy: 'x', updatedAt: 'y' })
     const { container } = renderApp({ url: '/languages/en', signedInAs: 'user', seed })
     await screen.findByRole('list', { name: 'Removed apps' })
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
+  it('saves an edited title, trimmed, on Enter, and marks it "Edited title" (AC5)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    const field = screen.getByRole('textbox', { name: 'Title of The Fox' })
+    expect(field).toHaveFocus()
+    expect(field).toHaveAttribute('maxlength', '200')
+    await userEvent.clear(field)
+    await userEvent.type(field, '  Mbweha {Enter}')
+    const fox = within(await row('Mbweha'))
+    expect(fox.getByText('Edited title (default: The Fox)')).toBeInTheDocument()
+    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([expect.objectContaining({ appKey: 'word-garden:the-fox', title: 'Mbweha' })]))
+    await waitFor(() => expect(fox.getByRole('button', { name: 'Edit title of Mbweha' })).toHaveFocus())
+  })
+
+  it('saves when the field loses focus', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title of The Fox' }), '!')
+    await userEvent.tab()
+    expect(await row('The Fox!')).toBeInTheDocument()
+    await waitFor(() => expect(controls.db.languageAppOverrides).toHaveLength(1))
+  })
+
+  it('restores the default title when the field is emptied (AC5)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { title: 'Mbweha' }) })
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Edit title of Mbweha' }))
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Title of Mbweha' }))
+    await userEvent.keyboard('{Enter}')
+    expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
+    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([]))
+  })
+
+  it('cancels on Escape and sends nothing; an unchanged title sends nothing either', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const setTitle = jest.spyOn(api.languageApps, 'setTitle')
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title of The Fox' }), 'xyz{Escape}')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' })).toHaveFocus()
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    await userEvent.keyboard('{Enter}')
+    expect(setTitle).not.toHaveBeenCalled()
+  })
+
+  it('resets an app with overrides: state, title and order back to automatic (AC5)', async () => {
+    const { controls } = renderApp({
+      url: '/languages/en',
+      signedInAs: 'user',
+      seed: withOverride('en', 'word-garden:the-fox', { state: 'off', title: 'Mbweha', sortOrder: 1 }),
+    })
+    // An app without an override has no Reset.
+    expect(within(await row('The Lost Kite')).queryByRole('button', { name: /^Reset/ })).toBeNull()
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Reset Mbweha' }))
+    const fox = within(await row('The Fox'))
+    expect(fox.getByText('Default title')).toBeInTheDocument()
+    expect(fox.getByRole('switch', { name: 'Show The Fox' })).toBeChecked()
+    expect(controls.db.languageAppOverrides).toEqual([])
+    await waitFor(() => expect(fox.getByRole('button', { name: 'Edit title of The Fox' })).toHaveFocus())
+  })
+
+  it('puts the old title back and shows the error when the save fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title of The Fox' }), '!')
+    controls.failNext('Title refused')
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Title refused')
+    expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
+  })
+
+  it('gives contributors no title field and no Reset (AC11)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'contributor', seed: withOverride('en', 'word-garden:the-fox', { title: 'Mbweha' }) })
+    await row('Mbweha')
+    expect(screen.queryByRole('button', { name: /^(Edit title|Reset) / })).not.toBeInTheDocument()
+  })
+
+  it('has no accessibility violations while a title is edited (AC13)', async () => {
+    const { container } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
     expect(await axe(container)).toHaveNoViolations()
   })
 })

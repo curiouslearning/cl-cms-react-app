@@ -12,7 +12,7 @@ import { Notice } from '@/shared/ui/notice'
 import { LoadState } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
-import { controlId, splitApps, withState } from '../model/appRows'
+import { controlId, splitApps, withState, withTitle } from '../model/appRows'
 import { LanguageAppRow, type AppRowActions } from './LanguageAppRow'
 
 /** The status notice (AC8): a language in one of these statuses is not published, whatever its apps. */
@@ -83,6 +83,25 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
     change((list) => withState(list, app.appKey, state), () => api.languageApps.setState(language.code, app.appKey, state), focus)
 
   const actions: AppRowActions = {
+    onTitle: (app, title) => {
+      const trimmed = title.trim()
+      void change(
+        (list) => withTitle(list, app.appKey, trimmed),
+        () => api.languageApps.setTitle(language.code, app.appKey, trimmed === '' ? null : trimmed),
+      )
+    },
+    onReset: (app) => {
+      // Reset answers nothing (204): the list is read again. Shown unchanged until then, so focus stays on Reset; its
+      // button goes with the override, so focus "Edit title" once done.
+      void change(
+        (list) => list,
+        async () => {
+          await api.languageApps.reset(language.code, app.appKey)
+          return api.languageApps.list(language.code)
+        },
+        (done) => controlId(app, done ? 'edit-title' : 'reset'),
+      )
+    },
     busy,
     onToggle: (app) => void setState(app, app.state === 'on' ? 'off' : 'on'),
     onRemove: (app) => {

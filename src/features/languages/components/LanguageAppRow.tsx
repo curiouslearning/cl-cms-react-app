@@ -4,14 +4,15 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { useApi, type LanguageApp } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import { Code, Muted } from '@/shared/ui/layout'
 import { StatusChip, type StatusTone } from '@/shared/ui/status-chip'
 
-import { controlId, packText, stateLabel, type AppStateLabel } from '../model/appRows'
+import { controlId, hasOverride, packText, stateLabel, type AppStateLabel } from '../model/appRows'
 import { problemText } from '../model/problemText'
 
 const TONES: Record<AppStateLabel, StatusTone> = { Visible: 'green', Off: 'grey', 'Not published': 'amber', Removed: 'grey' }
@@ -25,6 +26,59 @@ export interface AppRowActions {
   readonly onToggle: (app: LanguageApp) => void
   readonly onRemove: (app: LanguageApp) => void
   readonly onReAdd: (app: LanguageApp) => void
+  /** Saves the title as typed (the tab trims it; empty restores the default). Called only when it changed. */
+  readonly onTitle: (app: LanguageApp, title: string) => void
+  /** Clears every override of the app: state, title and order. */
+  readonly onReset: (app: LanguageApp) => void
+}
+
+/** The API's limit for a title. */
+const TITLE_MAX = 200
+
+/**
+ * The inline title field (spec 024 US3): Enter or leaving the field saves, Escape cancels; an unchanged value sends
+ * nothing; an empty one restores the default title (D8).
+ */
+function TitleField({ app, onSave, onClose }: { readonly app: LanguageApp; readonly onSave: (title: string) => void; readonly onClose: () => void }) {
+  const [value, setValue] = useState(app.title)
+  const closed = useRef(false)
+  const hint = useId()
+  const finish = (save: boolean) => {
+    if (closed.current) return
+    closed.current = true
+    const trimmed = value.trim()
+    const unchanged = trimmed === app.title || (trimmed === '' && app.isDefaultTitle)
+    if (save && !unchanged) onSave(trimmed)
+    onClose()
+  }
+  return (
+    <Box
+      sx={{ flex: '1 1 14rem', maxWidth: '24rem' }}
+      // Leaving the field saves. On the wrapper: the shared Input's field does not pass `onBlur` on (React's blur bubbles).
+      onBlur={() => finish(true)}
+    >
+      <Input
+        aria-label={`Title of ${app.title}`}
+        aria-describedby={hint}
+        maxLength={TITLE_MAX}
+        value={value}
+        // The field opens on the person's own click on "Edit title", so moving focus into it is expected.
+        // oxlint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            finish(true)
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            finish(false)
+          }
+        }}
+      />
+      <Muted id={hint}>Enter saves, Escape cancels. Leave it empty for the default title: {app.defaultTitle}.</Muted>
+    </Box>
+  )
 }
 
 /** The chosen language pack's icon, or a placeholder when it has none or it fails to load. */
@@ -52,6 +106,14 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
   const label = stateLabel(app)
   const dimmed = app.state !== 'on'
   const busy = actions?.busy === true
+  const [editing, setEditing] = useState(false)
+  const editButton = useRef<HTMLButtonElement>(null)
+  // Once the field closes (saved or cancelled), focus goes back to "Edit title".
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
   return (
     <Box
       component="li"
@@ -72,9 +134,13 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
       <AppIcon app={app} />
       <Stack sx={{ minWidth: 0, flex: '1 1 16rem', gap: 0.25 }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Typography component="span" sx={{ fontWeight: 600, color: dimmed ? 'text.secondary' : 'text.primary' }}>
-            {app.title}
-          </Typography>
+          {editing && actions ? (
+            <TitleField app={app} onSave={(title) => actions.onTitle(app, title)} onClose={() => setEditing(false)} />
+          ) : (
+            <Typography component="span" sx={{ fontWeight: 600, color: dimmed ? 'text.secondary' : 'text.primary' }}>
+              {app.title}
+            </Typography>
+          )}
           <Muted>{app.isDefaultTitle ? 'Default title' : `Edited title (default: ${app.defaultTitle})`}</Muted>
           <StatusChip tone={TONES[label]}>{label}</StatusChip>
         </Stack>
@@ -132,6 +198,36 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
                   />
                 }
               />
+              {editing ? null : (
+                <Button
+                  ref={editButton}
+                  variant="outline"
+                  size="sm"
+                  aria-disabled={busy || undefined}
+                  aria-label={`Edit title of ${app.title}`}
+                  data-app-control={controlId(app, 'edit-title')}
+                  onClick={() => {
+                    if (!busy) setEditing(true)
+                  }}
+                >
+                  Edit title
+                </Button>
+              )}
+              {hasOverride(app) ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-disabled={busy || undefined}
+                  aria-label={`Reset ${app.title}`}
+                  title="Clear this app's title, on/off and order in this language"
+                  data-app-control={controlId(app, 'reset')}
+                  onClick={() => {
+                    if (!busy) actions.onReset(app)
+                  }}
+                >
+                  Reset
+                </Button>
+              ) : null}
               <Button
                 variant="outline"
                 size="sm"
