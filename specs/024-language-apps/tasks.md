@@ -40,7 +40,7 @@ fail, then implements (Red → Green).
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 The language-apps client: `LanguageApp`, `LanguageAppList`, `AppProblem` (open union), `AppState`,
+- [X] T002 The language-apps client: `LanguageApp`, `LanguageAppList`, `AppProblem` (open union), `AppState`,
   `ChosenPack`, `AppIcon` appended to `src/shared/api/types.ts`; `LanguageAppsApi` and `CmsApi.languageApps` in
   `CmsApi.ts`; `src/shared/api/http/languageApps.ts` (+ `.spec.ts`: the five routes, encoded path segments, bodies,
   decoding, an unknown problem code kept, 204 reset) wired in `createHttpApi.ts`; `src/shared/api/mock/languageApps.ts`

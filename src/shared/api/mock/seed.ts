@@ -483,6 +483,8 @@ export function defaultSeed(): MockDb {
     assetKeys: {},
     snapshots: [],
     ...appData(),
+    // Spec 024: every app of every language starts automatic.
+    languageAppOverrides: [],
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [
