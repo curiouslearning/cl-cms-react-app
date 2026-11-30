@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
+import { ApiError } from '@/shared/api'
 import type { LanguageAppOverrideRecord, MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
@@ -526,5 +527,36 @@ describe('LanguageAppsTab: focus while a save runs (spec 024, T012)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Re-add refused')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Re-add The Fox' })).toHaveFocus())
     expect(within(await appsList()).queryByRole('listitem', { name: 'The Fox' })).not.toBeInTheDocument()
+  })
+})
+
+describe('LanguageAppsTab: the language goes away or changes (spec 024, T013)', () => {
+  it('says the language no longer exists when the app list answers 404', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    jest.spyOn(api.languageApps, 'list').mockRejectedValue(new ApiError('Language "en" not found', 404))
+    expect(await screen.findByText(/This language no longer exists/)).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel')).getByRole('link', { name: 'All languages' })).toHaveAttribute('href', '/languages')
+    expect(screen.queryByRole('button', { name: 'Try again loading the apps' })).not.toBeInTheDocument()
+  })
+
+  it("never shows one language's save on another language's page", async () => {
+    const { api, router } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    let release = () => undefined as void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const setState = api.languageApps.setState.bind(api.languageApps)
+    jest.spyOn(api.languageApps, 'setState').mockImplementation(async (...args) => {
+      await gate
+      return setState(...args)
+    })
+    await userEvent.click(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' }))
+    await router.navigate('/languages/sw')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Swahili' })).toBeInTheDocument()
+    await waitFor(() => expect(appItems(screen.getByRole('list', { name: 'Apps in order' }))).toHaveLength(2))
+    release()
+    await waitFor(() => expect(api.languageApps.setState).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(appItems(screen.getByRole('list', { name: 'Apps in order' })).map((li) => li.getAttribute('aria-label'))).toEqual(['Feed The Monster', 'The Fox'])
   })
 })

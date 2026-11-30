@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, VisuallyHidden } from '@/shared/ui/layout'
@@ -187,7 +187,12 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
           <span role="status" aria-label="App order">{announcement}</span>
         </VisuallyHidden>
       </Box>
-      {result.status === 'error' ? (
+      {result.status === 'error' && result.error instanceof ApiError && result.error.status === 404 ? (
+        // The language was deleted after the page loaded (T013): trying again can't help.
+        <Muted>
+          This language no longer exists. <RouterLink to="/languages">All languages</RouterLink>
+        </Muted>
+      ) : result.status === 'error' ? (
         <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the apps" />
       ) : shown === null ? (
         <LoadState />

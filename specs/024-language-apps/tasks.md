@@ -98,6 +98,9 @@ fail, then implements (Red → Green).
 - [X] T012 Fix T005 and T007: focus stays on the pressed control's app while a save runs (Move up/down, Remove, Re-add,
   Reset), not only once it ends; tests for a failed remove and a failed re-add (row back, error shown, focus back);
   the spec states that a click made while a title save starts is ignored like any other during a save.
+- [X] T013 Fix T004: a 404 for the app list (the language was deleted) says the language no longer exists, with a link
+  to the list, instead of "Try again"; the tab is keyed by language, so a save still running for one language can't
+  show on another's page; a test that `/languages/new` still opens the add form.
 
 ---
 

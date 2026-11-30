@@ -76,7 +76,8 @@ export function LanguagePage() {
         <Tab value="details" label="Details" id={`${base}-tab-details`} aria-controls={`${base}-panel`} sx={{ textTransform: 'none' }} />
       </Tabs>
       <Box role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${tab}`}>
-        {tab === 'apps' ? <LanguageAppsTab language={language} /> : <LanguageDetails language={language} />}
+        {/* Keyed by language: a save still running for one language never shows on, or writes into, another (T013). */}
+        {tab === 'apps' ? <LanguageAppsTab key={language.code} language={language} /> : <LanguageDetails language={language} />}
       </Box>
     </>
   )
