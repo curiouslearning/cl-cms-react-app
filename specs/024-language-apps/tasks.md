@@ -101,6 +101,8 @@ fail, then implements (Red → Green).
 - [X] T013 Fix T004: a 404 for the app list (the language was deleted) says the language no longer exists, with a link
   to the list, instead of "Try again"; the tab is keyed by language, so a save still running for one language can't
   show on another's page; a test that `/languages/new` still opens the add form.
+- [X] T014 Fix T007: a row whose title is being edited can't be dragged (the field keeps its caret); the drop outline
+  clears when the pointer leaves the list; tests for an upward drop and a drop on the dragged row itself (no call).
 
 ---
 

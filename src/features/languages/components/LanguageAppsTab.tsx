@@ -133,6 +133,7 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
         move(app, splitApps(saved.apps).listed.findIndex((a) => a.appKey === target.appKey))
       },
       onEnd: endDrag,
+      onLeave: () => setOver(null),
     },
     onTitle: (app, title) => {
       const trimmed = title.trim()
@@ -233,7 +234,16 @@ function AppLists({
         {listed.length === 0 ? (
           <Muted>Every app of this language is removed.</Muted>
         ) : (
-          <Box component="ol" aria-label="Apps in order" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          <Box
+            component="ol"
+            aria-label="Apps in order"
+            sx={{ listStyle: 'none', m: 0, p: 0 }}
+            onDragLeave={(event: React.DragEvent) => {
+              // Leaving for a place outside the list (not a row inside it) clears the drop outline (T014).
+              const to = event.relatedTarget
+              if (!(to instanceof Node && event.currentTarget.contains(to))) actions?.drag.onLeave()
+            }}
+          >
             {listed.map((app, index) => (
               <LanguageAppRow key={app.appKey} app={app} actions={actions} place={{ index, count: listed.length }} />
             ))}

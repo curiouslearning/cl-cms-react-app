@@ -43,6 +43,8 @@ export interface AppRowActions {
     readonly onOver: (app: LanguageApp) => void
     readonly onDrop: (app: LanguageApp) => void
     readonly onEnd: () => void
+    /** The pointer left the list: no row is the drop target. */
+    readonly onLeave: () => void
   }
 }
 
@@ -149,7 +151,8 @@ export function LanguageAppRow({
     <Box
       component="li"
       aria-label={app.title}
-      draggable={drag !== null && !busy ? true : undefined}
+      // Not while its title is edited: a draggable ancestor keeps the mouse from placing the caret in the field (T014).
+      draggable={drag !== null && !busy && !editing ? true : undefined}
       onDragStart={
         drag
           ? (event: React.DragEvent) => {

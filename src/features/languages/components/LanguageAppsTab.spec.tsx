@@ -560,3 +560,41 @@ describe('LanguageAppsTab: the language goes away or changes (spec 024, T013)', 
     expect(appItems(screen.getByRole('list', { name: 'Apps in order' })).map((li) => li.getAttribute('aria-label'))).toEqual(['Feed The Monster', 'The Fox'])
   })
 })
+
+describe('LanguageAppsTab: drag and drop edge cases (spec 024, T014)', () => {
+  const order = async () => appItems(await appsList()).map((li) => li.getAttribute('aria-label'))
+  const dataTransfer = () => ({ setData: jest.fn(), effectAllowed: '' })
+
+  it('moves an app up by dropping it on a row above', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const setOrder = jest.spyOn(api.languageApps, 'setOrder')
+    const from = await row('The Lost Kite')
+    const onto = await row('Sight Words')
+    const dt = dataTransfer()
+    fireEvent.dragStart(from, { dataTransfer: dt })
+    fireEvent.dragOver(onto, { dataTransfer: dt })
+    fireEvent.drop(onto, { dataTransfer: dt })
+    fireEvent.dragEnd(from, { dataTransfer: dt })
+    expect(await order()).toEqual(['Feed The Monster', 'The Lost Kite', 'Sight Words', 'The Big Tree', 'The Fox'])
+    await waitFor(() => expect(setOrder).toHaveBeenCalledTimes(1))
+  })
+
+  it('sends nothing when an app is dropped on its own row', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const setOrder = jest.spyOn(api.languageApps, 'setOrder')
+    const fox = await row('The Fox')
+    const dt = dataTransfer()
+    fireEvent.dragStart(fox, { dataTransfer: dt })
+    fireEvent.dragOver(fox, { dataTransfer: dt })
+    fireEvent.drop(fox, { dataTransfer: dt })
+    fireEvent.dragEnd(fox, { dataTransfer: dt })
+    expect(setOrder).not.toHaveBeenCalled()
+  })
+
+  it('does not make a row draggable while its title is edited', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
+    expect(await row('The Fox')).not.toHaveAttribute('draggable')
+    expect(await row('The Lost Kite')).toHaveAttribute('draggable', 'true')
+  })
+})
