@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
@@ -46,15 +46,22 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const statusNotice = UNPUBLISHED_STATUS[language.status]
   const saved = result.status === 'ready' ? result.data : null
   const shown = pending ?? saved
-  // The control to focus once a change is done: a removed or re-added app moves to the other list, and its button with it.
+  /*
+   * The control that keeps focus through a change: a moved row, or a removed or re-added app's new button, is rendered
+   * anew and the browser drops focus to the page. Set when the change starts (where it is shown at once) and again when
+   * it ends (done or undone); after each render, while focus has been dropped, it goes back there (T012).
+   */
   const focusNext = useRef<string | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = focusNext.current
-    if (busy || target === null) return
-    focusNext.current = null
-    const controls = document.querySelectorAll<HTMLElement>('[data-app-control]')
-    ;[...controls].find((el) => el.dataset['appControl'] === target)?.focus()
-  }, [busy, shown])
+    if (target === null) return
+    const active = document.activeElement
+    if (active === null || active === document.body) {
+      const controls = document.querySelectorAll<HTMLElement>('[data-app-control]')
+      ;[...controls].find((el) => el.dataset['appControl'] === target)?.focus()
+    }
+    if (!busy) focusNext.current = null
+  })
 
   /**
    * Shows `next(list)` at once, saves with `save`, then shows the API's answer; on failure the screen goes back to the
@@ -71,6 +78,7 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
     setBusy(true)
     setFailure(null)
     const shownNow = next(saved)
+    if (focus) focusNext.current = focus(true)
     setPending(shownNow)
     try {
       const answer = await save()

@@ -95,6 +95,9 @@ fail, then implements (Red → Green).
   again, and a failed read shows as a load failure with "Try again", never as "undone" (the server kept the reset).
 - [X] T011 Fix T005: the on/off switch's visible label is "Show", the first word of its name "Show <title>" (WCAG
   2.5.3 label in name; it read "On").
+- [X] T012 Fix T005 and T007: focus stays on the pressed control's app while a save runs (Move up/down, Remove, Re-add,
+  Reset), not only once it ends; tests for a failed remove and a failed re-add (row back, error shown, focus back);
+  the spec states that a click made while a title save starts is ignored like any other during a save.
 
 ---
 

@@ -467,3 +467,64 @@ describe('LanguageAppsTab: the switch label (spec 024, T011)', () => {
     expect(label).toHaveTextContent(/^Show$/)
   })
 })
+
+describe('LanguageAppsTab: focus while a save runs (spec 024, T012)', () => {
+  /** Holds the API's state and order calls until `release()`. */
+  function hold(api: ReturnType<typeof renderApp>['api']) {
+    let release = () => undefined as void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const setOrder = api.languageApps.setOrder.bind(api.languageApps)
+    const setState = api.languageApps.setState.bind(api.languageApps)
+    jest.spyOn(api.languageApps, 'setOrder').mockImplementation(async (...args) => {
+      await gate
+      return setOrder(...args)
+    })
+    jest.spyOn(api.languageApps, 'setState').mockImplementation(async (...args) => {
+      await gate
+      return setState(...args)
+    })
+    return () => release()
+  }
+
+  it('keeps focus on Move down while the order is saved, not only after (US4-4)', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const release = hold(api)
+    await userEvent.click(within(await row('Feed The Monster')).getByRole('button', { name: 'Move Feed The Monster down' }))
+    expect(screen.getByRole('button', { name: 'Move Feed The Monster down' })).toHaveFocus()
+    release()
+    await waitFor(() => expect(api.languageApps.setOrder).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: 'Move Feed The Monster down' })).toHaveFocus()
+  })
+
+  it('puts focus on Re-add as soon as a removed app shows in "Removed"', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const release = hold(api)
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Remove The Fox' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-add The Fox' })).toHaveFocus())
+    release()
+  })
+
+  it('puts a removed app back with the error and focus on Remove when the save fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Remove The Fox' }))
+    const dialog = await screen.findByRole('alertdialog')
+    controls.failNext('Remove refused')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Remove refused')
+    expect(screen.queryByRole('list', { name: 'Removed apps' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove The Fox' })).toHaveFocus())
+  })
+
+  it('keeps a removed app in "Removed" with the error and focus on Re-add when re-adding fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'removed' }) })
+    const reAdd = within(await screen.findByRole('list', { name: 'Removed apps' })).getByRole('button', { name: 'Re-add The Fox' })
+    controls.failNext('Re-add refused')
+    await userEvent.click(reAdd)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Re-add refused')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-add The Fox' })).toHaveFocus())
+    expect(within(await appsList()).queryByRole('listitem', { name: 'The Fox' })).not.toBeInTheDocument()
+  })
+})
