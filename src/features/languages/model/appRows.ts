@@ -61,6 +61,18 @@ export function withTitle(list: LanguageAppList, appKey: string, title: string):
   return replace(list, appKey, (a) => ({ ...a, title: trimmed === '' ? a.defaultTitle : trimmed, isDefaultTitle: trimmed === '' }))
 }
 
+/** The list once the app is reset: on, its default title, no saved order (it keeps its place until the API answers). */
+export function withReset(list: LanguageAppList, appKey: string): LanguageAppList {
+  return replace(list, appKey, (a) => ({
+    ...a,
+    state: 'on',
+    title: a.defaultTitle,
+    isDefaultTitle: true,
+    order: null,
+    visible: a.problems.length === 0,
+  }))
+}
+
 /** The list with the apps that are not removed in the order of `keys` (removed apps keep their place after them). */
 export function withOrder(list: LanguageAppList, keys: readonly string[]): LanguageAppList {
   const { listed, removed } = splitApps(list.apps)

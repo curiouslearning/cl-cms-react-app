@@ -1,6 +1,6 @@
 import type { LanguageApp, LanguageAppList } from '@/shared/api'
 
-import { controlId, hasOverride, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
+import { controlId, hasOverride, withReset, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
 
 const app = (appKey: string, over: Partial<LanguageApp> = {}): LanguageApp => ({
   appKey,
@@ -76,5 +76,11 @@ describe('language app rows (spec 024)', () => {
 
   it("names each control of an app, so focus can go back to it", () => {
     expect(controlId(app('word-garden:the-fox'), 'remove')).toBe('word-garden:the-fox|remove')
+  })
+
+  it('shows a reset at once: on, the default title, no saved order (T010)', () => {
+    const next = withReset(list(app('a', { state: 'off', visible: false, title: 'X', isDefaultTitle: false, order: 2 })), 'a')
+    expect(next.apps[0]).toMatchObject({ state: 'on', title: 'A', isDefaultTitle: true, order: null, visible: true })
+    expect(next.visibleCount).toBe(1)
   })
 })

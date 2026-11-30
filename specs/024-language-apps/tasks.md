@@ -89,6 +89,13 @@ fail, then implements (Red → Green).
 
 ---
 
+## Phase 6b: QA fixes (independent review, 2026-11-30)
+
+- [X] T010 Fix T006: Reset shows at once (on, default title, no order) and answers nothing; the list is then read
+  again, and a failed read shows as a load failure with "Try again", never as "undone" (the server kept the reset).
+
+---
+
 ## Phase 7: Polish
 
 - [ ] T008 `CHANGELOG.md` under `[Unreleased]`, linking the spec folder.

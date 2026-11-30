@@ -408,3 +408,51 @@ describe('LanguageAppsTab: reorder apps (spec 024, US4)', () => {
     expect(within(removed).queryByRole('button', { name: /^Move / })).toBeNull()
   })
 })
+
+describe('LanguageAppsTab: Reset when a call fails (spec 024, T010)', () => {
+  const seed = () => withOverride('en', 'word-garden:the-fox', { state: 'off', title: 'Mbweha' })
+
+  it('shows the reset at once, before the API answers (FR-017)', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: seed() })
+    let release = () => undefined as void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const reset = api.languageApps.reset.bind(api.languageApps)
+    jest.spyOn(api.languageApps, 'reset').mockImplementation(async (...args) => {
+      await gate
+      return reset(...args)
+    })
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Reset Mbweha' }))
+    const fox = within(screen.getByRole('listitem', { name: 'The Fox' }))
+    expect(fox.getByText('Default title')).toBeInTheDocument()
+    expect(fox.getByText('Visible')).toBeInTheDocument()
+    release()
+    await waitFor(() => expect(fox.getByRole('button', { name: 'Edit title of The Fox' })).toHaveFocus())
+  })
+
+  it('undoes the reset on screen and shows the error when the reset fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: seed() })
+    const reset = within(await row('Mbweha')).getByRole('button', { name: 'Reset Mbweha' })
+    controls.failNext('Reset refused')
+    await userEvent.click(reset)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the change, so it was undone: Reset refused")
+    expect(await row('Mbweha')).toBeInTheDocument()
+    expect(controls.db.languageAppOverrides).toHaveLength(1)
+  })
+
+  it('keeps a reset the server made when reading the list afterwards fails, and does not say it was undone (SC-003)', async () => {
+    const { api, controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: seed() })
+    await row('Mbweha')
+    const list = api.languageApps.list.bind(api.languageApps)
+    jest.spyOn(api.languageApps, 'list').mockRejectedValueOnce(new Error('Network blip')).mockImplementation(list)
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Reset Mbweha' }))
+    // The read failed: a load failure, not "undone".
+    const retry = await screen.findByRole('button', { name: 'Try again loading the apps' })
+    expect(screen.getByText('Network blip')).toBeInTheDocument()
+    expect(screen.queryByText(/so it was undone/)).not.toBeInTheDocument()
+    expect(controls.db.languageAppOverrides).toEqual([])
+    await userEvent.click(retry)
+    expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
+  })
+})

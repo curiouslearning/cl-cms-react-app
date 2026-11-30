@@ -13,7 +13,7 @@ import { LoadState } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { moveKey, sameOrder } from '../model/appOrder'
-import { controlId, splitApps, withOrder, withState, withTitle } from '../model/appRows'
+import { controlId, splitApps, withOrder, withReset, withState, withTitle } from '../model/appRows'
 import { LanguageAppRow, type AppRowActions } from './LanguageAppRow'
 
 /** The status notice (AC8): a language in one of these statuses is not published, whatever its apps. */
@@ -58,21 +58,25 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
 
   /**
    * Shows `next(list)` at once, saves with `save`, then shows the API's answer; on failure the screen goes back to the
-   * last answer and the error is shown (D3). `focus` names the control to focus afterwards, saved or undone.
+   * last answer and the error is shown (D3). `save` answers null when the change is saved but answered no list (Reset,
+   * 204): the change stays shown and the list is read again. `focus` names the control to focus afterwards.
    */
   const change = async (
     next: (list: LanguageAppList) => LanguageAppList,
-    save: () => Promise<LanguageAppList>,
+    save: () => Promise<LanguageAppList | null>,
     focus?: (done: boolean) => string,
   ) => {
     if (running.current || saved === null) return
     running.current = true
     setBusy(true)
     setFailure(null)
-    setPending(next(saved))
+    const shownNow = next(saved)
+    setPending(shownNow)
     try {
       const answer = await save()
-      result.setData(() => answer)
+      result.setData(() => answer ?? shownNow)
+      // A failed read shows as a load failure with "Try again", never as "undone": the server kept the change (T010).
+      if (answer === null) result.reload()
       if (focus) focusNext.current = focus(true)
     } catch (error) {
       setAnnouncement('')
@@ -130,13 +134,13 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
       )
     },
     onReset: (app) => {
-      // Reset answers nothing (204): the list is read again. Shown unchanged until then, so focus stays on Reset; its
-      // button goes with the override, so focus "Edit title" once done.
+      // Shown at once as automatic (FR-017); Reset answers nothing (204), so the list is read again afterwards (T010).
+      // Its button goes with the override, so focus "Edit title" once done.
       void change(
-        (list) => list,
+        (list) => withReset(list, app.appKey),
         async () => {
           await api.languageApps.reset(language.code, app.appKey)
-          return api.languageApps.list(language.code)
+          return null
         },
         (done) => controlId(app, done ? 'edit-title' : 'reset'),
       )
