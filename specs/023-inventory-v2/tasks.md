@@ -113,6 +113,11 @@ fail, then implements (Red → Green).
 - [X] T012 Fix T007: the delete button's accessible name ("Delete Engine runtime v2") did not contain its visible
   label "Delete this version" (WCAG 2.5.3, found by QA). It is now "Delete this version, <label> v<N>".
 
+- [X] T013 Fix T007: after a delete the page re-read the inventory, which showed the loading state, re-mounted the
+  tree (closing opened books) and dropped keyboard focus to the page (found by QA). The deleted version now leaves the
+  list in place and focus moves to its list, else its book's or engine's summary. Also removes the race where a
+  reload started by a delete could overwrite a newer offline-switch save.
+
 ## Phase 8: Polish
 
 - [ ] T009 Update `CHANGELOG.md` (Unreleased, link to the spec).

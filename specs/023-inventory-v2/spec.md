@@ -74,8 +74,10 @@ sources:
 - D4 (AC4, wording): the first confirmation names the version ("Delete Swahili v2?") and says that it cannot be
   undone. On 409 `VERSION_IS_LIVE` a second dialog shows the server's explanation, says that a new Publish is needed
   after deleting, and offers "Delete anyway" (sends `force=true`). After a forced delete the page shows the server's
-  message ("… Publish again …") as a toast (amended in T007: the app's toasts have no lasting variant); after a plain delete, "Version deleted". In both cases the list is
-  read again, so the newest-version mark moves to the next version.
+  message ("… Publish again …") as a toast (amended in T007: the app's toasts have no lasting variant); after a plain delete, "Version deleted". In both cases the version
+  leaves the list in place, so the newest-version mark moves to the next version, and keyboard focus goes to the
+  version's list, or to its book's or engine's summary when the list is gone (amended by T013: re-reading the list
+  re-mounted the tree, closing books and dropping focus).
 - D5 (AC4, which versions): every version of every kind (engine runtime, core pack, language pack) gets the action; the
   API deletes any content item.
 - D6 (AC5): the upload page has no manifest wording today (checked); its three "uploaded (development)" toasts name the
@@ -197,7 +199,7 @@ On a live version: the second dialog explains, "Delete anyway" deletes it and sa
 - **FR-013**: A confirmed delete MUST send `DELETE /api/content-items/:id` without `force`.
 - **FR-014**: On 409 `VERSION_IS_LIVE` the page MUST explain (server message), say a new Publish is needed, and offer
   "Delete anyway", which sends `?force=true`.
-- **FR-015**: After a delete the page MUST read the list again and report the outcome: "Version deleted", or the
+- **FR-015**: After a delete the page MUST drop the version from the list in place, keep keyboard focus nearby (T013), and report the outcome: "Version deleted", or the
   server's "Publish again" message after a forced delete of a live version.
 - **FR-016**: Any other failure MUST show its message and leave the list as it was.
 - **FR-017**: The upload page MUST NOT mention manifests or the development channel (D6).

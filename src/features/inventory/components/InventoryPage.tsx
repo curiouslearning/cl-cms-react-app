@@ -1,5 +1,5 @@
 import Stack from '@mui/material/Stack'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterDomLink } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -21,6 +21,18 @@ import { OrientationControl } from './OrientationControl'
 import { PreviewThumb } from './PreviewThumb'
 import { useDeleteVersion } from './useDeleteVersion'
 
+/** Where focus may go after the version line `opener` sits in is deleted, nearest first (T013). */
+function focusTargets(opener: HTMLElement | null): HTMLElement[] {
+  const targets: HTMLElement[] = []
+  const list = opener?.closest('ul')
+  if (list instanceof HTMLElement) targets.push(list)
+  for (let group = opener?.closest('details'); group; group = group.parentElement?.closest('details')) {
+    const summary = group.querySelector<HTMLElement>(':scope > summary')
+    if (summary) targets.push(summary)
+  }
+  return targets
+}
+
 export function InventoryPage() {
   const api = useApi()
   const user = useCurrentUser()
@@ -33,7 +45,20 @@ export function InventoryPage() {
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
   // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
   const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
-  const deleteVersion = useDeleteVersion(result.reload)
+  // T013: drop a deleted version in place (a reload re-mounts the tree, closing books and losing focus), then move
+  // focus from the gone button to the nearest thing still there: its list, else its book's summary, else its engine's
+  // (a book with no version left leaves the tree).
+  const deleteOpener = useRef<HTMLElement | null>(null)
+  const focusAfterDelete = useRef<readonly HTMLElement[]>([])
+  const deleteVersion = useDeleteVersion((deleted) => {
+    focusAfterDelete.current = focusTargets(deleteOpener.current)
+    result.setData((d) => ({ ...d, items: d.items.filter((i) => i.id !== deleted.id) }))
+  })
+  useEffect(() => {
+    const targets = focusAfterDelete.current
+    focusAfterDelete.current = []
+    targets.find((t) => t.isConnected)?.focus()
+  }, [result])
   const [notesItem, setNotesItem] = useState<InventoryItem | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
 
@@ -120,7 +145,10 @@ export function InventoryPage() {
                       ),
                     }
                   : {})}
-                {...(staff ? { onEditNotes: setNotesItem, onDelete: (i: InventoryItem) => void deleteVersion(i, label) } : {})}
+                {...(staff ? { onEditNotes: setNotesItem, onDelete: (i: InventoryItem, opener: HTMLElement) => {
+                        deleteOpener.current = opener
+                        void deleteVersion(i, label)
+                      }, } : {})}
               />
             )}
           />

@@ -8,10 +8,10 @@ import { describeItem } from '../model/buildTree'
 
 /**
  * "Delete this version" (spec 023, US4): confirm, delete; when the live revision uses the version (409
- * `VERSION_IS_LIVE`), explain and offer "Delete anyway" (`force`), then say to publish again. Calls `onDeleted` after
- * a delete so the list is read again and the newest-version mark moves.
+ * `VERSION_IS_LIVE`), explain and offer "Delete anyway" (`force`), then say to publish again. Calls `onDeleted` with
+ * the deleted version, so the page drops it in place and the newest-version mark moves (T013).
  */
-export function useDeleteVersion(onDeleted: () => void) {
+export function useDeleteVersion(onDeleted: (item: InventoryItem) => void) {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
@@ -48,7 +48,7 @@ export function useDeleteVersion(onDeleted: () => void) {
       const result = await deleteOne(item, name)
       if (!result) return
       toast.show(result.kind === 'deleted-live' ? result.message : 'Version deleted')
-      onDeleted()
+      onDeleted(item)
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     } finally {

@@ -246,3 +246,41 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     expect(await axe(container.ownerDocument.body)).toHaveNoViolations()
   })
 })
+
+describe('InventoryPage: after a delete (spec 023, T013)', () => {
+  const confirmDelete = async () =>
+    userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+  /** A book's `<details>`, open, found from its (possibly hidden) content list. */
+  const openBook = async (title: string) => {
+    const book = (await screen.findByRole('list', { name: `${title} content`, hidden: true })).closest('details')
+    const summary = book?.querySelector('summary')
+    if (!book || !summary) throw new Error(`no book ${title}`)
+    if (!book.open) await userEvent.click(summary)
+    return { book, summary }
+  }
+
+  it('keeps the page in place and moves focus to the version list', async () => {
+    render()
+    const { book } = await openBook('The Fox')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await confirmDelete()
+    expect(await screen.findByText('Version deleted')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Feed The Monster content' })).toHaveFocus())
+    // The tree was not re-mounted: the book opened before the delete is still open.
+    expect(book.isConnected && book.open).toBe(true)
+  })
+
+  it("moves focus to the engine when a book's last version is gone (the book leaves the tree)", async () => {
+    render()
+    await openBook('The Big Tree')
+    const engine = screen.getByRole('list', { name: 'Word Garden content' }).closest('details')?.querySelector(':scope > summary')
+    const list = () => within(screen.getByRole('list', { name: 'The Big Tree content' }))
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, Core pack v1' }))
+    await confirmDelete()
+    await screen.findByText('Version deleted')
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, English v1' }))
+    await confirmDelete()
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'The Big Tree content' })).not.toBeInTheDocument())
+    await waitFor(() => expect(engine).toHaveFocus())
+  })
+})

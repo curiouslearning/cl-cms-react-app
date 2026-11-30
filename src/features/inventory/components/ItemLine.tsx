@@ -20,7 +20,7 @@ export interface ItemLineProps {
   /** Opens the version-notes editor; absent for read-only viewers. */
   readonly onEditNotes?: (item: InventoryItem) => void
   /** Spec 023 (US4): "Delete this version"; absent for read-only viewers. */
-  readonly onDelete?: (item: InventoryItem) => void
+  readonly onDelete?: (item: InventoryItem, opener: HTMLElement) => void
 }
 
 /** A text-style button (MUI `Link` rendered as `<button>`): dotted underline, theme focus outline. */
@@ -61,7 +61,7 @@ export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, 
             </Badge>
           ) : null}
           {onDelete ? (
-            <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={() => onDelete(item)}>
+            <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>
               Delete this version
             </Button>
           ) : null}
