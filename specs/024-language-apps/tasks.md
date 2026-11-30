@@ -83,7 +83,7 @@ fail, then implements (Red → Green).
 
 ## Phase 6: User Story 4 - Reorder (P2)
 
-- [ ] T007 [US4] Move up / Move down (unavailable at the ends, focus kept on the moved app, move announced in a polite
+- [X] T007 [US4] Move up / Move down (unavailable at the ends, focus kept on the moved app, move announced in a polite
   live region) and native drag and drop of a row onto another; one order call per move with every app not removed;
   rollback on failure. Specs: US4 scenarios 1 to 5 (`fireEvent` for the drag events only).
 

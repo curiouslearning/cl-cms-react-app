@@ -1,3 +1,6 @@
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import ExtensionIcon from '@mui/icons-material/Extension'
 import Box from '@mui/material/Box'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -30,6 +33,23 @@ export interface AppRowActions {
   readonly onTitle: (app: LanguageApp, title: string) => void
   /** Clears every override of the app: state, title and order. */
   readonly onReset: (app: LanguageApp) => void
+  /** Moves an app that is not removed to `to` (0-based) in the list; `control` keeps focus on the button pressed. */
+  readonly onMove: (app: LanguageApp, to: number, control?: 'move-up' | 'move-down') => void
+  /** Drag and drop of the rows that are not removed (research R1); the Move buttons are the keyboard path. */
+  readonly drag: {
+    readonly dragged: string | null
+    readonly over: string | null
+    readonly onStart: (app: LanguageApp) => void
+    readonly onOver: (app: LanguageApp) => void
+    readonly onDrop: (app: LanguageApp) => void
+    readonly onEnd: () => void
+  }
+}
+
+/** Where a row that is not removed sits in the list (0-based), for the Move buttons. */
+export interface RowPlace {
+  readonly index: number
+  readonly count: number
 }
 
 /** The API's limit for a title. */
@@ -102,10 +122,21 @@ function AppIcon({ app }: { readonly app: LanguageApp }) {
  * live, its state and its problems in plain words. An off app is greyed and keeps its place (AC3). Editors get its
  * controls: the on/off switch and Remove, or Re-add for a removed app.
  */
-export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; readonly actions: AppRowActions | null }) {
+export function LanguageAppRow({
+  app,
+  actions,
+  place = null,
+}: {
+  readonly app: LanguageApp
+  readonly actions: AppRowActions | null
+  /** Null in the "Removed" section: removed apps have no place in the order. */
+  readonly place?: RowPlace | null
+}) {
   const label = stateLabel(app)
   const dimmed = app.state !== 'on'
   const busy = actions?.busy === true
+  const drag = actions && place ? actions.drag : null
+  const dropTarget = drag !== null && drag.dragged !== null && drag.over === app.appKey && drag.dragged !== app.appKey
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
   // Once the field closes (saved or cancelled), focus goes back to "Edit title".
@@ -118,7 +149,41 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
     <Box
       component="li"
       aria-label={app.title}
+      draggable={drag !== null && !busy ? true : undefined}
+      onDragStart={
+        drag
+          ? (event: React.DragEvent) => {
+              event.dataTransfer.setData('text/plain', app.appKey)
+              event.dataTransfer.effectAllowed = 'move'
+              drag.onStart(app)
+            }
+          : undefined
+      }
+      onDragOver={
+        drag
+          ? (event: React.DragEvent) => {
+              if (drag.dragged === null) return
+              // Allows the drop here.
+              event.preventDefault()
+              drag.onOver(app)
+            }
+          : undefined
+      }
+      onDrop={
+        drag
+          ? (event: React.DragEvent) => {
+              event.preventDefault()
+              drag.onDrop(app)
+            }
+          : undefined
+      }
+      onDragEnd={drag ? () => drag.onEnd() : undefined}
       sx={{
+        outline: dropTarget ? 2 : 0,
+        outlineStyle: dropTarget ? 'dashed' : undefined,
+        outlineColor: 'primary.main',
+        outlineOffset: -2,
+        opacity: drag !== null && drag.dragged === app.appKey ? 0.6 : undefined,
         display: 'flex',
         flexWrap: 'wrap',
         gap: 1.5,
@@ -131,6 +196,11 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
         bgcolor: dimmed ? 'action.hover' : undefined,
       }}
     >
+      {drag ? (
+        <Box aria-hidden title="Drag to reorder" sx={{ alignSelf: 'center', color: 'text.secondary', cursor: busy ? 'default' : 'grab', display: 'flex' }}>
+          <DragIndicatorIcon fontSize="small" />
+        </Box>
+      ) : null}
       <AppIcon app={app} />
       <Stack sx={{ minWidth: 0, flex: '1 1 16rem', gap: 0.25 }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
@@ -198,6 +268,34 @@ export function LanguageAppRow({ app, actions }: { readonly app: LanguageApp; re
                   />
                 }
               />
+              {place ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-disabled={busy || place.index === 0 || undefined}
+                    aria-label={`Move ${app.title} up`}
+                    data-app-control={controlId(app, 'move-up')}
+                    onClick={() => {
+                      if (!busy && place.index > 0) actions.onMove(app, place.index - 1, 'move-up')
+                    }}
+                  >
+                    <ArrowUpwardIcon fontSize="small" aria-hidden />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-disabled={busy || place.index === place.count - 1 || undefined}
+                    aria-label={`Move ${app.title} down`}
+                    data-app-control={controlId(app, 'move-down')}
+                    onClick={() => {
+                      if (!busy && place.index < place.count - 1) actions.onMove(app, place.index + 1, 'move-down')
+                    }}
+                  >
+                    <ArrowDownwardIcon fontSize="small" aria-hidden />
+                  </Button>
+                </>
+              ) : null}
               {editing ? null : (
                 <Button
                   ref={editButton}

@@ -5,14 +5,15 @@ import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useConfirm } from '@/shared/ui/confirm-context'
-import { ErrorText, Muted } from '@/shared/ui/layout'
+import { ErrorText, Muted, VisuallyHidden } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
-import { controlId, splitApps, withState, withTitle } from '../model/appRows'
+import { moveKey, sameOrder } from '../model/appOrder'
+import { controlId, splitApps, withOrder, withState, withTitle } from '../model/appRows'
 import { LanguageAppRow, type AppRowActions } from './LanguageAppRow'
 
 /** The status notice (AC8): a language in one of these statuses is not published, whatever its apps. */
@@ -37,6 +38,10 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const [failure, setFailure] = useState<string | null>(null)
+  // Each reorder is announced (D9), so a screen reader user hears where the app went.
+  const [announcement, setAnnouncement] = useState('')
+  const [dragged, setDragged] = useState<string | null>(null)
+  const [over, setOver] = useState<string | null>(null)
   const editable = canEdit(user.role)
   const statusNotice = UNPUBLISHED_STATUS[language.status]
   const saved = result.status === 'ready' ? result.data : null
@@ -70,6 +75,7 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
       result.setData(() => answer)
       if (focus) focusNext.current = focus(true)
     } catch (error) {
+      setAnnouncement('')
       setFailure(`Couldn't save the change, so it was undone: ${errorMessage(error)}`)
       if (focus) focusNext.current = focus(false)
     } finally {
@@ -82,7 +88,40 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const setState = (app: LanguageApp, state: AppState, focus?: (done: boolean) => string) =>
     change((list) => withState(list, app.appKey, state), () => api.languageApps.setState(language.code, app.appKey, state), focus)
 
+  /** Moves an app to `to` in the list of apps that are not removed and saves the whole order in one call (D2). */
+  const move = (app: LanguageApp, to: number, control?: 'move-up' | 'move-down') => {
+    if (running.current || saved === null) return
+    const keys = splitApps(saved.apps).listed.map((a) => a.appKey)
+    const next = moveKey(keys, keys.indexOf(app.appKey), to)
+    if (sameOrder(keys, next)) return
+    setAnnouncement(`Moved ${app.title} to position ${String(next.indexOf(app.appKey) + 1)} of ${String(next.length)}.`)
+    void change(
+      (list) => withOrder(list, next),
+      () => api.languageApps.setOrder(language.code, next),
+      control ? () => controlId(app, control) : undefined,
+    )
+  }
+
+  const endDrag = () => {
+    setDragged(null)
+    setOver(null)
+  }
+
   const actions: AppRowActions = {
+    onMove: move,
+    drag: {
+      dragged,
+      over,
+      onStart: (app) => setDragged(app.appKey),
+      onOver: (app) => setOver(app.appKey),
+      onDrop: (target) => {
+        const app = saved?.apps.find((a) => a.appKey === dragged)
+        endDrag()
+        if (!app || saved === null) return
+        move(app, splitApps(saved.apps).listed.findIndex((a) => a.appKey === target.appKey))
+      },
+      onEnd: endDrag,
+    },
     onTitle: (app, title) => {
       const trimmed = title.trim()
       void change(
@@ -132,6 +171,9 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
           </Notice>
         ) : null}
         {failure ? <ErrorText>{failure}</ErrorText> : null}
+        <VisuallyHidden>
+          <span role="status" aria-label="App order">{announcement}</span>
+        </VisuallyHidden>
       </Box>
       {result.status === 'error' ? (
         <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the apps" />
@@ -175,8 +217,8 @@ function AppLists({
           <Muted>Every app of this language is removed.</Muted>
         ) : (
           <Box component="ol" aria-label="Apps in order" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {listed.map((app) => (
-              <LanguageAppRow key={app.appKey} app={app} actions={actions} />
+            {listed.map((app, index) => (
+              <LanguageAppRow key={app.appKey} app={app} actions={actions} place={{ index, count: listed.length }} />
             ))}
           </Box>
         )}

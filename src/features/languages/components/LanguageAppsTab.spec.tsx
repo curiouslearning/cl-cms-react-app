@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -322,5 +322,89 @@ describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
     const { container } = renderApp({ url: '/languages/en', signedInAs: 'user' })
     await userEvent.click(within(await row('The Fox')).getByRole('button', { name: 'Edit title of The Fox' }))
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('LanguageAppsTab: reorder apps (spec 024, US4)', () => {
+  const order = async () => appItems(await appsList()).map((li) => li.getAttribute('aria-label'))
+  const EN = ['Feed The Monster', 'Sight Words', 'The Big Tree', 'The Fox', 'The Lost Kite']
+
+  it('moves an app down with one order call naming every app not removed, announces it and keeps focus (AC6)', async () => {
+    const { api, controls } = renderApp({
+      url: '/languages/en',
+      signedInAs: 'user',
+      seed: withOverride('en', 'sight-words', { state: 'removed' }),
+    })
+    const setOrder = jest.spyOn(api.languageApps, 'setOrder')
+    await userEvent.click(within(await row('Feed The Monster')).getByRole('button', { name: 'Move Feed The Monster down' }))
+    expect(await order()).toEqual(['The Big Tree', 'Feed The Monster', 'The Fox', 'The Lost Kite'])
+    expect(screen.getByRole('status', { name: 'App order' })).toHaveTextContent('Moved Feed The Monster to position 2 of 4.')
+    await waitFor(() => expect(setOrder).toHaveBeenCalledTimes(1))
+    expect(setOrder).toHaveBeenCalledWith('en', ['word-garden:big-tree', 'feed-the-monster', 'word-garden:the-fox', 'story-reader:lost-kite'])
+    await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Feed The Monster' })).getByRole('button', { name: 'Move Feed The Monster down' })).toHaveFocus())
+    expect(controls.db.languageAppOverrides.filter((o) => o.sortOrder !== null)).toHaveLength(4)
+  })
+
+  it('moves an app up, by keyboard alone (AC6, SC-002)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user' })
+    within(await row('The Fox')).getByRole('button', { name: 'Move The Fox up' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(await order()).toEqual(['Feed The Monster', 'Sight Words', 'The Fox', 'The Big Tree', 'The Lost Kite'])
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Move The Fox up' })).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    expect(await order()).toEqual(['Feed The Monster', 'The Fox', 'Sight Words', 'The Big Tree', 'The Lost Kite'])
+  })
+
+  it('makes Move up unavailable on the first app and Move down on the last', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const setOrder = jest.spyOn(api.languageApps, 'setOrder')
+    const up = within(await row('Feed The Monster')).getByRole('button', { name: 'Move Feed The Monster up' })
+    const down = within(await row('The Lost Kite')).getByRole('button', { name: 'Move The Lost Kite down' })
+    expect(up).toHaveAttribute('aria-disabled', 'true')
+    expect(down).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(up)
+    await userEvent.click(down)
+    expect(setOrder).not.toHaveBeenCalled()
+    expect(await order()).toEqual(EN)
+  })
+
+  it('moves an app by dragging it onto another row, in one order call (AC6)', async () => {
+    const { api } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const setOrder = jest.spyOn(api.languageApps, 'setOrder')
+    const from = await row('Feed The Monster')
+    const onto = await row('The Fox')
+    expect(from).toHaveAttribute('draggable', 'true')
+    // user-event has no drag and drop; these are the browser's own drag events (Constitution III allows fireEvent then).
+    const dataTransfer = { setData: jest.fn(), effectAllowed: '' }
+    fireEvent.dragStart(from, { dataTransfer })
+    fireEvent.dragOver(onto, { dataTransfer })
+    fireEvent.drop(onto, { dataTransfer })
+    fireEvent.dragEnd(from, { dataTransfer })
+    expect(await order()).toEqual(['Sight Words', 'The Big Tree', 'The Fox', 'Feed The Monster', 'The Lost Kite'])
+    await waitFor(() => expect(setOrder).toHaveBeenCalledTimes(1))
+    expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', 'feed-the-monster')
+  })
+
+  it('puts the old order back and shows the error when the save fails (AC10)', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const down = within(await row('Feed The Monster')).getByRole('button', { name: 'Move Feed The Monster down' })
+    controls.failNext('Order refused')
+    await userEvent.click(down)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Order refused')
+    expect(await order()).toEqual(EN)
+    expect(screen.getByRole('status', { name: 'App order' })).toHaveTextContent('')
+  })
+
+  it('gives contributors no Move buttons and no dragging (AC11)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'contributor' })
+    const fox = await row('The Fox')
+    expect(within(fox).queryByRole('button', { name: /^Move / })).toBeNull()
+    expect(fox).not.toHaveAttribute('draggable')
+  })
+
+  it('gives removed apps no place in the order: no Move buttons in "Removed"', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'sight-words', { state: 'removed' }) })
+    const removed = await screen.findByRole('list', { name: 'Removed apps' })
+    expect(within(removed).queryByRole('button', { name: /^Move / })).toBeNull()
   })
 })
