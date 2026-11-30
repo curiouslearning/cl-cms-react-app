@@ -74,7 +74,7 @@ sources:
 - D4 (AC4, wording): the first confirmation names the version ("Delete Swahili v2?") and says that it cannot be
   undone. On 409 `VERSION_IS_LIVE` a second dialog shows the server's explanation, says that a new Publish is needed
   after deleting, and offers "Delete anyway" (sends `force=true`). After a forced delete the page shows the server's
-  message ("… Publish again …") as a lasting toast; after a plain delete, "Version deleted". In both cases the list is
+  message ("… Publish again …") as a toast (amended in T007: the app's toasts have no lasting variant); after a plain delete, "Version deleted". In both cases the list is
   read again, so the newest-version mark moves to the next version.
 - D5 (AC4, which versions): every version of every kind (engine runtime, core pack, language pack) gets the action; the
   API deletes any content item.

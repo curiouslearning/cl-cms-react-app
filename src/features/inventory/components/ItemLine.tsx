@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import type { InventoryItem } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 
 export interface ItemLineProps {
   readonly item: InventoryItem
@@ -18,6 +19,8 @@ export interface ItemLineProps {
   readonly newest?: boolean
   /** Opens the version-notes editor; absent for read-only viewers. */
   readonly onEditNotes?: (item: InventoryItem) => void
+  /** Spec 023 (US4): "Delete this version"; absent for read-only viewers. */
+  readonly onDelete?: (item: InventoryItem) => void
 }
 
 /** A text-style button (MUI `Link` rendered as `<button>`): dotted underline, theme focus outline. */
@@ -41,7 +44,7 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
  * One content item in the inventory tree: label, version, size, whether the next Publish uses it, and version notes.
  * Manifest v2 (spec 023) has no development/production channel, so none is shown.
  */
-export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes }: ItemLineProps) {
+export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, onDelete }: ItemLineProps) {
   const notesLabel = `${label} v${item.version}`
   return (
     <Box component="li" sx={{ listStyle: 'none', borderTop: 1, borderColor: 'divider', py: 0.75, pl: 2, '&:first-of-type': { borderTop: 0 } }}>
@@ -56,6 +59,11 @@ export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes }
             <Badge variant="success" title="The next Publish uses this version">
               goes live on next Publish
             </Badge>
+          ) : null}
+          {onDelete ? (
+            <Button variant="ghost" size="sm" aria-label={`Delete ${notesLabel}`} onClick={() => onDelete(item)}>
+              Delete this version
+            </Button>
           ) : null}
         </Stack>
       </Stack>

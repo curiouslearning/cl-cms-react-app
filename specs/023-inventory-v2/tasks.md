@@ -93,7 +93,7 @@ fail, then implements (Red → Green).
 
 ## Phase 6: User Story 4 - Delete a bad version (P1)
 
-- [ ] T007 [US4] "Delete this version" with confirm, live refusal, "Delete anyway" (FR-011 to FR-016).
+- [X] T007 [US4] "Delete this version" with confirm, live refusal, "Delete anyway" (FR-011 to FR-016).
   - **Red**: `src/features/inventory/components/InventoryPage.spec.tsx` — editors see "Delete <label> v<N>" per line,
     contributors none; cancel sends nothing; confirm deletes, toast "Version deleted", line gone, next version marked;
     live version: second dialog with the server message and "publish again" wording, "Delete anyway" deletes with force

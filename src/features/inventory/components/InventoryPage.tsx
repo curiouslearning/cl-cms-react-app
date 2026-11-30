@@ -19,6 +19,7 @@ import { ItemLine } from './ItemLine'
 import { NotesDialog } from './NotesDialog'
 import { OrientationControl } from './OrientationControl'
 import { PreviewThumb } from './PreviewThumb'
+import { useDeleteVersion } from './useDeleteVersion'
 
 export function InventoryPage() {
   const api = useApi()
@@ -32,6 +33,7 @@ export function InventoryPage() {
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
   // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
   const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
+  const deleteVersion = useDeleteVersion(result.reload)
   const [notesItem, setNotesItem] = useState<InventoryItem | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
 
@@ -118,7 +120,7 @@ export function InventoryPage() {
                       ),
                     }
                   : {})}
-                {...(staff ? { onEditNotes: setNotesItem } : {})}
+                {...(staff ? { onEditNotes: setNotesItem, onDelete: (i: InventoryItem) => void deleteVersion(i, label) } : {})}
               />
             )}
           />
