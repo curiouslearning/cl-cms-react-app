@@ -93,6 +93,8 @@ fail, then implements (Red → Green).
 
 - [X] T010 Fix T006: Reset shows at once (on, default title, no order) and answers nothing; the list is then read
   again, and a failed read shows as a load failure with "Try again", never as "undone" (the server kept the reset).
+- [X] T011 Fix T005: the on/off switch's visible label is "Show", the first word of its name "Show <title>" (WCAG
+  2.5.3 label in name; it read "On").
 
 ---
 

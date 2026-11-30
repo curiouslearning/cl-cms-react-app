@@ -456,3 +456,14 @@ describe('LanguageAppsTab: Reset when a call fails (spec 024, T010)', () => {
     expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
   })
 })
+
+describe('LanguageAppsTab: the switch label (spec 024, T011)', () => {
+  it('shows the first word of the switch name as its visible label (WCAG 2.5.3)', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user' })
+    const fox = await row('The Fox')
+    const toggle = within(fox).getByRole('switch', { name: 'Show The Fox' })
+    const label = toggle.closest('label')
+    expect(label).not.toBeNull()
+    expect(label).toHaveTextContent(/^Show$/)
+  })
+})

@@ -249,8 +249,9 @@ export function LanguageAppRow({
             </Button>
           ) : (
             <>
+              {/* The visible label is the first word of the switch's name (WCAG 2.5.3 label in name, T011). */}
               <FormControlLabel
-                label="On"
+                label="Show"
                 control={
                   <Switch
                     checked={app.state === 'on'}
