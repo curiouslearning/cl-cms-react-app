@@ -68,6 +68,11 @@ fail, then implements (Red → Green).
     no `manifests.list` call.
   - **Green**: `UsersPage.tsx`.
 
+- [X] T011 Fix T003: the hidden Manifests pages' own specs (`EntryList`, `ManifestEditorPage`, `LanguageChecklist`)
+  rendered the whole app at `/manifests/...`, which now redirects, so 25 of them failed (T003's commit went in with
+  this gate red). They now mount the pages on their old routes through `src/features/manifests/test/renderManifests.tsx`
+  until CLT-221 deletes them.
+
 ## Phase 4: User Story 2 - Versions without channels (P1)
 
 - [ ] T005 [US2] Remove promote/demote and channel badges; mark the newest version per slot (FR-004 to FR-006).
