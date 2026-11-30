@@ -146,6 +146,13 @@ describe('LanguagesPage (US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it("links each language's name to its page, for every role (spec 024, AC1)", async () => {
+    render('contributor')
+    await screen.findByRole('table')
+    expect(screen.getByRole('link', { name: 'Swahili' })).toHaveAttribute('href', '/languages/sw')
+    expect(screen.getByRole('link', { name: 'Haitian Creole' })).toHaveAttribute('href', '/languages/haitian-creole')
+  })
+
   it('offers add and edit to editors', async () => {
     render('admin')
     await screen.findByRole('table')

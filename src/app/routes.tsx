@@ -14,6 +14,7 @@ import {
   InventoryPage,
   LanguageAssetsPage,
   LanguageForm,
+  LanguagePage,
   LanguagesPage,
   LibraryPage,
   ManifestEditorPage,
@@ -50,6 +51,9 @@ function sectionRoutes(): RouteObject[] {
         },
       ],
     },
+    // Spec 024 (CLT-214): a language's page (Apps and Details tabs). A sibling, not a child: the list page would render
+    // around a child. `languages/new` (static) still outranks it, and `:code/edit` still matches the child above.
+    { path: 'languages/:code', element: <LanguagePage /> },
     // The former Graphemes and Words pages now live in the library (spec 016, FR-034); old links land in it, and the
     // old URL is replaced in history, so Back does not loop.
     {

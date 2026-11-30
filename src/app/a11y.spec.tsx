@@ -33,6 +33,8 @@ async function sectionReady(title: string) {
 
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/languages', 'Languages'],
+  // Spec 024: a language's page (Apps tab).
+  ['/languages/sw', 'Swahili'],
   // Spec 007: the language-scoped sections, their lists and a saved item's page.
   ['/library', 'Language library'],
   ['/library?tab=phonemes', 'Language library'],

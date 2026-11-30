@@ -12,6 +12,7 @@ import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Code, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -141,7 +142,12 @@ export function LanguagesPage() {
                       return (
                         <TableRow key={language.code}>
                           <TableCell>
-                            <div>{language.displayName}</div>
+                            <div>
+                              {/* Spec 024 (AC1): the language's page, with its apps. */}
+                              <RouterLink to={`/languages/${encodeURIComponent(language.code)}`} underline="hover">
+                                {language.displayName}
+                              </RouterLink>
+                            </div>
                             {language.displayNameNative && language.displayNameNative !== language.displayName ? (
                               <Muted>{language.displayNameNative}</Muted>
                             ) : null}

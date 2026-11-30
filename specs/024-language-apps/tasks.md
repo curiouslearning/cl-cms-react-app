@@ -55,7 +55,7 @@ fail, then implements (Red → Green).
 
 ## Phase 3: User Story 1 - See a language's apps (P1) 🎯 MVP
 
-- [ ] T004 [US1] The language page: `languages/:code` route (sibling of `languages`, lazy through the languages
+- [X] T004 [US1] The language page: `languages/:code` route (sibling of `languages`, lazy through the languages
   chunk), the language name in the list links to it, `LanguagePage.tsx` (heading, back link, Apps/Details tabs with
   `?tab=details`, Details with "Edit language" for editors, "Language not found"), `LanguageAppsTab.tsx` and
   `LanguageAppRow.tsx` read-only: rows (icon or placeholder, title with Default/Edited title, engine and book, pack
