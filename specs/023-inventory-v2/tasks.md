@@ -130,7 +130,7 @@ fail, then implements (Red → Green).
 ## Phase 8: Polish
 
 - [X] T009 Update `CHANGELOG.md` (Unreleased, link to the spec).
-- [ ] T010 Generate `specs/023-inventory-v2/test-plan.md` (traceability matrix, coverage, verify results).
+- [X] T010 Generate `specs/023-inventory-v2/test-plan.md` (traceability matrix, coverage, verify results).
 
 ## Dependencies
 
