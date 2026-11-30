@@ -69,7 +69,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },
-  { label: 'Manifests', path: '/manifests', group: 'release' },
+  // Manifest v2 (spec 023, CLT-215): Manifests is hidden; its pages are deleted by CLT-221.
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },

@@ -56,7 +56,7 @@ fail, then implements (Red → Green).
 
 ## Phase 3: User Story 1 - No Manifests in the navigation (P1)
 
-- [ ] T003 [US1] Hide the Manifests menu entry and redirect `/manifests*` to `/languages` (FR-001, FR-002).
+- [X] T003 [US1] Hide the Manifests menu entry and redirect `/manifests*` to `/languages` (FR-001, FR-002).
   - **Red**: `src/features/auth/model/permissions.spec.ts` — no role's nav has `/manifests`; Release keeps Publish.
     `src/app/App.spec.tsx` — `/manifests`, `/manifests/new`, `/manifests/mf-hindi-pilot` land on `/languages` (heading
     Languages) and replace the history entry. Existing specs that navigate through Manifests

@@ -53,7 +53,7 @@ function describe_(element: Element): string {
 const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/languages', 'admin', 'Languages'],
   ['/inventory', 'user', 'Content versions'],
-  ['/manifests/mf-hindi-pilot', 'user', 'Manifests'],
+  ['/publish', 'user', 'Publish'],
   ['/tokens', 'user', 'MCP & developer tools'],
   ['/users', 'admin', 'Users'],
 ]
