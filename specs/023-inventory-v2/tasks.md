@@ -75,7 +75,7 @@ fail, then implements (Red → Green).
 
 ## Phase 4: User Story 2 - Versions without channels (P1)
 
-- [ ] T005 [US2] Remove promote/demote and channel badges; mark the newest version per slot (FR-004 to FR-006).
+- [X] T005 [US2] Remove promote/demote and channel badges; mark the newest version per slot (FR-004 to FR-006).
   - **Red**: `src/features/inventory/model/newestVersions.spec.ts` — one per slot, highest version, ties to the greater
     id, slots separate by kind/engine/book/language. `InventoryPage.spec.tsx` — editors have no promote/demote button;
     no "development"/"production" text; in a slot with v1 and v2 only v2 says "goes live on next Publish".

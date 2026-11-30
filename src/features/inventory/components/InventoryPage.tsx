@@ -11,13 +11,12 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { buildTree } from '../model/buildTree'
-import { ChannelButton } from './ChannelButton'
+import { newestVersionIds } from '../model/newestVersions'
 import { InventoryTree } from './InventoryTree'
 import { ItemLine } from './ItemLine'
 import { NotesDialog } from './NotesDialog'
 import { OrientationControl } from './OrientationControl'
 import { PreviewThumb } from './PreviewThumb'
-import { useChannelActions } from './useChannelActions'
 
 export function InventoryPage() {
   const api = useApi()
@@ -29,7 +28,8 @@ export function InventoryPage() {
     return { items, engines }
   }, [api])
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
-  const channel = useChannelActions(result.reload)
+  // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
+  const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
   const [notesItem, setNotesItem] = useState<InventoryItem | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
 
@@ -77,6 +77,7 @@ export function InventoryPage() {
               <ItemLine
                 item={item}
                 label={label}
+                newest={newest.has(item.id)}
                 {...(item.kind === 'lang'
                   ? {
                       thumbnail: (
@@ -84,12 +85,7 @@ export function InventoryPage() {
                       ),
                     }
                   : {})}
-                {...(staff
-                  ? {
-                      channel: <ChannelButton item={item} label={label} onToggle={(i) => void channel.toggle(i)} />,
-                      onEditNotes: setNotesItem,
-                    }
-                  : {})}
+                {...(staff ? { onEditNotes: setNotesItem } : {})}
               />
             )}
           />

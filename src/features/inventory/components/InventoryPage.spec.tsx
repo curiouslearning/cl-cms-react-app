@@ -48,11 +48,11 @@ describe('InventoryPage (US3)', () => {
     expect(turn(book)).toBe('rotate(90deg)')
   })
 
-  it('lists engine runtimes, then cores with their packs, with version, channel and size', async () => {
+  it('lists engine runtimes, then cores with their packs, with version and size', async () => {
     render()
     const wg = within(await screen.findByRole('list', { name: 'Word Garden content' }))
     const items = wg.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.replace(/\s+/g, ' ').trim())
-    expect(items[0]).toBe('Engine runtime v1 production 9.0 MB')
+    expect(items[0]).toBe('Engine runtime v1 9.0 MB goes live on next Publish')
     const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
     const labels = fox.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.trim().split(' v')[0])
     expect(labels).toEqual(['Core pack', 'English', 'Swahili'])
@@ -72,10 +72,41 @@ describe('InventoryPage (US3)', () => {
     expect(await screen.findByText('No content yet.')).toBeInTheDocument()
   })
 
-  it('gives contributors plain channel badges without actions', async () => {
+  it('gives contributors no actions on a version', async () => {
     render('contributor')
     const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
-    expect(list.getAllByText('development')[0]?.tagName).toBe('SPAN')
-    expect(list.queryByRole('button', { name: /promote|demote|notes/ })).not.toBeInTheDocument()
+    expect(list.queryByRole('button', { name: /promote|demote|notes|delete/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
+  const lines = (list: HTMLElement) =>
+    within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.firstElementChild?.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+
+  it.each(['user', 'contributor'] as const)('shows no promote/demote and no development/production for %s (FR-004, FR-005)', async (role) => {
+    render(role)
+    await screen.findByRole('list', { name: 'Feed The Monster content' })
+    expect(screen.queryByRole('button', { name: /promote|demote/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^(development|production)$/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/development|production/)).not.toBeInTheDocument()
+  })
+
+  it('marks only the newest version of a slot "goes live on next Publish" (FR-006)', async () => {
+    render()
+    const ftm = lines(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+    expect(ftm.filter((l) => l.startsWith('Engine runtime'))).toEqual([
+      'Engine runtime v2 18.3 MB goes live on next Publish',
+      'Engine runtime v1 18.0 MB',
+    ])
+    const english = ftm.filter((l) => l.startsWith('English'))
+    expect(english).toEqual([expect.stringMatching(/^English v2 .* goes live on next Publish$/), expect.not.stringContaining('goes live')])
+  })
+
+  it('marks a slot with one version (FR-006)', async () => {
+    render()
+    const sight = lines(await screen.findByRole('list', { name: 'Sight Words content' }))
+    expect(sight.every((l) => l.endsWith('goes live on next Publish'))).toBe(true)
   })
 })
