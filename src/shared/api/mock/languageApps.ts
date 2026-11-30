@@ -1,5 +1,5 @@
 import type { LanguageAppsApi } from '../CmsApi'
-import type { AppProblem, AppState, ChosenPack, LanguageApp, LanguageAppList } from '../types'
+import type { AppProblem, ChosenPack, LanguageApp, LanguageAppList } from '../types'
 import { findCore, findEngine, findLanguage, type ItemRecord, type LanguageAppOverrideRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -86,7 +86,8 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
   const save = (code: string, appKey: string, change: Partial<Omit<LanguageAppOverrideRecord, 'langCode' | 'appKey'>>) => {
     const rows = rt.db.languageAppOverrides
     const index = rows.findIndex((o) => o.langCode === code && o.appKey === appKey)
-    const current = rows[index] ?? { langCode: code, appKey, state: 'on' as AppState, title: null, sortOrder: null }
+    const fallback: Omit<LanguageAppOverrideRecord, 'updatedBy' | 'updatedAt'> = { langCode: code, appKey, state: 'on', title: null, sortOrder: null }
+    const current = rows[index] ?? fallback
     const next: LanguageAppOverrideRecord = { ...current, ...change, updatedBy: rt.actor() ?? '', updatedAt: rt.nowIso() }
     const isDefault = next.state === 'on' && next.title === null && next.sortOrder === null
     if (index >= 0) rows.splice(index, 1)
@@ -102,7 +103,10 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
     setState: (code, appKey, state) =>
       rt.call('editor', () => {
         language(code)
-        appOf(code, appKey)
+        // The API: a key that is neither in the list nor has an override is 404, but a removed app can always be set
+        // back to on, even one whose lang pack is gone (T015).
+        const hasOverride = rt.db.languageAppOverrides.some((o) => o.langCode === code && o.appKey === appKey)
+        if (!(state === 'on' && hasOverride)) appOf(code, appKey)
         save(code, appKey, { state })
         return buildLanguageApps(rt.db, code)
       }),
@@ -110,8 +114,9 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
       rt.call('editor', () => {
         language(code)
         appOf(code, appKey)
+        // The API checks the length of the title as sent, before trimming (T015).
+        if (title !== null && title.length > 200) throw badRequest('title: at most 200 characters')
         const trimmed = title?.trim() ?? ''
-        if (trimmed.length > 200) throw badRequest('title: at most 200 characters')
         save(code, appKey, { title: trimmed === '' ? null : trimmed })
         return buildLanguageApps(rt.db, code)
       }),

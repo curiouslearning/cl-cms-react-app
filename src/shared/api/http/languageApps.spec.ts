@@ -106,3 +106,15 @@ describe('HTTP language apps (spec 024)', () => {
     expect(error).toMatchObject({ status: 400 })
   })
 })
+
+describe('HTTP language apps: problems that change shape (spec 024, T015)', () => {
+  it('keeps a known problem code with unexpected fields as an unknown one, so the list still loads', async () => {
+    const json = { ...listJson, apps: [{ ...appJson, problems: [{ code: 'missing-runtime', missing: 'something-new' }, { code: 'missing-icon' }] }] }
+    const { languageApps } = setup({ 'GET /api/languages/sw/apps': { json } })
+    const list = await languageApps.list('sw')
+    expect(list.apps[0]?.problems).toEqual([
+      { code: 'other', unknownCode: 'missing-runtime' },
+      { code: 'other', unknownCode: 'missing-icon' },
+    ])
+  })
+})

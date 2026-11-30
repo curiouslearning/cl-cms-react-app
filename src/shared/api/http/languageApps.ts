@@ -9,10 +9,8 @@ const packRef: Decoder<AppPackRef> = object({ id: string, kind: oneOf(KINDS), ve
 
 const chosenPack: Decoder<ChosenPack> = object({ kind: oneOf(KINDS), id: string, version: number, size: nullable(number) })
 
-/** The API's problems are an open union: a known code is read with its fields, any other code is kept as `other`. */
-const problem: Decoder<AppProblem> = (value, path) => {
-  if (!isRecord(value)) throw new DecodeError(path, 'an object')
-  const code = string(value['code'], `${path}.code`)
+/** A known problem code read with its fields. */
+const knownProblem = (code: string, value: Record<string, unknown>, path: string): AppProblem | null => {
   switch (code) {
     case 'missing-runtime':
       return { code, missing: oneOf(['engine-pack', 'engine-record'])(value['missing'], `${path}.missing`) }
@@ -24,7 +22,22 @@ const problem: Decoder<AppProblem> = (value, path) => {
     case 'pack-not-ready':
       return { code, pack: packRef(value['pack'], `${path}.pack`) }
     default:
-      return { code: 'other', unknownCode: code }
+      return null
+  }
+}
+
+/**
+ * The API's problems are an open union: a known code is read with its fields; any other code, or a known one whose
+ * fields have changed shape, is kept as `other`, so one new or changed problem never fails the whole list (T015).
+ */
+const problem: Decoder<AppProblem> = (value, path) => {
+  if (!isRecord(value)) throw new DecodeError(path, 'an object')
+  const code = string(value['code'], `${path}.code`)
+  try {
+    return knownProblem(code, value, path) ?? { code: 'other', unknownCode: code }
+  } catch (error) {
+    if (error instanceof DecodeError) return { code: 'other', unknownCode: code }
+    throw error
   }
 }
 

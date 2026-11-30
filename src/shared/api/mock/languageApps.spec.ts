@@ -102,3 +102,20 @@ describe('mock language apps (spec 024)', () => {
     await expect(createMockApi().api.languageApps.list('en')).rejects.toBeInstanceOf(SessionExpiredError)
   })
 })
+
+describe('mock language apps: the API rules the review found (spec 024, T015)', () => {
+  it('sets a removed app back on even when its lang pack is gone', async () => {
+    const { api, controls } = editor()
+    await api.languageApps.setState('en', 'sight-words', 'removed')
+    controls.db.items = controls.db.items.filter((i) => !(i.kind === 'lang' && i.engineSlug === 'sight-words'))
+    await expect(api.languageApps.setState('en', 'sight-words', 'on')).resolves.toMatchObject({ langCode: 'en' })
+    expect(controls.db.languageAppOverrides).toEqual([])
+    await expect(api.languageApps.setState('en', 'sight-words', 'off')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('checks the length of a title as sent, before trimming (400 over 200 characters)', async () => {
+    const { api } = editor()
+    await expect(api.languageApps.setTitle('en', 'feed-the-monster', `${'a'.repeat(199)}  `)).rejects.toMatchObject({ status: 400 })
+    await expect(api.languageApps.setTitle('en', 'feed-the-monster', 'a'.repeat(200))).resolves.toMatchObject({ langCode: 'en' })
+  })
+})

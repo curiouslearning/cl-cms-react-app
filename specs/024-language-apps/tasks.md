@@ -103,6 +103,9 @@ fail, then implements (Red → Green).
   show on another's page; a test that `/languages/new` still opens the add form.
 - [X] T014 Fix T007: a row whose title is being edited can't be dragged (the field keeps its caret); the drop outline
   clears when the pointer leaves the list; tests for an upward drop and a drop on the dragged row itself (no call).
+- [X] T015 Fix T002: a known problem code whose fields changed shape is kept as an unknown one instead of failing the
+  whole list; the mock lets a removed app whose lang pack is gone be set back on, checks a title's length before
+  trimming as the API does, and drops an unexplained cast.
 
 ---
 
