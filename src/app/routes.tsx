@@ -17,8 +17,6 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
-  ManifestEditorPage,
-  ManifestListPage,
   NotFoundPage,
   RequirementsBuilderPage,
   RequirementsPage,
@@ -85,14 +83,9 @@ function sectionRoutes(): RouteObject[] {
         { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
       ],
     },
-    {
-      path: 'manifests',
-      children: [
-        { index: true, element: <ManifestListPage /> },
-        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <ManifestEditorPage /> }] },
-        { path: ':id', element: <ManifestEditorPage /> },
-      ],
-    },
+    // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
+    // history entry. CLT-221 deletes the pages.
+    { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
     {

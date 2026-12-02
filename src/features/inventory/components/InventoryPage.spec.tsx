@@ -1,11 +1,21 @@
-import { screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 
+import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
 import { InventoryPage } from './InventoryPage'
+
+/** A version line's text without its buttons ("Delete this version"), whitespace collapsed. */
+const lineText = (li: HTMLElement): string => {
+  const row = li.firstElementChild?.cloneNode(true)
+  if (!(row instanceof HTMLElement)) return ''
+  for (const button of row.querySelectorAll('button')) button.remove()
+  return (row.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
 
 const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<InventoryPage />, { path: '/inventory', role })
 
@@ -48,11 +58,11 @@ describe('InventoryPage (US3)', () => {
     expect(turn(book)).toBe('rotate(90deg)')
   })
 
-  it('lists engine runtimes, then cores with their packs, with version, channel and size', async () => {
+  it('lists engine runtimes, then cores with their packs, with version and size', async () => {
     render()
     const wg = within(await screen.findByRole('list', { name: 'Word Garden content' }))
-    const items = wg.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.replace(/\s+/g, ' ').trim())
-    expect(items[0]).toBe('Engine runtime v1 production 9.0 MB')
+    const items = wg.getAllByRole('listitem').map((li) => lineText(li))
+    expect(items[0]).toBe('Engine runtime v1 9.0 MB goes live on next Publish')
     const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
     const labels = fox.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.trim().split(' v')[0])
     expect(labels).toEqual(['Core pack', 'English', 'Swahili'])
@@ -72,10 +82,254 @@ describe('InventoryPage (US3)', () => {
     expect(await screen.findByText('No content yet.')).toBeInTheDocument()
   })
 
-  it('gives contributors plain channel badges without actions', async () => {
+  it('gives contributors no actions on a version', async () => {
     render('contributor')
     const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
-    expect(list.getAllByText('development')[0]?.tagName).toBe('SPAN')
-    expect(list.queryByRole('button', { name: /promote|demote|notes/ })).not.toBeInTheDocument()
+    expect(list.queryByRole('button', { name: /promote|demote|notes|delete/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
+  const lines = (list: HTMLElement) =>
+    within(list)
+      .getAllByRole('listitem')
+      .map((li) => lineText(li))
+
+  it.each(['user', 'contributor'] as const)('shows no promote/demote and no development/production for %s (FR-004, FR-005)', async (role) => {
+    render(role)
+    await screen.findByRole('list', { name: 'Feed The Monster content' })
+    expect(screen.queryByRole('button', { name: /promote|demote/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^(development|production)$/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/development|production/)).not.toBeInTheDocument()
+  })
+
+  it('marks only the newest version of a slot "goes live on next Publish" (FR-006)', async () => {
+    render()
+    const ftm = lines(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+    expect(ftm.filter((l) => l.startsWith('Engine runtime'))).toEqual([
+      'Engine runtime v2 18.3 MB goes live on next Publish',
+      'Engine runtime v1 18.0 MB',
+    ])
+    const english = ftm.filter((l) => l.startsWith('English'))
+    expect(english).toEqual([expect.stringMatching(/^English v2 .* goes live on next Publish$/), expect.not.stringContaining('goes live')])
+  })
+
+  it('marks a slot with one version (FR-006)', async () => {
+    render()
+    const sight = lines(await screen.findByRole('list', { name: 'Sight Words content' }))
+    expect(sight.every((l) => l.endsWith('goes live on next Publish'))).toBe(true)
+  })
+})
+
+describe('InventoryPage: offline switch per engine (spec 023, US3)', () => {
+  it('shows the switch next to the orientation control, from the engine (scenario 1)', async () => {
+    render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    expect(toggle).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Sight Words' })).not.toBeChecked()
+    const engine = toggle.closest('details')
+    expect(engine && within(engine).getByRole('combobox', { name: 'Screen orientation for Word Garden' })).toBeInTheDocument()
+  })
+
+  it('saves it with a toast (scenario 2)', async () => {
+    const { controls } = render()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' }))
+    expect(await screen.findByText('Word Garden can no longer be played offline')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Word Garden' })).not.toBeChecked()
+    expect(controls.db.engines.find((e) => e.slug === 'word-garden')?.cacheable).toBe(false)
+    await userEvent.click(screen.getByRole('switch', { name: 'Can be played offline for Sight Words' }))
+    expect(await screen.findByText('Sight Words can now be played offline')).toBeInTheDocument()
+  })
+
+  it('shows the saved value when the page is opened again (scenario 2, T014)', async () => {
+    const first = render()
+    await userEvent.click(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' }))
+    await screen.findByText('Word Garden can no longer be played offline')
+    first.unmount()
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api: first.api, controls: first.controls })
+    expect(await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })).not.toBeChecked()
+  })
+
+  it('sends one save at a time for an engine (T014)', async () => {
+    const { api } = render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    const save = jest.spyOn(api.content, 'setCacheable')
+    // Two change events before React re-renders: the second must not send a second save.
+    act(() => {
+      fireEvent.click(toggle)
+      fireEvent.click(toggle)
+    })
+    await screen.findByText(/Word Garden can/)
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the old value and says why when saving fails (scenario 3)', async () => {
+    const { controls } = render()
+    const toggle = await screen.findByRole('switch', { name: 'Can be played offline for Word Garden' })
+    controls.failNext('Engine is locked')
+    await userEvent.click(toggle)
+    expect(await screen.findByText('Failed: Engine is locked')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Can be played offline for Word Garden' })).toBeChecked()
+    expect(controls.db.engines.find((e) => e.slug === 'word-garden')?.cacheable).toBe(true)
+  })
+
+  it('shows contributors a tag and no switch (scenario 4)', async () => {
+    render('contributor')
+    await screen.findByRole('list', { name: 'Word Garden content' })
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Can be played offline').length).toBeGreaterThan(0)
+    expect(screen.getByText('Online only')).toBeInTheDocument()
+  })
+})
+
+describe('InventoryPage: delete a version (spec 023, US4)', () => {
+  const ftmLines = async () =>
+    within(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+      .getAllByRole('listitem')
+      .map((li) => lineText(li))
+  const ftm = async () => within(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+  const has = (controls: ReturnType<typeof render>['controls'], id: string) => controls.db.items.some((i) => i.id === id)
+
+  it('gives editors "Delete this version" per line, named with the version (scenario 1)', async () => {
+    render()
+    const button = await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' })
+    expect(button).toHaveTextContent('Delete this version')
+    // WCAG 2.5.3 (label in name, T012): the name starts with the words on the button.
+    expect(button.textContent).toBe('Delete this version')
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Swahili v1' })).toBeInTheDocument()
+  })
+
+  it('offers no delete to contributors (scenario 1)', async () => {
+    render('contributor')
+    await screen.findByRole('list', { name: 'Feed The Monster content' })
+    expect(screen.queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument()
+  })
+
+  it('deletes a version that is not live after one confirmation (scenario 2)', async () => {
+    const { controls } = render()
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
+    expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v2)')
+    expect(dialog).toHaveTextContent('cannot be undone')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Version deleted')).toBeInTheDocument()
+    expect(has(controls, 'item-002')).toBe(false)
+    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v1 18.0 MB goes live on next Publish']))
+  })
+
+  it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
+    const { controls } = render()
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(has(controls, 'item-002')).toBe(true)
+  })
+
+  it('explains a live version and deletes it with "Delete anyway", saying to publish again (scenarios 4, 5, 8)', async () => {
+    const { controls } = render()
+    // Engine runtime v1 (item-001) is used by the live revision 3 in the seed.
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })).getByRole('button', { name: 'Delete' }))
+    const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
+    expect(live).toHaveTextContent('Version 1 is used by the live revision 3.')
+    expect(live).toHaveTextContent('publish again')
+    expect(has(controls, 'item-001')).toBe(true)
+    expect(await axe(live)).toHaveNoViolations()
+    await userEvent.click(within(live).getByRole('button', { name: 'Delete anyway' }))
+    expect(await screen.findByText(/was deleted, but the live revision still uses it\. Publish again/)).toBeInTheDocument()
+    expect(has(controls, 'item-001')).toBe(false)
+    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v2 18.3 MB goes live on next Publish']))
+  })
+
+  it('keeps a live version when the second dialog is cancelled (scenario 6)', async () => {
+    const { controls } = render()
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
+    await userEvent.click(within(live).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(has(controls, 'item-001')).toBe(true)
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' })).toBeInTheDocument()
+  })
+
+  it('shows any other failure and keeps the version (scenario 7)', async () => {
+    const { controls } = render()
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    controls.failNext('Storage is unavailable')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Storage is unavailable')).toBeInTheDocument()
+    expect(has(controls, 'item-002')).toBe(true)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('treats a 409 with another code as an ordinary failure, with no second dialog (edge case, T015)', async () => {
+    const { api, controls } = render()
+    jest
+      .spyOn(api.content, 'deleteVersion')
+      .mockRejectedValueOnce(new ApiError('Another delete of this version is running.', 409, { code: 'CONFLICT' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Another delete of this version is running.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(has(controls, 'item-002')).toBe(true)
+  })
+
+  it('runs one delete at a time: a second click while one is open does nothing (T015)', async () => {
+    const { api } = render()
+    const remove = jest.spyOn(api.content, 'deleteVersion')
+    const list = await ftm()
+    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
+    fireEvent.click(list.getByRole('button', { name: 'Delete this version, Swahili v1', hidden: true }))
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await screen.findByText('Version deleted')
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith('item-002')
+  })
+
+  it('passes axe with the delete buttons and the first confirmation (Constitution VI)', async () => {
+    const { container } = render()
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
+    expect(await axe(container.ownerDocument.body)).toHaveNoViolations()
+  })
+})
+
+describe('InventoryPage: after a delete (spec 023, T013)', () => {
+  const confirmDelete = async () =>
+    userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+  /** A book's `<details>`, open, found from its (possibly hidden) content list. */
+  const openBook = async (title: string) => {
+    const book = (await screen.findByRole('list', { name: `${title} content`, hidden: true })).closest('details')
+    const summary = book?.querySelector('summary')
+    if (!book || !summary) throw new Error(`no book ${title}`)
+    if (!book.open) await userEvent.click(summary)
+    return { book, summary }
+  }
+
+  it('keeps the page in place and moves focus to the version list', async () => {
+    render()
+    const { book } = await openBook('The Fox')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await confirmDelete()
+    expect(await screen.findByText('Version deleted')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Feed The Monster content' })).toHaveFocus())
+    // The tree was not re-mounted: the book opened before the delete is still open.
+    expect(book.isConnected && book.open).toBe(true)
+  })
+
+  it("moves focus to the engine when a book's last version is gone (the book leaves the tree)", async () => {
+    render()
+    await openBook('The Big Tree')
+    const engine = screen.getByRole('list', { name: 'Word Garden content' }).closest('details')?.querySelector(':scope > summary')
+    const list = () => within(screen.getByRole('list', { name: 'The Big Tree content' }))
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, Core pack v1' }))
+    await confirmDelete()
+    await screen.findByText('Version deleted')
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, English v1' }))
+    await confirmDelete()
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'The Big Tree content' })).not.toBeInTheDocument())
+    await waitFor(() => expect(engine).toHaveFocus())
   })
 })

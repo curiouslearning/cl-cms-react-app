@@ -38,6 +38,22 @@ describe('HTTP transport (FR-002 to FR-006)', () => {
     await expect(transport.send('POST', '/api/jobs')).resolves.toBeUndefined()
   })
 
+  it('reads an optional answer: null for 204, the decoded body otherwise (spec 023, research R2)', async () => {
+    const fake = fakeFetch({
+      'DELETE /api/things/a': { status: 204 },
+      'DELETE /api/things/b': { json: { id: 'b', size: 1 } },
+    })
+    const transport = createTransport({ baseUrl: '', fetch: fake.fetch })
+    await expect(transport.requestOrEmpty('DELETE', '/api/things/a', thing)).resolves.toBeNull()
+    await expect(transport.requestOrEmpty('DELETE', '/api/things/b', thing, { query: { force: 'true' } })).resolves.toEqual({ id: 'b', size: 1 })
+    expect(fake.calls.map((c) => c.url)).toEqual(['/api/things/a', '/api/things/b?force=true'])
+  })
+
+  it('reports an optional answer of the wrong shape as an unexpected answer (spec 023)', async () => {
+    const fake = fakeFetch({ 'DELETE /api/things/a': { json: { id: 3 } } })
+    await expect(createTransport({ baseUrl: '', fetch: fake.fetch }).requestOrEmpty('DELETE', '/api/things/a', thing)).rejects.toBeInstanceOf(ApiError)
+  })
+
   it('reports a request that got no answer as a NetworkError, keeping the cause', async () => {
     const cause = new TypeError('Failed to fetch')
     const fake = fakeFetch({ 'GET /api/things': { reject: cause } })

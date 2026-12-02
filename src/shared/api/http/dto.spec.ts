@@ -105,6 +105,7 @@ describe('contract DTO decoders', () => {
       urlTemplate: 'https://games.example.org/wordgarden/{lang}',
       hasCoreLevel: false,
       orientation: 'landscape',
+      cacheable: true,
     })
     expect(decode(dto.inventoryItem, fx.contentItemJson)).toEqual({
       id: fx.contentItemJson.id,

@@ -30,13 +30,19 @@ describe('permissions', () => {
       'Game library',
       'Content versions',
       'Upload content',
-      'Manifests',
       'Publish',
       'MCP & developer tools',
       'Users',
     ])
     expect(labels('user')).not.toContain('Users')
-    expect(labels('contributor')).toHaveLength(8)
+    expect(labels('contributor')).toHaveLength(7)
+  })
+})
+
+describe('Manifest v2: no Manifests section (spec 023, US1, FR-001)', () => {
+  it.each(['admin', 'user', 'contributor'] as const)('lists no Manifests link for %s', (role) => {
+    expect(navItemsFor(role).map((i) => i.path)).not.toContain('/manifests')
+    expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Publish'])
   })
 })
 
@@ -54,7 +60,7 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
     expect(view('admin')).toEqual([
       ['Language library', ['Languages', 'Library']],
       ['Games', ['Game library', 'Content versions', 'Upload content']],
-      ['Release', ['Manifests', 'Publish']],
+      ['Release', ['Publish']],
       ['Advanced', ['MCP & developer tools', 'Users']],
     ])
   })

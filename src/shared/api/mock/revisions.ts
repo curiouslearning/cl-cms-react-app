@@ -1,7 +1,7 @@
 import type { RevisionsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type { LiveRevision, Revision } from '../types'
-import type { MockRevisionFailure } from './db'
+import type { ItemRecord, MockRevisionFailure } from './db'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
@@ -12,6 +12,17 @@ const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Activ
  */
 const takesRevision = (failure: MockRevisionFailure) =>
   failure.code === 'PUBLISH_TAKEN_OVER' || failure.status === 422 || failure.status === 503
+
+/** The v2 Publish's choice (API spec 029, `pickLiveVersion`): per slot, the highest version; ties to the greater id. */
+function newestOfEachSlot(items: readonly ItemRecord[]): string[] {
+  const newest = new Map<string, ItemRecord>()
+  for (const item of items) {
+    const slot = [item.kind, item.engineSlug, item.bookSlug ?? '', item.langCode ?? ''].join('|')
+    const best = newest.get(slot)
+    if (!best || item.version > best.version || (item.version === best.version && item.id > best.id)) newest.set(slot, item)
+  }
+  return [...newest.values()].map((item) => item.id)
+}
 
 /** The next revision number: every attempt takes one, failed ones too (the API's spec 032). */
 const nextNumber = (rt: MockRuntime) => Math.max(0, ...rt.db.revisions.list.map((r) => r.number)) + 1
@@ -78,6 +89,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         }
         db.revisions.nextWarnings = []
         db.revisions.list.push(revision)
+        db.revisions.liveItemIds = newestOfEachSlot(db.items)
         return revision
       }),
   }

@@ -46,8 +46,6 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/inventory', 'Content versions'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
-  ['/manifests', 'Manifests'],
-  ['/manifests/mf-hindi-pilot', 'Manifests'],
   ['/upload', 'Upload content'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
@@ -84,7 +82,6 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   it.each([
     ['/languages/new', 'user'],
     ['/languages/sw/edit', 'user'],
-    ['/manifests/new', 'user'],
     ['/apps/new', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
     // Spec 013: the schema builder.
@@ -294,10 +291,11 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     })
 
     it('a confirmation', async () => {
-      renderApp({ url: '/inventory', signedInAs: 'user' })
-      await sectionReady('Content versions')
-      await userEvent.click(screen.getByRole('button', { name: 'development: promote to production — Engine runtime v2' }))
-      await screen.findByRole('alertdialog', { name: 'Promote to production?' })
+      // Spec 023: promote/demote is gone from Content versions; the Users page's remove confirmation stands in.
+      renderApp({ url: '/users', signedInAs: 'admin' })
+      await sectionReady('Users')
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove reviewer@partner.org' }))
+      await screen.findByRole('alertdialog', { name: 'Remove user "reviewer@partner.org"?' })
       await expectNoViolations()
     })
 

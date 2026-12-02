@@ -242,6 +242,8 @@ export interface RevisionsRecord {
   nextReadFailure: string | null
   /** Stored on the next published revision, as the API stores a failed CDN purge. */
   nextWarnings: RevisionWarning[]
+  /** Spec 023: the content items the live revision uses (deleting one needs `force`). */
+  liveItemIds: string[]
 }
 
 /** Spec 024: one app's override in one language, as the API's `language_app_overrides` row. */
