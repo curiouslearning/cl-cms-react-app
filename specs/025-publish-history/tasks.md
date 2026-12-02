@@ -80,7 +80,7 @@ fail, then implements (Red → Green).
 ## Phase 6: Polish
 
 - [X] T010 `CHANGELOG.md` entry for spec 025.
-- [ ] T011 `specs/025-publish-history/test-plan.md` (from `.specify/templates/test-plan-template.md`).
+- [X] T011 `specs/025-publish-history/test-plan.md` (from `.specify/templates/test-plan-template.md`).
 
 ## Dependencies
 
