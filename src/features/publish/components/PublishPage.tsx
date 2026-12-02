@@ -18,6 +18,7 @@ import { describeFailure } from '../model/publishOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
 import { RevisionPreview } from './RevisionPreview'
+import { RollbackBanner } from './RollbackBanner'
 
 /**
  * The v2 Publish page (spec 021, CLT-211): the live revision and the running publish for everyone signed in, and a
@@ -113,6 +114,7 @@ export function PublishPage() {
         {outcome?.kind === 'published' ? <PublishSuccess revision={outcome.revision} /> : null}
       </Box>
       {outcome?.kind === 'failed' ? <PublishFailure view={outcome.view} /> : null}
+      {ready?.live && ready.live.rollbackOf !== null ? <RollbackBanner rollbackOf={ready.live.rollbackOf} /> : null}
       <SectionCard title="Live revision" action={action} titleRef={titleRef} titleTabIndex={-1}>
         {status.status === 'loading' ? <LoadState /> : null}
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}

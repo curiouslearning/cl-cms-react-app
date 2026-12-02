@@ -4,6 +4,8 @@ import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
 import type { RevisionPreview } from '@/shared/api'
+import type { MockDb } from '@/shared/api/mock/db'
+import { defaultSeed } from '@/shared/api/mock/seed'
 
 /** Page tests for spec 025 (CLT-222): preview, rollback banner, history and rollback. Spec 021's stay in PublishPage.spec. */
 
@@ -137,5 +139,48 @@ describe('PublishPage: preview (spec 025, US1)', () => {
     const second = renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setPreview(nothing) })
     await (await region('Preview')).findByText(/the live revision already has the current content/)
     expect(await axe(second.container)).toHaveNoViolations()
+  })
+})
+
+/** The seed with revision 4, a rollback of revision 1, as the live revision. */
+function withLiveRollback(seed: MockDb): MockDb {
+  seed.revisions.list.push({
+    number: 4,
+    state: 'published',
+    startedBy: 'editor@curiouslearning.org',
+    startedAt: '2026-10-01T10:00:00.000Z',
+    finishedAt: '2026-10-01T10:00:02.000Z',
+    summary: { languageCount: 1, appCount: 1 },
+    warnings: [],
+    rollbackOf: 1,
+    error: null,
+  })
+  seed.revisions.files['4'] = seed.revisions.files['1'] ?? []
+  return seed
+}
+
+describe('PublishPage: rollback banner (spec 025, US2)', () => {
+  it('says the live revision is a rollback, and warns what the next Publish publishes (AC4, AC8 rollback banner)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withLiveRollback(defaultSeed()) })
+    const live = await region('Live revision')
+    expect(await live.findByText('Revision 4')).toBeInTheDocument()
+    expect(live.getByText('Rollback of revision 1')).toBeInTheDocument()
+    const banner = await screen.findByRole('note', { name: 'Rollback is live' })
+    expect(banner).toHaveTextContent(
+      'App users have revision 1 again. The next Publish publishes the current CMS data, including whatever the rollback undid.',
+    )
+  })
+
+  it('shows no banner when the live revision is not a rollback', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user' })
+    await (await region('Live revision')).findByText('Revision 3')
+    expect(screen.queryByRole('note', { name: 'Rollback is live' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Rollback of revision/)).not.toBeInTheDocument()
+  })
+
+  it('shows the banner to a contributor too, and has no accessibility violations (AC7)', async () => {
+    const { container } = renderApp({ url: '/publish', signedInAs: 'contributor', seed: withLiveRollback(defaultSeed()) })
+    await screen.findByRole('note', { name: 'Rollback is live' })
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

@@ -39,6 +39,11 @@ export function LiveRevision({ status, onCheckAgain }: { readonly status: LiveSt
           <Typography component="p" variant="h3">
             Revision {live.number}
           </Typography>
+          {live.rollbackOf !== null ? (
+            <Typography component="p" variant="body2">
+              Rollback of revision {live.rollbackOf}
+            </Typography>
+          ) : null}
           <Typography component="p" variant="body2">
             Published <LocalTime value={live.finishedAt ?? live.startedAt} /> by {live.startedBy}
           </Typography>
