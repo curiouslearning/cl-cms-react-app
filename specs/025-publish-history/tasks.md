@@ -94,6 +94,8 @@ fail, then implements (Red → Green).
   first revision it loaded (`RevisionHistory.tsx`).
 - [X] T015 Fix T004 (review L1, L2): a rollback to a revision that is still running says so, and an invalid-file
   refusal says which revision number its failed attempt was recorded as (`rollbackOutcome.ts`).
+- [X] T016 Fix T006/T008 (review L5, nits): the unstyled history list says `role="list"` for Safari; an app's change
+  is a word ("Added", "Dropped", "Changed"); detail keys can't collide (`RevisionHistory.tsx`, `RevisionPreview.tsx`).
 
 ## Dependencies
 

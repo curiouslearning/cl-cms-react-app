@@ -2,12 +2,14 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
-import type { RevisionAppChange, RevisionLanguageChange, RevisionPreview as Preview } from '@/shared/api'
+import type { RevisionAppChange, RevisionChangeKind, RevisionLanguageChange, RevisionPreview as Preview } from '@/shared/api'
 import { Muted } from '@/shared/ui/layout'
 
 import { comparedToText, fieldList, languageChangeText, liveCountsText, packChangeText, problemText } from '../model/previewWords'
 
 const listSx = { pl: 2.5, my: 0, typography: 'body2' } as const
+
+const CHANGE_WORDS: Readonly<Record<RevisionChangeKind, string>> = { added: 'Added', dropped: 'Dropped', changed: 'Changed' }
 
 /** One app's change: its title change, pack changes and other fields (FR-004). */
 function AppChangeItem({ app }: { readonly app: RevisionAppChange }) {
@@ -18,11 +20,11 @@ function AppChangeItem({ app }: { readonly app: RevisionAppChange }) {
   ]
   return (
     <li>
-      {app.title} ({app.appId}): {app.change}
+      {app.title} ({app.appId}): {CHANGE_WORDS[app.change]}
       {details.length > 0 ? (
         <Box component="ul" sx={listSx}>
-          {details.map((detail) => (
-            <li key={detail}>{detail}</li>
+          {details.map((detail, index) => (
+            <li key={`${String(index)}:${detail}`}>{detail}</li>
           ))}
         </Box>
       ) : null}

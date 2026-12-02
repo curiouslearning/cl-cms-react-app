@@ -58,9 +58,9 @@ describe('PublishPage: preview (spec 025, US1)', () => {
     const [en, es] = changes.getAllByRole('listitem').filter((li) => li.parentElement?.getAttribute('aria-label') === 'Changes by language')
     if (!en || !es) throw new Error('two languages')
     expect(en).toHaveTextContent('en: Dropped: no longer Active')
-    expect(en).toHaveTextContent('Feed the Monster (ftm::en): dropped')
+    expect(en).toHaveTextContent('Feed the Monster (ftm::en): Dropped')
     expect(es).toHaveTextContent('es: Changed: name')
-    expect(es).toHaveTextContent('Alimenta (ftm::es): changed')
+    expect(es).toHaveTextContent('Alimenta (ftm::es): Changed')
     expect(es).toHaveTextContent('Title: FTM → Alimenta')
     expect(es).toHaveTextContent('Language pack: p1 v2 → p2 v3')
     expect(es).toHaveTextContent('Also changed: URL')
@@ -227,6 +227,8 @@ function withManyRevisions(seed: MockDb, count: number): MockDb {
 const historyItems = async () => {
   const history = await region('History')
   const list = await history.findByRole('list', { name: 'Revisions' })
+  // An unstyled list keeps its role in Safari only when it says so (T016).
+  expect(list).toHaveAttribute('role', 'list')
   return within(list).getAllByRole('listitem').filter((li) => li.parentElement === list)
 }
 

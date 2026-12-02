@@ -91,7 +91,8 @@ export function RevisionHistory({
   }
   return (
     <Stack sx={{ gap: 1 }}>
-      <Box component="ul" ref={listRef} aria-label="Revisions" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      {/* `role="list"`: Safari drops the list role of a list without bullets (T016). */}
+      <Box component="ul" role="list" ref={listRef} aria-label="Revisions" sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {items.map((revision) => (
           <HistoryItem key={revision.number} revision={revision} live={revision.number === liveNumber} action={actionFor(revision)} />
         ))}
