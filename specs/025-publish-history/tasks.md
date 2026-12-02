@@ -92,6 +92,8 @@ fail, then implements (Red → Green).
   (`useRevisionHistory.ts`, `PublishPage.tsx`).
 - [X] T014 Fix T008 (review M3): when the last page removes the focused "Show more revisions", focus moves to the
   first revision it loaded (`RevisionHistory.tsx`).
+- [X] T015 Fix T004 (review L1, L2): a rollback to a revision that is still running says so, and an invalid-file
+  refusal says which revision number its failed attempt was recorded as (`rollbackOutcome.ts`).
 
 ## Dependencies
 

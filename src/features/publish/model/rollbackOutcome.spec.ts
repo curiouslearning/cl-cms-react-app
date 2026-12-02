@@ -51,7 +51,8 @@ describe('describeRollbackFailure (spec 025, AC6, I9)', () => {
     [{ code: 'ROLLBACK_TARGET_LIVE', message: 'x', number: 2 }, 'Revision 2 is already live.'],
     [{ code: 'NOT_FOUND', message: 'x' }, 'Revision 2 was not found.'],
     [{ ...answered, code: 'PUBLISH_RUNNING', startedBy: 'other@curiouslearning.org', startedAt: null }, 'A publish by other@curiouslearning.org is already running.'],
-    [{ ...answered, code: 'V2_INVALID_FILE' }, "Revision 2's files no longer pass their check (revision 7)."],
+    [{ code: 'ROLLBACK_TARGET_NOT_PUBLISHED', message: 'x', number: 2, state: 'running' }, 'Revision 2 is still running.'],
+    [{ ...answered, code: 'V2_INVALID_FILE' }, "Revision 2's files no longer pass their check (the attempt was recorded as revision 7)."],
     [{ ...answered, code: 'STORAGE_UNAVAILABLE' }, "The content storage couldn't be reached."],
     [{ ...answered, code: 'PUBLISH_INTERRUPTED' }, 'The server restarted during the rollback.'],
   ])('says %j plainly, and that the live content did not change', (error, headline) => {

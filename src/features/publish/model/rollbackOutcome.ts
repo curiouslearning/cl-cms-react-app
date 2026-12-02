@@ -46,7 +46,10 @@ type Words = Pick<FailureView, 'headline' | 'next'>
 function words(error: RollbackError, target: string): Words {
   switch (error.code) {
     case 'ROLLBACK_TARGET_NOT_PUBLISHED':
-      return { headline: `Revision ${target} can't be put back: it was never published.`, next: 'Choose a published revision.' }
+      // The target failed, or is a publish still running (T015).
+      return error.state === 'running'
+        ? { headline: `Revision ${target} is still running.`, next: 'Wait for it to finish, then try again.' }
+        : { headline: `Revision ${target} can't be put back: it was never published.`, next: 'Choose a published revision.' }
     case 'ROLLBACK_TARGET_LIVE':
       return { headline: `Revision ${target} is already live.`, next: null }
     case 'NOT_FOUND':
@@ -57,7 +60,7 @@ function words(error: RollbackError, target: string): Words {
       return { headline: 'This rollback took over 10 minutes and the next publish stopped it.', next: 'Roll back again.' }
     case 'V2_INVALID_FILE':
       return {
-        headline: `Revision ${target}'s files no longer pass their check${error.revision === null ? '' : ` (revision ${String(error.revision)})`}.`,
+        headline: `Revision ${target}'s files no longer pass their check${error.revision === null ? '' : ` (the attempt was recorded as revision ${String(error.revision)})`}.`,
         next: 'Ask a developer to look at it.',
       }
     case 'PUBLISH_INTERRUPTED':
