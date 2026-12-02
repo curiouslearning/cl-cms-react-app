@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
-import { useEffect, useRef, useState } from 'react'
+import Stack from '@mui/material/Stack'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
@@ -9,22 +10,27 @@ import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { Muted } from '@/shared/ui/layout'
 import { SectionCard } from '@/shared/ui/section-card'
 
+import { liveCountsText } from '../model/previewWords'
 import { describeFailure } from '../model/publishOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
+import { RevisionPreview } from './RevisionPreview'
 
 /**
  * The v2 Publish page (spec 021, CLT-211): the live revision and the running publish for everyone signed in, and a
- * Publish button for editors. Replaces the CMS/PUBLIC delivery detail (AC8); preview, history and rollback come later
- * (CLT-222).
+ * Publish button for editors. Replaces the CMS/PUBLIC delivery detail (AC8). Spec 025 (CLT-222) adds the preview,
+ * which drives Publish ("Nothing to publish", the confirm's counts).
  */
 export function PublishPage() {
   const api = useApi()
   const user = useCurrentUser()
   const confirm = useConfirm()
   const status = useAsync(() => api.revisions.live(), [api])
+  const preview = useAsync(() => api.revisions.preview(), [api])
+  const nothingId = useId()
   const [publishing, setPublishing] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | null>(null)
   // The button is `aria-disabled` while busy (it keeps focus, T013), so this guard is what stops a second publish.
@@ -33,7 +39,10 @@ export function PublishPage() {
   const focusTitleAfterCheck = useRef(false)
 
   const ready = status.status === 'ready' ? status.data : null
-  const busy = publishing || ready === null || ready.running !== null
+  const previewed = preview.status === 'ready' ? preview.data : null
+  // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
+  const nothingToPublish = previewed !== null && !previewed.anythingToPublish
+  const busy = publishing || ready === null || ready.running !== null || nothingToPublish
 
   // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
   useEffect(() => {
@@ -60,7 +69,8 @@ export function PublishPage() {
   const confirmAndPublish = async () => {
     const confirmed = await confirm({
       title: 'Publish to app users?',
-      description: 'App users get the current content of every Active language. It takes a few seconds.',
+      // Spec 025 AC3: the preview's counts; without a preview, spec 021's sentence (I3).
+      description: `${previewed ? liveCountsText(previewed.summary) : 'App users get the current content of every Active language.'} It takes a few seconds.`,
       confirmLabel: 'Publish',
     })
     if (!confirmed) return
@@ -78,6 +88,8 @@ export function PublishPage() {
       // D4: show what is live and running now.
       status.reload()
     } finally {
+      // Spec 025 I11: what a publish would change is different now, whatever happened.
+      preview.reload()
       setPublishing(false)
     }
   }
@@ -85,9 +97,12 @@ export function PublishPage() {
   const editor = canEdit(user.role)
   const action =
     editor && ready ? (
-      <Button aria-disabled={busy || undefined} onClick={() => void publish()}>
-        {publishing ? 'Publishing…' : 'Publish'}
-      </Button>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+        {nothingToPublish ? <Muted id={nothingId}>Nothing to publish</Muted> : null}
+        <Button aria-disabled={busy || undefined} aria-describedby={nothingToPublish ? nothingId : undefined} onClick={() => void publish()}>
+          {publishing ? 'Publishing…' : 'Publish'}
+        </Button>
+      </Stack>
     ) : null
 
   return (
@@ -102,6 +117,11 @@ export function PublishPage() {
         {status.status === 'loading' ? <LoadState /> : null}
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
+      </SectionCard>
+      <SectionCard title="Preview" sx={{ mt: 2 }}>
+        {preview.status === 'loading' ? <LoadState /> : null}
+        {preview.status === 'error' ? <LoadFailure message={errorMessage(preview.error)} onRetry={preview.reload} /> : null}
+        {previewed ? <RevisionPreview preview={previewed} /> : null}
       </SectionCard>
     </>
   )

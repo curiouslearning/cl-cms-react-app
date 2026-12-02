@@ -58,7 +58,7 @@ fail, then implements (Red → Green).
 
 ## Phase 3: User Story 1 — preview and publish (P1)
 
-- [ ] T006 [US1] `RevisionPreview.tsx` and its wiring in `PublishPage.tsx`: the Preview card (compared revision,
+- [X] T006 [US1] `RevisionPreview.tsx` and its wiring in `PublishPage.tsx`: the Preview card (compared revision,
   changes by language, problems, load failure with retry), Publish `aria-disabled` and described by "Nothing to
   publish", confirm with the counts (I3, I4), preview and history reloaded after a publish. Tests in
   `src/features/publish/components/PublishHistory.spec.tsx` (AC1, AC2, AC3, AC8 nothing to publish / preview with
