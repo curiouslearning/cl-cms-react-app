@@ -400,6 +400,21 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     await waitFor(async () => expect(await rollbackButton(1)).toHaveAttribute('aria-disabled', 'true'))
   })
 
+  it('keeps the loaded pages and the focus after a rollback from a later page (T013)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withManyRevisions(defaultSeed(), 22) })
+    await historyItems()
+    await userEvent.click((await region('History')).getByRole('button', { name: 'Show more revisions' }))
+    await waitFor(async () => expect(await historyItems()).toHaveLength(25))
+    const button = await rollbackButton(1)
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    await screen.findByText(/^Rolled back to revision 1 as revision 26/)
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 26'))
+    expect(await historyItems()).toHaveLength(26)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Roll back to this: revision 1' })).toHaveFocus())
+  })
+
   it('has no accessibility violations with the confirmation open and after a refused rollback', async () => {
     const { container, controls } = renderApp({ url: '/publish', signedInAs: 'user' })
     await userEvent.click(await rollbackButton(1))

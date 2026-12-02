@@ -80,7 +80,7 @@ export function PublishPage() {
   /** Reads everything an action changes (spec 021 D4, spec 025 I11). */
   const readAgain = () => {
     preview.reload()
-    history.first.reload()
+    history.reload()
   }
 
   const rollback = async (target: RevisionListItem) => {

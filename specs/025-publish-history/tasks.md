@@ -87,6 +87,9 @@ fail, then implements (Red → Green).
 - [X] T012 Fix T006 (review M1): with nothing to publish because no language can be published, the preview says so
   instead of "the live revision already has the current content" (`RevisionPreview.tsx`, tests in
   `PublishHistory.spec.tsx`).
+- [X] T013 Fix T008/T009 (review M2): after a publish or rollback the history is read again with as many revisions
+  as were shown, in one page, so pages loaded with "Show more" and the focus on their "Roll back to this" stay
+  (`useRevisionHistory.ts`, `PublishPage.tsx`).
 
 ## Dependencies
 

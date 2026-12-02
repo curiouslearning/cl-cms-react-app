@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { CmsApi, RevisionList, RevisionListItem } from '@/shared/api'
 import { errorMessage } from '@/shared/api'
@@ -6,6 +6,9 @@ import { useAsync, type AsyncResult } from '@/shared/hooks/useAsync'
 
 /** History page size (spec 025, I12). */
 export const HISTORY_PAGE = 20
+
+/** The API's largest page (`limit` 1–200). */
+const MAX_PAGE = 200
 
 interface More {
   /** The first page these were loaded after: when it is read again, they are dropped. */
@@ -21,14 +24,18 @@ export interface RevisionHistory {
   readonly loadingMore: boolean
   readonly moreError: string | null
   readonly showMore: () => void
+  /** Reads the history again with as many revisions as are loaded now, so the pages shown stay (T013). */
+  readonly reload: () => void
 }
 
 /**
- * The revision history a page at a time (spec 025, FR-010): the first page reloads with `first.reload()` (after a
- * publish or rollback), which drops the pages loaded after it.
+ * The revision history a page at a time (spec 025, FR-010). `reload()` (after a publish or rollback) reads again as
+ * many revisions as are shown, in one page, so the list and the focus in it stay (T013).
  */
 export function useRevisionHistory(api: CmsApi): RevisionHistory {
-  const first = useAsync(() => api.revisions.list({ limit: HISTORY_PAGE, offset: 0 }), [api])
+  // How many revisions the next read of the first page asks for: one page, or all those loaded when reloading.
+  const firstLimit = useRef(HISTORY_PAGE)
+  const first = useAsync(() => api.revisions.list({ limit: firstLimit.current, offset: 0 }), [api])
   const [more, setMore] = useState<More>({ after: null, items: [] })
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState<string | null>(null)
@@ -54,5 +61,11 @@ export function useRevisionHistory(api: CmsApi): RevisionHistory {
     )
   }
 
-  return { first, items, total: page?.total ?? 0, loadingMore, moreError, showMore }
+  const reload = () => {
+    // One more than loaded, so a revision the action just made doesn't push the last one shown off the page.
+    firstLimit.current = Math.min(MAX_PAGE, Math.max(HISTORY_PAGE, items.length + 1))
+    first.reload()
+  }
+
+  return { first, items, total: page?.total ?? 0, loadingMore, moreError, showMore, reload }
 }
