@@ -58,7 +58,7 @@ Out of scope (each with its reason):
 ### Interpretations made in this spec (from the ticket, the contract and spec 021; none is a new product decision)
 
 - **I1. "Nothing to publish"** is the API's `anythingToPublish: false` (spec 036 I8: no publishable language, or no
-  change). The page does not compute it.
+  change). The page does not compute it; it says which of the two it is from the summary's language count (T012).
 - **I2. "Disabled"** keeps spec 021's pattern: the button stays focusable and is `aria-disabled` (spec 021 T013), and
   "Nothing to publish" is shown next to it and read as its description.
 - **I3. When the preview can't be read** (a load failure, or `422 V2_INVALID_FILE` from the generator), the page says
@@ -213,6 +213,8 @@ revision and the refusals.
   answer from before MUST NOT replace a newer one.
 - **FR-020**: Component tests MUST cover nothing to publish, a preview with changes, a rollback, a refused rollback and
   the rollback banner; the new sections MUST pass jest-axe.
+- **FR-022** (review, T019): The preview MUST be readable again on request ("Refresh preview"), so content changed
+  while the page is open is not blocked by a stale "Nothing to publish".
 - **FR-021**: The client MUST offer the preview, the history page, one revision (with JSON for admins) and the rollback
   over HTTP and in the mock, matching the copied contract; the mock MUST produce every rollback outcome above.
 

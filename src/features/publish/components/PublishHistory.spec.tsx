@@ -112,6 +112,17 @@ describe('PublishPage: preview (spec 025, US1)', () => {
     expect(preview.getByRole('list', { name: 'Changes by language' })).toHaveTextContent('en: Dropped: no longer Active')
   })
 
+  it('reads the preview again on "Refresh preview", so a stale "Nothing to publish" doesn\'t block Publish (T019)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setPreview(nothing) })
+    const preview = await region('Preview')
+    await waitFor(() => expect(publishButton()).toHaveAttribute('aria-disabled', 'true'))
+    // Someone changes the CMS content meanwhile.
+    controls.setPreview(null)
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
+    expect(await preview.findByRole('list', { name: 'Changes by language' })).toBeInTheDocument()
+    expect(publishButton()).not.toHaveAttribute('aria-disabled')
+  })
+
   it('says in the confirmation how many languages and apps will be live (AC3)', async () => {
     renderApp({ url: '/publish', signedInAs: 'admin' })
     await (await region('Preview')).findByRole('list', { name: 'Changes by language' })

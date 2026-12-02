@@ -102,6 +102,8 @@ fail, then implements (Red → Green).
   described Publish button; the one-action-at-a-time test holds the rollback with a promise it resolves itself and
   double-activates the button; the history's editor buttons, enabled and disabled, pass jest-axe for both editor roles
   (`PublishHistory.spec.tsx`).
+- [X] T019 Fix T006 (review L3): a "Refresh preview" button on the Preview card reads the preview again, so content
+  changed while the page is open can be published without reloading the page (`PublishPage.tsx`).
 
 ## Dependencies
 

@@ -186,7 +186,18 @@ export function PublishPage() {
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
       </SectionCard>
-      <SectionCard title="Preview" sx={{ mt: 2 }}>
+      <SectionCard
+        title="Preview"
+        sx={{ mt: 2 }}
+        // T019: the CMS content can change while the page is open; the preview is read again on request.
+        action={
+          preview.status === 'error' ? null : (
+            <Button variant="outline" size="sm" onClick={preview.reload}>
+              Refresh preview
+            </Button>
+          )
+        }
+      >
         {preview.status === 'loading' ? <LoadState /> : null}
         {preview.status === 'error' ? <LoadFailure message={errorMessage(preview.error)} onRetry={preview.reload} /> : null}
         {previewed ? <RevisionPreview preview={previewed} /> : null}
