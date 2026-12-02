@@ -53,7 +53,7 @@ fail, then implements (Red → Green).
 - [X] T004 [US3] `readRollbackError` in `src/shared/api/revisionErrors.ts` (+ spec) and
   `src/features/publish/model/rollbackOutcome.ts` (+ spec): plain words for each rollback outcome, missing files
   grouped by app (AC6), success sentence (I10).
-- [ ] T005 [P] [US1] `src/features/publish/model/previewWords.ts` (+ spec): plain words for change kinds, drop reasons,
+- [X] T005 [P] [US1] `src/features/publish/model/previewWords.ts` (+ spec): plain words for change kinds, drop reasons,
   pack changes, field lists and problems (I13).
 
 ## Phase 3: User Story 1 — preview and publish (P1)
