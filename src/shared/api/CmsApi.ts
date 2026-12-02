@@ -19,6 +19,7 @@ import type {
   ContentInput,
   ContentPatch,
   ContentRef,
+  DeleteVersionResult,
   ContentSummary,
   ContentVersion,
   ContentVersionSummary,
@@ -156,6 +157,13 @@ export interface ContentApi {
   inventory(): Promise<InventoryItem[]>
   engines(): Promise<Engine[]>
   setOrientation(engineSlug: string, orientation: Orientation): Promise<Orientation>
+  /** Spec 023: sets "Can be played offline"; resolves to the saved value. */
+  setCacheable(engineSlug: string, cacheable: boolean): Promise<boolean>
+  /**
+   * Spec 023 (CLT-213): deletes one version. Without `force` a version the live revision uses is refused with 409
+   * `VERSION_IS_LIVE` (`details.liveRevision`).
+   */
+  deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
   updateNotes(itemId: string, versionNotes: string): Promise<string>
   promote(itemId: string): Promise<void>

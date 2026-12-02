@@ -9,8 +9,6 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     ['/apps/40000000-0000-4000-8000-000000000001/edit', ['Games', 'Game library']],
     ['/inventory', ['Games', 'Content versions']],
     ['/upload', ['Games', 'Upload content']],
-    ['/manifests', ['Release', 'Manifests']],
-    ['/manifests/abc', ['Release', 'Manifests']],
     ['/publish', ['Release', 'Publish']],
     ['/tokens', ['Advanced', 'MCP & developer tools']],
     ['/users', ['Advanced', 'Users']],

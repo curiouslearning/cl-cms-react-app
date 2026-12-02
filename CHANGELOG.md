@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Content versions for Manifest v2** ([spec](specs/023-inventory-v2/spec.md), CLT-215): the page no longer shows a
+  development/production badge or promote/demote; the newest version of each pack slot (the one the next Publish uses)
+  is marked "goes live on next Publish". Each engine has a **Can be played offline** switch next to its orientation
+  (editors; contributors see a tag), saved through `CmsApi.content.setCacheable` (`PATCH /api/engines/{slug}`). Each
+  version has **Delete this version** (editors) with a confirmation; when the live revision uses it, a second dialog
+  explains and offers "Delete anyway", and the toast says to publish again (`CmsApi.content.deleteVersion`,
+  `DELETE /api/content-items/{id}[?force=true]`). `Engine.cacheable` is decoded (default `true`).
+- **Manifests hidden** (CLT-215): the Manifests menu entry is gone and `/manifests*` links land on the languages list;
+  the Users page drops "Auto-add manifest"; upload toasts say "uploaded (vN). It goes live on the next Publish."
+  instead of naming the development channel. The hidden pages and promote/demote code stay until CLT-221 deletes them.
+
 - **Language assets** ([spec](specs/020-language-assets/spec.md), CLT-130): a new page (Content versions → Asset
   requirements → Language assets, `/inventory/requirements/language-assets`) shows, for the picked language (the
   header's by default), whether Publish ships it, its estimated download (how many assets, their known size, how many

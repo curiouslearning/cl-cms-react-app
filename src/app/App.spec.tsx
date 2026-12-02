@@ -78,10 +78,29 @@ describe('App shell and routing (US1)', () => {
   })
 
   it('signs in from the sign-in screen and lands on the requested section', async () => {
-    const { router } = renderApp({ url: '/manifests' })
+    const { router } = renderApp({ url: '/publish' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
+  })
+})
+
+describe('Manifest v2: the Manifests pages are hidden (spec 023, US1, FR-002)', () => {
+  it.each(['/manifests', '/manifests/new', '/manifests/mf-hindi-pilot'])('sends %s to the languages list', async (url) => {
+    const { router } = renderApp({ url, signedInAs: 'user' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/languages')
+    expect(screen.queryByRole('heading', { name: 'Manifests' })).not.toBeInTheDocument()
+  })
+
+  it('replaces the manifests address in history, so Back does not return to it', async () => {
+    const { router } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await screen.findByRole('heading', { level: 1, name: 'Publish' })
+    await router.navigate('/manifests/mf-hindi-pilot')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    await router.navigate(-1)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
   })
 })
 
@@ -108,12 +127,12 @@ describe('Server unavailable vs signed out (US1)', () => {
   })
 
   it('continues to the requested section on retry when the server is back and I have a session', async () => {
-    const { controls, router } = renderApp({ url: '/manifests', signedInAs: 'user', beforeRender: (c) => c.setOffline(true) })
+    const { controls, router } = renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setOffline(true) })
     await unavailable()
     controls.setOffline(false)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
   })
 
   it('goes to sign-in on retry when I have no session, then on to the requested section', async () => {
@@ -261,32 +280,32 @@ describe('Keyboard-only main flows (US4)', () => {
 describe('Against the CMS API over HTTP (spec 003, US1)', () => {
   it('offers the role picker when the server uses mock sign-in, signs in on the server and opens the section', async () => {
     const { server, router } = renderHttpApp({
-      url: '/manifests',
+      url: '/tokens',
       routes: {
         'GET /api/me': { json: fx.signedOutJson },
         'POST /api/session': { status: 201, json: fx.signedInJson },
-        'GET /api/manifests': { json: [] },
+        'GET /api/mcp-tokens': { json: [] },
         'GET /api/publishing': { json: fx.deliveryStatusJson },
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'MCP & developer tools' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/tokens')
     expect(within(screen.getByRole('region', { name: 'Account' })).getByText('Ed Itor')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST' && c.path === '/api/session')?.body).toEqual({ role: 'user' })
   })
 
   it('signs out on the server and returns to the sign-in screen', async () => {
     const { server } = renderHttpApp({
-      url: '/manifests',
+      url: '/tokens',
       routes: {
         'GET /api/me': { json: fx.signedInJson },
         'DELETE /api/session': { status: 204 },
-        'GET /api/manifests': { json: [] },
+        'GET /api/mcp-tokens': { json: [] },
         'GET /api/publishing': { json: fx.deliveryStatusJson },
       },
     })
-    await screen.findByRole('heading', { name: 'Manifests' })
+    await screen.findByRole('heading', { level: 1, name: 'MCP & developer tools' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/session')).toBe(true)
@@ -363,8 +382,6 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
     'GET /api/engines': { json: [fx.engineJson] },
-    'GET /api/manifests': { json: [fx.manifestSummaryJson] },
-    [`GET /api/manifests/${fx.manifestSummaryJson.id}`]: { json: fx.manifestJson },
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
     'GET /api/core-slugs': { json: [fx.coreSlugJson] },
     'GET /api/mcp-tokens': { json: [fx.tokenJson] },
@@ -380,11 +397,6 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
     await userEvent.click(within(nav()).getByRole('link', { name: 'Content versions' }))
     expect(await main().findByRole('heading', { name: 'Content versions' })).toBeInTheDocument()
     expect(await main().findAllByText(/Word Garden/)).not.toHaveLength(0)
-
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
-    await userEvent.click(await main().findByRole('link', { name: 'Swahili' }))
-    // The public address is the one the server reported.
-    expect(await main().findByText(fx.manifestSummaryJson.publicUrl)).toBeInTheDocument()
 
     await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     expect(await main().findByRole('heading', { name: 'Publish' })).toBeInTheDocument()
@@ -495,7 +507,7 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
     await userEvent.upload(lang.getByLabelText('ZIP file'), new File([new Uint8Array(3000)], 'sw.zip', { type: 'application/zip' }))
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), new File(['png'], 'icon.png', { type: 'image/png' }))
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(await screen.findByText('Language pack uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Language pack uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     const upload = api.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
     expect(upload?.form?.get('kind')).toBe('lang')
     expect(upload?.form?.get('langCode')).toBe('sw')
@@ -530,40 +542,6 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
   })
 })
 
-describe('Against the CMS API over HTTP: unknown user types survive a save (spec 003, T031)', () => {
-  it('shows an unknown user type as such and sends it back unchanged when the manifest is saved', async () => {
-    const id = fx.manifestSummaryJson.id
-    const other = {
-      ...fx.manifestJson,
-      type: 'other',
-      langCode: null,
-      name: 'Pilot',
-      entries: [{ ...fx.manifestEntryJson, userType: 'teacher' }],
-    }
-    const { server } = renderHttpApp({
-      url: `/manifests/${id}`,
-      routes: {
-        'GET /api/me': { json: fx.signedInJson },
-        'GET /api/publishing': { json: fx.deliveryStatusJson },
-        'GET /api/languages': { json: [fx.languageJson] },
-        'GET /api/languages/_states': { json: fx.languageStatesJson },
-        'GET /api/content-items': { json: [fx.contentItemJson] },
-        [`GET /api/manifests/${id}`]: { json: other },
-        [`PATCH /api/manifests/${id}`]: { json: { ...other, name: 'Pilot renamed' } },
-      },
-    })
-    const userType = await screen.findByLabelText('User type')
-    expect(userType).toHaveDisplayValue('(unknown: teacher)')
-    const name = screen.getByLabelText('Name / title')
-    await userEvent.clear(name)
-    await userEvent.type(name, 'Pilot renamed')
-    await userEvent.click(screen.getByRole('button', { name: 'Save manifest' }))
-    expect(await screen.findByText('Manifest saved')).toBeInTheDocument()
-    const patch = server.calls.find((c) => c.method === 'PATCH')
-    expect(patch?.body).toMatchObject({ name: 'Pilot renamed', entries: [{ userType: 'teacher' }] })
-  })
-})
-
 describe('Against the CMS API over HTTP: engine and core uploads, resubmission and refusals (spec 003, T037)', () => {
   const storybook = {
     ...fx.reservedEngineJson,
@@ -589,7 +567,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     await userEvent.selectOptions(await engine.findByLabelText('Reserved engine slug'), 'wordgarden')
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     const upload = server.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
     expect(upload?.form?.get('kind')).toBe('engine')
     expect(upload?.form?.get('engineSlug')).toBe('wordgarden')
@@ -603,7 +581,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     await userEvent.type(core.getByLabelText('Core title'), 'The Lion')
     await userEvent.upload(core.getByLabelText('ZIP file'), zip())
     await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
-    expect(await screen.findByText('Core content uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Core content uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     const upload = server.calls.find((c) => c.method === 'POST' && c.path === '/api/content-items')
     expect(upload?.form?.get('kind')).toBe('core')
     expect(upload?.form?.get('bookSlug')).toBe('the-lion')
@@ -627,7 +605,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
     expect(await screen.findByText("Can't reach the CMS server. Check your connection and try again.")).toBeInTheDocument()
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (development)')).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
     const keys = server.calls.filter((c) => c.method === 'POST' && c.path === '/api/content-items').map((c) => c.headers['idempotency-key'])
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBe(keys[1])

@@ -105,7 +105,7 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
                   No content yet.
                 </Typography>
               ) : null}
-              <Box component="ul" aria-label={`${engine.title} content`} sx={listSx}>
+              <Box component="ul" tabIndex={-1} aria-label={`${engine.title} content`} sx={listSx}>
                 <Lines items={engine.engineItems} label={() => 'Engine runtime'} renderItem={renderItem} />
                 {engine.cores.map((core) => (
                   <Box component="li" key={core.slug} sx={{ listStyle: 'none' }}>
@@ -118,7 +118,7 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
                           Empty
                         </Typography>
                       ) : (
-                        <Box component="ul" aria-label={`${core.title} content`} sx={{ ...listSx, pb: 1 }}>
+                        <Box component="ul" tabIndex={-1} aria-label={`${core.title} content`} sx={{ ...listSx, pb: 1 }}>
                           <Lines items={core.coreItems} label={() => 'Core pack'} renderItem={renderItem} />
                           <Lines items={core.langs} label={languageName} renderItem={renderItem} />
                         </Box>

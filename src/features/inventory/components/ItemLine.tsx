@@ -8,20 +8,19 @@ import type { ReactNode } from 'react'
 import type { InventoryItem } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 
 export interface ItemLineProps {
   readonly item: InventoryItem
   readonly label: string
   /** Leading slot (the language-pack preview thumbnail). */
   readonly thumbnail?: ReactNode
-  /** The channel badge; defaults to a plain, read-only badge. */
-  readonly channel?: ReactNode
+  /** Spec 023 (D1): the newest version of its slot, which the next Publish uses. */
+  readonly newest?: boolean
   /** Opens the version-notes editor; absent for read-only viewers. */
   readonly onEditNotes?: (item: InventoryItem) => void
-}
-
-export function ChannelBadge({ status }: { readonly status: InventoryItem['status'] }) {
-  return <Badge variant={status === 'production' ? 'success' : 'warning'}>{status}</Badge>
+  /** Spec 023 (US4): "Delete this version"; absent for read-only viewers. */
+  readonly onDelete?: (item: InventoryItem, opener: HTMLElement) => void
 }
 
 /** A text-style button (MUI `Link` rendered as `<button>`): dotted underline, theme focus outline. */
@@ -41,8 +40,11 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
   )
 }
 
-/** One content item in the inventory tree: label, version, channel, size and version notes. */
-export function ItemLine({ item, label, thumbnail, channel, onEditNotes }: ItemLineProps) {
+/**
+ * One content item in the inventory tree: label, version, size, whether the next Publish uses it, and version notes.
+ * Manifest v2 (spec 023) has no development/production channel, so none is shown.
+ */
+export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, onDelete }: ItemLineProps) {
   const notesLabel = `${label} v${item.version}`
   return (
     <Box component="li" sx={{ listStyle: 'none', borderTop: 1, borderColor: 'divider', py: 0.75, pl: 2, '&:first-of-type': { borderTop: 0 } }}>
@@ -52,7 +54,17 @@ export function ItemLine({ item, label, thumbnail, channel, onEditNotes }: ItemL
           {label}
         </Box>{' '}
         <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-          <span>v{item.version}</span> {channel ?? <ChannelBadge status={item.status} />} <span>{fmtBytes(item.size)}</span>
+          <span>v{item.version}</span> <span>{fmtBytes(item.size)}</span>{' '}
+          {newest ? (
+            <Badge variant="success" title="The next Publish uses this version">
+              goes live on next Publish
+            </Badge>
+          ) : null}
+          {onDelete ? (
+            <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>
+              Delete this version
+            </Button>
+          ) : null}
         </Stack>
       </Stack>
       {item.versionNotes ? (

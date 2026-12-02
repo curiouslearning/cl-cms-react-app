@@ -73,10 +73,10 @@ describe('narrow screens: the navigation drawer (spec 015, US2 scenarios 8 and 9
     const { router } = await shell()
     await userEvent.click(menuButton())
     const drawer = await screen.findByRole('dialog')
-    await userEvent.click(within(drawer).getByRole('link', { name: 'Manifests' }))
+    await userEvent.click(within(drawer).getByRole('link', { name: 'Publish' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
     expect(menuButton()).toHaveFocus()
   })
 

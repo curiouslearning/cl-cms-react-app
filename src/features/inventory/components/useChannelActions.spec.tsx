@@ -1,12 +1,38 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { useApi } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
 import { renderRoute } from '@/test/render'
 
-import { InventoryPage } from './InventoryPage'
+import { buildTree } from '../model/buildTree'
+import { ChannelButton } from './ChannelButton'
+import { InventoryTree } from './InventoryTree'
+import { useChannelActions } from './useChannelActions'
+
+/**
+ * Spec 023 (CLT-215): the Content versions page no longer offers promote/demote, so the hidden hook is tested on the
+ * tree it used to drive. CLT-221 deletes the hook, the button and this spec.
+ */
+function ChannelHarness() {
+  const api = useApi()
+  const result = useAsync(() => api.content.inventory(), [api])
+  const channel = useChannelActions(result.reload)
+  if (result.status !== 'ready') return null
+  return (
+    <InventoryTree
+      engines={buildTree(result.data)}
+      renderItem={(item, label) => (
+        <li>
+          <ChannelButton item={item} label={label} onToggle={(i) => void channel.toggle(i)} />
+        </li>
+      )}
+    />
+  )
+}
 
 const setup = async () => {
-  const view = renderRoute(<InventoryPage />, { path: '/inventory', role: 'user' })
+  const view = renderRoute(<ChannelHarness />, { path: '/inventory', role: 'user' })
   await screen.findByRole('list', { name: 'Word Garden content' })
   return view
 }

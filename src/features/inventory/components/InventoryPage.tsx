@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import Stack from '@mui/material/Stack'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterDomLink } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -11,13 +12,26 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { buildTree } from '../model/buildTree'
-import { ChannelButton } from './ChannelButton'
+import { newestVersionIds } from '../model/newestVersions'
+import { CacheableControl } from './CacheableControl'
 import { InventoryTree } from './InventoryTree'
 import { ItemLine } from './ItemLine'
 import { NotesDialog } from './NotesDialog'
 import { OrientationControl } from './OrientationControl'
 import { PreviewThumb } from './PreviewThumb'
-import { useChannelActions } from './useChannelActions'
+import { useDeleteVersion } from './useDeleteVersion'
+
+/** Where focus may go after the version line `opener` sits in is deleted, nearest first (T013). */
+function focusTargets(opener: HTMLElement | null): HTMLElement[] {
+  const targets: HTMLElement[] = []
+  const list = opener?.closest('ul')
+  if (list instanceof HTMLElement) targets.push(list)
+  for (let group = opener?.closest('details'); group; group = group.parentElement?.closest('details')) {
+    const summary = group.querySelector<HTMLElement>(':scope > summary')
+    if (summary) targets.push(summary)
+  }
+  return targets
+}
 
 export function InventoryPage() {
   const api = useApi()
@@ -29,7 +43,22 @@ export function InventoryPage() {
     return { items, engines }
   }, [api])
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
-  const channel = useChannelActions(result.reload)
+  // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
+  const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
+  // T013: drop a deleted version in place (a reload re-mounts the tree, closing books and losing focus), then move
+  // focus from the gone button to the nearest thing still there: its list, else its book's summary, else its engine's
+  // (a book with no version left leaves the tree).
+  const deleteOpener = useRef<HTMLElement | null>(null)
+  const focusAfterDelete = useRef<readonly HTMLElement[]>([])
+  const deleteVersion = useDeleteVersion((deleted) => {
+    focusAfterDelete.current = focusTargets(deleteOpener.current)
+    result.setData((d) => ({ ...d, items: d.items.filter((i) => i.id !== deleted.id) }))
+  })
+  useEffect(() => {
+    const targets = focusAfterDelete.current
+    focusAfterDelete.current = []
+    targets.find((t) => t.isConnected)?.focus()
+  }, [result])
   const [notesItem, setNotesItem] = useState<InventoryItem | null>(null)
   const [previewId, setPreviewId] = useState<string | null>(null)
 
@@ -43,6 +72,29 @@ export function InventoryPage() {
       toast.show(`Orientation set to ${saved}`)
     } catch (e) {
       toast.show(`Failed: ${errorMessage(e)}`, 'error')
+    }
+  }
+
+  const cacheableOf = (slug: string): boolean =>
+    (result.status === 'ready' ? result.data.engines.find((e) => e.slug === slug)?.cacheable : undefined) ?? true
+
+  // Spec 023 (US3): one save at a time per engine; the switch shows the saved value, or the old one after a failure.
+  const [savingCacheable, setSavingCacheable] = useState<ReadonlySet<string>>(new Set())
+  const setCacheable = async (slug: string, title: string, cacheable: boolean) => {
+    if (savingCacheable.has(slug)) return
+    setSavingCacheable((s) => new Set(s).add(slug))
+    try {
+      const saved = await api.content.setCacheable(slug, cacheable)
+      result.setData((d) => ({ ...d, engines: d.engines.map((e) => (e.slug === slug ? { ...e, cacheable: saved } : e)) }))
+      toast.show(saved ? `${title} can now be played offline` : `${title} can no longer be played offline`)
+    } catch (e) {
+      toast.show(`Failed: ${errorMessage(e)}`, 'error')
+    } finally {
+      setSavingCacheable((s) => {
+        const next = new Set(s)
+        next.delete(slug)
+        return next
+      })
     }
   }
 
@@ -67,16 +119,25 @@ export function InventoryPage() {
           <InventoryTree
             engines={tree}
             renderOrientation={(engine) => (
-              <OrientationControl
-                engineTitle={engine.title}
-                value={orientationOf(engine.slug)}
-                {...(staff ? { onChange: (o: Orientation) => void setOrientation(engine.slug, o) } : {})}
-              />
+              <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                <OrientationControl
+                  engineTitle={engine.title}
+                  value={orientationOf(engine.slug)}
+                  {...(staff ? { onChange: (o: Orientation) => void setOrientation(engine.slug, o) } : {})}
+                />
+                <CacheableControl
+                  engineTitle={engine.title}
+                  value={cacheableOf(engine.slug)}
+                  busy={savingCacheable.has(engine.slug)}
+                  {...(staff ? { onChange: (c: boolean) => void setCacheable(engine.slug, engine.title, c) } : {})}
+                />
+              </Stack>
             )}
             renderItem={(item, label) => (
               <ItemLine
                 item={item}
                 label={label}
+                newest={newest.has(item.id)}
                 {...(item.kind === 'lang'
                   ? {
                       thumbnail: (
@@ -84,12 +145,10 @@ export function InventoryPage() {
                       ),
                     }
                   : {})}
-                {...(staff
-                  ? {
-                      channel: <ChannelButton item={item} label={label} onToggle={(i) => void channel.toggle(i)} />,
-                      onEditNotes: setNotesItem,
-                    }
-                  : {})}
+                {...(staff ? { onEditNotes: setNotesItem, onDelete: (i: InventoryItem, opener: HTMLElement) => {
+                        deleteOpener.current = opener
+                        void deleteVersion(i, label)
+                      }, } : {})}
               />
             )}
           />
