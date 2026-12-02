@@ -39,7 +39,7 @@ fail, then implements (Red → Green).
 
 ## Phase 2: Foundational (client, mock, refusals)
 
-- [ ] T002 [US1, US2, US3] Client: types (`rollbackOf`, warning `langCode`, preview, list, detail) in
+- [X] T002 [US1, US2, US3] Client: types (`rollbackOf`, warning `langCode`, preview, list, detail) in
   `src/shared/api/types.ts`; `RevisionsApi.preview/list/get/rollback` in `src/shared/api/CmsApi.ts`; decoders and
   calls in `src/shared/api/http/revisions.ts`; fixtures in `src/test/contractFixtures.ts`; tests in
   `src/shared/api/http/revisions.spec.ts` and the four rows in `src/shared/api/http/createHttpApi.spec.ts` (rollback

@@ -90,6 +90,9 @@ import type {
   RequirementVersionSummary,
   LiveRevision,
   Revision,
+  RevisionDetail,
+  RevisionList,
+  RevisionPreview,
 } from './types'
 
 /**
@@ -473,4 +476,15 @@ export interface RevisionsApi {
    * `code` and `details` (read them with `readPublishError`); no answer rejects with `NetworkError`.
    */
   publish(): Promise<Revision>
+  /** Spec 025: what a publish now would change (anyone signed in); 422 `V2_INVALID_FILE` when the data can't be generated. */
+  preview(): Promise<RevisionPreview>
+  /** Spec 025: a page of the history, highest number first. */
+  list(page: { readonly limit: number; readonly offset: number }): Promise<RevisionList>
+  /** Spec 025: one revision with its files; `json: true` adds their stored JSON (admins only, else 403). 404 unknown. */
+  get(number: number, options?: { readonly json?: boolean }): Promise<RevisionDetail>
+  /**
+   * Spec 025: puts an earlier published revision's files back as a new revision (editors, session only). A refusal
+   * rejects with `ApiError` (read it with `readRollbackError`); no answer rejects with `NetworkError`.
+   */
+  rollback(number: number): Promise<Revision>
 }

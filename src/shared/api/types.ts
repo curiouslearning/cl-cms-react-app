@@ -1408,10 +1408,15 @@ export interface RevisionSummary {
   readonly appCount: number
 }
 
-/** A warning stored on a revision; `CDN_PURGE_FAILED` is the one the API sends today (others are kept as text). */
+/**
+ * A warning stored on a revision: `CDN_PURGE_FAILED`, or `RESTORED_INACTIVE_LANGUAGE` with its `langCode` (a rollback put
+ * back a language that isn't active in the CMS, spec 025); others are kept as text.
+ */
 export interface RevisionWarning {
   readonly code: string
   readonly message: string
+  /** The restored language, for `RESTORED_INACTIVE_LANGUAGE`; `null` or absent otherwise. */
+  readonly langCode?: string | null
 }
 
 /** A publish attempt (`POST /api/revisions`'s 201, `GET /api/revisions/live`'s `live`). */
@@ -1425,6 +1430,8 @@ export interface Revision {
   /** `null` while running or when it failed before counting. */
   readonly summary: RevisionSummary | null
   readonly warnings: readonly RevisionWarning[]
+  /** The revision a rollback put back (spec 025); `null` for a publish, and when the API doesn't send it yet. */
+  readonly rollbackOf: number | null
 }
 
 /** A publish started less than 10 minutes ago that is still running. */
@@ -1451,4 +1458,103 @@ export interface MissingFile {
   readonly appId: string | null
   readonly engine: string | null
   readonly packId: string | null
+}
+
+// ── Revisions: preview, history and rollback (spec 025, CLT-222; the API's spec 036) ──
+
+/** A revision in the history: a failed one carries its error's code and message. */
+export interface RevisionListItem extends Revision {
+  readonly error: { readonly code: string; readonly message: string } | null
+}
+
+/** `GET /api/revisions`: one page, highest number first; `total` counts every revision. */
+export interface RevisionList {
+  readonly items: readonly RevisionListItem[]
+  readonly total: number
+  readonly limit: number
+  readonly offset: number
+}
+
+/** `GET /api/revisions/{number}`: its files in write order; `json` only when an admin asked for it. */
+export interface RevisionDetail extends RevisionListItem {
+  readonly files: readonly { readonly path: string; readonly json?: unknown }[]
+}
+
+/** How a language or an app differs between the live files and the ones a publish would write. */
+export type RevisionChangeKind = 'added' | 'dropped' | 'changed'
+
+/** Why a published language would leave: draft or retired now, no publishable app, or deleted from the CMS. */
+export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted'
+
+export type RevisionPackKind = 'engine' | 'core' | 'lang'
+
+/** One side of a pack change: the content item id and, when the CMS still has it, its version. */
+export interface RevisionPackSide {
+  readonly id: string
+  readonly version: number | null
+}
+
+/** The pack of one kind an app uses changed; a `null` side means the app had, or will have, none of that kind. */
+export interface RevisionPackChange {
+  readonly kind: RevisionPackKind
+  readonly from: RevisionPackSide | null
+  readonly to: RevisionPackSide | null
+}
+
+export interface RevisionAppChange {
+  readonly appId: string
+  /** The title app users get (the old one for a dropped app). */
+  readonly title: string
+  readonly change: RevisionChangeKind
+  readonly titleChange: { readonly from: string; readonly to: string } | null
+  readonly packs: readonly RevisionPackChange[]
+  /** Other changed fields: `engine`, `book`, `url`, `orientation`, `userType`, `cacheable`, `icon`. */
+  readonly fields: readonly string[]
+}
+
+export interface RevisionLanguageChange {
+  readonly langCode: string
+  readonly change: RevisionChangeKind
+  /** Only for a dropped language. */
+  readonly reason: RevisionDropReason | null
+  /** Changed index fields (`name`, `nativeName`, `englishName`, `script`, `direction`) and `assets`. */
+  readonly fields: readonly string[]
+  /** Added, dropped and changed apps: new order first, then the dropped ones. */
+  readonly apps: readonly RevisionAppChange[]
+  /** The old and new app order, when it changed. */
+  readonly order: { readonly from: readonly string[]; readonly to: readonly string[] } | null
+}
+
+/** A pack a problem names. */
+export interface RevisionPackRef {
+  readonly id: string
+  readonly kind: RevisionPackKind
+  readonly version: number
+}
+
+/** Why an app switched on in an active language can't be published; an unknown code is kept by its code alone. */
+export type RevisionAppProblem =
+  | { readonly code: 'missing-runtime'; readonly missing: 'engine-pack' | 'engine-record' }
+  | { readonly code: 'invalid-engine-settings'; readonly field: string; readonly reason: string }
+  | { readonly code: 'missing-book-pack'; readonly bookSlug: string }
+  | { readonly code: 'missing-icon'; readonly pack: RevisionPackRef }
+  | { readonly code: 'pack-not-ready'; readonly pack: RevisionPackRef }
+  | { readonly code: 'other'; readonly sent: string }
+
+export interface RevisionPreviewProblem {
+  readonly langCode: string
+  readonly appId: string
+  readonly problem: RevisionAppProblem
+}
+
+/** `GET /api/revisions/preview`: what a publish now would change; nothing is written or recorded. */
+export interface RevisionPreview {
+  /** The live revision compared against; `null` before the first publish. */
+  readonly comparedTo: { readonly number: number; readonly rollbackOf: number | null } | null
+  /** What a publish now would make live. */
+  readonly summary: RevisionSummary
+  /** At least one language would be published and something changed. */
+  readonly anythingToPublish: boolean
+  readonly changes: readonly RevisionLanguageChange[]
+  readonly problems: readonly RevisionPreviewProblem[]
 }

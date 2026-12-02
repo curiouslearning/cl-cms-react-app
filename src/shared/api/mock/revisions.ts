@@ -27,7 +27,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
 
   const recordFailed = (number: number, startedAt: string) => {
     const startedBy = rt.actor() ?? ''
-    rt.db.revisions.list.push({ number, state: 'failed', startedBy, startedAt, finishedAt: rt.nowIso(), summary: null, warnings: [] })
+    rt.db.revisions.list.push({ number, state: 'failed', startedBy, startedAt, finishedAt: rt.nowIso(), summary: null, warnings: [], rollbackOf: null })
   }
 
   return {
@@ -75,10 +75,20 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
           finishedAt: rt.nowIso(),
           summary: { languageCount: languages.size, appCount: apps.size },
           warnings: db.revisions.nextWarnings,
+          rollbackOf: null,
         }
         db.revisions.nextWarnings = []
         db.revisions.list.push(revision)
         return revision
       }),
+    // Spec 025: implemented in T003; until then the mock answers as a server without the route.
+    preview: () => rt.call('signed-in', () => notYet()),
+    list: () => rt.call('signed-in', () => notYet()),
+    get: () => rt.call('signed-in', () => notYet()),
+    rollback: () => rt.call('editor', () => notYet()),
   }
+}
+
+const notYet = (): never => {
+  throw new ApiError('Not implemented in the mock yet', 501)
 }

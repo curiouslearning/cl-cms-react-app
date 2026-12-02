@@ -194,6 +194,11 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Spec 021 (CLT-211): the live revision and publishing (the API's spec 032).
   ['revisions.live', 'GET /api/revisions/live', (a) => a.revisions.live()],
   ['revisions.publish', 'POST /api/revisions', (a) => a.revisions.publish()],
+  // Spec 025 (CLT-222): preview, history and rollback (the API's spec 036).
+  ['revisions.preview', 'GET /api/revisions/preview', (a) => a.revisions.preview()],
+  ['revisions.list', 'GET /api/revisions', (a) => a.revisions.list({ limit: 20, offset: 0 })],
+  ['revisions.get', 'GET /api/revisions/4', (a) => a.revisions.get(4)],
+  ['revisions.rollback', 'POST /api/revisions/4/rollback', (a) => a.revisions.rollback(4)],
 ]
 
 /** Members that send no request of their own. */
@@ -216,12 +221,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 137 CmsApi members: 129 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 141 CmsApi members: 133 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(137)
+    expect(names).toHaveLength(141)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(129)
+    expect(REQUESTS).toHaveLength(133)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
