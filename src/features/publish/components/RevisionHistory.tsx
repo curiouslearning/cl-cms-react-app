@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import type { RevisionListItem, RevisionState } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -23,7 +23,8 @@ function HistoryItem({ revision, live, action }: { readonly revision: RevisionLi
   const state = STATES[revision.state]
   const counts = countsOf(revision)
   return (
-    <Stack component="li" direction="row" sx={{ flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1, py: 1, borderTop: 1, borderColor: 'divider' }}>
+    // Focusable from script only: it takes focus when the button that loaded it goes away (T014).
+    <Stack component="li" tabIndex={-1} direction="row" sx={{ flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1, py: 1, borderTop: 1, borderColor: 'divider' }}>
       <Stack sx={{ gap: 0.25, minWidth: 0 }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
           <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
@@ -63,6 +64,24 @@ export function RevisionHistory({
   readonly actionFor: (revision: RevisionListItem) => ReactNode
 }) {
   const { items, total } = history
+  const listRef = useRef<HTMLUListElement>(null)
+  // Where the page "Show more revisions" asked for starts; null when none is pending.
+  const firstNew = useRef<number | null>(null)
+  const more = items.length < total
+
+  // The last page removes the focused "Show more revisions": move focus to the first revision it loaded (T014).
+  useEffect(() => {
+    const index = firstNew.current
+    if (index === null || items.length <= index) return
+    firstNew.current = null
+    if (!more) listRef.current?.querySelectorAll<HTMLElement>(':scope > li')[index]?.focus()
+  }, [items.length, more])
+
+  const showMore = () => {
+    if (!history.loadingMore) firstNew.current = items.length
+    history.showMore()
+  }
+
   if (items.length === 0) {
     return (
       <Typography component="p" variant="body2">
@@ -72,17 +91,17 @@ export function RevisionHistory({
   }
   return (
     <Stack sx={{ gap: 1 }}>
-      <Box component="ul" aria-label="Revisions" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      <Box component="ul" ref={listRef} aria-label="Revisions" sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {items.map((revision) => (
           <HistoryItem key={revision.number} revision={revision} live={revision.number === liveNumber} action={actionFor(revision)} />
         ))}
       </Box>
-      {items.length < total ? (
+      {more ? (
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
           <Muted>
             {items.length} of {total} revisions
           </Muted>
-          <Button variant="outline" size="sm" aria-disabled={history.loadingMore || undefined} onClick={history.showMore}>
+          <Button variant="outline" size="sm" aria-disabled={history.loadingMore || undefined} onClick={showMore}>
             Show more revisions
           </Button>
         </Stack>

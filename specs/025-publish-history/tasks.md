@@ -90,6 +90,8 @@ fail, then implements (Red → Green).
 - [X] T013 Fix T008/T009 (review M2): after a publish or rollback the history is read again with as many revisions
   as were shown, in one page, so pages loaded with "Show more" and the focus on their "Roll back to this" stay
   (`useRevisionHistory.ts`, `PublishPage.tsx`).
+- [X] T014 Fix T008 (review M3): when the last page removes the focused "Show more revisions", focus moves to the
+  first revision it loaded (`RevisionHistory.tsx`).
 
 ## Dependencies
 

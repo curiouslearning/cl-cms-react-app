@@ -277,6 +277,16 @@ describe('PublishPage: history (spec 025, US2)', () => {
     expect((await historyItems())[0]).toHaveTextContent('Live')
   })
 
+  it('moves focus to the first newly loaded revision when the last page removes "Show more revisions" (T014)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor', seed: withManyRevisions(defaultSeed(), 22) })
+    await historyItems()
+    const more = (await region('History')).getByRole('button', { name: 'Show more revisions' })
+    more.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect((await historyItems())[20]).toHaveFocus())
+    expect((await historyItems())[20]).toHaveTextContent('Revision 5')
+  })
+
   it('says when the history could not be read, and reads it on "Try again"', async () => {
     renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.failNextRevisionsRead('History down', 'list') })
     const history = await region('History')
