@@ -271,3 +271,123 @@ describe('PublishPage: history (spec 025, US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+const rollbackButton = (n: number) => screen.findByRole('button', { name: `Roll back to this: revision ${String(n)}` })
+
+describe('PublishPage: rollback (spec 025, US3)', () => {
+  it('offers "Roll back to this" to editors on older published revisions only (AC5)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user' })
+    const [three, two, one] = await historyItems()
+    if (!three || !two || !one) throw new Error('three revisions')
+    expect(within(one).getByRole('button', { name: 'Roll back to this: revision 1' })).toHaveTextContent('Roll back to this')
+    expect(within(two).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(three).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows a contributor the history without "Roll back to this" (AC7)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor' })
+    await historyItems()
+    expect(screen.queryByRole('button', { name: /Roll back/ })).not.toBeInTheDocument()
+  })
+
+  it('asks to confirm, naming the revision and its counts; cancelling sends nothing (AC5)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const rollback = jest.spyOn(api.revisions, 'rollback')
+    await userEvent.click(await rollbackButton(1))
+    const dialog = await confirmDialog('Roll back to revision 1?')
+    expect(
+      dialog.getByText('App users get revision 1 again (1 language, 1 app), as a new revision. The CMS content does not change.'),
+    ).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(rollback).not.toHaveBeenCalled()
+  })
+
+  it('rolls back, says so, and shows the rollback as live everywhere on the page (AC5, AC8 rollback)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'admin' })
+    const announcer = await screen.findByRole('status', { name: 'Publish result' })
+    await userEvent.click(await rollbackButton(1))
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    const result = await screen.findByText('Rolled back to revision 1 as revision 4: 1 language, 1 app.')
+    expect(announcer).toContainElement(result)
+    const live = await region('Live revision')
+    expect(await live.findByText('Revision 4')).toBeInTheDocument()
+    expect(live.getByText('Rollback of revision 1')).toBeInTheDocument()
+    expect(screen.getByRole('note', { name: 'Rollback is live' })).toBeInTheDocument()
+    expect(await (await region('Preview')).findByText('Compared with the live revision 4, a rollback of revision 1.')).toBeInTheDocument()
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 4'))
+  })
+
+  it('shows a rollback that restored a language that is not active', async () => {
+    const seed = defaultSeed()
+    const en = seed.languages.find((l) => l.code === 'en')
+    if (en) en.status = 'retired'
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    await userEvent.click(await rollbackButton(1))
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    const status = await screen.findByRole('status', { name: 'Publish result' })
+    expect(await within(status).findByText(/The language "en" is not active in the CMS, but the rollback put it back/)).toBeInTheDocument()
+  })
+
+  it('lists the missing apps when the rollback is refused for missing files, and says nothing changed (AC6, AC8 refused rollback)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const file = (path: string, appId: string, langCode: string) => ({ path, kind: 'lang-pack', langCode, appId, engine: 'ftm', packId: 'p1' })
+    controls.failNextRevision({
+      status: 422,
+      code: 'MISSING_FILES',
+      message: 'Files are missing.',
+      details: { missing: [file('static/packs/p1/manifest.json', 'feed-the-monster::en', 'en'), file('static/icons/p1.png', 'feed-the-monster::en', 'en'), file('static/packs/p2/manifest.json', 'word-garden::en', 'en')] },
+    })
+    await userEvent.click(await rollbackButton(1))
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText("Revision 1 can't be put back: files it needs are missing.")).toBeInTheDocument()
+    const apps = within(alert.getByRole('list', { name: 'Missing apps' }))
+    const [ftm, wg] = apps.getAllByRole('listitem').filter((li) => li.parentElement?.getAttribute('aria-label') === 'Missing apps')
+    expect(ftm).toHaveTextContent('feed-the-monster::en (language en)')
+    expect(ftm).toHaveTextContent('static/packs/p1/manifest.json')
+    expect(ftm).toHaveTextContent('static/icons/p1.png')
+    expect(wg).toHaveTextContent('word-garden::en (language en)')
+    expect(alert.getByText('The live content did not change.')).toBeInTheDocument()
+    // The failed attempt is in the history now.
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Failed'))
+  })
+
+  it('says plainly when another publish is running', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const details = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    controls.failNextRevision({ status: 409, code: 'PUBLISH_RUNNING', message: 'A publish is running.', details })
+    await userEvent.click(await rollbackButton(1))
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    expect(await screen.findByText(/^A publish by other@curiouslearning\.org is already running\./)).toBeInTheDocument()
+  })
+
+  it('does one thing at a time: Publish and "Roll back to this" wait while a rollback runs', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', delayMs: 50 })
+    await userEvent.click(await rollbackButton(1))
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    await waitFor(() => expect(publishButton()).toHaveAttribute('aria-disabled', 'true'))
+    expect(screen.getByRole('button', { name: 'Roll back to this: revision 1' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(publishButton())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await screen.findByText(/^Rolled back to revision 1/)
+  })
+
+  it('disables "Roll back to this" while a publish is running', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    await waitFor(async () => expect(await rollbackButton(1)).toHaveAttribute('aria-disabled', 'true'))
+  })
+
+  it('has no accessibility violations with the confirmation open and after a refused rollback', async () => {
+    const { container, controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await userEvent.click(await rollbackButton(1))
+    await confirmDialog('Roll back to revision 1?')
+    expect(await axe(container.ownerDocument.body)).toHaveNoViolations()
+    controls.failNextRevision({ status: 422, code: 'MISSING_FILES', message: 'Files are missing.', details: { missing: [{ path: 'a', kind: 'icon', langCode: 'en', appId: 'x::en', engine: 'x', packId: 'p' }] } })
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
+    await screen.findByRole('alert')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

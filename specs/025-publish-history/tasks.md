@@ -73,7 +73,7 @@ fail, then implements (Red → Green).
 
 ## Phase 5: User Story 3 — rollback (P2)
 
-- [ ] T009 [US3] "Roll back to this" for editors on older published revisions, confirmation, `RollbackResult.tsx`
+- [X] T009 [US3] "Roll back to this" for editors on older published revisions, confirmation, `RollbackResult.tsx`
   (success with warnings; refusals with missing apps), one action at a time, all reads reloaded after (AC5, AC6, AC7,
   AC8 rollback / refused rollback, axe).
 
