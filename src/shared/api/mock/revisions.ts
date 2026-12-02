@@ -211,7 +211,8 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const db = rt.db
         const found = db.revisions.list.find((r) => r.number === target)
         if (!found) return fail(404, 'NOT_FOUND', `Revision ${String(target)} not found`, {})
-        if (found.state !== 'published') {
+        // As the API: a published revision without stored files can't be put back either (T017).
+        if (found.state !== 'published' || db.revisions.files[String(target)] === undefined) {
           fail(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', `Revision ${String(target)} was not published`, { number: target, state: found.state })
         }
         if (liveOf(db)?.number === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })

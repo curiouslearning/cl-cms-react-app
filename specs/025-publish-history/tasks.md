@@ -96,6 +96,8 @@ fail, then implements (Red → Green).
   refusal says which revision number its failed attempt was recorded as (`rollbackOutcome.ts`).
 - [X] T016 Fix T006/T008 (review L5, nits): the unstyled history list says `role="list"` for Safari; an app's change
   is a word ("Added", "Dropped", "Changed"); detail keys can't collide (`RevisionHistory.tsx`, `RevisionPreview.tsx`).
+- [X] T017 Fix T003 (review L6): the mock refuses a rollback to a published revision without stored files with
+  `ROLLBACK_TARGET_NOT_PUBLISHED`, as the API does (`mock/revisions.ts`).
 
 ## Dependencies
 

@@ -190,6 +190,13 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     expect(controls.db.revisions.list).toHaveLength(count)
   })
 
+  it('refuses a rollback to a published revision whose files are not stored, as the API does (T017)', async () => {
+    const seed = defaultSeed()
+    delete seed.revisions.files['1']
+    const { api } = createMockApi({ signedInAs: 'user', seed })
+    await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 409, code: 'ROLLBACK_TARGET_NOT_PUBLISHED' })
+  })
+
   it('refuses a rollback while a publish runs, and to a contributor', async () => {
     const seed = defaultSeed()
     seed.revisions.running = running
