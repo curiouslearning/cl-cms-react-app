@@ -104,6 +104,7 @@ fail, then implements (Red → Green).
   (`PublishHistory.spec.tsx`).
 - [X] T019 Fix T006 (review L3): a "Refresh preview" button on the Preview card reads the preview again, so content
   changed while the page is open can be published without reloading the page (`PublishPage.tsx`).
+- [X] T020 Record the review, its fixes and what was left in `test-plan.md`.
 
 ## Dependencies
 

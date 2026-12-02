@@ -88,11 +88,38 @@ and targeted Jest; the full `npm run verify` (lint, typecheck, test, build, size
 | Gate | Result | Notes |
 | ---- | ------ | ----- |
 | typecheck | ✅ | `tsc -b` clean |
-| lint | ✅ | changed files only |
-| test (targeted) | ✅ 1161/1161 (69 suites) | `src/features/publish`, `src/shared/api`, `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx` |
+| lint | ✅ | every file the branch changes |
+| test (targeted) | ✅ 1170/1170 (69 suites, after T019) | `src/features/publish`, `src/shared/api`, `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx` |
 | build, size, full suite | ⏳ | CI |
 
 Coverage: not run (fast mode).
+
+### Independent code review (2026-12-02)
+
+A separate review agent read the branch against the ticket, the contract and the constitution: no critical or high
+findings; REQUEST CHANGES on three medium ones. Fixed as their own tasks:
+
+- T012 (M1) "Nothing to publish" no longer claims the live revision is current when no language can be published.
+- T013 (M2) after an action the history keeps the pages loaded with "Show more" and the focus on their buttons.
+- T014 (M3) the last "Show more" moves focus to the first revision it loaded.
+- T015 (L1, L2) wording for a running target and a failed attempt's number.
+- T016 (L5, nits) `role="list"` on the unstyled history list; app changes in words; unique keys.
+- T017 (L6) the mock refuses a rollback to a revision without stored files, as the API does.
+- T018 (T1, T2, axe gaps) the page tests wait for the states they name; editor buttons pass axe for both editor roles.
+- T019 (L3) "Refresh preview".
+
+Left, with the reason:
+
+- M4 (process): `Revision.rollbackOf` and the mock's `RevisionsRecord` fields are required, as the contract makes
+  `rollbackOf` required; branches that build `Revision` literals or mock seeds add `rollbackOf: null` (and `error`,
+  `files`, `preview`, `readFailures` in mock seeds) when they rebase, and `createHttpApi.spec.ts` counts are recounted.
+  Said in the PR description.
+- L4: a "Roll back to this" disabled by a running publish has no `aria-describedby`; the running publish is stated in
+  the Live revision card just above. Small follow-up.
+- T3: no page-level test for a late preview or history answer; `useAsync` ignores stale answers and has its own tests.
+- The in-flight ref of the rollback isn't observable through the shared confirm (it shows one dialog either way); the
+  double-activation test checks one dialog and one rollback.
+- The mock records a failed rollback without a summary; the API keeps the target's. No screen depends on it.
 
 ## 7. Known Gaps & Risks
 
