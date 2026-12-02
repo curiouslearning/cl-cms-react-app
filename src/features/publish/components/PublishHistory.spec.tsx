@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -158,6 +158,8 @@ describe('PublishPage: preview (spec 025, US1)', () => {
     unmount()
     const second = renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setPreview(nothing) })
     await (await region('Preview')).findByText(/the live revision already has the current content/)
+    // The state this checks: Publish disabled and described by "Nothing to publish" (T018).
+    await waitFor(() => expect(publishButton()).toHaveAccessibleDescription('Nothing to publish'))
     expect(await axe(second.container)).toHaveNoViolations()
   })
 })
@@ -394,15 +396,32 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect(await screen.findByText(/^A publish by other@curiouslearning\.org is already running\./)).toBeInTheDocument()
   })
 
-  it('does one thing at a time: Publish and "Roll back to this" wait while a rollback runs', async () => {
-    renderApp({ url: '/publish', signedInAs: 'user', delayMs: 50 })
-    await userEvent.click(await rollbackButton(1))
+  it('does one thing at a time: Publish and "Roll back to this" wait while a rollback runs (T018)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    let finish: () => void = () => undefined
+    const real = api.revisions.rollback.bind(api.revisions)
+    const rollback = jest.spyOn(api.revisions, 'rollback').mockImplementation(
+      (n) => new Promise((resolve, reject) => {
+        finish = () => void real(n).then(resolve, reject)
+      }),
+    )
+    const button = await rollbackButton(1)
+    // Two activations before the page re-renders open one confirmation and send one rollback.
+    act(() => {
+      fireEvent.click(button)
+      fireEvent.click(button)
+    })
+    await confirmDialog('Roll back to revision 1?')
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
     await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Roll back' }))
     await waitFor(() => expect(publishButton()).toHaveAttribute('aria-disabled', 'true'))
     expect(screen.getByRole('button', { name: 'Roll back to this: revision 1' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(publishButton())
+    await userEvent.click(screen.getByRole('button', { name: 'Roll back to this: revision 1' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await act(async () => finish())
     await screen.findByText(/^Rolled back to revision 1/)
+    expect(rollback).toHaveBeenCalledTimes(1)
   })
 
   it('disables "Roll back to this" while a publish is running', async () => {
@@ -410,6 +429,18 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     seed.revisions.running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
     renderApp({ url: '/publish', signedInAs: 'user', seed })
     await waitFor(async () => expect(await rollbackButton(1)).toHaveAttribute('aria-disabled', 'true'))
+  })
+
+  it.each(['user', 'admin'] as const)('has no accessibility violations in the history with an editor\'s buttons, enabled and disabled (%s, T018)', async (role) => {
+    const { container, unmount } = renderApp({ url: '/publish', signedInAs: role })
+    await rollbackButton(1)
+    expect(await axe(container)).toHaveNoViolations()
+    unmount()
+    const seed = defaultSeed()
+    seed.revisions.running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    const busy = renderApp({ url: '/publish', signedInAs: role, seed })
+    await waitFor(async () => expect(await rollbackButton(1)).toHaveAttribute('aria-disabled', 'true'))
+    expect(await axe(busy.container)).toHaveNoViolations()
   })
 
   it('keeps the loaded pages and the focus after a rollback from a later page (T013)', async () => {

@@ -98,6 +98,10 @@ fail, then implements (Red → Green).
   is a word ("Added", "Dropped", "Changed"); detail keys can't collide (`RevisionHistory.tsx`, `RevisionPreview.tsx`).
 - [X] T017 Fix T003 (review L6): the mock refuses a rollback to a published revision without stored files with
   `ROLLBACK_TARGET_NOT_PUBLISHED`, as the API does (`mock/revisions.ts`).
+- [X] T018 Fix tests of T006/T008/T009 (review T1, T2, axe gaps): the "nothing to publish" axe check waits for the
+  described Publish button; the one-action-at-a-time test holds the rollback with a promise it resolves itself and
+  double-activates the button; the history's editor buttons, enabled and disabled, pass jest-axe for both editor roles
+  (`PublishHistory.spec.tsx`).
 
 ## Dependencies
 
