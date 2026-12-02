@@ -273,6 +273,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Publish page: preview, history and rollback** ([spec](specs/025-publish-history/spec.md), CLT-222, Manifest v2):
+  a **Preview** card shows what a publish now would change, by language (added, dropped with the reason, or changed)
+  with each app's title, pack and field changes, then the apps left out and why. With nothing to publish, Publish is
+  disabled with "Nothing to publish"; its confirmation says how many languages and apps will be live. A **History**
+  card lists the revisions newest first (number, state, who, when, counts, "Rollback of revision N", a failed
+  attempt's error), 20 at a time, and editors get **Roll back to this** on older published revisions: it confirms,
+  puts that revision back as a new one and says so; a refusal is explained, listing the missing apps with their files
+  when files are missing. When the live revision is a rollback, a banner warns that the next Publish publishes the
+  current CMS data. Contributors see everything without the buttons. `CmsApi.revisions` gains `preview`, `list`, `get`
+  and `rollback`, and every revision `rollbackOf` (the API's spec 036, cl-cms-express-api PR #28); the mock implements
+  them.
+
 - **Publish page: the live revision and a Publish button** ([spec](specs/021-publish-page/spec.md), CLT-211, Manifest
   v2): the Publish page shows the live revision (its number, when and by whom it was published, its languages and apps
   counts and any stored warning) or "Nothing published yet", and a publish that is running, by its editor's email.
