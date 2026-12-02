@@ -486,10 +486,21 @@ export function defaultSeed(): MockDb {
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [
-        { number: 1, state: 'published', startedBy: MOCK_EMAILS.admin, startedAt: at(20), finishedAt: '2026-09-20T10:00:02.000Z', summary: { languageCount: 1, appCount: 1 }, warnings: [], rollbackOf: null },
-        { number: 2, state: 'failed', startedBy: MOCK_EMAILS.user, startedAt: at(26), finishedAt: '2026-09-26T10:00:01.000Z', summary: null, warnings: [], rollbackOf: null },
-        { number: 3, state: 'published', startedBy: MOCK_EMAILS.user, startedAt: at(27), finishedAt: '2026-09-27T10:00:02.000Z', summary: { languageCount: 2, appCount: 3 }, warnings: [], rollbackOf: null },
+        { number: 1, state: 'published', startedBy: MOCK_EMAILS.admin, startedAt: at(20), finishedAt: '2026-09-20T10:00:02.000Z', summary: { languageCount: 1, appCount: 1 }, warnings: [], rollbackOf: null, error: null },
+        { number: 2, state: 'failed', startedBy: MOCK_EMAILS.user, startedAt: at(26), finishedAt: '2026-09-26T10:00:01.000Z', summary: null, warnings: [], rollbackOf: null, error: { code: 'MISSING_FILES', message: 'Files are missing. Re-upload the pack in the Library.' } },
+        { number: 3, state: 'published', startedBy: MOCK_EMAILS.user, startedAt: at(27), finishedAt: '2026-09-27T10:00:02.000Z', summary: { languageCount: 2, appCount: 3 }, warnings: [], rollbackOf: null, error: null },
       ],
+      // Spec 025: what revisions 1 and 3 made live; the current data adds apps to it, so the preview shows changes.
+      files: {
+        '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' }],
+        '3': [
+          { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' },
+          { langCode: 'en', appId: 'word-garden::en', title: 'Word Garden' },
+          { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
+        ],
+      },
+      preview: null,
+      readFailures: { preview: null, list: null },
       running: null,
       nextFailure: null,
       nextReadFailure: null,

@@ -91,3 +91,129 @@ describe('mock revisions (spec 021)', () => {
     await expect(api.revisions.publish()).rejects.toMatchObject({ status: 422, code: 'NOTHING_TO_PUBLISH' })
   })
 })
+
+describe('mock revisions: preview, history and rollback (spec 025)', () => {
+  it('previews the changes against the live revision: languages and apps added (seed revision 3)', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const preview = await api.revisions.preview()
+    expect(preview.comparedTo).toEqual({ number: 3, rollbackOf: null })
+    expect(preview.anythingToPublish).toBe(true)
+    expect(preview.summary).toEqual({ languageCount: 3, appCount: 6 })
+    expect(preview.changes.map((c) => [c.langCode, c.change])).toEqual([
+      ['en', 'changed'],
+      ['haitian-creole', 'added'],
+      ['sw', 'changed'],
+    ])
+    expect(preview.changes[0]?.apps.map((a) => [a.appId, a.change])).toEqual([['story-reader::en', 'added']])
+    expect(preview.problems).toEqual([])
+  })
+
+  it('says there is nothing to publish right after a publish', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await api.revisions.publish()
+    await expect(api.revisions.preview()).resolves.toMatchObject({ anythingToPublish: false, changes: [] })
+  })
+
+  it('lists a dropped language with its reason (retired: not-active)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.revisions.publish()
+    const sw = controls.db.languages.find((l) => l.code === 'sw')
+    if (sw) sw.status = 'retired'
+    const preview = await api.revisions.preview()
+    expect(preview.changes).toEqual([
+      expect.objectContaining({ langCode: 'sw', change: 'dropped', reason: 'not-active', apps: expect.arrayContaining([expect.objectContaining({ change: 'dropped' })]) }),
+    ])
+  })
+
+  it('compares with no revision before the first publish', async () => {
+    const seed = defaultSeed()
+    seed.revisions.list = []
+    const { api } = createMockApi({ signedInAs: 'user', seed })
+    const preview = await api.revisions.preview()
+    expect(preview.comparedTo).toBeNull()
+    expect(preview.changes.every((c) => c.change === 'added')).toBe(true)
+  })
+
+  it('answers a staged preview instead of the computed one', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const staged = { comparedTo: null, summary: { languageCount: 0, appCount: 0 }, anythingToPublish: false, changes: [], problems: [] }
+    controls.setPreview(staged)
+    await expect(api.revisions.preview()).resolves.toEqual(staged)
+  })
+
+  it('lists the history newest first, a page at a time, with a failed attempt\'s error', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const first = await api.revisions.list({ limit: 2, offset: 0 })
+    expect(first).toMatchObject({ total: 3, limit: 2, offset: 0 })
+    expect(first.items.map((r) => r.number)).toEqual([3, 2])
+    expect(first.items[1]?.error).toEqual({ code: 'MISSING_FILES', message: expect.any(String) })
+    const next = await api.revisions.list({ limit: 2, offset: 2 })
+    expect(next.items.map((r) => r.number)).toEqual([1])
+  })
+
+  it('reads one revision with its files; only an admin gets the JSON (403 otherwise); 404 for an unknown number', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const detail = await api.revisions.get(3)
+    expect(detail.files.map((f) => f.path)).toEqual(['static/v2/languages/en.json', 'static/v2/languages/sw.json', 'static/v2/index.json'])
+    expect(detail.files[0]).not.toHaveProperty('json')
+    await expect(api.revisions.get(3, { json: true })).rejects.toMatchObject({ status: 403 })
+    await expect(api.revisions.get(99)).rejects.toMatchObject({ status: 404 })
+    controls.signInAs('admin')
+    const withJson = await api.revisions.get(3, { json: true })
+    expect(withJson.files[0]).toHaveProperty('json')
+  })
+
+  it('rolls back to an older revision as a new revision with rollbackOf and its counts, and previews against it', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const revision = await api.revisions.rollback(1)
+    expect(revision).toMatchObject({ number: 4, state: 'published', rollbackOf: 1, summary: { languageCount: 1, appCount: 1 }, warnings: [] })
+    await expect(api.revisions.live()).resolves.toMatchObject({ live: { number: 4, rollbackOf: 1 } })
+    await expect(api.revisions.preview()).resolves.toMatchObject({ comparedTo: { number: 4, rollbackOf: 1 } })
+  })
+
+  it('warns when a rollback restores a language that is not active now', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const en = controls.db.languages.find((l) => l.code === 'en')
+    if (en) en.status = 'retired'
+    const revision = await api.revisions.rollback(1)
+    expect(revision.warnings).toEqual([expect.objectContaining({ code: 'RESTORED_INACTIVE_LANGUAGE', langCode: 'en' })])
+  })
+
+  it.each([
+    [99, 404, 'NOT_FOUND'],
+    [2, 409, 'ROLLBACK_TARGET_NOT_PUBLISHED'],
+    [3, 409, 'ROLLBACK_TARGET_LIVE'],
+  ])('refuses a rollback to %i (%i %s), creating no revision', async (n, status, code) => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const count = controls.db.revisions.list.length
+    await expect(api.revisions.rollback(n)).rejects.toMatchObject({ status, code })
+    expect(controls.db.revisions.list).toHaveLength(count)
+  })
+
+  it('refuses a rollback while a publish runs, and to a contributor', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = running
+    const { api, controls } = createMockApi({ signedInAs: 'user', seed })
+    await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 409, code: 'PUBLISH_RUNNING' })
+    controls.signInAs('contributor')
+    await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('answers a rollback with a set refusal, recording a failed revision with rollbackOf (422 MISSING_FILES)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const missing = [{ path: 'static/packs/p1/manifest.json', kind: 'lang-pack', langCode: 'en', appId: 'feed-the-monster::en', engine: 'feed-the-monster', packId: 'p1' }]
+    controls.failNextRevision({ status: 422, code: 'MISSING_FILES', message: 'Files are missing.', details: { missing } })
+    await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 422, code: 'MISSING_FILES', details: { revision: 4, missing } })
+    const page = await api.revisions.list({ limit: 1, offset: 0 })
+    expect(page.items[0]).toMatchObject({ number: 4, state: 'failed', rollbackOf: 1, error: { code: 'MISSING_FILES' } })
+  })
+
+  it('fails the next preview or history read when told to', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    controls.failNextRevisionsRead('Preview down', 'preview')
+    await expect(api.revisions.preview()).rejects.toMatchObject({ status: 500, message: 'Preview down' })
+    await expect(api.revisions.preview()).resolves.toBeDefined()
+    controls.failNextRevisionsRead('History down', 'list')
+    await expect(api.revisions.list({ limit: 20, offset: 0 })).rejects.toMatchObject({ status: 500 })
+  })
+})

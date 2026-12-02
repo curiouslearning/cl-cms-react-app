@@ -45,7 +45,7 @@ fail, then implements (Red → Green).
   `src/shared/api/http/revisions.spec.ts` and the four rows in `src/shared/api/http/createHttpApi.spec.ts` (rollback
   sent with no body, no `Authorization`; missing `rollbackOf` reads as null; `include=json` query). Stub the four calls
   in the mock (reject with 501) so the build stays typed; T003 implements them.
-- [ ] T003 [US1, US2, US3] Mock: `src/shared/api/mock/revisions.ts`, `db.ts`, `seed.ts`, `createMockApi.ts`: computed
+- [X] T003 [US1, US2, US3] Mock: `src/shared/api/mock/revisions.ts`, `db.ts`, `seed.ts`, `createMockApi.ts`: computed
   preview from languages and apps, `setPreview`, paged list with failure `error`, `get` (JSON for admins only),
   rollback with the API's checks (404, not published, live, running, editor-only), `rollbackOf`,
   `RESTORED_INACTIVE_LANGUAGE`, `failNextRevision` for rollbacks too, `failNextRevisionsRead(message, call)`. Tests in
