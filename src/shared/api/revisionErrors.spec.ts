@@ -1,5 +1,5 @@
 import { ApiError, NetworkError } from './errors'
-import { readPublishError } from './revisionErrors'
+import { readPublishError, readRollbackError } from './revisionErrors'
 
 const refusal = (status: number, code: string, details?: unknown, message = 'The server says no') =>
   new ApiError(message, status, { code, details })
@@ -103,5 +103,33 @@ describe('readPublishError (spec 021, the API contract table)', () => {
 
   it('reads a request that got no answer as "no-answer"', () => {
     expect(readPublishError(new NetworkError())).toMatchObject({ code: 'no-answer' })
+  })
+})
+
+describe('readRollbackError (spec 025, the API spec 036 rollback table)', () => {
+  it('reads ROLLBACK_TARGET_NOT_PUBLISHED with the target and its state', () => {
+    expect(readRollbackError(refusal(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', { number: 2, state: 'failed' }))).toEqual({
+      code: 'ROLLBACK_TARGET_NOT_PUBLISHED',
+      message: 'The server says no',
+      number: 2,
+      state: 'failed',
+    })
+  })
+
+  it('reads ROLLBACK_TARGET_LIVE with the target', () => {
+    expect(readRollbackError(refusal(409, 'ROLLBACK_TARGET_LIVE', { number: 3 }))).toEqual({ code: 'ROLLBACK_TARGET_LIVE', message: 'The server says no', number: 3 })
+  })
+
+  it('reads a 404 as NOT_FOUND', () => {
+    expect(readRollbackError(refusal(404, 'NOT_FOUND'))).toEqual({ code: 'NOT_FOUND', message: 'The server says no' })
+  })
+
+  it('tolerates malformed target details', () => {
+    expect(readRollbackError(refusal(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', 'oops'))).toMatchObject({ number: null, state: null })
+  })
+
+  it('reads every code it shares with publish as publish does (MISSING_FILES, no answer)', () => {
+    expect(readRollbackError(refusal(422, 'MISSING_FILES', { revision: 7, missing: [file] }))).toMatchObject({ code: 'MISSING_FILES', revision: 7, missing: [file] })
+    expect(readRollbackError(new NetworkError("Can't reach the CMS server."))).toEqual({ code: 'no-answer', message: "Can't reach the CMS server." })
   })
 })

@@ -50,7 +50,7 @@ fail, then implements (Red → Green).
   rollback with the API's checks (404, not published, live, running, editor-only), `rollbackOf`,
   `RESTORED_INACTIVE_LANGUAGE`, `failNextRevision` for rollbacks too, `failNextRevisionsRead(message, call)`. Tests in
   `src/shared/api/mock/revisions.spec.ts`.
-- [ ] T004 [US3] `readRollbackError` in `src/shared/api/revisionErrors.ts` (+ spec) and
+- [X] T004 [US3] `readRollbackError` in `src/shared/api/revisionErrors.ts` (+ spec) and
   `src/features/publish/model/rollbackOutcome.ts` (+ spec): plain words for each rollback outcome, missing files
   grouped by app (AC6), success sentence (I10).
 - [ ] T005 [P] [US1] `src/features/publish/model/previewWords.ts` (+ spec): plain words for change kinds, drop reasons,
