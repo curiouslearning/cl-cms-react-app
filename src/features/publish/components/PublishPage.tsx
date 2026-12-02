@@ -17,8 +17,10 @@ import { liveCountsText } from '../model/previewWords'
 import { describeFailure } from '../model/publishOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
+import { RevisionHistory } from './RevisionHistory'
 import { RevisionPreview } from './RevisionPreview'
 import { RollbackBanner } from './RollbackBanner'
+import { useRevisionHistory } from './useRevisionHistory'
 
 /**
  * The v2 Publish page (spec 021, CLT-211): the live revision and the running publish for everyone signed in, and a
@@ -31,6 +33,7 @@ export function PublishPage() {
   const confirm = useConfirm()
   const status = useAsync(() => api.revisions.live(), [api])
   const preview = useAsync(() => api.revisions.preview(), [api])
+  const history = useRevisionHistory(api)
   const nothingId = useId()
   const [publishing, setPublishing] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | null>(null)
@@ -89,8 +92,9 @@ export function PublishPage() {
       // D4: show what is live and running now.
       status.reload()
     } finally {
-      // Spec 025 I11: what a publish would change is different now, whatever happened.
+      // Spec 025 I11: what a publish would change, and the history, are different now, whatever happened.
       preview.reload()
+      history.first.reload()
       setPublishing(false)
     }
   }
@@ -124,6 +128,11 @@ export function PublishPage() {
         {preview.status === 'loading' ? <LoadState /> : null}
         {preview.status === 'error' ? <LoadFailure message={errorMessage(preview.error)} onRetry={preview.reload} /> : null}
         {previewed ? <RevisionPreview preview={previewed} /> : null}
+      </SectionCard>
+      <SectionCard title="History" sx={{ mt: 2 }}>
+        {history.first.status === 'loading' ? <LoadState /> : null}
+        {history.first.status === 'error' ? <LoadFailure message={errorMessage(history.first.error)} onRetry={history.first.reload} /> : null}
+        {history.first.status === 'ready' ? <RevisionHistory history={history} liveNumber={ready?.live?.number ?? null} actionFor={() => null} /> : null}
       </SectionCard>
     </>
   )

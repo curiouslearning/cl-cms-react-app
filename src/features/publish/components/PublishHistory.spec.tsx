@@ -184,3 +184,90 @@ describe('PublishPage: rollback banner (spec 025, US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+/** The seed with `count` more published revisions after revision 3 (4 … 3 + count). */
+function withManyRevisions(seed: MockDb, count: number): MockDb {
+  for (let n = 4; n < 4 + count; n += 1) {
+    seed.revisions.list.push({
+      number: n,
+      state: 'published',
+      startedBy: 'editor@curiouslearning.org',
+      startedAt: '2026-10-01T10:00:00.000Z',
+      finishedAt: '2026-10-01T10:00:02.000Z',
+      summary: { languageCount: 1, appCount: 1 },
+      warnings: [],
+      rollbackOf: null,
+      error: null,
+    })
+    seed.revisions.files[String(n)] = seed.revisions.files['1'] ?? []
+  }
+  return seed
+}
+
+const historyItems = async () => {
+  const history = await region('History')
+  const list = await history.findByRole('list', { name: 'Revisions' })
+  return within(list).getAllByRole('listitem').filter((li) => li.parentElement === list)
+}
+
+describe('PublishPage: history (spec 025, US2)', () => {
+  it('lists the revisions newest first with number, who, when, summary and state; marks the live one (AC5)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor' })
+    const [three, two, one] = await historyItems()
+    if (!three || !two || !one) throw new Error('three revisions')
+    expect(three).toHaveTextContent('Revision 3')
+    expect(three).toHaveTextContent('Live')
+    expect(three).toHaveTextContent('Published')
+    expect(three).toHaveTextContent('by editor@curiouslearning.org')
+    expect(three).toHaveTextContent('2 languages, 3 apps')
+    expect(within(three).getByRole('time')).toHaveAttribute('datetime', '2026-09-27T10:00:02.000Z')
+    expect(two).toHaveTextContent('Revision 2')
+    expect(two).toHaveTextContent('Failed')
+    expect(two).toHaveTextContent('Files are missing. Re-upload the pack in the Library.')
+    expect(two).not.toHaveTextContent('Live')
+    expect(one).toHaveTextContent('Revision 1')
+    expect(one).toHaveTextContent('1 language, 1 app')
+  })
+
+  it('says which revision a rollback put back', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withLiveRollback(defaultSeed()) })
+    const [four] = await historyItems()
+    expect(four).toHaveTextContent('Revision 4')
+    expect(four).toHaveTextContent('Rollback of revision 1')
+  })
+
+  it('shows 20 revisions, then the next ones on "Show more revisions" (I12)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withManyRevisions(defaultSeed(), 22) })
+    expect(await historyItems()).toHaveLength(20)
+    const history = await region('History')
+    expect(history.getByText('20 of 25 revisions')).toBeInTheDocument()
+    await userEvent.click(history.getByRole('button', { name: 'Show more revisions' }))
+    await waitFor(async () => expect(await historyItems()).toHaveLength(25))
+    const items = await historyItems()
+    expect(items.at(-1)).toHaveTextContent('Revision 1')
+    expect(history.queryByRole('button', { name: 'Show more revisions' })).not.toBeInTheDocument()
+  })
+
+  it('reads the history again after a publish (I11)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user' })
+    await historyItems()
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog('Publish to app users?')).getByRole('button', { name: 'Publish' }))
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 4'))
+    expect((await historyItems())[0]).toHaveTextContent('Live')
+  })
+
+  it('says when the history could not be read, and reads it on "Try again"', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.failNextRevisionsRead('History down', 'list') })
+    const history = await region('History')
+    expect(await history.findByText('History down')).toBeInTheDocument()
+    await userEvent.click(history.getByRole('button', { name: 'Try again' }))
+    expect(await historyItems()).toHaveLength(3)
+  })
+
+  it('has no accessibility violations', async () => {
+    const { container } = renderApp({ url: '/publish', signedInAs: 'contributor', seed: withLiveRollback(defaultSeed()) })
+    await historyItems()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

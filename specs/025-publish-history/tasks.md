@@ -68,7 +68,7 @@ fail, then implements (Red → Green).
 
 - [X] T007 [US2] "Rollback of revision N" in `LiveRevision.tsx` and `RollbackBanner.tsx` wired in `PublishPage.tsx`
   (AC4, AC8 rollback banner, axe).
-- [ ] T008 [US2] `RevisionHistory.tsx` and its card on the page: newest first, number, who, when, summary, state,
+- [X] T008 [US2] `RevisionHistory.tsx` and its card on the page: newest first, number, who, when, summary, state,
   "Live", "Rollback of revision N", failure message, "Show more" (AC5, AC7, axe).
 
 ## Phase 5: User Story 3 — rollback (P2)
