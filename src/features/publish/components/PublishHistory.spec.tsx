@@ -92,6 +92,26 @@ describe('PublishPage: preview (spec 025, US1)', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
+  it('says why there is nothing to publish when no language can be published, not that nothing changed (T012)', async () => {
+    const none: RevisionPreview = { ...nothing, summary: { languageCount: 0, appCount: 0 } }
+    renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setPreview({ ...none, comparedTo: null }) })
+    const preview = await region('Preview')
+    expect(await preview.findByText('Nothing to publish: no Active language has an app that can be published.')).toBeInTheDocument()
+    expect(preview.queryByText(/already has the current content/)).not.toBeInTheDocument()
+  })
+
+  it('says every language would be dropped without claiming the live revision is current (T012)', async () => {
+    const dropped: RevisionPreview = {
+      ...nothing,
+      summary: { languageCount: 0, appCount: 0 },
+      changes: [{ langCode: 'en', change: 'dropped', reason: 'not-active', fields: [], order: null, apps: [] }],
+    }
+    renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (c) => c.setPreview(dropped) })
+    const preview = await region('Preview')
+    expect(await preview.findByText('Nothing to publish: no Active language has an app that can be published.')).toBeInTheDocument()
+    expect(preview.getByRole('list', { name: 'Changes by language' })).toHaveTextContent('en: Dropped: no longer Active')
+  })
+
   it('says in the confirmation how many languages and apps will be live (AC3)', async () => {
     renderApp({ url: '/publish', signedInAs: 'admin' })
     await (await region('Preview')).findByRole('list', { name: 'Changes by language' })

@@ -51,6 +51,17 @@ function LanguageChangeItem({ change }: { readonly change: RevisionLanguageChang
 }
 
 /**
+ * Why there is nothing to publish (I1, T012): no language would be published (a publish would be refused), or nothing
+ * changed. `null` when there is something to publish.
+ */
+function nothingText(preview: Preview): string | null {
+  if (preview.anythingToPublish) return null
+  return preview.summary.languageCount === 0
+    ? 'Nothing to publish: no Active language has an app that can be published.'
+    : 'Nothing to publish: the live revision already has the current content.'
+}
+
+/**
  * What a publish now would change (spec 025, US1, AC1): the compared revision, the changes by language, then the
  * problems that keep apps out.
  */
@@ -59,9 +70,7 @@ export function RevisionPreview({ preview }: { readonly preview: Preview }) {
     <Stack sx={{ gap: 1.5 }}>
       <Muted>{comparedToText(preview.comparedTo)}</Muted>
       <Typography component="p" variant="body2">
-        {preview.anythingToPublish
-          ? `A publish now: ${liveCountsText(preview.summary)}`
-          : 'Nothing to publish: the live revision already has the current content.'}
+        {nothingText(preview) ?? `A publish now: ${liveCountsText(preview.summary)}`}
       </Typography>
       {preview.changes.length > 0 ? (
         <Stack sx={{ gap: 0.5 }}>

@@ -82,6 +82,12 @@ fail, then implements (Red → Green).
 - [X] T010 `CHANGELOG.md` entry for spec 025.
 - [X] T011 `specs/025-publish-history/test-plan.md` (from `.specify/templates/test-plan-template.md`).
 
+## Phase 7: Review fixes (independent code review, 2026-12-02)
+
+- [X] T012 Fix T006 (review M1): with nothing to publish because no language can be published, the preview says so
+  instead of "the live revision already has the current content" (`RevisionPreview.tsx`, tests in
+  `PublishHistory.spec.tsx`).
+
 ## Dependencies
 
 T001 → T002 → T003 → (T004, T005) → T006 → T007 → T008 → T009 → T010 → T011.
