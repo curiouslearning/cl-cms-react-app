@@ -153,7 +153,8 @@ describe('PublishPage: publish (spec 021, US2)', () => {
     // Announced: the success is written into a status region that was already on the page (T013).
     expect(announcer).toContainElement(result)
     expect(await live.findByText('Revision 4')).toBeInTheDocument()
-    expect(publishButton()).not.toHaveAttribute('aria-disabled')
+    // No longer busy. It may then stay disabled with "Nothing to publish" once the preview is read again (spec 025).
+    expect(screen.queryByRole('button', { name: 'Publishing…' })).not.toBeInTheDocument()
   })
 
   it('says devices may take a few minutes when the CDN cache could not be cleared (AC6)', async () => {

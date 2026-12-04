@@ -99,3 +99,31 @@ export function readPublishError(error: unknown): PublishError {
   if (isSimple(code)) return { ...answered, code }
   return { ...answered, code: 'other', status: error.status }
 }
+
+/**
+ * A rollback refusal (spec 025, the API's spec 036): the three refusals about the target, or any code it shares with
+ * publish (read as `readPublishError` reads it). None of the target refusals created a revision.
+ */
+export type RollbackError =
+  | {
+      readonly code: 'ROLLBACK_TARGET_NOT_PUBLISHED'
+      readonly message: string
+      readonly number: number | null
+      /** `failed` or `running`, as sent. */
+      readonly state: string | null
+    }
+  | { readonly code: 'ROLLBACK_TARGET_LIVE'; readonly message: string; readonly number: number | null }
+  | { readonly code: 'NOT_FOUND'; readonly message: string }
+  | PublishError
+
+/** What a failed `revisions.rollback()` means. */
+export function readRollbackError(error: unknown): RollbackError {
+  if (!(error instanceof ApiError)) return readPublishError(error)
+  const details = isRecord(error.details) ? error.details : {}
+  if (error.code === 'ROLLBACK_TARGET_NOT_PUBLISHED') {
+    return { code: error.code, message: error.message, number: integer(details['number']), state: text(details['state']) }
+  }
+  if (error.code === 'ROLLBACK_TARGET_LIVE') return { code: error.code, message: error.message, number: integer(details['number']) }
+  if (error.status === 404) return { code: 'NOT_FOUND', message: error.message }
+  return readPublishError(error)
+}

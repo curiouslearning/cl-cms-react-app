@@ -1,39 +1,59 @@
 import Box from '@mui/material/Box'
-import { useEffect, useRef, useState } from 'react'
+import Stack from '@mui/material/Stack'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
-import { readPublishError } from '@/shared/api/revisionErrors'
+import type { RevisionListItem } from '@/shared/api'
+import { readPublishError, readRollbackError } from '@/shared/api/revisionErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { Muted } from '@/shared/ui/layout'
 import { SectionCard } from '@/shared/ui/section-card'
 
-import { describeFailure } from '../model/publishOutcome'
+import { liveCountsText } from '../model/previewWords'
+import { countsOf, describeFailure } from '../model/publishOutcome'
+import { describeRollbackFailure } from '../model/rollbackOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
+import { RevisionHistory } from './RevisionHistory'
+import { RevisionPreview } from './RevisionPreview'
+import { RollbackBanner } from './RollbackBanner'
+import { RollbackFailure, RollbackSuccess, type RollbackOutcome } from './RollbackResult'
+import { useRevisionHistory } from './useRevisionHistory'
 
 /**
  * The v2 Publish page (spec 021, CLT-211): the live revision and the running publish for everyone signed in, and a
- * Publish button for editors. Replaces the CMS/PUBLIC delivery detail (AC8); preview, history and rollback come later
- * (CLT-222).
+ * Publish button for editors. Replaces the CMS/PUBLIC delivery detail (AC8). Spec 025 (CLT-222) adds the preview,
+ * which drives Publish ("Nothing to publish", the confirm's counts), the rollback banner and the history with "Roll back
+ * to this" for editors. One action (publish or rollback) at a time.
  */
 export function PublishPage() {
   const api = useApi()
   const user = useCurrentUser()
   const confirm = useConfirm()
   const status = useAsync(() => api.revisions.live(), [api])
+  const preview = useAsync(() => api.revisions.preview(), [api])
+  const history = useRevisionHistory(api)
+  const nothingId = useId()
   const [publishing, setPublishing] = useState(false)
-  const [outcome, setOutcome] = useState<PublishOutcome | null>(null)
-  // The button is `aria-disabled` while busy (it keeps focus, T013), so this guard is what stops a second publish.
+  const [rollingBack, setRollingBack] = useState(false)
+  const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
+  // Buttons are `aria-disabled` while busy (they keep focus, T013), so this guard is what stops a second action.
   const inFlight = useRef(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusTitleAfterCheck = useRef(false)
 
   const ready = status.status === 'ready' ? status.data : null
-  const busy = publishing || ready === null || ready.running !== null
+  const previewed = preview.status === 'ready' ? preview.data : null
+  // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
+  const nothingToPublish = previewed !== null && !previewed.anythingToPublish
+  // Spec 025: one action at a time, and none while a publish runs.
+  const acting = publishing || rollingBack || ready === null || ready.running !== null
+  const busy = acting || nothingToPublish
 
   // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
   useEffect(() => {
@@ -57,10 +77,51 @@ export function PublishPage() {
     }
   }
 
+  /** Reads everything an action changes (spec 021 D4, spec 025 I11). */
+  const readAgain = () => {
+    preview.reload()
+    history.reload()
+  }
+
+  const rollback = async (target: RevisionListItem) => {
+    if (acting || inFlight.current) return
+    inFlight.current = true
+    try {
+      await confirmAndRollBack(target)
+    } finally {
+      inFlight.current = false
+    }
+  }
+
+  const confirmAndRollBack = async (target: RevisionListItem) => {
+    const n = String(target.number)
+    const counts = countsOf(target)
+    const confirmed = await confirm({
+      title: `Roll back to revision ${n}?`,
+      description: `App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`,
+      confirmLabel: 'Roll back',
+    })
+    if (!confirmed) return
+    setRollingBack(true)
+    setOutcome(null)
+    try {
+      const revision = await api.revisions.rollback(target.number)
+      setOutcome({ kind: 'rolled-back', revision })
+      status.setData(() => ({ live: revision, running: null }))
+    } catch (error) {
+      setOutcome({ kind: 'rollback-failed', view: describeRollbackFailure(readRollbackError(error), target.number) })
+    } finally {
+      status.reload()
+      readAgain()
+      setRollingBack(false)
+    }
+  }
+
   const confirmAndPublish = async () => {
     const confirmed = await confirm({
       title: 'Publish to app users?',
-      description: 'App users get the current content of every Active language. It takes a few seconds.',
+      // Spec 025 AC3: the preview's counts; without a preview, spec 021's sentence (I3).
+      description: `${previewed ? liveCountsText(previewed.summary) : 'App users get the current content of every Active language.'} It takes a few seconds.`,
       confirmLabel: 'Publish',
     })
     if (!confirmed) return
@@ -78,16 +139,35 @@ export function PublishPage() {
       // D4: show what is live and running now.
       status.reload()
     } finally {
+      // Spec 025 I11: what a publish would change, and the history, are different now, whatever happened.
+      readAgain()
       setPublishing(false)
     }
   }
 
   const editor = canEdit(user.role)
+  const liveNumber = ready?.live?.number ?? null
+  // Spec 025 AC5, I5: older published revisions, for editors.
+  const rollbackAction = (revision: RevisionListItem) =>
+    editor && revision.state === 'published' && liveNumber !== null && revision.number !== liveNumber ? (
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={`Roll back to this: revision ${String(revision.number)}`}
+        aria-disabled={acting || undefined}
+        onClick={() => void rollback(revision)}
+      >
+        Roll back to this
+      </Button>
+    ) : null
   const action =
     editor && ready ? (
-      <Button aria-disabled={busy || undefined} onClick={() => void publish()}>
-        {publishing ? 'Publishing…' : 'Publish'}
-      </Button>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+        {nothingToPublish ? <Muted id={nothingId}>Nothing to publish</Muted> : null}
+        <Button aria-disabled={busy || undefined} aria-describedby={nothingToPublish ? nothingId : undefined} onClick={() => void publish()}>
+          {publishing ? 'Publishing…' : 'Publish'}
+        </Button>
+      </Stack>
     ) : null
 
   return (
@@ -96,12 +176,36 @@ export function PublishPage() {
       {/* Always mounted, so screen readers announce the success written into it (T013). */}
       <Box role="status" aria-label="Publish result">
         {outcome?.kind === 'published' ? <PublishSuccess revision={outcome.revision} /> : null}
+        {outcome?.kind === 'rolled-back' ? <RollbackSuccess revision={outcome.revision} /> : null}
       </Box>
       {outcome?.kind === 'failed' ? <PublishFailure view={outcome.view} /> : null}
+      {outcome?.kind === 'rollback-failed' ? <RollbackFailure view={outcome.view} /> : null}
+      {ready?.live && ready.live.rollbackOf !== null ? <RollbackBanner rollbackOf={ready.live.rollbackOf} /> : null}
       <SectionCard title="Live revision" action={action} titleRef={titleRef} titleTabIndex={-1}>
         {status.status === 'loading' ? <LoadState /> : null}
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
+      </SectionCard>
+      <SectionCard
+        title="Preview"
+        sx={{ mt: 2 }}
+        // T019: the CMS content can change while the page is open; the preview is read again on request.
+        action={
+          preview.status === 'error' ? null : (
+            <Button variant="outline" size="sm" onClick={preview.reload}>
+              Refresh preview
+            </Button>
+          )
+        }
+      >
+        {preview.status === 'loading' ? <LoadState /> : null}
+        {preview.status === 'error' ? <LoadFailure message={errorMessage(preview.error)} onRetry={preview.reload} /> : null}
+        {previewed ? <RevisionPreview preview={previewed} /> : null}
+      </SectionCard>
+      <SectionCard title="History" sx={{ mt: 2 }}>
+        {history.first.status === 'loading' ? <LoadState /> : null}
+        {history.first.status === 'error' ? <LoadFailure message={errorMessage(history.first.error)} onRetry={history.first.reload} /> : null}
+        {history.first.status === 'ready' ? <RevisionHistory history={history} liveNumber={liveNumber} actionFor={rollbackAction} /> : null}
       </SectionCard>
     </>
   )

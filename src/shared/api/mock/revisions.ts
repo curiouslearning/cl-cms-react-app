@@ -1,7 +1,16 @@
 import type { RevisionsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import type { LiveRevision, Revision } from '../types'
-import type { ItemRecord, MockRevisionFailure } from './db'
+import type {
+  LiveRevision,
+  Revision,
+  RevisionAppChange,
+  RevisionDetail,
+  RevisionLanguageChange,
+  RevisionListItem,
+  RevisionPreview,
+  RevisionWarning,
+} from '../types'
+import type { ItemRecord, MockDb, MockRevisionApp, MockRevisionFailure } from './db'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
@@ -27,18 +36,128 @@ function newestOfEachSlot(items: readonly ItemRecord[]): string[] {
 /** The next revision number: every attempt takes one, failed ones too (the API's spec 032). */
 const nextNumber = (rt: MockRuntime) => Math.max(0, ...rt.db.revisions.list.map((r) => r.number)) + 1
 
+/** A revision as the API sends it outside the history: without the history's `error`. */
+function toRevision({ error: _error, ...revision }: RevisionListItem): Revision {
+  return revision
+}
+
+/** The live revision: the published one with the highest number. */
+function liveOf(db: MockDb): RevisionListItem | null {
+  return db.revisions.list.reduce<RevisionListItem | null>(
+    (best, r) => (r.state === 'published' && (best === null || r.number > best.number) ? r : best),
+    null,
+  )
+}
+
 /**
- * The v2 Publish, in memory (spec 021). An "app" is a language's game in production; a language counts when it is
- * Active and has one. Publishing is instant; a test sets `running` or `nextFailure` to see the refusals.
+ * The apps a publish now would make live (spec 021's rule): a language's game in production, in an Active language.
+ * Sorted by language, then app id.
+ */
+function currentApps(db: MockDb): MockRevisionApp[] {
+  const active = new Set(db.languages.filter((l) => l.status === 'active').map((l) => l.code))
+  const apps = new Map<string, MockRevisionApp>()
+  for (const item of db.items) {
+    if (item.kind !== 'lang' || item.status !== 'production' || item.langCode === null || !active.has(item.langCode)) continue
+    const appId = `${item.engineSlug}::${item.langCode}`
+    const title = db.engines.find((e) => e.slug === item.engineSlug)?.title ?? item.engineSlug
+    apps.set(appId, { langCode: item.langCode, appId, title })
+  }
+  return [...apps.values()].sort((a, b) => a.langCode.localeCompare(b.langCode) || a.appId.localeCompare(b.appId))
+}
+
+const languagesOf = (apps: readonly MockRevisionApp[]) => [...new Set(apps.map((a) => a.langCode))].sort()
+
+const summaryOf = (apps: readonly MockRevisionApp[]) => ({ languageCount: languagesOf(apps).length, appCount: apps.length })
+
+const appChange = (app: MockRevisionApp, change: RevisionAppChange['change'], from?: MockRevisionApp): RevisionAppChange => ({
+  appId: app.appId,
+  title: app.title,
+  change,
+  titleChange: from && from.title !== app.title ? { from: from.title, to: app.title } : null,
+  packs: [],
+  fields: [],
+})
+
+/** Spec 025: languages and apps added, dropped or retitled since the live revision (the mock's part of the API's diff). */
+function diff(db: MockDb, before: readonly MockRevisionApp[], after: readonly MockRevisionApp[]): RevisionLanguageChange[] {
+  const codes = [...new Set([...languagesOf(before), ...languagesOf(after)])].sort()
+  return codes.flatMap((langCode): RevisionLanguageChange[] => {
+    const old = before.filter((a) => a.langCode === langCode)
+    const now = after.filter((a) => a.langCode === langCode)
+    const base = { langCode, fields: [], order: null }
+    if (old.length === 0) return [{ ...base, change: 'added', reason: null, apps: now.map((a) => appChange(a, 'added')) }]
+    if (now.length === 0) {
+      const language = db.languages.find((l) => l.code === langCode)
+      const reason = language === undefined ? 'deleted' : language.status !== 'active' ? 'not-active' : 'no-visible-apps'
+      return [{ ...base, change: 'dropped', reason, apps: old.map((a) => appChange(a, 'dropped')) }]
+    }
+    const apps = [
+      ...now.flatMap((a) => {
+        const was = old.find((o) => o.appId === a.appId)
+        if (was === undefined) return [appChange(a, 'added')]
+        return was.title === a.title ? [] : [appChange(a, 'changed', was)]
+      }),
+      ...old.filter((o) => !now.some((a) => a.appId === o.appId)).map((a) => appChange(a, 'dropped')),
+    ]
+    return apps.length === 0 ? [] : [{ ...base, change: 'changed', reason: null, apps }]
+  })
+}
+
+/** Spec 025: the files a revision wrote, in write order (language files, then the index). */
+function filesOf(number: number, apps: readonly MockRevisionApp[]) {
+  const languages = languagesOf(apps)
+  return [
+    ...languages.map((code) => ({
+      path: `static/v2/languages/${code}.json`,
+      json: { revision: number, apps: apps.filter((a) => a.langCode === code).map((a) => ({ id: a.appId, title: a.title })) },
+    })),
+    { path: 'static/v2/index.json', json: { revision: number, languages: languages.map((code) => ({ code })) } },
+  ]
+}
+
+/**
+ * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a language's
+ * game in production; a language counts when it is Active and has one. Publishing is instant; a test sets `running`,
+ * `nextFailure` or a staged `preview` to see the other outcomes.
  */
 export function mockRevisions(rt: MockRuntime): RevisionsApi {
   const fail = (status: number, code: string, message: string, details: Readonly<Record<string, unknown>>): never => {
     throw new ApiError(message, status, { code, details })
   }
 
-  const recordFailed = (number: number, startedAt: string) => {
+  const recordFailed = (number: number, startedAt: string, error: { code: string; message: string }, rollbackOf: number | null) => {
     const startedBy = rt.actor() ?? ''
-    rt.db.revisions.list.push({ number, state: 'failed', startedBy, startedAt, finishedAt: rt.nowIso(), summary: null, warnings: [] })
+    rt.db.revisions.list.push({ number, state: 'failed', startedBy, startedAt, finishedAt: rt.nowIso(), summary: null, warnings: [], rollbackOf, error })
+  }
+
+  const refuseWhileRunning = () => {
+    const running = rt.db.revisions.running
+    if (running) fail(409, 'PUBLISH_RUNNING', `A publish by ${running.startedBy} is already running.`, { ...running })
+  }
+
+  /** Answers an injected refusal once, recording a failed revision where the API does. */
+  const failIfSet = (number: number, startedAt: string, rollbackOf: number | null) => {
+    const failure = rt.db.revisions.nextFailure
+    if (!failure) return
+    rt.db.revisions.nextFailure = null
+    if (!takesRevision(failure)) fail(failure.status, failure.code, failure.message, { ...failure.details })
+    recordFailed(number, startedAt, { code: failure.code, message: failure.message }, rollbackOf)
+    fail(failure.status, failure.code, failure.message, { revision: number, ...failure.details })
+  }
+
+  /** Records a published revision and its apps. */
+  const record = (revision: Revision, apps: readonly MockRevisionApp[]): Revision => {
+    rt.db.revisions.nextWarnings = []
+    rt.db.revisions.list.push({ ...revision, error: null })
+    rt.db.revisions.files[String(revision.number)] = apps
+    return revision
+  }
+
+  const readFailure = (read: 'preview' | 'list') => {
+    const message = rt.db.revisions.readFailures[read]
+    if (message === null) return
+    rt.db.revisions.readFailures[read] = null
+    throw new ApiError(message, 500)
   }
 
   return {
@@ -49,48 +168,88 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
           rt.db.revisions.nextReadFailure = null
           throw new ApiError(readFailure, 500)
         }
-        const published = rt.db.revisions.list.filter((r) => r.state === 'published')
-        const live = published.reduce<Revision | null>((best, r) => (best === null || r.number > best.number ? r : best), null)
-        return { live, running: rt.db.revisions.running }
+        const live = liveOf(rt.db)
+        return { live: live ? toRevision(live) : null, running: rt.db.revisions.running }
       }),
     publish: () =>
       rt.call('editor', (): Revision => {
-        const db = rt.db
-        const running = db.revisions.running
-        if (running) fail(409, 'PUBLISH_RUNNING', `A publish by ${running.startedBy} is already running.`, { ...running })
+        refuseWhileRunning()
         const number = nextNumber(rt)
         const startedAt = rt.nowIso()
-        const failure = db.revisions.nextFailure
-        if (failure) {
-          db.revisions.nextFailure = null
-          if (!takesRevision(failure)) fail(failure.status, failure.code, failure.message, { ...failure.details })
-          recordFailed(number, startedAt)
-          fail(failure.status, failure.code, failure.message, { revision: number, ...failure.details })
-        }
-        const active = new Set(db.languages.filter((l) => l.status === 'active').map((l) => l.code))
-        const apps = new Set(
-          db.items
-            .filter((i) => i.kind === 'lang' && i.status === 'production' && i.langCode !== null && active.has(i.langCode))
-            .map((i) => `${i.engineSlug}::${i.langCode ?? ''}`),
-        )
-        const languages = new Set([...apps].map((app) => app.split('::')[1]))
-        if (apps.size === 0) {
-          recordFailed(number, startedAt)
+        failIfSet(number, startedAt, null)
+        const apps = currentApps(rt.db)
+        if (apps.length === 0) {
+          recordFailed(number, startedAt, { code: 'NOTHING_TO_PUBLISH', message: NOTHING_TO_PUBLISH }, null)
           fail(422, 'NOTHING_TO_PUBLISH', NOTHING_TO_PUBLISH, { revision: number })
         }
-        const revision: Revision = {
-          number,
-          state: 'published',
-          startedBy: rt.actor() ?? '',
-          startedAt,
-          finishedAt: rt.nowIso(),
-          summary: { languageCount: languages.size, appCount: apps.size },
-          warnings: db.revisions.nextWarnings,
+        const startedBy = rt.actor() ?? ''
+        const warnings = rt.db.revisions.nextWarnings
+        const published = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: summaryOf(apps), warnings, rollbackOf: null }, apps)
+        rt.db.revisions.liveItemIds = newestOfEachSlot(rt.db.items)
+        rt.db.revisions.itemIds[String(number)] = rt.db.revisions.liveItemIds
+        return published
+      }),
+    preview: () =>
+      rt.call('signed-in', (): RevisionPreview => {
+        readFailure('preview')
+        if (rt.db.revisions.preview) return rt.db.revisions.preview
+        const live = liveOf(rt.db)
+        const before = live ? (rt.db.revisions.files[String(live.number)] ?? []) : []
+        const after = currentApps(rt.db)
+        const changes = diff(rt.db, before, after)
+        return {
+          comparedTo: live ? { number: live.number, rollbackOf: live.rollbackOf } : null,
+          summary: summaryOf(after),
+          anythingToPublish: after.length > 0 && changes.length > 0,
+          changes,
+          problems: [],
         }
-        db.revisions.nextWarnings = []
-        db.revisions.list.push(revision)
-        db.revisions.liveItemIds = newestOfEachSlot(db.items)
-        return revision
+      }),
+    list: ({ limit, offset }) =>
+      rt.call('signed-in', () => {
+        readFailure('list')
+        const newestFirst = [...rt.db.revisions.list].sort((a, b) => b.number - a.number)
+        return { items: newestFirst.slice(offset, offset + limit), total: newestFirst.length, limit, offset }
+      }),
+    get: (number, options) =>
+      rt.call('signed-in', (): RevisionDetail => {
+        const json = options?.json === true
+        if (json && rt.db.session.user?.role !== 'admin') fail(403, 'FORBIDDEN', "Only an admin can read a revision's stored JSON", {})
+        const found = rt.db.revisions.list.find((r) => r.number === number)
+        if (!found) return fail(404, 'NOT_FOUND', `Revision ${String(number)} not found`, {})
+        const files = filesOf(number, rt.db.revisions.files[String(number)] ?? [])
+        return { ...found, files: found.state === 'published' ? files.map((f) => (json ? f : { path: f.path })) : [] }
+      }),
+    rollback: (target) =>
+      rt.call('editor', (): Revision => {
+        const db = rt.db
+        const found = db.revisions.list.find((r) => r.number === target)
+        if (!found) return fail(404, 'NOT_FOUND', `Revision ${String(target)} not found`, {})
+        // As the API: a published revision without stored files can't be put back either (T017).
+        if (found.state !== 'published' || db.revisions.files[String(target)] === undefined) {
+          fail(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', `Revision ${String(target)} was not published`, { number: target, state: found.state })
+        }
+        if (liveOf(db)?.number === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })
+        refuseWhileRunning()
+        const number = nextNumber(rt)
+        const startedAt = rt.nowIso()
+        failIfSet(number, startedAt, target)
+        const apps = db.revisions.files[String(target)] ?? []
+        const restored: RevisionWarning[] = languagesOf(apps)
+          .filter((code) => db.languages.find((l) => l.code === code)?.status !== 'active')
+          .map((langCode) => ({
+            code: 'RESTORED_INACTIVE_LANGUAGE',
+            langCode,
+            message: `The language "${langCode}" is not active in the CMS, but the rollback put it back for app users.`,
+          }))
+        const startedBy = rt.actor() ?? ''
+        const warnings = [...restored, ...db.revisions.nextWarnings]
+        const rolledBack = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: found.summary, warnings, rollbackOf: target }, apps)
+        // T021: the target's versions are live again; a version deleted since is gone from the live set.
+        const existing = new Set(db.items.map((i) => i.id))
+        db.revisions.liveItemIds = (db.revisions.itemIds[String(target)] ?? []).filter((id) => existing.has(id))
+        db.revisions.itemIds[String(number)] = db.revisions.liveItemIds
+        return rolledBack
       }),
   }
 }

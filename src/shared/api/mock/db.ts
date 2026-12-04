@@ -19,7 +19,8 @@ import type {
   Problem,
   PublishSummary,
   RebuildSummary,
-  Revision,
+  RevisionListItem,
+  RevisionPreview,
   RevisionWarning,
   RunningRevision,
   SchemaActivation,
@@ -233,9 +234,27 @@ export interface MockRevisionFailure {
   readonly details?: Readonly<Record<string, unknown>>
 }
 
+/** One app a published revision made live (spec 025): what the mock's preview compares. */
+export interface MockRevisionApp {
+  readonly langCode: string
+  readonly appId: string
+  readonly title: string
+}
+
 /** The v2 publish state (spec 021): every attempt, oldest first; the running publish; an injected refusal. */
 export interface RevisionsRecord {
-  list: Revision[]
+  list: RevisionListItem[]
+  /** Spec 025: each published revision's apps, by revision number. */
+  files: Record<string, readonly MockRevisionApp[]>
+  /**
+   * Spec 025 (T021): the content items each published revision used, by revision number, so a rollback makes the
+   * target's versions live again (the API checks a version against the live revision's files).
+   */
+  itemIds: Record<string, readonly string[]>
+  /** Spec 025: answered by `preview()` instead of the computed preview, while set. */
+  preview: RevisionPreview | null
+  /** Spec 025: the next `preview()` or `list()` read fails with this message (500). */
+  readFailures: { preview: string | null; list: string | null }
   running: RunningRevision | null
   nextFailure: MockRevisionFailure | null
   /** The next `live()` read fails with this message (500), for the page's load failure. */

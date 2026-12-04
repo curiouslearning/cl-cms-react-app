@@ -196,6 +196,11 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Spec 021 (CLT-211): the live revision and publishing (the API's spec 032).
   ['revisions.live', 'GET /api/revisions/live', (a) => a.revisions.live()],
   ['revisions.publish', 'POST /api/revisions', (a) => a.revisions.publish()],
+  // Spec 025 (CLT-222): preview, history and rollback (the API's spec 036).
+  ['revisions.preview', 'GET /api/revisions/preview', (a) => a.revisions.preview()],
+  ['revisions.list', 'GET /api/revisions', (a) => a.revisions.list({ limit: 20, offset: 0 })],
+  ['revisions.get', 'GET /api/revisions/4', (a) => a.revisions.get(4)],
+  ['revisions.rollback', 'POST /api/revisions/4/rollback', (a) => a.revisions.rollback(4)],
   // Spec 024 (CLT-214): a language's app list and its overrides.
   ['languageApps.list', 'GET /api/languages/sw/apps', (a) => a.languageApps.list('sw')],
   ['languageApps.setState', 'PUT /api/languages/sw/apps/ftm/state', (a) => a.languageApps.setState('sw', 'ftm', 'off')],
@@ -224,12 +229,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 144 CmsApi members: 136 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 148 CmsApi members: 140 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(144)
+    expect(names).toHaveLength(148)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(136)
+    expect(REQUESTS).toHaveLength(140)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

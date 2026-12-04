@@ -450,6 +450,7 @@ export const revisionJson = {
   finishedAt: '2026-11-20T09:30:02.000Z',
   summary: { languageCount: 2, appCount: 3 },
   warnings: [],
+  rollbackOf: null,
 }
 
 /** A publish that is running (`GET /api/revisions/live`'s `running`). */
@@ -458,4 +459,77 @@ export const runningRevisionJson = {
   startedBy: 'other@curiouslearning.org',
   startedAt: '2026-11-20T10:00:00.000Z',
   releasesAt: '2026-11-20T10:10:00.000Z',
+}
+
+// ── Revision history, preview and rollback (spec 025, the API's spec 036) ────
+
+/** A rollback, as `POST /api/revisions/{number}/rollback` answers it (201). */
+export const rollbackRevisionJson = {
+  ...revisionJson,
+  number: 6,
+  warnings: [{ code: 'RESTORED_INACTIVE_LANGUAGE', langCode: 'en', message: 'The language "en" is retired in the CMS, but the rollback put it back for app users.' }],
+  rollbackOf: 4,
+}
+
+/** `GET /api/revisions`: a page with a rollback and a failed attempt. */
+export const revisionListJson = {
+  items: [
+    { ...rollbackRevisionJson, error: null },
+    { ...revisionJson, number: 5, state: 'failed', summary: null, finishedAt: '2026-11-20T10:00:01.000Z', error: { code: 'MISSING_FILES', message: 'Files are missing.' } },
+    { ...revisionJson, error: null },
+  ],
+  total: 3,
+  limit: 20,
+  offset: 0,
+}
+
+/** `GET /api/revisions/{number}?include=json`. */
+export const revisionDetailJson = {
+  ...revisionJson,
+  error: null,
+  files: [
+    { path: 'static/v2/languages/es.json', json: { revision: 4 } },
+    { path: 'static/v2/index.json', json: { revision: 4 } },
+  ],
+}
+
+/** `GET /api/revisions/preview`, the contract's example. */
+export const revisionPreviewJson = {
+  comparedTo: { number: 3, rollbackOf: 1 },
+  summary: { languageCount: 2, appCount: 3 },
+  anythingToPublish: true,
+  changes: [
+    {
+      langCode: 'en',
+      change: 'dropped',
+      reason: 'not-active',
+      fields: [],
+      order: null,
+      apps: [{ appId: 'ftm::en', title: 'Feed the Monster', change: 'dropped', titleChange: null, packs: [], fields: [] }],
+    },
+    {
+      langCode: 'es',
+      change: 'changed',
+      reason: null,
+      fields: ['name'],
+      order: { from: ['a::es', 'b::es'], to: ['b::es', 'a::es'] },
+      apps: [
+        {
+          appId: 'ftm::es',
+          title: 'Alimenta',
+          change: 'changed',
+          titleChange: { from: 'FTM', to: 'Alimenta' },
+          packs: [{ kind: 'lang', from: { id: 'p1', version: 2 }, to: { id: 'p2', version: null } }, { kind: 'core', from: null, to: { id: 'c1', version: 1 } }],
+          fields: ['url'],
+        },
+      ],
+    },
+  ],
+  problems: [
+    { langCode: 'es', appId: 'cr::es', problem: { code: 'pack-not-ready', pack: { id: 'p3', kind: 'lang', version: 1 } } },
+    { langCode: 'es', appId: 'x::es', problem: { code: 'missing-runtime', missing: 'engine-pack' } },
+    { langCode: 'es', appId: 'y::es', problem: { code: 'invalid-engine-settings', field: 'url', reason: 'not a URL' } },
+    { langCode: 'es', appId: 'z::es', problem: { code: 'missing-book-pack', bookSlug: 'the-cat' } },
+    { langCode: 'es', appId: 'w::es', problem: { code: 'missing-icon', pack: { id: 'p4', kind: 'lang', version: 2 } } },
+  ],
 }

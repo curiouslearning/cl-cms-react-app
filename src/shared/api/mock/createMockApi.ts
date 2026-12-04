@@ -1,5 +1,5 @@
 import type { CmsApi } from '../CmsApi'
-import type { RevisionWarning, Role } from '../types'
+import type { RevisionPreview, RevisionWarning, Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
@@ -35,12 +35,17 @@ export interface MockControls {
   setOffline(offline: boolean): void
   /** Makes the next publish to the PUBLIC bucket fail with this message. */
   failNextPublish(message: string): void
-  /** Spec 021: the next v2 publish (`revisions.publish`) is refused with this error (it takes a revision number). */
+  /**
+   * Spec 021: the next v2 publish (`revisions.publish`), or rollback (spec 025), is refused with this error (it takes a
+   * revision number where the API's does).
+   */
   failNextRevision(failure: MockRevisionFailure): void
   /** Spec 021: the next published revision carries these warnings (e.g. `CDN_PURGE_FAILED`). */
   warnNextRevision(warnings: readonly RevisionWarning[]): void
-  /** Spec 021: the next read of the live revision (`revisions.live`) fails with this message. */
-  failNextRevisionsRead(message: string): void
+  /** Spec 021: the next read of the live revision (`revisions.live`), or of the preview or history (spec 025), fails. */
+  failNextRevisionsRead(message: string, read?: 'live' | 'preview' | 'list'): void
+  /** Spec 025: `revisions.preview()` answers this instead of the computed preview (`null` computes it again). */
+  setPreview(preview: RevisionPreview | null): void
   /** Ends the session: the next call rejects with `SessionExpiredError`. */
   expireSession(): void
   signInAs(role: Role): void
@@ -114,8 +119,12 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     warnNextRevision: (warnings) => {
       rt.db.revisions.nextWarnings = [...warnings]
     },
-    failNextRevisionsRead: (message) => {
-      rt.db.revisions.nextReadFailure = message
+    failNextRevisionsRead: (message, read = 'live') => {
+      if (read === 'live') rt.db.revisions.nextReadFailure = message
+      else rt.db.revisions.readFailures[read] = message
+    },
+    setPreview: (preview) => {
+      rt.db.revisions.preview = preview
     },
     expireSession: () => rt.expireSession(),
     signInAs: (role) => {

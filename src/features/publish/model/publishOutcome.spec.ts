@@ -98,6 +98,7 @@ describe('publishedSummary and warningNote (AC2, AC6)', () => {
     finishedAt: '2026-11-20T09:30:02.000Z',
     summary: { languageCount: 2, appCount: 3 },
     warnings: [],
+    rollbackOf: null,
   }
 
   it('says the new revision number and its counts', () => {
