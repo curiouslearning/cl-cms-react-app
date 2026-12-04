@@ -84,10 +84,8 @@ export function UsersPage() {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
-  const result = useAsync(async () => {
-    const [users, manifests] = await Promise.all([api.users.list(), api.manifests.list()])
-    return { users, manifests }
-  }, [api])
+  // Manifest v2 (spec 023, CLT-215): no "Auto-add manifest" column, so no manifests to load.
+  const result = useAsync(async () => ({ users: await api.users.list() }), [api])
 
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
     try {
@@ -129,7 +127,6 @@ export function UsersPage() {
               <TableRow>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Auto-add manifest</TableHead>
                 <TableHead>Note</TableHead>
                 <TableHead>Added by</TableHead>
                 <TableHead>
@@ -151,22 +148,6 @@ export function UsersPage() {
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
                           {r}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </TableCell>
-                  <TableCell>
-                    <NativeSelect
-                      aria-label={`Auto-add manifest of ${u.email}`}
-                      compact
-                      value={u.autoAddManifest ?? ''}
-                      onChange={(e) => void update(u, { autoAddManifest: e.target.value || null }, 'Auto-add manifest updated')}
-                    >
-                      <option value="">—</option>
-                      {result.data.manifests.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                          {m.type === 'language' && m.langCode ? ` (${m.langCode})` : ''}
                         </option>
                       ))}
                     </NativeSelect>

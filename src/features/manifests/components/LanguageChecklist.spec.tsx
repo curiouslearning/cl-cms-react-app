@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderManifests } from '../test/renderManifests'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
 const checklist = (lang: string) => screen.findByRole('region', { name: `Content for ${lang}` })
@@ -13,7 +13,7 @@ const itemFor = (label: string) => {
 
 describe('LanguageChecklist (US4)', () => {
   it('lists the content of the manifest language with inclusion, badges and packs', async () => {
-    renderApp({ url: '/manifests/mf-en', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/mf-en', signedInAs: 'user' })
     const list = within(await checklist('en'))
     expect(list.getByRole('heading', { name: 'Content for en (3 included)' })).toBeInTheDocument()
     expect(list.getAllByRole('checkbox').map((c) => [c.getAttribute('aria-label') ?? c.closest('label')?.textContent, (c as HTMLInputElement).checked])).toEqual([
@@ -28,7 +28,7 @@ describe('LanguageChecklist (US4)', () => {
   })
 
   it('saves straight away when a row is ticked or unticked', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-sw', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-sw', signedInAs: 'user' })
     await checklist('sw')
     await userEvent.click(screen.getByRole('checkbox', { name: 'Word Garden / The Fox' }))
     await waitFor(() => expect(controls.db.manifests.find((m) => m.id === 'mf-sw')?.entries).toHaveLength(2))
@@ -39,7 +39,7 @@ describe('LanguageChecklist (US4)', () => {
   })
 
   it('remembers the settings of an unticked row while the editor is open', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-en', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-en', signedInAs: 'user' })
     await checklist('en')
     await userEvent.click(screen.getByRole('checkbox', { name: 'Story Reader / The Lost Kite' }))
     await waitFor(() => expect(controls.db.manifests.find((m) => m.id === 'mf-en')?.entries).toHaveLength(2))
@@ -53,7 +53,7 @@ describe('LanguageChecklist (US4)', () => {
   })
 
   it('edits a row: title override, user type, pinned version and cacheable', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-en', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-en', signedInAs: 'user' })
     await checklist('en')
     await userEvent.click(itemFor('Feed The Monster').getByRole('button', { name: 'Edit settings for Feed The Monster' }))
     const row = itemFor('Feed The Monster')
@@ -79,7 +79,7 @@ describe('LanguageChecklist (US4)', () => {
   })
 
   it('needs two confirmations to switch a row to development', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-en', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-en', signedInAs: 'user' })
     await checklist('en')
     const channelOf = () => controls.db.manifests.find((m) => m.id === 'mf-en')?.entries[0]?.channel
     await userEvent.click(itemFor('Feed The Monster').getByRole('button', { name: 'Edit settings for Feed The Monster' }))
@@ -114,7 +114,7 @@ describe('LanguageChecklist (US4)', () => {
           }
         : m,
     )
-    renderApp({ url: '/manifests/mf-sw', signedInAs: 'user', seed })
+    renderManifests({ url: '/manifests/mf-sw', signedInAs: 'user', seed })
     await checklist('sw')
     const orphan = itemFor('retired-game (not in inventory)')
     expect(orphan.getByRole('checkbox')).toBeChecked()
@@ -127,7 +127,7 @@ describe('LanguageChecklist (US4)', () => {
   })
 
   it('is read-only for contributors', async () => {
-    renderApp({ url: '/manifests/mf-en', signedInAs: 'contributor' })
+    renderManifests({ url: '/manifests/mf-en', signedInAs: 'contributor' })
     const list = within(await checklist('en'))
     for (const box of list.getAllByRole('checkbox')) expect(box).toBeDisabled()
     expect(list.queryByRole('button', { name: /Edit settings/ })).not.toBeInTheDocument()

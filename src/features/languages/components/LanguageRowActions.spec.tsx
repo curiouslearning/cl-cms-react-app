@@ -20,7 +20,9 @@ const rowElement = (code: string) => {
 }
 const row = (code: string) => within(rowElement(code))
 /** The row's links and buttons, in order. */
-const actionsOf = (code: string) => Array.from(rowElement(code).querySelectorAll('a, button')).map((e) => e.textContent)
+// The actions cell only: the row's first cell also links the language's name to its page (spec 024).
+const actionsOf = (code: string) =>
+  Array.from(rowElement(code).querySelectorAll('td:last-child a, td:last-child button')).map((e) => e.textContent)
 
 describe('LanguageRowActions (spec 017, US2)', () => {
   it('offers one action per allowed transition, named by the API config, plus Seed for languages in setup', async () => {

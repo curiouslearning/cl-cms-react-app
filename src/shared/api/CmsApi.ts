@@ -19,6 +19,7 @@ import type {
   ContentInput,
   ContentPatch,
   ContentRef,
+  DeleteVersionResult,
   ContentSummary,
   ContentVersion,
   ContentVersionSummary,
@@ -93,6 +94,8 @@ import type {
   RevisionDetail,
   RevisionList,
   RevisionPreview,
+  AppState,
+  LanguageAppList,
 } from './types'
 
 /**
@@ -128,6 +131,8 @@ export interface CmsApi {
   readonly requirements: RequirementsApi
   /** Spec 021 (CLT-211): the live revision and the v2 Publish. */
   readonly revisions: RevisionsApi
+  /** Spec 024 (CLT-214): a language's app list and its overrides. */
+  readonly languageApps: LanguageAppsApi
 }
 
 export interface SessionApi {
@@ -159,6 +164,13 @@ export interface ContentApi {
   inventory(): Promise<InventoryItem[]>
   engines(): Promise<Engine[]>
   setOrientation(engineSlug: string, orientation: Orientation): Promise<Orientation>
+  /** Spec 023: sets "Can be played offline"; resolves to the saved value. */
+  setCacheable(engineSlug: string, cacheable: boolean): Promise<boolean>
+  /**
+   * Spec 023 (CLT-213): deletes one version. Without `force` a version the live revision uses is refused with 409
+   * `VERSION_IS_LIVE` (`details.liveRevision`).
+   */
+  deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
   updateNotes(itemId: string, versionNotes: string): Promise<string>
   promote(itemId: string): Promise<void>
@@ -487,4 +499,20 @@ export interface RevisionsApi {
    * rejects with `ApiError` (read it with `readRollbackError`); no answer rejects with `NetworkError`.
    */
   rollback(number: number): Promise<Revision>
+}
+
+/**
+ * Spec 024 (CLT-214): a language's apps and their overrides (the API's CLT-213 routes, `/api/languages/:code/apps`).
+ * Reading is for anyone signed in; changing is for editors (403 otherwise). Every change answers the whole list. An
+ * unknown language or app is 404 (a removed app can always be set back to `on`).
+ */
+export interface LanguageAppsApi {
+  list(langCode: string): Promise<LanguageAppList>
+  setState(langCode: string, appKey: string, state: AppState): Promise<LanguageAppList>
+  /** Trimmed by the API; `null` or blank clears it and the default title applies. */
+  setTitle(langCode: string, appKey: string, title: string | null): Promise<LanguageAppList>
+  /** The full order of the apps that are not removed, each named once (400 otherwise, nothing changes). */
+  setOrder(langCode: string, appKeys: readonly string[]): Promise<LanguageAppList>
+  /** Deletes the app's override: state, title and order go back to automatic (204). */
+  reset(langCode: string, appKey: string): Promise<void>
 }

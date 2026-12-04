@@ -12,6 +12,7 @@ import { mockSentences, mockSyllables } from './phrases'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { mockRequirements } from './requirements'
 import { mockRevisions } from './revisions'
+import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
 
@@ -102,6 +103,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     appContents: mockAppContents(rt),
     requirements: mockRequirements(rt),
     revisions: mockRevisions(rt),
+    languageApps: mockLanguageApps(rt),
   }
 
   const controls: MockControls = {

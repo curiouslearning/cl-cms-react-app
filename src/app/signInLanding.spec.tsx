@@ -24,34 +24,34 @@ describe('landing after sign-in (spec 005, T001)', () => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
   })
 
   it('starts someone else on the default page after another person’s session expired', async () => {
     const { controls, router } = renderApp({ url: '/languages', signedInAs: 'user' })
     await screen.findByRole('heading', { level: 1, name: 'Languages' })
     controls.expireSession()
-    await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
+    await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
   })
 
   it('still opens a bookmarked address after signing in (spec 001)', async () => {
-    const { router } = renderApp({ url: '/manifests' })
+    const { router } = renderApp({ url: '/publish' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
   })
 
   it('opens a bookmarked address after signing in with Google (spec 010, US1 scenario 3)', async () => {
-    const { router } = renderApp({ url: '/manifests', provider: 'firebase' })
+    const { router } = renderApp({ url: '/publish', provider: 'firebase' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/manifests')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/publish')
   })
 
   describe('with Google sign-in (spec 010, US3, D-1)', () => {
@@ -74,11 +74,11 @@ describe('landing after sign-in (spec 005, T001)', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
       await screen.findByRole('heading', { level: 1, name: 'Languages' })
       controls.expireSession()
-      await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
+      await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
       controls.nextGoogleSignIn({ email: 'editor@curiouslearning.org' })
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
-      expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
-      expect(router.state.location.pathname).toBe('/manifests')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/publish')
     })
 
     it('starts another account on the default page after someone else’s session expired (scenario 3)', async () => {
@@ -87,7 +87,7 @@ describe('landing after sign-in (spec 005, T001)', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
       await screen.findByRole('heading', { level: 1, name: 'Languages' })
       controls.expireSession()
-      await userEvent.click(within(nav()).getByRole('link', { name: 'Manifests' }))
+      await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
       controls.nextGoogleSignIn({ email: 'contributor@curiouslearning.org' })
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
       expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()

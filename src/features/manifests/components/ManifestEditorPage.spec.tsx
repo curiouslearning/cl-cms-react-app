@@ -1,13 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderManifests } from '../test/renderManifests'
 
 const editor = (name = 'Edit manifest') => screen.findByRole('region', { name })
 
 describe('ManifestEditorPage (US4)', () => {
   it('opens a manifest by address with its fields and static URL', async () => {
-    renderApp({ url: '/manifests/mf-en', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/mf-en', signedInAs: 'user' })
     const card = within(await editor())
     expect(card.getByLabelText('Name / title')).toHaveValue('English')
     expect(card.getByLabelText('Type')).toHaveValue('language')
@@ -19,7 +19,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('opens from the list and goes back', async () => {
-    const { router } = renderApp({ url: '/manifests', signedInAs: 'user' })
+    const { router } = renderManifests({ url: '/manifests', signedInAs: 'user' })
     await userEvent.click(await screen.findByRole('link', { name: 'hindi-pilot' }))
     expect(router.state.location.pathname).toBe('/manifests/mf-hindi-pilot')
     await userEvent.click(within(await editor()).getByRole('link', { name: 'Back' }))
@@ -27,7 +27,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('creates a language manifest, filling the names from the language', async () => {
-    const { router, controls } = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const { router, controls } = renderManifests({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))
     await userEvent.type(card.getByLabelText('Name / title'), 'Hindi')
     await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
@@ -45,14 +45,14 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('does not offer retired languages, but keeps a manifest\'s own retired language as its current value (spec 017)', async () => {
-    const created = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const created = renderManifests({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))
     await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
     const options = within(card.getByLabelText('Language code')).getAllByRole('option').map((o) => o.textContent)
     expect(options.some((o) => o?.includes('bn'))).toBe(false)
     expect(options.some((o) => o?.includes('zu'))).toBe(true)
     created.unmount()
-    const retired = renderApp({
+    const retired = renderManifests({
       url: '/manifests/mf-en',
       signedInAs: 'user',
       beforeRender: ({ db }) => {
@@ -69,7 +69,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('shows the API refusal when the chosen language was retired meanwhile (409)', async () => {
-    const { controls } = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))
     await userEvent.type(card.getByLabelText('Name / title'), 'Hindi')
     await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
@@ -81,7 +81,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('refuses to save without a name or a language', async () => {
-    const { controls } = renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))
     await userEvent.click(card.getByRole('button', { name: 'Save manifest' }))
     expect(card.getByRole('alert')).toHaveTextContent('Name is required')
@@ -93,14 +93,14 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('asks to pick a language before showing the checklist', async () => {
-    renderApp({ url: '/manifests/new', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/new', signedInAs: 'user' })
     const card = within(await editor('New manifest'))
     await userEvent.selectOptions(card.getByLabelText('Type'), 'language')
     expect(screen.getByText('Pick a language code above, then the content checklist for that language appears here.')).toBeInTheDocument()
   })
 
   it('saves edits to an existing manifest', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'admin' })
+    const { controls } = renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'admin' })
     const card = within(await editor())
     await userEvent.selectOptions(card.getByLabelText('Enabled'), 'true')
     await userEvent.clear(card.getByLabelText('Description / notes'))
@@ -111,7 +111,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('deletes a manifest after confirmation', async () => {
-    const { router, controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    const { router, controls } = renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     await userEvent.click(within(await editor()).getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete manifest "hindi-pilot"?' })
     expect(dialog).toHaveTextContent('Devices pointed at its URL will get a 404.')
@@ -122,7 +122,7 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('makes the protected manifest read-only for everyone', async () => {
-    renderApp({ url: '/manifests/mf-all-development', signedInAs: 'admin' })
+    renderManifests({ url: '/manifests/mf-all-development', signedInAs: 'admin' })
     const card = within(await editor())
     expect(card.getByText(/This manifest is protected/)).toBeInTheDocument()
     expect(card.getByLabelText('Name / title')).toBeDisabled()
@@ -131,18 +131,18 @@ describe('ManifestEditorPage (US4)', () => {
   })
 
   it('is read-only for contributors, who cannot open /manifests/new', async () => {
-    const { unmount } = renderApp({ url: '/manifests/mf-en', signedInAs: 'contributor' })
+    const { unmount } = renderManifests({ url: '/manifests/mf-en', signedInAs: 'contributor' })
     const card = within(await editor())
     expect(card.getByLabelText('Type')).toBeDisabled()
     expect(card.queryByRole('button', { name: 'Save manifest' })).not.toBeInTheDocument()
     expect(card.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     unmount()
-    renderApp({ url: '/manifests/new', signedInAs: 'contributor' })
+    renderManifests({ url: '/manifests/new', signedInAs: 'contributor' })
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
   })
 
   it('says when the manifest does not exist', async () => {
-    renderApp({ url: '/manifests/nope', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/nope', signedInAs: 'user' })
     expect(await screen.findByRole('heading', { name: 'Manifest not found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to manifests' })).toHaveAttribute('href', '/manifests')
   })

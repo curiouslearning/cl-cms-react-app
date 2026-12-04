@@ -81,10 +81,12 @@ const ITEMS: readonly ItemSeed[] = [
 
 const at = (day: number) => `2026-09-${String(day).padStart(2, '0')}T10:00:00.000Z`
 
+const itemId = (index: number) => `item-${String(index + 1).padStart(3, '0')}`
+
 function item(seed: ItemSeed, index: number): ItemRecord {
   const promoted = seed.status === 'production'
   return {
-    id: `item-${String(index + 1).padStart(3, '0')}`,
+    id: itemId(index),
     kind: seed.kind,
     engineSlug: seed.engineSlug,
     bookSlug: seed.bookSlug ?? null,
@@ -429,10 +431,10 @@ export function defaultSeed(): MockDb {
     ],
     engineSlugs: ['feed-the-monster', 'number-hop', 'sight-words', 'story-reader', 'word-garden'],
     engines: [
-      { slug: 'feed-the-monster', title: 'Feed The Monster', urlTemplate: 'https://ftm.example.org/?cr_lang={lang}', hasCoreLevel: false, orientation: 'portrait' },
-      { slug: 'sight-words', title: 'Sight Words', urlTemplate: 'https://sw.example.org/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto' },
-      { slug: 'story-reader', title: 'Story Reader', urlTemplate: 'https://reader.example.org/{book}/?cr_lang={lang}', hasCoreLevel: true, orientation: 'portrait' },
-      { slug: 'word-garden', title: 'Word Garden', urlTemplate: 'https://wg.example.org/{book}/?cr_lang={lang}', hasCoreLevel: true, orientation: 'landscape' },
+      { slug: 'feed-the-monster', title: 'Feed The Monster', urlTemplate: 'https://ftm.example.org/?cr_lang={lang}', hasCoreLevel: false, orientation: 'portrait', cacheable: true },
+      { slug: 'sight-words', title: 'Sight Words', urlTemplate: 'https://sw.example.org/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto', cacheable: false },
+      { slug: 'story-reader', title: 'Story Reader', urlTemplate: 'https://reader.example.org/{book}/?cr_lang={lang}', hasCoreLevel: true, orientation: 'portrait', cacheable: true },
+      { slug: 'word-garden', title: 'Word Garden', urlTemplate: 'https://wg.example.org/{book}/?cr_lang={lang}', hasCoreLevel: true, orientation: 'landscape', cacheable: true },
     ],
     cores: [
       { engineSlug: 'story-reader', slug: 'lost-kite', title: 'The Lost Kite' },
@@ -483,6 +485,8 @@ export function defaultSeed(): MockDb {
     assetKeys: {},
     snapshots: [],
     ...appData(),
+    // Spec 024: every app of every language starts automatic.
+    languageAppOverrides: [],
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [
@@ -505,6 +509,8 @@ export function defaultSeed(): MockDb {
       nextFailure: null,
       nextReadFailure: null,
       nextWarnings: [],
+      // Spec 023: revision 3 used the production items.
+      liveItemIds: ITEMS.flatMap((seed, index) => (seed.status === 'production' ? [itemId(index)] : [])),
     },
     nextId: 100,
   }

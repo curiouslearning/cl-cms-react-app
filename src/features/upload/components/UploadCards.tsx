@@ -137,6 +137,9 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
+/** Spec 023 (US5): Manifest v2 has no development channel; the newest version goes live on the next Publish. */
+const uploadedMessage = (what: string, version: number) => `${what} uploaded (v${String(version)}). It goes live on the next Publish.`
+
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
 export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
   const api = useApi()
@@ -164,8 +167,8 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     if (!selected) return toast.show('Pick a reserved engine', 'error')
     setUploaded(null)
     try {
-      const { requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
-      toast.show('Engine uploaded (development)')
+      const { item, requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      toast.show(uploadedMessage('Engine', item.version))
       setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
       file.clear()
       setNotes('')
@@ -267,8 +270,8 @@ export function CoreUploadCard({ engines, cores, selected, onSelect, onUploaded 
     if (!zip) return toast.show('Choose a ZIP', 'error')
     setUploaded(null)
     try {
-      const { requirements } = await api.uploads.uploadCore({ engineSlug: selected.engineSlug, bookSlug: selected.slug, bookTitle: title.trim(), versionNotes: notes.trim(), file: zip })
-      toast.show('Core content uploaded (development)')
+      const { item, requirements } = await api.uploads.uploadCore({ engineSlug: selected.engineSlug, bookSlug: selected.slug, bookTitle: title.trim(), versionNotes: notes.trim(), file: zip })
+      toast.show(uploadedMessage('Core content', item.version))
       setUploaded({ notice: requirements, engineSlug: selected.engineSlug, coreSlug: selected.slug })
       file.clear()
       setNotes('')
@@ -364,7 +367,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
     if (!png) return toast.show('Choose an app icon (PNG). Every new version needs one.', 'error')
     if (png.size > MAX_ICON_BYTES) return toast.show('The app icon must be 2 MB or smaller.', 'error')
     try {
-      await api.uploads.uploadLanguagePack({
+      const item = await api.uploads.uploadLanguagePack({
         engineSlug,
         langCode,
         bookSlug: coreDisabled ? null : bookSlug || null,
@@ -372,7 +375,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         file: zip,
         icon: png,
       })
-      toast.show('Language pack uploaded (development)')
+      toast.show(uploadedMessage('Language pack', item.version))
       file.clear()
       icon.clear()
       setNotes('')

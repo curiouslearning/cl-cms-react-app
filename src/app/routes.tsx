@@ -14,10 +14,9 @@ import {
   InventoryPage,
   LanguageAssetsPage,
   LanguageForm,
+  LanguagePage,
   LanguagesPage,
   LibraryPage,
-  ManifestEditorPage,
-  ManifestListPage,
   NotFoundPage,
   RequirementsBuilderPage,
   RequirementsPage,
@@ -50,6 +49,9 @@ function sectionRoutes(): RouteObject[] {
         },
       ],
     },
+    // Spec 024 (CLT-214): a language's page (Apps and Details tabs). A sibling, not a child: the list page would render
+    // around a child. `languages/new` (static) still outranks it, and `:code/edit` still matches the child above.
+    { path: 'languages/:code', element: <LanguagePage /> },
     // The former Graphemes and Words pages now live in the library (spec 016, FR-034); old links land in it, and the
     // old URL is replaced in history, so Back does not loop.
     {
@@ -81,14 +83,9 @@ function sectionRoutes(): RouteObject[] {
         { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
       ],
     },
-    {
-      path: 'manifests',
-      children: [
-        { index: true, element: <ManifestListPage /> },
-        { element: <RequireRole requires="editor" />, children: [{ path: 'new', element: <ManifestEditorPage /> }] },
-        { path: ':id', element: <ManifestEditorPage /> },
-      ],
-    },
+    // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
+    // history entry. CLT-221 deletes the pages.
+    { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
     {

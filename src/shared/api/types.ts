@@ -146,7 +146,15 @@ export interface Engine {
   readonly urlTemplate: string
   readonly hasCoreLevel: boolean
   readonly orientation: Orientation
+  /** Whether devices may cache the engine's packs: "Can be played offline" (spec 023; the API's default is `true`). */
+  readonly cacheable: boolean
 }
+
+/**
+ * What deleting one version did (spec 023): `deleted`, or `deleted-live` when the live revision still uses it (only
+ * after `force`) and the editor must publish again; `message` is the server's.
+ */
+export type DeleteVersionResult = { readonly kind: 'deleted' } | { readonly kind: 'deleted-live'; readonly message: string }
 
 export interface InventoryItem {
   readonly id: string
@@ -1557,4 +1565,69 @@ export interface RevisionPreview {
   readonly anythingToPublish: boolean
   readonly changes: readonly RevisionLanguageChange[]
   readonly problems: readonly RevisionPreviewProblem[]
+}
+
+/*
+ * Spec 024 (CLT-214): a language's app list, as the API's CLT-213 routes answer it (`/api/languages/:code/apps`,
+ * cl-cms-express-api spec 029/035). See specs/024-language-apps/contracts/language-apps-api.md.
+ */
+
+/** An app's state in one language. On devices `off` and `removed` are the same (not published); removed apps leave the order. */
+export type AppState = 'on' | 'off' | 'removed'
+export const APP_STATES: readonly AppState[] = ['on', 'off', 'removed']
+
+/** One pack version, as a problem names it. */
+export interface AppPackRef {
+  readonly id: string
+  readonly kind: ItemKind
+  readonly version: number
+}
+
+/**
+ * Why an app cannot be published. An open union (the API may add codes): an unknown code is kept as `other` with its
+ * code, and shown generically.
+ */
+export type AppProblem =
+  | { readonly code: 'missing-runtime'; readonly missing: 'engine-pack' | 'engine-record' }
+  | { readonly code: 'invalid-engine-settings'; readonly field: string; readonly reason: string }
+  | { readonly code: 'missing-book-pack'; readonly bookSlug: string }
+  | { readonly code: 'missing-icon'; readonly pack: AppPackRef }
+  | { readonly code: 'pack-not-ready'; readonly pack: AppPackRef }
+  | { readonly code: 'other'; readonly unknownCode: string }
+
+/** A pack version that goes live with the app; `size` is null while it has no public files. */
+export interface ChosenPack {
+  readonly kind: ItemKind
+  readonly id: string
+  readonly version: number
+  readonly size: number | null
+}
+
+/** One app of a language (the engine settings of the answer are not read by the CMS). */
+export interface LanguageApp {
+  /** `<engine>` or `<engine>:<book>`. */
+  readonly appKey: string
+  readonly appId: string
+  readonly engineSlug: string
+  readonly bookSlug: string | null
+  readonly state: AppState
+  readonly title: string
+  readonly defaultTitle: string
+  readonly isDefaultTitle: boolean
+  /** The saved order, or null (automatic). */
+  readonly order: number | null
+  /** Engine, core (book apps) and language: only the slots that have a version. */
+  readonly packs: readonly ChosenPack[]
+  /** Whether the chosen language pack has an icon. */
+  readonly hasIcon: boolean
+  readonly problems: readonly AppProblem[]
+  /** Publish will ship it: state `on` and no problem. */
+  readonly visible: boolean
+}
+
+/** `GET /api/languages/:code/apps` and every change's answer: the apps in list order. */
+export interface LanguageAppList {
+  readonly langCode: string
+  readonly apps: readonly LanguageApp[]
+  readonly visibleCount: number
 }

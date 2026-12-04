@@ -375,6 +375,7 @@ describe('HTTP uploads: one key per file and fingerprint (T039)', () => {
         return Promise.reject(new RangeError('decoder bug'))
       },
       send: () => Promise.resolve(),
+      requestOrEmpty: () => Promise.resolve(null),
     }
     let n = 0
     const uploads = httpUploads(transport, { newKey: () => `key-${String(++n)}` })

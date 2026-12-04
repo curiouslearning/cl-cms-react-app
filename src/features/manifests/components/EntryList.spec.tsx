@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderManifests } from '../test/renderManifests'
 
 const entries = () => screen.findByRole('region', { name: 'Content entries' })
 const labels = async () =>
@@ -12,7 +12,7 @@ const save = () => userEvent.click(within(screen.getByRole('region', { name: 'Ed
 
 describe('EntryList for "other" manifests (US4)', () => {
   it('lists entries in order with badges and resolved packs', async () => {
-    renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     expect(await labels()).toEqual(['1. feed-the-monster / hi', '2. story-reader / lost-kite / hi'])
     const second = within(screen.getByRole('listitem', { name: '2. story-reader / lost-kite / hi' }))
     expect(second.getByText('broken')).toBeInTheDocument()
@@ -22,7 +22,7 @@ describe('EntryList for "other" manifests (US4)', () => {
   })
 
   it('adds, reorders and removes entries, then saves them', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     await entries()
     const add = within(screen.getByRole('region', { name: 'Add content entry' }))
     await userEvent.selectOptions(add.getByLabelText('Content (engine / core / language pack)'), 'Word Garden / the-fox / Swahili')
@@ -45,7 +45,7 @@ describe('EntryList for "other" manifests (US4)', () => {
   })
 
   it('edits entry fields and keeps them until saved', async () => {
-    const { controls } = renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    const { controls } = renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     const item = within(await screen.findByRole('listitem', { name: '1. feed-the-monster / hi' }))
     await userEvent.type(item.getByLabelText('Title override'), 'Monster')
     await userEvent.selectOptions(item.getByLabelText('User type'), 'both')
@@ -57,7 +57,7 @@ describe('EntryList for "other" manifests (US4)', () => {
   })
 
   it('needs two confirmations to add development content', async () => {
-    renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     await entries()
     const add = within(screen.getByRole('region', { name: 'Add content entry' }))
     await userEvent.selectOptions(add.getByLabelText('Channel'), 'development')
@@ -73,7 +73,7 @@ describe('EntryList for "other" manifests (US4)', () => {
   })
 
   it('needs two confirmations to switch an entry to development', async () => {
-    renderApp({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
+    renderManifests({ url: '/manifests/mf-hindi-pilot', signedInAs: 'user' })
     const item = within(await screen.findByRole('listitem', { name: '2. story-reader / lost-kite / hi' }))
     await userEvent.selectOptions(item.getByLabelText('Channel'), 'development')
     expect(await screen.findByRole('alertdialog', { name: 'Add development content?' })).toHaveTextContent('story-reader / lost-kite / hi')
@@ -82,7 +82,7 @@ describe('EntryList for "other" manifests (US4)', () => {
   })
 
   it('shows the protected manifest read-only', async () => {
-    renderApp({ url: '/manifests/mf-all-development', signedInAs: 'admin' })
+    renderManifests({ url: '/manifests/mf-all-development', signedInAs: 'admin' })
     const list = within(await entries())
     expect(list.getAllByRole('listitem')).toHaveLength(3)
     expect(list.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()

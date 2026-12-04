@@ -22,6 +22,8 @@ export interface Transport {
   request<T>(method: Method, path: string, decoder: Decoder<T>, options?: SendOptions): Promise<T>
   /** Sends a request whose answer body is not needed (201/202/204). */
   send(method: Method, path: string, options?: SendOptions): Promise<void>
+  /** Sends a request whose answer may have no body (spec 023, research R2): `null` for 204, else the decoded JSON. */
+  requestOrEmpty<T>(method: Method, path: string, decoder: Decoder<T>, options?: SendOptions): Promise<T | null>
 }
 
 export interface TransportOptions {
@@ -159,33 +161,40 @@ export function createTransport({ baseUrl, fetch }: TransportOptions): Transport
     return response
   }
 
+  const read = async <T>(response: Response, decoder: Decoder<T>): Promise<T> => {
+    let text: string
+    try {
+      text = await response.text()
+    } catch (cause) {
+      throw new NetworkError(undefined, { cause })
+    }
+    const requestId = response.headers.get('X-Request-Id')
+    const unexpected = (detail: string) =>
+      new ApiError(withRequestId(`${UNEXPECTED} (${detail}).`, requestId), response.status, { requestId })
+    let json: unknown
+    try {
+      json = JSON.parse(text)
+    } catch {
+      throw unexpected('not JSON')
+    }
+    try {
+      return decode(decoder, json)
+    } catch (error) {
+      if (error instanceof DecodeError) throw unexpected(error.message)
+      throw error
+    }
+  }
+
   return {
     async request(method, path, decoder, options = {}) {
-      const response = await exchange(method, path, options)
-      let text: string
-      try {
-        text = await response.text()
-      } catch (cause) {
-        throw new NetworkError(undefined, { cause })
-      }
-      const requestId = response.headers.get('X-Request-Id')
-      const unexpected = (detail: string) =>
-        new ApiError(withRequestId(`${UNEXPECTED} (${detail}).`, requestId), response.status, { requestId })
-      let json: unknown
-      try {
-        json = JSON.parse(text)
-      } catch {
-        throw unexpected('not JSON')
-      }
-      try {
-        return decode(decoder, json)
-      } catch (error) {
-        if (error instanceof DecodeError) throw unexpected(error.message)
-        throw error
-      }
+      return read(await exchange(method, path, options), decoder)
     },
     async send(method, path, options = {}) {
       await exchange(method, path, options)
+    },
+    async requestOrEmpty(method, path, decoder, options = {}) {
+      const response = await exchange(method, path, options)
+      return response.status === 204 ? null : read(response, decoder)
     },
   }
 }
