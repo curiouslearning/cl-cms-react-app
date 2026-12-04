@@ -17,7 +17,8 @@
 
 ### Out of scope
 
-- The real API: cl-cms-express-api PR #28 isn't merged; everything is tested against the copied contract and the mock.
+- The real API: tested against the contract (PR #28, now merged; re-checked against express-api `origin/main` on
+  2026-12-04, unchanged) and the mock. Not yet tried against test's deployed API (§5).
 - A screen for one revision's files and JSON (no acceptance criterion; client and mock only).
 - Deleting the old delivery code (CLT-221).
 
@@ -78,7 +79,7 @@ Not run in this session (fast mode, no browser pass). For the reviewer, with `np
 - [ ] Screen reader: the rollback success is announced; a refusal is an alert; "Roll back to this: revision N" names
 - [ ] Contrast of the amber banner and problems in light and dark themes
 - [ ] Layout at 360px: history rows wrap, buttons stay reachable
-- [ ] Against the real API once PR #28 is merged and deployed to test
+- [ ] Against test's API (PR #28 is merged and deployed to test)
 
 ## 6. Results
 
@@ -89,7 +90,7 @@ and targeted Jest; the full `npm run verify` (lint, typecheck, test, build, size
 | ---- | ------ | ----- |
 | typecheck | ✅ | `tsc -b` clean |
 | lint | ✅ | every file the branch changes |
-| test (targeted) | ✅ 1170/1170 (69 suites, after T019) | `src/features/publish`, `src/shared/api`, `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx` |
+| test (targeted) | ✅ 1415/1415 (88 suites, after merging main and T021) | `src/features/publish`, `src/features/inventory`, `src/features/languages`, `src/shared/api`, `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx` |
 | build, size, full suite | ⏳ | CI |
 
 Coverage: not run (fast mode).
@@ -119,13 +120,12 @@ Left, with the reason:
 - T3: no page-level test for a late preview or history answer; `useAsync` ignores stale answers and has its own tests.
 - The in-flight ref of the rollback isn't observable through the shared confirm (it shows one dialog either way); the
   double-activation test checks one dialog and one rollback.
+- T021 (after merging main): #16's `liveItemIds` now follows a mock rollback to the target's versions.
 - The mock records a failed rollback without a summary; the API keeps the target's. No screen depends on it.
 
 ## 7. Known Gaps & Risks
 
-- Built against PR #28's contract, not the real API. If its review changes the contract, the copy, client and mock
-  follow before merge.
-- Until PR #28 is deployed, test's API has no preview or history routes: those cards show their load failures there.
+- Built against PR #28's contract; it merged unchanged (re-checked on 2026-12-04). Not yet run against test's API.
 - The mock's preview diffs languages and apps only; pack, field and order changes and problems are covered with a
   staged preview.
 

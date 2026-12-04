@@ -1,4 +1,4 @@
-<!-- Copied from cl-cms-express-api specs/036-revision-history/contracts/revisions-api.md on branch clt-220 (PR #28, head 7409e8c, not merged yet). Types: src/features/revisions/revisions.types.ts on that branch. -->
+<!-- Copied from cl-cms-express-api specs/036-revision-history/contracts/revisions-api.md at 7409e8c (PR #28, CLT-220). Re-checked 2026-12-04 against origin/main 41abbff after the merge: this contract, docs/openapi.yaml's revisions paths and src/features/revisions/ are unchanged. -->
 
 # API contract: revision history, preview and rollback (spec 036, CLT-220)
 

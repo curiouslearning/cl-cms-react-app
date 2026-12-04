@@ -108,6 +108,8 @@ fail, then implements (Red → Green).
 - [X] T021 After merging main (#16's `liveItemIds`): a mock rollback makes the target's versions live again, as the
   API's `VERSION_IS_LIVE` check reads the live revision's files; each published revision keeps its item ids in
   `RevisionsRecord.itemIds` (`src/shared/api/mock/{db,seed,revisions}.ts`, test in `mock/revisions.spec.ts`).
+- [X] T022 Say in the contract copy and `test-plan.md` that PR #28 merged and the contract on express-api `origin/main`
+  is unchanged; record the post-merge gate results.
 
 ## Dependencies
 
