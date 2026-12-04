@@ -186,6 +186,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const warnings = rt.db.revisions.nextWarnings
         const published = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: summaryOf(apps), warnings, rollbackOf: null }, apps)
         rt.db.revisions.liveItemIds = newestOfEachSlot(rt.db.items)
+        rt.db.revisions.itemIds[String(number)] = rt.db.revisions.liveItemIds
         return published
       }),
     preview: () =>
@@ -243,7 +244,12 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
           }))
         const startedBy = rt.actor() ?? ''
         const warnings = [...restored, ...db.revisions.nextWarnings]
-        return record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: found.summary, warnings, rollbackOf: target }, apps)
+        const rolledBack = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: found.summary, warnings, rollbackOf: target }, apps)
+        // T021: the target's versions are live again; a version deleted since is gone from the live set.
+        const existing = new Set(db.items.map((i) => i.id))
+        db.revisions.liveItemIds = (db.revisions.itemIds[String(target)] ?? []).filter((id) => existing.has(id))
+        db.revisions.itemIds[String(number)] = db.revisions.liveItemIds
+        return rolledBack
       }),
   }
 }

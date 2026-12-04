@@ -246,6 +246,11 @@ export interface RevisionsRecord {
   list: RevisionListItem[]
   /** Spec 025: each published revision's apps, by revision number. */
   files: Record<string, readonly MockRevisionApp[]>
+  /**
+   * Spec 025 (T021): the content items each published revision used, by revision number, so a rollback makes the
+   * target's versions live again (the API checks a version against the live revision's files).
+   */
+  itemIds: Record<string, readonly string[]>
   /** Spec 025: answered by `preview()` instead of the computed preview, while set. */
   preview: RevisionPreview | null
   /** Spec 025: the next `preview()` or `list()` read fails with this message (500). */

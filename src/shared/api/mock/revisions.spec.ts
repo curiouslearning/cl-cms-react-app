@@ -171,6 +171,25 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     await expect(api.revisions.preview()).resolves.toMatchObject({ comparedTo: { number: 4, rollbackOf: 1 } })
   })
 
+  it("makes the target's versions live again on rollback, as the API's live-revision check does (T021)", async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.revisions.rollback(1)
+    // Revision 1 used Feed The Monster's engine v1 (item-001) and its English v1 (item-003) only.
+    expect([...controls.db.revisions.liveItemIds].sort()).toEqual(['item-001', 'item-003'])
+    await expect(api.content.deleteVersion('item-001')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
+    // Word Garden's engine (item-008) was live in revision 3 only: no longer live after the rollback.
+    await expect(api.content.deleteVersion('item-008')).resolves.toEqual({ kind: 'deleted' })
+  })
+
+  it('rolls back to a revision after one of its versions was deleted, without naming the deleted version as live (T021)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.revisions.publish()
+    await api.content.deleteVersion('item-001')
+    await api.revisions.rollback(3)
+    expect(controls.db.revisions.liveItemIds).not.toContain('item-001')
+    expect(controls.db.revisions.liveItemIds).toContain('item-008')
+  })
+
   it('warns when a rollback restores a language that is not active now', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const en = controls.db.languages.find((l) => l.code === 'en')

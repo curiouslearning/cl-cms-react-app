@@ -105,6 +105,9 @@ fail, then implements (Red → Green).
 - [X] T019 Fix T006 (review L3): a "Refresh preview" button on the Preview card reads the preview again, so content
   changed while the page is open can be published without reloading the page (`PublishPage.tsx`).
 - [X] T020 Record the review, its fixes and what was left in `test-plan.md`.
+- [X] T021 After merging main (#16's `liveItemIds`): a mock rollback makes the target's versions live again, as the
+  API's `VERSION_IS_LIVE` check reads the live revision's files; each published revision keeps its item ids in
+  `RevisionsRecord.itemIds` (`src/shared/api/mock/{db,seed,revisions}.ts`, test in `mock/revisions.spec.ts`).
 
 ## Dependencies
 

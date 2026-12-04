@@ -503,6 +503,11 @@ export function defaultSeed(): MockDb {
           { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
         ],
       },
+      // T021: the versions they used (revision 1: Feed The Monster's engine v1 and English v1).
+      itemIds: {
+        '1': [itemId(0), itemId(2)],
+        '3': ITEMS.flatMap((seed, index) => (seed.status === 'production' ? [itemId(index)] : [])),
+      },
       preview: null,
       readFailures: { preview: null, list: null },
       running: null,
