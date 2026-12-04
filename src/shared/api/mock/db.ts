@@ -1,5 +1,6 @@
 import type {
   AllowedUser,
+  AppState,
   LibrarySnapshotDetail,
   Channel,
   ContentVersionSource,
@@ -245,6 +246,17 @@ export interface RevisionsRecord {
   liveItemIds: string[]
 }
 
+/** Spec 024: one app's override in one language, as the API's `language_app_overrides` row. */
+export interface LanguageAppOverrideRecord {
+  readonly langCode: string
+  readonly appKey: string
+  readonly state: AppState
+  readonly title: string | null
+  readonly sortOrder: number | null
+  readonly updatedBy: string
+  readonly updatedAt: string
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -276,6 +288,8 @@ export interface MockDb {
   contentVersions: ContentVersionRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
+  /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
+  languageAppOverrides: LanguageAppOverrideRecord[]
   nextId: number
 }
 
