@@ -3,6 +3,9 @@
 Read and follow [AGENTS.md](AGENTS.md) and the [constitution](.specify/memory/constitution.md). The constitution is
 authoritative.
 
+`docs/specs/` (`PRD.md`, `DEVSPEC.md`, `UISPEC.md`, `TESTSPEC.md`) is the source of truth for behaviour: read the
+relevant sections before a task and update them in the same pull request (AGENTS.md §6).
+
 ## Essentials
 
 - Work spec-first with the `/speckit-*` skills in `.claude/skills`: specify → clarify → plan → tasks → analyze → implement.
