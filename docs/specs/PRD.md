@@ -1,0 +1,126 @@
+# PRD — Curious Learning CMS (web)
+
+**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
+**Trace targets:** DEVSPEC v0.1 · UISPEC v0.1 · TESTSPEC v0.1
+
+The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
+`docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
+and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
+which requirement ids (R-01 to R-46) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+
+Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
+
+---
+
+## 1. Summary
+
+`cl-cms-react-app` is the single-page web app Curious Learning staff use to work with the CMS: languages and their
+library, games and their versions, gameplay data, asset requirements, publishing, personal MCP tokens and users. It
+holds no data of its own; everything is read from and written to the CMS API. A mock data layer lets it run without
+the API for development and tests.
+
+## 2. Who uses it
+
+Signed-in staff in one of three roles: `admin`, `user` (an editor) and `contributor`. The roles and what each may do
+are defined in the API repo's PRD (section 3) and shown screen by screen in this repo's UISPEC. AI assistants, game
+developers and the Curious Reader app do not use the web app.
+
+## 3. Goals and non-goals
+
+The product goals G1 to G5 are in the API repo's PRD (section 4). The web app's part:
+
+- Staff can do every day-to-day task from a browser without developer help (G1, G2, G3).
+- The app shows and routes only to what the signed-in role may use (R-02).
+- The app stays usable and accessible when something fails (R-46).
+
+Non-goals: no learner data (R-43), no business rules of its own (the API decides; the web app only repeats checks
+to give faster feedback), and no MCP or public surfaces.
+
+## 4. Requirements the web app delivers
+
+The full wording of each requirement is in the API repo's PRD (section 6). "Web feature folder(s)" is under
+`src/features/` unless a path is given.
+
+| ID | Requirement (short title) | Web feature folder(s) |
+|---|---|---|
+| R-01 | Google sign-in through Firebase, allowlist re-checked every request | `auth` |
+| R-02 | Role-based access (admin, user, contributor) in the API and the web app | `auth` |
+| R-03 | Admin manages users; removal deactivates and keeps the stable id | `users` |
+| R-04 | Personal MCP tokens (upload/edit), shown once, capped at the owner's role | `tokens` |
+| R-06 | Language create, list, read and edit, with counts | `languages` |
+| R-07 | Language status machine (draft, active, retired) | `languages`, `current-language` |
+| R-08 | Seed a draft language from the English template | `languages` |
+| R-09 | Delete a language only when it is empty | `languages` |
+| R-10 | Library assets CRUD with stable keys | `library`, `graphemes`, `words` |
+| R-11 | Library media (pictures, recordings) and public media URLs | `library`, `graphemes`, `words` |
+| R-12 | Asset usages, and refusing to delete referenced assets | `library` |
+| R-13 | Browse the library (summary, filters, detail, current language) | `library`, `current-language` |
+| R-14 | Library snapshots | `library` |
+| R-16 | Engine and core slug reservation | `upload` |
+| R-17 | Engine settings (orientation, cacheable) and cores | `inventory` |
+| R-18 | Upload ZIP packs as versions and extract them to the content store | `upload` |
+| R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory` |
+| R-20 | Pack preview through a capability URL | `preview`, `inventory` |
+| R-22 | Schema apps linked to an engine | `apps` |
+| R-23 | Schema builder, versions, import and activation | `apps` |
+| R-24 | Gameplay documents with validated content versions and resolved references | `apps` |
+| R-26 | Asset requirement lists, with versions, activation and log | `requirements` |
+| R-27 | Check a language against requirements | `requirements` |
+| R-28 | Language asset set and per-app checks | `requirements` |
+| R-29 | Automatic language app list, with problems listed | `languages` |
+| R-30 | Per-language app overrides | `languages` |
+| R-32 | Publish (v2) as a revision | `publish` |
+| R-33 | Publish preview | `publish` |
+| R-34 | Live revision, history and rollback | `publish` |
+| R-35 | Channels, promote and demote (old model) | `inventory` (hidden) |
+| R-36 | Curated manifests (old model) | `manifests` (unreachable) |
+| R-37 | Delivery status and rebuild/publish requests (old model) | `publish` |
+| R-38 | MCP server and tool rules | `tokens` |
+| R-41 | Input validation, error envelope, OpenAPI contract | all (`src/shared/api`) |
+| R-43 | No learner data | all |
+| R-46 | Web app resilience and accessibility | `src/app`, `auth` |
+
+Notes on what is partly built in the web app, as found while writing these specs:
+
+- R-19: the web app has no screen for removing superseded versions.
+- R-22: the web app does not show or set the link between a schema app and an engine.
+- R-14: the client can list and read library snapshots, but no screen uses those calls.
+- R-35 and R-36 belong to the old publishing model. Their code is still in the repo, but no screen reaches it.
+- R-37 belongs to the old model too; its delivery banner still shows on every page except Publish.
+
+## 5. Requirements with no web part
+
+| ID | Requirement (short title) |
+|---|---|
+| R-05 | Session-only actions refuse bearer tokens |
+| R-15 | Bulk library upsert over MCP with a dry run |
+| R-21 | Activity library tree |
+| R-25 | Public gameplay documents |
+| R-31 | v2 file format, validation and language order |
+| R-39 | Claude connector over OAuth 2.1 |
+| R-40 | Game developer spec, public and through MCP |
+| R-42 | Who and when recorded on writes |
+| R-44 | PostgreSQL with reversible, expand/contract migrations |
+| R-45 | Operability (health, rate limits, logs, shutdown, CI deploy to test) |
+
+R-21 (the activity library) has an API but no web screen yet.
+
+## 6. Measures of success
+
+The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
+the bundle size budget) and zero automated accessibility violations (`src/app/a11y.spec.tsx`). No coverage threshold
+is set. Details are in the TESTSPEC.
+
+## 7. Constraints and risks
+
+Product constraints and risks are in the API repo's PRD (sections 8 and 9). Specific to the web app:
+
+- Stack: React 19, Vite, React Router 7, MUI, strict TypeScript; versions are in the DEVSPEC.
+- The start-up JavaScript must stay within the size budget checked by `npm run size`.
+- Risk: two publishing models. Old-model code and wording (channels, manifests, delivery status) remain next to the
+  v2 Publish page.
+- Risk: the web app's API fixtures are kept in step with the API contract by hand; no test compares them.
+
+## 8. Change log
+
+- 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
