@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
-**Trace targets:** PRD v0.1 (R-01…R-46) · UISPEC v0.1 · TESTSPEC v0.1
+**Status:** v0.2 (fast mode noted) · **Last updated:** 2026-12-09
+**Trace targets:** PRD v0.1 (R-01…R-46) · UISPEC v0.1 · TESTSPEC v0.2
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -782,7 +782,7 @@ Only an `Error`'s message is shown from a render failure; anything else thrown g
 |---|---|
 | `npm run dev` | Vite dev server on 5712 with the `/api` and `/health` proxy |
 | `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
-| `npm run verify` | lint → typecheck → test → build → size (the five gates, required before every commit) |
+| `npm run verify` | lint → typecheck → test → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
 | `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
 | `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Languages loads, no uncaught errors. Not part of `verify` |
 | `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`; no coverage threshold is configured |
@@ -837,3 +837,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 ## 32. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
+- 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
