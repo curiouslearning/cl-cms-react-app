@@ -1,5 +1,29 @@
 <!--
 Sync Impact Report
+- Version change: 4.2.0 → 4.3.0 (MINOR: a section is added; no principle removed or redefined)
+- Modified principles:
+  - IV. Green Build & Tests: names fast mode as the case where the local run is narrower than CI's.
+  - VIII. Spec-Driven, AI-Assisted Development: the four living documents in `docs/specs/` are the source of truth for
+    the product, and a feature's spec governs its own change; the small-change exception also covers documentation-only
+    changes and names what such changes still owe.
+- Added sections: Living Specs (SDAD) and Spec Kit
+- Removed sections: none
+- Other changes: Development Workflow gains step 0 (read the living documents) and the living-document tasks in the
+  Polish phase; "One commit per spec task" names fast mode as the one exception to running every gate locally.
+- Templates: tasks-template.md ✅ updated (living-document tasks) · spec-template.md ✅ updated (issue and requirement
+  ids) · plan-template.md ✅ no change needed · checklist-template.md ✅ no change needed · test-plan-template.md ✅ no
+  change needed
+- Runtime guidance: AGENTS.md ✅ updated (§1, §4, §6) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated ·
+  docs/specs/TESTSPEC.md ✅ updated (sections 3, 6) · docs/specs/DEVSPEC.md ✅ updated (commands table)
+- Reason: issue curiouslearning/cl-cms-express-api#38, on the user's instruction: one written rule for how the SDAD
+  documents and the Spec Kit folders fit together.
+- Deferred TODOs: none
+
+Previous: 4.2.0 (2026-10-06), Principle IV gate 5 (chunk graph); Principle VII chunk-graph rules
+-->
+
+<!--
+Sync Impact Report (4.2.0, kept for history)
 - Version change: 4.1.0 → 4.2.0 (MINOR: gate 5 is materially expanded; no principle removed or redefined)
 - Modified principles:
   - IV. Green Build & Tests: gate 5 (`npm run size`) also requires a sound chunk graph in the production build: no
@@ -182,7 +206,8 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
-A change is complete only when all of these succeed locally and in CI:
+A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
+Spec Kit", the local run is narrower and CI is the full run):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
@@ -234,17 +259,18 @@ A change is complete only when all of these succeed locally and in CI:
 
 - Every feature, and every non-trivial change, goes through Spec Kit: **specify → (clarify) → plan → tasks →
   (analyze) → implement**, using the matching `/speckit-*` skills. Code without a spec, plan and task list MUST NOT
-  be merged. Trivial fixes such as typos, dependency patches or config tweaks are the exception, and they still need
-  a CHANGELOG entry.
+  be merged. Small changes (typo fixes, dependency patches, config tweaks and documentation-only changes) are the
+  exception; see "Living Specs (SDAD) and Spec Kit" for what they still owe.
 - Spec artifacts live in `specs/<###-feature>/` (`spec.md`, `plan.md`, `tasks.md`, `test-plan.md`, and optional
   `research.md`, `data-model.md`, `contracts/`). They are committed along with the code.
-- The spec is the source of truth. If implementation shows the spec is wrong, update the spec (and plan/tasks) first,
-  then change the code. Do not let the code and the spec drift apart.
+- The four living documents in `docs/specs/` are the source of truth for the product; a feature's spec governs its
+  own change (see "Living Specs (SDAD) and Spec Kit"). If implementation shows the feature's spec is wrong, update the
+  spec (and plan/tasks) first, then change the code. Do not let the code and the specs drift apart.
 - AI agents (Claude Code and others) MUST follow [AGENTS.md](../../AGENTS.md). They work one task at a time, in the
   order `tasks.md` gives, and mark each task `[X]` when it's done.
 - Agents MAY run the whole flow (specify → clarify → plan → tasks → analyze → implement) without stopping for a
-  routine human review between steps. The spec stays the source of truth: if an agent finds a real gap, a
-  contradiction, or a product decision it cannot settle from the spec, it MUST stop and ask a human before going on.
+  routine human review between steps. If an agent finds a real gap, a contradiction, or a product decision it cannot
+  settle from the living documents and the feature's spec, it MUST stop and ask a human before going on.
   Agents MUST NOT invent product decisions to avoid stopping.
 - Reviewability comes from three things, and all three are required:
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
@@ -290,12 +316,15 @@ Principle IX.
 
 ## Development Workflow & Quality Gates
 
+0. **Read** the relevant sections of the four living documents in `docs/specs/` (see "Living Specs (SDAD) and Spec
+   Kit"). A request that conflicts with them is raised before any code is written.
 1. **Specify** (`/speckit-specify`): write user stories with Given/When/Then acceptance criteria. These become the
    `it(...)` cases in the colocated spec files. Optionally run `/speckit-clarify` to resolve ambiguity.
 2. **Plan** (`/speckit-plan`): the plan's Constitution Check MUST confirm Principles I–IX, name the target
    `src/features/<feature>/` folder, and justify every new dependency (Principle IX).
 3. **Tasks** (`/speckit-tasks`): the spec-writing (test) tasks come before the implementation tasks for each story. The
-   final Polish phase MUST include the tasks "Generate `test-plan.md`" and "Update `CHANGELOG.md`". Optionally run
+   final Polish phase MUST include one task per living document the change affects, and the tasks "Generate
+   `test-plan.md`" and "Update `CHANGELOG.md`". Optionally run
    `/speckit-analyze` to check consistency.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
    Finish with `npm run verify`. Implementation may start as soon as tasks (and analyze, if run) are done; no human
@@ -318,7 +347,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   nothing else, and leaves the other tasks intact. Unrelated changes (drive-by refactors, formatting of untouched
   files, other tasks' work) MUST NOT ride along in a task commit.
 - A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. Every quality
-  gate (Principle IV) MUST be green at **every** commit, not only at the branch tip.
+  gate (Principle IV) MUST be green at **every** commit, not only at the branch tip. Fast mode (see "Living Specs
+  (SDAD) and Spec Kit") is the only exception to running every gate locally.
 - Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review.
 - A defect found after a task is committed MUST be fixed as a **new task**: append it to `tasks.md` with the next
   free task ID, name the task it fixes in its description (for example
@@ -361,6 +391,42 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - On release, `[Unreleased]` becomes `## [x.y.z] - YYYY-MM-DD` and the `version` in `package.json` is bumped to match.
 - Dependency additions and removals, and constitution amendments, are always recorded.
 
+## Living Specs (SDAD) and Spec Kit
+
+- **Two kinds of spec.** The four documents in `docs/specs/` (`PRD.md`, `DEVSPEC.md`, `UISPEC.md`, `TESTSPEC.md`)
+  describe the whole product as built and are the source of truth for its behaviour. A `specs/<###-feature>/` folder
+  is the working paper for one change. Its spec governs the work while the change is being built; once the change
+  merges, the four documents are the record and the folder is history. A merged folder MUST NOT be edited to follow
+  later changes.
+- **Read first.** Before `/speckit-specify`, read the sections of the four documents the change touches, starting
+  from the PRD's list of requirements the web app delivers.
+- **Requirement ids.** `spec.md` names the requirement ids (R-01…) it touches. The requirements for the whole CMS are
+  written once, in the API repository's `docs/specs/PRD.md`; new behaviour gets the next free id there, and this
+  repository's `PRD.md` lists it. Ids, section numbers and screen ids (S1…) are never renumbered; a removed section
+  keeps its heading with a one-line note.
+- **Document updates are tasks.** The Polish phase of `tasks.md` has one task per living document the change affects,
+  each its own commit: the body of the document, its `**Status:**` version and `**Last updated:**` date, and one
+  change-log line (`- YYYY-MM-DD — <author> — <one sentence>`). The documents are updated in the same pull request as
+  the code, never in a follow-up.
+- **Pull request description.** It lists the changes per document under **Added** and **Removed** (**Changed** only
+  where a rewrite is not a clean add or remove), gives each change-log line, and names every untouched document as
+  "unchanged".
+- **Small changes.** Typo fixes, dependency patches, config tweaks and documentation-only changes need no feature
+  folder. They keep the commit rules that do not depend on `tasks.md` (one concern per commit, Conventional Commits,
+  the issue number in the body), they still need a `CHANGELOG.md` entry, and they still update the living documents
+  when they change what those documents say.
+- **Folder numbers.** A feature folder takes the number of its GitHub issue, padded to three digits (`specs/044-…`
+  for issue #44; pass `--number 44` to `/speckit-specify`). Issues for the API and the web app are both kept in
+  `curiouslearning/cl-cms-express-api`, so the two repositories use the same number for the same piece of work. One
+  issue has one folder per repository. Folders up to `025` were numbered in sequence.
+- **Fast mode.** Used only when the user asks for it for the work at hand. A task commit then runs lint, typecheck
+  and the spec files for the files it touches, and its body carries the line `Gates (fast mode): <what was run>`.
+  Every other commit rule holds. `npm run verify` runs in CI, and the pull request MUST NOT merge until the CI checks
+  `verify`, `ci-scripts`, `workflows` and `image` are green on its head. Without that instruction, `npm run verify` passes locally before every commit.
+- **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example
+  oh-my-claudecode) supply the agents that write, review and verify; their own planning workflows and plan files are
+  not used in this repository.
+
 ## Governance
 
 - This constitution supersedes other conventions in this repository. Where guidance conflicts, it wins.
@@ -371,4 +437,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.2.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-10-06
+**Version**: 4.3.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-09

@@ -296,6 +296,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Constitution 4.3.0: living specs and Spec Kit** (curiouslearning/cl-cms-express-api#38): a new section says how the
+  four documents in `docs/specs/` and the `specs/<###-feature>/` folders fit together. The four documents are the
+  source of truth for the product and a feature's spec governs its own change; every feature ends with one task per
+  document it affects; a feature folder takes its GitHub issue's number; small changes (typos, dependency patches,
+  config, documentation only) need no folder; fast mode is written down as the one exception to running `verify`
+  locally before every commit. `AGENTS.md`, `CLAUDE.md` and the tasks and spec templates follow.
 - **Publish page: preview, history and rollback** ([spec](specs/025-publish-history/spec.md), CLT-222, Manifest v2):
   a **Preview** card shows what a publish now would change, by language (added, dropped with the reason, or changed)
   with each app's title, pack and field changes, then the apps left out and why. With nothing to publish, Publish is
