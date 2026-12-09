@@ -1,0 +1,839 @@
+# DEVSPEC — Curious Learning CMS (web)
+
+**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
+**Trace targets:** PRD v0.1 (R-01…R-46) · UISPEC v0.1 · TESTSPEC v0.1
+
+This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
+start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
+wording are in `UISPEC.md`; checks are in `TESTSPEC.md`; requirement ids come from the product PRD
+(`cl-cms-express-api/docs/specs/PRD.md`). Server rules (validation, permissions, error codes, publish logic) are
+specified in the API repo's `docs/specs/DEVSPEC.md` and are only referred to here.
+
+Written from reading the code at `4614e2f` (`main`); not checked by running the app, except where a section says so.
+No section was checked by running the app.
+
+---
+
+## 1. Conventions in this document
+
+- "Editor" means role `admin` or `user` (`canEdit` in `src/features/auth/model/permissions.ts`). "Admin" means role
+  `admin`. "Staff" means any signed-in role, `contributor` included.
+- Paths are relative to the repo root unless they start with an API route (`/api/...`).
+- "Old model" means the publishing model of channels, manifests and delivery status (the API repo's PRD §6.9). "v2" means the
+  revision-based publish model (the API repo's PRD §6.8). Section 26 maps every feature to one or the other.
+- The CMS holds no learner data (R-43). The web app stores no learner data either: it shows and edits content,
+  language assets and staff accounts.
+
+## 2. Stack and versions
+
+From `package.json` (ranges as written there) and `.specify/memory/constitution.md`.
+
+| Concern | Choice |
+|---|---|
+| Language | TypeScript `~6.0.2`, strict (`tsc -b` over `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`) |
+| UI | React `^19.2.8`, React DOM `^19.2.8` |
+| Routing | `react-router` `^7.18.4`, library mode: `BrowserRouter` plus `useRoutes` (no data router) |
+| Components and styling | MUI `@mui/material` and `@mui/icons-material` `^9.4.0`, Emotion `^11.14`; one theme in `src/app/theme.ts` |
+| Forms from JSON Schema | `@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8` `^6.11.0`; `ajv` `^8.20.0` (draft 2020-12) |
+| Google sign-in | `@firebase/app` `0.16.2`, `@firebase/auth` `1.13.6` (exact pins), loaded on demand only |
+| Build and dev server | Vite `^8.3.0` (Rolldown), `@vitejs/plugin-react` `^6.1.1` |
+| Tests | Jest `^30.5.2` with `babel-jest` (`babel.config.cjs`), jsdom, Testing Library, `user-event`, `jest-axe` |
+| Lint | oxlint `^1.81.0` |
+| Browser smoke check | `playwright-core` `^1.63.0` driving an installed Edge or Chrome (`scripts/smoke-prod.mjs`) |
+| Node | `engines.node >=22.18`; CI and the Docker build stage use Node `22.23.3` |
+| Serving | Caddy `2.11.7-alpine` in the web image (`Dockerfile`, `docker/web/Caddyfile`) |
+
+There is no global state library and no data-fetching library (no query cache). Data loading uses the small
+`useAsync` hook (section 9). Adding a library follows `AGENTS.md` §2; a change to the constitution's stack table needs
+a constitution amendment.
+
+## 3. Architecture
+
+### 3.1 Folders
+
+```
+src/
+  main.tsx               entry: builds the data layer, then renders <App> and the router
+  app/                   composition root: App, routes, lazy page table, signed-in shell, theme, error pages, prefetch
+  build/                 build-time helpers (chunkGraph.ts, prefetchManifest.ts) used by vite.config.ts and scripts
+  features/<feature>/    components/, model/ (pure TS, some hooks), index.ts (the public API)
+  shared/api/            CmsApi contract, errors, ApiProvider, session guard, http/ client, mock/ data layer
+  shared/hooks/          useAsync, useStateMachine, usePickableLanguages, useLanguageNames
+  shared/lib/            formatting, media checks, state-config helpers, text helpers
+  shared/ui/             thin MUI wrappers, layout pieces, toasts, confirmation dialogs
+  test/                  Jest environment, setup, render helpers, fakes
+```
+
+Feature folders at `4614e2f`: `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`, `library`,
+`manifests`, `preview`, `publish`, `requirements`, `tokens`, `upload`, `users`, `words`.
+
+### 3.2 Import rules
+
+From the constitution (Principle II) and `AGENTS.md` §3:
+
+- Code outside a feature imports it only through `src/features/<feature>/index.ts`. Deep imports into another feature
+  are forbidden. **Enforced** by `src/app/architecture.spec.ts`, which scans every non-spec source file, including
+  `import()` calls.
+- `shared/` must not import from `features/` or `app/`. Stated in the constitution; not checked by
+  `architecture.spec.ts` (its own table marks `src/shared/ui/x.tsx` importing a feature index as allowed).
+- `model/` holds domain logic in plain TypeScript. Some `model/` files are React hooks
+  (`library/model/useAudioPlayback.ts`, `library/model/useFormAction.ts`).
+- Pages reach data only through `useApi()`, so the mock and HTTP data layers are interchangeable.
+
+Cross-feature imports present at this sha (all through index files): most features use `auth` (roles, current user);
+`graphemes`, `languages`, `library`, `requirements` and `words` use `current-language`; `library` uses `graphemes`
+and `words` (their forms); `inventory` uses `preview`; `app/layout` uses `publish` (delivery status).
+
+### 3.3 Other structural tests
+
+| Test file | What it enforces |
+|---|---|
+| `src/app/startup.spec.ts` | Walks the start-up import graph; fails on screen-specific MUI components in it. The Firebase SDK is imported only by `src/shared/api/firebase/sdk.ts`, and only through `import()` |
+| `src/app/styling.spec.ts` | Styling uses MUI only; no former styling packages; no Tailwind plugin |
+| `src/app/fonts.spec.ts` | Theme fonts are system stacks (sans and a `mono` variant); no web fonts |
+| `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark |
+| `src/app/gates.spec.ts` | `npm run verify` runs lint, typecheck, test, build, size in that order; budget is 150 kB |
+| `src/app/devServer.spec.ts` | Dev server on port 5712, `strictPort`; proxy to 5713 unless `CMS_API_PROXY_TARGET` |
+| `src/app/workflows.spec.ts`, `src/app/webImage.spec.ts` | CI workflow shape and web image config (section 30) |
+| `src/app/indexHtml.spec.ts` | `index.html` has a polite "Loading the CMS…" placeholder inside `#root`, styled inline for light and dark |
+| `src/app/docs.spec.ts` | `AGENTS.md` and `README.md` name the theme tokens, fonts and shared building blocks |
+
+### 3.4 Lazy loading and the bundle budget
+
+- Start-up code is limited to: providers, the session check, the guards, and the error and server-unavailable
+  screens. Everything else loads on demand: the signed-in shell (`src/app/layout/SignedInShell.tsx`), the sign-in
+  page, `RequireRole`, every section (`src/app/pages/lazyPages.ts` through `src/app/pages/sectionLoaders.ts`), the
+  confirmation dialog, the delivery banner and its provider, the Publish page, the not-found page, the content editor
+  (rjsf and Ajv), the mock data layer, the HTTP client and the Firebase SDK.
+- Every lazy boundary has a `Suspense` loading state and sits inside an error boundary (section 28).
+- Gate 5 (`npm run size` → `scripts/initial-js.mjs 150`) runs `vite build` and fails when initial JS (the entry chunk
+  plus every chunk it imports statically) exceeds **150 kB gzip** as Vite reports it, or when the chunk graph is
+  unsound: an import cycle between chunks, or a chunk statically importing a lazily loaded one
+  (`src/build/chunkGraph.ts`).
+- Manual chunk groups are set in `vite.config.ts` (`build.rolldownOptions.output.codeSplitting.groups`): `react`
+  (React and its CommonJS helpers), `file-text` (`src/shared/lib/fileText.ts`), `reference-issues`
+  (`src/features/apps/model/referenceIssues.ts`) and `list-icons` (four MUI icons shared by the schema builder and the
+  rjsf editor).
+- **Prefetch.** The build writes `dist/prefetch.json` (plugin `cms-prefetch-manifest` in `vite.config.ts`, from
+  `src/build/prefetchManifest.ts`): for each prefetch key, the built files to hint. `src/app/prefetch.ts` reads it
+  while the browser is idle (`requestIdleCallback` with a 5 s timeout, else `setTimeout` 1 s) and adds
+  `<link rel="prefetch">` tags; it never calls `import()`. Keys: `confirm` plus every section path the role's
+  navigation shows (`likelyNext`), requested once the signed-in shell mounts; `google-sign-in`, requested when the
+  sign-in page offers Google sign-in. Nothing happens in development or tests (no built entry script).
+
+## 4. Configuration
+
+### 4.1 Build-time settings
+
+Read by Vite when `npm run dev` starts or `npm run build` runs (`src/vite-env.d.ts`, `.env.example`,
+`env.README.md`). Every `VITE_*` value is copied into the public bundle and must never hold a secret.
+
+| Name | Read by | Meaning | Default |
+|---|---|---|---|
+| `VITE_API_MODE` | app (`apiMode` in `src/shared/api/createApi.ts`) | `http`: the real API. Any other value or unset: the in-browser mock | unset → `mock` |
+| `VITE_API_BASE_URL` | app | Origin (and optional path) of the API in `http` mode; trailing slashes are stripped. Empty means same origin (`/api/...` on the app's own address). In mock mode it is still used to build launch and public audio addresses | empty |
+| `CMS_API_PROXY_TARGET` | Vite dev and preview servers only (`vite.config.ts`), never bundled | Where `/api` and `/health` are proxied (`changeOrigin: true`) | `http://localhost:5713` |
+| `BASE_URL` (Vite built-in) | `main.tsx`, mock assets | The router `basename` (trailing slash removed). Set with `npm run build -- --base=/cms/` | `/` |
+| `DEV` (Vite built-in) | `main.tsx`, `createApi` | Development server: exposes `window.cmsMock`, mock delay 250 ms, honours a switched mock provider | `true` only under `vite` dev |
+
+### 4.2 Committed build modes
+
+| File | Mode | Used by | Values |
+|---|---|---|---|
+| `.env.cms-test` | `cms-test` | `scripts/ci/build.sh test`; the web image's default `BUILD_MODE` | `VITE_API_MODE=http`, `VITE_API_BASE_URL=` (empty, same origin) |
+| `.env.cms-prod` | `cms-prod` | `scripts/ci/build.sh prod` (checked in CI only; nothing deploys prod) | `VITE_API_MODE=http`, `VITE_API_BASE_URL=https://cms-api-next.curiouslearning.net` |
+
+`scripts/ci/build.sh` (as documented in `env.README.md` §3): clears shell `VITE_*` variables, refuses a
+`.env.cms-*.local` override, parses the mode file with Vite's parser, requires both keys, refuses `$` expansion, and
+after building checks that the values baked into the entry script match the file. For prod it refuses any mode but
+`http`, before and after building.
+
+### 4.3 Runtime settings
+
+None. The web image has no environment settings and no secrets. Which sign-in the app offers, and the Firebase web
+settings (`apiKey`, `authDomain`, `projectId`, `tenantId`), come from the API's `GET /api/me` answer at run time
+(section 10).
+
+### 4.4 Local ports
+
+Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web image on host `5714` in the examples
+(container port `8080`), `vite preview` default `4173`, `npm run smoke:prod` preview on `4179`.
+
+## 5. Start-up sequence
+
+1. `index.html` shows "Loading the CMS…" (`role="status"`) inside `#root`.
+2. `src/main.tsx` calls `createApi(import.meta.env)`:
+   - `http`: dynamically imports `src/shared/api/http/createHttpApi.ts` and creates the client with the base URL.
+   - `mock`: dynamically imports `src/shared/api/mock/createMockApi.ts`; restores the mock role from
+     `sessionStorage` (`cms.mock.role`), and in development only the mock sign-in provider (`cms.mock.provider`).
+   - In development with the mock, `window.cmsMock` is set to the mock controls (section 27).
+   - There is no `catch` on this promise: if the data layer's chunk fails to download, the placeholder stays.
+3. React renders `<App>` (`src/app/App.tsx`): `ThemeProvider` + `CssBaseline enableColorScheme`, then `ApiProvider`
+   (wraps the API with the session guard, section 8.4), then `SessionProvider`, then `BrowserRouter` with
+   `AppRoutes` (`useRoutes(createRoutes())`).
+4. `SessionProvider` (`src/features/auth/components/SessionProvider.tsx`) starts in `loading` and calls
+   `api.session.getSession()` (`GET /api/me`). It validates the answer shape with `readSessionInfo`
+   (`src/features/auth/model/sessionInfo.ts`):
+   - valid answer with a user → `signed-in` (role normalised; unknown roles become `contributor`);
+   - valid answer with `user: null` → `signed-out`;
+   - `SessionExpiredError` (401) → `signed-out`;
+   - a malformed answer, no answer, or any other error → `unavailable` with a reason (`outageOf` in
+     `src/features/auth/model/outage.ts`: `no-answer` for a network failure, `not-responding` for 502/503/504,
+     `rate-limited` for 429, `refused` for 403, `server-error` for any other 4xx or 5xx, `unexpected` otherwise).
+     `retry()` checks again; a retry already running is ignored.
+5. Routing guards (section 7):
+   - `RequireSession`: `loading` → page loading state; `unavailable` → `ServerUnavailable`; `signed-out` → redirect
+     to `/sign-in` (replace). Unless the person signed out on purpose, the redirect carries
+     `state.from` (path and search) and `state.for` (the email whose session expired, or `null`).
+   - `RedirectIfSignedIn` (on `/sign-in`): signed-in → go to `state.from` unless `state.for` names another email, else
+     `/`; `unavailable` → `ServerUnavailable`.
+6. Once signed in, the lazy `SignedInShell` mounts: `ToastProvider`, `ConfirmProvider`, `CurrentLanguageProvider`
+   (section 11), then `AppLayout` with the side navigation, top bar, `DeliveryStatusProvider` (old model, starts
+   polling `GET /api/publishing`, section 24) and the section outlet. It schedules the idle prefetch (section 3.4).
+7. `/` redirects to `/languages`.
+
+### 5.1 Session changes after start-up
+
+- **Sign-in** calls `accept(info)`: marks a new session generation (section 8.4) and sets `signed-in`.
+- **Sign-out** (`AppLayout`, one request at a time): `api.session.signOut()`, new generation, `signed-out` with
+  `endedOnPurpose: true`, so the next sign-in starts on `/`. A failure other than a 401 shows an error toast and the
+  person stays signed in.
+- **Expiry**: any API call made in the current generation that fails with 401 ends the session once
+  (`signed-out`, `expired: true`, remembering the email). Later 401s do not overwrite it, and 401s from requests made
+  before the latest sign-in or sign-out are ignored.
+
+## 6. Client-side stored data
+
+The app sets no cookies and never reads one. The session is the API's httpOnly cookie (`cl_cms_session`, named in
+`env.README.md`), sent by the browser.
+
+| Store | Key | Shape | Written by | Lifetime |
+|---|---|---|---|---|
+| `localStorage` | `cms.language` | a language code string, e.g. `en` | `browserLanguageStore` in `src/features/current-language/model/currentLanguage.ts` when the header picker changes | until cleared |
+| `sessionStorage` | `cms.mock.role` | `admin` \| `user` \| `contributor` | `mockSessionStore` in `src/shared/api/createApi.ts` (mock mode only); removed on mock sign-out | browser tab |
+| `sessionStorage` | `cms.mock.provider` | `mock` \| `firebase` | `mockProviderStore` (mock mode; read only by the dev server) | browser tab |
+
+Every storage access is wrapped in `try`; when storage is blocked the value is simply not remembered.
+
+In-memory caches (lost on reload; none persisted):
+
+| Cache | Where | Key | Invalidation |
+|---|---|---|---|
+| State machine configs | `loadStateMachine` in `src/shared/hooks/useStateMachine.ts` | API instance + path (e.g. `/api/languages/_states`) | A failed load is dropped; otherwise kept for the session |
+| Language names (all languages, retired included) | `loadLanguageNames` in `src/shared/hooks/useLanguageNames.ts` | API instance | `forgetLanguageNames` on every language refresh; a failed load is dropped |
+| HTTP client memory | `src/shared/api/http/memory.ts` | `publicBaseUrl` (from the last `GET /api/publishing`), manifest public URLs by id | Overwritten by later answers |
+| Upload idempotency keys | `httpUploads` in `src/shared/api/http/uploads.ts` | per `File` object and per fingerprint (kind, fields, icon identity) | Section 16 |
+| Firebase auth | `src/shared/api/firebase/firebaseGoogleSignIn.ts` | in-memory persistence only | Ended on sign-out and after a failed exchange |
+
+There is no query cache. Each page loads its own data with `useAsync` (section 9).
+
+## 7. Route table
+
+Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `BrowserRouter`
+(`basename = BASE_URL`). Everything sits under a page-level `RouteErrorBoundary`. Section routes sit inside
+`RequireSession` → lazy `SignedInShell` → a section-level `RouteErrorBoundary`. "All" means any signed-in role.
+`RequireRole` shows "Not authorized" in place of the page when the role falls short; it never renders the child.
+
+| Path | Component (feature) | Guard |
+|---|---|---|
+| `/sign-in` | `SignInPage` (auth) | `RedirectIfSignedIn` |
+| `/` | redirect to `/languages` (replace) | session |
+| `/languages` | `LanguagesPage` (languages) | All |
+| `/languages/new` | `LanguageForm` inside the list page | editor |
+| `/languages/:code/edit` | `LanguageForm` inside the list page | editor |
+| `/languages/:code` | `LanguagePage` (`?tab=details` for Details) | All |
+| `/graphemes`, `/graphemes/new` | redirect to `/library?tab=letters` (replace) | session |
+| `/graphemes/:id` | `LibraryRedirect` → `/library?tab=letters&asset=:id` (replace) | session |
+| `/words`, `/words/new` | redirect to `/library?tab=words` (replace) | session |
+| `/words/:id` | `LibraryRedirect` → `/library?tab=words&asset=:id` (replace) | session |
+| `/library` | `LibraryPage` (library) | All |
+| `/inventory` | `InventoryPage` (inventory) | All |
+| `/inventory/requirements` | `RequirementsPage` (requirements) | All |
+| `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
+| `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
+| `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
+| `/manifests/*` | redirect to `/languages` (replace) | session |
+| `/upload` | `UploadPage` (upload) | All |
+| `/publish` | `PublishPage` (publish) | All |
+| `/apps` | `AppListPage` (apps) | All |
+| `/apps/new` | `AppFormPage` | admin |
+| `/apps/:id/edit` | `AppFormPage` | admin |
+| `/apps/:id/schema` | `SchemaBuilderPage` (`?from=`, import dialog flag) | admin |
+| `/apps/:id` | `AppDetailPage` (`?lang=` filters contents) | All |
+| `/apps/:id/schema/versions` | `SchemaVersionsPage` | All |
+| `/apps/:id/schema/versions/:revision` | `SchemaVersionPage` | All |
+| `/apps/:id/contents/new` | `ContentFormPage` (`?lang=`) | editor |
+| `/apps/:id/contents/:contentId` | `ContentFormPage` (`?schemaRevision=`) | All (read-only for contributors) |
+| `/tokens` | `TokensPage` (tokens) | All |
+| `/users` | `UsersPage` (users) | admin |
+| `*` (inside the shell) | `NotFoundPage` | session |
+
+### 7.1 Navigation model
+
+`NAV_ITEMS` and `NAV_GROUPS` in `src/features/auth/model/permissions.ts` drive the sidebar, the breadcrumb
+(`src/app/layout/breadcrumbs.ts`) and page headings. Groups and items, in order:
+
+| Group | Items (path) | Visible to |
+|---|---|---|
+| Language library | Languages (`/languages`), Library (`/library`) | All |
+| Games | Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
+| Release | Publish (`/publish`) | All |
+| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
+
+A group with no visible item is dropped. Manifests has no item. The breadcrumb picks the item whose path is the
+longest whole-segment prefix of the current path; an unknown path shows only "Not found". Below the `md` breakpoint
+the sidebar becomes a modal drawer that closes on every route change and when the window widens.
+
+## 8. API client
+
+### 8.1 The `CmsApi` contract
+
+`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
+`content`, `slugs`, `uploads`, `manifests`, `publish`, `tokens`, `users`, `graphemes`, `phonemes`, `words`,
+`syllables`, `sentences`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`.
+Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
+`src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
+in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts.
+
+### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
+
+| Rule | Behaviour |
+|---|---|
+| URL | `${baseUrl}${path}${?query}`; `baseUrl` is `VITE_API_BASE_URL` without trailing slashes, `''` for same origin. Path segments are `encodeURIComponent`-ed by each namespace |
+| Credentials | Every call uses `credentials: 'include'` (the session cookie). Exception: the preview entry check uses `credentials: 'omit'` (section 18) |
+| Headers | `Accept: application/json` always; `Content-Type: application/json` when a JSON body is sent; multipart bodies let the browser set the boundary; uploads add `Idempotency-Key` |
+| CSRF | No CSRF token or custom header is sent. The client relies on the API's cookie settings (`SameSite=Lax`, per `env.README.md`) and same-origin deployment; see the API DEVSPEC for the server side |
+| Retries | None. No call is retried automatically. Retry is always a person's action (Retry buttons, `reload()`) |
+| Timeouts | None set by the client |
+| Decoding | Answers are parsed as JSON and checked by hand-written decoders (`src/shared/api/http/decode.ts`, `dto.ts`, `libraryDto.ts`, `schemaDto.ts`). A non-JSON body or a shape mismatch becomes `ApiError("The CMS server sent an unexpected answer (<detail>).")` |
+| 204 | `send()` ignores the body; `requestOrEmpty()` returns `null` for 204 |
+
+### 8.3 Error mapping (`src/shared/api/errors.ts`, `transport.ts`)
+
+| Situation | Error | Notes |
+|---|---|---|
+| `fetch` throws (no connection, DNS, CORS, abort) | `NetworkError` (status `null`) | "Can't reach the CMS server. Check your connection and try again." |
+| HTTP 401 | `SessionExpiredError` | Handled centrally (section 8.4). Exception: `GET /api/me` answering 401 is read as "nobody signed in" |
+| Any other non-2xx | `ApiError` | `message` from the envelope `{ error: { code, message, details } }`, else `"Too many requests."` (429) or `"HTTP <status>"` |
+| 422 | `ApiError` with `issues` | `issues` from `error.errors`, else `error.details`, each `{ path, message, code? }`; Zod-style path arrays become JSON pointers |
+| Other statuses with `details` | `ApiError` | The first detail is appended to the message: `"<message>: <path>: <detail> (and N more)"` |
+| Any error answer with `Retry-After` | `ApiError.retryAfter` | For 429 and 409 the message gains `" Try again in N s."` |
+| Any error answer with `X-Request-Id` | `ApiError.requestId` | Message gains `" (request <id>)"` |
+| A failed Google sign-in | `SignInError` with `reason` | `not-allowed` (403), `rejected` (401), `unavailable` (503), `cancelled`, `popup-blocked`, `network`, `failed` |
+
+`ApiError.code` and `ApiError.details` carry the envelope's machine-readable parts. Typed readers turn them into
+page-level outcomes: `src/shared/api/schemaErrors.ts` (`REFERENCED`, `ACTIVATION_BLOCKED`, schema version codes),
+`src/shared/api/revisionErrors.ts` (publish and rollback codes). `errorMessage()` gives a display string for any
+thrown value ("Something went wrong" as a last resort).
+
+### 8.4 Session guard (`src/shared/api/sessionGuard.ts`, `ApiProvider.tsx`)
+
+`ApiProvider` wraps every namespace in a `Proxy`. Each call records the session generation it was made in. If it
+rejects with `SessionExpiredError` and that generation is still current, every `useSessionExpired` listener runs
+(`SessionProvider` is the only one). `newSession()` increments the generation on sign-in and sign-out. Pages never
+catch `SessionExpiredError` themselves.
+
+### 8.5 Addresses the client builds without a request
+
+| Member | Address | Notes |
+|---|---|---|
+| `content.iconUrl(id)` | `${baseUrl}/api/content-items/:id/icon` | Loaded as an `<img>`, cookie-authenticated |
+| `graphemes.imageUrl(id, v)` | `${baseUrl}/api/graphemes/:id/image?v=<updatedAt>` | `?v=` busts the browser cache after a change |
+| `graphemes.soundAudioUrl(id, soundId, v)` | `${baseUrl}/api/graphemes/:id/sounds/:soundId/audio?v=…` | `v` is `updatedAt` plus a counter bumped on each audio change |
+| `words.audioUrl(id, v)` | `${baseUrl}/api/words/:id/audio?v=…` | Syllable and sentence audio URLs come from the library decoders, made absolute with `baseUrl` |
+| Launch URL | the app's URL with `?content=<publicUrl>` (`buildLaunchUrl` in `src/shared/api/launchUrl.ts`) | `publicUrl` comes from the API; other parameters and the hash are kept |
+| Schema discovery address | `content-schema.json` beside the app URL (`schemaUrlFor` in `src/shared/api/schemaUrl.ts`) | Shown only; the server fetches it (section 20) |
+
+### 8.6 Endpoints by namespace
+
+Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `scope` in requirements is
+`/api/requirements/:engine` or `/api/requirements/:engine/cores/:core`.
+
+| Namespace | Calls |
+|---|---|
+| `session` | `GET /api/me`; `POST /api/session` with `{ role }` (mock auth) or `{ idToken }` (Google); `DELETE /api/session` |
+| `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
+| `stateMachines` | `GET /api/languages/_states` |
+| `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]` |
+| `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
+| `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
+| `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
+| `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
+| `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
+| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST …/:id/promotion`; `POST …/:id/demotion[?dryRun=true]` |
+| `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
+| `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
+| `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
+| `appContents` | `GET /api/apps/:id/contents[?lang=]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve` |
+| `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
+| `publish` (old) | `GET /api/publishing`; `GET /api/publishing/changes`; `POST /api/publishing/rebuild-requests` with `{ mode: 'full', fresh: true }`; `POST /api/publishing/publish-requests` |
+| `manifests` (old) | `GET/POST /api/manifests`; `GET/PATCH/DELETE /api/manifests/:id`; `POST /api/manifests/validation` |
+| `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
+| `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
+
+Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
+contents and users include only the fields being changed.
+
+## 9. Shared data hooks and services
+
+- **`useAsync(load, deps)`** (`src/shared/hooks/useAsync.ts`): runs `load` on mount and when `deps` change, showing
+  `loading` again. The latest request wins (stale answers are dropped). `reload()` fetches again while keeping the
+  current data on screen. `setData(update)` replaces loaded data locally after a mutation. There is no shared cache:
+  two pages asking for the same list make two requests.
+- **`useStateMachine(path)`** and **`loadPickableLanguages(api)`** (`src/shared/hooks/`): the language state config
+  from `GET /api/languages/_states` (labels, `pickable` states, transitions with confirm text, `initial`), loaded once
+  per session. Pickers offer only languages in `pickable` states, fetched as `GET /api/languages?status=…`. If the
+  config fails to load, pickers fall back to every language; if no state is pickable, they offer none.
+- **`useLanguageNames()`**: display names of every language (retired included), so records that point at a retired
+  language still show its name.
+- **Toasts** (`src/shared/ui/toaster.tsx`): `toast.show(text, 'error'?)`; each toast stays 2600 ms.
+- **Confirmations** (`src/shared/ui/confirm.tsx`): promise-based `confirm({ title, description, confirmLabel,
+  destructive })` replacing `window.confirm`. The dialog code is lazy; if it fails to download, a message asking for a
+  page reload is shown until dismissed.
+- **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
+  `useRef` flag ignores further presses. This pattern is used for sign-in, sign-out, uploads, publish, rollback, status
+  moves, seeding, snapshots, deletes and language app changes.
+
+## 10. Auth (R-01, R-02)
+
+`src/features/auth`. Public API: `SessionProvider`, `useSession`, `useCurrentUser`, `RequireSession`,
+`RedirectIfSignedIn`, lazy `SignInPage` and `RequireRole`, and the permission model.
+
+- **Sign-in method** is decided by the API, not the build. `httpSession` remembers `provider` and `firebase` from the
+  last `GET /api/me`. `signIn` is a getter: `{ kind: 'google' }` when the provider is `firebase` with valid settings,
+  else `{ kind: 'mock', signInAs(role) }`. A `firebase` answer without valid settings is a malformed answer
+  (unavailable screen).
+- **Mock sign-in** (API `AUTH_PROVIDER=mock`, or the in-browser mock): one button per role, `POST /api/session
+  { role }`. When the server reports `configured: false`, the page notes that Google sign-in is not configured.
+- **Google sign-in** (`src/shared/api/googleSignIn.ts`, `firebase/firebaseGoogleSignIn.ts`): on the first click the
+  Firebase SDK chunk is downloaded; a Firebase app is initialised per project (`cl-cms-1`, `cl-cms-2`, …) with
+  in-memory persistence; the tenant is set when the server names one; Google is asked to `select_account`;
+  `signInWithPopup` returns an ID token, which is exchanged with `POST /api/session { idToken }`. A success answer
+  without a user is treated as a failure. After a failed exchange the Firebase sign-in is ended. One sign-in runs at a
+  time. Failures map to `SignInError` reasons (section 8.3); `not-allowed` shows the account's email.
+- **Sign-out** sends `DELETE /api/session`, then always ends the Firebase sign-in (even if the server call failed),
+  without downloading the SDK just for that.
+- **Roles.** `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
+  admin. `meets(role, 'editor' | 'admin')` backs `RequireRole`. Role checks in the app only hide or refuse UI; the API
+  enforces every permission (API DEVSPEC).
+- R-05 (session-only operations refuse bearer tokens) is server behaviour; the web app always uses the session cookie.
+
+## 11. Current language (R-07, R-13)
+
+`src/features/current-language`. Provider mounted by the signed-in shell.
+
+- Loads pickable languages (section 9) on mount **and after every navigation** (keyed on `pathname`), keeping the
+  last list on screen; a failed refresh keeps the last list, only a failed first load is an error (with Retry).
+- Chooses the language: the remembered `cms.language` if it is still in the list, else `en`, else the first one;
+  `null` only when there are no languages. Choosing writes `cms.language`.
+- `useRefreshLanguages()` lets the languages feature force a reload after create, rename, status change or delete (it
+  also clears the language-names cache).
+- `useListOnLanguageChange(listPath)` and `useStillChosen()` let item pages leave or ignore results that belong to a
+  language that is no longer chosen.
+- `RequireLanguage` renders its child for the chosen language, or a loading state, an error, or "No languages yet".
+- Consumers: library, requirements (as the starting language), graphemes and words forms, language form.
+
+## 12. Languages (R-06, R-07, R-08, R-09, R-29, R-30)
+
+`src/features/languages`. Exports `LanguagesPage`, `LanguageForm`, `LanguagePage`.
+
+### 12.1 List and status (R-06, R-07)
+
+- `LanguagesPage` loads `api.languages.listWithCounts()` (`GET /api/languages`, all statuses) and the state config.
+  A status filter (`all` or one state, with counts) is applied in the browser.
+- Row actions for editors (`LanguageRowActions`): one button per transition the config lists from the row's status;
+  when the transition has `confirm` text, a destructive confirmation is shown first. The move is
+  `POST /api/languages/:code/status`; whether it is allowed is the API's answer (a refused move shows the API's
+  message). After any attempt the list and the config reload and the header picker refreshes.
+- Focus after a change goes to the same row's control, or to the filter when the row left the filtered list.
+
+### 12.2 Create and edit (R-06, R-08)
+
+- `LanguageForm` at `/languages/new` and `/languages/:code/edit` (editors). Client checks: display name required;
+  on create, code required. The code is trimmed and lower-cased; other fields are trimmed. Defaults: script `Latin`,
+  direction `ltr`. Status is never sent.
+- On create, an optional "seed from the English template" checkbox calls `POST …/seed-from-template` after the
+  language exists. A failed seed is reported as an error toast; the language stays created.
+- "Seed from template" is offered on a row only while its status equals the config's `initial` state (`draft`). The
+  API may be called repeatedly (no duplicates, per R-08).
+
+### 12.3 Delete (R-09)
+
+- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (these are
+  old-model counts from the API). Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+  refusal (409, content still present) is shown as an error toast.
+
+### 12.4 Language page and Apps tab (R-29, R-30)
+
+- `LanguagePage` (`/languages/:code`) finds the language in `GET /api/languages` (no single-language call). Unknown
+  code shows "Language not found". Tabs: Apps (default) and Details (`?tab=details`); Details links editors to the
+  edit form.
+- `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`). A notice says that
+  `draft` and `retired` languages are not published.
+- Editors can switch an app on or off, remove and re-add it, retitle it (empty restores the default; saved on blur
+  when changed), move it up or down or drag it, and reset it to automatic. Reordering sends the whole order of the
+  apps that are not removed in one `PUT …/apps/order`.
+- **Optimistic updates.** Each change is shown at once (`withState`, `withTitle`, `withOrder`, `withReset` in
+  `model/appRows.ts`), then saved; the API's answer replaces it. On failure the last answer is shown again with
+  "Couldn't save the change, so it was undone: <message>". Reset answers 204, so the list is read again. One save
+  runs at a time. A 404 while loading means the language was deleted.
+- Problems (`missing-runtime`, `invalid-engine-settings`, `missing-book-pack`, `missing-icon`, `pack-not-ready`, and
+  any unknown code) are turned into sentences by `model/problemText.ts`. Changes go live only at the next Publish.
+
+## 13. Library (R-10, R-11, R-12, R-13, R-14)
+
+`src/features/library`. `/library`, inside `RequireLanguage` (the header's language).
+
+- **View in the URL** (`model/libraryParams.ts`): `tab` (`letters`, `phonemes`, `syllables`, `words`, `sentences`;
+  default `letters`), `audio` (`any`, `missing`, `linked`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
+  characters), `page` (1-based, at most 1 000 000), `asset` (selected id). Unknown values fall back to defaults. A tab
+  change or selection pushes a history entry; other changes replace it. Switching tab clears filters, page and
+  selection. Switching language resets to page 1 with nothing selected.
+- **Data.** `GET /api/library/summary?language=` (counts and latest snapshot id), `GET /api/apps` (for the "Used by"
+  filter), and `GET /api/library/assets` with `language`, `type`, filters, `limit` 50 and `offset`. The search box is
+  debounced 300 ms. The selected asset's panel loads `GET /api/library/assets/:id` (detail with `usedBy`).
+- **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
+  note.
+- **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
+  `SentenceForm`, `WordForm` (words feature). Words, syllables and sentences can carry an audio file, uploaded after
+  the item is created; if the upload fails the item stays and the dialog says so.
+- **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
+  saves with `PATCH`.
+- **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`
+  answer shows how many contents use the asset, with a "Show where" button that moves focus to the "Used by"
+  section (R-12). Focus does not move on its own.
+- **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
+  decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
+  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them.
+- **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
+  (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
+  characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
+  common browser aliases); at most 5 MB, checked when chosen.
+- **Playback**: `useAudioPlayback` plays one recording at a time.
+
+## 14. Graphemes (R-10, R-11, R-12)
+
+`src/features/graphemes`. No route of its own since spec 016; exports `GraphemeForm` and `GraphemeImage`, used by the
+library.
+
+- Text required, at most 100 characters; notes optional. Create, save and delete (with confirmation) for editors;
+  read-only for contributors.
+- Picture: upload, replace, remove (`PUT/DELETE /api/graphemes/:id/image`); the shown URL carries `?v=<updatedAt>`.
+- Sounds: add one of the language's phonemes the grapheme lacks, or create a phoneme (label required, IPA optional)
+  and add it in one step. Each sound's audio can be uploaded, replaced, removed. A sound whose removal is refused
+  lists where it is used (`GET …/sounds/:soundId/usages`).
+
+## 15. Words (R-10, R-11)
+
+`src/features/words`. No route of its own; exports `WordForm`, used by the library.
+
+- Text, gloss, tags (typed as a comma-separated list) and ordered segments. Segments are grapheme sounds of the
+  language, built with `SegmentBuilder`: append, move up or down, remove (buttons, no drag), and "Auto-fill from
+  text". A non-blocking notice shows when the segments do not spell the word (case and spaces ignored). Saved as
+  sound ids. Create, save, delete with confirmation; read-only for contributors.
+
+## 16. Upload (R-16, R-18, R-26)
+
+`src/features/upload`. `/upload`, all roles.
+
+- Loads `GET /api/engine-slugs`, `GET /api/core-slugs` and pickable languages.
+- **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16).
+- **Engine upload**: ZIP (`accept=".zip"`), notes, and engine settings (title, URL template, has core level,
+  orientation). A contributor uploading a new version of an initialized engine sends no settings (the server refuses
+  them otherwise).
+- **Core upload**: engine, book slug, book title, notes, ZIP. Only for initialized core-level engines.
+- **Language pack upload**: engine, language, book (only for core-level engines), notes, ZIP and a PNG icon
+  (required; at most 2 MiB, checked in the browser before sending).
+- **Idempotency** (`src/shared/api/http/uploads.ts`): each upload keeps an `Idempotency-Key` per `File` and per
+  fingerprint (kind, fields, icon identity) until the server gives a definite answer. Success and definite refusals
+  (4xx other than 429 and a 409 with `Retry-After`) forget the key; no answer, 5xx, 429, an in-progress 409 or an
+  unreadable 2xx keep it, so a resubmission replays instead of storing a second version. A new icon gets a new key.
+- **Requirements notice** (R-26): an engine or core upload's answer may report what happened to the ZIP's
+  `asset-requirements.json` (`saved`, `unchanged`, `invalid`, `error`); the card shows it until the next upload, with
+  a link to that game's or book's requirement versions.
+- Upload size limits are the server's (API DEVSPEC); the client checks only the icon size.
+
+## 17. Inventory: content versions (R-17, R-19, R-20, R-35)
+
+`src/features/inventory`. `/inventory`, all roles.
+
+- Loads `GET /api/content-items` and `GET /api/engines` together and groups items engine → core → language pack
+  (`model/buildTree.ts`).
+- Marks the newest version of each slot as the one the next Publish uses (`model/newestVersions.ts`: highest version,
+  ties broken by the greater id). There is no promote or demote control on this page.
+- Editors: set an engine's orientation and offline flag (`PATCH /api/engines/:slug`, R-17), edit version notes in a
+  dialog (`PATCH /api/content-items/:id`), delete a version (R-19). Delete confirms first; a 409 `VERSION_IS_LIVE`
+  asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. The deleted line is
+  dropped in place.
+- Language pack lines show the pack icon and open the preview dialog (section 18).
+- A link leads to the asset requirements pages (section 19).
+- Not built in the web app: removing superseded versions after a preview (part of R-19).
+- **Old model code kept but not rendered**: `components/ChannelButton.tsx` and `components/useChannelActions.ts`
+  (promote, demote with a dry-run cascade confirmation) are not used by any page (R-35, hidden until CLT-221).
+
+## 18. Preview (R-20)
+
+`src/features/preview`. `PreviewDialog`, opened from the inventory.
+
+- Each open calls `POST /api/content-items/:id/previews` (a new 30-minute capability URL every time), then fetches
+  the entry URL once with `credentials: 'omit'` to check it answers; a failure shows "Preview entry failed (HTTP n):
+  <reason>".
+- The game runs in an `<iframe>` with `sandbox="allow-scripts allow-pointer-lock allow-popups"` (no same-origin),
+  framed as portrait or landscape from the engine's orientation.
+- Console: the dialog listens to `message` events whose `source` is its own frame and reads
+  `{ type: 'cr-preview-log', level, msg }`. Only `[CR-load] window.load` or any line from the game itself counts as
+  "running"; with no such line after 25 s (`WATCHDOG_MS`) the boot is reported as hung.
+- The dialog title shows the item's title and its `channel` (an old-model field).
+
+## 19. Requirements and language assets (R-26, R-27, R-28)
+
+`src/features/requirements`. A proof of concept (CLT-129, CLT-130) living under `/inventory/requirements`.
+
+- **Check** (`RequirementsPage`, all roles, R-27): pick an engine, an optional uploaded book and a pickable language
+  (starting from the header's language; `?language=` wins). Calls `GET scope/check?language=`. Shows, per rule,
+  needed, matching, passing and missing counts, and failing items behind a toggle; notes when no list is in use.
+  Admins also see a version from an uploaded ZIP waiting to be activated (`waitingVersion`).
+- **Versions** (`RequirementVersionsPage`, all roles; Activate for admins): versions and change log
+  (`GET scope/versions`, `GET scope/log`), one version's rules, `POST scope/versions/:n/activate`.
+- **Builder** (`RequirementsBuilderPage`, admins, R-26): starts from the latest version, `?from=N`, or the server's
+  built-in draft. Rules are edited as strings; number fields are checked before sending (an empty minimum count is an
+  error). Dry-run against a language (`POST scope/dry-run`), save as a new version with a note and `baseRevision`
+  (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`). Its own "Versions" and "Back to results" links ask
+  before discarding edits; the sidebar, breadcrumb and browser Back do not. A `beforeunload` warning covers closing
+  or reloading the tab.
+- **Language assets** (`LanguageAssetsPage`, all roles, R-28): `GET /api/languages/:code/assets`: the language's
+  asset set, each published app's check, and the estimated download size. Informational only; nothing here blocks
+  Publish.
+
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24)
+
+`src/features/apps`. Routes in section 7. "Game library" in the navigation.
+
+### 20.1 Apps (R-22)
+
+- `AppListPage`: `GET /api/apps`, sorted by name. Admins register, edit (name and URL only) and delete apps. Client
+  checks: name required (trimmed); URL absolute http(s) without user info.
+- A new app gets its schema from the builder, sent as `definition` and saved as revision 1 (active); an app may be
+  created without one (`SCHEMA_MISSING`).
+- The engine link of R-22 is not shown or set anywhere in the web app.
+
+### 20.2 Schema builder and versions (R-23)
+
+- `SchemaBuilderPage` (admins) edits a definition tree in page state (`model/definition`). Each edit is checked by
+  the server after a 400 ms pause (`POST /api/apps/:id/schema/check`, `builder/useSchemaCheck.ts`); only the latest
+  answer counts, and saving waits for a check without errors. The version field is pre-filled with the server's
+  suggestion; breaking and additive changes are listed. Save: `POST …/schema/versions`. Its "Back to app" link asks before
+  discarding edits; the sidebar, breadcrumb and browser Back do not. A `beforeunload` warning covers closing or
+  reloading the tab.
+- Import (`builder/ImportDialog.tsx`): a JSON file read in the browser (must be a JSON object), or "from the app URL",
+  where the server fetches `content-schema.json` once (`POST …/schema/import`). The result opens in the builder;
+  nothing is saved until the admin saves.
+- Versions list and one version (all roles). Activation (`versions/ActivationPanel.tsx`, admins): readiness
+  (`GET …/versions/:n/readiness`) lists contents that lack a version; Activate is blocked while that list is not
+  empty, and a 409 `ACTIVATION_BLOCKED` shows the server's list. Activation history: `GET …/schema/activations`.
+- Schema error codes read in `src/shared/api/schemaErrors.ts`: `SCHEMA_DEFINITION_INVALID`,
+  `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`, `SCHEMA_REVISION_UNKNOWN`,
+  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`.
+
+### 20.3 Contents (R-24)
+
+- `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
+  badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
+  disabled with a reason when the public status is `missing-version` or `not-resolved`.
+- `ContentFormPage`: name, language and the document, edited as a generated form (rjsf, Ajv 2020-12, in its own lazy
+  chunk) or as JSON. The document is validated in the browser against the schema revision being edited before it is
+  sent; browser problems and the server's 422 issues are listed and shown on the form fields. A 413 says the server
+  accepts at most 5 MB. A `PATCH` without `data` renames or changes language only; with changed data it sends
+  `basedOnVersionId`.
+- **CMS pickers** (`editor/cmsOptions.tsx`, `model/cmsSources.ts`): a string field marked `x-cms-source`
+  (`grapheme`, `word`, `audio`, or a list) offers the content language's graphemes and words (loaded once per
+  language), or for `audio` the public audio links of grapheme sounds and words that have one. Other text is accepted
+  and marked "Not in CMS". Contributors see plain values.
+- **Content versions** (`versions/`): switch between a content's live versions per schema version; "Create version
+  for X" calls `POST …/versions/prepare` and edits the prepared copy until saved (with `schemaRevision` and
+  `basedOnVersionId`) or discarded; version history (`GET …/versions`, one version read-only); Re-resolve
+  (`POST …/resolve`, one content version per call) for editors.
+- R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
+
+## 21. Publish, v2 (R-32, R-33, R-34)
+
+`src/features/publish`, `PublishPage` at `/publish` (all roles; actions for editors).
+
+- Loads, independently: `GET /api/revisions/live` (`live`, `running`), `GET /api/revisions/preview`, and the first
+  history page (`GET /api/revisions?limit=20&offset=0`).
+- **Publish** (editors): not shown until the live status is loaded; disabled while busy, while a publish is running
+  (`running !== null`), or when the preview says `anythingToPublish: false` ("Nothing to publish"). A confirmation
+  shows the preview's counts, then `POST /api/revisions`. The answer becomes the live revision at once, and live,
+  preview and history are read again whatever the outcome.
+- **Failures** (`src/shared/api/revisionErrors.ts`, `model/publishOutcome.ts`): `PUBLISH_RUNNING` (with who and
+  when), `PUBLISH_TAKEN_OVER` (with whether files or the index were written), `MISSING_FILES` (the list),
+  `NOTHING_TO_PUBLISH`, `V2_INVALID_FILE`, `STORAGE_UNAVAILABLE`, `PUBLISH_WRITE_FAILED`, `PUBLISH_INTERRUPTED`,
+  `other`, `no-answer` and `unknown`. Each says whether app users' files changed (`unchanged`, `changed`, `unknown`).
+  A `CDN_PURGE_FAILED` warning adds a note.
+- **Preview** (R-33): per language and per app, with problems keeping apps out; "Refresh preview" reads it again.
+- **History and rollback** (R-34): 20 revisions per page with "Show more" (offset paging, duplicates removed by
+  number). After an action the history is read again with as many rows as were shown (up to 200). Editors see "Roll
+  back to this" on published revisions other than the live one; a confirmation, then
+  `POST /api/revisions/:n/rollback`. Rollback failures: `ROLLBACK_TARGET_NOT_PUBLISHED`, `ROLLBACK_TARGET_LIVE`,
+  `NOT_FOUND` (404), plus the publish write codes. A banner shows when the live revision is a rollback.
+- One action (publish or rollback) at a time. The page does not poll a running publish; "Check again" reloads the
+  live status.
+- The CDN purge and the 60-second cache time are server behaviour (PRD R-32; API DEVSPEC).
+
+## 22. Tokens: MCP & developer tools (R-04, R-38)
+
+`src/features/tokens`. `/tokens`, all roles.
+
+- Loads own tokens (`GET /api/mcp-tokens`) and, for admins, all tokens (`?scope=all`).
+- Create: name required (trimmed). Permission `edit` is offered only to editors; anyone else always sends `upload`.
+  The full value is shown once in `TokenRevealDialog` with a Copy button ("Copied!" for 2 s); lists show
+  `crmcp_…<last4>`.
+- Revoke: confirmation, then `DELETE /api/mcp-tokens/:id` (the same endpoint for one's own and, for admins, anyone's).
+- The page's description text names `/mcp` and an `x-api-key` header; the API mounts MCP at `/api/mcp` and its source
+  has no `x-api-key` handling (see the API DEVSPEC for the supported header).
+
+## 23. Users (R-03)
+
+`src/features/users`. `/users`, admins only.
+
+- `GET /api/users`; add with email, note and role (`POST /api/users`); change role in place
+  (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); remove with a
+  confirmation (`DELETE /api/users/:email`). Users are addressed by email; the app does not show stable user ids or
+  deactivated users.
+- The client's `users.update` still accepts an old-model `autoAddManifest` patch; the page no longer sends it.
+
+## 24. Delivery status, old model (R-37)
+
+`src/features/publish`: `DeliveryStatusProvider` and `DeliveryBanner`, mounted by `AppLayout` on every signed-in page.
+
+- The provider polls `GET /api/publishing` from mount: every 10 s while the overall state is `current`, every 2 s
+  otherwise (`queued`, `rebuilding`, `failed`), and 10 s after a failed fetch. It keeps polling on `/publish` too.
+- The banner is hidden on `/publish` and its sub-paths. Elsewhere it shows the overall state and a meta line (CMS and
+  PUBLIC states, intended and represented revisions, request, phase, timings) and links to `/publish`. When the state
+  is `failed`, editors get a retry: a publish request if PUBLIC failed, else a fresh full rebuild request
+  (`POST /api/publishing/publish-requests` or `…/rebuild-requests`). The banner and provider code are lazy; if the
+  banner's code fails to download, a message with "Reload page" takes its place.
+- Per the PRD, the API records this state only and writes no files.
+
+## 25. Manifests, old model (R-36)
+
+`src/features/manifests`. `ManifestListPage` and `ManifestEditorPage` are still exported and still have lazy loaders
+in `src/app/pages/lazyPages.ts`, but no route renders them: `/manifests/*` redirects to `/languages`, and the
+navigation has no item. The code (manifest validation, the protected all-development manifest, entry checklists)
+is unreachable at this sha and is due to be deleted by CLT-221.
+
+## 26. Old model and v2 at a glance
+
+| Area | Old model (being retired, CLT-221) | v2 (current) |
+|---|---|---|
+| Making content live | Channels (`development`, `production`), promote and demote: client methods kept, controls not rendered (section 17) | Newest version of each slot goes live at the next Publish (inventory, language Apps tab) |
+| What a language shows | Curated manifests: unreachable (section 25) | Language app lists with overrides (section 12.4) |
+| Publishing | Delivery status banner and rebuild or publish requests (`/api/publishing`, section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
+| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment` (delete rule, section 12.3); preview title shows `channel`; `users.update` `autoAddManifest`; `README.md` intro still lists promote/demote and manifests | |
+
+## 27. Mock data layer (development and tests)
+
+`src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
+`mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
+Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
+`failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`, `failNextPublish(message)`,
+`setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
+A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
+mock mode point at `VITE_API_BASE_URL`; the mock serves nothing there. The mock's rules follow the API contract as the
+specs describe it; the API DEVSPEC is authoritative where they differ.
+
+## 28. Error handling (R-41, R-46)
+
+| Failure | What the app does | Where |
+|---|---|---|
+| Session check gets no answer, a 5xx, 403, 429 or a malformed answer | Full-page "server unavailable" screen with a reason and Retry (never the sign-in page) | `features/auth` (section 5) |
+| A call ends the session (401) | Back to `/sign-in` with "Your session has expired", returning to the same page for the same person | section 5.1 |
+| A section throws while rendering | Error inside the page frame with **Try again**; header and navigation keep working; any navigation clears it | `src/app/pages/RouteErrorBoundary.tsx` (`variant="section"`) |
+| A section's code cannot be downloaded | Same frame, **Reload page** only (a failed `import()` stays failed until reload). Detected by message patterns for Chromium, Firefox, Safari, Vite and `ChunkLoadError` | `src/app/pages/routeError.ts` |
+| Failure outside any section (layout, guards, sign-in) | Full-page message | `RouteErrorBoundary` (`variant="page"`) |
+| The confirmation dialog's or delivery banner's code cannot be downloaded | A message asking for a reload, in their place | `src/shared/ui/confirm.tsx`, `src/app/layout/DeliveryBannerSlot.tsx` |
+| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`); Content versions, Upload content and Users use `LoadState` with an error line and no retry | `src/shared/ui/load-failure.tsx`, `src/shared/ui/page.tsx` |
+| A write fails | Error toast or inline message with the API's message, request id when present, and "Try again in N s" for 429 and in-progress 409 | `errorMessage`, transport (section 8.3) |
+| Optimistic change fails | The screen goes back to the last server answer and says it was undone | section 12.4 |
+| Sign-out fails | Error toast; the person stays signed in | `src/app/layout/AppLayout.tsx` |
+| The data layer's chunk fails at start-up | Not handled: the "Loading the CMS…" placeholder stays | `src/main.tsx` |
+
+Only an `Error`'s message is shown from a render failure; anything else thrown gets "Something went wrong".
+
+## 29. Accessibility rules enforced in code (R-46)
+
+- `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on 19 URLs for each role (not the three requirements screens), the editor forms and Users for one role, the start-up, sign-in (each Google
+  state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
+  notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
+  axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
+- `src/app/focus.spec.tsx` checks a visible focus style on every keyboard stop.
+- Code conventions visible across features: busy buttons keep focus (`aria-disabled`); results and progress are
+  announced in `role="status"` regions; errors use `role="alert"`; focus is moved deliberately after list changes,
+  deletes and dialogs; a skip link targets `#main-content` (`src/app/layout/SkipLink.tsx`); the drawer is a labelled
+  modal dialog; reordering has keyboard buttons besides drag and drop; the language picker is a native `<select>`.
+- The theme follows the operating system's light or dark setting through CSS variables.
+
+## 30. Build, CI and deploy
+
+### 30.1 Scripts
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Vite dev server on 5712 with the `/api` and `/health` proxy |
+| `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
+| `npm run verify` | lint → typecheck → test → build → size (the five gates, required before every commit) |
+| `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
+| `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Languages loads, no uncaught errors. Not part of `verify` |
+| `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`; no coverage threshold is configured |
+
+### 30.2 CI (`.github/workflows/ci.yml`)
+
+On pull requests into `main` and pushes to `main`; workflow permissions `{}`; Node `22.23.3`.
+
+| Job | Runs | When |
+|---|---|---|
+| `verify` | `npm ci`, `npm run verify` | always (required) |
+| `ci-scripts` | `bash -n` and shellcheck on `scripts/ci/*.sh`, `scripts/ci/test-ci.sh`, `build.sh test` and `build.sh prod` | always (required) |
+| `workflows` | actionlint, zizmor | always (required) |
+| `image` | `docker build --build-arg BUILD_MODE=cms-test`, not pushed | always (required) |
+| `publish-image` | `scripts/ci/publish-image.sh`: build and push `web:<sha>` once, record the digest; keyless login to Google Cloud as the registry-writer service account | push to `main`, Environment `test` |
+| `request-test-deploy` | `scripts/ci/request-test-deploy.sh`: opens a pull request on the infra repo pinning the image; its merge deploys test | push to `main`, after `publish-image`, Environment `test`, one at a time |
+
+`.github/workflows/dev.yml` is a manual placeholder that prints an error and exits 1. Prod has no workflow.
+
+### 30.3 The web image
+
+`Dockerfile`: build stage `node:22.23.3-alpine` (pinned by digest) runs `npm ci` and
+`npm run build -- --mode "$BUILD_MODE"` (default `cms-test`); runtime `caddy:2.11.7-alpine` (pinned by digest),
+user `10001`, HTTP on `:8080`, health check `GET /healthz`, no runtime settings, the `cap_net_bind_service` file
+capability removed. `docker/web/Caddyfile` serves:
+
+| Request | Answer |
+|---|---|
+| Any app route | `index.html`, `Cache-Control: no-cache` (SPA fallback, with or without trailing slash) |
+| Existing `/assets/*` | `public, max-age=31536000, immutable` |
+| Missing `/assets/*` | 404, `no-store` |
+| `/api`, `/api/*` | 404, `no-store` (the edge must route these to the API) |
+| `/healthz` | `200 ok`, `no-store` |
+| Every answer | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, a `Permissions-Policy` denying camera, microphone, geolocation, payment and USB; no `Server` header; gzip or zstd |
+
+On the test VM an edge Caddy terminates TLS, sends `/api/*` to the API container and everything else to the web
+container, so the app and the API share one origin (session cookie first-party, no CORS, previews framable under
+`frame-ancestors 'self'`). The prod build file still names a separate API origin; prod is not deployed.
+`docs/deploy.md` is the operator guide.
+
+## 31. Out of scope
+
+- Server rules: validation, permissions, error codes, publish and rollback logic, CDN purge, storage, MCP, OAuth,
+  rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
+- Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
+- Not built in the web app at this sha: the activity-library tree (R-21), setting or showing an engine's schema app
+  link (R-22, partly), bulk library import (R-15, MCP only), removing superseded versions (part of R-19), browsing
+  past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
+- No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
+- No learner data (R-43).
+
+## 32. Change log
+
+- 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.

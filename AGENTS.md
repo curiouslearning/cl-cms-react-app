@@ -120,4 +120,42 @@ Using another component or icon from an approved MUI package is not a new librar
 - Constitution: `.specify/memory/constitution.md`
 - Spec Kit templates: `.specify/templates/` (includes `test-plan-template.md`)
 - Feature specs: `specs/<###-feature>/`
+- Living product specs (SDAD): `docs/specs/`
 - Changelog: `CHANGELOG.md`
+
+## 6. Spec-driven workflow (SDAD)
+
+The four spec documents under `docs/specs/` (`PRD.md`, `DEVSPEC.md`,
+`UISPEC.md`, `TESTSPEC.md`) are the source of truth for product behavior.
+The product requirements (ids R-01…) are written once, in the API repo's
+`docs/specs/PRD.md`; this repo's `PRD.md` lists the ones the web app delivers.
+
+- **Before any new task:** Read the relevant sections of the four specs
+  first. Treat them as authoritative. If a request conflicts with the
+  specs, surface the conflict before coding.
+- **Before opening any pull request:** bring the specs up to date as part
+  of the same branch. Never leave spec updates for a follow-up task. For
+  every spec the change affects:
+  1. Update the spec's `**Status:**` version and `**Last updated:**`
+     date at the top.
+  2. Edit the body of the spec to reflect the new behavior (add, remove
+     or rewrite sections as needed, leaving no drift behind).
+  3. Append one line to the change log at the bottom of each altered
+     spec in the exact format:
+     `- YYYY-MM-DD — <author> — <one-sentence description of change>`
+- **In the pull request description (and the final message):** give a
+  summary listing every change made, grouped by spec, with two sub-lists
+  per spec: **Added** and **Removed** (use "Changed" only if a rewrite
+  isn't a clean add/remove). Include the change-log line written to each
+  spec.
+- Specs that were not touched by the task must be called out as
+  "unchanged" in the summary so the user can confirm nothing was missed.
+- Keep the `**Status:**` line to the version number and one short note.
+  History belongs in the change log.
+- Section numbers and requirement ids (R-01…) are never renumbered. When a
+  section is removed, keep its heading with a one-line note.
+- Spec Kit stays as it is: a `specs/<###-feature>/` folder is the working
+  paper for one change, and the four documents are the lasting description
+  of the whole product.
+- Background: Spec-Driven AI Development (SDAD),
+  https://medium.com/@guruduth.banavar/spec-driven-ai-development-engineering-discipline-for-the-ai-coding-era-22a678067b1c

@@ -11,6 +11,14 @@ spec files kept next to the code they test, with `jest-axe` accessibility checks
 screens, unreachable server, keyboard checks), [specs/003-http-client](specs/003-http-client/spec.md) (the client for
 cl-cms-express-api) and [specs/004-mui-migration](specs/004-mui-migration/spec.md) (MUI, theme, accessibility checks).
 
+## Documentation
+
+What the web app does is described in four living documents under [`docs/specs/`](docs/specs/):
+[PRD](docs/specs/PRD.md) (the requirements the web app delivers), [DEVSPEC](docs/specs/DEVSPEC.md) (how it behaves),
+[UISPEC](docs/specs/UISPEC.md) (every screen and state) and [TESTSPEC](docs/specs/TESTSPEC.md) (how it is checked).
+They are the source of truth for behaviour, and every pull request that changes behaviour updates them
+([AGENTS.md](AGENTS.md) §6).
+
 ## Design system
 
 The look comes from one MUI theme, `src/app/theme.ts`: the design tokens (page, paper, outline and control borders, the six
