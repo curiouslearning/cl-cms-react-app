@@ -15,6 +15,7 @@ Principle VIII).
 | Step | Skill                  | Output                                   | Required? |
 | ---- | ---------------------- | ---------------------------------------- | --------- |
 | 0    | `/speckit-constitution` | `.specify/memory/constitution.md`       | Only to amend principles |
+| 0    | Read `docs/specs/`     | The sections the change touches (§6)     | ✅ |
 | 1    | `/speckit-specify`     | `specs/<###-feature>/spec.md`            | ✅ |
 | 2    | `/speckit-clarify`     | Clarifications added to `spec.md`        | Recommended when anything is ambiguous |
 | 3    | `/speckit-plan`        | `plan.md` (+ `research.md`, `data-model.md`, `contracts/`) | ✅ |
@@ -28,7 +29,8 @@ Principle VIII).
 
 ### Rules for agents
 
-1. **The spec is the source of truth.** If you find a gap or contradiction you can settle from the spec, update
+1. **The living documents in `docs/specs/` are the source of truth for the product; the feature's spec governs its
+   own change** (§6). If you find a gap or contradiction you can settle from them, update
    `spec.md`, then `plan.md` and `tasks.md`, before changing code. If settling it needs a product decision, stop and
    ask the human. Don't invent one.
 2. **One task at a time, in order.** Follow the dependency order in `tasks.md`. Tasks marked `[P]` may run in
@@ -37,7 +39,7 @@ Principle VIII).
    they fail, then implement.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
    task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. `npm run verify` must pass
-   before every commit. Never squash, amend or rewrite task commits before human review.
+   before every commit (fast mode excepted, §6). Never squash, amend or rewrite task commits before human review.
    **Fixing a committed task**: add a new task to `tasks.md` with the next free ID that names the task it fixes (for
    example `T041 Fix T014: clamp at maximum on paste`), and deliver it as its own commit under the new ID
    (`fix(<feature>): T041 ...`). Never commit a fix under the original task's ID.
@@ -51,6 +53,7 @@ Principle VIII).
    ```
 
 5. **When a feature is done:**
+   - Update the `docs/specs/` documents the change affects, one task and one commit per document (§6).
    - Update `CHANGELOG.md` under `## [Unreleased]` (Keep a Changelog format) and link to the spec folder.
    - Generate `specs/<###-feature>/test-plan.md` from `.specify/templates/test-plan-template.md`. Fill in the
      traceability matrix with every acceptance criterion, plus the coverage figures and `verify` results.
@@ -109,7 +112,7 @@ Using another component or icon from an approved MUI package is not a new librar
 | `npm run dev`           | Dev server                                   |
 | `npm test`              | Run the `*.spec.ts(x)` files                 |
 | `npm run test:coverage` | Coverage (the numbers go into `test-plan.md`) |
-| `npm run verify`        | lint → typecheck → test → build → size (run before every commit) |
+| `npm run verify`        | lint → typecheck → test → build → size (run before every commit; fast mode excepted, §6) |
 | `npm run size`          | Build; check the chunk graph (no cycles, lazy chunks stay lazy) and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: production build in a real browser (Edge/Chrome via playwright-core); run before handing over a build |
 
@@ -154,8 +157,27 @@ The product requirements (ids R-01…) are written once, in the API repo's
   History belongs in the change log.
 - Section numbers and requirement ids (R-01…) are never renumbered. When a
   section is removed, keep its heading with a one-line note.
-- Spec Kit stays as it is: a `specs/<###-feature>/` folder is the working
-  paper for one change, and the four documents are the lasting description
-  of the whole product.
+- A `specs/<###-feature>/` folder is the working paper for one change, and
+  the four documents are the lasting description of the whole product. Once
+  a change merges, the four documents are the record; a merged folder is
+  not edited to follow later changes.
+- The feature folder takes its GitHub issue's number: `specs/044-…` for
+  issue #44 in `curiouslearning/cl-cms-express-api` (pass `--number 44` to
+  `/speckit-specify`). `spec.md` names the issue and the requirement ids it
+  touches. The last tasks in `tasks.md` update the documents the change
+  affects, one commit each.
+- Small changes (typos, dependency patches, config, docs only) need no
+  feature folder; they cite the issue in the commit body, still need a
+  `CHANGELOG.md` entry and still update the four documents when they change
+  what those say.
+- Fast mode, only when the user asks for it: run lint, typecheck and the
+  spec files for the files a commit touches, add
+  `Gates (fast mode): <what was run>` to the commit body, and do not merge
+  until the four CI checks are green on the pull request. Otherwise `npm run verify` passes
+  before every commit.
+- Plans and task lists live in the feature folder only, not in an
+  orchestration tool's own plan files (for example `.omc/plans`).
+- The full rules are in the constitution, "Living Specs (SDAD) and Spec
+  Kit".
 - Background: Spec-Driven AI Development (SDAD),
   https://medium.com/@guruduth.banavar/spec-driven-ai-development-engineering-discipline-for-the-ai-coding-era-22a678067b1c
