@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
-**Trace targets:** PRD v0.1 · DEVSPEC v0.1 · UISPEC v0.1
+**Status:** v0.2 (fast mode and small changes) · **Last updated:** 2026-12-09
+**Trace targets:** PRD v0.1 · DEVSPEC v0.2 · UISPEC v0.1
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -106,7 +106,7 @@ needed for any Jest spec: every spec runs on the mock or the fake `fetch`.
 | `npm run test:coverage` | Jest with a coverage report (`collectCoverageFrom`: `src/**/*.{ts,tsx}` except specs, `src/test/**` and `src/main.tsx`); no threshold |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Each gate alone |
 | `npm run size` | Runs `vite build` again, then checks the chunk graph and the 150 kB initial-JS budget (the argument in `package.json`) |
-| `npm run verify` | lint → typecheck → test → build → size, stopping at the first failure; run before every commit (`CLAUDE.md`, `AGENTS.md`) |
+| `npm run verify` | lint → typecheck → test → build → size, stopping at the first failure; run before every commit, fast mode excepted (section 6; `CLAUDE.md`, `AGENTS.md`) |
 | `bash scripts/ci/test-ci.sh` | The CI scripts' self-test (needs `npm ci`; imports Vite) |
 | `npm run smoke:prod` | Optional real-browser check (needs Edge or Chrome installed; port 4179) |
 | `node scripts/web-image/check-server.mjs --url <base>` | Against a running web container only |
@@ -139,6 +139,12 @@ and concurrency above (section 12).
   and no chunk statically imports a lazy one; initial JS is at most 150 kB gzip as Vite reports it.
 - **Accessibility:** zero axe violations on every page and dialog checked (section 8). A new page or dialog is
   expected to get a `jest-axe` check (`AGENTS.md` §3).
+- **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the one exception to running `verify` before a
+  commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
+  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` then runs in CI, and the pull
+  request does not merge until the four required checks are green on its head.
+- **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
+  gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green.
 - **Coverage:** no threshold is set. `npm run test:coverage` figures are recorded in each feature's
   `specs/<###>/test-plan.md` (constitution, "test-plan.md") but nothing fails on them.
@@ -514,3 +520,4 @@ of these checks has a matching R-id.
 ## 35. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
+- 2026-12-09 — george dzavashvili — Sections 3 and 6: fast mode is described as the one exception to running `verify` before a commit, and small changes run the same gates.

@@ -157,12 +157,19 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
+- [ ] TXXX Update docs/specs/PRD.md (only if the requirements the web app delivers changed; version, date, change log)
+- [ ] TXXX Update docs/specs/DEVSPEC.md (sections for the changed behaviour, version, date, change log)
+- [ ] TXXX Update docs/specs/UISPEC.md (screens S1… that changed or were added, version, date, change log)
+- [ ] TXXX Update docs/specs/TESTSPEC.md (spec-file counts and sections for the changed tests, version, date, change log)
 - [ ] TXXX Run `npm run verify` and `npm run test:coverage`; all gates green
 - [ ] TXXX Update `CHANGELOG.md` under `[Unreleased]` (Keep a Changelog), including any dependency changes
 - [ ] TXXX Generate `specs/[###-feature]/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
 > Constitution: each task above, like every task in this file, is delivered as exactly **one commit**
 > (`<type>(<feature>): <TaskID> <summary>`).
+>
+> Living documents (constitution, "Living Specs (SDAD) and Spec Kit"): keep one task per `docs/specs/` document the
+> change affects and drop the others; the pull request description names the dropped ones as "unchanged".
 
 ---
 
