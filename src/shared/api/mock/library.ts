@@ -9,6 +9,7 @@ import {
   type LibrarySnapshotDetail,
   type LibrarySummary,
   type SnapshotItem,
+  type SnapshotItemType,
   type SoundView,
   type Usage,
 } from '../types'
@@ -370,7 +371,8 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
 
 const latestOf = (db: MockDb, language: string): LibrarySnapshotDetail | undefined => db.snapshots.filter((s) => s.languageCode === language).at(-1)
 
-const TYPE_ORDER: Readonly<Record<AssetType, number>> = { grapheme: 0, phoneme: 1, syllable: 2, word: 3, sentence: 4 }
+// The mock's snapshots hold the library's tabs' types only; the API's also hold UI text (Git Issue #43), last.
+const TYPE_ORDER: Readonly<Record<SnapshotItemType, number>> = { grapheme: 0, phoneme: 1, syllable: 2, word: 3, sentence: 4, ui_text: 5 }
 
 function snapshotItems(db: MockDb, language: string): SnapshotItem[] {
   return entries(db, language)
@@ -439,7 +441,7 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         const day = createdAt.slice(0, 10)
         const n = rt.db.snapshots.filter((s) => s.languageCode === code && s.day === day).length + 1
         const counts: Record<AssetType, number> = { grapheme: 0, phoneme: 0, syllable: 0, word: 0, sentence: 0 }
-        for (const item of items) counts[item.type] += 1
+        for (const item of items) if (item.type !== 'ui_text') counts[item.type] += 1
         const snapshot: LibrarySnapshotDetail = {
           id: `${code}-${day}.${String(n)}`,
           languageCode: code,

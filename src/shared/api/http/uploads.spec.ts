@@ -376,6 +376,7 @@ describe('HTTP uploads: one key per file and fingerprint (T039)', () => {
       },
       send: () => Promise.resolve(),
       requestOrEmpty: () => Promise.resolve(null),
+      text: () => Promise.resolve(''),
     }
     let n = 0
     const uploads = httpUploads(transport, { newKey: () => `key-${String(++n)}` })

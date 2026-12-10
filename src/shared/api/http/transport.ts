@@ -24,6 +24,8 @@ export interface Transport {
   send(method: Method, path: string, options?: SendOptions): Promise<void>
   /** Sends a request whose answer may have no body (spec 023, research R2): `null` for 204, else the decoded JSON. */
   requestOrEmpty<T>(method: Method, path: string, decoder: Decoder<T>, options?: SendOptions): Promise<T | null>
+  /** Sends a request and returns its answer's body as sent (a file to save byte for byte, e.g. a language's UI text). */
+  text(method: Method, path: string, options?: SendOptions): Promise<string>
 }
 
 export interface TransportOptions {
@@ -195,6 +197,14 @@ export function createTransport({ baseUrl, fetch }: TransportOptions): Transport
     async requestOrEmpty(method, path, decoder, options = {}) {
       const response = await exchange(method, path, options)
       return response.status === 204 ? null : read(response, decoder)
+    },
+    async text(method, path, options = {}) {
+      const response = await exchange(method, path, options)
+      try {
+        return await response.text()
+      } catch (cause) {
+        throw new NetworkError(undefined, { cause })
+      }
     },
   }
 }

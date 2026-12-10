@@ -482,6 +482,8 @@ export function defaultSeed(): MockDb {
     },
     ...lexicon(),
     ...phrases(),
+    // Git Issue #43: no UI text until the app's English file is imported.
+    uiTexts: [],
     assetKeys: {},
     snapshots: [],
     ...appData(),

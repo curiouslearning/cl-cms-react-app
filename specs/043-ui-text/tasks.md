@@ -30,7 +30,7 @@ Tracking); each task is committed from it.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 [US1] [US2] [US3] [US4] [US5] Add the UI text API client and mock:
+- [X] T001 [US1] [US2] [US3] [US4] [US5] Add the UI text API client and mock:
   - Types in `src/shared/api/types.ts`; the `UiTextsApi` namespace in `CmsApi.ts` and `sessionGuard.ts`.
   - `src/shared/api/http/uiTexts.ts` (list, create, update, remove, recordings and their address, import preview,
     import, approve, audit, export) with its decoders; `createHttpApi.ts`; `transport.ts` `text()` for a body taken
