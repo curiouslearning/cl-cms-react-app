@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
-**Trace targets:** DEVSPEC v0.1 · UISPEC v0.1 · TESTSPEC v0.1
+**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
+**Trace targets:** DEVSPEC v0.3 · UISPEC v0.2 · TESTSPEC v0.3
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-46) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-49) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -15,7 +15,7 @@ Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not
 ## 1. Summary
 
 `cl-cms-react-app` is the single-page web app Curious Learning staff use to work with the CMS: languages and their
-library, games and their versions, gameplay data, asset requirements, publishing, personal MCP tokens and users. It
+library with the parent app's UI text, games and their versions, gameplay data, asset requirements, publishing, personal MCP tokens and users. It
 holds no data of its own; everything is read from and written to the CMS API. A mock data layer lets it run without
 the API for development and tests.
 
@@ -79,6 +79,9 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-41 | Input validation, error envelope, OpenAPI contract | all (`src/shared/api`) |
 | R-43 | No learner data | all |
 | R-46 | Web app resilience and accessibility | `src/app`, `auth` |
+| R-47 | UI text: the app's English file, translations, recordings | `ui-text` |
+| R-48 | UI text review (draft, out of date, approved) and audit | `ui-text` |
+| R-49 | A language's UI text file for the app, to download | `ui-text` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -124,3 +127,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 ## 8. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
+- 2026-12-10 — Bernhard Cena — R-47 to R-49 (UI text, Git Issue #43) delivered by the new `ui-text` feature.

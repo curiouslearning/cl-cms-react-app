@@ -61,7 +61,7 @@ Tracking); each task is committed from it.
 
 ## Phase 3: Living documents
 
-- [ ] T003 Update `docs/specs/PRD.md`: R-47, R-48, R-49 delivered by `ui-text`; v0.2, date, change log.
+- [X] T003 Update `docs/specs/PRD.md`: R-47, R-48, R-49 delivered by `ui-text`; v0.2, date, change log.
 - [ ] T004 Update `docs/specs/DEVSPEC.md`: lazy sections, the route and menu tables, the transport's `text()`, the
   `uiTexts` endpoints, the UI text page's behaviour, the mock; v0.3, date, change log.
 - [ ] T005 Update `docs/specs/UISPEC.md`: S31 UI text, S32 Import the English file, S33 A string or translation; the
