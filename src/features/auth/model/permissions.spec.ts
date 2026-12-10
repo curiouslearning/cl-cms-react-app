@@ -27,6 +27,7 @@ describe('permissions', () => {
     expect(labels('admin')).toEqual([
       'Languages',
       'Library',
+      'UI text',
       'Game library',
       'Content versions',
       'Upload content',
@@ -35,7 +36,7 @@ describe('permissions', () => {
       'Users',
     ])
     expect(labels('user')).not.toContain('Users')
-    expect(labels('contributor')).toHaveLength(7)
+    expect(labels('contributor')).toHaveLength(8)
   })
 })
 
@@ -58,7 +59,7 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
 
   it('groups an admin\'s links', () => {
     expect(view('admin')).toEqual([
-      ['Language library', ['Languages', 'Library']],
+      ['Language library', ['Languages', 'Library', 'UI text']],
       ['Games', ['Game library', 'Content versions', 'Upload content']],
       ['Release', ['Publish']],
       ['Advanced', ['MCP & developer tools', 'Users']],

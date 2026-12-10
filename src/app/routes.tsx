@@ -26,6 +26,7 @@ import {
   SchemaVersionsPage,
   SignedInShell,
   TokensPage,
+  UiTextPage,
   UploadPage,
   UsersPage,
 } from './pages/lazyPages'
@@ -71,6 +72,8 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'library', element: <LibraryPage /> },
+    // Git Issue #43: the parent app's UI text, in the language library group.
+    { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
     // POC (CLT-129): game asset requirements, in the inventory section until CLT-132's screen exists.
     {

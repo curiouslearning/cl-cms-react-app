@@ -66,6 +66,8 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Languages', path: '/languages', group: 'language-library' },
   { label: 'Library', path: '/library', group: 'language-library' },
+  // Git Issue #43: the parent app's UI text.
+  { label: 'UI text', path: '/ui-text', group: 'language-library' },
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },

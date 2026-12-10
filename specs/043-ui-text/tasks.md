@@ -46,7 +46,7 @@ Tracking); each task is committed from it.
 
 **Independent Test**: `UiTextPage.spec.tsx`.
 
-- [ ] T002 [US1] [US2] [US3] [US4] [US5] [US6] Add the UI text page:
+- [X] T002 [US1] [US2] [US3] [US4] [US5] [US6] Add the UI text page:
   - `src/features/ui-text/`: `index.ts`, `components/UiTextPage.tsx`, `ImportDialog.tsx`, `UiTextDialog.tsx`,
     `UiTextAuditPanel.tsx`, `ExactText.tsx`, `model/uiText.ts`.
   - The route `/ui-text` (`src/app/routes.tsx`, `pages/lazyPages.ts`, `pages/sectionLoaders.ts`), the menu item

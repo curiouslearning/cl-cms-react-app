@@ -8,6 +8,7 @@ import {
   loadManifests,
   loadRequirements,
   loadTokens,
+  loadUiText,
   loadUpload,
   loadUsers,
 } from './sectionLoaders'
@@ -20,6 +21,7 @@ export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m
 // Spec 024 (CLT-214): a language's page, in the languages chunk.
 export const LanguagePage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagePage })))
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
+export const UiTextPage = lazy(() => loadUiText().then((m) => ({ default: m.UiTextPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
 export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
 export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestEditorPage })))

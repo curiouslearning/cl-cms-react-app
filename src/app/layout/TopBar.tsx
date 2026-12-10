@@ -9,6 +9,9 @@ import { useLocation } from 'react-router'
 import { breadcrumbFor } from './breadcrumbs'
 import { NAV_DRAWER_ID } from './SideNav'
 
+/** Pages whose header carries the language picker, so the bar leaves its own out (two pickers read as two settings). */
+const OWN_PICKER_PAGES = ['/library', '/ui-text'] as const
+
 /**
  * The page banner (spec 015): the breadcrumb for the current route and the language picker, on a white bar. No global
  * search, and below `md` the button that opens the navigation drawer. Group crumbs are plain text (a group has no page); the last crumb is the current page.
@@ -16,7 +19,7 @@ import { NAV_DRAWER_ID } from './SideNav'
 export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => void; readonly menuOpen: boolean }) {
   const { pathname } = useLocation()
   const crumbs = breadcrumbFor(pathname)
-  const hasOwnPicker = pathname === '/library' || pathname.startsWith('/library/')
+  const hasOwnPicker = OWN_PICKER_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))
   return (
     <Box
       component="header"
@@ -54,7 +57,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
           </Box>
         ))}
       </Breadcrumbs>
-      {/* The library's page header carries its own picker (spec 016), so the bar leaves it out there. */}
+      {/* These pages' headers carry their own picker (spec 016; Git Issue #43), so the bar leaves it out there. */}
       {hasOwnPicker ? null : <LanguageSelector />}
     </Box>
   )
