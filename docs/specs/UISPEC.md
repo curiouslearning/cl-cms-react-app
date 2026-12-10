@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.1 (first draft) · **Last updated:** 2026-12-07
-**Trace targets:** PRD v0.1 (R-01 to R-46) · DEVSPEC v0.1 · TESTSPEC v0.1
+**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
+**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -19,7 +19,7 @@ The CMS shows content, language assets and staff accounts only. No screen shows 
 
 - **Roles.** `admin`, `user` and `contributor` (PRD §3). "Editor" means admin or user (`canEdit` in
   `src/features/auth/model/permissions.ts`). An unknown role from the server is treated as `contributor`.
-- **Screen ids.** `S1` to `S30` below. A screen is a route, a dialog, or a page-level state with its own layout.
+- **Screen ids.** `S1` to `S33` below (S31 to S33, UI text, follow S12). A screen is a route, a dialog, or a page-level state with its own layout.
 - **Wording.** Text in `"double quotes"` is exact on-screen wording. `<x>` marks a value filled in at run time.
   Where a screen has many strings, the section names the file that holds them (see §8).
 - **States.** Every state table lists what is visible. "Loading" is the shared `LoadState` line "Loading…"
@@ -100,6 +100,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 |---|---|---|---|---|
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
+| Language library | UI text | `/ui-text` | none (a blank space) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
@@ -124,7 +125,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
   section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements` shows
   "Games › Content versions"). A path that matches no item shows the single crumb "Not found".
-- **Language picker** (S30) on the right, on every page except `/library`, whose page header carries its own.
+- **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
+  their own.
 - There is no global search.
 
 ### 3.4 Delivery banner (old model, R-37)
@@ -479,6 +481,84 @@ A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer
 and "IPA (optional)"; removing a sound asks for confirmation with "Its audio is deleted with it. The phoneme stays in
 the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
+
+### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
+
+**Route:** `/ui-text?tab=&show=`. **Who:** all roles; changes for editors. **Serves:** R-47, R-48, R-49.
+
+Header: eyebrow is the language picker (S30), h1 "UI text", description "The parent app’s own words (its buttons,
+titles and messages): English first, and each language’s translation of them." Everyone gets "Download <code>.json".
+Editors on English also get "Add a string" and "Import English file". Contributors see "Contributors have read-only
+access to UI text." Tabs named "UI text sections": "Strings" and "Audit".
+
+**Strings tab**
+
+| State | Visible |
+|---|---|
+| Languages loading / failed / none | Header and picker, then what the Library page shows in that state (S10) |
+| Loading | "Loading…" |
+| Failed | "Couldn't load the UI text: <message>" with "Try again" |
+| No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings." |
+| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| English | "<n> strings"; table "Key" (mono), "English", "Recording" ("Recorded" or "None"); editors' "Edit" per row |
+| Another language | "<x> of <n> strings translated"; filter "Show" with toggles "All (<n>)", "Missing (<n>)", "Draft (<n>)", "Out of date (<n>)", "Approved (<n>)"; table "Key", "English", "<Language>" (or "Not translated"), "State" (a chip with the word), "Recording"; editors' "Translate" or "Edit" per row |
+| Filter with nothing in it | "No <state> strings in <Language>." |
+
+Texts are shown exactly, spaces at their ends kept, each marked with its language.
+
+**Audit tab**
+
+| State | Visible |
+|---|---|
+| Loading / failed | "Loading…" / "Couldn't load the audit: <message>" with "Try again" |
+| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| No language to translate into | "No languages to translate into yet." |
+| Populated | "<n> English strings. A language’s file for the app uses its approved, up-to-date translations and the English for the rest."; table "Language" (name and code), "Missing", "Draft", "Out of date", "Approved". Counts above 0, except Approved, are buttons named "Show the <n> <state> strings in <Language>" that open that language's strings in that state |
+
+**Download:** a failure shows the toast "Couldn't download <code>.json: <message>".
+
+**Acceptance criteria**
+
+- AC1. Given no UI text, when an editor imports the English file, then a preview lists what it adds before anything is
+  saved, and after "Import" the strings show in the file's order with their spaces kept.
+- AC2. Given French with translations in each state, when the page opens, then each row's state is a chip with words,
+  and "Show" filters the rows.
+- AC3. Given the audit, when a count that needs work is chosen, then that language's strings open, showing those in
+  that state; picking another language in the header then shows all.
+- AC4. Given any role, when "Download fr.json" is chosen, then the file the API sends is saved.
+- AC5. Given a contributor, then no import, add, translate or edit button shows.
+
+### S32. Import the English file (`src/features/ui-text/components/ImportDialog.tsx`)
+
+Title "Import the English file", description "Choose the parent app’s English file (en.json). You’ll see what it adds
+and changes before anything is saved." A file field "English file" (JSON). While reading: "Checking the file…". A
+file that can't be used shows why, under the field ("This file isn’t JSON. Choose the app’s en.json.", "This file
+isn’t a list of keys and texts like the app’s en.json.", or the API's message). The preview: "<file name>: <n>
+strings", "<a> new, <c> changed, <u> unchanged" (plus "; <k> in the CMS but not in the file (kept)"), then the lists
+"New strings", "Changed strings" (old → new) and "Not in the file (kept)". Buttons "Cancel" and "Import"
+("Importing…"); "Import" waits for a preview. Toast "Imported: <a> new, <c> changed".
+
+### S33. A string or translation (`src/features/ui-text/components/UiTextDialog.tsx`)
+
+Title "Add an English string", "Edit the English string", "Translate into <Language>" or "Edit the <Language>
+translation". Description "As the app shows it: spaces at the start or end are kept." (English) or "Spaces at the
+start or end are kept, as in the English." Shows "Key: <key>" and, for a translation, the English. Fields: "Key" (when
+adding; hint "The app’s key, like common.tryAgain.") and the text, labelled "English" or the language. Buttons "Add",
+"Save translation" or "Save", and "Cancel" (or "Done" once saved); "Saving…". Toasts "String added", "Translation
+saved", "Saved".
+
+- **Recording:** "Save it first to add a recording." until saved; then "No recording yet", "Upload recording" or
+  "Replace recording", and a remove control (confirm "Remove the recording of "<key>"?", destructive "Remove");
+  "Uploading…" / "Removing…"; toasts "Recording saved", "Recording removed".
+- **Delete:** "Delete string" or "Delete translation"; confirm "Delete the English string of "<key>"?" (or "the
+  <Language> translation"), destructive "Delete"; toast "Deleted". The API's refusal (an English string with
+  translations) shows as it is worded.
+- **Review** (a translation): heading "Review" and the state chip. Approved: "Approved by <email>, <time>. The app’s
+  file uses it." Draft: "Not approved yet: the app’s file uses the English until an editor approves it." Out of date:
+  "The English changed since. Update the translation, or approve it as it is; until then the app’s file uses the
+  English.", with "It was written for the English" and that English. Buttons "Approve" or "Approve as is"
+  ("Approving…"; toast "Approved"); with an unsaved edit the button is disabled and says "Save your change first,
+  then approve it."
 
 ### S13. Game library (`src/features/apps/components/AppListPage.tsx`)
 
@@ -1026,6 +1106,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/problemText.ts` | S9 app problems |
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
+| `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
@@ -1048,6 +1129,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S8 Language form | Yes | Yes | S6 | No |
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
+| S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
 | S14 App detail | Yes | View, contents Yes | View | No |
 | S15 App form | Yes | S6 | S6 | No |
@@ -1076,6 +1158,10 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
 | Take snapshot | S10 | Yes | Yes | No |
+| Import the English UI text file, add an English string | S31, S32 | Yes | Yes | No |
+| Translate, edit or delete UI text; its recordings | S31, S33 | Yes | Yes | No |
+| Approve a UI text translation | S33 | Yes | Yes | No |
+| See the UI text audit, download a language's file | S31 | Yes | Yes | Yes |
 | New app, edit app, delete app, edit schema | S13 to S16 | Yes | No | No |
 | Activate a schema version | S18 | Yes | No | No |
 | New, edit, delete content; re-resolve | S14, S19 | Yes | Yes | No |
@@ -1099,3 +1185,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 ## 10. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
+- 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
+  wording and visibility rows.

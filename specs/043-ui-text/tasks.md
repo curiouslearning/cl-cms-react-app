@@ -64,7 +64,7 @@ Tracking); each task is committed from it.
 - [X] T003 Update `docs/specs/PRD.md`: R-47, R-48, R-49 delivered by `ui-text`; v0.2, date, change log.
 - [X] T004 Update `docs/specs/DEVSPEC.md`: lazy sections, the route and menu tables, the transport's `text()`, the
   `uiTexts` endpoints, the UI text page's behaviour, the mock; v0.3, date, change log.
-- [ ] T005 Update `docs/specs/UISPEC.md`: S31 UI text, S32 Import the English file, S33 A string or translation; the
+- [X] T005 Update `docs/specs/UISPEC.md`: S31 UI text, S32 Import the English file, S33 A string or translation; the
   sidebar, top bar, wording and visibility tables; v0.2, date, change log.
 - [ ] T006 Update `docs/specs/TESTSPEC.md`: the inventory counts, the pass count from T002's run, the HTTP and mock
   tables, a section for the `ui-text` feature, the requirement coverage rows; v0.3, date, change log.
