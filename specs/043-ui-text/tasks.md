@@ -71,7 +71,7 @@ Tracking); each task is committed from it.
 
 ## Phase 4: Polish
 
-- [ ] T007 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
+- [X] T007 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
 - [ ] T008 `specs/043-ui-text/test-plan.md` from `.specify/templates/test-plan-template.md`, with the results of
   T002's `verify` and `test:coverage` (final task).
 
