@@ -30,7 +30,7 @@ Tracking); each task is committed from it.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 [US1] [US2] [US3] [US4] [US5] Add the UI text API client and mock:
+- [X] T001 [US1] [US2] [US3] [US4] [US5] Add the UI text API client and mock:
   - Types in `src/shared/api/types.ts`; the `UiTextsApi` namespace in `CmsApi.ts` and `sessionGuard.ts`.
   - `src/shared/api/http/uiTexts.ts` (list, create, update, remove, recordings and their address, import preview,
     import, approve, audit, export) with its decoders; `createHttpApi.ts`; `transport.ts` `text()` for a body taken
@@ -46,7 +46,7 @@ Tracking); each task is committed from it.
 
 **Independent Test**: `UiTextPage.spec.tsx`.
 
-- [ ] T002 [US1] [US2] [US3] [US4] [US5] [US6] Add the UI text page:
+- [X] T002 [US1] [US2] [US3] [US4] [US5] [US6] Add the UI text page:
   - `src/features/ui-text/`: `index.ts`, `components/UiTextPage.tsx`, `ImportDialog.tsx`, `UiTextDialog.tsx`,
     `UiTextAuditPanel.tsx`, `ExactText.tsx`, `model/uiText.ts`.
   - The route `/ui-text` (`src/app/routes.tsx`, `pages/lazyPages.ts`, `pages/sectionLoaders.ts`), the menu item
@@ -61,24 +61,32 @@ Tracking); each task is committed from it.
 
 ## Phase 3: Living documents
 
-- [ ] T003 Update `docs/specs/PRD.md`: R-47, R-48, R-49 delivered by `ui-text`; v0.2, date, change log.
-- [ ] T004 Update `docs/specs/DEVSPEC.md`: lazy sections, the route and menu tables, the transport's `text()`, the
+- [X] T003 Update `docs/specs/PRD.md`: R-47, R-48, R-49 delivered by `ui-text`; v0.2, date, change log.
+- [X] T004 Update `docs/specs/DEVSPEC.md`: lazy sections, the route and menu tables, the transport's `text()`, the
   `uiTexts` endpoints, the UI text page's behaviour, the mock; v0.3, date, change log.
-- [ ] T005 Update `docs/specs/UISPEC.md`: S31 UI text, S32 Import the English file, S33 A string or translation; the
+- [X] T005 Update `docs/specs/UISPEC.md`: S31 UI text, S32 Import the English file, S33 A string or translation; the
   sidebar, top bar, wording and visibility tables; v0.2, date, change log.
-- [ ] T006 Update `docs/specs/TESTSPEC.md`: the inventory counts, the pass count from T002's run, the HTTP and mock
+- [X] T006 Update `docs/specs/TESTSPEC.md`: the inventory counts, the pass count from T002's run, the HTTP and mock
   tables, a section for the `ui-text` feature, the requirement coverage rows; v0.3, date, change log.
 
 ## Phase 4: Polish
 
-- [ ] T007 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
-- [ ] T008 `specs/043-ui-text/test-plan.md` from `.specify/templates/test-plan-template.md`, with the results of
+- [X] T007 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
+- [X] T008 `specs/043-ui-text/test-plan.md` from `.specify/templates/test-plan-template.md`, with the results of
   T002's `verify` and `test:coverage` (final task).
 
 ## Phase 5: Review
 
 - An independent QA agent reviews the branch against this spec; its findings become new tasks (T009 onward), each its
   own commit.
+- Findings for the web app (2026-12-10): QA-1 (Medium) the mock listed a translation in app-key order, not the English
+  order (FR-013); QA-13 (Low) the mock made keys unlike the API's (`common.try_again` became `common-try-again`) and no
+  case deleted a language holding UI text. Fixed in T009. Left as it is, with the reason in the pull request: QA-14
+  (Low) edge-case messages without a test (a failed download or load, no English yet, no language to translate into),
+  all of them in the code; and the mock doesn't give a deleted key's `-2`.
+
+- [X] T009 Fix QA-1 and QA-13 in the mock (`src/shared/api/mock/uiTexts.ts`): a translation's list in the English
+  order, keys as the API makes them; two cases in `mock/uiTexts.spec.ts`; the TESTSPEC counts.
 
 ## Dependencies
 

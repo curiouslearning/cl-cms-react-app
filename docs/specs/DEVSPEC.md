@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (fast mode noted) · **Last updated:** 2026-12-09
-**Trace targets:** PRD v0.1 (R-01…R-46) · UISPEC v0.1 · TESTSPEC v0.2
+**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
+**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.2 · TESTSPEC v0.3
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -247,6 +247,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/words`, `/words/new` | redirect to `/library?tab=words` (replace) | session |
 | `/words/:id` | `LibraryRedirect` → `/library?tab=words&asset=:id` (replace) | session |
 | `/library` | `LibraryPage` (library) | All |
+| `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/inventory/requirements` | `RequirementsPage` (requirements) | All |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
@@ -275,7 +276,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 
 | Group | Items (path) | Visible to |
 |---|---|---|
-| Language library | Languages (`/languages`), Library (`/library`) | All |
+| Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
@@ -307,6 +308,7 @@ in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts.
 | Timeouts | None set by the client |
 | Decoding | Answers are parsed as JSON and checked by hand-written decoders (`src/shared/api/http/decode.ts`, `dto.ts`, `libraryDto.ts`, `schemaDto.ts`). A non-JSON body or a shape mismatch becomes `ApiError("The CMS server sent an unexpected answer (<detail>).")` |
 | 204 | `send()` ignores the body; `requestOrEmpty()` returns `null` for 204 |
+| Text | `text()` returns the body as sent, not decoded (a language's UI text file, saved byte for byte) |
 
 ### 8.3 Error mapping (`src/shared/api/errors.ts`, `transport.ts`)
 
@@ -359,6 +361,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
+| `uiTexts` | `GET /api/ui-texts?language=`; `POST /api/ui-texts`; `PATCH/DELETE /api/ui-texts/:id`; `PUT/DELETE …/:id/audio`; `POST /api/ui-texts/import/preview` and `POST /api/ui-texts/import` with `{ strings }`; `POST …/:id/approval` (no body); `GET /api/ui-texts/audit`; `GET /api/ui-texts/export?language=` (text) |
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST …/:id/promotion`; `POST …/:id/demotion[?dryRun=true]` |
@@ -511,6 +514,29 @@ contents and users include only the fields being changed.
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
   common browser aliases); at most 5 MB, checked when chosen.
 - **Playback**: `useAudioPlayback` plays one recording at a time.
+
+### 13.1 UI text (R-47, R-48, R-49)
+
+`src/features/ui-text` (Git Issue #43, `specs/043-ui-text`). `/ui-text`, in the "Language library" group; the page
+works in the current language (section 11) and carries the picker in its header, so the top bar leaves its own out.
+
+- **View in the URL**: `tab` (`audit`; anything else is the Strings tab) and, on a language other than English,
+  `show` (`missing`, `draft`, `outOfDate`, `approved`; anything else shows all). Picking another language in the
+  header clears `show`, except when a count in the audit picked it.
+- **Data**: `uiTexts.list('en')` and, on another language, `uiTexts.list(code)`, joined by app key in the English
+  order (`model/uiText.ts` `rowsOf`); a key without a translation is "missing". The Audit tab reads `uiTexts.audit()`.
+- **English** (editors): "Import English file" (`ImportDialog`) reads the chosen file, refuses one that isn't a JSON
+  object (`parseStrings`), shows `previewImport`'s report, and saves with `importStrings`; "Add a string" creates one
+  at the end.
+- **Rows** (editors): "Translate" or "Edit" opens `UiTextDialog`: save (`create` or `update`), delete with a
+  confirmation, the recording (upload, replace, remove; the media rules of `src/shared/lib/media.ts`), and for a
+  translation the review: its state, who approved it and when, the English it was written for when out of date, and
+  "Approve" or "Approve as is" (`approve`), held back while an edit is unsaved.
+- **Download** (everyone): `uiTexts.exportFile(code)`, saved byte for byte as `<code>.json` through an object URL
+  (`saveTextFile`); a failure is a toast.
+- **Contributors** see the lists, the audit and the download, with a read-only note.
+- **Client checks**: only the file's JSON shape. Keys, lengths and placeholders are the API's to refuse, and its
+  messages are shown as they come.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 
@@ -741,7 +767,8 @@ Data resets on reload. In development the mock delays each call by 250 ms and `w
 `setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
 mock mode point at `VITE_API_BASE_URL`; the mock serves nothing there. The mock's rules follow the API contract as the
-specs describe it; the API DEVSPEC is authoritative where they differ.
+specs describe it; the API DEVSPEC is authoritative where they differ. UI text (`mock/uiTexts.ts`) follows the
+API's spec 043; the mock's library snapshots leave UI text out.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -838,3 +865,5 @@ container, so the app and the API share one origin (session cookie first-party, 
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
+- 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): route `/ui-text`, menu item, section 13.1, the `uiTexts`
+  calls, the transport's `text()`, the mock.

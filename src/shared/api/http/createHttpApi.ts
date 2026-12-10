@@ -15,6 +15,7 @@ import { httpRevisions } from './revisions'
 import { httpLanguageApps } from './languageApps'
 import { httpSchemas } from './schemas'
 import { httpSentences } from './sentences'
+import { httpUiTexts } from './uiTexts'
 import { httpSession } from './session'
 import { httpSlugs } from './slugs'
 import { httpStateMachines } from './stateMachines'
@@ -60,6 +61,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     words: httpWords(transport, baseUrl),
     syllables: httpSyllables(transport, baseUrl),
     sentences: httpSentences(transport, baseUrl),
+    uiTexts: httpUiTexts(transport, baseUrl),
     library: httpLibrary(transport, baseUrl),
     apps: httpApps(transport),
     schemas: httpSchemas(transport),

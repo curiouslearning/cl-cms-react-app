@@ -9,6 +9,7 @@ import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { mockSentences, mockSyllables } from './phrases'
+import { mockUiTexts } from './uiTexts'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { mockRequirements } from './requirements'
 import { mockRevisions } from './revisions'
@@ -97,6 +98,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     words: mockWords(rt),
     syllables: mockSyllables(rt),
     sentences: mockSentences(rt),
+    uiTexts: mockUiTexts(rt),
     library: mockLibrary(rt),
     apps: mockApps(rt),
     schemas: mockSchemas(rt),

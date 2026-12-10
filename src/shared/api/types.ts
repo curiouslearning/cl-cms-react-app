@@ -692,9 +692,12 @@ export interface LibrarySnapshot {
   readonly createdBy: string | null
 }
 
+/** A snapshot holds the parent app's UI text too (Git Issue #43), which the library's tabs don't list. */
+export type SnapshotItemType = AssetType | 'ui_text'
+
 export interface SnapshotItem {
   readonly assetId: string
-  readonly type: AssetType
+  readonly type: SnapshotItemType
   readonly key: string
   readonly text: string
   readonly contentFingerprint: string
@@ -708,6 +711,83 @@ export interface LibrarySnapshotDetail extends LibrarySnapshot {
 /** The answer to creating a snapshot: `unchanged` is true when the library equals the latest snapshot (nothing created). */
 export interface CreatedSnapshot extends LibrarySnapshotDetail {
   readonly unchanged: boolean
+}
+
+/** A UI text of the parent app (Git Issue #43): one app key in one language. English is the source. */
+export interface UiText {
+  readonly id: string
+  /** The library key, from the app key, e.g. `fr.ui_text.common-tryagain`; never changes. */
+  readonly key: string
+  /** The app's key, e.g. `common.tryAgain`. */
+  readonly uiKey: string
+  readonly languageCode: string
+  /** Exactly as written: spaces at the start or end are part of it. */
+  readonly text: string
+  /** A translation: the English it was made from; `null` for English. */
+  readonly sourceText: string | null
+  /** A translation's review state (piece 2); `null` for English, which needs no approval. */
+  readonly state: UiTextState | null
+  /** When and by whom (an email) the translation was approved; `null` for a draft and for English. */
+  readonly approvedAt: string | null
+  readonly approvedBy: string | null
+  readonly hasAudio: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/**
+ * A translation's review state (Git Issue #43, piece 2): a new or reworded translation is a draft; an editor signed in
+ * to the CMS approves it; once the English changes it is out of date until it is updated or approved again as is.
+ */
+export type UiTextState = 'draft' | 'outOfDate' | 'approved'
+
+/** One language in the UI text audit: its counts, and the keys that need work, in the English order. */
+export interface UiTextAuditLanguage {
+  readonly languageCode: string
+  readonly displayName: string
+  readonly counts: { readonly missing: number; readonly draft: number; readonly outOfDate: number; readonly approved: number }
+  readonly keys: { readonly missing: readonly string[]; readonly draft: readonly string[]; readonly outOfDate: readonly string[] }
+}
+
+/** The UI text audit: every language but English and retired ones, in code order. */
+export interface UiTextAudit {
+  readonly sourceLanguage: string
+  /** English strings. */
+  readonly total: number
+  readonly languages: readonly UiTextAuditLanguage[]
+}
+
+/** A language's file for the app (`<code>.json`), exactly as the API wrote it. */
+export interface UiTextExport {
+  readonly fileName: string
+  readonly text: string
+}
+
+export interface UiTextInput {
+  readonly languageCode: string
+  readonly uiKey: string
+  /** Sent exactly as typed. */
+  readonly text: string
+}
+
+export interface UiTextPatch {
+  readonly text?: string
+}
+
+/** The app's English file (`en.json`) as read: its keys and texts, checked by the API. */
+export type UiTextStrings = Readonly<Record<string, unknown>>
+
+/** What an import of the English file adds, changes and leaves; `applied` is false for the preview. */
+export interface UiTextImport {
+  readonly languageCode: string
+  /** Strings in the file. */
+  readonly total: number
+  readonly added: readonly { readonly uiKey: string; readonly text: string }[]
+  readonly changed: readonly { readonly uiKey: string; readonly from: string; readonly to: string }[]
+  readonly unchanged: number
+  /** In the CMS but not in the file: kept. */
+  readonly notInFile: readonly { readonly uiKey: string; readonly text: string }[]
+  readonly applied: boolean
 }
 
 export interface Page<T> {

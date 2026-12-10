@@ -1,6 +1,8 @@
 /** How each section's code is fetched, for the lazy pages (`lazyPages.ts`). Prefetching never calls these (T049). */
 export const loadLanguages = () => import('@/features/languages')
 export const loadLibrary = () => import('@/features/library')
+// Git Issue #43: the parent app's UI text.
+export const loadUiText = () => import('@/features/ui-text')
 export const loadInventory = () => import('@/features/inventory')
 export const loadManifests = () => import('@/features/manifests')
 export const loadUpload = () => import('@/features/upload')

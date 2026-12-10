@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **UI text page** ([spec](specs/043-ui-text/spec.md), Git Issue #43): a new page, **Language library › UI text**
+  (`/ui-text`), for the parent app's own words. On English, editors import the app's English file (`en.json`): a
+  preview shows what it adds and changes, and strings the file lacks are kept. On any other language, each English
+  string shows beside its translation and its state (Missing, Draft, Out of date, Approved), with a filter by state.
+  Editors translate (placeholders and spaces kept), edit, delete and add recordings; a new or reworded translation is
+  a draft until an editor approves it, and a translation whose English changed is out of date until it is approved as
+  is or reworded. The **Audit** tab counts each language's strings by state, and a count opens those strings. Anyone
+  signed in downloads a language's file for the app (`<code>.json`), with the English wherever a translation is not
+  approved. `CmsApi.uiTexts` calls the API's `/api/ui-texts` routes; the mock follows the API's rules. Needs the API
+  of the same issue: library snapshots now hold UI text.
 - **Language page with an Apps tab** ([spec](specs/024-language-apps/spec.md), CLT-214): a language's name in the
   Languages list opens its page (`/languages/:code`) with two tabs. **Apps** lists every app that has a lang pack in the
   language: its icon, title (default or edited), engine and book, the pack versions that will go live, its state

@@ -156,6 +156,24 @@ export interface SentenceRecord {
   updatedAt: string
 }
 
+/** A UI text of the parent app (Git Issue #43). */
+export interface UiTextRecord {
+  readonly id: string
+  readonly languageCode: string
+  readonly uiKey: string
+  text: string
+  /** English: the file's order; `null` for a translation. */
+  position: number | null
+  /** A translation: the English it was made from. */
+  sourceText: string | null
+  /** A translation: when and by whom (an email) it was approved; `null` for a draft and for English (piece 2). */
+  approvedAt: string | null
+  approvedBy: string | null
+  audio: StoredFile | null
+  readonly createdAt: string
+  updatedAt: string
+}
+
 /** An app (spec 008). */
 export interface AppRecord {
   readonly id: string
@@ -296,6 +314,8 @@ export interface MockDb {
   words: WordRecord[]
   syllables: SyllableRecord[]
   sentences: SentenceRecord[]
+  /** Git Issue #43: the parent app's UI text. */
+  uiTexts: UiTextRecord[]
   /** Library keys by `<type>:<id>`, given on first sight and never changed after (contract §1: a key is stable). */
   assetKeys: Record<string, string>
   /** Library snapshots, oldest first. */

@@ -1,7 +1,7 @@
 import * as fx from '@/test/contractFixtures'
 
 import { decode } from './decode'
-import { libraryDecoders } from './libraryDto'
+import { libraryDecoders, librarySnapshotDetail } from './libraryDto'
 
 const summaryJson = {
   id: fx.wordJson.id,
@@ -117,5 +117,29 @@ describe('library decoders (contract §1, §2)', () => {
     ['a word detail without segments', { type: 'word' }, '$.detail.segments'],
   ])('refuses %s', (_, part, path) => {
     expect(() => decode(libraryDecoders('').detail, { ...summaryJson, usedBy: [], detail: part })).toThrow(path)
+  })
+})
+
+describe('snapshot items (Git Issue #43)', () => {
+  const snapshotJson = {
+    id: 'en-2026-12-10.1',
+    languageCode: 'en',
+    day: '2026-12-10',
+    n: 1,
+    digest: 'a'.repeat(64),
+    assetCount: 2,
+    counts: { grapheme: 1, phoneme: 0, syllable: 0, word: 0, sentence: 0 },
+    createdAt: fx.T,
+    createdBy: null,
+  }
+  const item = (type: string, key: string, text: string) => ({ assetId: key, type, key, text, contentFingerprint: 'b'.repeat(64), audioFingerprint: null })
+
+  it('reads an item of the parent app UI text next to the library types', () => {
+    const items = [item('grapheme', 'en.grapheme.a', 'a'), item('ui_text', 'en.ui_text.common-tryagain', 'Try again')]
+    expect(decode(librarySnapshotDetail, { ...snapshotJson, items }).items).toEqual(items)
+  })
+
+  it('still refuses an item of an unknown type', () => {
+    expect(() => decode(librarySnapshotDetail, { ...snapshotJson, items: [item('paragraph', 'en.paragraph.x', 'x')] })).toThrow('$.items[0].type')
   })
 })

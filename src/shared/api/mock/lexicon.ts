@@ -254,6 +254,7 @@ export function lexiconUsage(db: MockDb, languageCode: string): string | null {
     [db.words.filter((w) => w.languageCode === languageCode).length, 'word'],
     [db.syllables.filter((s) => s.languageCode === languageCode).length, 'syllable'],
     [db.sentences.filter((s) => s.languageCode === languageCode).length, 'sentence'],
+    [db.uiTexts.filter((t) => t.languageCode === languageCode).length, 'UI text'],
   ] as const
   const present = parts.filter(([n]) => n > 0).map(([n, noun]) => plural(n, noun))
   return present.length ? present.join(', ') : null

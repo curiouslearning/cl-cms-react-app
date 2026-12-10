@@ -107,6 +107,17 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['sentences.usages', 'GET /api/sentences/x1/usages', (a) => a.sentences.usages('x1')],
   ['sentences.uploadAudio', 'PUT /api/sentences/x1/audio', (a) => a.sentences.uploadAudio('x1', new File(['a'], 'k.mp3'))],
   ['sentences.removeAudio', 'DELETE /api/sentences/x1/audio', (a) => a.sentences.removeAudio('x1')],
+  ['uiTexts.list', 'GET /api/ui-texts', (a) => a.uiTexts.list('fr')],
+  ['uiTexts.create', 'POST /api/ui-texts', (a) => a.uiTexts.create({ languageCode: 'fr', uiKey: 'common.cancel', text: 'Annuler' })],
+  ['uiTexts.update', 'PATCH /api/ui-texts/u1', (a) => a.uiTexts.update('u1', { text: 'Annuler' })],
+  ['uiTexts.remove', 'DELETE /api/ui-texts/u1', (a) => a.uiTexts.remove('u1')],
+  ['uiTexts.uploadAudio', 'PUT /api/ui-texts/u1/audio', (a) => a.uiTexts.uploadAudio('u1', new File(['a'], 'k.mp3'))],
+  ['uiTexts.removeAudio', 'DELETE /api/ui-texts/u1/audio', (a) => a.uiTexts.removeAudio('u1')],
+  ['uiTexts.previewImport', 'POST /api/ui-texts/import/preview', (a) => a.uiTexts.previewImport({ 'common.cancel': 'Cancel' })],
+  ['uiTexts.importStrings', 'POST /api/ui-texts/import', (a) => a.uiTexts.importStrings({ 'common.cancel': 'Cancel' })],
+  ['uiTexts.approve', 'POST /api/ui-texts/u1/approval', (a) => a.uiTexts.approve('u1')],
+  ['uiTexts.audit', 'GET /api/ui-texts/audit', (a) => a.uiTexts.audit()],
+  ['uiTexts.exportFile', 'GET /api/ui-texts/export', (a) => a.uiTexts.exportFile('fr')],
   ['library.summary', 'GET /api/library/summary', (a) => a.library.summary('sw')],
   ['library.assets', 'GET /api/library/assets', (a) => a.library.assets({ language: 'sw', type: 'word' })],
   ['library.asset', 'GET /api/library/assets/x1', (a) => a.library.asset('x1')],
@@ -219,6 +230,7 @@ const SYNCHRONOUS = [
   'words.audioUrl',
   'syllables.audioUrl',
   'sentences.audioUrl',
+  'uiTexts.audioUrl',
 ] as const
 
 
@@ -229,12 +241,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 148 CmsApi members: 140 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 160 CmsApi members: 151 requests and 9 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(148)
+    expect(names).toHaveLength(160)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(140)
+    expect(REQUESTS).toHaveLength(151)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

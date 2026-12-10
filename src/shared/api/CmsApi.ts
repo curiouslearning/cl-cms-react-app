@@ -58,6 +58,13 @@ import type {
   Sentence,
   SentenceInput,
   SentencePatch,
+  UiText,
+  UiTextAudit,
+  UiTextExport,
+  UiTextImport,
+  UiTextInput,
+  UiTextPatch,
+  UiTextStrings,
   Syllable,
   SyllableInput,
   SyllablePatch,
@@ -123,6 +130,8 @@ export interface CmsApi {
   readonly words: WordsApi
   readonly syllables: SyllablesApi
   readonly sentences: SentencesApi
+  /** Git Issue #43: the parent app's UI text, in the language library. */
+  readonly uiTexts: UiTextsApi
   readonly library: LibraryApi
   readonly apps: AppsApi
   readonly schemas: SchemasApi
@@ -323,6 +332,37 @@ export interface SentencesApi {
   uploadAudio(id: string, file: File): Promise<Sentence>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
+}
+
+/**
+ * The parent app's UI text (Git Issue #43, `/api/ui-texts`). English is the source: its strings come from the app's
+ * English file; a translation needs its key in English and keeps the English placeholders. Reads: any signed-in role;
+ * writes: editors.
+ */
+export interface UiTextsApi {
+  /** In the source's order (an unknown language has none). */
+  list(languageCode: string): Promise<UiText[]>
+  /** 409 when the key already has a text in the language; 400 for a translation without its English or placeholders. */
+  create(input: UiTextInput): Promise<UiText>
+  update(id: string, patch: UiTextPatch): Promise<UiText>
+  /** 409 for an English string that still has translations. */
+  remove(id: string): Promise<void>
+  uploadAudio(id: string, file: File): Promise<UiText>
+  removeAudio(id: string): Promise<void>
+  audioUrl(id: string, version?: string): string
+  /** What importing the English file would do; saves nothing. */
+  previewImport(strings: UiTextStrings): Promise<UiTextImport>
+  /** Imports the English file in one step; strings it lacks are kept. */
+  importStrings(strings: UiTextStrings): Promise<UiTextImport>
+  /**
+   * Approves a translation as it is (piece 2): it is then up to date with the English. Editors signed in to the CMS
+   * only (a token gets 403); 400 for English or when it no longer keeps the English placeholders.
+   */
+  approve(id: string): Promise<UiText>
+  /** Per language (English and retired ones left out): missing, draft, out of date and approved. */
+  audit(): Promise<UiTextAudit>
+  /** A language's file for the app: approved, up-to-date translations, the English for the rest. 409 before any English. */
+  exportFile(languageCode: string): Promise<UiTextExport>
 }
 
 /** What the library list asks for (contract §2, `GET /api/library/assets`). Unset fields are not sent. */

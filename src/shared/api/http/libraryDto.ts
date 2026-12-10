@@ -15,6 +15,7 @@ import {
   type LibrarySummary,
   type Page,
   type SnapshotItem,
+  type SnapshotItemType,
   type SoundView,
 } from '../types'
 import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, type Decoder } from './decode'
@@ -48,9 +49,12 @@ const snapshotFields = {
 
 export const librarySnapshot: Decoder<LibrarySnapshot> = object(snapshotFields)
 
+/** A snapshot also lists the parent app's UI text (Git Issue #43). */
+const snapshotItemType: Decoder<SnapshotItemType> = oneOf<SnapshotItemType>([...ASSET_TYPES, 'ui_text'])
+
 const snapshotItem: Decoder<SnapshotItem> = object({
   assetId: string,
-  type: assetType,
+  type: snapshotItemType,
   key: string,
   text: string,
   contentFingerprint: string,

@@ -1,16 +1,17 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (fast mode and small changes) · **Last updated:** 2026-12-09
-**Trace targets:** PRD v0.1 · DEVSPEC v0.2 · UISPEC v0.1
+**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
+**Trace targets:** PRD v0.2 · DEVSPEC v0.3 · UISPEC v0.2
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
-behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-46) in
+behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-49) in
 PRD.md (the same ids as the product PRD in `cl-cms-express-api/docs/specs/PRD.md`).
 
 Written from reading the code at `4614e2f` (`main`); not checked by running the app or the tests, except the pass
 count in section 7, which comes from a real run. Test counts are from grep (see section 3) and were not checked by
-running Jest.
+running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from the code at `3300107`: sections 3, 7,
+8, 13, 14, 31 and 32 give the counts there, taken the same way.
 
 ---
 
@@ -61,23 +62,23 @@ running Jest.
 
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
 (`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 135 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 137 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 115 | 1087 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 117 | 1111 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 189 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 72 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 277 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 285 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 24 | 290 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 303 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **240** | **2155** |
+| **Total** | | **244** | **2200** |
 
 Checks outside Jest:
 
@@ -90,8 +91,8 @@ Checks outside Jest:
 | CI scripts: syntax, shellcheck, self-test (42 case lines by grep), both environment builds | bash, shellcheck, `scripts/ci/test-ci.sh`, `scripts/ci/build.sh` | `ci-scripts` job |
 | Workflows: actionlint, zizmor | pinned tools via `scripts/ci/install-ci-tools.sh` | `workflows` job |
 | Web image builds | `docker build` (`BUILD_MODE=cms-test`) | `image` job |
-| Production smoke in a real browser | `scripts/smoke-prod.mjs` | by hand (section 33) |
-| Running web image behaviour | `scripts/web-image/check-server.mjs` | by hand (section 33) |
+| Production smoke in a real browser | `scripts/smoke-prod.mjs` | by hand (section 34) |
+| Running web image behaviour | `scripts/web-image/check-server.mjs` | by hand (section 34) |
 
 ## 4. How to run
 
@@ -153,24 +154,25 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Run of `npm run test:coverage` on 2026-12-07 at `4614e2f`, on a macOS host with Node 24.2:
+Gates of T002 (Git Issue #43) on 2026-12-10 at `3300107`, in `node:22-bookworm-slim` (Linux) with `CI=true`: `npm ci`,
+then lint, typecheck, test, build and size (the steps of `verify`), then `npm run test:coverage`, all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 240 passed, 240 total |
-| Tests | 5145 passed, 5145 total |
-| Coverage (no threshold set) | statements 91.04%, branches 83.3%, functions 92.51%, lines 93% |
+| Test suites | 244 passed, 244 total |
+| Tests | 5257 passed, 5257 total |
+| Coverage (no threshold set) | statements 91.03%, branches 83.42%, functions 92.57%, lines 93.04% |
 
-Lint, typecheck, build and the size gate were not run for this draft; the CI run for `4614e2f` on `main` was green.
 The suite is sensitive to machine load: run next to another test suite, several app-level specs time out.
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
 `src/app/a11y.spec.tsx` (23 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
 
-- Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at 19 URLs: Languages, a language's
+- Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
-  content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions and one version.
+  content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version and UI text
+  (20 URLs).
 - Editor forms (language new and edit, app new and edit, schema builder, new content), not-authorized screens for
   five role and URL pairs, not-found, sign-in (role picker and Google, in each state, including "not allowed"),
   server unavailable, route error screens (section and page variant, crash and chunk failure).
@@ -250,13 +252,14 @@ answer, plus refusals of malformed answers. Fixtures follow the API contract as 
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
-| `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 11, 17, 4, 4, 10, 3 | R-10 to R-14 |
+| `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
 | `http/content.spec.ts` | 20 | R-17, R-19, R-20, R-35 |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 19, 6, 5 | R-22 to R-24 |
-| `http/requirements.spec.ts` | 3 | R-28 (only `languageAssets`; see section 34) |
+| `http/requirements.spec.ts` | 3 | R-28 (only `languageAssets`; see section 35) |
 | `http/revisions.spec.ts`, `http/publish.spec.ts` | 17, 5 | R-32 to R-34; R-37 |
 | `http/manifests.spec.ts` | 8 | R-36 |
+| `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
 
@@ -272,6 +275,7 @@ references, versions). They test the mock, not the API.
 | `curation.spec.ts` (18) | R-36, R-37 (old model) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
+| `uiTexts.spec.ts` (13) | R-47 to R-49 |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
@@ -396,7 +400,7 @@ references, versions). They test the mock, not the API.
 | `model/requirements.spec.ts` | 4 | Origin text, uploaded books, waiting version (R-26) |
 
 `RequirementsPage.tsx`, `RequirementVersionsPage.tsx`, `RequirementsBuilderPage.tsx` and `RequirementTables.tsx`
-have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 34.
+have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 35.
 
 ## 27. Feature `publish` (R-32, R-33, R-34, R-37) [auto]
 
@@ -432,7 +436,17 @@ have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 3
 The app redirects `/manifests*` to Languages, so these pages are mounted directly by
 `src/features/manifests/test/renderManifests.tsx`. `src/app/App.spec.tsx` checks the redirect.
 
-## 31. Requirement coverage
+## 31. Feature `ui-text` (R-47, R-48, R-49) [auto]
+
+| File (`src/features/ui-text/`) | Blocks | Checks |
+|---|---|---|
+| `components/UiTextPage.spec.tsx` | 15 | The English list with spaces shown, the import preview and import, adding, editing and deleting strings and translations, placeholders, recordings, the states and their filter, approving, the audit and its counts, the download, contributors reading only, axe on each state (R-47 to R-49, R-02, R-46) |
+| `model/uiText.spec.ts` | 9 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one (R-47, R-48) |
+
+The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+`permissions.spec.ts`, `SideNav.spec.tsx` and `TopBar.spec.tsx` (no language picker on it).
+
+## 32. Requirement coverage
 
 "Not served" means the PRD gives the web app no part in it; see the API repo's TESTSPEC.md.
 
@@ -451,7 +465,7 @@ The app redirects `/manifests*` to Languages, so these pages are mounted directl
 | R-11 | `AssetAudio`, `PlayButton`, `GraphemeImage`, `SoundsSection`, `shared/lib/media.spec.ts`, `shared/ui/media-file.spec.tsx` |
 | R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` |
 | R-13 | `LibraryPage`, `AssetFilterBar`, `libraryParams`, `LanguageSelector`, `LibraryRedirect` |
-| R-14 | `SnapshotAction.spec.tsx` |
+| R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
 | R-16 | `ReserveCards.spec.tsx`, `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts` |
@@ -482,15 +496,18 @@ The app redirects `/manifests*` to Languages, so these pages are mounted directl
 | R-43 | Not automated (no test asserts the absence of learner data) |
 | R-44, R-45 | Not served |
 | R-46 | `a11y.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast |
+| R-47 | `UiTextPage.spec.tsx` (§31: import, strings, translations, placeholders, recordings), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
+| R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
+| R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
 
-## 32. Engineering checks with no R-id [auto]
+## 33. Engineering checks with no R-id [auto]
 
 Section 10 (architecture, styling, fonts, docs, start-up graph, dev server), section 11 (size and chunk graph),
 section 12 (workflows, web image, CI scripts) check engineering rules from the constitution and specs 004, 006, 012,
 014 and 015. The PRD names only the accessibility gate and "no coverage threshold" for the web repo (PRD §6); none
 of these checks has a matching R-id.
 
-## 33. Hand-run checks [manual]
+## 34. Hand-run checks [manual]
 
 | Check | Procedure | When |
 |---|---|---|
@@ -501,7 +518,7 @@ of these checks has a matching R-id.
 | Mock failure controls | `cmsMock.failNext()`, `failNextNetwork()`, `setOffline()`, `failNextPublish()`, `expireSession()`, `setProvider('firebase')`, `nextGoogleSignIn()`, `reset()` in the browser console (`README.md`) | Manual QA of error states |
 | Against the real API | `VITE_API_MODE=http`, `npm run dev` on 5712 with the API on 5713 (`README.md`) | By hand only; no automated test runs the web app against the API |
 
-## 34. Gaps [not automated]
+## 35. Gaps [not automated]
 
 - **No end-to-end browser tests.** Jest runs in jsdom; the only real-browser check (`smoke:prod`) is optional and
   covers sign-in and Languages only.
@@ -517,7 +534,9 @@ of these checks has a matching R-id.
 - **Screen readers, real browsers, narrow screens on devices**: by hand only, per feature test plans.
 - **Lint warnings** do not fail `verify`.
 
-## 35. Change log
+## 36. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-09 — george dzavashvili — Sections 3 and 6: fast mode is described as the one exception to running `verify` before a commit, and small changes run the same gates.
+- 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): new section 31 for the `ui-text` feature (later sections one number on), the inventory counts, the HTTP and mock rows, the accessibility URL, R-47 to R-49 and R-14, and the pass count of the T002 gates at `3300107`.
+- 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.
