@@ -79,6 +79,14 @@ Tracking); each task is committed from it.
 
 - An independent QA agent reviews the branch against this spec; its findings become new tasks (T009 onward), each its
   own commit.
+- Findings for the web app (2026-12-10): QA-1 (Medium) the mock listed a translation in app-key order, not the English
+  order (FR-013); QA-13 (Low) the mock made keys unlike the API's (`common.try_again` became `common-try-again`) and no
+  case deleted a language holding UI text. Fixed in T009. Left as it is, with the reason in the pull request: QA-14
+  (Low) edge-case messages without a test (a failed download or load, no English yet, no language to translate into),
+  all of them in the code; and the mock doesn't give a deleted key's `-2`.
+
+- [X] T009 Fix QA-1 and QA-13 in the mock (`src/shared/api/mock/uiTexts.ts`): a translation's list in the English
+  order, keys as the API makes them; two cases in `mock/uiTexts.spec.ts`; the TESTSPEC counts.
 
 ## Dependencies
 

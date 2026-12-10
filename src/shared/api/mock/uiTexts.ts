@@ -43,7 +43,7 @@ function checkPlaceholders(text: string, source: string): void {
 }
 
 const keyOf = (languageCode: string, uiKey: string) =>
-  `${languageCode}.ui_text.${uiKey.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`
+  `${languageCode}.ui_text.${uiKey.toLowerCase().replace(/\./g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`
 
 const byPosition = (a: UiTextRecord, b: UiTextRecord) =>
   (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || (a.uiKey < b.uiKey ? -1 : a.uiKey > b.uiKey ? 1 : 0)
@@ -119,7 +119,12 @@ export function mockUiTexts(rt: MockRuntime): UiTextsApi {
     list: (languageCode) =>
       rt.call('signed-in', () => {
         const code = listLanguage(languageCode)
-        return rt.db.uiTexts.filter((t) => t.languageCode === code).sort(byPosition).map((t) => toUiText(rt.db, t))
+        const rank = new Map(englishInOrder(rt.db).map((t, index) => [t.uiKey, index]))
+        const rankOf = (t: UiTextRecord) => rank.get(t.uiKey) ?? Number.MAX_SAFE_INTEGER
+        return rt.db.uiTexts
+          .filter((t) => t.languageCode === code)
+          .sort((a, b) => rankOf(a) - rankOf(b))
+          .map((t) => toUiText(rt.db, t))
       }),
     create: (input) =>
       rt.call('editor', () => {

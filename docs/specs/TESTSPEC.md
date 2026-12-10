@@ -74,11 +74,11 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 285 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 301 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 303 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **244** | **2198** |
+| **Total** | | **244** | **2200** |
 
 Checks outside Jest:
 
@@ -275,7 +275,7 @@ references, versions). They test the mock, not the API.
 | `curation.spec.ts` (18) | R-36, R-37 (old model) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
-| `uiTexts.spec.ts` (11) | R-47 to R-49 |
+| `uiTexts.spec.ts` (13) | R-47 to R-49 |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
@@ -539,3 +539,4 @@ of these checks has a matching R-id.
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-09 — george dzavashvili — Sections 3 and 6: fast mode is described as the one exception to running `verify` before a commit, and small changes run the same gates.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): new section 31 for the `ui-text` feature (later sections one number on), the inventory counts, the HTTP and mock rows, the accessibility URL, R-47 to R-49 and R-14, and the pass count of the T002 gates at `3300107`.
+- 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.

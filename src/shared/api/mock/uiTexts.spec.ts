@@ -160,6 +160,27 @@ describe('mock API: UI text (Git Issue #43)', () => {
     expect((await api.uiTexts.list('sw'))[0]?.hasAudio).toBe(false)
   })
 
+  it('lists a translation in the English order and keys UI text as the API does', async () => {
+    const { api } = editor()
+    await api.uiTexts.importStrings(FILE)
+    await api.uiTexts.create({ languageCode: 'sw', uiKey: 'children.cancel', text: 'Ghairi' })
+    await api.uiTexts.create({ languageCode: 'sw', uiKey: 'common.cancel', text: 'Ghairi' })
+    expect((await api.uiTexts.list('sw')).map((t) => t.uiKey)).toEqual(['common.cancel', 'children.cancel'])
+    const added = await api.uiTexts.create({ languageCode: 'en', uiKey: 'common.try_again', text: 'Try again' })
+    expect(added.key).toBe('en.ui_text.common-try_again')
+  })
+
+  it('refuses (409) to delete a language that has UI text, until the UI text is deleted', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.languages.create({ code: 'xx', displayName: 'X', displayNameNative: '', description: '' })
+    await api.uiTexts.importStrings(FILE)
+    const translation = await api.uiTexts.create({ languageCode: 'xx', uiKey: 'common.cancel', text: 'Cancel' })
+    expect(await refusal(api.languages.remove('xx'))).toEqual({ status: 409, message: expect.stringMatching(/1 UI text/) as unknown })
+    await api.uiTexts.remove(translation.id)
+    await api.languages.remove('xx')
+    expect((await api.languages.list()).map((language) => language.code)).not.toContain('xx')
+  })
+
   it('lets contributors read but not change UI text', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     expect(await api.uiTexts.list('en')).toEqual([])
