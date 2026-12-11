@@ -55,7 +55,7 @@ new wording) are written first and seen failing.
 
 ## Phase 3: User Story 3 - old-model wording (P2)
 
-- [ ] T006 [US3] Reword: the language delete rule and confirmation (`languageRules.ts`, `LanguagesPage.tsx`), the
+- [X] T006 [US3] Reword: the language delete rule and confirmation (`languageRules.ts`, `LanguagesPage.tsx`), the
   v2 publish problems (`previewWords.ts`), the token permission hints (`TokensPage.tsx`), the mock's retire message
   (`languageStatus.ts`), and old comments (`UsersPage.tsx`, `permissions.ts`, `InventoryPage.tsx`, `ItemLine.tsx`,
   `UploadCards.tsx`, `routes.tsx`, `chunkGraph.ts`), and the `README.md` intro. Tests first in the specs of each

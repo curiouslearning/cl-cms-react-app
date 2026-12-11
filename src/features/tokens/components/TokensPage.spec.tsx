@@ -64,6 +64,15 @@ describe('TokensPage (US7)', () => {
     expect(window.getSelection()?.toString()).toBe(dialog.getByLabelText('Token value').textContent)
   })
 
+  it('describes the edit permission without promote/demote or manifests (spec 044, US3)', async () => {
+    render('user')
+    const create = await region('Create MCP token')
+    expect(create.getByRole('radio', { name: /Edit/ }).closest('label')).toHaveTextContent('(also edits content and the language library)')
+    const all = await region('Your tokens')
+    expect(all.getAllByText('edit')[0]?.closest('[title]')).toHaveAttribute('title', 'Uploads plus edits: version notes, content and the language library')
+    expect(document.body).not.toHaveTextContent(/promote|demote|manifest/i)
+  })
+
   it('offers contributors upload-only tokens', async () => {
     render('contributor')
     const create = await region('Create MCP token')

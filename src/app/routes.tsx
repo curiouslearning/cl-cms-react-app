@@ -87,7 +87,7 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. CLT-221 deletes the pages.
+    // history entry. Spec 044 deleted the pages.
     { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
