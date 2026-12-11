@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.5 (activity library and coverage floor merged) · **Last updated:** 2026-12-11
-**Trace targets:** DEVSPEC v0.7 · UISPEC v0.5 · TESTSPEC v0.7
+**Status:** v0.6 (engine link merged) · **Last updated:** 2026-12-11
+**Trace targets:** DEVSPEC v0.8 · UISPEC v0.6 · TESTSPEC v0.8
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -84,7 +84,6 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions.
-- R-22: the web app does not show or set the link between a schema app and an engine.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; editing, versions and
   dry runs stay on the trial requirements screens (`requirements`) until Git Issue #75 retires them.
@@ -135,3 +134,5 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-11 — George Dzavashvili — Measures of success: `verify` now holds test coverage at 80% (spec 076, Git Issue #76).
 - 2026-12-11 — George Dzavashvili — R-21 (the activity library, Git Issue #46) delivered by the new `activity-library` feature, which also shows R-17, R-19 and R-26 to R-28 read only.
 - 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044 and 076: section 5 no longer says R-21 has no web screen, and keeps R-35 to R-37 as removed.
+- 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.
+- 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 076: both sides kept; section 4's notes keep the activity library's R-26/R-27 note without the R-22 one.

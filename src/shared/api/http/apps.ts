@@ -24,6 +24,8 @@ export function httpApps(transport: Transport): AppsApi {
         body: {
           ...(patch.name === undefined ? {} : { name: patch.name }),
           ...(patch.url === undefined ? {} : { url: patch.url }),
+          // API spec 040: `null` unlinks, so only `undefined` leaves the link alone.
+          ...(patch.engineSlug === undefined ? {} : { engineSlug: patch.engineSlug }),
         },
       }),
     remove: (id) => transport.send('DELETE', appPath(id)),

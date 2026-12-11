@@ -387,7 +387,10 @@ export interface AppsApi {
    * malformed definition; 409 for a name another app has; 422 `SCHEMA_DEFINITION_INVALID` with the problems.
    */
   create(input: AppInput): Promise<App>
-  /** Name and URL only: schema versions are saved with `schemas.save`. */
+  /**
+   * Name, URL and engine link only: schema versions are saved with `schemas.save`. Linking (API spec 040): 400
+   * `VALIDATION_ERROR` for an unknown engine, 409 `ENGINE_ALREADY_LINKED` (read with `engineLinkedOf`).
+   */
   update(id: string, patch: AppPatch): Promise<App>
   /** 409 while the app still has contents. */
   remove(id: string): Promise<void>

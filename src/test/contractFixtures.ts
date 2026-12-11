@@ -198,7 +198,7 @@ export const appSummaryJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
-  // The engine whose gameplay schema the app holds (API spec 040); the SPA does not read it.
+  // Spec 040 (API): the engine whose gameplay data schema the app holds; null when not linked.
   engineSlug: null,
 }
 
@@ -211,7 +211,6 @@ export const appJson = {
   contentCount: 1,
   createdAt: T,
   updatedAt: T,
-  engineSlug: null,
   createdBy: 'admin@curiouslearning.org',
   // Deprecated (contract v5 §8.2) but still sent by the API; the client drops them.
   schemaUrl: 'http://localhost:8080/content-schema.json',
@@ -219,6 +218,7 @@ export const appJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  engineSlug: null,
   // No `schemaProblems`: the API sends it only when `schemaStatus` is `needs-import` (contract v5.1 §8.2).
 }
 

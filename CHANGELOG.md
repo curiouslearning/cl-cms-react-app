@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **An app's engine** ([spec](specs/053-engine-schema-link/spec.md), Git Issue #53, web part): the Game library list
+  has an "Engine" column, and an app's page has an "Engine" card saying which engine's gameplay data schema the app
+  holds. Admins link the app to an uploaded engine there, move it to another engine or unlink it (both ask first); an
+  engine another app holds is marked with that app and cannot be picked, and if another admin took it meanwhile the
+  card names that app with a link to it. Needs the API's spec 040 (`engineSlug` on `/api/apps`); an older API reads as
+  not linked.
 - **Activity library page** ([spec](specs/046-activity-library/spec.md), Git Issue #46, F6): a new page, **Games ›
   Activity library** (`/activity-library`), for everyone signed in. A tree shows every engine with its kind, a book
   player's books and each game's or book's language tiers, with version counts and what isn't set up yet. Picking a

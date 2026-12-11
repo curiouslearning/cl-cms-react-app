@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.7 (activity library merged with the coverage floor) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.5 · DEVSPEC v0.7 · UISPEC v0.5
+**Status:** v0.8 (engine link merged) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.6 · DEVSPEC v0.8 · UISPEC v0.6
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -67,18 +67,18 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 110 | 1084 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 112 | 1100 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 195 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 71 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 7 |
-| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 272 |
+| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 274 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 298 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 304 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment and contract fixtures | `src/test/` | 2 | 9 |
-| **Total** | | **237** | **2165** |
+| **Total** | | **239** | **2191** |
 
 Checks outside Jest:
 
@@ -157,19 +157,24 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the merge of `develop` (Git Issues #44, #47 and #76) into Git Issue #46's branch, on 2026-12-11, on macOS
-with `CI=true`: lint, typecheck, the tests with coverage (`npx jest --coverage --maxWorkers=2`), build and size (the
-steps of `verify`, run one after another), all passing:
+Gates on the merge of `develop` (Git Issues #44, #46, #47 and #76) into Git Issue #53's branch, on 2026-12-11, on
+macOS with `CI=true`: lint, typecheck, the tests with coverage (`npx jest --coverage --maxWorkers=2`), build and size
+(the steps of `verify`, run one after another), all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 237 passed, 237 total |
-| Tests | 5219 passed, 5219 total |
-| Coverage (floor 80%) | statements 91.48%, branches 83.82%, functions 93.32%, lines 93.34% |
+| Test suites | 239 passed, 239 total |
+| Tests | 5262 passed, 5262 total |
+| Coverage (floor 80%) | statements 91.54%, branches 83.97%, functions 93.36%, lines 93.37% |
 | Initial JS | 137.91 kB gzip (budget 150 kB) |
 
-Before the merge, Git Issue #46's branch passed the same steps at `2850016` with 248 suites and 5379 tests (statements
-91.5%, branches 83.92%, functions 93.29%, lines 93.41%; 138.21 kB), on a tree that still had the old model's specs.
+Before the merge, Git Issue #53's branch passed the same steps at `35583dc` with 246 suites and 5302 tests (statements
+91.1%, branches 83.5%, functions 92.64%, lines 93.09%; 138.03 kB), on a tree that still had the old model's specs; an
+uncapped `npm run verify` on that branch under heavy load had 82 timeouts in 32 suites.
+
+Before that, the merge of `develop` into Git Issue #46's branch passed the same steps with 237 suites and 5219 tests
+(statements 91.48%, branches 83.82%, functions 93.32%, lines 93.34%; 137.91 kB), and #46's own branch at `2850016`
+with 248 suites and 5379 tests (statements 91.5%, branches 83.92%, functions 93.29%, lines 93.41%; 138.21 kB).
 
 Git Issue #76 (`specs/076-web-test-gates`, 2026-12-11) ran the tests with coverage on macOS after its last code commit
 (`505c066`; later commits change documents only), with `npx jest --coverage --maxWorkers=2`, all passing; its
@@ -272,7 +277,7 @@ them aside and fails once the API adds them (spec 076).
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
-| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 7 | R-41, R-32, R-34, R-23 |
+| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
@@ -282,7 +287,7 @@ them aside and fails once the API adds them (spec 076).
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 19, 6, 5 | R-22 to R-24 |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 21, 6, 5 | R-22 to R-24 (R-22: the engine link) |
 | `http/requirements.spec.ts` | 3 | R-28 (only `languageAssets`; see section 35) |
 | `http/revisions.spec.ts` | 17 | R-32 to R-34 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
@@ -298,7 +303,7 @@ references, versions). They test the mock, not the API.
 | `createMockApi.spec.ts` (40), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
-| `apps.spec.ts` (27), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
 | `curation.spec.ts` (10) | R-04 (tokens); R-03 (user ids, deactivation and re-adding, 5 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
@@ -419,14 +424,14 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
-| Pages | `AppListPage` 6, `AppFormPage` 14, `AppDetailPage` 12, `SchemaViewer` 3 | App list, create and edit (name, URL), detail (R-22) |
+| Pages | `AppListPage` 7, `AppFormPage` 14, `AppDetailPage` 12, `EngineLinkCard` 11, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals (R-22) |
 | Schema builder | `SchemaBuilderPage` 24, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 34, `ContentsTable` 20, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 5, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
-| Models | `appRules` 4, `cmsRefs` 4, `cmsSources` 13, `contentFlags` 2, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
+| Models | `appRules` 4, `engineLink` 4, `cmsRefs` 4, `cmsSources` 13, `contentFlags` 2, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-36 files, 311 blocks. The engine link of R-22 is not shown in the web app (PRD), so nothing tests it here.
+38 files, 327 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 
@@ -500,7 +505,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-19 | `InventoryPage` (notes, delete one version, second confirmation), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.spec.tsx` |
-| R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `http/apps.spec.ts`. Engine link: not in the web app |
+| R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
 | R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
@@ -573,3 +578,5 @@ of these checks has a matching R-id.
 - 2026-12-11 — George Dzavashvili — Test gates (spec 076, Git Issue #76): the 80% coverage floor in `verify`, the contract fixture check (v0.4.0), the `shared/` and `model/` rules, four more focus pages, the Upload page's spec, spec 025's hand-run checks and the web image count; the inventory counts and the pass count follow.
 - 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): new section 22.1 for the `activity-library` feature, the inventory counts, the HTTP and mock rows, the accessibility URL, R-21 and the read-only rows of R-17 and R-26 to R-28, and the pass count of the end-of-branch gates at `2850016`.
 - 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044, 047 and 076: the inventory recounted by grep for the merged tree (237 files, 2165 blocks) and the pass count of the merge's gates.
+- 2026-12-11 — George Dzavashvili — Engine link (Git Issue #53, web part): the new and grown spec files in sections 3, 13, 14, 25 and 32, and the pass count of the spec 053 gates at `35583dc`.
+- 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046, 047 and 076: the inventory recounted by grep for the merged tree (239 files, 2191 blocks), the content, apps, mock apps and curation rows and R-21/R-22 from both sides, and the pass count of the merge's gates.

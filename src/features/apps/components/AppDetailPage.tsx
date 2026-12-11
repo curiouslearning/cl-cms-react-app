@@ -20,6 +20,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { appEditPath, appSchemaImportPath, appSchemaPath, appSchemaVersionPath, appSchemaVersionsPath, APPS_PATH, hasNoSchema, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
+import { EngineLinkCard } from './EngineLinkCard'
 import { SchemaViewer } from './SchemaViewer'
 
 function Detail({ term, children }: { readonly term: string; readonly children: ReactNode }) {
@@ -173,10 +174,11 @@ function AppInfo({ app }: { readonly app: App }) {
 }
 
 /** Everything on an app's page once it is loaded. */
-function AppDetail({ app }: { readonly app: App }) {
+function AppDetail({ app, onChange }: { readonly app: App; readonly onChange: (app: App) => void }) {
   return (
     <Stack sx={{ gap: 2 }}>
       <AppInfo app={app} />
+      <EngineLinkCard app={app} onChange={onChange} />
       <ContentsTable app={app} />
       <SchemaViewer app={app} />
     </Stack>
@@ -192,7 +194,7 @@ export function AppDetailPage() {
   if (app.status === 'error' && isMissing(app.error)) body = <AppNotFound id={id} />
   else if (app.status === 'error') {
     body = <LoadFailure message={`Couldn't load the app: ${errorMessage(app.error)}`} onRetry={app.reload} />
-  } else if (app.status === 'ready') body = <AppDetail app={app.data} />
+  } else if (app.status === 'ready') body = <AppDetail app={app.data} onChange={(next) => app.setData(() => next)} />
   else body = <LoadState />
   return (
     <>

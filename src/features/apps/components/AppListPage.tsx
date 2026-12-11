@@ -45,6 +45,7 @@ export function AppListPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>URL</TableHead>
                   <TableHead>Schema version</TableHead>
+                  <TableHead>Engine</TableHead>
                   <TableHead>Contents</TableHead>
                   <TableHead>Updated</TableHead>
                 </TableRow>
@@ -64,6 +65,8 @@ export function AppListPage() {
                         {app.schemaStatus === 'needs-import' ? <Badge variant="warning">Needs import</Badge> : null}
                       </Row>
                     </TableCell>
+                    {/* Spec 053: the engine whose gameplay data schema the app holds. */}
+                    <TableCell>{app.engineSlug ?? <Muted>Not linked</Muted>}</TableCell>
                     <TableCell>{app.contentCount}</TableCell>
                     <TableCell>
                       <LocalTime value={app.updatedAt} />
