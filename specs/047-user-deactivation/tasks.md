@@ -68,7 +68,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
   rules, no list of deactivated users (API); version, date, change log.
 - [X] T005 Update `docs/specs/UISPEC.md` S29 Users: "Deactivate" wording, the note, new acceptance criteria; version,
   date, change log.
-- [ ] T006 Update `docs/specs/TESTSPEC.md` §29 and the HTTP/mock rows: new case counts; version, date, change log.
+- [X] T006 Update `docs/specs/TESTSPEC.md` §29 and the HTTP/mock rows: new case counts; version, date, change log.
 
 `docs/specs/PRD.md` is unchanged: R-03 already says removal deactivates and keeps the stable id.
 
