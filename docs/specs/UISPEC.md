@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
+**Status:** v0.3 (user deactivation) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.4 · TESTSPEC v0.4
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -960,15 +960,22 @@ immediately."; toast "Token deleted".
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
-"Only users listed here can sign in. Roles come solely from this list." Card "Allowed users": table "Email", "Role" (a
-select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Remove". Loading and errors use
-`LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Removed". Remove asks "Remove user
-"<email>"?" with "They will no longer be able to sign in." and a destructive "Remove". A failed role change puts the
-previous value back.
+"Only users listed here can sign in. Roles come solely from this list." and "Deactivated users are not listed. Adding
+the email of a deactivated user brings back the same account and its history." Card "Allowed users": table "Email",
+"Role" (a select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Deactivate". Loading and
+errors use `LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
+message when an add fails (an email already on the list). Deactivate asks "Deactivate user "<email>"?" with "They will
+no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate".
+A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
+deactivated users (the API does not return them).
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
 - AC3. Given a role change that fails, when it answers, then the previous role is shown again.
+- AC4. Given a user, when the admin confirms "Deactivate", then "Deactivated" shows and the user leaves the list.
+- AC5. Given a deactivated user, when the admin adds the same email, then the same account (same id) is listed again
+  with the new role and note.
+- AC6. Given an active user, when the admin adds their email again, then the error shows and nothing changes.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1187,3 +1194,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Users (Git Issue #47): S29 says "Deactivate" instead of "Remove", notes that
+  re-adding a deactivated email brings back the same account, and gains AC4 to AC6.
