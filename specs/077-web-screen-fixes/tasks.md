@@ -74,7 +74,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   `Authorization: Bearer <token>`, no `x-api-key`. Test in `TokensPage.spec.tsx` (US4-1).
 - [X] T010 [P] [US4] Sounds hint: `src/features/words/components/SegmentBuilder.tsx` says "This language's letters have
   no sounds yet. Add sounds to its letters in the Library first." Test in `SegmentBuilder.spec.tsx` (US4-2).
-- [ ] T011 [P] [US4] Rollback text: `src/features/publish/model/rollbackOutcome.ts` says "Upload the missing packs again
+- [X] T011 [P] [US4] Rollback text: `src/features/publish/model/rollbackOutcome.ts` says "Upload the missing packs again
   on the Upload content page, or roll back to another revision." Test in `rollbackOutcome.spec.ts` (US4-3).
 - [ ] T012 [P] [US4] Language code message: `src/features/languages/model/languageRules.ts` says "Language code is
   required". Tests in `languageRules.spec.ts` / `LanguageForm.spec.tsx` (US4-4).
