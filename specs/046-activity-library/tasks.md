@@ -32,7 +32,7 @@ task and seen failing, then pass on the task's tree.
 
 **Purpose**: the three reads, for every story.
 
-- [ ] T001 Add the activity library API client and mock:
+- [X] T001 Add the activity library API client and mock:
   - Types in `src/shared/api/types.ts` (data-model.md: `ActivityKind`, `TierVersion`, `TierSummary`,
     `ActivityLanguage`, `ActivityBook`, `ActivityEngine`, `ActivityLibrary`, `RequirementsSummary`,
     `EngineSettings`, `ActivityBookDetail`, `ActivityEngineDetail`, `ActivityLangApp`, `ActivityLangDetail`;

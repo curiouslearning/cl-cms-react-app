@@ -1,5 +1,6 @@
 import type { CmsApi } from '../CmsApi'
 import type { RevisionPreview, RevisionWarning, Role } from '../types'
+import { mockActivityLibrary } from './activityLibrary'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
@@ -11,7 +12,7 @@ import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { mockSentences, mockSyllables } from './phrases'
 import { mockUiTexts } from './uiTexts'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
-import { mockRequirements } from './requirements'
+import { createMockRequirements } from './requirements'
 import { mockRevisions } from './revisions'
 import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
@@ -82,6 +83,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
   // By default the fake Google account is the first listed admin, so a Google sign-in just works.
   const google = createFakeGoogle(() => rt.db.users.find((u) => u.role === 'admin')?.email ?? 'admin@curiouslearning.org')
 
+  // Git Issue #46: the activity library reads the requirement lists the requirements namespace keeps.
+  const requirements = createMockRequirements(rt)
+
   const api: CmsApi = {
     session: mockSession(rt, google),
     languages: mockLanguages(rt),
@@ -103,9 +107,10 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     apps: mockApps(rt),
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
-    requirements: mockRequirements(rt),
+    requirements: requirements.api,
     revisions: mockRevisions(rt),
     languageApps: mockLanguageApps(rt),
+    activityLibrary: mockActivityLibrary(rt, requirements.lists),
   }
 
   const controls: MockControls = {
