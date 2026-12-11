@@ -46,6 +46,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   // Git Issue #43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
   ['/inventory', 'Content versions'],
+  // Git Issue #46: the activity library, with a book's language tier picked.
+  ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
   ['/upload', 'Upload content'],

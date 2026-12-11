@@ -60,7 +60,7 @@ task and seen failing, then pass on the task's tree.
 
 **Independent Test**: `ActivityLibraryPage.spec.tsx` (tree cases); the menu specs.
 
-- [ ] T002 [US1] Add the activity library page with its tree:
+- [X] T002 [US1] Add the activity library page with its tree:
   - `src/features/activity-library/`: `index.ts`, `model/activityLibrary.ts` (kind and version labels, the pick read
     from and written to the address), `components/ActivityLibraryPage.tsx` (header, `ListDetailLayout`, load failure
     with "Try again", empty state, the detail panel's "pick something" state), `components/ActivityTree.tsx` (nested

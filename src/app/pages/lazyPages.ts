@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 
 import {
+  loadActivityLibrary,
   loadApps,
   loadInventory,
   loadLanguages,
@@ -35,6 +36,7 @@ export const AppListPage = lazy(() => loadApps().then((m) => ({ default: m.AppLi
 export const SchemaBuilderPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaBuilderPage })))
 export const SchemaVersionPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionPage })))
 export const SchemaVersionsPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionsPage })))
+export const ActivityLibraryPage = lazy(() => loadActivityLibrary().then((m) => ({ default: m.ActivityLibraryPage })))
 export const RequirementsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsPage })))
 export const LanguageAssetsPage = lazy(() => loadRequirements().then((m) => ({ default: m.LanguageAssetsPage })))
 export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsBuilderPage })))
