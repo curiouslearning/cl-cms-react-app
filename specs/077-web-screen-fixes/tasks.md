@@ -44,7 +44,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   research R2) and `useLeaveGuard()` (resolves `true` when nothing is unsaved or the person discards). Without a
   provider it does nothing. Tests in `src/shared/ui/unsaved-changes.spec.tsx` with a `BrowserRouter`: Back asks;
   Cancel keeps; Discard goes back; clean pages and saved edits do not ask (US2-5, US2-6).
-- [ ] T006 [US2] Sidebar and drawer ask first: `src/app/layout/SideNav.tsx` (`NavItemLink`) asks `useLeaveGuard()`
+- [X] T006 [US2] Sidebar and drawer ask first: `src/app/layout/SideNav.tsx` (`NavItemLink`) asks `useLeaveGuard()`
   before following a link to another address and, after Discard, navigates (replacing the marked entry);
   `src/app/layout/SignedInShell.tsx` mounts `UnsavedChangesProvider` inside `ConfirmProvider`. Tests in
   `src/app/layout/SideNav.spec.tsx` (US2-1 to US2-4).

@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/features/auth'
 import { CurrentLanguageProvider } from '@/features/current-language'
 import { ConfirmProvider } from '@/shared/ui/confirm'
 import { ToastProvider } from '@/shared/ui/toaster'
+import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
 
 import { reloadPage } from '../pages/reload'
 import { AppLayout } from './AppLayout'
@@ -25,9 +26,12 @@ export default function SignedInShell() {
   return (
     <ToastProvider>
       <ConfirmProvider onReload={reloadPage}>
-        <CurrentLanguageProvider>
-          <AppLayout />
-        </CurrentLanguageProvider>
+        {/* Spec 077 (US2): pages with unsaved edits register here; the sidebar and browser Back ask first. */}
+        <UnsavedChangesProvider>
+          <CurrentLanguageProvider>
+            <AppLayout />
+          </CurrentLanguageProvider>
+        </UnsavedChangesProvider>
       </ConfirmProvider>
     </ToastProvider>
   )
