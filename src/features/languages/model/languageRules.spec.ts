@@ -13,7 +13,7 @@ describe('language rules', () => {
   it('requires a display name, then a code for new languages', () => {
     expect(validateLanguage(values, true)).toBeNull()
     expect(validateLanguage({ ...values, displayName: '  ' }, true)).toBe('Display name is required')
-    expect(validateLanguage({ ...values, code: ' ' }, true)).toBe('Lang code is required')
+    expect(validateLanguage({ ...values, code: ' ' }, true)).toBe('Language code is required')
     expect(validateLanguage({ ...values, code: '' }, false)).toBeNull()
   })
 

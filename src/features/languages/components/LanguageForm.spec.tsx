@@ -27,7 +27,7 @@ describe('LanguageForm (US2)', () => {
     expect(card.getByRole('alert')).toHaveTextContent('Display name is required')
     await userEvent.type(card.getByLabelText('Display name'), 'Yoruba')
     await userEvent.click(card.getByRole('button', { name: 'Create language' }))
-    expect(card.getByRole('alert')).toHaveTextContent('Lang code is required')
+    expect(card.getByRole('alert')).toHaveTextContent('Language code is required')
     expect(controls.db.languages).toHaveLength(6)
   })
 

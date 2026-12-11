@@ -76,7 +76,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   no sounds yet. Add sounds to its letters in the Library first." Test in `SegmentBuilder.spec.tsx` (US4-2).
 - [X] T011 [P] [US4] Rollback text: `src/features/publish/model/rollbackOutcome.ts` says "Upload the missing packs again
   on the Upload content page, or roll back to another revision." Test in `rollbackOutcome.spec.ts` (US4-3).
-- [ ] T012 [P] [US4] Language code message: `src/features/languages/model/languageRules.ts` says "Language code is
+- [X] T012 [P] [US4] Language code message: `src/features/languages/model/languageRules.ts` says "Language code is
   required". Tests in `languageRules.spec.ts` / `LanguageForm.spec.tsx` (US4-4).
 - [ ] T013 [US4] Role names: `roleLabel` in `src/features/auth/model/permissions.ts` ("Admin", "User", "Contributor"),
   exported from `src/features/auth/index.ts`; used by `src/app/layout/SidebarUserCard.tsx` and the role select in

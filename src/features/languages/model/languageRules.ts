@@ -32,7 +32,7 @@ export function normalizeCode(code: string): string {
 /** The first validation problem, in the order the old page checked them, or `null`. */
 export function validateLanguage(values: LanguageFormValues, isNew: boolean): string | null {
   if (!values.displayName.trim()) return 'Display name is required'
-  if (isNew && !normalizeCode(values.code)) return 'Lang code is required'
+  if (isNew && !normalizeCode(values.code)) return 'Language code is required'
   return null
 }
 
