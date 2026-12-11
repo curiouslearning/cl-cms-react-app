@@ -26,7 +26,7 @@ import { TokenRevealDialog } from './TokenRevealDialog'
 
 function PermissionBadge({ permission }: { readonly permission: TokenPermission }) {
   return permission === 'edit' ? (
-    <Badge variant="warning" title="Uploads plus promote/demote, version notes, manifest edits">
+    <Badge variant="warning" title="Uploads plus edits: version notes, content and the language library">
       edit
     </Badge>
   ) : (
@@ -153,7 +153,7 @@ function CreateTokenCard({ allowEdit, onCreated }: { readonly allowEdit: boolean
                 <FormControlLabel
                   value="edit"
                   control={<Radio size="small" />}
-                  label={<PermissionLabel name="Edit" detail="(also promote/demote, notes, manifests)" />}
+                  label={<PermissionLabel name="Edit" detail="(also edits content and the language library)" />}
                 />
               ) : null}
             </RadioGroup>

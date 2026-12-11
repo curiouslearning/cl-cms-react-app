@@ -49,10 +49,10 @@ describe('previewWords (spec 025, AC1, I13)', () => {
   })
 
   it.each<[RevisionAppProblem, string]>([
-    [{ code: 'missing-runtime', missing: 'engine-pack' }, 'Its engine has no pack in production.'],
+    [{ code: 'missing-runtime', missing: 'engine-pack' }, 'Its engine has no uploaded pack.'],
     [{ code: 'missing-runtime', missing: 'engine-record' }, 'Its engine is not registered in the CMS.'],
     [{ code: 'invalid-engine-settings', field: 'url', reason: 'not a URL' }, 'Its engine setting "url" is invalid: not a URL.'],
-    [{ code: 'missing-book-pack', bookSlug: 'the-cat' }, 'The book "the-cat" has no pack in production.'],
+    [{ code: 'missing-book-pack', bookSlug: 'the-cat' }, 'The book "the-cat" has no uploaded pack.'],
     [{ code: 'missing-icon', pack: { id: 'p4', kind: 'lang', version: 2 } }, 'Its language pack p4 v2 has no icon.'],
     [{ code: 'pack-not-ready', pack: { id: 'p3', kind: 'core', version: 1 } }, 'Its core pack p3 v1 is not ready.'],
     [{ code: 'other', sent: 'new-problem' }, 'Problem: new-problem'],

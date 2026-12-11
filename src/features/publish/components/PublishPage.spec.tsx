@@ -100,14 +100,6 @@ describe('PublishPage: see what is live (spec 021, US1)', () => {
     expect(await live.findByText('Revision 3')).toBeInTheDocument()
   })
 
-  it('opens from the delivery banner on another page', async () => {
-    const { router } = renderApp({ url: '/inventory', signedInAs: 'user' })
-    // The banner's code loads on demand: wait for the loaded banner, not its loading frame.
-    await userEvent.click(await screen.findByRole('link', { name: 'Publish detail' }))
-    expect(router.state.location.pathname).toBe('/publish')
-    expect(await (await liveRegion()).findByText('Revision 3')).toBeInTheDocument()
-  })
-
   it('has no accessibility violations, with a running publish and a warning', async () => {
     const seed = withCdnWarning(defaultSeed())
     seed.revisions.running = running

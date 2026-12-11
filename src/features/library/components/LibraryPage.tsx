@@ -15,7 +15,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 
 import { ASSET_TABS, tabOf, type AssetTabId } from '../model/assetTypes'
 import { offsetOf, PAGE_SIZE, pageCount, parseView, withTab, writeView, type LibraryView } from '../model/libraryParams'
-import { useAudioPlayback } from '../model/useAudioPlayback'
+import { useAudioPlayback } from './useAudioPlayback'
 import { AddAssetDialog } from './AddAssetDialog'
 import { AssetActions } from './AssetActions'
 import { AssetDetail } from './AssetDetail'

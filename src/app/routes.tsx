@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  ActivityLibraryPage,
   AppDetailPage,
   AppFormPage,
   AppListPage,
@@ -82,7 +83,7 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. CLT-221 deletes the pages.
+    // history entry. Spec 044 deleted the pages.
     { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
@@ -105,6 +106,8 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id/contents/:contentId', element: <ContentFormPage /> },
       ],
     },
+    // Git Issue #46 (F6): every game in three tiers, read only, for every role.
+    { path: 'activity-library', element: <ActivityLibraryPage /> },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,

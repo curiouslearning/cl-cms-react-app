@@ -20,7 +20,7 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 void createApi(import.meta.env).then(({ api, mockControls }) => {
   if (mockControls && import.meta.env.DEV) {
     // Manual QA handle: cmsMock.failNext('Boom'), cmsMock.failNextNetwork(), cmsMock.setOffline(true),
-    // cmsMock.expireSession(), cmsMock.failNextPublish('…'),
+    // cmsMock.expireSession(),
     // cmsMock.setProvider('firebase') + reload for Google sign-in, cmsMock.nextGoogleSignIn({ email } | { failure })
     Object.assign(window, { cmsMock: mockControls })
   }

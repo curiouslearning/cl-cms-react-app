@@ -4,10 +4,8 @@
  */
 
 export type Role = 'admin' | 'user' | 'contributor'
-export type Channel = 'production' | 'development'
 export type ItemKind = 'engine' | 'core' | 'lang'
 export type Orientation = 'portrait' | 'landscape' | 'auto'
-export type ManifestType = 'language' | 'other'
 export type UserType = 'child' | 'parent' | 'both'
 export type TokenPermission = 'upload' | 'edit'
 
@@ -167,26 +165,14 @@ export interface InventoryItem {
   readonly langCode: string | null
   readonly languageDisplayName: string | null
   readonly version: number
-  readonly status: Channel
   readonly size: number
   readonly hasIcon: boolean
   readonly versionNotes: string
   readonly createdAt: string
 }
 
-/** A reference to a content item, as listed in a demotion cascade. */
-export interface ContentRef {
-  readonly id: string
-  readonly kind: ItemKind
-  readonly engineSlug: string
-  readonly bookSlug: string | null
-  readonly langCode: string | null
-  readonly version: number
-}
-
 export interface PreviewInfo {
   readonly title: string
-  readonly channel: Channel
   readonly orientation: Orientation
   /** URL the preview iframe loads. */
   readonly entryUrl: string
@@ -239,167 +225,6 @@ export interface LanguagePackUpload {
   readonly icon: File
 }
 
-// ── Manifests ────────────────────────────────────────────────────────────────
-
-export interface ManifestEntry {
-  readonly engineSlug: string
-  readonly bookSlug: string | null
-  readonly langCode: string
-  readonly channel: Channel
-  readonly pinnedVersion: number | null
-  readonly title: string | null
-  readonly userType: EntryUserType | null
-  readonly cacheable: boolean
-}
-
-export interface ManifestDraft {
-  readonly type: ManifestType
-  readonly name: string
-  readonly langCode: string | null
-  readonly displayName: string
-  readonly displayNameNative: string
-  readonly description: string
-  readonly enabled: boolean
-  readonly entries: readonly ManifestEntry[]
-}
-
-export interface Manifest extends ManifestDraft {
-  readonly id: string
-  readonly updatedAt: string
-  readonly updatedBy: string | null
-}
-
-export interface ManifestSummary {
-  readonly id: string
-  readonly type: ManifestType
-  readonly name: string
-  readonly langCode: string | null
-  readonly enabled: boolean
-  readonly devOnly: boolean
-  readonly entryCount: number
-  readonly devEntryCount: number
-  readonly brokenEntryCount: number
-  readonly updatedAt: string
-  readonly updatedBy: string | null
-}
-
-export interface ResolvedPack {
-  readonly name: string
-  readonly itemId: string
-  readonly version: number
-  readonly size: number
-  readonly status: Channel
-}
-
-/** Resolution of one manifest entry; index-aligned with `entries`. */
-export interface ResolvedEntry {
-  readonly valid: boolean
-  readonly development: boolean
-  readonly problems: readonly string[]
-  readonly title: string
-  readonly packs: readonly ResolvedPack[]
-}
-
-export interface ManifestDetail {
-  readonly manifest: Manifest
-  readonly resolved: readonly ResolvedEntry[]
-}
-
-// ── Publishing ───────────────────────────────────────────────────────────────
-
-export interface BucketInfo {
-  readonly backend: string
-  readonly artifacts: number
-}
-
-export interface RebuildSummary {
-  readonly ok: boolean
-  readonly written: number
-  readonly skipped: number
-  readonly deleted: number
-  readonly total: number
-  readonly ms: number
-  readonly errors: readonly string[]
-}
-
-export interface PublishSummary {
-  readonly ok: boolean
-  readonly copied: number
-  readonly upToDate: number
-  readonly deleted: number
-  readonly total: number
-  readonly ms: number
-  readonly error: string | null
-  readonly cdnInvalidated: number | null
-  readonly cdnError: string | null
-}
-
-export type RebuildStateName = 'idle' | 'current' | 'queued' | 'running' | 'failed'
-export type PublishStateName = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
-
-export interface RebuildState {
-  readonly state: RebuildStateName
-  readonly running: boolean
-  readonly scheduled: boolean
-  readonly mode: 'full' | 'targeted' | null
-  readonly phase: string | null
-  readonly currentItem: string | null
-  readonly pendingReasons: readonly string[]
-  /** Latest requested revision. */
-  readonly requestId: number
-  /** Revision the CMS bucket represents. */
-  readonly completionId: number
-  readonly startedAt: string | null
-  readonly finishedAt: string | null
-  readonly error: string | null
-  readonly lastResult: RebuildSummary | null
-}
-
-export interface PublishState {
-  readonly state: PublishStateName
-  readonly running: boolean
-  readonly intendedRevision: number
-  readonly representedRevision: number
-  readonly runningRevision: number | null
-  readonly startedAt: string | null
-  readonly finishedAt: string | null
-  readonly failedAt: string | null
-  readonly error: string | null
-  readonly lastResult: PublishSummary | null
-}
-
-export interface DeliveryStatus {
-  readonly cms: BucketInfo
-  readonly public: BucketInfo
-  readonly baseUrl: string
-  readonly publicBaseUrl: string
-  readonly cdnEnabled: boolean
-  readonly lastPublishAt: string | null
-  readonly daysSincePublish: number | null
-  readonly rebuild: RebuildState
-  readonly publish: PublishState
-}
-
-export interface ChangeSet {
-  readonly uploaded: readonly { label: string; by: string | null; at: string; status: Channel }[]
-  readonly promoted: readonly { label: string; by: string | null; at: string; currentStatus: Channel }[]
-  readonly demoted: readonly { label: string; by: string | null; at: string }[]
-  readonly manifests: readonly {
-    name: string
-    type: ManifestType
-    langCode: string | null
-    updatedAt: string
-    updatedBy: string | null
-  }[]
-  readonly languages: readonly { code: string; displayName: string; createdAt: string }[]
-}
-
-export interface StaticChanges {
-  /** Time of the last publish; `null` when nothing was ever published. */
-  readonly since: string | null
-  readonly changes: ChangeSet | null
-}
-
 // ── Tokens and users ─────────────────────────────────────────────────────────
 
 export interface McpToken {
@@ -418,11 +243,14 @@ export interface CreatedToken {
 }
 
 export interface AllowedUser {
+  /** Stable id (API spec 037-user-ids); a deactivated user who is added again keeps it. */
+  readonly id: string
   readonly email: string
   readonly role: Role
-  readonly autoAddManifest: string | null
   readonly note: string | null
   readonly addedBy: string | null
+  /** When this allowlist entry was made (or made again). */
+  readonly createdAt: string
 }
 
 export interface NewAllowedUser {
@@ -433,7 +261,6 @@ export interface NewAllowedUser {
 
 export interface AllowedUserPatch {
   readonly role?: Role
-  readonly autoAddManifest?: string | null
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
@@ -829,6 +656,8 @@ export interface AppSummary {
   /** The highest revision, which may not be active; `null` when the app has none. */
   readonly latestSchemaRevision: number | null
   readonly schemaStatus: SchemaStatus
+  /** The engine whose gameplay data schema the app holds (API spec 040); `null` when the app is not linked. */
+  readonly engineSlug: string | null
 }
 
 /** A game the CMS manages, with its saved content schema (JSON Schema). */
@@ -847,6 +676,8 @@ export interface App {
   readonly schemaStatus: SchemaStatus
   /** Why the app needs an import; empty unless `schemaStatus` is `needs-import`. */
   readonly schemaProblems: readonly Problem[]
+  /** The engine whose gameplay data schema the app holds (API spec 040); `null` when the app is not linked. */
+  readonly engineSlug: string | null
 }
 
 /**
@@ -867,6 +698,8 @@ export const SCHEMA_MISSING = 'SCHEMA_MISSING'
 export interface AppPatch {
   readonly name?: string
   readonly url?: string
+  /** Links the app to an initialized engine (admins, API spec 040); `null` unlinks it. */
+  readonly engineSlug?: string | null
 }
 
 /** What the public content URL answers for a content (contract v5 §6.6). */
@@ -1710,4 +1543,130 @@ export interface LanguageAppList {
   readonly langCode: string
   readonly apps: readonly LanguageApp[]
   readonly visibleCount: number
+}
+
+/*
+ * Git Issue #46 (F6): the activity library, as the API's `/api/activity-library` routes answer it (cl-cms-express-api
+ * spec 041, `docs/openapi.yaml` tag `activity-library`). Read only. See specs/046-activity-library/data-model.md.
+ */
+
+/** `game` for an engine without a core level; `book-player` for one with it (its cores are books). */
+export type ActivityKind = 'game' | 'book-player'
+export const ACTIVITY_KINDS: readonly ActivityKind[] = ['game', 'book-player']
+
+/** One uploaded version of a tier (one content item). */
+export interface TierVersion {
+  readonly id: string
+  readonly version: number
+  readonly versionNotes: string
+  /** The ZIP's size, in bytes. */
+  readonly size: number
+  /** The extracted pack's size and file count; null while not known. */
+  readonly packBytes: number | null
+  readonly fileCount: number | null
+  readonly hasIcon: boolean
+  readonly uploadedBy: string | null
+  readonly createdAt: string
+}
+
+/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+export interface TierSummary {
+  readonly count: number
+  readonly newest: TierVersion | null
+}
+
+/** One language tier: the lang packs of one game, or of one book, in one language. */
+export interface ActivityLanguage {
+  readonly langCode: string
+  /** Null when the language is not in the languages list. */
+  readonly languageDisplayName: string | null
+  readonly lang: TierSummary
+}
+
+/** A book of a book player: a core record, a reserved core slug, or uploads under its slug. */
+export interface ActivityBook {
+  readonly slug: string
+  /** The core record's title, else the slug. */
+  readonly title: string
+  /** True when it has a core record. */
+  readonly initialized: boolean
+  readonly core: TierSummary
+  readonly languages: readonly ActivityLanguage[]
+}
+
+/** An engine: a record, a reserved slug, or uploads under its slug. */
+export interface ActivityEngine {
+  readonly slug: string
+  /** The record's title, else the slug. */
+  readonly title: string
+  readonly kind: ActivityKind
+  /** True when it has an engine record. */
+  readonly initialized: boolean
+  readonly engine: TierSummary
+  /** A book player's books, by title. */
+  readonly books: readonly ActivityBook[]
+  /** A game's languages, by name. */
+  readonly languages: readonly ActivityLanguage[]
+}
+
+/** `GET /api/activity-library`: every engine, by title. */
+export interface ActivityLibrary {
+  readonly engines: readonly ActivityEngine[]
+}
+
+/** A requirements list in force: where it comes from, its revision (null for the built-in draft) and its rule count. */
+export interface RequirementsSummary {
+  readonly source: RequirementListSource
+  readonly revision: number | null
+  readonly ruleCount: number
+}
+
+/** An engine's settings (editors change them on Content versions). `userType` is free text in the API. */
+export interface EngineSettings {
+  readonly orientation: Orientation
+  readonly userType: string
+  readonly cacheable: boolean
+  readonly urlTemplate: string
+}
+
+/** A book with every core version and its own requirements list (applied on top of the engine's). */
+export interface ActivityBookDetail extends ActivityBook {
+  /** Newest first. */
+  readonly versions: readonly TierVersion[]
+  readonly requirements: RequirementsSummary | null
+}
+
+/** `GET /api/activity-library/{engine}`. */
+export interface ActivityEngineDetail extends Omit<ActivityEngine, 'books'> {
+  /** Null while the engine is not initialized. */
+  readonly settings: EngineSettings | null
+  /** Every engine version, newest first. */
+  readonly versions: readonly TierVersion[]
+  /** The engine's list in force (its active version or built-in draft); null when none. */
+  readonly requirements: RequirementsSummary | null
+  readonly books: readonly ActivityBookDetail[]
+}
+
+/** The language's app for the activity: whether and how the next Publish ships it. */
+export interface ActivityLangApp {
+  readonly appKey: string
+  readonly state: AppState
+  readonly title: string
+  readonly visible: boolean
+  readonly problems: readonly AppProblem[]
+  readonly packs: readonly ChosenPack[]
+}
+
+/** `GET /api/activity-library/{engine}/languages/{code}[?book=]`: one language tier. */
+export interface ActivityLangDetail {
+  readonly engine: { readonly slug: string; readonly title: string; readonly kind: ActivityKind }
+  /** The book of a book player's tier; null for a game's. */
+  readonly book: { readonly slug: string; readonly title: string } | null
+  readonly language: { readonly code: string; readonly displayName: string | null }
+  /** Every lang version, newest first. */
+  readonly versions: readonly TierVersion[]
+  /** Null when the language has no app entry for the activity. */
+  readonly app: ActivityLangApp | null
+  /** The library check of the app in the language; null when the language is unknown or has no app entry. */
+  readonly library: LanguageAppAssetCheck | null
 }

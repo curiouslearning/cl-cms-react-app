@@ -25,7 +25,7 @@ async function expectNoViolations() {
   expect(await axe(document.body)).toHaveNoViolations()
 }
 
-/** Waits for a section's heading and for its data and the delivery banner to finish loading. */
+/** Waits for a section's heading and for its data to finish loading. */
 async function sectionReady(title: string) {
   await screen.findByRole('heading', { level: 1, name: title })
   await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
@@ -46,6 +46,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   // Git Issue #43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
   ['/inventory', 'Content versions'],
+  // Git Issue #46: the activity library, with a book's language tier picked.
+  ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
   ['/upload', 'Upload content'],
@@ -295,11 +297,11 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     })
 
     it('a confirmation', async () => {
-      // Spec 023: promote/demote is gone from Content versions; the Users page's remove confirmation stands in.
+      // Spec 023: promote/demote is gone from Content versions; the Users page's deactivate confirmation stands in.
       renderApp({ url: '/users', signedInAs: 'admin' })
       await sectionReady('Users')
-      await userEvent.click(await screen.findByRole('button', { name: 'Remove reviewer@partner.org' }))
-      await screen.findByRole('alertdialog', { name: 'Remove user "reviewer@partner.org"?' })
+      await userEvent.click(await screen.findByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+      await screen.findByRole('alertdialog', { name: 'Deactivate user "reviewer@partner.org"?' })
       await expectNoViolations()
     })
 

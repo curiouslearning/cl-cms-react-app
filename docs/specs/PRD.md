@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** DEVSPEC v0.3 · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.6 (engine link merged) · **Last updated:** 2026-12-11
+**Trace targets:** DEVSPEC v0.8 · UISPEC v0.6 · TESTSPEC v0.8
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -15,7 +15,7 @@ Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not
 ## 1. Summary
 
 `cl-cms-react-app` is the single-page web app Curious Learning staff use to work with the CMS: languages and their
-library with the parent app's UI text, games and their versions, gameplay data, asset requirements, publishing, personal MCP tokens and users. It
+library with the parent app's UI text, games and their versions (with the activity library, every game in three tiers), gameplay data, asset requirements, publishing, personal MCP tokens and users. It
 holds no data of its own; everything is read from and written to the CMS API. A mock data layer lets it run without
 the API for development and tests.
 
@@ -57,24 +57,22 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-13 | Browse the library (summary, filters, detail, current language) | `library`, `current-language` |
 | R-14 | Library snapshots | `library` |
 | R-16 | Engine and core slug reservation | `upload` |
-| R-17 | Engine settings (orientation, cacheable) and cores | `inventory` |
+| R-17 | Engine settings (orientation, cacheable) and cores | `inventory`; `activity-library` (read only) |
 | R-18 | Upload ZIP packs as versions and extract them to the content store | `upload` |
-| R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory` |
+| R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory`; `activity-library` (read only) |
+| R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
 | R-20 | Pack preview through a capability URL | `preview`, `inventory` |
 | R-22 | Schema apps linked to an engine | `apps` |
 | R-23 | Schema builder, versions, import and activation | `apps` |
 | R-24 | Gameplay documents with validated content versions and resolved references | `apps` |
-| R-26 | Asset requirement lists, with versions, activation and log | `requirements` |
-| R-27 | Check a language against requirements | `requirements` |
-| R-28 | Language asset set and per-app checks | `requirements` |
+| R-26 | Asset requirement lists, with versions, activation and log | `requirements`; `activity-library` (the list in force, read only) |
+| R-27 | Check a language against requirements | `requirements`; `activity-library` (per language tier) |
+| R-28 | Language asset set and per-app checks | `requirements`; `activity-library` (one app's check) |
 | R-29 | Automatic language app list, with problems listed | `languages` |
 | R-30 | Per-language app overrides | `languages` |
 | R-32 | Publish (v2) as a revision | `publish` |
 | R-33 | Publish preview | `publish` |
 | R-34 | Live revision, history and rollback | `publish` |
-| R-35 | Channels, promote and demote (old model) | `inventory` (hidden) |
-| R-36 | Curated manifests (old model) | `manifests` (unreachable) |
-| R-37 | Delivery status and rebuild/publish requests (old model) | `publish` |
 | R-38 | MCP server and tool rules | `tokens` |
 | R-41 | Input validation, error envelope, OpenAPI contract | all (`src/shared/api`) |
 | R-43 | No learner data | all |
@@ -86,10 +84,9 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions.
-- R-22: the web app does not show or set the link between a schema app and an engine.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
-- R-35 and R-36 belong to the old publishing model. Their code is still in the repo, but no screen reaches it.
-- R-37 belongs to the old model too; its delivery banner still shows on every page except Publish.
+- R-26, R-27: the activity library shows the requirements lists in force and the library check; editing, versions and
+  dry runs stay on the trial requirements screens (`requirements`) until Git Issue #75 retires them.
 
 ## 5. Requirements with no web part
 
@@ -97,22 +94,27 @@ Notes on what is partly built in the web app, as found while writing these specs
 |---|---|
 | R-05 | Session-only actions refuse bearer tokens |
 | R-15 | Bulk library upsert over MCP with a dry run |
-| R-21 | Activity library tree |
 | R-25 | Public gameplay documents |
 | R-31 | v2 file format, validation and language order |
+| R-35 | Channels, promote and demote (old model) |
+| R-36 | Curated manifests (old model) |
+| R-37 | Delivery status and rebuild/publish requests (old model) |
 | R-39 | Claude connector over OAuth 2.1 |
 | R-40 | Game developer spec, public and through MCP |
 | R-42 | Who and when recorded on writes |
 | R-44 | PostgreSQL with reversible, expand/contract migrations |
 | R-45 | Operability (health, rate limits, logs, shutdown, CI deploy to test) |
 
-R-21 (the activity library) has an API but no web screen yet.
+R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
+until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
+behind them. Old `/manifests` links still land on the languages list. Their API side is removed by the API's own
+change (Git Issue #45).
 
 ## 6. Measures of success
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
-the bundle size budget) and zero automated accessibility violations (`src/app/a11y.spec.tsx`). No coverage threshold
-is set. Details are in the TESTSPEC.
+the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -128,3 +130,9 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — R-47 to R-49 (UI text, Git Issue #43) delivered by the new `ui-text` feature.
+- 2026-12-11 — George Dzavashvili — R-35 to R-37 (the old publishing model) move to the requirements with no web part, as spec 044 removes their web code (Git Issue #44).
+- 2026-12-11 — George Dzavashvili — Measures of success: `verify` now holds test coverage at 80% (spec 076, Git Issue #76).
+- 2026-12-11 — George Dzavashvili — R-21 (the activity library, Git Issue #46) delivered by the new `activity-library` feature, which also shows R-17, R-19 and R-26 to R-28 read only.
+- 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044 and 076: section 5 no longer says R-21 has no web screen, and keeps R-35 to R-37 as removed.
+- 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.
+- 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 076: both sides kept; section 4's notes keep the activity library's R-26/R-27 note without the R-22 one.

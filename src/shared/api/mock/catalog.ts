@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { ContentRef, DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -23,7 +23,6 @@ import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
-const ALL_DEVELOPMENT = 'all-development'
 
 /**
  * The session, signed in through the role picker or, when the mock reports the Firebase provider, through the fake
@@ -117,7 +116,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           direction,
           createdAt: rt.nowIso(),
         })
-        rt.touch()
       }),
     update: (code, input) =>
       rt.call('editor', () => {
@@ -133,7 +131,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           script: input.script === undefined ? current.script : checkScript(input.script),
           direction: input.direction === undefined ? current.direction : checkDirection(input.direction),
         }
-        rt.touch()
       }),
     setStatus: (code, status) =>
       rt.call('editor', () => {
@@ -152,7 +149,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         }
         const next = { ...current, status }
         rt.db.languages[index] = next
-        rt.touch()
         return toLanguage(rt.db, next)
       }),
     seedFromTemplate: (code) =>
@@ -188,7 +184,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           rt.db.sentences.push({ id: newUuid(rt.db), languageCode: code, text: s.text, gloss: s.text, audio: null, createdAt: now, updatedAt: now })
           createdSentences += 1
         }
-        rt.touch()
         return { words: createdWords, sentences: createdSentences }
       }),
     remove: (code) =>
@@ -210,37 +205,7 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted; retire it instead`, 409)
         }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
-        rt.touch()
       }),
-  }
-}
-
-function toRef(item: ItemRecord): ContentRef {
-  const { id, kind, engineSlug, bookSlug, langCode, version } = item
-  return { id, kind, engineSlug, bookSlug, langCode, version }
-}
-
-/** Production items that a demotion of `item` takes along (server rules, see data-model.md). */
-function cascadeOf(db: MockDb, item: ItemRecord): ItemRecord[] {
-  switch (item.kind) {
-    case 'engine':
-      return db.items.filter(
-        (i) => i.id !== item.id && i.engineSlug === item.engineSlug && i.kind !== 'engine' && i.status === 'production',
-      )
-    case 'core':
-      return db.items.filter(
-        (i) =>
-          i.kind === 'lang' &&
-          i.engineSlug === item.engineSlug &&
-          i.bookSlug === item.bookSlug &&
-          i.status === 'production',
-      )
-    case 'lang':
-      return []
-    default: {
-      const exhaustive: never = item.kind
-      return exhaustive
-    }
   }
 }
 
@@ -281,7 +246,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         if (!engine) throw notFound('Engine not found')
         const next = normalizeOrientation(orientation)
         rt.db.engines[index] = { ...engine, orientation: next }
-        rt.touch()
         return next
       }),
     setCacheable: (engineSlug, cacheable) =>
@@ -290,7 +254,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         const engine = rt.db.engines[index]
         if (!engine) throw notFound('Engine not found')
         rt.db.engines[index] = { ...engine, cacheable }
-        rt.touch()
         return cacheable
       }),
     // Spec 023 (CLT-213): a version the live revision uses is refused unless forced, as the API does.
@@ -308,7 +271,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         }
         rt.db.items = rt.db.items.filter((i) => i.id !== item.id)
         rt.db.revisions.liveItemIds = rt.db.revisions.liveItemIds.filter((id) => id !== item.id)
-        rt.touch()
         if (!live) return { kind: 'deleted' }
         return {
           kind: 'deleted-live',
@@ -319,36 +281,7 @@ export function mockContent(rt: MockRuntime): ContentApi {
       rt.call('editor', () => {
         const item = findItem(rt.db, itemId)
         item.versionNotes = versionNotes.trim()
-        rt.touch()
         return item.versionNotes
-      }),
-    promote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status === 'production') return
-        item.status = 'production'
-        item.promotedAt = rt.nowIso()
-        item.promotedBy = rt.actor()
-        rt.touch()
-      }),
-    previewDemote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status !== 'production') throw badRequest('Content item is not in production')
-        return cascadeOf(rt.db, item).map(toRef)
-      }),
-    demote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status !== 'production') throw badRequest('Content item is not in production')
-        const cascaded = cascadeOf(rt.db, item)
-        for (const target of [item, ...cascaded]) {
-          target.status = 'development'
-          target.demotedAt = rt.nowIso()
-          target.demotedBy = rt.actor()
-        }
-        rt.touch()
-        return cascaded.map(toRef)
       }),
     iconUrl: mockIconUrl,
     previewInfo: (itemId) =>
@@ -361,7 +294,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         const query = new URLSearchParams({ title, orientation: engine.orientation })
         return {
           title,
-          channel: item.status,
           orientation: engine.orientation,
           entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`,
         }
@@ -389,7 +321,6 @@ export function mockSlugs(rt: MockRuntime): SlugsApi {
         if (!SLUG_PATTERN.test(slug)) throw badRequest('Slug must be lowercase letters, digits and dashes')
         if (rt.db.engineSlugs.includes(slug)) throw new ApiError(`Engine slug "${slug}" is already reserved`, 409)
         rt.db.engineSlugs.push(slug)
-        rt.touch()
       }),
     reserveCore: (engineSlug, slug) =>
       rt.call('signed-in', () => {
@@ -401,7 +332,6 @@ export function mockSlugs(rt: MockRuntime): SlugsApi {
           throw new ApiError(`Core slug "${engineSlug}/${slug}" is already reserved`, 409)
         }
         rt.db.cores.push({ engineSlug, slug, title: null })
-        rt.touch()
       }),
   }
 }
@@ -430,7 +360,6 @@ function addItem(
     demotedBy: null,
   }
   rt.db.items.push(record)
-  rt.touch()
   return toInventoryItem(rt.db, record)
 }
 
@@ -504,33 +433,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
           upload.versionNotes,
           true, // every language pack carries its icon (spec 019)
         )
-        autoAddToAllDevelopment(rt.db, engine.slug, bookSlug, upload.langCode, rt.nowIso())
         return item
       }),
-  }
-}
-
-/** The protected all-development manifest tracks every uploaded language pack (server behaviour). */
-function autoAddToAllDevelopment(
-  db: MockDb,
-  engineSlug: string,
-  bookSlug: string | null,
-  langCode: string,
-  now: string,
-): void {
-  const index = db.manifests.findIndex((m) => m.type === 'other' && m.name === ALL_DEVELOPMENT)
-  const manifest = db.manifests[index]
-  if (!manifest) return
-  const present = manifest.entries.some(
-    (e) => e.engineSlug === engineSlug && e.bookSlug === bookSlug && e.langCode === langCode,
-  )
-  if (present) return
-  db.manifests[index] = {
-    ...manifest,
-    updatedAt: now,
-    entries: [
-      ...manifest.entries,
-      { engineSlug, bookSlug, langCode, channel: 'development', pinnedVersion: null, title: null, userType: null, cacheable: true },
-    ],
   }
 }

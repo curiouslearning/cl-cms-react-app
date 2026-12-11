@@ -98,3 +98,17 @@ export function activationBlockedOf(error: unknown): { readonly revision: number
   if (!(error instanceof ApiError) || error.code !== 'ACTIVATION_BLOCKED') return null
   return { revision: field(error.details, 'revision', number), blocking: field(error.details, 'blocking', array(blockingContent)) ?? [] }
 }
+
+/** Which app holds the engine, from a 409 `ENGINE_ALREADY_LINKED` (API spec 040); `null` for any other failure. */
+export interface EngineLinked {
+  readonly engineSlug: string
+  readonly appId: string | null
+  readonly appName: string | null
+}
+
+export function engineLinkedOf(error: unknown): EngineLinked | null {
+  if (!(error instanceof ApiError) || error.code !== 'ENGINE_ALREADY_LINKED') return null
+  const engineSlug = field(error.details, 'engineSlug', string)
+  if (engineSlug === null) return null
+  return { engineSlug, appId: field(error.details, 'appId', string), appName: field(error.details, 'appName', string) }
+}

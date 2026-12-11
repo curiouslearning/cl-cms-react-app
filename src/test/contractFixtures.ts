@@ -1,11 +1,17 @@
 /**
- * Answers shaped exactly like cl-cms-express-api's contract (docs/openapi.yaml v0.3.0), including the fields the SPA
- * ignores, for the HTTP client's contract specs.
+ * Answers shaped exactly like cl-cms-express-api's contract (docs/openapi.yaml v0.4.0), including the fields the SPA
+ * ignores, for the HTTP client's contract specs. contractFixtures.spec.ts checks each one against the committed
+ * snapshot of the contract's schemas (src/test/contract/openapi-schemas.json, spec 076).
  */
+
+/** The contract version these fixtures follow; it must equal the snapshot's. */
+export const CONTRACT_VERSION = '0.4.0'
 
 export const T = '2026-10-01T09:00:00.000Z'
 
 export const sessionUserJson = {
+  // The user's stable id (API spec 037); the SPA does not read it.
+  id: '6f1c2a3b-0000-4000-8000-000000000001',
   email: 'editor@curiouslearning.org',
   name: 'Ed Itor',
   picture: null,
@@ -98,115 +104,6 @@ export const reservedEngineJson = {
 
 export const coreSlugJson = { engineSlug: 'storybook', slug: 'the-lion', createdBy: null, createdAt: T }
 
-export const manifestEntryJson = {
-  engineSlug: 'wordgarden',
-  bookSlug: null,
-  langCode: 'sw',
-  channel: 'production',
-  pinnedVersion: null,
-  title: null,
-  userType: null,
-  cacheable: true,
-}
-
-export const resolvedEntryJson = {
-  entry: manifestEntryJson,
-  valid: true,
-  development: false,
-  problems: [],
-  title: 'Word Garden',
-  packs: [{ name: 'lang-sw', itemId: contentItemJson.id, version: 3, size: 2048, status: 'production' }],
-}
-
-export const manifestSummaryJson = {
-  id: '7a2b3c40-0000-4000-8000-000000000002',
-  type: 'language',
-  name: 'Swahili',
-  langCode: 'sw',
-  displayName: 'Swahili',
-  displayNameNative: 'Kiswahili',
-  description: '',
-  enabled: true,
-  devOnly: false,
-  protected: false,
-  entryCount: 1,
-  devEntryCount: 0,
-  brokenEntryCount: 0,
-  publicUrl: 'https://public.example.org/static/manifests/7a2b3c40-0000-4000-8000-000000000002.json',
-  updatedBy: 'editor@curiouslearning.org',
-  updatedAt: T,
-  createdAt: T,
-}
-
-export const manifestJson = { ...manifestSummaryJson, entries: [manifestEntryJson], resolved: [resolvedEntryJson] }
-
-const rebuildStateJson = {
-  state: 'current',
-  running: false,
-  scheduled: false,
-  mode: 'full',
-  phase: null,
-  currentItem: null,
-  pendingReasons: [],
-  requestId: 12,
-  completionId: 12,
-  startedAt: T,
-  finishedAt: T,
-  error: null,
-  lastResult: { ok: true, written: 4, skipped: 10, deleted: 0, total: 14, ms: 120, errors: [] },
-}
-
-const publishStateJson = {
-  state: 'pending',
-  running: false,
-  intendedRevision: 12,
-  representedRevision: 10,
-  runningRevision: null,
-  startedAt: null,
-  finishedAt: T,
-  failedAt: null,
-  error: null,
-  lastResult: {
-    ok: true,
-    copied: 3,
-    upToDate: 11,
-    deleted: 0,
-    total: 14,
-    ms: 300,
-    error: null,
-    cdnInvalidated: null,
-    cdnError: null,
-  },
-}
-
-export const deliveryStatusJson = {
-  cms: { backend: 'mock', artifacts: 14 },
-  public: { backend: 'mock', artifacts: 14 },
-  baseUrl: 'https://cms-bucket.example.org',
-  publicBaseUrl: 'https://public.example.org',
-  cdnEnabled: false,
-  lastPublishAt: T,
-  daysSincePublish: 1,
-  rebuild: rebuildStateJson,
-  publish: publishStateJson,
-}
-
-export const rebuildAcceptedJson = rebuildStateJson
-export const publishAcceptedJson = publishStateJson
-
-export const changesJson = {
-  since: T,
-  changes: {
-    uploaded: [{ label: 'wordgarden / sw v3', by: 'contributor@curiouslearning.org', at: T, status: 'development' }],
-    promoted: [{ label: 'wordgarden / sw v2', by: null, at: T, currentStatus: 'production' }],
-    demoted: [],
-    manifests: [
-      { id: manifestSummaryJson.id, name: 'Swahili', type: 'language', langCode: 'sw', updatedAt: T, updatedBy: null },
-    ],
-    languages: [{ code: 'sw', displayName: 'Swahili', createdAt: T }],
-  },
-}
-
 export const tokenJson = {
   id: '8b3c4d50-0000-4000-8000-000000000003',
   ownerEmail: 'editor@curiouslearning.org',
@@ -219,11 +116,13 @@ export const tokenJson = {
 export const createdTokenJson = { ...tokenJson, token: `crmcp_${'0'.repeat(44)}a1b2` }
 
 export const userJson = {
+  id: '6f1c2b0e-4a5d-4c8e-9b7a-2d3e4f5a6b7c',
   email: 'contributor@curiouslearning.org',
   role: 'contributor',
   note: null,
   addedBy: 'admin@curiouslearning.org',
-  autoAddManifest: manifestSummaryJson.id,
+  // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
+  autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
 }
 
@@ -299,6 +198,8 @@ export const appSummaryJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  // Spec 040 (API): the engine whose gameplay data schema the app holds; null when not linked.
+  engineSlug: null,
 }
 
 export const appJson = {
@@ -307,6 +208,7 @@ export const appJson = {
   url: 'http://localhost:8080/',
   schema: appSchemaJson,
   schemaVersion: '1.0.0',
+  contentCount: 1,
   createdAt: T,
   updatedAt: T,
   createdBy: 'admin@curiouslearning.org',
@@ -316,6 +218,7 @@ export const appJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  engineSlug: null,
   // No `schemaProblems`: the API sends it only when `schemaStatus` is `needs-import` (contract v5.1 §8.2).
 }
 

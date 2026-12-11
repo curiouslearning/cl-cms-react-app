@@ -27,5 +27,17 @@ export default {
     '^@rjsf/(core|mui|utils|validator-ajv8)$': '<rootDir>/node_modules/@rjsf/$1/lib/index.js',
     '\\.(svg|png|jpe?g|gif|webp)$': '<rootDir>/src/test/file-stub.ts',
   },
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.spec.{ts,tsx}', '!src/test/**', '!src/main.tsx'],
+  // Source only: no spec files and no test helpers (src/test/, any test/ folder such as src/app/test/, and
+  // feature-local test hosts), spec 076.
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.spec.{ts,tsx}',
+    '!src/test/**',
+    '!src/**/test/**',
+    '!src/**/testHosts.tsx',
+    '!src/main.tsx',
+  ],
+  // The floor `npm run verify` holds (spec 076): the API's 80% on every measure. It applies whenever coverage is
+  // collected, so a partial run (`npx jest <paths>`, `npm test -- <file>`) is not held to it.
+  coverageThreshold: { global: { statements: 80, branches: 80, functions: 80, lines: 80 } },
 }
