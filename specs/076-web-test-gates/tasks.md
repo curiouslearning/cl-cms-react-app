@@ -31,7 +31,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Phase 2: User Story 2 - fixtures follow the contract (P1)
 
-- [ ] T002 [US2] Contract snapshot and fixture check: `scripts/contract/refresh-schemas.mjs` (reads
+- [X] T002 [US2] Contract snapshot and fixture check: `scripts/contract/refresh-schemas.mjs` (reads
   `<api>/docs/openapi.yaml` with the API checkout's `yaml` package) writes `src/test/contract/openapi-schemas.json`
   (v0.4.0 from the API's `main` at `2cc80f2`); `src/test/contractFixtures.spec.ts` validates every contract fixture
   against its schema (Ajv 2020-12), refuses a broken fixture, and checks `CONTRACT_VERSION` against the snapshot;

@@ -222,7 +222,9 @@ describe('contract DTO decoders', () => {
   })
 
   it('reads apps and contents (spec 008), keeping schemas and documents as they are and dropping audit fields', () => {
-    expect(decode(dto.appSummary, fx.appSummaryJson)).toEqual(fx.appSummaryJson)
+    // The SPA does not read `engineSlug` (API spec 040).
+    const { engineSlug: _engineSlug, ...summary } = fx.appSummaryJson
+    expect(decode(dto.appSummary, fx.appSummaryJson)).toEqual(summary)
     const app = decode(dto.app, fx.appJson)
     expect(app.schema).toEqual(fx.appSchemaJson)
     expect(app).not.toHaveProperty('createdBy')

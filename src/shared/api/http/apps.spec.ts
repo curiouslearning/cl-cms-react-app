@@ -48,7 +48,8 @@ const content = { ...summary, data: fx.appContentJson.data, version: fx.contentV
 describe('HTTP apps (spec 008, contract v2 §2)', () => {
   it('lists with GET /api/apps', async () => {
     const { fake, apps } = setup({ 'GET /api/apps': { json: [fx.appSummaryJson] } })
-    await expect(apps.list()).resolves.toEqual([fx.appSummaryJson])
+    const { engineSlug: _engineSlug, ...summary } = fx.appSummaryJson
+    await expect(apps.list()).resolves.toEqual([summary])
     expect(fake.only()).toMatchObject({ method: 'GET', path: '/api/apps' })
   })
 
