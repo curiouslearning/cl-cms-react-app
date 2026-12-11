@@ -51,7 +51,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
 
 ## Phase 3: User Stories 1 and 2 - the page (P1)
 
-- [ ] T003 [US1] [US2] Users page says "Deactivate" (`src/features/users/components/UsersPage.tsx`):
+- [X] T003 [US1] [US2] Users page says "Deactivate" (`src/features/users/components/UsersPage.tsx`):
   - Button "Deactivate" (`aria-label` "Deactivate <email>"), confirmation "Deactivate user "<email>"?" with "They will
     no longer be able to sign in. Adding the email again brings back the same account.", confirm "Deactivate", toast
     "Deactivated"; rows keyed by `id`.
