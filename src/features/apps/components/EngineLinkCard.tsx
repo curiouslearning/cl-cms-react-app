@@ -14,10 +14,11 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState } from '@/shared/ui/page'
+import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { appPath } from '../model/appRules'
-import { engineOptions, linkChange } from '../model/engineLink'
+import { engineOptions, linkChange, type LinkChange } from '../model/engineLink'
 
 /** The select's value for "Not linked" (a `<select>` value is a string). */
 const NONE = ''
@@ -39,10 +40,35 @@ function FailureText({ failure }: { readonly failure: Failure }) {
   )
 }
 
+/** What the toast says after a save. */
+function savedText(name: string, change: Exclude<LinkChange, { kind: 'none' }>): string {
+  switch (change.kind) {
+    case 'link':
+      return `App "${name}" linked to the engine "${change.to}"`
+    case 'move':
+      return `App "${name}" moved to the engine "${change.to}"`
+    case 'unlink':
+      return `App "${name}" unlinked from the engine "${change.from}"`
+    default: {
+      const unexpected: never = change
+      return unexpected
+    }
+  }
+}
+
+/** A move or an unlink leaves the old engine without a schema, so it asks first (spec 053, FR-006); a first link does not. */
+function confirmation(name: string, change: Exclude<LinkChange, { kind: 'none' | 'link' }>) {
+  const description = `The engine "${change.from}" will have no gameplay data schema until an app is linked to it. The schema versions and contents stay with this app.`
+  return change.kind === 'move'
+    ? { title: `Move "${name}" to the engine "${change.to}"?`, description, confirmLabel: 'Move' }
+    : { title: `Unlink "${name}" from the engine "${change.from}"?`, description, confirmLabel: 'Unlink' }
+}
+
 /** Admins: pick the app's engine (or none) and save it (spec 053, US2 and US3). */
 function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (app: App) => void }) {
   const api = useApi()
   const toast = useToast()
+  const confirm = useConfirm()
   const id = useId()
   const choices = useAsync(() => Promise.all([api.content.engines(), api.apps.list()]), [api])
   const [picked, setPicked] = useState<string>(app.engineSlug ?? NONE)
@@ -64,12 +90,16 @@ function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (
   const saveLink = async () => {
     if (inFlight.current || change.kind === 'none') return
     inFlight.current = true
+    if (change.kind !== 'link' && !(await confirm(confirmation(app.name, change)))) {
+      inFlight.current = false
+      return
+    }
     setBusy(true)
     setFailure(null)
     try {
       const saved = await api.apps.update(app.id, { engineSlug: picked === NONE ? null : picked })
       onSaved(saved)
-      toast.show(`App "${saved.name}" linked to the engine "${saved.engineSlug ?? ''}"`)
+      toast.show(savedText(saved.name, change))
     } catch (e) {
       const linked = engineLinkedOf(e)
       setFailure(linked === null ? { kind: 'message', message: errorMessage(e) } : { kind: 'linked', linked })

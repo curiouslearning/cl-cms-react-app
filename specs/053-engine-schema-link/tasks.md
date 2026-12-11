@@ -74,7 +74,7 @@ Blocks every story: the app types carry the link and the client can set it.
 
 ## Phase 4: User Story 3 - An admin changes or removes the link (P2)
 
-- [ ] T006 [US3] Move and unlink with the shared confirmation in `EngineLinkCard.tsx` (titles, text and buttons per
+- [X] T006 [US3] Move and unlink with the shared confirmation in `EngineLinkCard.tsx` (titles, text and buttons per
   the contract; not destructive); cancel changes nothing; toasts "App "<name>" moved to the engine "<slug>"" and
   "App "<name>" unlinked from the engine "<slug>"". Tests (US3 scenarios 1–3).
 

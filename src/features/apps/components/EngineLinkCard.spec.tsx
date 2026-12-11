@@ -128,3 +128,53 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
     expect(screen.queryByRole('combobox', { name: 'Engine' })).not.toBeInTheDocument()
   })
 })
+
+describe('EngineLinkCard, changing the link (spec 053, US3)', () => {
+  const STAY = 'The engine "feed-the-monster" will have no gameplay data schema until an app is linked to it. The schema versions and contents stay with this app.'
+
+  it('moves the link to another engine after a confirmation (scenario 1)', async () => {
+    const mock = await linkedMock('admin')
+    const { container } = render('admin', mock)
+    const select = await picker()
+    expect(select).toHaveValue('feed-the-monster')
+    await userEvent.selectOptions(select, 'sight-words')
+    await userEvent.click(save())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Move "Feed The Monster" to the engine "sight-words"?' })
+    expect(dialog).toHaveTextContent(STAY)
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }))
+    expect(await screen.findByText('App "Feed The Monster" moved to the engine "sight-words"')).toBeInTheDocument()
+    expect((await mock.api.apps.get(FTM)).engineSlug).toBe('sight-words')
+  })
+
+  it('changes nothing when the move is cancelled (scenario 1)', async () => {
+    const mock = await linkedMock('admin')
+    render('admin', mock)
+    await userEvent.selectOptions(await picker(), 'sight-words')
+    await userEvent.click(save())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    expect((await mock.api.apps.get(FTM)).engineSlug).toBe('feed-the-monster')
+    expect((await card()).getByText(/of the engine "feed-the-monster"\./)).toBeInTheDocument()
+  })
+
+  it('unlinks after a confirmation, and the engine is free again (scenario 2)', async () => {
+    const mock = await linkedMock('admin')
+    render('admin', mock)
+    await userEvent.selectOptions(await picker(), 'Not linked')
+    await userEvent.click(save())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Unlink "Feed The Monster" from the engine "feed-the-monster"?' })
+    expect(dialog).toHaveTextContent(STAY)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Unlink' }))
+    expect(await screen.findByText('App "Feed The Monster" unlinked from the engine "feed-the-monster"')).toBeInTheDocument()
+    expect((await card()).getByText('This app is not linked to an engine.')).toBeInTheDocument()
+    expect((await mock.api.apps.list()).every((a) => a.engineSlug === null)).toBe(true)
+  })
+
+  it('offers no save while the pick is the current link (scenario 3)', async () => {
+    render('admin', await linkedMock('admin'))
+    await picker()
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(save())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+})
