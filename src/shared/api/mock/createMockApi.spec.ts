@@ -404,10 +404,9 @@ describe('mock API: slugs and uploads', () => {
     expect(allDev?.entries).toContainEqual(expect.objectContaining({ engineSlug: 'story-reader', bookSlug: 'moon-song', langCode: 'sw' }))
   })
 
-  it('bumps the CMS revision on every mutation', async () => {
+  it('offers no old publishing namespace (spec 044, US2)', () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
-    const before = controls.db.delivery.cmsRevision
-    await api.content.updateNotes('item-002', 'x')
-    expect(controls.db.delivery.cmsRevision).toBe(before + 1)
+    expect(Object.keys(api)).not.toContain('publish')
+    expect(Object.keys(controls)).not.toContain('failNextPublish')
   })
 })

@@ -1,23 +1,18 @@
-import type { ManifestsApi, PublishApi, TokensApi, UsersApi } from '../CmsApi'
+import type { ManifestsApi, TokensApi, UsersApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type {
-  DeliveryStatus,
   Manifest,
   ManifestDetail,
   ManifestDraft,
   ManifestEntry,
   ManifestSummary,
-  PublishState,
-  RebuildState,
   ResolvedEntry,
   ResolvedPack,
-  StaticChanges,
 } from '../types'
 import { findCore, findEngine, findLanguage, lineage, newId, newUuid, type ItemRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const PROTECTED_NAME = 'all-development'
-const DAY_MS = 86_400_000
 
 const isProtected = (m: Pick<Manifest, 'type' | 'name'>) => m.type === 'other' && m.name === PROTECTED_NAME
 
@@ -148,7 +143,6 @@ export function mockManifests(rt: MockRuntime): ManifestsApi {
         checkDraft(rt.db, clean, null)
         const manifest: Manifest = { ...clean, id: newId(rt.db, 'mf'), updatedAt: rt.nowIso(), updatedBy: rt.actor() }
         rt.db.manifests.push(manifest)
-        rt.touch()
         return detail(rt.db, manifest)
       }),
     update: (id, draft) =>
@@ -161,7 +155,6 @@ export function mockManifests(rt: MockRuntime): ManifestsApi {
         checkDraft(rt.db, clean, id)
         const manifest: Manifest = { ...clean, id, updatedAt: rt.nowIso(), updatedBy: rt.actor() }
         rt.db.manifests[index] = manifest
-        rt.touch()
         return detail(rt.db, manifest)
       }),
     remove: (id) =>
@@ -172,162 +165,9 @@ export function mockManifests(rt: MockRuntime): ManifestsApi {
         rt.db.manifests = rt.db.manifests.filter((m) => m.id !== id)
         const fallback = rt.db.manifests.find(isProtected)?.id ?? null
         rt.db.users = rt.db.users.map((u) => (u.autoAddManifest === id ? { ...u, autoAddManifest: fallback } : u))
-        rt.touch()
       }),
     validate: (entries) => rt.call('signed-in', () => entries.map((e) => resolveEntry(rt.db, e))),
     publicUrl: (id) => `/api/manifests/${encodeURIComponent(id)}`,
-  }
-}
-
-// ── Publishing ───────────────────────────────────────────────────────────────
-
-const elapsed = (rt: MockRuntime, since: string) => rt.options.now().getTime() - new Date(since).getTime()
-
-/** Advances simulated background jobs to the current mock time. */
-function settle(rt: MockRuntime): void {
-  const d = rt.db.delivery
-  if (d.rebuildStartedAt && elapsed(rt, d.rebuildStartedAt) >= rt.options.rebuildMs) {
-    d.rebuildStartedAt = null
-    d.rebuildFinishedAt = rt.nowIso()
-  }
-  if (d.publishStartedAt && elapsed(rt, d.publishStartedAt) >= rt.options.publishMs) {
-    const revision = d.publishingRevision ?? d.publicRevision
-    d.publishStartedAt = null
-    d.publishingRevision = null
-    d.publishFinishedAt = rt.nowIso()
-    if (d.publishFailure) {
-      d.publishError = d.publishFailure
-      d.publishFailure = null
-      d.lastPublishResult = d.lastPublishResult && { ...d.lastPublishResult, ok: false, error: d.publishError }
-    } else {
-      const copied = revision - d.publicRevision
-      d.publishError = null
-      d.publicRevision = revision
-      d.lastPublishAt = d.publishFinishedAt
-      d.lastPublishResult = {
-        ok: true,
-        copied: copied * 3,
-        upToDate: 220,
-        deleted: 0,
-        total: 220 + copied * 3,
-        ms: rt.options.publishMs,
-        error: null,
-        cdnInvalidated: copied * 2,
-        cdnError: null,
-      }
-    }
-  }
-}
-
-function rebuildState(rt: MockRuntime): RebuildState {
-  const d = rt.db.delivery
-  const running = d.rebuildStartedAt !== null
-  return {
-    state: running ? 'running' : 'current',
-    running,
-    scheduled: false,
-    mode: running ? 'full' : null,
-    phase: running ? 'artifacts' : null,
-    currentItem: running ? 'manifest documents' : null,
-    pendingReasons: [],
-    requestId: d.cmsRevision,
-    completionId: running ? d.cmsRevision - 1 : d.cmsRevision,
-    startedAt: d.rebuildStartedAt,
-    finishedAt: d.rebuildFinishedAt,
-    error: null,
-    lastResult: d.lastRebuildResult,
-  }
-}
-
-function publishState(rt: MockRuntime, intendedRevision: number): PublishState {
-  const d = rt.db.delivery
-  const running = d.publishStartedAt !== null
-  const state: PublishState['state'] = running
-    ? 'running'
-    : d.publishError
-      ? 'failed'
-      : d.lastPublishAt
-        ? 'succeeded'
-        : 'idle'
-  return {
-    state,
-    running,
-    intendedRevision,
-    representedRevision: d.publicRevision,
-    runningRevision: d.publishingRevision,
-    startedAt: d.publishStartedAt,
-    finishedAt: d.publishFinishedAt,
-    failedAt: d.publishError ? d.publishFinishedAt : null,
-    error: d.publishError,
-    lastResult: d.lastPublishResult,
-  }
-}
-
-function itemLabel(i: ItemRecord): string {
-  return `${i.kind} ${[i.engineSlug, i.bookSlug, i.langCode].filter(Boolean).join('/')} v${i.version}`
-}
-
-export function mockPublish(rt: MockRuntime): PublishApi {
-  return {
-    status: () =>
-      rt.call('signed-in', (): DeliveryStatus => {
-        settle(rt)
-        const d = rt.db.delivery
-        const rebuild = rebuildState(rt)
-        const lastPublishAt = d.lastPublishAt
-        return {
-          cms: { backend: 'gcs', artifacts: 180 + rt.db.items.length * 3 },
-          public: { backend: 'r2-cloudflare', artifacts: 180 + rt.db.items.length * 3 - (rebuild.completionId - d.publicRevision) * 3 },
-          baseUrl: 'https://cms.curiouslearning.net/static',
-          publicBaseUrl: 'https://crparentcontent.curiouslearning.net/',
-          cdnEnabled: true,
-          lastPublishAt,
-          daysSincePublish: lastPublishAt ? Math.floor(elapsed(rt, lastPublishAt) / DAY_MS) : null,
-          rebuild,
-          publish: publishState(rt, rebuild.completionId),
-        }
-      }),
-    changes: () =>
-      rt.call('signed-in', (): StaticChanges => {
-        const since = rt.db.delivery.lastPublishAt
-        if (!since) return { since: null, changes: null }
-        const after = (value: string | null) => value !== null && value > since
-        const items = rt.db.items
-        return {
-          since,
-          changes: {
-            uploaded: items
-              .filter((i) => after(i.createdAt))
-              .map((i) => ({ label: itemLabel(i), by: i.uploadedBy, at: i.createdAt, status: i.status })),
-            promoted: items
-              .filter((i) => after(i.promotedAt))
-              .map((i) => ({ label: itemLabel(i), by: i.promotedBy, at: i.promotedAt ?? since, currentStatus: i.status })),
-            demoted: items
-              .filter((i) => after(i.demotedAt) && i.status === 'development')
-              .map((i) => ({ label: itemLabel(i), by: i.demotedBy, at: i.demotedAt ?? since })),
-            manifests: rt.db.manifests
-              .filter((m) => after(m.updatedAt))
-              .map((m) => ({ name: m.name, type: m.type, langCode: m.langCode, updatedAt: m.updatedAt, updatedBy: m.updatedBy })),
-            languages: rt.db.languages
-              .filter((l) => after(l.createdAt))
-              .map((l) => ({ code: l.code, displayName: l.displayName, createdAt: l.createdAt })),
-          },
-        }
-      }),
-    rebuild: () =>
-      rt.call('editor', () => {
-        settle(rt)
-        rt.db.delivery.rebuildStartedAt = rt.nowIso()
-      }),
-    publish: () =>
-      rt.call('editor', () => {
-        settle(rt)
-        const d = rt.db.delivery
-        if (d.publishStartedAt) return // single-flight: join the running publish
-        d.publishStartedAt = rt.nowIso()
-        d.publishingRevision = rebuildState(rt).completionId
-        d.publishError = null
-      }),
   }
 }
 

@@ -42,7 +42,7 @@ new wording) are written first and seen failing.
   `demotionCascade`, `ContentRef`; the channel on `InventoryItem` (`status`) and `PreviewInfo` (`channel`), the
   Preview dialog title. Tests first: `createHttpApi.spec.ts`/`createMockApi.spec.ts` (no promote/demote),
   `PreviewDialog.spec.tsx` (the title is the item's title).
-- [ ] T004 [US2] Remove the old publishing client: `CmsApi.publish` (status, changes, rebuild, publish),
+- [X] T004 [US2] Remove the old publishing client: `CmsApi.publish` (status, changes, rebuild, publish),
   `http/publish.ts`, the delivery DTOs and types, `memory.publicBaseUrl`, the mock's `mockPublish`, `db.delivery`, the
   runtime's `touch()` and the controls' publish failure. Tests first: the namespace lists in `createHttpApi.spec.ts`
   and `createMockApi.spec.ts`.

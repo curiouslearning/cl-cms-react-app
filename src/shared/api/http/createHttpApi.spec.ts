@@ -48,10 +48,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['manifests.update', 'PATCH /api/manifests/m1', (a) => a.manifests.update('m1', draft)],
   ['manifests.remove', 'DELETE /api/manifests/m1', (a) => a.manifests.remove('m1')],
   ['manifests.validate', 'POST /api/manifests/validation', (a) => a.manifests.validate([])],
-  ['publish.status', 'GET /api/publishing', (a) => a.publish.status()],
-  ['publish.changes', 'GET /api/publishing/changes', (a) => a.publish.changes()],
-  ['publish.rebuild', 'POST /api/publishing/rebuild-requests', (a) => a.publish.rebuild()],
-  ['publish.publish', 'POST /api/publishing/publish-requests', (a) => a.publish.publish()],
   ['tokens.listOwn', 'GET /api/mcp-tokens', (a) => a.tokens.listOwn()],
   ['tokens.listAll', 'GET /api/mcp-tokens', (a) => a.tokens.listAll()],
   ['tokens.create', 'POST /api/mcp-tokens', (a) => a.tokens.create({ name: 't', permission: 'upload' })],
@@ -238,12 +234,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 157 CmsApi members: 148 requests and 9 synchronous ones, with no stubs', () => {
+  it('covers all 153 CmsApi members: 144 requests and 9 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(157)
+    expect(names).toHaveLength(153)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(148)
+    expect(REQUESTS).toHaveLength(144)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

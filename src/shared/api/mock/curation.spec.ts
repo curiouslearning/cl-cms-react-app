@@ -23,12 +23,6 @@ const draft = (d: Partial<ManifestDraft>): ManifestDraft => ({
   ...d,
 })
 
-/** A controllable clock for the publish simulation. */
-function clock(start = '2026-09-30T09:00:00.000Z') {
-  let t = new Date(start).getTime()
-  return { now: () => new Date(t), advance: (ms: number) => (t += ms) }
-}
-
 describe('mock API: manifests', () => {
   it('summarizes manifests with dev and broken counts', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
@@ -94,66 +88,6 @@ describe('mock API: manifests', () => {
     await api.manifests.remove('mf-hindi-pilot')
     const reviewer = (await api.users.list()).find((u) => u.email === 'reviewer@partner.org')
     expect(reviewer?.autoAddManifest).toBe('mf-all-development')
-  })
-})
-
-describe('mock API: publish', () => {
-  it('reports a PUBLIC bucket behind the CMS bucket in the seed', async () => {
-    const c = clock()
-    const { api } = createMockApi({ signedInAs: 'user', now: c.now })
-    const status = await api.publish.status()
-    expect(status.rebuild).toMatchObject({ state: 'current', completionId: 12 })
-    expect(status.publish).toMatchObject({ state: 'succeeded', intendedRevision: 12, representedRevision: 10 })
-    expect(status.daysSincePublish).toBe(3)
-  })
-
-  it('runs a reconciliation after each mutation and settles it over time', async () => {
-    const c = clock()
-    const { api } = createMockApi({ signedInAs: 'user', now: c.now, rebuildMs: 1000 })
-    await api.content.updateNotes('item-002', 'x')
-    expect((await api.publish.status()).rebuild).toMatchObject({ state: 'running', running: true, requestId: 13, completionId: 12 })
-    c.advance(1000)
-    expect((await api.publish.status()).rebuild).toMatchObject({ state: 'current', completionId: 13 })
-  })
-
-  it('publishes the CMS revision to PUBLIC after the publish duration', async () => {
-    const c = clock()
-    const { api } = createMockApi({ signedInAs: 'user', now: c.now, publishMs: 3000 })
-    await api.publish.publish()
-    expect((await api.publish.status()).publish).toMatchObject({ state: 'running', runningRevision: 12 })
-    c.advance(3000)
-    const status = await api.publish.status()
-    expect(status.publish).toMatchObject({ state: 'succeeded', representedRevision: 12 })
-    expect(status.daysSincePublish).toBe(0)
-    expect(status.publish.lastResult?.ok).toBe(true)
-  })
-
-  it('can simulate a failed publish', async () => {
-    const c = clock()
-    const { api, controls } = createMockApi({ signedInAs: 'user', now: c.now, publishMs: 10 })
-    controls.failNextPublish('R2 credentials rejected')
-    await api.publish.publish()
-    c.advance(10)
-    expect((await api.publish.status()).publish).toMatchObject({ state: 'failed', error: 'R2 credentials rejected', representedRevision: 10 })
-  })
-
-  it('lists changes since the last publish', async () => {
-    const { api } = createMockApi({ signedInAs: 'user', now: () => new Date('2026-09-30T09:00:00.000Z') })
-    const { since, changes } = await api.publish.changes()
-    expect(since).toBe('2026-09-27T09:00:00.000Z')
-    expect(changes?.uploaded.map((u) => u.label)).toEqual([
-      'engine feed-the-monster v2',
-      'lang feed-the-monster/en v2',
-      'core word-garden/big-tree v1',
-      'lang word-garden/big-tree/en v1',
-    ])
-    expect(changes?.manifests.map((m) => m.name)).toEqual(['all-development', 'English'])
-    expect(changes?.languages.map((l) => l.code)).toEqual(['zu'])
-  })
-
-  it('does not let contributors publish', async () => {
-    const { api } = createMockApi({ signedInAs: 'contributor' })
-    await expect(api.publish.publish()).rejects.toMatchObject({ status: 403 })
   })
 })
 

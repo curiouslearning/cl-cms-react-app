@@ -117,7 +117,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           direction,
           createdAt: rt.nowIso(),
         })
-        rt.touch()
       }),
     update: (code, input) =>
       rt.call('editor', () => {
@@ -133,7 +132,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           script: input.script === undefined ? current.script : checkScript(input.script),
           direction: input.direction === undefined ? current.direction : checkDirection(input.direction),
         }
-        rt.touch()
       }),
     setStatus: (code, status) =>
       rt.call('editor', () => {
@@ -152,7 +150,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         }
         const next = { ...current, status }
         rt.db.languages[index] = next
-        rt.touch()
         return toLanguage(rt.db, next)
       }),
     seedFromTemplate: (code) =>
@@ -188,7 +185,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           rt.db.sentences.push({ id: newUuid(rt.db), languageCode: code, text: s.text, gloss: s.text, audio: null, createdAt: now, updatedAt: now })
           createdSentences += 1
         }
-        rt.touch()
         return { words: createdWords, sentences: createdSentences }
       }),
     remove: (code) =>
@@ -210,7 +206,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
           throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted; retire it instead`, 409)
         }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
-        rt.touch()
       }),
   }
 }
@@ -252,7 +247,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         if (!engine) throw notFound('Engine not found')
         const next = normalizeOrientation(orientation)
         rt.db.engines[index] = { ...engine, orientation: next }
-        rt.touch()
         return next
       }),
     setCacheable: (engineSlug, cacheable) =>
@@ -261,7 +255,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         const engine = rt.db.engines[index]
         if (!engine) throw notFound('Engine not found')
         rt.db.engines[index] = { ...engine, cacheable }
-        rt.touch()
         return cacheable
       }),
     // Spec 023 (CLT-213): a version the live revision uses is refused unless forced, as the API does.
@@ -279,7 +272,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         }
         rt.db.items = rt.db.items.filter((i) => i.id !== item.id)
         rt.db.revisions.liveItemIds = rt.db.revisions.liveItemIds.filter((id) => id !== item.id)
-        rt.touch()
         if (!live) return { kind: 'deleted' }
         return {
           kind: 'deleted-live',
@@ -290,7 +282,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
       rt.call('editor', () => {
         const item = findItem(rt.db, itemId)
         item.versionNotes = versionNotes.trim()
-        rt.touch()
         return item.versionNotes
       }),
     iconUrl: mockIconUrl,
@@ -331,7 +322,6 @@ export function mockSlugs(rt: MockRuntime): SlugsApi {
         if (!SLUG_PATTERN.test(slug)) throw badRequest('Slug must be lowercase letters, digits and dashes')
         if (rt.db.engineSlugs.includes(slug)) throw new ApiError(`Engine slug "${slug}" is already reserved`, 409)
         rt.db.engineSlugs.push(slug)
-        rt.touch()
       }),
     reserveCore: (engineSlug, slug) =>
       rt.call('signed-in', () => {
@@ -343,7 +333,6 @@ export function mockSlugs(rt: MockRuntime): SlugsApi {
           throw new ApiError(`Core slug "${engineSlug}/${slug}" is already reserved`, 409)
         }
         rt.db.cores.push({ engineSlug, slug, title: null })
-        rt.touch()
       }),
   }
 }
@@ -372,7 +361,6 @@ function addItem(
     demotedBy: null,
   }
   rt.db.items.push(record)
-  rt.touch()
   return toInventoryItem(rt.db, record)
 }
 

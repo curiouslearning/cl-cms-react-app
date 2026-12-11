@@ -17,8 +17,6 @@ import type {
   Manifest,
   McpToken,
   Problem,
-  PublishSummary,
-  RebuildSummary,
   RevisionListItem,
   RevisionPreview,
   RevisionWarning,
@@ -67,24 +65,6 @@ export interface LanguageRecord {
   script: LanguageScript
   direction: LanguageDirection
   readonly createdAt: string
-}
-
-export interface DeliveryRecord {
-  /** Revision the CMS bucket represents; every mutation bumps it. */
-  cmsRevision: number
-  /** Revision the PUBLIC bucket represents. */
-  publicRevision: number
-  lastPublishAt: string | null
-  publishStartedAt: string | null
-  publishingRevision: number | null
-  publishFinishedAt: string | null
-  rebuildStartedAt: string | null
-  rebuildFinishedAt: string | null
-  lastPublishResult: PublishSummary | null
-  lastRebuildResult: RebuildSummary | null
-  /** When set, the next publish fails with this message (for manual QA). */
-  publishFailure: string | null
-  publishError: string | null
 }
 
 /** An uploaded file, kept as a `data:` URL so the mock can show and play it. */
@@ -310,7 +290,6 @@ export interface MockDb {
   /** Deactivated users (spec 047): kept so adding the email again brings back the same id. */
   removedUsers: AllowedUser[]
   tokens: McpToken[]
-  delivery: DeliveryRecord
   graphemes: GraphemeRecord[]
   phonemes: PhonemeRecord[]
   sounds: SoundRecord[]

@@ -18,7 +18,6 @@ import {
   type Channel,
   type CreatedToken,
   type FirebaseWebConfig,
-  type DeliveryStatus,
   type Engine,
   type Grapheme,
   type InventoryItem,
@@ -33,8 +32,6 @@ import {
   type Phoneme,
   type PhonemeRef,
   type Problem,
-  type PublishStateName,
-  type RebuildStateName,
   type ReservedCore,
   type ReservedEngine,
   type SeedResult,
@@ -44,7 +41,6 @@ import {
   type Sentence,
   type SessionInfo,
   type Sound,
-  type StaticChanges,
   type Syllable,
   type TokenPermission,
   type Word,
@@ -70,8 +66,6 @@ import { contentVersionSummary, integer, liveContentVersion, outdatedReference, 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
 const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
-const REBUILD_STATES: readonly RebuildStateName[] = ['idle', 'current', 'queued', 'running', 'failed']
-const PUBLISH_STATES: readonly PublishStateName[] = ['idle', 'pending', 'running', 'succeeded', 'failed']
 
 /**
  * Spec 001's normalization, for unknown *strings* only: roles become the least privileged, orientations portrait,
@@ -297,91 +291,6 @@ export const manifestDetail: Decoder<WithPublicUrl<ManifestDetail>> = map(
 
 /** `ManifestValidation` → its resolutions. */
 export const validation: Decoder<ResolvedEntry[]> = map(object({ resolved: array(resolvedEntry) }), (v) => v.resolved)
-
-// ── Publishing ───────────────────────────────────────────────────────────────
-
-const bucket = object({ backend: string, artifacts: number })
-const optionalNumber = nullable(number)
-
-export const deliveryStatus: Decoder<DeliveryStatus> = object({
-  cms: bucket,
-  public: bucket,
-  baseUrl: string,
-  publicBaseUrl: string,
-  cdnEnabled: boolean,
-  lastPublishAt: optionalString,
-  daysSincePublish: optionalNumber,
-  rebuild: object({
-    state: oneOf(REBUILD_STATES),
-    running: boolean,
-    scheduled: boolean,
-    mode: nullable(oneOf(['full', 'targeted'])),
-    phase: optionalString,
-    currentItem: optionalString,
-    pendingReasons: array(string),
-    requestId: number,
-    completionId: number,
-    startedAt: optionalString,
-    finishedAt: optionalString,
-    error: optionalString,
-    lastResult: nullable(
-      object({
-        ok: boolean,
-        written: number,
-        skipped: number,
-        deleted: number,
-        total: number,
-        ms: number,
-        errors: array(string),
-      }),
-    ),
-  }),
-  publish: object({
-    state: oneOf(PUBLISH_STATES),
-    running: boolean,
-    intendedRevision: number,
-    representedRevision: number,
-    runningRevision: optionalNumber,
-    startedAt: optionalString,
-    finishedAt: optionalString,
-    failedAt: optionalString,
-    error: optionalString,
-    lastResult: nullable(
-      object({
-        ok: boolean,
-        copied: number,
-        upToDate: number,
-        deleted: number,
-        total: number,
-        ms: number,
-        error: optionalString,
-        cdnInvalidated: optionalNumber,
-        cdnError: optionalString,
-      }),
-    ),
-  }),
-})
-
-export const staticChanges: Decoder<StaticChanges> = object({
-  since: optionalString,
-  changes: nullable(
-    object({
-      uploaded: array(object({ label: string, by: optionalString, at: string, status: channel })),
-      promoted: array(object({ label: string, by: optionalString, at: string, currentStatus: channel })),
-      demoted: array(object({ label: string, by: optionalString, at: string })),
-      manifests: array(
-        object({
-          name: string,
-          type: oneOf(MANIFEST_TYPES),
-          langCode: optionalString,
-          updatedAt: string,
-          updatedBy: optionalString,
-        }),
-      ),
-      languages: array(object({ code: string, displayName: string, createdAt: string })),
-    }),
-  ),
-})
 
 // ── Tokens and users ─────────────────────────────────────────────────────────
 

@@ -25,7 +25,6 @@ import type {
   CheckResult,
   CoreUpload,
   CreatedToken,
-  DeliveryStatus,
   Engine,
   EngineUpload,
   Definition,
@@ -79,7 +78,6 @@ import type {
   SignInMethod,
   Sound,
   SoundPatch,
-  StaticChanges,
   TokenPermission,
   Usage,
   Word,
@@ -121,7 +119,6 @@ export interface CmsApi {
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
   readonly manifests: ManifestsApi
-  readonly publish: PublishApi
   readonly tokens: TokensApi
   readonly users: UsersApi
   readonly graphemes: GraphemesApi
@@ -210,15 +207,6 @@ export interface ManifestsApi {
   validate(entries: readonly ManifestEntry[]): Promise<ResolvedEntry[]>
   /** The static URL devices use for this manifest. */
   publicUrl(id: string): string
-}
-
-export interface PublishApi {
-  status(): Promise<DeliveryStatus>
-  changes(): Promise<StaticChanges>
-  /** Starts a fresh full reconciliation of the CMS bucket (runs in the background). */
-  rebuild(): Promise<void>
-  /** Starts a publish to the PUBLIC bucket (runs in the background). */
-  publish(): Promise<void>
 }
 
 export interface TokensApi {

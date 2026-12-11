@@ -126,14 +126,13 @@ describe('AppLayout: signed-in person and header (spec 015)', () => {
     'asks for no old delivery status and shows no delivery banner on %s (spec 044, US1)',
     async (url) => {
       const { api } = createMockApi({ signedInAs: 'user' })
-      const status = jest.spyOn(api.publish, 'status')
       renderAppWithApi(api, { url })
       await screen.findByRole('heading', { level: 1 })
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50))
       })
       expect(screen.queryByRole('region', { name: 'Delivery status' })).not.toBeInTheDocument()
-      expect(status).not.toHaveBeenCalled()
+      expect(Object.keys(api)).not.toContain('publish')
     },
   )
 })

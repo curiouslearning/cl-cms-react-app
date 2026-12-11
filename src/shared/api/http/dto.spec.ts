@@ -184,21 +184,6 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.manifestDetail, json).value.manifest.entries[0]?.userType).toBe('teacher')
   })
 
-  it('reads the delivery status and the changes field for field', () => {
-    expect(decode(dto.deliveryStatus, fx.deliveryStatusJson)).toEqual(fx.deliveryStatusJson)
-    const changes = decode(dto.staticChanges, fx.changesJson)
-    expect(changes.since).toBe(fx.T)
-    // The manifest id the contract adds is dropped.
-    expect(changes.changes?.manifests[0]).toEqual({
-      name: 'Swahili',
-      type: 'language',
-      langCode: 'sw',
-      updatedAt: fx.T,
-      updatedBy: null,
-    })
-    expect(decode(dto.staticChanges, { since: null, changes: null })).toEqual({ since: null, changes: null })
-  })
-
   it('reads tokens, splitting a created token into its value and record', () => {
     expect(decode(dto.mcpToken, fx.tokenJson)).toEqual(fx.tokenJson)
     expect(decode(dto.createdToken, fx.createdTokenJson)).toEqual({ token: fx.createdTokenJson.token, record: fx.tokenJson })
@@ -222,7 +207,6 @@ describe('contract DTO decoders', () => {
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
     ['a manifest without entries', dto.manifestDetail, fx.manifestSummaryJson, '$.entries'],
-    ['a status with an unknown rebuild state', dto.deliveryStatus, { ...fx.deliveryStatusJson, rebuild: { ...fx.deliveryStatusJson.rebuild, state: 'sleeping' } }, '$.rebuild.state'],
     ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
     ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
     ['a sound without its audio flag', dto.sound, { ...fx.soundJson, hasAudio: undefined }, '$.hasAudio'],

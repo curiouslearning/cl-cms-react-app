@@ -39,7 +39,6 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     slugs: guardNamespace(api.slugs, generation, notify),
     uploads: guardNamespace(api.uploads, generation, notify),
     manifests: guardNamespace(api.manifests, generation, notify),
-    publish: guardNamespace(api.publish, generation, notify),
     tokens: guardNamespace(api.tokens, generation, notify),
     users: guardNamespace(api.users, generation, notify),
     graphemes: guardNamespace(api.graphemes, generation, notify),

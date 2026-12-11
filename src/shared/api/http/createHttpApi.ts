@@ -9,7 +9,6 @@ import { httpLibrary } from './library'
 import { httpManifests } from './manifests'
 import { createClientMemory } from './memory'
 import { httpPhonemes } from './phonemes'
-import { httpPublish } from './publish'
 import { httpRequirements } from './requirements'
 import { httpRevisions } from './revisions'
 import { httpLanguageApps } from './languageApps'
@@ -53,7 +52,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     slugs: httpSlugs(transport),
     uploads: httpUploads(transport),
     manifests: httpManifests(transport, memory),
-    publish: httpPublish(transport, memory),
     tokens: httpTokens(transport),
     users: httpUsers(transport),
     graphemes: httpGraphemes(transport, baseUrl),
