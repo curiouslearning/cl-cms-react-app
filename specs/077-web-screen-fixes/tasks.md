@@ -70,7 +70,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 ## Phase 4: User Story 4 - Up-to-date text (P2)
 
-- [ ] T009 [P] [US4] MCP endpoint text: `src/features/tokens/components/TokensPage.tsx` names `/api/mcp` and
+- [X] T009 [P] [US4] MCP endpoint text: `src/features/tokens/components/TokensPage.tsx` names `/api/mcp` and
   `Authorization: Bearer <token>`, no `x-api-key`. Test in `TokensPage.spec.tsx` (US4-1).
 - [ ] T010 [P] [US4] Sounds hint: `src/features/words/components/SegmentBuilder.tsx` says "This language's letters have
   no sounds yet. Add sounds to its letters in the Library first." Test in `SegmentBuilder.spec.tsx` (US4-2).
