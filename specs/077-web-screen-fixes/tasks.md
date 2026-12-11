@@ -107,7 +107,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 - [X] T016 Update `docs/specs/UISPEC.md`: S2-adjacent start-up failure (S3), S6/S7/S8/S9 language form, §3.2 user card
   role name, S20/S26/S29 retry, S28 text, §7.3 guard, §7.4, S30 refresh; version, date, change log.
-- [ ] T017 Update `docs/specs/DEVSPEC.md`: start-up sequence (§5), route table (§7), current language (§11), languages
+- [X] T017 Update `docs/specs/DEVSPEC.md`: start-up sequence (§5), route table (§7), current language (§11), languages
   (§12.2), requirements/apps guard (§19, §20.2), tokens (§22), users (§23), error handling (§28); version, date,
   change log.
 - [ ] T018 Update `docs/specs/TESTSPEC.md`: inventory counts for the changed and new spec files and the sections that

@@ -1,6 +1,6 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
+**Status:** v0.4 (screen fixes) · **Last updated:** 2026-12-11
 **Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.2 · TESTSPEC v0.3
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
@@ -167,7 +167,9 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
    - `mock`: dynamically imports `src/shared/api/mock/createMockApi.ts`; restores the mock role from
      `sessionStorage` (`cms.mock.role`), and in development only the mock sign-in provider (`cms.mock.provider`).
    - In development with the mock, `window.cmsMock` is set to the mock controls (section 27).
-   - There is no `catch` on this promise: if the data layer's chunk fails to download, the placeholder stays.
+   - If the promise rejects (for example the data layer's chunk fails to download), `main.tsx` renders
+     `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme and no router) in place of the
+     placeholder: "The CMS couldn't be loaded", the reason, and "Reload page" (UISPEC S3).
 3. React renders `<App>` (`src/app/App.tsx`): `ThemeProvider` + `CssBaseline enableColorScheme`, then `ApiProvider`
    (wraps the API with the session guard, section 8.4), then `SessionProvider`, then `BrowserRouter` with
    `AppRoutes` (`useRoutes(createRoutes())`).
@@ -239,8 +241,8 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/sign-in` | `SignInPage` (auth) | `RedirectIfSignedIn` |
 | `/` | redirect to `/languages` (replace) | session |
 | `/languages` | `LanguagesPage` (languages) | All |
-| `/languages/new` | `LanguageForm` inside the list page | editor |
-| `/languages/:code/edit` | `LanguageForm` inside the list page | editor |
+| `/languages/new` | `LanguageForm`, a page of its own | editor |
+| `/languages/:code/edit` | `LanguageForm`, a page of its own | editor |
 | `/languages/:code` | `LanguagePage` (`?tab=details` for Details) | All |
 | `/graphemes`, `/graphemes/new` | redirect to `/library?tab=letters` (replace) | session |
 | `/graphemes/:id` | `LibraryRedirect` → `/library?tab=letters&asset=:id` (replace) | session |
@@ -426,8 +428,9 @@ contents and users include only the fields being changed.
 
 `src/features/current-language`. Provider mounted by the signed-in shell.
 
-- Loads pickable languages (section 9) on mount **and after every navigation** (keyed on `pathname`), keeping the
-  last list on screen; a failed refresh keeps the last list, only a failed first load is an error (with Retry).
+- Loads pickable languages (section 9) on mount, after `useRefreshLanguages()`, on Retry, and when the document
+  becomes visible again (`visibilitychange`); not on navigation. A refresh keeps the last list on screen; a failed
+  refresh keeps the last list, only a failed first load is an error (with Retry).
 - Chooses the language: the remembered `cms.language` if it is still in the list, else `en`, else the first one;
   `null` only when there are no languages. Choosing writes `cms.language`.
 - `useRefreshLanguages()` lets the languages feature force a reload after create, rename, status change or delete (it
@@ -453,8 +456,10 @@ contents and users include only the fields being changed.
 
 ### 12.2 Create and edit (R-06, R-08)
 
-- `LanguageForm` at `/languages/new` and `/languages/:code/edit` (editors). Client checks: display name required;
-  on create, code required. The code is trimmed and lower-cased; other fields are trimmed. Defaults: script `Latin`,
+- `LanguageForm` at `/languages/new` and `/languages/:code/edit` (editors), sibling routes of the list under
+  `RequireRole requires="editor"`. The edit page loads `listWithCounts()` itself. Cancel and a save go to
+  `location.state.from` when it starts with `/languages/` (the language page's "Edit language" link sets it), else
+  `/languages`. Client checks: display name required; on create, code required ("Language code is required"). The code is trimmed and lower-cased; other fields are trimmed. Defaults: script `Latin`,
   direction `ltr`. Status is never sent.
 - On create, an optional "seed from the English template" checkbox calls `POST …/seed-from-template` after the
   language exists. A failed seed is reported as an error toast; the language stays created.
@@ -625,9 +630,9 @@ library.
 - **Builder** (`RequirementsBuilderPage`, admins, R-26): starts from the latest version, `?from=N`, or the server's
   built-in draft. Rules are edited as strings; number fields are checked before sending (an empty minimum count is an
   error). Dry-run against a language (`POST scope/dry-run`), save as a new version with a note and `baseRevision`
-  (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`). Its own "Versions" and "Back to results" links ask
-  before discarding edits; the sidebar, breadcrumb and browser Back do not. A `beforeunload` warning covers closing
-  or reloading the tab.
+  (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`). Its own "Versions" and "Back to results" links, the
+  sidebar and browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload`
+  warning covers closing or reloading the tab.
 - **Language assets** (`LanguageAssetsPage`, all roles, R-28): `GET /api/languages/:code/assets`: the language's
   asset set, each published app's check, and the estimated download size. Informational only; nothing here blocks
   Publish.
@@ -649,9 +654,9 @@ library.
 - `SchemaBuilderPage` (admins) edits a definition tree in page state (`model/definition`). Each edit is checked by
   the server after a 400 ms pause (`POST /api/apps/:id/schema/check`, `builder/useSchemaCheck.ts`); only the latest
   answer counts, and saving waits for a check without errors. The version field is pre-filled with the server's
-  suggestion; breaking and additive changes are listed. Save: `POST …/schema/versions`. Its "Back to app" link asks before
-  discarding edits; the sidebar, breadcrumb and browser Back do not. A `beforeunload` warning covers closing or
-  reloading the tab.
+  suggestion; breaking and additive changes are listed. Save: `POST …/schema/versions`. Its "Back to app" link, the sidebar and
+  browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload` warning covers
+  closing or reloading the tab.
 - Import (`builder/ImportDialog.tsx`): a JSON file read in the browser (must be a JSON object), or "from the app URL",
   where the server fetches `content-schema.json` once (`POST …/schema/import`). The result opens in the builder;
   nothing is saved until the admin saves.
@@ -716,8 +721,7 @@ library.
   The full value is shown once in `TokenRevealDialog` with a Copy button ("Copied!" for 2 s); lists show
   `crmcp_…<last4>`.
 - Revoke: confirmation, then `DELETE /api/mcp-tokens/:id` (the same endpoint for one's own and, for admins, anyone's).
-- The page's description text names `/mcp` and an `x-api-key` header; the API mounts MCP at `/api/mcp` and its source
-  has no `x-api-key` handling (see the API DEVSPEC for the supported header).
+- The page's description text names the MCP endpoint `/api/mcp` and `Authorization: Bearer <token>`.
 
 ## 23. Users (R-03)
 
@@ -727,6 +731,8 @@ library.
   (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); remove with a
   confirmation (`DELETE /api/users/:email`). Users are addressed by email; the app does not show stable user ids or
   deactivated users.
+- Roles are shown in words by `roleLabel` (`src/features/auth/model/permissions.ts`): "Admin", "User", "Contributor",
+  here and on the sidebar's account card; the values sent stay `admin`, `user`, `contributor`.
 - The client's `users.update` still accepts an old-model `autoAddManifest` patch; the page no longer sends it.
 
 ## 24. Delivery status, old model (R-37)
@@ -780,13 +786,25 @@ API's spec 043; the mock's library snapshots leave UI text out.
 | A section's code cannot be downloaded | Same frame, **Reload page** only (a failed `import()` stays failed until reload). Detected by message patterns for Chromium, Firefox, Safari, Vite and `ChunkLoadError` | `src/app/pages/routeError.ts` |
 | Failure outside any section (layout, guards, sign-in) | Full-page message | `RouteErrorBoundary` (`variant="page"`) |
 | The confirmation dialog's or delivery banner's code cannot be downloaded | A message asking for a reload, in their place | `src/shared/ui/confirm.tsx`, `src/app/layout/DeliveryBannerSlot.tsx` |
-| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`); Content versions, Upload content and Users use `LoadState` with an error line and no retry | `src/shared/ui/load-failure.tsx`, `src/shared/ui/page.tsx` |
+| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`) | `src/shared/ui/load-failure.tsx` |
 | A write fails | Error toast or inline message with the API's message, request id when present, and "Try again in N s" for 429 and in-progress 409 | `errorMessage`, transport (section 8.3) |
 | Optimistic change fails | The screen goes back to the last server answer and says it was undone | section 12.4 |
 | Sign-out fails | Error toast; the person stays signed in | `src/app/layout/AppLayout.tsx` |
-| The data layer's chunk fails at start-up | Not handled: the "Loading the CMS…" placeholder stays | `src/main.tsx` |
+| The data layer fails to load at start-up | `StartupFailure` replaces "Loading the CMS…": "The CMS couldn't be loaded", the reason, "Reload page" | `src/main.tsx`, `src/app/pages/RouteErrorPage.tsx` |
+| Leaving a page with unsaved edits | "Discard your changes?" first (section 28.1) | `src/shared/ui/unsaved-changes.tsx` |
 
 Only an `Error`'s message is shown from a render failure; anything else thrown gets "Something went wrong".
+
+### 28.1 Unsaved edits
+
+`UnsavedChangesProvider` (mounted by the signed-in shell inside `ConfirmProvider`) holds the page that has unsaved
+edits; pages declare them with `useUnsavedChanges(dirty, description)` (schema builder, requirements builder).
+While dirty: `beforeunload` is prevented; `NavItemLink` (sidebar and drawer) asks through `useLeaveGuard()` before a
+link to another address and, on Discard, navigates itself. Routing is declarative, so `useBlocker` (data router only)
+is not available: Back is guarded by pushing a copy of the current history entry marked `cmsUnsaved` (same URL and
+router state, so nothing re-mounts); a `popstate` while on it asks; Cancel pushes the marked entry again, Discard calls
+`history.back()` once more. When the edits are saved the marked entry is dropped with `history.back()`; a sidebar
+link leaving from it replaces it. Known limit: pressing Back again while the question is open is not held back.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
@@ -867,3 +885,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): route `/ui-text`, menu item, section 13.1, the `uiTexts`
   calls, the transport's `text()`, the mock.
+- 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure handling, the language form routes, the current-language refresh rule, the unsaved-edit guard (28.1), retry on every page load failure, role names and the MCP endpoint text.
