@@ -100,7 +100,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 6: Living documents and polish
 
-- [ ] T007 Update `docs/specs/PRD.md`: R-21 delivered by `activity-library` (out of "no web part"); R-17, R-19, R-26
+- [X] T007 Update `docs/specs/PRD.md`: R-21 delivered by `activity-library` (out of "no web part"); R-17, R-19, R-26
   to R-28 list it too; v0.3, date, change log.
 - [ ] T008 Update `docs/specs/DEVSPEC.md`: lazy sections, route and menu tables, the `activityLibrary` endpoints, the
   page's behaviour, the mock; version, date, change log.
