@@ -87,7 +87,7 @@ Blocks every story: the app types carry the link and the client can set it.
   `npm run verify` and `npm run test:coverage`.
 - [X] T010 [P] Update `docs/specs/PRD.md` (R-22 delivered: drop the "partly built" note, status, date, change log).
 - [X] T011 Update `CHANGELOG.md` under `## [Unreleased]`.
-- [ ] T012 Generate `specs/053-engine-schema-link/test-plan.md` from `.specify/templates/test-plan-template.md`.
+- [X] T012 Generate `specs/053-engine-schema-link/test-plan.md` from `.specify/templates/test-plan-template.md`.
 
 ## Phase 6: QA findings (independent review, 2026-12-11)
 
