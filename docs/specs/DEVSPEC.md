@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.4 (user deactivation) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.3 · TESTSPEC v0.4
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -724,9 +724,17 @@ library.
 `src/features/users`. `/users`, admins only.
 
 - `GET /api/users`; add with email, note and role (`POST /api/users`); change role in place
-  (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); remove with a
-  confirmation (`DELETE /api/users/:email`). Users are addressed by email; the app does not show stable user ids or
-  deactivated users.
+  (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); deactivate with
+  a confirmation (`DELETE /api/users/:email`). Users are addressed by email.
+- Every `AllowedUser` carries the stable `id` and `createdAt` of the contract's `User` (v0.4.0); the decoder refuses an
+  answer without them. Rows are keyed by `id`; the page does not show it (`specs/047-user-deactivation`).
+- Removing a user deactivates them (API spec 037-user-ids): they leave the list and can no longer sign in, but the
+  account and its id stay. Adding the email again brings back the same account; adding an active email answers 409,
+  shown as a toast. The API does not return deactivated users, so the page cannot list them; the "Add user" card says
+  so.
+- The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
+  to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
+  themselves, 400).
 - The client's `users.update` still accepts an old-model `autoAddManifest` patch; the page no longer sends it.
 
 ## 24. Delivery status, old model (R-37)
@@ -756,7 +764,7 @@ is unreachable at this sha and is due to be deleted by CLT-221.
 | Making content live | Channels (`development`, `production`), promote and demote: client methods kept, controls not rendered (section 17) | Newest version of each slot goes live at the next Publish (inventory, language Apps tab) |
 | What a language shows | Curated manifests: unreachable (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests (`/api/publishing`, section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment` (delete rule, section 12.3); preview title shows `channel`; `users.update` `autoAddManifest`; `README.md` intro still lists promote/demote and manifests | |
+| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment` (delete rule, section 12.3); preview title shows `channel`; `users.update` and `AllowedUser` `autoAddManifest`; `README.md` intro still lists promote/demote and manifests | |
 
 ## 27. Mock data layer (development and tests)
 
@@ -867,3 +875,5 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): route `/ui-text`, menu item, section 13.1, the `uiTexts`
   calls, the transport's `text()`, the mock.
+- 2026-12-11 — George Dzavashvili — Users (Git Issue #47): the stable user id in `AllowedUser`, "Deactivate" instead of
+  "Remove", re-adding brings back the same account, and the mock's deactivation rules.

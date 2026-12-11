@@ -64,7 +64,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
 
 ## Phase 4: Living documents
 
-- [ ] T004 Update `docs/specs/DEVSPEC.md` §23 Users and the leftover-terms row: ids decoded, "Deactivate", the mock's
+- [X] T004 Update `docs/specs/DEVSPEC.md` §23 Users and the leftover-terms row: ids decoded, "Deactivate", the mock's
   rules, no list of deactivated users (API); version, date, change log.
 - [ ] T005 Update `docs/specs/UISPEC.md` S29 Users: "Deactivate" wording, the note, new acceptance criteria; version,
   date, change log.
