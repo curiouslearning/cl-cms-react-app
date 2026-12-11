@@ -305,7 +305,10 @@ export interface MockDb {
   cores: CoreRecord[]
   items: ItemRecord[]
   manifests: Manifest[]
+  /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
+  /** Deactivated users (spec 047): kept so adding the email again brings back the same id. */
+  removedUsers: AllowedUser[]
   tokens: McpToken[]
   delivery: DeliveryRecord
   graphemes: GraphemeRecord[]

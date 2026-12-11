@@ -40,7 +40,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
 
 ## Phase 2: User Stories 1 and 2 - the mock follows the API (P1)
 
-- [ ] T002 [US1] [US2] Deactivate and re-add in the mock (`src/shared/api/mock/curation.ts`, `db.ts`):
+- [X] T002 [US1] [US2] Deactivate and re-add in the mock (`src/shared/api/mock/curation.ts`, `db.ts`):
   - `remove` moves the user to `db.removedUsers` (deletes their tokens as before); unknown or deactivated email → 404;
     the caller themselves → 400.
   - `add`: an active email → 409; a deactivated email → the old record back (same id) with the request's role and

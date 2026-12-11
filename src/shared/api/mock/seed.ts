@@ -450,6 +450,7 @@ export function defaultSeed(): MockDb {
       { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', autoAddManifest: 'mf-all-development', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3) },
       { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', autoAddManifest: 'mf-hindi-pilot', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4) },
     ],
+    removedUsers: [],
     tokens: [
       { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10) },
       { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18) },
