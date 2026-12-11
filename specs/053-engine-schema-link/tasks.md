@@ -86,7 +86,7 @@ Blocks every story: the app types carry the link and the client can set it.
 - [ ] T009 [P] Update `docs/specs/TESTSPEC.md` (§25 counts and R-22 row, status, date, change log), after running
   `npm run verify` and `npm run test:coverage`.
 - [X] T010 [P] Update `docs/specs/PRD.md` (R-22 delivered: drop the "partly built" note, status, date, change log).
-- [ ] T011 Update `CHANGELOG.md` under `## [Unreleased]`.
+- [X] T011 Update `CHANGELOG.md` under `## [Unreleased]`.
 - [ ] T012 Generate `specs/053-engine-schema-link/test-plan.md` from `.specify/templates/test-plan-template.md`.
 
 ## Dependencies
