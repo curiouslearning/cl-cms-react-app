@@ -95,6 +95,9 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
     expect(alert).toHaveTextContent('The engine "feed-the-monster" is already linked to the app "Other game".')
     expect(within(alert).getByRole('link', { name: 'Open Other game' })).toHaveAttribute('href', `/apps/${other.id}`)
     expect(await within(select).findByRole('option', { name: 'Feed The Monster (feed-the-monster) — linked to Other game' })).toBeDisabled()
+    // The pick goes back to the current link, since the refused engine can no longer be picked.
+    expect(select).toHaveValue('')
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
     expect((await card()).getByText('This app is not linked to an engine.')).toBeInTheDocument()
     expect((await mock.api.apps.get(FTM)).engineSlug).toBeNull()
   })
@@ -107,6 +110,9 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
     await userEvent.click(save())
     expect(await screen.findByRole('alert')).toHaveTextContent('Unknown engine "story-reader"')
     expect((await card()).getByText('This app is not linked to an engine.')).toBeInTheDocument()
+    // A new pick clears the old refusal.
+    await userEvent.selectOptions(await picker(), 'sight-words')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('says when the engines cannot be loaded, with a retry, and still shows the link (scenario 5)', async () => {

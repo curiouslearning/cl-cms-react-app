@@ -89,6 +89,20 @@ Blocks every story: the app types carry the link and the client can set it.
 - [X] T011 Update `CHANGELOG.md` under `## [Unreleased]`.
 - [ ] T012 Generate `specs/053-engine-schema-link/test-plan.md` from `.specify/templates/test-plan-template.md`.
 
+## Phase 6: QA findings (independent review, 2026-12-11)
+
+Run before T009 and T012, which record the final counts.
+
+- [X] T013 [US2] Fix T005: after a 409 `ENGINE_ALREADY_LINKED` the picker goes back to the current link (the refused
+  engine is now disabled), and a new pick clears an old refusal, in
+  `src/features/apps/components/EngineLinkCard.tsx`. Tests in `EngineLinkCard.spec.tsx`.
+- [ ] T014 [US1] [US2] [US3] Fix T003, T005, T006 tests: US1 scenario 3 for contributors too (no button); US3
+  scenario 3 checks the reason "Pick another engine to save."; a save in progress shows "Saving…", locks the picker
+  and sends one request for a double click, in `EngineLinkCard.spec.tsx`.
+- [ ] T015 Fix T001: the mock checks the engine link before the name (as the API), refuses a slug over 64 characters
+  (400 `VALIDATION_ERROR`), and leaves `updatedAt` alone when a patch changes nothing, in
+  `src/shared/api/mock/apps.ts`. Tests in `mock/apps.spec.ts`.
+
 ## Dependencies
 
 - T001 before everything. T002 and T004 after T001, in parallel. T003 before T005; T005 before T006.

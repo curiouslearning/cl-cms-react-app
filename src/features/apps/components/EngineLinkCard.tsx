@@ -103,8 +103,12 @@ function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (
     } catch (e) {
       const linked = engineLinkedOf(e)
       setFailure(linked === null ? { kind: 'message', message: errorMessage(e) } : { kind: 'linked', linked })
-      // The picker's "linked to" marks were out of date: read them again.
-      if (linked !== null) choices.reload()
+      // The picker's "linked to" marks were out of date: read them again, and go back to the current link, as the
+      // refused engine can no longer be picked.
+      if (linked !== null) {
+        setPicked(app.engineSlug ?? NONE)
+        choices.reload()
+      }
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -115,7 +119,10 @@ function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (
     <Stack sx={{ gap: 1 }}>
       <Stack sx={{ gap: 0.5, maxWidth: '28rem' }}>
         <Label htmlFor={`${id}-engine`}>Engine</Label>
-        <NativeSelect id={`${id}-engine`} value={picked} disabled={busy} onChange={(e) => setPicked(e.target.value)}>
+        <NativeSelect id={`${id}-engine`} value={picked} disabled={busy} onChange={(e) => {
+            setPicked(e.target.value)
+            setFailure(null)
+          }}>
           <option value={NONE}>Not linked</option>
           {options.map((option) => (
             <option key={option.slug} value={option.slug} disabled={option.heldBy !== null}>
