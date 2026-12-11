@@ -52,7 +52,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
   found in the page itself.
 - [X] T005 [US4] `src/features/upload/components/UploadPage.spec.tsx`: the page loads its five cards, reserving an
   engine or core slug selects it in the matching upload card, and a failed load shows the error.
-- [ ] T006 [US4] Run spec 025's manual checklist on the mock (`npm run dev`, browser pane): keyboard only, the
+- [X] T006 [US4] Run spec 025's manual checklist on the mock (`npm run dev`, browser pane): keyboard only, the
   announcement and alert roles, the amber banner's contrast in light and dark, the 360px layout; record the results
   in `specs/076-web-test-gates/manual-checks.md`. Screen reader and the deployed test API: not runnable here, said so.
 - [ ] T007 [US4] `docs/deploy.md`: the web image check count stated as 25 checks from 12 `check(` calls.
