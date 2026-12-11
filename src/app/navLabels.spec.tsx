@@ -14,6 +14,7 @@ const APP = '40000000-0000-4000-8000-000000000001'
 const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Languages', '/languages'],
   ['UI text', '/ui-text'],
+  ['Activity library', '/activity-library'],
   ['Game library', '/apps'],
   ['Game library', `/apps/${APP}`],
   ['Game library', `/apps/${APP}/contents/50000000-0000-4000-8000-000000000001`],

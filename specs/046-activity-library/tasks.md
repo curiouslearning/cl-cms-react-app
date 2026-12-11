@@ -69,7 +69,7 @@ task and seen failing, then pass on the task's tree.
     `pages/sectionLoaders.ts`) and the prefetch target (`src/build/prefetchManifest.ts`).
   - Tests: new `model/activityLibrary.spec.ts`; new `components/ActivityLibraryPage.spec.tsx` (US1 scenarios 1 to 4,
     the pick kept in the address, jest-axe); `src/app/a11y.spec.tsx` lists `/activity-library`.
-- [ ] T003 [US1] Add "Activity library" to the menu, first in "Games" (`src/features/auth/model/permissions.ts`).
+- [X] T003 [US1] Add "Activity library" to the menu, first in "Games" (`src/features/auth/model/permissions.ts`).
   Tests: `permissions.spec.ts`, `layout/SideNav.spec.tsx`, `layout/breadcrumbs.spec.ts`, `navLabels.spec.tsx`,
   `prefetch.spec.ts` list it.
 
