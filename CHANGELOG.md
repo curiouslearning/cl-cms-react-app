@@ -443,6 +443,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Small web screen fixes** ([spec](specs/077-web-screen-fixes/spec.md), Git Issue #77 in the API repository): a
+  start-up failure now shows "The CMS couldn't be loaded" with Reload page instead of leaving "Loading the CMS…";
+  Content versions, Upload content and Users offer "Try again" when they fail to load; an edited schema or requirements
+  list asks before the sidebar, the navigation drawer or the browser's Back leaves it; adding or editing a language is
+  a page of its own, returning to the language's page when opened from it; the picker's language list is no longer
+  fetched on every navigation (it refreshes on return to the tab); and wording is corrected (the MCP endpoint
+  `/api/mcp` with a bearer token only, sounds added in the Library, missing packs uploaded on Upload content, "Language
+  code is required", role names in words). The README's routes and file names are brought up to date.
 - **CI tests finish again** ([spec](specs/022-ci-test-speed/spec.md)): the `verify` job had failed since 2026-11-20 with
   Jest timeouts (Jest took 1005 s of the 20-minute job), so no frontend change reached the test environment. The
   cause was jsdom's selector engine (nwsapi 2.2.28) behind `getComputedStyle`, which role queries and axe call on every
