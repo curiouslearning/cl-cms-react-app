@@ -1,7 +1,7 @@
 /**
  * Decoders for the contract's DTOs (cl-cms-express-api docs/openapi.yaml v0.3.0), mapped onto the `CmsApi` types. Fields
- * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation, channel) fall back like spec 001
- * required; the free-text `userType` is kept as it is, known or not (contracts/http-mapping.md, mismatch 5).
+ * the SPA doesn't use are dropped. Closed enums the SPA normalizes (role, orientation) fall back like spec 001
+ * required.
  */
 import {
   LANGUAGE_DIRECTIONS,
@@ -15,7 +15,6 @@ import {
   type AppSummary,
   type ContentSummary,
   type JsonObject,
-  type Channel,
   type CreatedToken,
   type FirebaseWebConfig,
   type Engine,
@@ -25,9 +24,6 @@ import {
   type Language,
   type LanguageCounts,
   type LanguageWithCounts,
-  type ManifestDetail,
-  type ManifestSummary,
-  type ManifestType,
   type McpToken,
   type Phoneme,
   type PhonemeRef,
@@ -37,7 +33,6 @@ import {
   type SeedResult,
   type StateMachineConfig,
   type TransitionConfig,
-  type ResolvedEntry,
   type Sentence,
   type SessionInfo,
   type Sound,
@@ -57,23 +52,19 @@ import {
   object,
   oneOf,
   string,
-  type Decoded,
   type Decoder,
   withDefault,
 } from './decode'
 import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
-const MANIFEST_TYPES: readonly ManifestType[] = ['language', 'other']
 const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
 
 /**
- * Spec 001's normalization, for unknown *strings* only: roles become the least privileged, orientations portrait,
- * channels production. A missing field or another type is a malformed answer (FR-006, T034).
+ * Spec 001's normalization, for unknown *strings* only: roles become the least privileged, orientations portrait. A missing field or another type is a malformed answer (FR-006, T034).
  */
 const role = knownOr(ROLES, 'contributor')
 const orientation = knownOr(ORIENTATIONS, 'portrait')
-const channel: Decoder<Channel> = knownOr(['production', 'development'], 'production')
 const optionalString = nullable(string)
 
 /** Maps a decoded value; keeps decoders composable. */
@@ -209,89 +200,6 @@ export const reservedEngine: Decoder<ReservedEngine> = object({
 
 export const reservedCore: Decoder<ReservedCore> = object({ engineSlug: string, slug: string })
 
-// ── Manifests ────────────────────────────────────────────────────────────────
-
-const manifestEntry = object({
-  engineSlug: string,
-  bookSlug: optionalString,
-  langCode: string,
-  channel,
-  pinnedVersion: nullable(number),
-  title: optionalString,
-  userType: nullable(string),
-  cacheable: boolean,
-})
-
-export const resolvedEntry: Decoder<ResolvedEntry> = object({
-  valid: boolean,
-  development: boolean,
-  problems: array(string),
-  title: string,
-  packs: array(object({ name: string, itemId: string, version: number, size: number, status: channel })),
-})
-
-const summaryFields = {
-  id: string,
-  type: oneOf(MANIFEST_TYPES),
-  name: string,
-  langCode: optionalString,
-  enabled: boolean,
-  devOnly: boolean,
-  entryCount: number,
-  devEntryCount: number,
-  brokenEntryCount: number,
-  updatedAt: string,
-  updatedBy: optionalString,
-}
-
-/** A summary plus the `publicUrl` the client remembers for `manifests.publicUrl` (research §R6). */
-export interface WithPublicUrl<T> {
-  readonly value: T
-  readonly publicUrl: string
-}
-
-export const manifestSummary: Decoder<WithPublicUrl<ManifestSummary>> = map(
-  object({ ...summaryFields, publicUrl: string }),
-  ({ publicUrl, ...value }) => ({ value, publicUrl }),
-)
-
-const manifestDocument = object({
-  ...summaryFields,
-  displayName: string,
-  displayNameNative: string,
-  description: string,
-  entries: array(manifestEntry),
-  resolved: array(resolvedEntry),
-  publicUrl: string,
-})
-
-/** `Manifest` → `ManifestDetail` (the manifest without counts, and its resolutions). */
-export const manifestDetail: Decoder<WithPublicUrl<ManifestDetail>> = map(
-  manifestDocument,
-  (m: Decoded<typeof manifestDocument>) => ({
-    publicUrl: m.publicUrl,
-    value: {
-      manifest: {
-        id: m.id,
-        type: m.type,
-        name: m.name,
-        langCode: m.langCode,
-        displayName: m.displayName,
-        displayNameNative: m.displayNameNative,
-        description: m.description,
-        enabled: m.enabled,
-        entries: m.entries,
-        updatedAt: m.updatedAt,
-        updatedBy: m.updatedBy,
-      },
-      resolved: m.resolved,
-    },
-  }),
-)
-
-/** `ManifestValidation` → its resolutions. */
-export const validation: Decoder<ResolvedEntry[]> = map(object({ resolved: array(resolvedEntry) }), (v) => v.resolved)
-
 // ── Tokens and users ─────────────────────────────────────────────────────────
 
 const tokenFields = {
@@ -315,7 +223,6 @@ export const allowedUser: Decoder<AllowedUser> = object({
   id: string,
   email: string,
   role,
-  autoAddManifest: optionalString,
   note: optionalString,
   addedBy: optionalString,
   createdAt: string,

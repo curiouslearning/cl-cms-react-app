@@ -42,10 +42,6 @@ import type {
   LanguageWithCounts,
   SeedResult,
   StateMachineConfig,
-  ManifestDetail,
-  ManifestDraft,
-  ManifestEntry,
-  ManifestSummary,
   McpToken,
   NewAllowedUser,
   Orientation,
@@ -69,7 +65,6 @@ import type {
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
-  ResolvedEntry,
   SaveSchemaInput,
   SchemaActivation,
   SchemaVersion,
@@ -118,7 +113,6 @@ export interface CmsApi {
   readonly content: ContentApi
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
-  readonly manifests: ManifestsApi
   readonly tokens: TokensApi
   readonly users: UsersApi
   readonly graphemes: GraphemesApi
@@ -195,18 +189,6 @@ export interface UploadsApi {
   uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
   uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
-}
-
-export interface ManifestsApi {
-  list(): Promise<ManifestSummary[]>
-  /** Rejects with `ApiError` status 404 when the manifest does not exist. */
-  get(id: string): Promise<ManifestDetail>
-  create(draft: ManifestDraft): Promise<ManifestDetail>
-  update(id: string, draft: ManifestDraft): Promise<ManifestDetail>
-  remove(id: string): Promise<void>
-  validate(entries: readonly ManifestEntry[]): Promise<ResolvedEntry[]>
-  /** The static URL devices use for this manifest. */
-  publicUrl(id: string): string
 }
 
 export interface TokensApi {

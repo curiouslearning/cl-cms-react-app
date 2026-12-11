@@ -4,10 +4,8 @@
  */
 
 export type Role = 'admin' | 'user' | 'contributor'
-export type Channel = 'production' | 'development'
 export type ItemKind = 'engine' | 'core' | 'lang'
 export type Orientation = 'portrait' | 'landscape' | 'auto'
-export type ManifestType = 'language' | 'other'
 export type UserType = 'child' | 'parent' | 'both'
 export type TokenPermission = 'upload' | 'edit'
 
@@ -227,72 +225,6 @@ export interface LanguagePackUpload {
   readonly icon: File
 }
 
-// ── Manifests ────────────────────────────────────────────────────────────────
-
-export interface ManifestEntry {
-  readonly engineSlug: string
-  readonly bookSlug: string | null
-  readonly langCode: string
-  readonly channel: Channel
-  readonly pinnedVersion: number | null
-  readonly title: string | null
-  readonly userType: EntryUserType | null
-  readonly cacheable: boolean
-}
-
-export interface ManifestDraft {
-  readonly type: ManifestType
-  readonly name: string
-  readonly langCode: string | null
-  readonly displayName: string
-  readonly displayNameNative: string
-  readonly description: string
-  readonly enabled: boolean
-  readonly entries: readonly ManifestEntry[]
-}
-
-export interface Manifest extends ManifestDraft {
-  readonly id: string
-  readonly updatedAt: string
-  readonly updatedBy: string | null
-}
-
-export interface ManifestSummary {
-  readonly id: string
-  readonly type: ManifestType
-  readonly name: string
-  readonly langCode: string | null
-  readonly enabled: boolean
-  readonly devOnly: boolean
-  readonly entryCount: number
-  readonly devEntryCount: number
-  readonly brokenEntryCount: number
-  readonly updatedAt: string
-  readonly updatedBy: string | null
-}
-
-export interface ResolvedPack {
-  readonly name: string
-  readonly itemId: string
-  readonly version: number
-  readonly size: number
-  readonly status: Channel
-}
-
-/** Resolution of one manifest entry; index-aligned with `entries`. */
-export interface ResolvedEntry {
-  readonly valid: boolean
-  readonly development: boolean
-  readonly problems: readonly string[]
-  readonly title: string
-  readonly packs: readonly ResolvedPack[]
-}
-
-export interface ManifestDetail {
-  readonly manifest: Manifest
-  readonly resolved: readonly ResolvedEntry[]
-}
-
 // ── Tokens and users ─────────────────────────────────────────────────────────
 
 export interface McpToken {
@@ -315,7 +247,6 @@ export interface AllowedUser {
   readonly id: string
   readonly email: string
   readonly role: Role
-  readonly autoAddManifest: string | null
   readonly note: string | null
   readonly addedBy: string | null
   /** When this allowlist entry was made (or made again). */
@@ -330,7 +261,6 @@ export interface NewAllowedUser {
 
 export interface AllowedUserPatch {
   readonly role?: Role
-  readonly autoAddManifest?: string | null
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────

@@ -211,18 +211,6 @@ describe('mock API: languages', () => {
     await expect(api.languages.seedFromTemplate('en')).resolves.toEqual({ words: 0, sentences: 0 })
   })
 
-  it('refuses a retired language for a new language manifest or a changed manifest language, not for existing ones', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
-    const draft = { type: 'language' as const, name: 'Bengali', langCode: 'bn', displayName: 'Bengali', displayNameNative: 'বাংলা', description: '', enabled: true, entries: [] }
-    await expect(api.manifests.create(draft)).rejects.toMatchObject({ status: 409, message: 'Language "bn" is retired' })
-    const existing = controls.db.manifests.find((m) => m.type === 'language')
-    expect(existing).toBeDefined()
-    if (!existing) return
-    await api.languages.setStatus(existing.langCode ?? '', 'retired')
-    await expect(api.manifests.update(existing.id, { ...existing, name: 'Renamed' })).resolves.toBeDefined()
-    await expect(api.manifests.update(existing.id, { ...existing, langCode: 'bn', entries: [] })).rejects.toMatchObject({ status: 409 })
-  })
-
   it('creates, updates and deletes a language', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     await api.languages.create({ code: ' YO ', displayName: 'Yoruba', displayNameNative: '', description: '' })
@@ -386,7 +374,7 @@ describe('mock API: slugs and uploads', () => {
   })
 
   it('uploads core content and language packs with the server rules', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const { api } = createMockApi({ signedInAs: 'user' })
     const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
 
@@ -399,14 +387,13 @@ describe('mock API: slugs and uploads', () => {
     )
     const lang = await api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'sw', bookSlug: 'moon-song' })
     expect(lang).toMatchObject({ kind: 'lang', languageDisplayName: 'Swahili' })
-
-    const allDev = controls.db.manifests.find((m) => m.name === 'all-development')
-    expect(allDev?.entries).toContainEqual(expect.objectContaining({ engineSlug: 'story-reader', bookSlug: 'moon-song', langCode: 'sw' }))
   })
 
-  it('offers no old publishing namespace (spec 044, US2)', () => {
+  it('offers no old publishing or manifests namespace (spec 044, US2)', () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     expect(Object.keys(api)).not.toContain('publish')
+    expect(Object.keys(api)).not.toContain('manifests')
+    expect(Object.keys(controls.db)).not.toContain('manifests')
     expect(Object.keys(controls)).not.toContain('failNextPublish')
   })
 })

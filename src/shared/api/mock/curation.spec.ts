@@ -1,95 +1,4 @@
-import type { ManifestDraft, ManifestEntry } from '../types'
 import { createMockApi } from './createMockApi'
-
-const entry = (e: Partial<ManifestEntry> & Pick<ManifestEntry, 'engineSlug' | 'langCode'>): ManifestEntry => ({
-  bookSlug: null,
-  channel: 'production',
-  pinnedVersion: null,
-  title: null,
-  userType: null,
-  cacheable: true,
-  ...e,
-})
-
-const draft = (d: Partial<ManifestDraft>): ManifestDraft => ({
-  type: 'other',
-  name: 'study',
-  langCode: null,
-  displayName: '',
-  displayNameNative: '',
-  description: '',
-  enabled: true,
-  entries: [],
-  ...d,
-})
-
-describe('mock API: manifests', () => {
-  it('summarizes manifests with dev and broken counts', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    const list = await api.manifests.list()
-    expect(list.map((m) => m.name)).toEqual(['English', 'Kiswahili', 'all-development', 'hindi-pilot'])
-    expect(list.find((m) => m.name === 'hindi-pilot')).toMatchObject({ entryCount: 2, devEntryCount: 1, brokenEntryCount: 1, devOnly: true })
-    expect(list.find((m) => m.name === 'English')).toMatchObject({ devEntryCount: 0, brokenEntryCount: 0 })
-  })
-
-  it('resolves entries to packs and reports problems', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    const [ok, missingPin, needsCore] = await api.manifests.validate([
-      entry({ engineSlug: 'word-garden', bookSlug: 'the-fox', langCode: 'en' }),
-      entry({ engineSlug: 'feed-the-monster', langCode: 'en', pinnedVersion: 9 }),
-      entry({ engineSlug: 'word-garden', langCode: 'en' }),
-    ])
-    expect(ok).toMatchObject({ valid: true, development: false, title: 'Word Garden — The Fox — English' })
-    expect(ok?.packs.map((p) => p.name)).toEqual(['core', 'book-the-fox', 'lang-en'])
-    expect(missingPin?.problems).toEqual(['Pinned version v9 of lang-en is not stored'])
-    expect(needsCore?.problems).toContain('Engine "word-garden" requires a core')
-  })
-
-  it('picks the latest version of any channel for development entries', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    const [prod, dev] = await api.manifests.validate([
-      entry({ engineSlug: 'feed-the-monster', langCode: 'en' }),
-      entry({ engineSlug: 'feed-the-monster', langCode: 'en', channel: 'development' }),
-    ])
-    expect(prod?.packs.find((p) => p.name === 'lang-en')?.version).toBe(1)
-    expect(dev?.packs.find((p) => p.name === 'lang-en')?.version).toBe(2)
-    expect(dev?.development).toBe(true)
-  })
-
-  it('creates, updates and deletes a manifest', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    const created = await api.manifests.create(draft({ name: ' study ', entries: [entry({ engineSlug: 'feed-the-monster', langCode: 'sw' })] }))
-    expect(created.manifest).toMatchObject({ name: 'study', updatedBy: 'editor@curiouslearning.org' })
-    expect(created.resolved).toHaveLength(1)
-    const updated = await api.manifests.update(created.manifest.id, draft({ name: 'study-2', enabled: false }))
-    expect(updated.manifest).toMatchObject({ name: 'study-2', enabled: false, entries: [] })
-    await api.manifests.remove(created.manifest.id)
-    await expect(api.manifests.get(created.manifest.id)).rejects.toMatchObject({ status: 404 })
-  })
-
-  it('enforces the language manifest rules', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    await expect(api.manifests.create(draft({ name: '' }))).rejects.toThrow('Missing name')
-    await expect(api.manifests.create(draft({ type: 'language', name: 'x' }))).rejects.toThrow('need a language code')
-    await expect(api.manifests.create(draft({ type: 'language', name: 'x', langCode: 'en' }))).rejects.toThrow('already exists')
-    await expect(
-      api.manifests.create(draft({ type: 'language', name: 'Hindi', langCode: 'hi', entries: [entry({ engineSlug: 'feed-the-monster', langCode: 'en' })] })),
-    ).rejects.toThrow('does not match')
-  })
-
-  it('protects the all-development manifest', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
-    await expect(api.manifests.update('mf-all-development', draft({ name: 'all-development' }))).rejects.toThrow('protected')
-    await expect(api.manifests.remove('mf-all-development')).rejects.toThrow('protected')
-  })
-
-  it('points users at all-development when their auto-add manifest is deleted', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
-    await api.manifests.remove('mf-hindi-pilot')
-    const reviewer = (await api.users.list()).find((u) => u.email === 'reviewer@partner.org')
-    expect(reviewer?.autoAddManifest).toBe('mf-all-development')
-  })
-})
 
 describe('mock API: tokens', () => {
   it('creates a token that is shown once and listed by its last four characters', async () => {
@@ -139,11 +48,10 @@ describe('mock API: users', () => {
     expect((await api.users.list()).find((u) => u.email === 'new@example.org')).toMatchObject({
       role: 'contributor',
       note: 'Tester',
-      autoAddManifest: 'mf-all-development',
       addedBy: 'admin@curiouslearning.org',
     })
-    expect(await api.users.update('new@example.org', { role: 'user', autoAddManifest: 'mf-en' })).toMatchObject({ role: 'user', autoAddManifest: 'mf-en' })
-    await expect(api.users.update('new@example.org', { autoAddManifest: 'nope' })).rejects.toThrow('Unknown manifest')
+    expect(await api.users.update('new@example.org', { role: 'user' })).toMatchObject({ role: 'user' })
+    expect((await api.users.list()).find((u) => u.email === 'new@example.org')).not.toHaveProperty('autoAddManifest')
     await api.users.remove('new@example.org')
     expect((await api.users.list()).some((u) => u.email === 'new@example.org')).toBe(false)
   })

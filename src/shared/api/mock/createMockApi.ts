@@ -3,7 +3,7 @@ import type { RevisionPreview, RevisionWarning, Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
-import { mockManifests, mockTokens, mockUsers } from './curation'
+import { mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockLibrary } from './library'
@@ -85,7 +85,6 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     content: mockContent(rt),
     slugs: mockSlugs(rt),
     uploads: mockUploads(rt),
-    manifests: mockManifests(rt),
     tokens: mockTokens(rt),
     users: mockUsers(rt),
     graphemes: mockGraphemes(rt),

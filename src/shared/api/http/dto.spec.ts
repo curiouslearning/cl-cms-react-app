@@ -58,7 +58,6 @@ describe('contract DTO decoders', () => {
     ['a session user without a role', dto.sessionAnswer, { ...fx.signedInJson, user: { email: 'a@b.org', name: null, picture: null } }, '$.user.role'],
     ['a role that is not a string', dto.allowedUser, { ...fx.userJson, role: 3 }, '$.role'],
     ['an engine without an orientation', dto.engine, { ...fx.engineJson, orientation: undefined }, '$.orientation'],
-    ['a manifest entry without a user type field', dto.manifestDetail, { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: undefined }] }, '$.entries[0].userType'],
   ])('rejects %s instead of guessing a default (FR-006)', (_, decoder, json, path) => {
     expect(() => decode(decoder, json)).toThrow(DecodeError)
     expect(() => decode(decoder, json)).toThrow(path)
@@ -133,57 +132,6 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.reservedCore, fx.coreSlugJson)).toEqual({ engineSlug: 'storybook', slug: 'the-lion' })
   })
 
-  it('reads manifest summaries and details, keeping the public URL apart and dropping resolved.entry', () => {
-    expect(decode(dto.manifestSummary, fx.manifestSummaryJson)).toEqual({
-      publicUrl: fx.manifestSummaryJson.publicUrl,
-      value: {
-        id: fx.manifestSummaryJson.id,
-        type: 'language',
-        name: 'Swahili',
-        langCode: 'sw',
-        enabled: true,
-        devOnly: false,
-        entryCount: 1,
-        devEntryCount: 0,
-        brokenEntryCount: 0,
-        updatedAt: fx.T,
-        updatedBy: 'editor@curiouslearning.org',
-      },
-    })
-    const detail = decode(dto.manifestDetail, fx.manifestJson)
-    expect(detail.publicUrl).toBe(fx.manifestSummaryJson.publicUrl)
-    expect(detail.value.manifest).toEqual({
-      id: fx.manifestSummaryJson.id,
-      type: 'language',
-      name: 'Swahili',
-      langCode: 'sw',
-      displayName: 'Swahili',
-      displayNameNative: 'Kiswahili',
-      description: '',
-      enabled: true,
-      entries: [fx.manifestEntryJson],
-      updatedAt: fx.T,
-      updatedBy: 'editor@curiouslearning.org',
-    })
-    expect(detail.value.resolved).toEqual([
-      {
-        valid: true,
-        development: false,
-        problems: [],
-        title: 'Word Garden',
-        packs: [{ name: 'lang-sw', itemId: fx.contentItemJson.id, version: 3, size: 2048, status: 'production' }],
-      },
-    ])
-    expect(decode(dto.validation, { resolved: [fx.resolvedEntryJson], brokenCount: 0, devCount: 0 })).toEqual(
-      detail.value.resolved,
-    )
-  })
-
-  it('keeps an unknown free-text user type in a manifest entry as it is, so saving does not erase it', () => {
-    const json = { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: 'teacher' }] }
-    expect(decode(dto.manifestDetail, json).value.manifest.entries[0]?.userType).toBe('teacher')
-  })
-
   it('reads tokens, splitting a created token into its value and record', () => {
     expect(decode(dto.mcpToken, fx.tokenJson)).toEqual(fx.tokenJson)
     expect(decode(dto.createdToken, fx.createdTokenJson)).toEqual({ token: fx.createdTokenJson.token, record: fx.tokenJson })
@@ -194,7 +142,6 @@ describe('contract DTO decoders', () => {
       id: fx.userJson.id,
       email: 'contributor@curiouslearning.org',
       role: 'contributor',
-      autoAddManifest: fx.manifestSummaryJson.id,
       note: null,
       addedBy: 'admin@curiouslearning.org',
       createdAt: fx.T,
@@ -206,7 +153,6 @@ describe('contract DTO decoders', () => {
     ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
-    ['a manifest without entries', dto.manifestDetail, fx.manifestSummaryJson, '$.entries'],
     ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
     ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
     ['a sound without its audio flag', dto.sound, { ...fx.soundJson, hasAudio: undefined }, '$.hasAudio'],

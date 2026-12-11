@@ -23,7 +23,6 @@ import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
-const ALL_DEVELOPMENT = 'all-development'
 
 /**
  * The session, signed in through the role picker or, when the mock reports the Firebase provider, through the fake
@@ -434,33 +433,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
           upload.versionNotes,
           true, // every language pack carries its icon (spec 019)
         )
-        autoAddToAllDevelopment(rt.db, engine.slug, bookSlug, upload.langCode, rt.nowIso())
         return item
       }),
-  }
-}
-
-/** The protected all-development manifest tracks every uploaded language pack (server behaviour). */
-function autoAddToAllDevelopment(
-  db: MockDb,
-  engineSlug: string,
-  bookSlug: string | null,
-  langCode: string,
-  now: string,
-): void {
-  const index = db.manifests.findIndex((m) => m.type === 'other' && m.name === ALL_DEVELOPMENT)
-  const manifest = db.manifests[index]
-  if (!manifest) return
-  const present = manifest.entries.some(
-    (e) => e.engineSlug === engineSlug && e.bookSlug === bookSlug && e.langCode === langCode,
-  )
-  if (present) return
-  db.manifests[index] = {
-    ...manifest,
-    updatedAt: now,
-    entries: [
-      ...manifest.entries,
-      { engineSlug, bookSlug, langCode, channel: 'development', pinnedVersion: null, title: null, userType: null, cacheable: true },
-    ],
   }
 }

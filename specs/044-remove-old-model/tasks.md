@@ -46,7 +46,7 @@ new wording) are written first and seen failing.
   `http/publish.ts`, the delivery DTOs and types, `memory.publicBaseUrl`, the mock's `mockPublish`, `db.delivery`, the
   runtime's `touch()` and the controls' publish failure. Tests first: the namespace lists in `createHttpApi.spec.ts`
   and `createMockApi.spec.ts`.
-- [ ] T005 [US2] [US3] Remove the manifests client and `autoAddManifest`/`autoAddedTo`: `CmsApi.manifests`,
+- [X] T005 [US2] [US3] Remove the manifests client and `autoAddManifest`/`autoAddedTo`: `CmsApi.manifests`,
   `http/manifests.ts`, `memory.manifestUrls`, `sessionGuard`, the manifest DTOs and types, the mock's
   `mockManifests`, `db.manifests`, seeded manifests and auto-add to "all-development"; `autoAddManifest` in
   `AllowedUser`, `AllowedUserPatch`, `http/users.ts`, the mock users and fixtures; `autoAddedTo` in

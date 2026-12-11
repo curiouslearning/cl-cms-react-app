@@ -21,7 +21,6 @@ describe('HTTP users (US2)', () => {
         id: fx.userJson.id,
         email,
         role: 'contributor',
-        autoAddManifest: fx.manifestSummaryJson.id,
         note: null,
         addedBy: 'admin@curiouslearning.org',
         createdAt: fx.T,
@@ -47,8 +46,7 @@ describe('HTTP users (US2)', () => {
   it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
     const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
     await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
-    await users.update(email, { autoAddManifest: null })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }, { autoAddManifest: null }])
+    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }])
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
   })
 

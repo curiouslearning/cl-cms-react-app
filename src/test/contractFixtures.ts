@@ -98,48 +98,6 @@ export const reservedEngineJson = {
 
 export const coreSlugJson = { engineSlug: 'storybook', slug: 'the-lion', createdBy: null, createdAt: T }
 
-export const manifestEntryJson = {
-  engineSlug: 'wordgarden',
-  bookSlug: null,
-  langCode: 'sw',
-  channel: 'production',
-  pinnedVersion: null,
-  title: null,
-  userType: null,
-  cacheable: true,
-}
-
-export const resolvedEntryJson = {
-  entry: manifestEntryJson,
-  valid: true,
-  development: false,
-  problems: [],
-  title: 'Word Garden',
-  packs: [{ name: 'lang-sw', itemId: contentItemJson.id, version: 3, size: 2048, status: 'production' }],
-}
-
-export const manifestSummaryJson = {
-  id: '7a2b3c40-0000-4000-8000-000000000002',
-  type: 'language',
-  name: 'Swahili',
-  langCode: 'sw',
-  displayName: 'Swahili',
-  displayNameNative: 'Kiswahili',
-  description: '',
-  enabled: true,
-  devOnly: false,
-  protected: false,
-  entryCount: 1,
-  devEntryCount: 0,
-  brokenEntryCount: 0,
-  publicUrl: 'https://public.example.org/static/manifests/7a2b3c40-0000-4000-8000-000000000002.json',
-  updatedBy: 'editor@curiouslearning.org',
-  updatedAt: T,
-  createdAt: T,
-}
-
-export const manifestJson = { ...manifestSummaryJson, entries: [manifestEntryJson], resolved: [resolvedEntryJson] }
-
 export const tokenJson = {
   id: '8b3c4d50-0000-4000-8000-000000000003',
   ownerEmail: 'editor@curiouslearning.org',
@@ -157,7 +115,8 @@ export const userJson = {
   role: 'contributor',
   note: null,
   addedBy: 'admin@curiouslearning.org',
-  autoAddManifest: manifestSummaryJson.id,
+  // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
+  autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
 }
 
