@@ -75,7 +75,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
 ## Phase 5: Polish
 
 - [X] T007 `CHANGELOG.md`: an entry under `[Unreleased]` → Changed, with a link to this folder.
-- [ ] T008 Run `npm run verify` and `npm run test:coverage`; generate `specs/047-user-deactivation/test-plan.md` from
+- [X] T008 Run `npm run verify` and `npm run test:coverage`; generate `specs/047-user-deactivation/test-plan.md` from
   `.specify/templates/test-plan-template.md` with their results (final task).
 
 ## Dependencies
