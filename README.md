@@ -46,7 +46,6 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.failNext('Boom')` | The next API call fails with "Boom" (a server error) |
 | `cmsMock.failNextNetwork()` | The next API call fails as if the server could not be reached |
 | `cmsMock.setOffline(true)` | Every API call fails as if the server were down, until `cmsMock.setOffline(false)` |
-| `cmsMock.failNextPublish('R2 down')` | The next publish to PUBLIC fails |
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.setProvider('firebase')` + reload | The sign-in screen shows "Sign in with Google" (a fake; `'mock'` brings the role picker back) |
 | `cmsMock.nextGoogleSignIn({ email: 'stranger@example.org' })` | The next Google sign-in uses that account (not on the list: "isn't allowed") |

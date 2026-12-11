@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.5 (old publishing model removed) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.3 · DEVSPEC v0.5 · UISPEC v0.4
+**Status:** v0.6 (coverage floor, contract and layer checks) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.4 · DEVSPEC v0.6 · UISPEC v0.4
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -62,13 +62,13 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
 (`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 123 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 126 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 107 | 1049 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 189 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 108 | 1053 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 195 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 71 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 7 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
@@ -77,8 +77,8 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 292 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
-| Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **231** | **2108** |
+| Test environment and contract fixtures | `src/test/` | 2 | 9 |
+| **Total** | | **233** | **2122** |
 
 Checks outside Jest:
 
@@ -104,10 +104,10 @@ needed for any Jest spec: every spec runs on the mock or the fake `fetch`.
 | `npm test` | All Jest specs |
 | `npx jest <path>` | One file or folder, e.g. `npx jest src/features/publish` |
 | `npm run test:watch` | Jest in watch mode |
-| `npm run test:coverage` | Jest with a coverage report (`collectCoverageFrom`: `src/**/*.{ts,tsx}` except specs, `src/test/**` and `src/main.tsx`); no threshold |
+| `npm run test:coverage` | Jest with a coverage report (`collectCoverageFrom`: `src/**/*.{ts,tsx}` except specs, `src/test/**`, any `test/` folder, `testHosts.tsx` and `src/main.tsx`); fails below 80% statements, branches, functions or lines |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Each gate alone |
 | `npm run size` | Runs `vite build` again, then checks the chunk graph and the 150 kB initial-JS budget (the argument in `package.json`) |
-| `npm run verify` | lint → typecheck → test → build → size, stopping at the first failure; run before every commit, fast mode excepted (section 6; `CLAUDE.md`, `AGENTS.md`) |
+| `npm run verify` | lint → typecheck → test with coverage (`test:coverage`) → build → size, stopping at the first failure; run before every commit, fast mode excepted (section 6; `CLAUDE.md`, `AGENTS.md`) |
 | `bash scripts/ci/test-ci.sh` | The CI scripts' self-test (needs `npm ci`; imports Vite) |
 | `npm run smoke:prod` | Optional real-browser check (needs Edge or Chrome installed; port 4179) |
 | `node scripts/web-image/check-server.mjs --url <base>` | Against a running web container only |
@@ -136,7 +136,8 @@ and concurrency above (section 12).
 
 - **Before a commit:** `npm run verify` exits 0. That means: oxlint reports no error (warnings, such as
   `react/only-export-components`, do not fail it); `tsc -b` reports no error; every Jest spec passes with none
-  skipped or focused (`AGENTS.md` forbids `.skip` and `.only`); `vite build` succeeds; the chunk graph has no cycle
+  skipped or focused (`AGENTS.md` forbids `.skip` and `.only`) and coverage is at least 80% on statements, branches,
+  functions and lines; `vite build` succeeds; the chunk graph has no cycle
   and no chunk statically imports a lazy one; initial JS is at most 150 kB gzip as Vite reports it.
 - **Accessibility:** zero axe violations on every page and dialog checked (section 8). A new page or dialog is
   expected to get a `jest-axe` check (`AGENTS.md` §3).
@@ -147,25 +148,28 @@ and concurrency above (section 12).
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green.
-- **Coverage:** no threshold is set. `npm run test:coverage` figures are recorded in each feature's
-  `specs/<###>/test-plan.md` (constitution, "test-plan.md") but nothing fails on them.
+- **Coverage:** at least 80% on statements, branches, functions and lines, the API's floor (spec 076). The floor is
+  in `jest.config.js` and applies whenever coverage is collected, so `npm run test:coverage` and `verify` fail below
+  it; `npm test` and a partial run with no coverage are not held to it. The figures are also recorded in each
+  feature's `specs/<###>/test-plan.md` (constitution, "test-plan.md").
 - **A finished feature:** its `specs/<###>/test-plan.md` exists with a traceability matrix and a manual checklist
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
 
-Git Issue #44 (`specs/044-remove-old-model`, 2026-12-11) ran the steps of `npm run verify` one after another on macOS
-(load average about 3), at `9d6fe28` (the last code commit; later commits change documents only): lint, typecheck,
-`npx jest --coverage --maxWorkers=2`, build and size, all passing:
+Git Issue #76 (`specs/076-web-test-gates`, 2026-12-11) ran the tests with coverage on macOS after its last code commit
+(`505c066`; later commits change documents only), with `npx jest --coverage --maxWorkers=2`, all passing; its
+`test-plan.md` has the full `verify` run at the branch tip:
 
 | Measure | Result |
 |---|---|
-| Test suites | 231 passed, 231 total |
-| Tests | 5024 passed, 5024 total |
-| Coverage (no threshold set) | statements 91.01%, branches 83.19%, functions 92.61%, lines 92.97% |
-| Initial JS (size gate) | 137.76 kB of 150 kB |
+| Test suites | 233 passed, 233 total |
+| Tests | 5099 passed, 5099 total |
+| Coverage (floor 80%) | statements 90.99%, branches 83.23%, functions 92.58%, lines 92.95% |
 
-The removal took away 13 suites and 245 tests. Before it, Git Issue #47 (`specs/047-user-deactivation`) passed the same
+Branches is the closest to the floor. Before it, Git Issue #44 (`specs/044-remove-old-model`) passed the same steps with
+231 suites and 5024 tests (statements 91.01%, branches 83.19%, functions 92.61%, lines 92.97%; 137.76 kB of 150 kB);
+that removal took away 13 suites and 245 tests. Before that, Git Issue #47 (`specs/047-user-deactivation`) passed the same
 steps on an idle machine with 244 suites and 5269 tests (statements 91.06%, branches 83.39%, functions 92.61%, lines
 93.07%; 138.03 kB). The suite is sensitive to machine load: run next to another test suite, several app-level specs
 time out (#47's first run, at load average 55 to 88, had 14 such timeouts in suites it did not touch).
@@ -196,7 +200,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google), a late 401 from a previous session |
-| `src/app/focus.spec.tsx` | 1 (`it.each`, 5 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users |
+| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 10 | Signing out, signed-in person and header; no old delivery status on any page (spec 044) |
 | `src/app/layout/SideNav.spec.tsx` | 12 | Menu groups and items per role |
@@ -214,7 +218,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/architecture.spec.ts` | 3 | Every source file imports other features only through their `index.ts` |
+| `src/app/architecture.spec.ts` | 7 | Every source file imports other features only through their `index.ts`; `shared/` imports neither `features/` nor `app/`; a feature's `model/` files import no React, React DOM or React Router (spec 076) |
 | `src/app/styling.spec.ts` | 7 | MUI only: no Tailwind, `cn()`, lucide or Radix; no former styling packages or files |
 | `src/app/fonts.spec.ts` | 4 | System font stacks; no web font request; no `@fontsource` |
 | `src/app/theme.spec.tsx` | 15 | Theme tokens, light and dark schemes, WCAG AA contrast, component overrides (supports R-46) |
@@ -227,7 +231,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/gates.spec.ts` | 2 | `verify` runs lint, typecheck, test, build, size in that order; the budget is 150 kB |
+| `src/app/gates.spec.ts` | 4 | `verify` runs lint, typecheck, test with coverage, build, size in that order; the 80% coverage floor; spec files and test helpers are not counted as source; the budget is 150 kB |
 | `src/app/prefetch.spec.ts` | 4 | Idle-time `<link rel="prefetch">` hints; never imports code |
 | `src/build/chunkGraph.spec.ts` | 4 | Chunk parsing, cycle and lazy-import detection |
 | `src/build/prefetchManifest.spec.ts` | 3 | Prefetch manifest; no old Manifests section warmed (spec 044) |
@@ -245,7 +249,12 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts`; nothing compares them with the API's `docs/openapi.yaml`.
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (4 blocks; 38 fixtures) validates each one
+against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
+schemas, refuses a broken fixture, and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The snapshot is
+refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`. Two error codes the API
+answers, `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID`, are missing from the contract's `Error` enum; the check sets
+them aside and fails once the API adds them (spec 076).
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
@@ -336,7 +345,7 @@ references, versions). They test the mock, not the API.
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
 | `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 4 | Filters and table text (R-13) |
 | `components/SnapshotAction.spec.tsx` | 5 | Take a snapshot (R-14) |
-| `model/libraryParams.spec.ts`, `model/assetTypes.spec.ts`, `model/assetRules.spec.ts`, `model/duration.spec.ts`, `model/rowText.spec.ts`, `model/useAudioPlayback.spec.tsx` | 12, 3, 4, 2, 1, 5 | URL state, tabs, field rules, durations, playback |
+| `model/libraryParams.spec.ts`, `model/assetTypes.spec.ts`, `model/assetRules.spec.ts`, `model/duration.spec.ts`, `model/rowText.spec.ts`, `components/useAudioPlayback.spec.tsx` | 12, 3, 4, 2, 1, 5 | URL state, tabs, field rules, durations, playback |
 
 ## 20. Feature `graphemes` (R-10, R-11) [auto]
 
@@ -377,9 +386,8 @@ references, versions). They test the mock, not the API.
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
 | `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions (R-18, R-26) |
+| `components/UploadPage.spec.tsx` | 4 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) |
 | `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
-
-`UploadPage.tsx` has no spec of its own; it is reached through the app-level specs (sections 8, 9).
 
 ## 25. Feature `apps` (R-22, R-23, R-24) [auto]
 
@@ -497,7 +505,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 Section 10 (architecture, styling, fonts, docs, start-up graph, dev server), section 11 (size and chunk graph),
 section 12 (workflows, web image, CI scripts) check engineering rules from the constitution and specs 004, 006, 012,
-014 and 015. The PRD names only the accessibility gate and "no coverage threshold" for the web repo (PRD §6); none
+014, 015 and 076. The PRD names the accessibility gate and the 80% coverage floor for the web repo (PRD §6); none
 of these checks has a matching R-id.
 
 ## 34. Hand-run checks [manual]
@@ -505,24 +513,25 @@ of these checks has a matching R-id.
 | Check | Procedure | When |
 |---|---|---|
 | Production smoke | `npm run smoke:prod`: mock-mode build, `vite preview` on 4179, headless Edge or Chrome; `/sign-in` heading, "Sign in as admin", Languages heading and the "Sections" navigation, at least one prefetch hint, no uncaught page errors | Before handing over a build (`README.md`); not in `verify` or CI |
-| Web image behaviour | `docs/deploy.md` steps: `caddy validate` and `caddy fmt --diff`, build and run read-only, wait for healthy, `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` (13 `check(` calls by grep; the doc reports 25 checks), then `curl` spot checks | When the image or Caddyfile changes |
+| Web image behaviour | `docs/deploy.md` steps: `caddy validate` and `caddy fmt --diff`, build and run read-only, wait for healthy, `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` (25 checks from 12 `check(` calls, some in loops; grep finds 13 because it also matches the definition), then `curl` spot checks | When the image or Caddyfile changes |
 | Feature walk-throughs | `specs/<###>/quickstart.md` (for example `specs/025-publish-history/quickstart.md`): `npm run dev` on the mock, sign in per role, follow the numbered steps | When a feature is built or reviewed |
-| Manual and exploratory checklists | Section "Manual & Exploratory Checklist" in each `specs/<###>/test-plan.md` (screen reader, visual, cross-browser). Spec 025's says manual checks were not run | Per feature, by hand |
-| Mock failure controls | `cmsMock.failNext()`, `failNextNetwork()`, `setOffline()`, `failNextPublish()`, `expireSession()`, `setProvider('firebase')`, `nextGoogleSignIn()`, `reset()` in the browser console (`README.md`) | Manual QA of error states |
+| Manual and exploratory checklists | Section "Manual & Exploratory Checklist" in each `specs/<###>/test-plan.md` (screen reader, visual, cross-browser). Spec 025's were run on the mock on 2026-12-11 (`specs/076-web-test-gates/manual-checks.md`): keyboard only, focus, the amber banner's and problems' contrast in light and dark (at least 6.24:1) and the 360px layout pass; a screen reader, "Show more revisions" (the mock has under a page) and the deployed test API were not run | Per feature, by hand |
+| Mock failure controls | `cmsMock.failNext()`, `failNextNetwork()`, `setOffline()`, `expireSession()`, `setProvider('firebase')`, `nextGoogleSignIn()`, `reset()` in the browser console (`README.md`) | Manual QA of error states |
 | Against the real API | `VITE_API_MODE=http`, `npm run dev` on 5712 with the API on 5713 (`README.md`) | By hand only; no automated test runs the web app against the API |
 
 ## 35. Gaps [not automated]
 
 - **No end-to-end browser tests.** Jest runs in jsdom; the only real-browser check (`smoke:prod`) is optional and
   covers sign-in and Languages only.
-- **No test against the real API.** UI specs use the mock; HTTP specs use hand-copied fixtures that say they follow
-  `docs/openapi.yaml` v0.3.0, while the API's contract is now v0.4.0. No test compares the two.
-- **No coverage threshold.** `test:coverage` reports only.
+- **No test against the real API.** UI specs use the mock; HTTP specs use hand-copied fixtures, checked against a
+  snapshot of the contract's schemas (v0.4.0, section 13) but not against a running API. The snapshot is refreshed by
+  hand when the contract changes.
+- **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
 - **Requirements screens.** `RequirementsPage`, `RequirementVersionsPage` and `RequirementsBuilderPage` have no spec
   and no axe check; their HTTP methods (`get`, `versions`, `version`, `save`, `activate`, `log`, `check`, `dryRun`,
   `importFile` in `src/shared/api/http/requirements.ts`) are not tested (R-26, R-27).
 - **Removing superseded versions** (R-19): no web screen or test found.
-- **Visible focus** is checked on 5 pages only (`focus.spec.tsx`); axe covers 19 URLs, not the requirements screens.
+- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 20 URLs, not the requirements screens.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
 - **Screen readers, real browsers, narrow screens on devices**: by hand only, per feature test plans.
 - **Lint warnings** do not fail `verify`.
@@ -535,3 +544,4 @@ of these checks has a matching R-id.
 - 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.
 - 2026-12-11 — George Dzavashvili — Users (Git Issue #47): section 29 has 10 cases (deactivate, re-add, never "Remove"), the mock's `curation.spec.ts` 23, the R-03 row, the inventory counts, and the verify run of the change under load.
 - 2026-12-11 — George Dzavashvili — The old publishing model's specs are gone (spec 044, Git Issue #44): the inventory counts, the HTTP, mock, publish, inventory and manifests rows, the R-35 to R-37 coverage (now "not served") and the pass count follow.
+- 2026-12-11 — George Dzavashvili — Test gates (spec 076, Git Issue #76): the 80% coverage floor in `verify`, the contract fixture check (v0.4.0), the `shared/` and `model/` rules, four more focus pages, the Upload page's spec, spec 025's hand-run checks and the web image count; the inventory counts and the pass count follow.

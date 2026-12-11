@@ -61,7 +61,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 - [X] T008 Update `docs/specs/DEVSPEC.md`: the import rules (§3.2), the feature folder note on hooks (§3.1), the
   scripts and gates (§30.1), the contract version; version, date, change log.
-- [ ] T009 Update `docs/specs/TESTSPEC.md`: the inventory counts, the new specs (§9, §10, §11, §13, §24), the
+- [X] T009 Update `docs/specs/TESTSPEC.md`: the inventory counts, the new specs (§9, §10, §11, §13, §24), the
   coverage floor (§6, §35), the contract check (§13, §35), the hand-run checks and the web image count (§34),
   the focus gap (§35); version, date, change log. PRD and UISPEC are unchanged.
 - [ ] T010 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
