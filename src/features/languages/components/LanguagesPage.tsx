@@ -75,7 +75,7 @@ export function LanguagesPage() {
       await api.languages.remove(language.code)
       toast.show(`Language "${language.code}" deleted`)
       result.reload()
-      // The header's picker drops it now, not at the next navigation (spec 007, T036).
+      // The header's picker drops it now (spec 007, T036; spec 077: navigation no longer refreshes it).
       refreshLanguages()
     } catch (e) {
       toast.show(errorMessage(e), 'error')

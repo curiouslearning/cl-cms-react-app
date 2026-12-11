@@ -87,7 +87,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 ## Phase 5: User Story 5 - The language list is not fetched on every page change (P3)
 
-- [ ] T014 [US5] `src/features/current-language/components/CurrentLanguageProvider.tsx`: no refetch on navigation;
+- [X] T014 [US5] `src/features/current-language/components/CurrentLanguageProvider.tsx`: no refetch on navigation;
   refetch when the document becomes visible again (`visibilitychange`). Tests in `LanguageSelector.spec.tsx` (the two
   "at the next navigation" cases become "when the person comes back to the tab", plus "moving between pages does not
   request the list again") (US5-1 to US5-3).
