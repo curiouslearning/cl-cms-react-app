@@ -30,7 +30,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   with "Try again loading the content versions" calling `result.reload`. Test in `InventoryPage.spec.tsx` (US1-3).
 - [X] T003 [P] [US1] Upload retry: `src/features/upload/components/UploadPage.tsx` shows `LoadFailure` with "Try again
   loading the upload forms". New `src/features/upload/components/UploadPage.spec.tsx` (US1-4).
-- [ ] T004 [P] [US1] Users retry: `src/features/users/components/UsersPage.tsx` shows `LoadFailure` with "Try again
+- [X] T004 [P] [US1] Users retry: `src/features/users/components/UsersPage.tsx` shows `LoadFailure` with "Try again
   loading the users". Test in `UsersPage.spec.tsx` (US1-5).
 
 ---

@@ -72,4 +72,14 @@ describe('UsersPage (US8)', () => {
     await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
   })
+
+  it('offers to try again when the users fail to load (spec 077, US1)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(api.users, 'list').mockRejectedValueOnce(new Error('Users are unavailable'))
+    renderAppWithApi(api, { url: '/users' })
+    expect(await screen.findByText('Users are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the users' }))
+    expect(await (await region('Allowed users')).findByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('Users are unavailable')).not.toBeInTheDocument()
+  })
 })
