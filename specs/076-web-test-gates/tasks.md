@@ -63,7 +63,9 @@ catch; checks of existing behaviour that pass on first run say so in their commi
   scripts and gates (§30.1), the contract version; version, date, change log.
 - [X] T009 Update `docs/specs/TESTSPEC.md`: the inventory counts, the new specs (§9, §10, §11, §13, §24), the
   coverage floor (§6, §35), the contract check (§13, §35), the hand-run checks and the web image count (§34),
-  the focus gap (§35); version, date, change log. PRD and UISPEC are unchanged.
+  the focus gap (§35); version, date, change log. UISPEC is unchanged.
+- [X] T012 Update `docs/specs/PRD.md` §6: the 80% coverage floor replaces "No coverage threshold is set" (found while
+  writing T009; numbered last to keep the earlier ids); version, date, change log.
 - [ ] T010 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
 
 ## Phase 6: Polish
@@ -73,4 +75,4 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008–T009 → T010 → T011. Run one at a time (the user's load rule).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008–T009 → T012 → T010 → T011. Run one at a time (the user's load rule).
