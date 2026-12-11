@@ -25,7 +25,7 @@ async function expectNoViolations() {
   expect(await axe(document.body)).toHaveNoViolations()
 }
 
-/** Waits for a section's heading and for its data and the delivery banner to finish loading. */
+/** Waits for a section's heading and for its data to finish loading. */
 async function sectionReady(title: string) {
   await screen.findByRole('heading', { level: 1, name: title })
   await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())

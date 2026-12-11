@@ -10,7 +10,7 @@ import { AppLayout } from './AppLayout'
 
 /**
  * Everything a signed-in visit needs and a signed-out one doesn't (spec 004, T038): the header, side navigation,
- * delivery status, toasts, confirmations and the chosen language (spec 007). `routes.tsx` loads it on demand after the session check, so the
+ * toasts, confirmations and the chosen language (spec 007). `routes.tsx` loads it on demand after the session check, so the
  * start-up bundle holds only the providers, guards, session check and the error and unavailable screens. Once it
  * renders, it prefetches the confirmation dialog and the person's sections while the browser is idle.
  */

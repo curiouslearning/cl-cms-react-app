@@ -25,7 +25,7 @@ new wording) are written first and seen failing.
 
 ## Phase 1: User Story 1 - no delivery polling (P1)
 
-- [ ] T001 [US1] Remove the old delivery banner and its polling: `DeliveryStatusProvider`, `DeliveryBanner`,
+- [X] T001 [US1] Remove the old delivery banner and its polling: `DeliveryStatusProvider`, `DeliveryBanner`,
   `delivery-context`, `useDeliveryActions`, `model/deliveryModel` (and their specs) from `src/features/publish`;
   `DeliveryBannerSlot` (and spec) from `src/app/layout`; `AppLayout` renders the page without them; the publish
   `index.ts` exports only the page. Tests first: `AppLayout.spec.tsx` (a signed-in page makes no `publish.status`

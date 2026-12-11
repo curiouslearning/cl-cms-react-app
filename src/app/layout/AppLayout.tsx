@@ -6,12 +6,10 @@ import { useTheme } from '@mui/material/styles'
 import { Outlet, useLocation } from 'react-router'
 
 import { useCurrentUser, useSession } from '@/features/auth'
-import { DeliveryStatusProvider } from '@/features/publish'
 import { errorMessage, SessionExpiredError } from '@/shared/api'
 import { LoadState } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { DeliveryBannerSlot } from './DeliveryBannerSlot'
 import { SidebarUserCard } from './SidebarUserCard'
 import { NAV_DRAWER_ID, SIDEBAR_WIDTH, SideNav, SideNavContent } from './SideNav'
 import { SkipLink } from './SkipLink'
@@ -72,12 +70,7 @@ export function AppLayout() {
         <TopBar menuOpen={navOpen} onMenuClick={() => setNavOpen(true)} />
         <Box component="main" id="main-content" tabIndex={-1} sx={{ '&:focus, &:focus-visible': { outline: 'none' }, boxSizing: 'border-box', width: '100%', maxWidth: 1296, p: '28px', minWidth: 0 }}>
           <Suspense fallback={<LoadState />}>
-            <DeliveryStatusProvider>
-              <DeliveryBannerSlot />
-              <Suspense fallback={<LoadState />}>
-                <Outlet />
-              </Suspense>
-            </DeliveryStatusProvider>
+            <Outlet />
           </Suspense>
         </Box>
       </Box>

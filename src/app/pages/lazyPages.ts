@@ -14,8 +14,8 @@ import {
 } from './sectionLoaders'
 
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
-// shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page and the delivery
-// banner are lazy in their own feature entries.
+// shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page is lazy in its own
+// feature entry.
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
 // Spec 024 (CLT-214): a language's page, in the languages chunk.
@@ -42,7 +42,7 @@ export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) =>
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**
- * The signed-in shell (header, navigation, delivery status, toasts, confirmations), loaded after the session check
+ * The signed-in shell (header, navigation, toasts, confirmations), loaded after the session check
  * (T038). If its code can't be downloaded, the page-level error screen offers a reload.
  */
 export const SignedInShell = lazy(() => import('../layout/SignedInShell'))
