@@ -48,7 +48,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   before following a link to another address and, after Discard, navigates (replacing the marked entry);
   `src/app/layout/SignedInShell.tsx` mounts `UnsavedChangesProvider` inside `ConfirmProvider`. Tests in
   `src/app/layout/SideNav.spec.tsx` (US2-1 to US2-4).
-- [ ] T007 [US2] Builders use the guard: `src/features/apps/components/SchemaBuilderPage.tsx` and
+- [X] T007 [US2] Builders use the guard: `src/features/apps/components/SchemaBuilderPage.tsx` and
   `src/features/requirements/components/RequirementsBuilderPage.tsx` call `useUnsavedChanges` (replacing their own
   `beforeunload` effects, same descriptions as their own-link confirmations). Test through the whole app in
   `src/app/shell.spec.tsx`: an edited schema, then "Languages" in the sidebar asks "Discard your changes?".

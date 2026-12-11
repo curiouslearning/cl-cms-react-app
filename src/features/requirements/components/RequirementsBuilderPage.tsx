@@ -28,6 +28,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
+import { useUnsavedChanges } from '@/shared/ui/unsaved-changes'
 
 import {
   ASSET_TYPE_LABELS,
@@ -410,12 +411,8 @@ function BuilderForm({
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
 
-  useEffect(() => {
-    if (!dirty) return undefined
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  // Closing the tab, the sidebar and browser Back ask before the edits are lost (spec 077, US2).
+  useUnsavedChanges(dirty, 'Your edits to this list are not saved.')
 
   const rules = () => drafts.map(ruleOf)
 
