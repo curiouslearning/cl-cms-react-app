@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError, type Role } from '@/shared/api'
+import { ApiError, type ActivityLangDetail, type LanguageAppAssetCheck, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
@@ -216,5 +216,108 @@ describe('ActivityLibraryPage: a book (Git Issue #46, US3)', () => {
     render('/activity-library?engine=word-garden&book=nope')
     await screen.findByRole('complementary', { name: 'Details' })
     expect(await within(details()).findByText('“nope” isn’t a book of Word Garden.')).toBeInTheDocument()
+  })
+})
+
+/** A language tier as the API answers it, with a check that has a failing item. */
+const library: LanguageAppAssetCheck = {
+  appId: 'word-garden:the-fox::sw',
+  engine: 'word-garden',
+  book: 'the-fox',
+  title: 'The Fox',
+  status: 'blocking',
+  message: null,
+  rules: [
+    { key: 'letters', label: 'Letters with sounds', assetType: 'grapheme', needed: 20, matching: 18, passing: 17, short: 3, status: 'blocking', note: null, failing: [{ key: 'sw.grapheme.ng', text: 'ng', failed: [{ type: 'audioRequired', severity: 'blocking', measured: null }] }] },
+    { key: 'words', label: 'Words', assetType: 'word', needed: 5, matching: 9, passing: 9, short: 0, status: 'complete', note: null, failing: [] },
+  ],
+}
+const tier: ActivityLangDetail = {
+  engine: { slug: 'word-garden', title: 'Word Garden', kind: 'book-player' },
+  book: { slug: 'the-fox', title: 'The Fox' },
+  language: { code: 'sw', displayName: 'Swahili' },
+  versions: [{ id: 'l2', version: 2, versionNotes: 'New audio', size: 2048, packBytes: null, fileCount: null, hasIcon: true, uploadedBy: null, createdAt: '2026-12-01T10:00:00.000Z' }],
+  app: { appKey: 'word-garden:the-fox', state: 'on', title: 'The Fox', visible: false, problems: [{ code: 'missing-icon', pack: { id: 'l2', kind: 'lang', version: 2 } }], packs: [] },
+  library,
+}
+
+function renderTier(answer: Partial<ActivityLangDetail> | Error, url = '/activity-library?engine=word-garden&book=the-fox&language=sw') {
+  const mock = createMockApi({ signedInAs: 'contributor' })
+  const spy = jest.spyOn(mock.api.activityLibrary, 'language')
+  if (answer instanceof Error) spy.mockRejectedValue(answer)
+  else spy.mockResolvedValue({ ...tier, ...answer })
+  return { ...render(url, 'contributor', mock), spy }
+}
+
+describe('ActivityLibraryPage: a language tier (Git Issue #46, US4)', () => {
+  it('shows the tier’s versions and its app, and why the next Publish doesn’t ship it', async () => {
+    const { spy } = renderTier({})
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Swahili (sw)' })).toBeInTheDocument()
+    expect(spy).toHaveBeenCalledWith('word-garden', 'sw', 'the-fox')
+    expect(details()).toHaveTextContent('The Fox · Word Garden')
+    const app = part('App')
+    expect(app).toHaveTextContent('TitleThe Fox')
+    expect(app).toHaveTextContent('StateOn')
+    expect(app).toHaveTextContent('Next PublishDoesn’t ship it')
+    expect(within(app).getByRole('list', { name: 'Problems' })).toHaveTextContent('Language pack v2 has no icon')
+    expect(within(app).getByRole('link', { name: 'Swahili’s app list' })).toHaveAttribute('href', '/languages/sw')
+    expect(rowsOf(part('Language versions'))).toHaveLength(1)
+  })
+
+  it('shows the library check per rule, with the failing items behind a toggle named after the rule', async () => {
+    const user = userEvent.setup()
+    renderTier({})
+    await screen.findByRole('complementary', { name: 'Details' })
+    const check = await within(details()).findByRole('region', { name: 'Library check' })
+    expect(check).toHaveTextContent('Blocking')
+    const rows = rowsOf(check)
+    expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 7).map((c) => c.textContent))).toEqual([
+      ['Letters with sounds', 'Letters', '20', '18', '17', '3', 'Blocking'],
+      ['Words', 'Words', '5', '9', '9', '0', 'Complete'],
+    ])
+    const toggle = within(check).getByRole('button', { name: 'Show 1 failing item: Letters with sounds' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(within(check).getByRole('button', { name: 'Hide 1 failing item: Letters with sounds' })).toHaveAttribute('aria-expanded', 'true')
+    expect(check).toHaveTextContent('ng sw.grapheme.ng fails: no audio')
+  })
+
+  it('says nothing is checked when no list is in use', async () => {
+    renderTier({ library: { ...library, status: 'no-requirements', rules: [] } })
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('region', { name: 'Library check' })).toHaveTextContent(
+      'Neither the game nor this book has a requirements list in use, so nothing is checked.',
+    )
+  })
+
+  it('says there is no check when the language isn’t listed or has no app for the game', async () => {
+    renderTier({ app: null, library: null })
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('region', { name: 'App' })).toHaveTextContent('This language’s app list has no app for it.')
+    expect(part('Library check')).toHaveTextContent('No check: the language isn’t in the languages list, or has no app for this game.')
+  })
+
+  it('says why the check couldn’t run', async () => {
+    renderTier({ library: { ...library, status: 'check-failed', message: 'The library could not be read', rules: [] } })
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('region', { name: 'Library check' })).toHaveTextContent(
+      'The check couldn’t run: The library could not be read',
+    )
+  })
+
+  it('says a tier the API has no versions for has none', async () => {
+    renderTier(new ApiError('No versions', 404), '/activity-library?engine=feed-the-monster&language=zu')
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByText('No “zu” versions for this game.')).toBeInTheDocument()
+  })
+
+  it('reads a game’s tier from the mock, and has no accessibility violations with a tier picked', async () => {
+    const { container } = render('/activity-library?engine=feed-the-monster&language=en')
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'English (en)' })
+    expect(part('App')).toHaveTextContent('Next PublishShips it')
+    expect(part('Library check')).toHaveTextContent('The game has no requirements list in use, so nothing is checked.')
+    expect(await axe(container)).toHaveNoViolations()
   })
 })

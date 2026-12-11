@@ -3,6 +3,7 @@ import { Muted } from '@/shared/ui/layout'
 import type { Pick } from '../model/activityLibrary'
 import { BookDetail } from './BookDetail'
 import { EngineDetail } from './EngineDetail'
+import { LanguageDetail } from './LanguageDetail'
 
 /** The detail panel's content for the pick (Git Issue #46): an engine, a book or a language tier. */
 export function ActivityDetail({ pick }: { readonly pick: Pick }) {
@@ -15,7 +16,14 @@ export function ActivityDetail({ pick }: { readonly pick: Pick }) {
     case 'book':
       return <BookDetail key={`${pick.engine}/${pick.book}`} engineSlug={pick.engine} bookSlug={pick.book} />
     case 'language':
-      return null
+      return (
+        <LanguageDetail
+          key={`${pick.engine}/${pick.book ?? ''}/${pick.language}`}
+          engineSlug={pick.engine}
+          bookSlug={pick.book}
+          langCode={pick.language}
+        />
+      )
     default: {
       const exhaustive: never = pick
       return exhaustive

@@ -90,7 +90,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 5: User Story 4 - A language tier, its app and its library check (P1)
 
-- [ ] T006 [US4] Show the picked language tier: `components/LanguageDetail.tsx` and `components/LibraryCheck.tsx`
+- [X] T006 [US4] Show the picked language tier: `components/LanguageDetail.tsx` and `components/LibraryCheck.tsx`
   (versions; the app's title, state, whether the next Publish ships it and its problems, or none; the check table
   with failing items behind a toggle named after the rule; no list, no check, check failed); problem and check
   wording in the model. Tests: `ActivityLibraryPage.spec.tsx` US4 scenarios 1 to 5 and the tier-without-versions
