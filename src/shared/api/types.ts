@@ -167,26 +167,14 @@ export interface InventoryItem {
   readonly langCode: string | null
   readonly languageDisplayName: string | null
   readonly version: number
-  readonly status: Channel
   readonly size: number
   readonly hasIcon: boolean
   readonly versionNotes: string
   readonly createdAt: string
 }
 
-/** A reference to a content item, as listed in a demotion cascade. */
-export interface ContentRef {
-  readonly id: string
-  readonly kind: ItemKind
-  readonly engineSlug: string
-  readonly bookSlug: string | null
-  readonly langCode: string | null
-  readonly version: number
-}
-
 export interface PreviewInfo {
   readonly title: string
-  readonly channel: Channel
   readonly orientation: Orientation
   /** URL the preview iframe loads. */
   readonly entryUrl: string

@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { ContentRef, DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -215,35 +215,6 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
   }
 }
 
-function toRef(item: ItemRecord): ContentRef {
-  const { id, kind, engineSlug, bookSlug, langCode, version } = item
-  return { id, kind, engineSlug, bookSlug, langCode, version }
-}
-
-/** Production items that a demotion of `item` takes along (server rules, see data-model.md). */
-function cascadeOf(db: MockDb, item: ItemRecord): ItemRecord[] {
-  switch (item.kind) {
-    case 'engine':
-      return db.items.filter(
-        (i) => i.id !== item.id && i.engineSlug === item.engineSlug && i.kind !== 'engine' && i.status === 'production',
-      )
-    case 'core':
-      return db.items.filter(
-        (i) =>
-          i.kind === 'lang' &&
-          i.engineSlug === item.engineSlug &&
-          i.bookSlug === item.bookSlug &&
-          i.status === 'production',
-      )
-    case 'lang':
-      return []
-    default: {
-      const exhaustive: never = item.kind
-      return exhaustive
-    }
-  }
-}
-
 /** The number of the published revision with the highest number; 0 when none is published. */
 function liveRevisionNumber(db: MockDb): number {
   return Math.max(0, ...db.revisions.list.filter((r) => r.state === 'published').map((r) => r.number))
@@ -322,34 +293,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         rt.touch()
         return item.versionNotes
       }),
-    promote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status === 'production') return
-        item.status = 'production'
-        item.promotedAt = rt.nowIso()
-        item.promotedBy = rt.actor()
-        rt.touch()
-      }),
-    previewDemote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status !== 'production') throw badRequest('Content item is not in production')
-        return cascadeOf(rt.db, item).map(toRef)
-      }),
-    demote: (itemId) =>
-      rt.call('editor', () => {
-        const item = findItem(rt.db, itemId)
-        if (item.status !== 'production') throw badRequest('Content item is not in production')
-        const cascaded = cascadeOf(rt.db, item)
-        for (const target of [item, ...cascaded]) {
-          target.status = 'development'
-          target.demotedAt = rt.nowIso()
-          target.demotedBy = rt.actor()
-        }
-        rt.touch()
-        return cascaded.map(toRef)
-      }),
     iconUrl: mockIconUrl,
     previewInfo: (itemId) =>
       rt.call('signed-in', () => {
@@ -361,7 +304,6 @@ export function mockContent(rt: MockRuntime): ContentApi {
         const query = new URLSearchParams({ title, orientation: engine.orientation })
         return {
           title,
-          channel: item.status,
           orientation: engine.orientation,
           entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`,
         }

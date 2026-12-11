@@ -2,7 +2,7 @@ import type { ContentApi } from '../CmsApi'
 import { ApiError, NetworkError } from '../errors'
 import type { DeleteVersionResult, PreviewInfo } from '../types'
 import { array, isRecord, object, string } from './decode'
-import { demotionCascade, engine, inventoryItem, preview } from './dto'
+import { engine, inventoryItem, preview } from './dto'
 import type { FetchLike, Transport } from './transport'
 
 const item = (id: string) => `/api/content-items/${encodeURIComponent(id)}`
@@ -40,7 +40,7 @@ async function createPreview(transport: Transport, baseUrl: string, fetch: Fetch
       requestId: response.headers.get('X-Request-Id'),
     })
   }
-  return { title: answer.title, channel: answer.channel, orientation: answer.orientation, entryUrl }
+  return { title: answer.title, orientation: answer.orientation, entryUrl }
 }
 
 /** Inventory and lifecycle (contract: `/api/content-items`, `/api/engines`). */
@@ -76,9 +76,5 @@ export function httpContent(transport: Transport, baseUrl: string, fetch: FetchL
     updateNotes: async (itemId, versionNotes) =>
       (await transport.request('PATCH', item(itemId), object({ versionNotes: string }), { body: { versionNotes } }))
         .versionNotes,
-    promote: (itemId) => transport.send('POST', `${item(itemId)}/promotion`),
-    previewDemote: (itemId) =>
-      transport.request('POST', `${item(itemId)}/demotion`, demotionCascade, { query: { dryRun: 'true' } }),
-    demote: (itemId) => transport.request('POST', `${item(itemId)}/demotion`, demotionCascade),
   }
 }

@@ -18,7 +18,6 @@ import type {
   Page,
   ContentInput,
   ContentPatch,
-  ContentRef,
   DeleteVersionResult,
   ContentSummary,
   ContentVersion,
@@ -182,11 +181,6 @@ export interface ContentApi {
   deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
   updateNotes(itemId: string, versionNotes: string): Promise<string>
-  promote(itemId: string): Promise<void>
-  /** Dry run: the dependants that a demotion would also demote. Changes nothing. */
-  previewDemote(itemId: string): Promise<ContentRef[]>
-  /** Resolves to the dependants that were demoted along with the item. */
-  demote(itemId: string): Promise<ContentRef[]>
   /** URL of a language pack's icon. */
   iconUrl(itemId: string): string
   previewInfo(itemId: string): Promise<PreviewInfo>

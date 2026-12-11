@@ -110,7 +110,7 @@ describe('mock API: publish', () => {
   it('runs a reconciliation after each mutation and settles it over time', async () => {
     const c = clock()
     const { api } = createMockApi({ signedInAs: 'user', now: c.now, rebuildMs: 1000 })
-    await api.content.promote('item-002')
+    await api.content.updateNotes('item-002', 'x')
     expect((await api.publish.status()).rebuild).toMatchObject({ state: 'running', running: true, requestId: 13, completionId: 12 })
     c.advance(1000)
     expect((await api.publish.status()).rebuild).toMatchObject({ state: 'current', completionId: 13 })

@@ -37,7 +37,7 @@ new wording) are written first and seen failing.
   lazy loaders (`lazyPages.ts`, `sectionLoaders.ts`), the `/manifests` icon (`SideNav.tsx`) and prefetch mapping
   (`src/build/prefetchManifest.ts`); the `/manifests/*` redirect stays. Tests first: `SideNav.spec.tsx` (no
   `/manifests` key), `prefetch` spec of the build map (no `/manifests` entry); `App.spec.tsx` keeps the redirect.
-- [ ] T003 [US2] [US3] Remove the channel button and promote/demote: `ChannelButton.tsx`, `useChannelActions.ts` and
+- [X] T003 [US2] [US3] Remove the channel button and promote/demote: `ChannelButton.tsx`, `useChannelActions.ts` and
   its spec; `content.promote`/`previewDemote`/`demote` (`CmsApi.ts`, `http/content.ts`, mock `catalog.ts`),
   `demotionCascade`, `ContentRef`; the channel on `InventoryItem` (`status`) and `PreviewInfo` (`channel`), the
   Preview dialog title. Tests first: `createHttpApi.spec.ts`/`createMockApi.spec.ts` (no promote/demote),

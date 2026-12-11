@@ -35,9 +35,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['content.engines', 'GET /api/engines', (a) => a.content.engines()],
   ['content.setOrientation', 'PATCH /api/engines/wg', (a) => a.content.setOrientation('wg', 'auto')],
   ['content.updateNotes', 'PATCH /api/content-items/i1', (a) => a.content.updateNotes('i1', 'n')],
-  ['content.promote', 'POST /api/content-items/i1/promotion', (a) => a.content.promote('i1')],
-  ['content.previewDemote', 'POST /api/content-items/i1/demotion', (a) => a.content.previewDemote('i1')],
-  ['content.demote', 'POST /api/content-items/i1/demotion', (a) => a.content.demote('i1')],
   ['content.setCacheable', 'PATCH /api/engines/wg', (a) => a.content.setCacheable('wg', false)],
   ['content.deleteVersion', 'DELETE /api/content-items/i1', (a) => a.content.deleteVersion('i1')],
   ['content.previewInfo', 'POST /api/content-items/i1/previews', (a) => a.content.previewInfo('i1')],
@@ -241,12 +238,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 160 CmsApi members: 151 requests and 9 synchronous ones, with no stubs', () => {
+  it('covers all 157 CmsApi members: 148 requests and 9 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(160)
+    expect(names).toHaveLength(157)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(151)
+    expect(REQUESTS).toHaveLength(148)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

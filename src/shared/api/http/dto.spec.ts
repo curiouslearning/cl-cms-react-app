@@ -58,16 +58,14 @@ describe('contract DTO decoders', () => {
     ['a session user without a role', dto.sessionAnswer, { ...fx.signedInJson, user: { email: 'a@b.org', name: null, picture: null } }, '$.user.role'],
     ['a role that is not a string', dto.allowedUser, { ...fx.userJson, role: 3 }, '$.role'],
     ['an engine without an orientation', dto.engine, { ...fx.engineJson, orientation: undefined }, '$.orientation'],
-    ['a content item without a status', dto.inventoryItem, { ...fx.contentItemJson, status: undefined }, '$.status'],
-    ['a channel that is not a string', dto.inventoryItem, { ...fx.contentItemJson, status: true }, '$.status'],
     ['a manifest entry without a user type field', dto.manifestDetail, { ...fx.manifestJson, entries: [{ ...fx.manifestEntryJson, userType: undefined }] }, '$.entries[0].userType'],
   ])('rejects %s instead of guessing a default (FR-006)', (_, decoder, json, path) => {
     expect(() => decode(decoder, json)).toThrow(DecodeError)
     expect(() => decode(decoder, json)).toThrow(path)
   })
 
-  it('still normalizes an unknown channel string to production, as spec 001 does', () => {
-    expect(decode(dto.inventoryItem, { ...fx.contentItemJson, status: 'staging' }).status).toBe('production')
+  it('reads no channel from a content item, whatever the API still sends (spec 044)', () => {
+    expect(decode(dto.inventoryItem, { ...fx.contentItemJson, status: 'staging' })).not.toHaveProperty('status')
   })
 
   it('reads languages with and without the games counts', () => {
@@ -98,7 +96,7 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.language, { ...fx.languageJson, direction: 'ttb' })).toThrow('$.direction')
   })
 
-  it('reads engines, content items, references and demotion cascades', () => {
+  it('reads engines and content items', () => {
     expect(decode(dto.engine, fx.engineJson)).toEqual({
       slug: 'wordgarden',
       title: 'Word Garden',
@@ -118,15 +116,11 @@ describe('contract DTO decoders', () => {
       langCode: 'sw',
       languageDisplayName: 'Swahili',
       version: 3,
-      status: 'development',
       size: 2048,
       hasIcon: true,
       versionNotes: 'Fix audio',
       createdAt: fx.T,
     })
-    expect(decode(dto.demotionCascade, { dryRun: true, item: fx.contentItemJson, cascaded: [fx.contentItemJson] })).toEqual([
-      { id: fx.contentItemJson.id, kind: 'lang', engineSlug: 'wordgarden', bookSlug: null, langCode: 'sw', version: 3 },
-    ])
   })
 
   it('reads slug reservations', () => {

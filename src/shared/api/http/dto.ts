@@ -16,7 +16,6 @@ import {
   type ContentSummary,
   type JsonObject,
   type Channel,
-  type ContentRef,
   type CreatedToken,
   type FirebaseWebConfig,
   type DeliveryStatus,
@@ -199,27 +198,14 @@ export const inventoryItem: Decoder<InventoryItem> = object({
   langCode: optionalString,
   languageDisplayName: optionalString,
   version: number,
-  status: channel,
   size: number,
   hasIcon: boolean,
   versionNotes: string,
   createdAt: string,
 })
 
-export const contentRef: Decoder<ContentRef> = object({
-  id: string,
-  kind: oneOf(ITEM_KINDS),
-  engineSlug: string,
-  bookSlug: optionalString,
-  langCode: optionalString,
-  version: number,
-})
-
 /** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */
-export const preview = object({ title: string, channel, orientation, entryUrl: string })
-
-/** `DemotionResult` → its cascade. */
-export const demotionCascade: Decoder<ContentRef[]> = map(object({ cascaded: array(contentRef) }), (r) => r.cascaded)
+export const preview = object({ title: string, orientation, entryUrl: string })
 
 export const reservedEngine: Decoder<ReservedEngine> = object({
   slug: string,

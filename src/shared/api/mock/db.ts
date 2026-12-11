@@ -394,7 +394,6 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     langCode: item.langCode,
     languageDisplayName: item.langCode ? (language?.displayName ?? item.langCode) : null,
     version: item.version,
-    status: item.status,
     size: item.size,
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,
