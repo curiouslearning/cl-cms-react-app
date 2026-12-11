@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
+**Status:** v0.3 (engine link) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01 to R-49) · DEVSPEC v0.4 · TESTSPEC v0.4
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -570,15 +570,15 @@ h1 "Game library", card "All apps". Admins get "New app".
 |---|---|
 | Loading / error | "Loading…" / message with "Try again" (named "Try again to load the apps") |
 | Empty | "No apps yet — register one with "New app"." (admins) or "No apps yet." |
-| Populated | Table "Name" (link), "URL", "Schema version" (with a "Needs import" warning badge when the stored schema could not become a version), "Contents", "Updated" (local time); a whole row opens the app |
+| Populated | Table "Name" (link), "URL", "Schema version" (with a "Needs import" warning badge when the stored schema could not become a version), "Engine" (the linked engine's slug, or muted "Not linked"), "Contents", "Updated" (local time); a whole row opens the app |
 
-The engine link of R-22 is not shown or set anywhere in the web app.
+The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
 **Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
 
-h1 "Game library". Three cards: the app, "Contents", and the schema.
+h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 
 | State | Visible |
 |---|---|
@@ -590,11 +590,19 @@ h1 "Game library". Three cards: the app, "Contents", and the schema.
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
 | Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
+| Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
+| Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
+| Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; any other refusal: the server's message in red |
 | Schema card | "Schema <version>" with the JSON and "Download schema" |
 
 - Delete app asks "Delete app "<name>"?" with "Its schema versions are deleted with it. An app that still has
   contents cannot be deleted." (destructive "Delete"); the server's refusal shows in red; success toasts "App
   "<name>" deleted" and opens `/apps`.
+- Engine card (admins): a first link saves at once (toast "App "<name>" linked to the engine "<slug>""). Moving to
+  another engine asks "Move "<name>" to the engine "<slug>"?" ("Move"); unlinking asks "Unlink "<name>" from the
+  engine "<slug>"?" ("Unlink"); both say "The engine "<old slug>" will have no gameplay data schema until an app is
+  linked to it. The schema versions and contents stay with this app." (not red). Toasts "App "<name>" moved to the
+  engine "<slug>"", "App "<name>" unlinked from the engine "<slug>"".
 - Delete content asks "Delete content "<name>"?" with "Its document is deleted with it. This cannot be undone.";
   toast "Content "<name>" deleted".
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
@@ -611,6 +619,12 @@ h1 "Game library". Three cards: the app, "Contents", and the schema.
 - AC3. Given a user (editor, not admin) and an app with no schema, when the page opens, then it says an admin has to
   give it a first version, with no builder links.
 - AC4. Given an unknown id, when the page opens, then "App not found" shows.
+- AC5. Given an app linked to an engine, when anyone opens its page, then the "Engine" card names the engine; editors
+  and contributors get no controls (spec 053).
+- AC6. Given an admin and an unlinked app, when they pick a free engine and save, then it is linked without a
+  confirmation; when another app took the engine meanwhile, then that app is named with a link and nothing changes.
+- AC7. Given an admin and a linked app, when they move or unlink it, then a confirmation asks first and Cancel changes
+  nothing.
 
 ### S15. New or edit app (`src/features/apps/components/AppFormPage.tsx`)
 
@@ -1051,6 +1065,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
   (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description, "Cancel" (focused first, so Enter never
   confirms by accident) and a confirm button (red when destructive). Escape cancels; a click outside does nothing;
   focus returns to the control that asked.
+- Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
+  old engine is left without a gameplay data schema.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
   downloaded, so nothing was changed. A newer version may have been released, or your connection dropped. Reload the
   page to continue." with "Reload page" and "Dismiss".
@@ -1163,6 +1179,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Approve a UI text translation | S33 | Yes | Yes | No |
 | See the UI text audit, download a language's file | S31 | Yes | Yes | Yes |
 | New app, edit app, delete app, edit schema | S13 to S16 | Yes | No | No |
+| Link, move or unlink an app's engine | S14 | Yes | No | No |
 | Activate a schema version | S18 | Yes | No | No |
 | New, edit, delete content; re-resolve | S14, S19 | Yes | Yes | No |
 | Launch content | S14 | Yes | Yes | Yes |
@@ -1187,3 +1204,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Engine link (Git Issue #53, web part): S13's "Engine" column and S14's "Engine"
+  card, its confirmations, acceptance criteria AC5 to AC7 and the visibility row.

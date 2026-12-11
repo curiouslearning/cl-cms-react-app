@@ -80,7 +80,7 @@ Blocks every story: the app types carry the link and the client can set it.
 
 ## Phase 5: Polish (documents, changelog, test plan)
 
-- [ ] T007 [P] Update `docs/specs/UISPEC.md` (S13 column, S14 Engine card, §7.3 confirmations, §9.2 action row,
+- [X] T007 [P] Update `docs/specs/UISPEC.md` (S13 column, S14 Engine card, §7.3 confirmations, §9.2 action row,
   status, date, change log).
 - [ ] T008 [P] Update `docs/specs/DEVSPEC.md` (§20.1 the link, §31 no longer "not built", status, date, change log).
 - [ ] T009 [P] Update `docs/specs/TESTSPEC.md` (§25 counts and R-22 row, status, date, change log), after running
