@@ -188,6 +188,8 @@ export interface AppRecord {
   activeRevision: number | null
   /** Why the app needs an import (`schemaProblems`); empty once it has a version. */
   legacyProblems: Problem[]
+  /** API spec 040: the engine whose schema the app holds; absent or `null` when not linked (the seeds are unlinked). */
+  engineSlug?: string | null
 }
 
 /** One immutable schema version of an app (spec 013, contract v5 §8.1); counts and flags are computed on read. */

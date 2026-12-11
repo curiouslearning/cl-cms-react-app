@@ -829,6 +829,8 @@ export interface AppSummary {
   /** The highest revision, which may not be active; `null` when the app has none. */
   readonly latestSchemaRevision: number | null
   readonly schemaStatus: SchemaStatus
+  /** The engine whose gameplay data schema the app holds (API spec 040); `null` when the app is not linked. */
+  readonly engineSlug: string | null
 }
 
 /** A game the CMS manages, with its saved content schema (JSON Schema). */
@@ -847,6 +849,8 @@ export interface App {
   readonly schemaStatus: SchemaStatus
   /** Why the app needs an import; empty unless `schemaStatus` is `needs-import`. */
   readonly schemaProblems: readonly Problem[]
+  /** The engine whose gameplay data schema the app holds (API spec 040); `null` when the app is not linked. */
+  readonly engineSlug: string | null
 }
 
 /**
@@ -867,6 +871,8 @@ export const SCHEMA_MISSING = 'SCHEMA_MISSING'
 export interface AppPatch {
   readonly name?: string
   readonly url?: string
+  /** Links the app to an initialized engine (admins, API spec 040); `null` unlinks it. */
+  readonly engineSlug?: string | null
 }
 
 /** What the public content URL answers for a content (contract v5 §6.6). */

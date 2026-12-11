@@ -26,6 +26,7 @@ const app = {
   latestSchemaRevision: 1,
   schemaStatus: 'current',
   schemaProblems: [],
+  engineSlug: null,
 }
 const summary = {
   id: C,
@@ -103,6 +104,30 @@ describe('HTTP apps (spec 008, contract v2 §2)', () => {
     await apps.update(A, { url: 'https://x.org/' })
     await apps.update(A, { name: 'N' })
     expect(fake.calls.map((c) => c.body)).toEqual([{ url: 'https://x.org/' }, { name: 'N' }])
+  })
+
+  it('links, moves and unlinks the engine with PATCH /api/apps/{id} {engineSlug}, sending nothing else (spec 053)', async () => {
+    const { fake, apps } = setup({
+      [`PATCH /api/apps/${A}`]: [
+        { json: { ...fx.appJson, engineSlug: 'ftm' } },
+        { json: fx.appJson },
+        { status: 409, json: fx.errorJson('ENGINE_ALREADY_LINKED', 'The engine "ftm" is already linked to the app "Other"', { engineSlug: 'ftm', appId: 'x', appName: 'Other' }) },
+      ],
+    })
+    await expect(apps.update(A, { engineSlug: 'ftm' })).resolves.toMatchObject({ engineSlug: 'ftm' })
+    await expect(apps.update(A, { engineSlug: null })).resolves.toMatchObject({ engineSlug: null })
+    await expect(apps.update(A, { engineSlug: 'ftm' })).rejects.toMatchObject({ status: 409, code: 'ENGINE_ALREADY_LINKED' })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ engineSlug: 'ftm' }, { engineSlug: null }, { engineSlug: 'ftm' }])
+  })
+
+  it('reads the engine link of every app, and an answer without it as not linked (spec 053)', async () => {
+    const { apps } = setup({
+      'GET /api/apps': { json: [{ ...fx.appSummaryJson, engineSlug: 'ftm' }] },
+      // An API from before spec 040 sends no `engineSlug`.
+      [`GET /api/apps/${A}`]: { json: Object.fromEntries(Object.entries(fx.appJson).filter(([key]) => key !== 'engineSlug')) },
+    })
+    await expect(apps.list()).resolves.toMatchObject([{ engineSlug: 'ftm' }])
+    await expect(apps.get(A)).resolves.toMatchObject({ engineSlug: null })
   })
 
   it('deletes with DELETE /api/apps/{id} (204), passing 409 on', async () => {

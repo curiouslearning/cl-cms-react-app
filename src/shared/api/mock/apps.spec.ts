@@ -31,6 +31,7 @@ describe('mock apps (spec 008, contract §2)', () => {
         schemaRevision: 1,
         latestSchemaRevision: 1,
         schemaStatus: 'current',
+        engineSlug: null,
       },
     ])
     const app = await api.apps.get(FTM)
@@ -287,5 +288,56 @@ describe('mockValidate (research R8)', () => {
       { path: '/b', message: 'must be number' },
     ])
     expect(mockValidate(s, { a: 2, b: 2.5 })).toEqual([])
+  })
+})
+
+describe('mock apps: the engine link (spec 053; API spec 040)', () => {
+  const linkedConflict = { status: 409, code: 'ENGINE_ALREADY_LINKED' }
+
+  it('links, moves and unlinks an app, trimming the slug and changing nothing else', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const before = await api.apps.get(FTM)
+    const versions = await api.schemas.versions(FTM)
+    expect(before.engineSlug).toBeNull()
+    await expect(api.apps.update(FTM, { engineSlug: ' feed-the-monster ' })).resolves.toMatchObject({ engineSlug: 'feed-the-monster', name: before.name, url: before.url })
+    expect((await api.apps.list()).find((a) => a.id === FTM)?.engineSlug).toBe('feed-the-monster')
+    // The same engine again is a no-op, not a conflict with itself.
+    await expect(api.apps.update(FTM, { engineSlug: 'feed-the-monster' })).resolves.toMatchObject({ engineSlug: 'feed-the-monster' })
+    await expect(api.apps.update(FTM, { engineSlug: 'sight-words' })).resolves.toMatchObject({ engineSlug: 'sight-words' })
+    await expect(api.apps.update(FTM, { engineSlug: null })).resolves.toMatchObject({ engineSlug: null })
+    // The schema versions stay with the app.
+    expect(await api.schemas.versions(FTM)).toEqual(versions)
+  })
+
+  it('refuses an engine another app holds with 409 ENGINE_ALREADY_LINKED and its details, changing nothing', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const other = await api.apps.create({ name: 'Other', url: 'https://other.example.org/' })
+    await api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
+    const refused = api.apps.update(FTM, { name: 'Renamed', engineSlug: 'feed-the-monster' })
+    await expect(refused).rejects.toMatchObject(linkedConflict)
+    await expect(refused).rejects.toMatchObject({ details: { engineSlug: 'feed-the-monster', appId: other.id, appName: 'Other' } })
+    expect(await api.apps.get(FTM)).toMatchObject({ name: 'Feed The Monster', engineSlug: null })
+  })
+
+  it('refuses an unknown or empty engine with 400 VALIDATION_ERROR at engineSlug, changing nothing', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const unknown = api.apps.update(FTM, { engineSlug: 'nope' })
+    await expect(unknown).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: 'Unknown engine "nope"' })
+    await expect(unknown).rejects.toMatchObject({ details: [{ path: ['engineSlug'], message: 'Unknown engine "nope"' }] })
+    await expect(api.apps.update(FTM, { engineSlug: '  ' })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
+    expect((await api.apps.get(FTM)).engineSlug).toBeNull()
+  })
+
+  it('frees the engine when its app is deleted', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const first = await api.apps.create({ name: 'First', url: 'https://first.example.org/' })
+    await api.apps.update(first.id, { engineSlug: 'sight-words' })
+    await api.apps.remove(first.id)
+    await expect(api.apps.update(FTM, { engineSlug: 'sight-words' })).resolves.toMatchObject({ engineSlug: 'sight-words' })
+  })
+
+  it('lets only admins link (403 for editors)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await expect(api.apps.update(FTM, { engineSlug: 'feed-the-monster' })).rejects.toMatchObject({ status: 403 })
   })
 })

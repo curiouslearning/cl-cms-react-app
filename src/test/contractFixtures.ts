@@ -299,6 +299,8 @@ export const appSummaryJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  // Spec 040 (API): the engine whose gameplay data schema the app holds; null when not linked.
+  engineSlug: null,
 }
 
 export const appJson = {
@@ -316,6 +318,7 @@ export const appJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  engineSlug: null,
   // No `schemaProblems`: the API sends it only when `schemaStatus` is `needs-import` (contract v5.1 §8.2).
 }
 

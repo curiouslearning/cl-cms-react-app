@@ -30,7 +30,7 @@ then implements.
 
 Blocks every story: the app types carry the link and the client can set it.
 
-- [ ] T001 Client and mock learn the engine link:
+- [X] T001 Client and mock learn the engine link:
   - `src/shared/api/types.ts`: `AppSummary.engineSlug` and `App.engineSlug` (`string | null`); `AppPatch.engineSlug?`
     (`string | null`, "null unlinks").
   - `src/shared/api/http/dto.ts`: decode `engineSlug` with `withDefault(nullable(string), null)` (absent → null).

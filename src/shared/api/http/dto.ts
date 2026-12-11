@@ -522,6 +522,9 @@ const schemaStateFields = {
   schemaStatus: knownOr(['current', 'needs-import'], 'current'),
 }
 
+/** API spec 040: the app's engine; an API without the field reads as not linked (spec 053, research R5). */
+const engineSlugField = withDefault<string | null>(nullable(string), null)
+
 export const appSummary: Decoder<AppSummary> = object({
   id: string,
   name: string,
@@ -531,6 +534,7 @@ export const appSummary: Decoder<AppSummary> = object({
   createdAt: string,
   updatedAt: string,
   ...schemaStateFields,
+  engineSlug: engineSlugField,
 })
 
 export const app: Decoder<App> = object({
@@ -544,6 +548,7 @@ export const app: Decoder<App> = object({
   ...schemaStateFields,
   // Sent only when `schemaStatus` is `needs-import` (contract v5.1 §8.2): absent reads as no problems.
   schemaProblems: withDefault<readonly Problem[]>(array(problem), []),
+  engineSlug: engineSlugField,
 })
 
 const contentFields = {
