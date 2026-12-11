@@ -5,7 +5,6 @@ import {
   loadInventory,
   loadLanguages,
   loadLibrary,
-  loadManifests,
   loadRequirements,
   loadTokens,
   loadUiText,
@@ -23,8 +22,6 @@ export const LanguagePage = lazy(() => loadLanguages().then((m) => ({ default: m
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
 export const UiTextPage = lazy(() => loadUiText().then((m) => ({ default: m.UiTextPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
-export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
-export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestEditorPage })))
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))

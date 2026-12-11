@@ -33,7 +33,7 @@ new wording) are written first and seen failing.
 
 ## Phase 2: User Story 2 - no Manifests, channels or old publishing (P1)
 
-- [ ] T002 [US2] Remove the Manifests feature: `src/features/manifests/` (pages, model, test host, 42 tests), the
+- [X] T002 [US2] Remove the Manifests feature: `src/features/manifests/` (pages, model, test host, 42 tests), the
   lazy loaders (`lazyPages.ts`, `sectionLoaders.ts`), the `/manifests` icon (`SideNav.tsx`) and prefetch mapping
   (`src/build/prefetchManifest.ts`); the `/manifests/*` redirect stays. Tests first: `SideNav.spec.tsx` (no
   `/manifests` key), `prefetch` spec of the build map (no `/manifests` entry); `App.spec.tsx` keeps the redirect.
