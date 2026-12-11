@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 · DEVSPEC v0.3 · UISPEC v0.2
+**Status:** v0.4 (activity library) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 · DEVSPEC v0.4 · UISPEC v0.3
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -67,18 +67,18 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 117 | 1111 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 119 | 1142 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 189 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 72 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 285 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 291 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 303 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 309 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **244** | **2200** |
+| **Total** | | **248** | **2243** |
 
 Checks outside Jest:
 
@@ -154,14 +154,16 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates of T002 (Git Issue #43) on 2026-12-10 at `3300107`, in `node:22-bookworm-slim` (Linux) with `CI=true`: `npm ci`,
-then lint, typecheck, test, build and size (the steps of `verify`), then `npm run test:coverage`, all passing:
+Gates at the end of Git Issue #46 on 2026-12-11 at `2850016`, on macOS with `CI=true`: lint, typecheck, the tests
+with coverage (`jest --coverage --maxWorkers=2`, which runs the same suite as `npm test`), build and size (the steps of
+`verify`, run one after another), all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 244 passed, 244 total |
-| Tests | 5257 passed, 5257 total |
-| Coverage (no threshold set) | statements 91.03%, branches 83.42%, functions 92.57%, lines 93.04% |
+| Test suites | 248 passed, 248 total |
+| Tests | 5379 passed, 5379 total |
+| Coverage (no threshold set) | statements 91.5%, branches 83.92%, functions 93.29%, lines 93.41% |
+| Initial JS | 138.21 kB gzip (budget 150 kB) |
 
 The suite is sensitive to machine load: run next to another test suite, several app-level specs time out.
 
@@ -171,8 +173,8 @@ The suite is sensitive to machine load: run next to another test suite, several 
 
 - Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
-  content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version and UI text
-  (20 URLs).
+  content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
+  and the activity library with a language tier picked (21 URLs).
 - Editor forms (language new and edit, app new and edit, schema builder, new content), not-authorized screens for
   five role and URL pairs, not-found, sign-in (role picker and Google, in each state, including "not allowed"),
   server unavailable, route error screens (section and page variant, crash and chunk failure).
@@ -260,6 +262,7 @@ answer, plus refusals of malformed answers. Fixtures follow the API contract as 
 | `http/revisions.spec.ts`, `http/publish.spec.ts` | 17, 5 | R-32 to R-34; R-37 |
 | `http/manifests.spec.ts` | 8 | R-36 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
+| `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
 
@@ -276,6 +279,7 @@ references, versions). They test the mock, not the API.
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
+| `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
@@ -361,6 +365,16 @@ references, versions). They test the mock, not the API.
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `components/useChannelActions.spec.tsx` | 5 | Promote and demote hook (R-35, old model; not offered in the UI) |
 | `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
+
+### 22.1 Feature `activity-library` (R-21; R-17, R-19, R-26 to R-28 read only) [auto]
+
+| File (`src/features/activity-library/`) | Blocks | Checks |
+|---|---|---|
+| `components/ActivityLibraryPage.spec.tsx` | 23 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes; a detail load failure with "Try again"; axe with nothing and with a tier picked (R-21, R-02, R-46) |
+| `model/activityLibrary.spec.ts` | 8 | Reading and writing the pick, tier labels, list wording, requirement-versions links, app problem, failed-check and status wording |
+
+The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+`permissions.spec.ts` and `SideNav.spec.tsx`.
 
 ## 23. Feature `preview` (R-20) [auto]
 
@@ -468,18 +482,18 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
 | R-16 | `ReserveCards.spec.tsx`, `http/slugs.spec.ts` |
-| R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts` |
+| R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx`, `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx` |
 | R-19 | `InventoryPage` (notes, delete one version, second confirmation), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
-| R-21 | Not served (no web screen) |
+| R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `http/apps.spec.ts`. Engine link: not in the web app |
 | R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
-| R-26 | `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only). Requirements list, versions, builder, change log, dry run and import screens: not automated |
-| R-27 | Not automated (the per-rule check screen has no spec) |
-| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts` |
+| R-26 | `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only). Requirements list, versions, builder, change log, dry run and import screens: not automated. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
+| R-27 | Per language tier: `ActivityLibraryPage.spec.tsx` (§22.1). The trial per-rule check screen has no spec |
+| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx` |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
 | R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
 | R-31 | Not served |
@@ -540,3 +554,4 @@ of these checks has a matching R-id.
 - 2026-12-09 — george dzavashvili — Sections 3 and 6: fast mode is described as the one exception to running `verify` before a commit, and small changes run the same gates.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): new section 31 for the `ui-text` feature (later sections one number on), the inventory counts, the HTTP and mock rows, the accessibility URL, R-47 to R-49 and R-14, and the pass count of the T002 gates at `3300107`.
 - 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.
+- 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): new section 22.1 for the `activity-library` feature, the inventory counts, the HTTP and mock rows, the accessibility URL, R-21 and the read-only rows of R-17 and R-26 to R-28, and the pass count of the end-of-branch gates at `2850016`.

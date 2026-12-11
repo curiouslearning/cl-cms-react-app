@@ -106,7 +106,7 @@ task and seen failing, then pass on the task's tree.
   page's behaviour, the mock; version, date, change log.
 - [X] T009 Update `docs/specs/UISPEC.md`: a new screen S34 Activity library; the sidebar table, breadcrumbs, the
   reachable-screens and visibility tables; version, date, change log.
-- [ ] T010 Update `docs/specs/TESTSPEC.md`: the counts, the HTTP and mock rows, a section for the
+- [X] T010 Update `docs/specs/TESTSPEC.md`: the counts, the HTTP and mock rows, a section for the
   `activity-library` feature, the requirement coverage rows; version, date, change log.
 - [ ] T011 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, linking this folder.
 - [ ] T012 `specs/046-activity-library/test-plan.md` from `.specify/templates/test-plan-template.md`, with the full
