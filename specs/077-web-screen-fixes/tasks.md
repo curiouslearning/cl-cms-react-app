@@ -22,7 +22,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 **Goal**: no endless "Loading the CMS…", no dead-end load error. **Independent Test**: spec US1.
 
-- [ ] T001 [US1] Start-up failure page: add `StartupFailure({ error })` to `src/app/pages/RouteErrorPage.tsx` (router-free,
+- [X] T001 [US1] Start-up failure page: add `StartupFailure({ error })` to `src/app/pages/RouteErrorPage.tsx` (router-free,
   own `ThemeProvider` + `CssBaseline`, heading "The CMS couldn't be loaded", the download sentence for a chunk error,
   otherwise the error's message, as `role="alert"`, and "Reload page" calling `reloadPage`); `src/main.tsx` renders it
   when `createApi()` rejects. Tests in `src/app/pages/RouteErrorPage.spec.tsx` (spec US1 scenarios 1–2, axe clean).
