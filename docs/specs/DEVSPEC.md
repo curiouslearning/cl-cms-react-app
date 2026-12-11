@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.4 (engine link) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.3 · TESTSPEC v0.4
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -642,7 +642,16 @@ library.
   checks: name required (trimmed); URL absolute http(s) without user info.
 - A new app gets its schema from the builder, sent as `definition` and saved as revision 1 (active); an app may be
   created without one (`SCHEMA_MISSING`).
-- The engine link of R-22 is not shown or set anywhere in the web app.
+- **Engine link** (spec 053; the API's spec 040): `AppSummary` and `App` carry `engineSlug` (`string | null`; an
+  answer without the field reads as `null`). `AppListPage` shows it in an "Engine" column. `EngineLinkCard` on the app
+  page states it; for admins it reads `GET /api/engines` and `GET /api/apps` (which engines exist and which app holds
+  each, `model/engineLink.ts`) and saves with `PATCH /api/apps/:id { engineSlug }` (`null` unlinks; nothing else is
+  sent). A move or unlink asks first. A 409 `ENGINE_ALREADY_LINKED` is read with `engineLinkedOf`
+  (`src/shared/api/schemaErrors.ts`: `engineSlug`, `appId`, `appName`) and reloads the picker; other refusals show
+  the server's message. Linking on create and `GET /api/engines/:slug/schema` are not used.
+- The mock follows the API's link rules: initialized engines only (400 `VALIDATION_ERROR` at `engineSlug`), one app
+  per engine (409 `ENGINE_ALREADY_LINKED`), a trimmed slug, re-linking the same engine is a no-op, admins only. Seeded
+  apps start unlinked.
 
 ### 20.2 Schema builder and versions (R-23)
 
@@ -660,7 +669,7 @@ library.
   empty, and a 409 `ACTIVATION_BLOCKED` shows the server's list. Activation history: `GET …/schema/activations`.
 - Schema error codes read in `src/shared/api/schemaErrors.ts`: `SCHEMA_DEFINITION_INVALID`,
   `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`, `SCHEMA_REVISION_UNKNOWN`,
-  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`.
+  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`.
 
 ### 20.3 Contents (R-24)
 
@@ -855,8 +864,7 @@ container, so the app and the API share one origin (session cookie first-party, 
 - Server rules: validation, permissions, error codes, publish and rollback logic, CDN purge, storage, MCP, OAuth,
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
-- Not built in the web app at this sha: the activity-library tree (R-21), setting or showing an engine's schema app
-  link (R-22, partly), bulk library import (R-15, MCP only), removing superseded versions (part of R-19), browsing
+- Not built in the web app at this sha: the activity-library tree (R-21), bulk library import (R-15, MCP only), removing superseded versions (part of R-19), browsing
   past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
@@ -867,3 +875,5 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): route `/ui-text`, menu item, section 13.1, the `uiTexts`
   calls, the transport's `text()`, the mock.
+- 2026-12-11 — George Dzavashvili — Engine link (Git Issue #53, web part): section 20.1 describes the app's engine link, its
+  client calls, refusals and mock rules; section 31 no longer lists it as not built.
