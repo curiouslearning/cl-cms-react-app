@@ -70,7 +70,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Phase 6: Polish
 
-- [ ] T011 Run the steps of `npm run verify` one after another; generate `specs/076-web-test-gates/test-plan.md`
+- [X] T011 Run the steps of `npm run verify` one after another; generate `specs/076-web-test-gates/test-plan.md`
   from `.specify/templates/test-plan-template.md` with the results (final task).
 
 ## Dependencies
