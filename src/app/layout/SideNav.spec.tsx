@@ -1,11 +1,15 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { navItemsFor } from '@/features/auth'
 import type { Role } from '@/shared/api'
+import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
+import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
+import { renderRoute } from '@/test/render'
 
 import { renderApp } from '../test/renderApp'
+import { SideNavContent } from './SideNav'
 
 const nav = () => within(screen.getByRole('navigation', { name: 'Sections' }))
 
@@ -115,5 +119,55 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(await axe(container)).toHaveNoViolations()
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+function UnsavedPage() {
+  useUnsavedChanges(true, 'Your edits to the schema are not saved.')
+  return <h1>Edit schema</h1>
+}
+
+function renderWithUnsavedEdits() {
+  return renderRoute(
+    <UnsavedChangesProvider>
+      <SideNavContent />
+      <UnsavedPage />
+    </UnsavedChangesProvider>,
+    { path: '/apps/ftm/schema', role: 'admin' },
+  )
+}
+
+describe('SideNav with unsaved edits (spec 077, US2)', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/'))
+
+  it('asks "Discard your changes?" before another section opens, and Cancel stays with the edits', async () => {
+    const { router } = renderWithUnsavedEdits()
+    await userEvent.click(await screen.findByRole('link', { name: 'Languages' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    expect(dialog).toHaveTextContent('Your edits to the schema are not saved.')
+    expect(within(dialog).getByRole('button', { name: 'Discard' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(router.state.location.pathname).toBe('/apps/ftm/schema')
+    expect(screen.getByRole('heading', { name: 'Edit schema' })).toBeInTheDocument()
+  })
+
+  it('opens the chosen section when the person discards', async () => {
+    const { router } = renderWithUnsavedEdits()
+    await userEvent.click(await screen.findByRole('link', { name: 'Languages' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+  })
+
+  it('opens another section at once when nothing is unsaved', async () => {
+    const { router } = renderRoute(
+      <UnsavedChangesProvider>
+        <SideNavContent />
+      </UnsavedChangesProvider>,
+      { path: '/apps/ftm/schema', role: 'admin' },
+    )
+    await userEvent.click(await screen.findByRole('link', { name: 'Languages' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })

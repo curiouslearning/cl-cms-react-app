@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.8 (engine link merged) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.6 · DEVSPEC v0.8 · UISPEC v0.6
+**Status:** v0.9 (screen fixes merged) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.6 · DEVSPEC v0.9 · UISPEC v0.7
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -62,23 +62,23 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
 (`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 126 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 127 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 112 | 1100 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 195 |
-| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 71 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 112 | 1114 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 198 |
+| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 76 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 7 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 274 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 304 |
-| Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 115 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment and contract fixtures | `src/test/` | 2 | 9 |
-| **Total** | | **239** | **2191** |
+| **Total** | | **240** | **2219** |
 
 Checks outside Jest:
 
@@ -157,22 +157,27 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the merge of `develop` (Git Issues #44, #46, #47 and #76) into Git Issue #53's branch, on 2026-12-11, on
-macOS with `CI=true`: lint, typecheck, the tests with coverage (`npx jest --coverage --maxWorkers=2`), build and size
+Gates on the merge of `develop` (Git Issues #44, #46, #47, #53 and #76) into Git Issue #77's branch, on 2026-12-11,
+on macOS with `CI=true`: lint, typecheck, the tests with coverage (`npx jest --coverage --maxWorkers=2`), build and size
 (the steps of `verify`, run one after another), all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 239 passed, 239 total |
-| Tests | 5262 passed, 5262 total |
-| Coverage (floor 80%) | statements 91.54%, branches 83.97%, functions 93.36%, lines 93.37% |
-| Initial JS | 137.91 kB gzip (budget 150 kB) |
+| Test suites | 240 passed, 240 total |
+| Tests | 5298 passed, 5298 total |
+| Coverage (floor 80%) | statements 91.63%, branches 84.05%, functions 93.45%, lines 93.45% |
+| Initial JS | 138.04 kB gzip (budget 150 kB) |
 
-Before the merge, Git Issue #53's branch passed the same steps at `35583dc` with 246 suites and 5302 tests (statements
-91.1%, branches 83.5%, functions 92.64%, lines 93.09%; 138.03 kB), on a tree that still had the old model's specs; an
+The first coverage run of that merge, at load average about 5, failed one test that passed alone three times and in the
+rerun above: `PublishPage.spec.tsx`'s "disables the button while publishing" did not see the short-lived
+"Publishing…" button.
+
+Before that, the merge of `develop` into Git Issue #53's branch passed the same steps with 239 suites and 5262 tests
+(statements 91.54%, branches 83.97%, functions 93.36%, lines 93.37%; 137.91 kB), and #53's own branch at `35583dc`
+with 246 suites and 5302 tests (statements 91.1%, branches 83.5%, functions 92.64%, lines 93.09%; 138.03 kB); an
 uncapped `npm run verify` on that branch under heavy load had 82 timeouts in 32 suites.
 
-Before that, the merge of `develop` into Git Issue #46's branch passed the same steps with 237 suites and 5219 tests
+Earlier, the merge of `develop` into Git Issue #46's branch passed the same steps with 237 suites and 5219 tests
 (statements 91.48%, branches 83.82%, functions 93.32%, lines 93.34%; 137.91 kB), and #46's own branch at `2850016`
 with 248 suites and 5379 tests (statements 91.5%, branches 83.92%, functions 93.29%, lines 93.41%; 138.21 kB).
 
@@ -222,13 +227,13 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 10 | Signing out, signed-in person and header; no old delivery status on any page (spec 044) |
-| `src/app/layout/SideNav.spec.tsx` | 12 | Menu groups and items per role |
+| `src/app/layout/SideNav.spec.tsx` | 15 | Menu groups and items per role; a sidebar link asks before leaving unsaved edits (spec 077) |
 | `src/app/layout/NavDrawer.spec.tsx` | 12 | Narrow-screen drawer, widening, skip link |
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar |
-| `src/app/layout/SidebarUserCard.spec.tsx` | 9 | User card |
+| `src/app/layout/SidebarUserCard.spec.tsx` | 9 | User card, role in words |
 | `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
-| `src/app/pages/RouteErrorPage.spec.tsx` | 6 | Route error page |
+| `src/app/pages/RouteErrorPage.spec.tsx` | 8 | Route error page; start-up failure page (spec 077) |
 | `src/app/pages/routeError.spec.ts` | 4 | `describeRouteError` |
 | `src/app/pages/reload.spec.ts` | 2 | `reloadPage` |
 | `src/app/pages/LibraryRedirect.spec.tsx` | 5 | Old Graphemes and Words URLs lead into the library (R-13) |
@@ -241,7 +246,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/styling.spec.ts` | 7 | MUI only: no Tailwind, `cn()`, lucide or Radix; no former styling packages or files |
 | `src/app/fonts.spec.ts` | 4 | System font stacks; no web font request; no `@fontsource` |
 | `src/app/theme.spec.tsx` | 15 | Theme tokens, light and dark schemes, WCAG AA contrast, component overrides (supports R-46) |
-| `src/app/docs.spec.ts` | 4 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system |
+| `src/app/docs.spec.ts` | 7 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077) |
 | `src/app/indexHtml.spec.ts` | 5 | Loading placeholder in `index.html`, product name in the tab title and README |
 | `src/app/startup.spec.ts` | 5 | Start-up import graph: declarative router, no screen-specific MUI component, Firebase SDK only behind `import()` |
 | `src/app/devServer.spec.ts` | 2 | Dev server on port 5712; `/api` and `/health` proxied to 5713 unless `CMS_API_PROXY_TARGET` is set |
@@ -312,10 +317,10 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (22 files, 109 blocks): `badge` 6, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
+- `src/shared/ui/` (23 files, 115 blocks): `badge` 6, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
   `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 2, `local-time` 4, `media-file` 13,
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 7, `table` 3, `textarea` 1, `toaster` 4,
-  `usage-list` 3.
+  `unsaved-changes` 6 (leave guard, marked Back entry, spec 077), `usage-list` 3.
 - `src/shared/hooks/` (4 files, 15): `useAsync` 5, `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
 - `src/shared/lib/` (5 files, 25): `format` 9, `media` 9 (R-11 limits), `stateConfig` 3, `text` 3, `fileText` 1.
@@ -329,7 +334,7 @@ references, versions). They test the mock, not the API.
 | `components/SessionProvider.spec.tsx` | 14 | Session check, expiry, sign-out |
 | `components/guards.spec.tsx` | 10 | `RequireSession`, `RedirectIfSignedIn`, `RequireRole` |
 | `components/ServerUnavailable.spec.tsx` | 6 | Server-unavailable screen (R-46) |
-| `model/permissions.spec.ts` | 10 | Role permissions, no Manifests section, navigation groups (R-02) |
+| `model/permissions.spec.ts` | 11 | Role permissions, no Manifests section, navigation groups, role names (R-02) |
 | `model/outage.spec.ts` | 4 | Why the session check failed, in plain words |
 | `model/sessionInfo.spec.ts` | 3 | `readSessionInfo` |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
@@ -338,7 +343,7 @@ references, versions). They test the mock, not the API.
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/current-language/components/LanguageSelector.spec.tsx` | 16 | Pickable languages (not retired), fallback to English, remembered choice, lists reload on change |
+| `src/features/current-language/components/LanguageSelector.spec.tsx` | 17 | Pickable languages (not retired), fallback to English, remembered choice, lists reload on change and on return to the tab, not on navigation |
 | `src/features/current-language/model/currentLanguage.spec.ts` | 7 | `pickLanguage`, browser storage |
 
 ## 18. Feature `languages` (R-06, R-07, R-08, R-09, R-29, R-30) [auto]
@@ -346,7 +351,7 @@ references, versions). They test the mock, not the API.
 | File (`src/features/languages/`) | Blocks | Checks |
 |---|---|---|
 | `components/LanguagesPage.spec.tsx` | 21 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step |
-| `components/LanguageForm.spec.tsx` | 15 | Create and edit (R-06) |
+| `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |
 | `components/LanguageAppsTab.spec.tsx` | 52 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30) |
@@ -389,7 +394,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 27 | Tree by engine and core, notes, no channel actions for any role, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 28 | Load failure with retry, tree by engine and core, notes, no channel actions for any role, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
@@ -417,7 +422,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
 | `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions (R-18, R-26) |
-| `components/UploadPage.spec.tsx` | 4 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) |
+| `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
 | `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
 
 ## 25. Feature `apps` (R-22, R-23, R-24) [auto]
@@ -425,7 +430,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
 | Pages | `AppListPage` 7, `AppFormPage` 14, `AppDetailPage` 12, `EngineLinkCard` 11, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals (R-22) |
-| Schema builder | `SchemaBuilderPage` 24, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 34, `ContentsTable` 20, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 5, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
@@ -449,20 +454,20 @@ have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 3
 |---|---|---|
 | `components/PublishPage.spec.tsx` | 27 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
 | `components/PublishHistory.spec.tsx` | 34 | Preview against the live revision, history, rollback and its banner (R-33, R-34) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 7, 4 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 8, 4 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
 | `index.spec.ts` | 2 | Feature entry stays start-up-light and exports only `PublishPage` |
 
 ## 28. Feature `tokens` (R-04) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/tokens/components/TokensPage.spec.tsx` | 8 | Create (name required), shown once and copied, the edit hints without promote/demote or manifests, upload-only for contributors, delete own, admins see all grouped by owner |
+| `src/features/tokens/components/TokensPage.spec.tsx` | 9 | Endpoint text (`/api/mcp`, bearer only), create (name required), shown once and copied, the edit hints without promote/demote or manifests, upload-only for contributors, delete own, admins see all grouped by owner |
 
 ## 29. Feature `users` (R-03) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/users/components/UsersPage.spec.tsx` | 10 | List with role and note, add, change role (rollback on failure), deactivate after confirmation, never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, no "Auto-add manifest" column |
+| `src/features/users/components/UsersPage.spec.tsx` | 12 | Load failure with retry, list with role (in words) and note, add, change role (rollback on failure), deactivate after confirmation, never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, no "Auto-add manifest" column |
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
@@ -580,3 +585,5 @@ of these checks has a matching R-id.
 - 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044, 047 and 076: the inventory recounted by grep for the merged tree (237 files, 2165 blocks) and the pass count of the merge's gates.
 - 2026-12-11 — George Dzavashvili — Engine link (Git Issue #53, web part): the new and grown spec files in sections 3, 13, 14, 25 and 32, and the pass count of the spec 053 gates at `35583dc`.
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046, 047 and 076: the inventory recounted by grep for the merged tree (239 files, 2191 blocks), the content, apps, mock apps and curation rows and R-21/R-22 from both sides, and the pass count of the merge's gates.
+- 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): counts and rows for the new and changed specs (start-up failure, retry, unsaved-edit guard, language form page, wording, picker refresh, README checks).
+- 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: the inventory recounted by grep for the merged tree (240 files, 2219 blocks, 127 `it.each`), the layout, inventory, upload, apps, publish, tokens and users rows for the merged specs (no delivery banner rows), and the pass count of the merge's gates.

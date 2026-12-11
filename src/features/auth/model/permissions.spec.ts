@@ -1,8 +1,12 @@
 import { ROLES } from '@/shared/api'
 
-import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole } from './permissions'
+import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole, roleLabel } from './permissions'
 
 describe('permissions', () => {
+  it('names each role in words, not its stored value (spec 077, US4)', () => {
+    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor'])
+  })
+
   it('treats unknown roles as contributor', () => {
     expect(normalizeRole('admin')).toBe('admin')
     expect(normalizeRole('superuser')).toBe('contributor')

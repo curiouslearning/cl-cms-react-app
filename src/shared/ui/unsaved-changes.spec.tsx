@@ -1,0 +1,132 @@
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router'
+
+import { ConfirmProvider } from './confirm'
+import { UnsavedChangesProvider } from './unsaved-changes'
+import { useLeaveGuard, useUnsavedChanges } from './unsaved-changes-context'
+
+function Editor() {
+  const [dirty, setDirty] = useState(false)
+  const [text, setText] = useState('')
+  useUnsavedChanges(dirty, 'Your edits to the schema are not saved.')
+  const guard = useLeaveGuard()
+  return (
+    <>
+      <h1>Editor</h1>
+      <label>
+        Name
+        <input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setDirty(true)
+          }}
+        />
+      </label>
+      <button type="button" onClick={() => setDirty(false)}>
+        Save
+      </button>
+      <button type="button" onClick={() => void guard.leave('/other')}>
+        Go elsewhere
+      </button>
+    </>
+  )
+}
+
+function Where() {
+  return <p>at {useLocation().pathname}</p>
+}
+
+function setup() {
+  render(
+    <BrowserRouter>
+      <ConfirmProvider>
+        <UnsavedChangesProvider>
+          <Routes>
+            <Route path="/" element={<Link to="/edit">Open the editor</Link>} />
+            <Route path="/edit" element={<Editor />} />
+            <Route path="/other" element={<h1>Other page</h1>} />
+          </Routes>
+          <Where />
+        </UnsavedChangesProvider>
+      </ConfirmProvider>
+    </BrowserRouter>,
+  )
+}
+
+/** Presses the browser's Back button (jsdom moves through history asynchronously and fires `popstate`). */
+const back = () => act(() => window.history.back())
+
+async function openEditorAndEdit() {
+  setup()
+  await userEvent.click(screen.getByRole('link', { name: 'Open the editor' }))
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+})
+
+describe('unsaved changes guard (spec 077, US2)', () => {
+  it('asks before browser Back leaves unsaved edits, and Cancel keeps the page and its edits', async () => {
+    await openEditorAndEdit()
+    await back()
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    expect(dialog).toHaveTextContent('Your edits to the schema are not saved.')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByText('at /edit')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('x')
+    // Back asks again: the guard is still in place.
+    await back()
+    expect(await screen.findByRole('alertdialog', { name: 'Discard your changes?' })).toBeInTheDocument()
+  })
+
+  it('goes back when the person discards', async () => {
+    await openEditorAndEdit()
+    await back()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
+  })
+
+  it('does not ask when nothing is unsaved', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('link', { name: 'Open the editor' }))
+    await back()
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('does not ask once the edits are saved, and Back then leaves at once', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await back()
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('asks before a guarded link leaves unsaved edits, and follows it on Discard', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Go elsewhere' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('at /edit')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Go elsewhere' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByRole('heading', { name: 'Other page' })).toBeInTheDocument()
+    // The guard's own history entry was replaced: Back returns to the editor, then to the start.
+    await back()
+    expect(await screen.findByText('at /edit')).toBeInTheDocument()
+    await back()
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+  })
+
+  it('warns before the tab is closed or reloaded with unsaved edits', async () => {
+    await openEditorAndEdit()
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+  })
+})

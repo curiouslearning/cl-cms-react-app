@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
@@ -6,7 +7,7 @@ import { RouterSpy, type RouterRecord } from '../test/RouterSpy'
 
 import { reloadPage } from './reload'
 import { RouteErrorBoundary } from './RouteErrorBoundary'
-import type { RouteErrorVariant } from './RouteErrorPage'
+import { StartupFailure, type RouteErrorVariant } from './RouteErrorPage'
 
 jest.mock('./reload', () => ({ reloadPage: jest.fn() }))
 
@@ -99,5 +100,25 @@ describe('RouteErrorPage (US2)', () => {
   it('names the whole CMS when its code fails to download outside any section', async () => {
     renderFailing(chunkError(), 'page')
     expect(await screen.findByRole('heading', { name: "The CMS couldn't be loaded" })).toBeInTheDocument()
+  })
+})
+
+describe('StartupFailure (spec 077, US1)', () => {
+  beforeEach(() => jest.mocked(reloadPage).mockClear())
+
+  it('replaces "Loading the CMS…" when the data layer could not be downloaded, offering a reload', async () => {
+    const { container } = render(<StartupFailure error={chunkError()} />)
+    expect(screen.getByRole('heading', { level: 1, name: "The CMS couldn't be loaded" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't be downloaded/)
+    await userEvent.click(screen.getByRole('button', { name: 'Reload page' }))
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('shows the message when the data layer failed for another reason', async () => {
+    render(<StartupFailure error={new Error('Boom at start-up')} />)
+    expect(screen.getByRole('heading', { level: 1, name: "The CMS couldn't be loaded" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Boom at start-up')
+    expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
   })
 })

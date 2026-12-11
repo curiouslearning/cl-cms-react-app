@@ -332,4 +332,14 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'The Big Tree content' })).not.toBeInTheDocument())
     await waitFor(() => expect(engine).toHaveFocus())
   })
+
+  it('offers to try again when the content versions fail to load (spec 077, US1)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.content, 'inventory').mockRejectedValueOnce(new Error('Storage is unavailable'))
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Storage is unavailable')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the content versions' }))
+    expect(await screen.findByRole('list', { name: 'Sight Words content' })).toBeInTheDocument()
+    expect(screen.queryByText('Storage is unavailable')).not.toBeInTheDocument()
+  })
 })

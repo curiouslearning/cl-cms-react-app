@@ -71,7 +71,7 @@ Every setting, and where its value comes from (mock, local, production), is in [
 The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-cms-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
 sign-in, the sign-in screen shows the same role picker as mock mode; with its Firebase sign-in it shows "Sign in
-with Google" (spec 010; the three sign-in modes are in [env.README.md](env.README.md) §4). All 44 `CmsApi` operations work over HTTP:
+with Google" (spec 010; the three sign-in modes are in [env.README.md](env.README.md) §4). Every `CmsApi` operation works over HTTP:
 uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it
 twice), icons load same-origin, and previews play from the API's sandboxed capability URLs. Rate limits and in-progress
 uploads say when to try again, and server errors end with the request id to quote in a bug report. Pages only use
@@ -92,13 +92,14 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
-`/inventory` · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
-`/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
-`/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
-[contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
-chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors;
-`/apps/new`, `/apps/:id/edit` and `/apps/:id/schema` for admins.
+`/sign-in` · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
+`/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
+`/:engine/edit`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). `/` goes to
+`/languages`. The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
+with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
+language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;
+`/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit` and `/users` for admins.
 
 ### Apps ([spec 008](specs/008-app-management/spec.md))
 
@@ -192,7 +193,7 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
   no import cycle between chunks, no chunk statically importing a lazy one (`src/build/chunkGraph.ts`). Only the providers, the session check,
   the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections
   and dialogs load on demand, each behind a loading state and an error boundary, and the shell
-  prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.
+  prefetches likely-next code while the browser is idle. Shared lazy code is grouped by the chunk settings in `vite.config.ts`.
   `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
 - Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
   `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).

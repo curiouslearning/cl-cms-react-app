@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router'
 
 import { useApi, type Language } from '@/shared/api'
 import { forgetLanguageNames } from '@/shared/hooks/useLanguageNames'
@@ -15,14 +14,14 @@ export interface CurrentLanguageProviderProps {
 }
 
 /**
- * Holds the language the signed-in app works in (spec 007, research R1, R2). The language list is fetched once and
- * again after every navigation (keeping the current list on screen meanwhile), so a language added or deleted in
- * the Languages section shows up in the picker. A failed refresh keeps the last list; only a first load that fails
- * is an error.
+ * Holds the language the signed-in app works in (spec 007, research R1, R2). The language list is fetched once, again
+ * after a language changes in the CMS (`useRefreshLanguages`), on retry, and when the person comes back to the browser
+ * tab, so a change made elsewhere still shows up (spec 077, US5: no longer on every navigation). A refresh keeps the
+ * current list on screen meanwhile, and a failed refresh keeps the last list; only a first load that fails is an
+ * error.
  */
 export function CurrentLanguageProvider({ children, store = browserLanguageStore }: CurrentLanguageProviderProps) {
   const api = useApi()
-  const { pathname } = useLocation()
   const [languages, setLanguages] = useState<readonly Language[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
@@ -33,7 +32,16 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
     setAttempt((a) => a + 1)
   }, [api])
 
-  // `pathname` and `attempt` are triggers: each navigation and each retry fetches the list again.
+  // Coming back to the tab fetches the list again (spec 077, US5).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refresh])
+
+  // `attempt` is the trigger: each refresh and each retry fetches the list again.
   useEffect(() => {
     let active = true
     // Only pickable languages (retired ones are hidden), so `pickLanguage` falls back to a usable one (spec 017, FR-012).
@@ -50,7 +58,7 @@ export function CurrentLanguageProvider({ children, store = browserLanguageStore
     return () => {
       active = false
     }
-  }, [api, pathname, attempt])
+  }, [api, attempt])
 
   let value: CurrentLanguage
   if (languages) {

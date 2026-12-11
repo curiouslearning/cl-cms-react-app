@@ -12,10 +12,11 @@ import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Collapse from '@mui/material/Collapse'
 import type { SvgIconComponent } from '@mui/icons-material'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { navGroupsFor, useCurrentUser, type NavGroup, type NavItem } from '@/features/auth'
+import { useLeaveGuard } from '@/shared/ui/unsaved-changes-context'
 
 /** The id of the navigation drawer's dialog, which the top bar's menu button controls. */
 export const NAV_DRAWER_ID = 'app-nav-drawer'
@@ -48,12 +49,26 @@ const groupLabelSx = {
 
 function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly onNavigate: (() => void) | undefined }) {
   const Icon = ICONS[item.path]
+  const guard = useLeaveGuard()
+  const { pathname } = useLocation()
+  // Spec 077 (US2): with unsaved edits on the page, ask before going to another address; the guard navigates itself
+  // once the person discards them.
+  const choose = (event: MouseEvent) => {
+    if (guard.unsaved() && pathname !== item.path) {
+      event.preventDefault()
+      void guard.leave(item.path).then((left) => {
+        if (left) onNavigate?.()
+      })
+      return
+    }
+    onNavigate?.()
+  }
   return (
     <Box component="li" sx={{ listStyle: 'none' }}>
       <Box
         component={NavLink}
         to={item.path}
-        onClick={onNavigate}
+        onClick={choose}
         sx={{
           display: 'flex',
           alignItems: 'center',

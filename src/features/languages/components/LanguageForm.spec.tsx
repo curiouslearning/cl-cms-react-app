@@ -14,10 +14,10 @@ describe('LanguageForm (US2)', () => {
     await userEvent.type(card.getByLabelText('Language code'), ' YO ')
     await userEvent.type(card.getByLabelText('Display name'), 'Yoruba')
     await userEvent.click(card.getByRole('button', { name: 'Create language' }))
-    expect(await screen.findByText('yo', { selector: 'code' })).toBeInTheDocument()
-    expect(screen.getByText('Language created (in setup)')).toBeInTheDocument()
-    // The list reloads before the form navigates away, so the new row can show while the URL is still /languages/new.
+    expect(await screen.findByText('Language created (in setup)')).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+    // Back on the list, which loads afresh and shows the new row.
+    expect(await screen.findByText('yo', { selector: 'code' })).toBeInTheDocument()
   })
 
   it('names the missing field and saves nothing', async () => {
@@ -27,7 +27,7 @@ describe('LanguageForm (US2)', () => {
     expect(card.getByRole('alert')).toHaveTextContent('Display name is required')
     await userEvent.type(card.getByLabelText('Display name'), 'Yoruba')
     await userEvent.click(card.getByRole('button', { name: 'Create language' }))
-    expect(card.getByRole('alert')).toHaveTextContent('Lang code is required')
+    expect(card.getByRole('alert')).toHaveTextContent('Language code is required')
     expect(controls.db.languages).toHaveLength(6)
   })
 
@@ -159,5 +159,46 @@ describe('LanguageForm (US2)', () => {
     renderApp({ url: '/languages/new', signedInAs: 'contributor' })
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Language code')).not.toBeInTheDocument()
+  })
+
+  it.each(['/languages/new', '/languages/sw/edit'])('gives a contributor on %s "Not authorized" as the only page heading, without the list (spec 077, US3)', async (url) => {
+    renderApp({ url, signedInAs: 'contributor' })
+    expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Not authorized'])
+    expect(screen.queryByRole('region', { name: 'Supported languages' })).not.toBeInTheDocument()
+  })
+
+  it('is a page of its own: "Add language" is the only page heading and the list is not shown (spec 077, US3)', async () => {
+    renderApp({ url: '/languages/new', signedInAs: 'user' })
+    await form('Add language')
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Add language'])
+    expect(screen.queryByRole('region', { name: 'Supported languages' })).not.toBeInTheDocument()
+  })
+
+  it('heads the edit page "Edit language — <code>" (spec 077, US3)', async () => {
+    renderApp({ url: '/languages/sw/edit', signedInAs: 'user' })
+    await form('Edit language — sw')
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Edit language — sw'])
+  })
+
+  it('returns to the language\'s page when opened from it, on Cancel and on save (spec 077, US3)', async () => {
+    const { router } = renderApp({ url: '/languages/sw', signedInAs: 'user' })
+    await userEvent.click(await screen.findByRole('tab', { name: 'Details' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Edit language' }))
+    await userEvent.click(within(await form('Edit language — sw')).getByRole('link', { name: 'Cancel' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages/sw'))
+    await userEvent.click(await screen.findByRole('tab', { name: 'Details' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Edit language' }))
+    await userEvent.click(within(await form('Edit language — sw')).getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Language updated')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages/sw'))
+  })
+
+  it('returns to the list after saving an edit opened from the list (spec 077, US3)', async () => {
+    const { router } = renderApp({ url: '/languages', signedInAs: 'user' })
+    await userEvent.click(await screen.findByRole('link', { name: 'Edit hi' }))
+    await userEvent.click(within(await form('Edit language — hi')).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+    expect(await screen.findByRole('region', { name: 'Supported languages' })).toBeInTheDocument()
   })
 })

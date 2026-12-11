@@ -1,6 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useId, useState, type FormEvent } from 'react'
 
+import { roleLabel } from '@/features/auth'
 import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
@@ -10,6 +11,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Field, FieldGrid, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
@@ -151,7 +153,7 @@ export function UsersPage() {
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
-                          {r}
+                          {roleLabel(r)}
                         </option>
                       ))}
                     </NativeSelect>
@@ -171,8 +173,10 @@ export function UsersPage() {
               ))}
             </TableBody>
           </Table>
+        ) : result.status === 'error' ? (
+          <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the users" />
         ) : (
-          <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+          <LoadState />
         )}
       </Card>
     </>

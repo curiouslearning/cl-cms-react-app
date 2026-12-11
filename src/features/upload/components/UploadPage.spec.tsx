@@ -62,4 +62,14 @@ describe('Upload content page (spec 076)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The CMS could not list the core slugs')
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })
+
+  it('offers to try again when the upload forms fail to load (spec 077, US1)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.slugs, 'engines').mockRejectedValueOnce(new Error('Slugs are unavailable'))
+    renderRoute(<UploadPage />, { path: '/upload', role: 'user', api, controls })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Slugs are unavailable')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the upload forms' }))
+    expect(await screen.findByRole('heading', { name: 'Create engine slug' })).toBeInTheDocument()
+    expect(screen.queryByText('Slugs are unavailable')).not.toBeInTheDocument()
+  })
 })

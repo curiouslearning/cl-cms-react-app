@@ -112,4 +112,25 @@ describe('UsersPage (US8)', () => {
     expect(await screen.findByText('reviewer@partner.org is already on the allowlist')).toBeInTheDocument()
     expect(controls.db.users).toEqual(before)
   })
+
+  it('offers to try again when the users fail to load (spec 077, US1)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(api.users, 'list').mockRejectedValueOnce(new Error('Users are unavailable'))
+    renderAppWithApi(api, { url: '/users' })
+    expect(await screen.findByText('Users are unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the users' }))
+    expect(await (await region('Allowed users')).findByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText('Users are unavailable')).not.toBeInTheDocument()
+  })
+
+  it('shows each role in words in the role select, saving the same values (spec 077, US4)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    const role = rowOf('reviewer@partner.org').getByRole('combobox', { name: 'Role of reviewer@partner.org' })
+    expect(within(role).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
+      ['admin', 'Admin'],
+      ['user', 'User'],
+      ['contributor', 'Contributor'],
+    ])
+  })
 })

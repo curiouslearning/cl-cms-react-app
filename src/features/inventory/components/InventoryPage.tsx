@@ -8,6 +8,7 @@ import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/sh
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -153,8 +154,10 @@ export function InventoryPage() {
             )}
           />
         )
+      ) : result.status === 'error' ? (
+        <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the content versions" />
       ) : (
-        <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+        <LoadState />
       )}
       <NotesDialog item={notesItem} onClose={() => setNotesItem(null)} onSaved={notesSaved} />
       <PreviewDialog itemId={previewId} onClose={() => setPreviewId(null)} />

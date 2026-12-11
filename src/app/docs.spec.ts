@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -39,3 +39,22 @@ describe('current docs name the current stack (spec 015, US4)', () => {
     expect(readme).toContain('src/shared/ui')
   })
 })
+
+describe('the README describes the app as it is (spec 077, US6)', () => {
+  it('names only files and folders of this repository that exist', () => {
+    const named = [...read('README.md').matchAll(/`((?:src|scripts|docs|specs)\/[\w./-]+)`/g)].map((m) => m[1] ?? '')
+    expect(named.length).toBeGreaterThan(0)
+    expect(named.filter((path) => !existsSync(join(root, path)))).toEqual([])
+  })
+
+  it('gives no operation count that goes out of date', () => {
+    expect(read('README.md')).not.toMatch(/All \d+ `CmsApi` operations/)
+  })
+
+  it('lists the routes the app has, with the old addresses as redirects', () => {
+    const readme = read('README.md')
+    for (const route of ['/:code', '/library', '/ui-text', '/inventory/requirements']) expect(readme).toContain(`\`${route}\``)
+    expect(readme).not.toMatch(/`\/manifests` \(`\/new`/)
+  })
+})
+

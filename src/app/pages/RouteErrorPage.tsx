@@ -1,8 +1,13 @@
 import Box from '@mui/material/Box'
+import CssBaseline from '@mui/material/CssBaseline'
+import { ThemeProvider } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
+
+import { theme } from '../theme'
 
 import { reloadPage } from './reload'
 import { describeRouteError, type RouteErrorInfo } from './routeError'
@@ -37,37 +42,65 @@ export function RouteErrorPage({ variant, error }: { readonly variant: RouteErro
   // A same-address navigation clears the boundary's error and renders the section again without a reload (research
   // §R3). A failed chunk can't be retried in place, because React.lazy keeps the rejected import.
   const canTryAgain = variant === 'section' && info.kind === 'render'
+  const tryAgain = canTryAgain
+    ? () => void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true })
+    : null
+  const body = <ErrorPanel info={info} variant={variant} onTryAgain={tryAgain} />
+  return variant === 'section' ? body : <FullPage>{body}</FullPage>
+}
 
-  const body = (
+/**
+ * Spec 077 (US1): the data layer failed to load before anything rendered, so there is no router and no theme yet.
+ * Replaces "Loading the CMS…" with the full-page message; a reload is the only fix for a failed download.
+ */
+export function StartupFailure({ error }: { readonly error: unknown }) {
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline enableColorScheme />
+      <FullPage>
+        {/* At start-up every failure means the CMS as a whole couldn't be loaded. */}
+        <ErrorPanel info={describeRouteError(error)} variant="page" heading="The CMS couldn't be loaded" onTryAgain={null} />
+      </FullPage>
+    </ThemeProvider>
+  )
+}
+
+function ErrorPanel({
+  info,
+  variant,
+  heading: title = heading(info, variant),
+  onTryAgain,
+}: {
+  readonly info: RouteErrorInfo
+  readonly variant: RouteErrorVariant
+  readonly heading?: string
+  readonly onTryAgain: (() => void) | null
+}) {
+  return (
     <Box component="section" aria-labelledby="route-error-title" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
       <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
-        {heading(info, variant)}
+        {title}
       </Typography>
       <Typography role="alert" variant="body2" color="textSecondary">
         {info.kind === 'chunk' ? CHUNK_TEXT : info.message}
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        {canTryAgain ? (
-          <Button
-            onClick={() => void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true })}
-          >
-            Try again
-          </Button>
-        ) : null}
-        <Button variant={canTryAgain ? 'outline' : 'default'} onClick={() => reloadPage()}>
+        {onTryAgain ? <Button onClick={onTryAgain}>Try again</Button> : null}
+        <Button variant={onTryAgain ? 'outline' : 'default'} onClick={() => reloadPage()}>
           Reload page
         </Button>
       </Box>
     </Box>
   )
+}
 
-  if (variant === 'section') return body
+function FullPage({ children }: { readonly children: ReactNode }) {
   return (
     <Box component="main" sx={{ display: 'flex', flexDirection: 'column', mx: 'auto', maxWidth: 512, gap: 2, px: 3, py: 8 }}>
       <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
         Curious Learning · Content Management
       </Typography>
-      {body}
+      {children}
     </Box>
   )
 }

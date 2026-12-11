@@ -6,6 +6,16 @@ export function normalizeRole(role: string | null | undefined): Role {
 }
 
 /** Admins and users may modify content; contributors may only upload. */
+const ROLE_LABELS: Record<Role, string> = { admin: 'Admin', user: 'User', contributor: 'Contributor' }
+
+/**
+ * A role as people read it (spec 077, US4): the words the "Permission level" options on Users start with. The stored
+ * values (`admin`, `user`, `contributor`) stay as they are.
+ */
+export function roleLabel(role: Role): string {
+  return ROLE_LABELS[role]
+}
+
 export function canEdit(role: Role): boolean {
   switch (role) {
     case 'admin':

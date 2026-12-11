@@ -146,9 +146,9 @@ describe('SegmentBuilder (spec 007, US4)', () => {
     expect(screen.queryByLabelText('Sound to add')).not.toBeInTheDocument()
   })
 
-  it('says when the language’s graphemes have no sounds', () => {
+  it('says when the language’s letters have no sounds, pointing at the Library (spec 077, US4)', () => {
     render(<Harness graphemes={[grapheme('x')]} />)
-    expect(screen.getByText('This language\'s graphemes have no sounds yet. Add sounds on the Graphemes pages first.')).toBeInTheDocument()
+    expect(screen.getByText('This language\'s letters have no sounds yet. Add sounds to its letters in the Library first.')).toBeInTheDocument()
   })
 
   it('has no axe violations', async () => {

@@ -46,6 +46,11 @@ describe('describeRollbackFailure (spec 025, AC6, I9)', () => {
     expect(v.liveText).toBe(UNCHANGED)
   })
 
+  it('sends a MISSING_FILES to the Upload content page, not the Library (spec 077, US4)', () => {
+    const v = view({ ...answered, code: 'MISSING_FILES', missing: [file('a/1', 'ftm::es', 'es')] })
+    expect(v.next).toBe('Upload the missing packs again on the Upload content page, or roll back to another revision.')
+  })
+
   it.each<[RollbackError, string]>([
     [{ code: 'ROLLBACK_TARGET_NOT_PUBLISHED', message: 'x', number: 2, state: 'failed' }, "Revision 2 can't be put back: it was never published."],
     [{ code: 'ROLLBACK_TARGET_LIVE', message: 'x', number: 2 }, 'Revision 2 is already live.'],
