@@ -39,7 +39,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 **Goal**: the sidebar, drawer and browser Back ask before discarding edits. **Independent Test**: spec US2.
 
-- [ ] T005 [US2] Guard module `src/shared/ui/unsaved-changes.tsx`: `UnsavedChangesProvider`, `useUnsavedChanges(dirty,
+- [X] T005 [US2] Guard module `src/shared/ui/unsaved-changes.tsx`: `UnsavedChangesProvider`, `useUnsavedChanges(dirty,
   description)` (registers the page, `beforeunload`, the marked history entry and the `popstate` question per
   research R2) and `useLeaveGuard()` (resolves `true` when nothing is unsaved or the person discards). Without a
   provider it does nothing. Tests in `src/shared/ui/unsaved-changes.spec.tsx` with a `BrowserRouter`: Back asks;
