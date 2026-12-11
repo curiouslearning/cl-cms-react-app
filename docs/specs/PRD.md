@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** DEVSPEC v0.3 · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.3 (engine link) · **Last updated:** 2026-12-11
+**Trace targets:** DEVSPEC v0.4 · UISPEC v0.3 · TESTSPEC v0.4
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -86,7 +86,6 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions.
-- R-22: the web app does not show or set the link between a schema app and an engine.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
 - R-35 and R-36 belong to the old publishing model. Their code is still in the repo, but no screen reaches it.
 - R-37 belongs to the old model too; its delivery banner still shows on every page except Publish.
@@ -128,3 +127,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — R-47 to R-49 (UI text, Git Issue #43) delivered by the new `ui-text` feature.
+- 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.

@@ -85,7 +85,7 @@ Blocks every story: the app types carry the link and the client can set it.
 - [X] T008 [P] Update `docs/specs/DEVSPEC.md` (§20.1 the link, §31 no longer "not built", status, date, change log).
 - [ ] T009 [P] Update `docs/specs/TESTSPEC.md` (§25 counts and R-22 row, status, date, change log), after running
   `npm run verify` and `npm run test:coverage`.
-- [ ] T010 [P] Update `docs/specs/PRD.md` (R-22 delivered: drop the "partly built" note, status, date, change log).
+- [X] T010 [P] Update `docs/specs/PRD.md` (R-22 delivered: drop the "partly built" note, status, date, change log).
 - [ ] T011 Update `CHANGELOG.md` under `## [Unreleased]`.
 - [ ] T012 Generate `specs/053-engine-schema-link/test-plan.md` from `.specify/templates/test-plan-template.md`.
 
