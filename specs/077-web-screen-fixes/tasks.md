@@ -96,7 +96,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 ## Phase 6: User Story 6 - The README describes the app as it is (P3)
 
-- [ ] T015 [US6] `README.md`: current routes (including `/languages/:code`, `/library`, `/ui-text`, the requirements
+- [X] T015 [US6] `README.md`: current routes (including `/languages/:code`, `/library`, `/ui-text`, the requirements
   screens; Graphemes, Words and Manifests as redirects), no operation count, chunk groups in `vite.config.ts` (not the
   missing `src/app/chunkGroups.ts`). Test in `src/app/docs.spec.ts`: every `src/…` path the README names exists
   (US6-3).
