@@ -1,11 +1,13 @@
 import type { RequirementsApi } from '../CmsApi'
 import type {
+  LanguageAppAssetCheck,
   RequirementCheck,
   RequirementListSource,
   RequirementLogEntry,
   RequirementRule,
   RequirementScope,
   RequirementVersion,
+  RequirementsSummary,
 } from '../types'
 import { findLanguage } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
@@ -36,11 +38,19 @@ function mergeRules(engine: readonly RequirementRule[], core: readonly Requireme
   ]
 }
 
+/** What other mock namespaces read of the requirements, outside an API call (Git Issue #46: the activity library). */
+export interface MockRequirementLists {
+  /** The active list of an engine (`coreSlug` null) or a book; null when it has none (the mock has no built-in draft). */
+  inForce(scope: RequirementScope): RequirementsSummary | null
+  /** One app's check in a language against the engine's and the book's lists in force (CLT-130's shape). */
+  appCheck(scope: RequirementScope, language: string, app: { readonly appId: string; readonly title: string }): LanguageAppAssetCheck
+}
+
 /**
- * In-memory requirements (POC, CLT-129). PIN: the mock keeps versions, activation and the log, but its check doesn't
- * read the mock library: every rule reports 0 matching items.
+ * In-memory requirements (POC, CLT-129): the API namespace, and its lists for other mock namespaces. PIN: the mock keeps
+ * versions, activation and the log, but its check doesn't read the mock library: every rule reports 0 matching items.
  */
-export function mockRequirements(rt: MockRuntime): RequirementsApi {
+export function createMockRequirements(rt: MockRuntime): { readonly api: RequirementsApi; readonly lists: MockRequirementLists } {
   const versions = new Map<string, RequirementVersion[]>()
   const log = new Map<string, RequirementLogEntry[]>()
 
@@ -124,7 +134,39 @@ export function mockRequirements(rt: MockRuntime): RequirementsApi {
     }
   }
 
-  return {
+  const lists: MockRequirementLists = {
+    inForce: (scope) => {
+      const active = activeOf(scope)
+      return active ? { source: active.source, revision: active.revision, ruleCount: active.rules.length } : null
+    },
+    appCheck: (scope, language, app) => {
+      const engine = activeOf({ engineSlug: scope.engineSlug, coreSlug: null })
+      const core = scope.coreSlug === null ? undefined : activeOf(scope)
+      const check = checkOf(scope, language, engine ? listed(engine) : null, core ? listed(core) : null)
+      return {
+        appId: app.appId,
+        engine: scope.engineSlug,
+        book: scope.coreSlug,
+        title: app.title,
+        status: check.status,
+        message: null,
+        rules: check.rules.map(({ key, label, assetType, needed, matching, passing, short, status, note }) => ({
+          key,
+          label,
+          assetType,
+          needed,
+          matching,
+          passing,
+          short,
+          status,
+          note,
+          failing: [],
+        })),
+      }
+    },
+  }
+
+  const api: RequirementsApi = {
     get: (scope) =>
       rt.call('signed-in', () => {
         const active = activeOf(scope)
@@ -187,4 +229,5 @@ export function mockRequirements(rt: MockRuntime): RequirementsApi {
         return { langCode: language, published: false, assets: [], estimate: { bytes: 0, unknownSizes: 0, note: ESTIMATE_NOTE }, apps: [] }
       }),
   }
+  return { api, lists }
 }

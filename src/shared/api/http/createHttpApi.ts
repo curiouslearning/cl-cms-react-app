@@ -1,15 +1,13 @@
 import type { CmsApi } from '../CmsApi'
 import { firebaseGoogleSignIn } from '../firebase/firebaseGoogleSignIn'
 import type { GoogleSignIn } from '../googleSignIn'
+import { httpActivityLibrary } from './activityLibrary'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
 import { httpLanguages } from './languages'
 import { httpLibrary } from './library'
-import { httpManifests } from './manifests'
-import { createClientMemory } from './memory'
 import { httpPhonemes } from './phonemes'
-import { httpPublish } from './publish'
 import { httpRequirements } from './requirements'
 import { httpRevisions } from './revisions'
 import { httpLanguageApps } from './languageApps'
@@ -38,13 +36,12 @@ export interface HttpApiOptions {
 const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 
 /**
- * The client for cl-cms-express-api contract v0.3.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
+ * The client for cl-cms-express-api contract v0.4.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
  * (specs/008-app-management/contracts/app-management-contract.md): all 125 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5; the language library adds syllables, sentences and the library and snapshots of spec 016).
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = firebaseGoogleSignIn() }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
-  const memory = createClientMemory()
   return {
     session: httpSession(transport, googleSignIn),
     languages: httpLanguages(transport),
@@ -52,8 +49,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     content: httpContent(transport, baseUrl, fetch),
     slugs: httpSlugs(transport),
     uploads: httpUploads(transport),
-    manifests: httpManifests(transport, memory),
-    publish: httpPublish(transport, memory),
     tokens: httpTokens(transport),
     users: httpUsers(transport),
     graphemes: httpGraphemes(transport, baseUrl),
@@ -69,5 +64,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     requirements: httpRequirements(transport),
     revisions: httpRevisions(transport),
     languageApps: httpLanguageApps(transport),
+    activityLibrary: httpActivityLibrary(transport),
   }
 }

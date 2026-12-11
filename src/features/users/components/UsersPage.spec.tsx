@@ -20,14 +20,13 @@ describe('UsersPage (US8)', () => {
 
   it('has no "Auto-add manifest" column and does not load manifests (spec 023, US1, FR-003)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
-    const listManifests = jest.spyOn(api.manifests, 'list')
     renderAppWithApi(api, { url: '/users' })
     const users = await region('Allowed users')
     await users.findByRole('table')
     expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
     expect(screen.queryByRole('combobox', { name: /Auto-add manifest/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/manifest/i)).not.toBeInTheDocument()
-    expect(listManifests).not.toHaveBeenCalled()
+    expect(Object.keys(api)).not.toContain('manifests')
     expect(controls.db.users.length).toBeGreaterThan(0)
   })
 
@@ -62,14 +61,55 @@ describe('UsersPage (US8)', () => {
     await waitFor(() => expect(role).toHaveValue('user'))
   })
 
-  it('removes a user after confirmation', async () => {
+  it('deactivates a user after confirmation (spec 047, US1)', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('Allowed users')).findByRole('table')
-    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Remove reviewer@partner.org' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Remove user "reviewer@partner.org"?' })
-    expect(dialog).toHaveTextContent('They will no longer be able to sign in.')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Deactivate user "reviewer@partner.org"?' })
+    expect(dialog).toHaveTextContent('They will no longer be able to sign in. Adding the email again brings back the same account.')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
+    expect(await screen.findByText('Deactivated')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
+  })
+
+  it('never says "Remove" (spec 047, US1)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/remove/i)).not.toBeInTheDocument()
+  })
+
+  it('says deactivated users are not listed and can be added again (spec 047, US2)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    const add = await region('Add user')
+    expect(
+      add.getByText('Deactivated users are not listed. Adding the email of a deactivated user brings back the same account and its history.'),
+    ).toBeInTheDocument()
+  })
+
+  it('brings back the same account when a deactivated email is added again (spec 047, US2)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    const id = controls.db.users.find((u) => u.email === 'reviewer@partner.org')?.id
+    await (await region('Allowed users')).findByRole('table')
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
+    const add = await region('Add user')
+    await userEvent.type(add.getByLabelText('Email'), 'reviewer@partner.org')
+    await userEvent.type(add.getByLabelText('Note'), 'Back again')
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    expect(await screen.findByRole('cell', { name: 'reviewer@partner.org' })).toBeInTheDocument()
+    expect(controls.db.users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ id, note: 'Back again' })
+  })
+
+  it('shows the error and changes nothing when an active email is added again (spec 047, US2)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    const before = controls.db.users.map((u) => ({ ...u }))
+    const add = await region('Add user')
+    await userEvent.type(add.getByLabelText('Email'), 'reviewer@partner.org')
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    expect(await screen.findByText('reviewer@partner.org is already on the allowlist')).toBeInTheDocument()
+    expect(controls.db.users).toEqual(before)
   })
 })

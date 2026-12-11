@@ -7,7 +7,7 @@ import { ContentText, Phonetic } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
 import { StatusChip } from '@/shared/ui/status-chip'
 
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { PanelSection } from './PanelSection'
 import { PlayButton } from './PlayButton'
 

@@ -2,7 +2,6 @@ import type {
   AllowedUser,
   AppState,
   LibrarySnapshotDetail,
-  Channel,
   ContentVersionSource,
   Definition,
   Engine,
@@ -14,11 +13,8 @@ import type {
   LanguageScript,
   LanguageStatus,
   LanguageWithCounts,
-  Manifest,
   McpToken,
   Problem,
-  PublishSummary,
-  RebuildSummary,
   RevisionListItem,
   RevisionPreview,
   RevisionWarning,
@@ -37,6 +33,12 @@ export interface CoreRecord {
   readonly slug: string
   title: string | null
 }
+
+/**
+ * The old development/production channel. The mock still keeps it per item for its live-revision rules; the client no
+ * longer sees it (spec 044).
+ */
+export type Channel = 'production' | 'development'
 
 export interface ItemRecord {
   readonly id: string
@@ -67,24 +69,6 @@ export interface LanguageRecord {
   script: LanguageScript
   direction: LanguageDirection
   readonly createdAt: string
-}
-
-export interface DeliveryRecord {
-  /** Revision the CMS bucket represents; every mutation bumps it. */
-  cmsRevision: number
-  /** Revision the PUBLIC bucket represents. */
-  publicRevision: number
-  lastPublishAt: string | null
-  publishStartedAt: string | null
-  publishingRevision: number | null
-  publishFinishedAt: string | null
-  rebuildStartedAt: string | null
-  rebuildFinishedAt: string | null
-  lastPublishResult: PublishSummary | null
-  lastRebuildResult: RebuildSummary | null
-  /** When set, the next publish fails with this message (for manual QA). */
-  publishFailure: string | null
-  publishError: string | null
 }
 
 /** An uploaded file, kept as a `data:` URL so the mock can show and play it. */
@@ -306,10 +290,11 @@ export interface MockDb {
   engines: Engine[]
   cores: CoreRecord[]
   items: ItemRecord[]
-  manifests: Manifest[]
+  /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
+  /** Deactivated users (spec 047): kept so adding the email again brings back the same id. */
+  removedUsers: AllowedUser[]
   tokens: McpToken[]
-  delivery: DeliveryRecord
   graphemes: GraphemeRecord[]
   phonemes: PhonemeRecord[]
   sounds: SoundRecord[]
@@ -393,7 +378,6 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     langCode: item.langCode,
     languageDisplayName: item.langCode ? (language?.displayName ?? item.langCode) : null,
     version: item.version,
-    status: item.status,
     size: item.size,
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,

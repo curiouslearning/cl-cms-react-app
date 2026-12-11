@@ -1,0 +1,6181 @@
+{
+  "version": "0.4.0",
+  "source": "cl-cms-express-api docs/openapi.yaml at 184feef",
+  "schemas": {
+    "DeveloperSpecIndex": {
+      "type": "object",
+      "required": [
+        "documents"
+      ],
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DeveloperSpecSummary"
+          }
+        }
+      }
+    },
+    "DeveloperSpecSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "version",
+        "updated",
+        "bytes",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "major.minor, from the front matter."
+        },
+        "updated": {
+          "type": "string",
+          "format": "date"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Size of the Markdown in UTF-8 bytes."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Absolute link to getDeveloperSpecDocument."
+        }
+      }
+    },
+    "ProtectedResourceMetadata": {
+      "type": "object",
+      "required": [
+        "resource",
+        "authorization_servers"
+      ],
+      "properties": {
+        "resource": {
+          "type": "string",
+          "description": "`<base>/api/mcp`"
+        },
+        "authorization_servers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scopes_supported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bearer_methods_supported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resource_name": {
+          "type": "string"
+        }
+      }
+    },
+    "AppSchemaDocument": {
+      "type": "object",
+      "description": "A JSON Schema (draft 2020-12) document with a top-level string `x-schema-version`. The annotation keyword `x-cms-source` (contract v3 §5: `\"grapheme\"`, `\"word\"`, `\"audio\"` or a list of them, on string properties) is accepted anywhere with any value and never affects validation.",
+      "required": [
+        "x-schema-version"
+      ],
+      "properties": {
+        "x-schema-version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "EngineGameplaySchema": {
+      "type": "object",
+      "required": [
+        "engineSlug",
+        "app",
+        "schema"
+      ],
+      "properties": {
+        "engineSlug": {
+          "type": "string"
+        },
+        "app": {
+          "description": "The schema app linked to the engine; null when none is.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "schemaStatus",
+                "schemaRevision",
+                "latestSchemaRevision"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "schemaStatus": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "needs-import"
+                  ]
+                },
+                "schemaRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "latestSchemaRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "schema": {
+          "description": "The linked app's active schema version; null without an app or a version.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/SchemaVersion"
+            }
+          ]
+        }
+      }
+    },
+    "AppEngineSlug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "An initialized engine's slug (spec 040), trimmed."
+    },
+    "AppSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "url",
+        "schemaVersion",
+        "contentCount",
+        "createdAt",
+        "updatedAt",
+        "schemaRevision",
+        "latestSchemaRevision",
+        "schemaStatus",
+        "engineSlug"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "description": "The active schema version's `x-schema-version`."
+        },
+        "contentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "schemaRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The active schema version's revision; null when the app has no version."
+        },
+        "latestSchemaRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The highest revision; null when the app has no version."
+        },
+        "schemaStatus": {
+          "type": "string",
+          "enum": [
+            "current",
+            "needs-import"
+          ],
+          "description": "`needs-import` when the stored schema could not become a schema version (`schemaProblems` says why)."
+        },
+        "engineSlug": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Spec 040: the engine whose gameplay data schema this app holds (`GET /api/engines/{slug}/schema`); null when the app is not linked. An engine has at most one app. Existing apps start unlinked; an admin links them."
+        }
+      }
+    },
+    "AppContentSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "appId",
+        "name",
+        "langCode",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt",
+        "publicUrl",
+        "schemaRevision",
+        "versions",
+        "schemaOutdated",
+        "referencesOutdated",
+        "previousReleaseEdit",
+        "publicStatus"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "appId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "description": "The served version's schema version, else the stored document's (legacy)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publicUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Absolute URL of the document on the public endpoint: `<PUBLIC_API_BASE or the request's origin>` + `/api/public/contents/{id}`. Launch URL: `app.url` + (`&` if it has a query, else `?`) + `content=` + `encodeURIComponent(publicUrl)`."
+        },
+        "schemaRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The served version's revision; null when not served from a version."
+        },
+        "versions": {
+          "type": "array",
+          "description": "One live version per revision, by revision ascending; empty when unversioned.",
+          "items": {
+            "$ref": "#/components/schemas/LiveContentVersion"
+          }
+        },
+        "schemaOutdated": {
+          "type": "boolean",
+          "description": "No live version for the active schema version (unversioned included)."
+        },
+        "referencesOutdated": {
+          "type": "boolean",
+          "description": "The served version's flag (false when there is none)."
+        },
+        "previousReleaseEdit": {
+          "type": "boolean",
+          "description": "The previous release wrote the content after this release last did."
+        },
+        "publicStatus": {
+          "type": "string",
+          "enum": [
+            "served",
+            "legacy",
+            "not-resolved",
+            "missing-version"
+          ],
+          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING`."
+        }
+      }
+    },
+    "LiveContentVersion": {
+      "type": "object",
+      "required": [
+        "id",
+        "schemaRevision",
+        "schemaVersion",
+        "createdAt",
+        "createdBy",
+        "active",
+        "schemaOutdated",
+        "referencesOutdated"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Its schema version is the active one (it is served)."
+        },
+        "schemaOutdated": {
+          "type": "boolean"
+        },
+        "referencesOutdated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ContentVersionSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "contentId",
+        "schemaRevision",
+        "schemaVersion",
+        "source",
+        "basedOnVersionId",
+        "createdAt",
+        "createdBy",
+        "live",
+        "served",
+        "schemaOutdated",
+        "hasReferences",
+        "resolvedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "re-resolve",
+            "adopted"
+          ]
+        },
+        "basedOnVersionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "live": {
+          "type": "boolean",
+          "description": "The newest for its schema version."
+        },
+        "served": {
+          "type": "boolean",
+          "description": "Live and its schema version is active."
+        },
+        "schemaOutdated": {
+          "type": "boolean",
+          "description": "Its schema version is not the active one."
+        },
+        "hasReferences": {
+          "type": "boolean"
+        },
+        "resolvedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Its createdAt when it has a snapshot."
+        }
+      }
+    },
+    "ContentVersion": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ContentVersionSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "data",
+            "referencesOutdated",
+            "outdatedReferences"
+          ],
+          "properties": {
+            "data": {
+              "type": "object",
+              "description": "The authoring document."
+            },
+            "referencesOutdated": {
+              "type": "boolean",
+              "description": "Computed for live versions; false for superseded ones."
+            },
+            "outdatedReferences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OutdatedReference"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OutdatedReference": {
+      "type": "object",
+      "required": [
+        "path",
+        "type",
+        "id",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "word",
+            "sound"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "changed",
+            "missing",
+            "wrong-language",
+            "snapshot-stale"
+          ]
+        }
+      }
+    },
+    "PreparedContentVersion": {
+      "type": "object",
+      "required": [
+        "schemaRevision",
+        "schemaVersion",
+        "basedOnVersionId",
+        "data",
+        "ok",
+        "issues"
+      ],
+      "properties": {
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "basedOnVersionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "description": "A verbatim copy of the source's authoring document."
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "message"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "AppContent": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/AppContentSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "data",
+            "version",
+            "resolvedAt",
+            "outdatedReferences",
+            "createdBy",
+            "updatedBy"
+          ],
+          "properties": {
+            "data": {
+              "type": "object",
+              "description": "The shown version's authoring document (the stored document when unversioned)."
+            },
+            "version": {
+              "description": "The shown version; null for an unversioned content.",
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ContentVersionSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resolvedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "outdatedReferences": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OutdatedReference"
+              }
+            },
+            "createdBy": {
+              "type": "string",
+              "format": "email"
+            },
+            "updatedBy": {
+              "type": "string",
+              "format": "email"
+            }
+          }
+        }
+      ]
+    },
+    "App": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/AppSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "schema",
+            "createdBy",
+            "schemaUrl",
+            "schemaFetchedAt"
+          ],
+          "properties": {
+            "schema": {
+              "$ref": "#/components/schemas/AppSchemaDocument"
+            },
+            "createdBy": {
+              "type": "string",
+              "format": "email"
+            },
+            "schemaUrl": {
+              "type": "string",
+              "description": "Where the app serves its schema (contract §4): `url` without query, hash and userinfo; a last path segment containing a `.` (e.g. `index.html`) is dropped, otherwise `/` is appended; then `content-schema.json`. `https://x.org/a/b.html` → `https://x.org/a/content-schema.json`."
+            },
+            "schemaFetchedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time",
+              "description": "The last successful fetch of the schema from the app; null when it was uploaded."
+            },
+            "schemaProblems": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Problem"
+              },
+              "description": "Only when `schemaStatus` is `needs-import`."
+            }
+          }
+        }
+      ]
+    },
+    "Problem": {
+      "type": "object",
+      "description": "A definition error or warning (contract §7.1).",
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "strong-warning"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Instance path template (`[]` any item, `{}` any other map key)."
+        },
+        "at": {
+          "type": "string",
+          "description": "JSON Pointer of the node in the definition."
+        },
+        "depth": {
+          "type": "integer"
+        }
+      }
+    },
+    "Change": {
+      "type": "object",
+      "required": [
+        "code",
+        "path",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "description": "JSON Pointer into the new definition; absent for removals."
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "VersionSuggestion": {
+      "type": "object",
+      "description": "The suggested next schema version against the app's latest version (contract §3.4).",
+      "required": [
+        "latest",
+        "bump",
+        "suggested",
+        "breakingChanges",
+        "additiveChanges"
+      ],
+      "properties": {
+        "latest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bump": {
+          "type": "string",
+          "enum": [
+            "initial",
+            "none",
+            "patch",
+            "minor",
+            "major"
+          ]
+        },
+        "suggested": {
+          "type": "string"
+        },
+        "breakingChanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Change"
+          }
+        },
+        "additiveChanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Change"
+          }
+        }
+      }
+    },
+    "Definition": {
+      "type": "object",
+      "description": "A `cms-definition/1` document (contract §2): `{ format, schemaVersion, root, definitions? }`, `root` an object or map node; nodes `string`, `integer`, `number`, `boolean`, `enum`, `object`, `map`, `array`, `reference`, `union`, `ref` and `raw`. A wrong shape is a 400 with paths into the body.",
+      "required": [
+        "format",
+        "schemaVersion",
+        "root"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "cms-definition/1"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "root": {
+          "type": "object"
+        },
+        "definitions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "SchemaVersionSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "appId",
+        "revision",
+        "schemaVersion",
+        "source",
+        "sourceUrl",
+        "createdAt",
+        "createdBy",
+        "contentCount",
+        "missingContentCount",
+        "active",
+        "latest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "appId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "builder",
+            "import-upload",
+            "import-app-url",
+            "legacy"
+          ]
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Email; `system` for the legacy import."
+        },
+        "contentCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Contents with a live content version for it."
+        },
+        "missingContentCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Contents without one (what blocks activating it)."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "latest": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SchemaVersion": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/SchemaVersionSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "definition",
+            "compiled",
+            "publicSchema",
+            "warnings",
+            "versionSuggestion"
+          ],
+          "properties": {
+            "definition": {
+              "$ref": "#/components/schemas/Definition"
+            },
+            "compiled": {
+              "type": "object",
+              "description": "The authoring schema (contract §5.1)."
+            },
+            "publicSchema": {
+              "type": "object",
+              "description": "The public schema (contract §5.2)."
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Problem"
+              }
+            },
+            "versionSuggestion": {
+              "$ref": "#/components/schemas/VersionSuggestion"
+            }
+          }
+        }
+      ]
+    },
+    "Usage": {
+      "type": "object",
+      "description": "One live content version (of any schema version, active or not) that references the item (contract §8.5).",
+      "required": [
+        "appId",
+        "appName",
+        "contentId",
+        "contentName",
+        "langCode",
+        "contentVersionId",
+        "schemaRevision",
+        "schemaVersion",
+        "active",
+        "references"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "appName": {
+          "type": "string"
+        },
+        "contentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contentName": {
+          "type": "string"
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "contentVersionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "That schema version is the app's active one."
+        },
+        "references": {
+          "type": "array",
+          "description": "By path.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "id"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      }
+    },
+    "BlockingContent": {
+      "type": "object",
+      "required": [
+        "contentId",
+        "name",
+        "langCode",
+        "reason"
+      ],
+      "properties": {
+        "contentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "missing-version",
+            "previous-release-edit"
+          ]
+        }
+      }
+    },
+    "ActivationReadiness": {
+      "type": "object",
+      "required": [
+        "revision",
+        "active",
+        "ready",
+        "blocking"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "`blocking` is empty."
+        },
+        "blocking": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BlockingContent"
+          },
+          "description": "By name, language, id."
+        }
+      }
+    },
+    "SchemaActivation": {
+      "type": "object",
+      "required": [
+        "id",
+        "appId",
+        "revision",
+        "schemaVersion",
+        "previousRevision",
+        "activatedAt",
+        "activatedBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "appId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "previousRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Null for the app's first activation."
+        },
+        "activatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "activatedBy": {
+          "type": "string",
+          "description": "Email; `system` for the start-up import."
+        }
+      }
+    },
+    "CheckResult": {
+      "type": "object",
+      "required": [
+        "ok",
+        "errors",
+        "warnings",
+        "compiled",
+        "publicSchema",
+        "versionSuggestion"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        },
+        "compiled": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "publicSchema": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "versionSuggestion": {
+          "$ref": "#/components/schemas/VersionSuggestion"
+        }
+      }
+    },
+    "ImportResult": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/CheckResult"
+        },
+        {
+          "type": "object",
+          "required": [
+            "definition",
+            "source",
+            "sourceUrl"
+          ],
+          "properties": {
+            "definition": {
+              "$ref": "#/components/schemas/Definition"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "import-upload",
+                "import-app-url"
+              ]
+            },
+            "sourceUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "MediaUpload": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "format": "binary",
+          "description": "The only accepted part (any other file part is a 400)."
+        }
+      }
+    },
+    "SegmentSound": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Sound"
+        },
+        {
+          "type": "object",
+          "required": [
+            "graphemeText"
+          ],
+          "properties": {
+            "graphemeText": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "WordSegment": {
+      "type": "object",
+      "required": [
+        "position",
+        "sound"
+      ],
+      "properties": {
+        "position": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sound": {
+          "$ref": "#/components/schemas/SegmentSound"
+        }
+      }
+    },
+    "Syllable": {
+      "type": "object",
+      "description": "A unit of a language with text and optional audio; no composition.",
+      "required": [
+        "id",
+        "key",
+        "languageCode",
+        "text",
+        "hasAudio",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key": {
+          "type": "string",
+          "description": "Stable, e.g. `sw.syllable.ba`; never changes when the text is edited."
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CreateSyllable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageCode",
+        "text"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Trimmed."
+        }
+      }
+    },
+    "UpdateSyllable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Trimmed."
+        }
+      }
+    },
+    "Sentence": {
+      "type": "object",
+      "description": "A unit of a language with text, an optional gloss and optional audio.",
+      "required": [
+        "id",
+        "key",
+        "languageCode",
+        "text",
+        "gloss",
+        "hasAudio",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key": {
+          "type": "string",
+          "description": "Stable, e.g. `sw.sentence.ninakula`; never changes when the text is edited."
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The translation or meaning; null when none."
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CreateSentence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageCode",
+        "text"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Trimmed."
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Trimmed; empty or null stores no gloss."
+        }
+      }
+    },
+    "UpdateSentence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Trimmed."
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Trimmed; empty or null clears it."
+        }
+      }
+    },
+    "UiText": {
+      "type": "object",
+      "description": "A UI text of the parent app (Git Issue #43): one app key in one language. English is the source.",
+      "required": [
+        "id",
+        "key",
+        "uiKey",
+        "languageCode",
+        "text",
+        "sourceText",
+        "state",
+        "approvedAt",
+        "approvedBy",
+        "hasAudio",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key": {
+          "type": "string",
+          "description": "Stable library key from the app key, e.g. `fr.ui_text.common-tryagain`; never changes."
+        },
+        "uiKey": {
+          "type": "string",
+          "description": "The app's key, e.g. `common.tryAgain`."
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "description": "Exactly as written; spaces at the start or end are part of it."
+        },
+        "sourceText": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A translation: the English it was made from; null for English."
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "draft",
+            "outOfDate",
+            "approved",
+            null
+          ],
+          "description": "A translation: `outOfDate` when the English is no longer the English it was made from, otherwise `approved` or `draft` (a new or reworded translation). Null for English."
+        },
+        "approvedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the translation was approved; null for a draft and for English."
+        },
+        "approvedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The approver's email; null for a draft and for English."
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "UiTextAudit": {
+      "type": "object",
+      "description": "The UI text audit: every language but English and retired ones, in code order.",
+      "required": [
+        "sourceLanguage",
+        "total",
+        "languages"
+      ],
+      "properties": {
+        "sourceLanguage": {
+          "type": "string",
+          "description": "The language translations are made from: `en`."
+        },
+        "total": {
+          "type": "integer",
+          "description": "English strings."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/UiTextAuditLanguage"
+          }
+        }
+      }
+    },
+    "UiTextAuditLanguage": {
+      "type": "object",
+      "required": [
+        "languageCode",
+        "displayName",
+        "counts",
+        "keys"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "missing",
+            "draft",
+            "outOfDate",
+            "approved"
+          ],
+          "properties": {
+            "missing": {
+              "type": "integer"
+            },
+            "draft": {
+              "type": "integer"
+            },
+            "outOfDate": {
+              "type": "integer"
+            },
+            "approved": {
+              "type": "integer"
+            }
+          }
+        },
+        "keys": {
+          "type": "object",
+          "description": "The app keys that need work, in English order.",
+          "required": [
+            "missing",
+            "draft",
+            "outOfDate"
+          ],
+          "properties": {
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "draft": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "outOfDate": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "UiTextKey": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$",
+      "description": "The app's key: dot-separated parts of letters, digits, `_` and `-`."
+    },
+    "UiTextValue": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "Kept exactly (not trimmed); not blank."
+    },
+    "CreateUiText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageCode",
+        "uiKey",
+        "text"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "uiKey": {
+          "$ref": "#/components/schemas/UiTextKey"
+        },
+        "text": {
+          "$ref": "#/components/schemas/UiTextValue"
+        }
+      }
+    },
+    "UpdateUiText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "$ref": "#/components/schemas/UiTextValue"
+        }
+      }
+    },
+    "UiTextImportFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strings"
+      ],
+      "properties": {
+        "strings": {
+          "type": "object",
+          "description": "The app's flat English file (`en.json`): app key to text, 1 to 2,000 entries.",
+          "minProperties": 1,
+          "maxProperties": 2000,
+          "propertyNames": {
+            "$ref": "#/components/schemas/UiTextKey"
+          },
+          "additionalProperties": {
+            "$ref": "#/components/schemas/UiTextValue"
+          }
+        }
+      }
+    },
+    "UiTextImport": {
+      "type": "object",
+      "required": [
+        "languageCode",
+        "total",
+        "added",
+        "changed",
+        "unchanged",
+        "notInFile",
+        "applied"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "description": "Always `en`."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Strings in the file."
+        },
+        "added": {
+          "type": "array",
+          "description": "New strings, in the file's order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "uiKey",
+              "text"
+            ],
+            "properties": {
+              "uiKey": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "changed": {
+          "type": "array",
+          "description": "Strings whose English text changes; the key stays.",
+          "items": {
+            "type": "object",
+            "required": [
+              "uiKey",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "uiKey": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "unchanged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notInFile": {
+          "type": "array",
+          "description": "In the CMS but not in the file; kept, ordered after the file's strings.",
+          "items": {
+            "type": "object",
+            "required": [
+              "uiKey",
+              "text"
+            ],
+            "properties": {
+              "uiKey": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "applied": {
+          "type": "boolean",
+          "description": "False for the preview."
+        }
+      }
+    },
+    "LibrarySnapshot": {
+      "type": "object",
+      "required": [
+        "id",
+        "languageCode",
+        "day",
+        "n",
+        "digest",
+        "assetCount",
+        "counts",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "`<languageCode>-<YYYY-MM-DD>.<n>`."
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "day": {
+          "type": "string",
+          "description": "The UTC day, `YYYY-MM-DD`."
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based per language and day."
+        },
+        "digest": {
+          "type": "string",
+          "description": "SHA-256 hex of the items' fingerprints; an equal digest means an identical library."
+        },
+        "assetCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "grapheme",
+            "phoneme",
+            "syllable",
+            "word",
+            "sentence",
+            "ui_text"
+          ],
+          "properties": {
+            "grapheme": {
+              "type": "integer"
+            },
+            "phoneme": {
+              "type": "integer"
+            },
+            "syllable": {
+              "type": "integer"
+            },
+            "word": {
+              "type": "integer"
+            },
+            "sentence": {
+              "type": "integer"
+            },
+            "ui_text": {
+              "type": "integer"
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The creator's email for editors (admin, user); null for contributors."
+        }
+      }
+    },
+    "LibrarySnapshotItem": {
+      "type": "object",
+      "required": [
+        "assetId",
+        "type",
+        "key",
+        "text",
+        "contentFingerprint",
+        "audioFingerprint"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "$ref": "#/components/schemas/LibraryAssetType"
+        },
+        "key": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "contentFingerprint": {
+          "type": "string",
+          "description": "SHA-256 hex."
+        },
+        "audioFingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SHA-256 hex taken from stored metadata; null without audio. Always null for a phoneme: its registry row carries no audio fingerprint, because sound audio is captured on the grapheme row."
+        }
+      }
+    },
+    "LibrarySnapshotDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/LibrarySnapshot"
+        },
+        {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LibrarySnapshotItem"
+              },
+              "description": "By type, then key."
+            }
+          }
+        }
+      ]
+    },
+    "LibrarySnapshotCreated": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/LibrarySnapshotDetail"
+        },
+        {
+          "type": "object",
+          "required": [
+            "unchanged"
+          ],
+          "properties": {
+            "unchanged": {
+              "type": "boolean",
+              "description": "True when the library was identical to the latest snapshot (nothing was created)."
+            }
+          }
+        }
+      ]
+    },
+    "LibrarySnapshotPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/LibrarySnapshot"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "CreateLibrarySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageCode"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "LibraryAssetType": {
+      "type": "string",
+      "enum": [
+        "grapheme",
+        "phoneme",
+        "syllable",
+        "word",
+        "sentence",
+        "ui_text"
+      ]
+    },
+    "LibraryAssetSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "type",
+        "languageCode",
+        "text",
+        "gloss",
+        "pronunciation",
+        "tags",
+        "audioState",
+        "audioUrl",
+        "soundsWithAudio",
+        "soundsTotal",
+        "usedByApps",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The registry id",
+          "which is the asset's own id.": null
+        },
+        "key": {
+          "type": "string",
+          "description": "Stable identifier such as `sw.word.kitabu`; never changes when the text is edited."
+        },
+        "type": {
+          "$ref": "#/components/schemas/LibraryAssetType"
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "description": "Grapheme text, phoneme label, or the syllable, word, sentence or UI text."
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Words and sentences; null otherwise."
+        },
+        "pronunciation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Word: its segments' phoneme IPA (label when none) joined by single spaces, null without segments; phoneme: its IPA or null; others null."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Words; empty otherwise."
+        },
+        "audioState": {
+          "type": "string",
+          "enum": [
+            "linked",
+            "missing"
+          ]
+        },
+        "audioUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Stable relative path of the audio (authenticated by the session); null when missing and for graphemes and phonemes (their audio lives on their sounds)."
+        },
+        "soundsWithAudio": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Graphemes only."
+        },
+        "soundsTotal": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Graphemes only."
+        },
+        "usedByApps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "appId",
+              "appName"
+            ],
+            "properties": {
+              "appId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "appName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Changes with text, gloss, tags, segments, sounds or audio."
+        }
+      }
+    },
+    "LibrarySoundView": {
+      "type": "object",
+      "required": [
+        "id",
+        "graphemeId",
+        "graphemeText",
+        "phoneme",
+        "hasAudio",
+        "audioUrl",
+        "sortOrder"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "graphemeId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "graphemeText": {
+          "type": "string"
+        },
+        "phoneme": {
+          "type": "object",
+          "required": [
+            "id",
+            "label",
+            "ipa"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "label": {
+              "type": "string"
+            },
+            "ipa": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "audioUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path `/api/graphemes/{graphemeId}/sounds/{id}/audio` when the sound has audio."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LibraryAssetDetailPart": {
+      "description": "Discriminated by `type`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "notes",
+            "hasImage",
+            "sounds"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "grapheme"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            },
+            "hasImage": {
+              "type": "boolean"
+            },
+            "sounds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LibrarySoundView"
+              },
+              "description": "By sort order."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "ipa",
+            "sounds"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "phoneme"
+              ]
+            },
+            "ipa": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sounds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LibrarySoundView"
+              },
+              "description": "The sounds that use this phoneme."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "syllable"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "segments"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "word"
+              ]
+            },
+            "segments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "position",
+                  "sound"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sound": {
+                    "$ref": "#/components/schemas/LibrarySoundView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "sentence"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "ui_text"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "LibraryUsedByApp": {
+      "type": "object",
+      "required": [
+        "appId",
+        "appName",
+        "contents"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "appName": {
+          "type": "string"
+        },
+        "contents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "contentId",
+              "contentName",
+              "langCode",
+              "active",
+              "references"
+            ],
+            "properties": {
+              "contentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "contentName": {
+                "type": "string"
+              },
+              "langCode": {
+                "type": "string"
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Some live version is on the app's active schema version."
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "type",
+                    "id"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "JSON Pointer."
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "LibraryAssetDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/LibraryAssetSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "detail",
+            "usedBy"
+          ],
+          "properties": {
+            "detail": {
+              "$ref": "#/components/schemas/LibraryAssetDetailPart"
+            },
+            "usedBy": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LibraryUsedByApp"
+              },
+              "description": "By app name, then content name; empty when unused."
+            }
+          }
+        }
+      ]
+    },
+    "LibraryCounts": {
+      "type": "object",
+      "required": [
+        "total",
+        "missingAudio"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missingAudio": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LibrarySummary": {
+      "type": "object",
+      "required": [
+        "languageCode",
+        "counts",
+        "latestSnapshotId"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "grapheme",
+            "phoneme",
+            "syllable",
+            "word",
+            "sentence",
+            "ui_text"
+          ],
+          "properties": {
+            "grapheme": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            },
+            "phoneme": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            },
+            "syllable": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            },
+            "word": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            },
+            "sentence": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            },
+            "ui_text": {
+              "$ref": "#/components/schemas/LibraryCounts"
+            }
+          }
+        },
+        "latestSnapshotId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null before the first snapshot."
+        }
+      }
+    },
+    "LibraryPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/LibraryAssetSummary"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "Word": {
+      "type": "object",
+      "required": [
+        "id",
+        "languageCode",
+        "text",
+        "gloss",
+        "tags",
+        "hasAudio",
+        "publicAudioUrl",
+        "segments",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The word's meaning (spec 019); null when none."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Free-form labels (spec 019); empty when none.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "publicAudioUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "description": "Absolute link to `getPublicWordAudio` (`<base>/api/public/words/{id}/audio`, base = PUBLIC_API_BASE or the request's origin); `null` exactly when `hasAudio` is false."
+        },
+        "segments": {
+          "type": "array",
+          "description": "By position (0…n-1).",
+          "items": {
+            "$ref": "#/components/schemas/WordSegment"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Changes with the text, gloss, tags, segments or audio."
+        }
+      }
+    },
+    "Sound": {
+      "type": "object",
+      "description": "One grapheme making one phoneme (a grapheme–phoneme correspondence); holds the audio.",
+      "required": [
+        "id",
+        "graphemeId",
+        "phoneme",
+        "hasAudio",
+        "publicAudioUrl",
+        "sortOrder"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "graphemeId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "phoneme": {
+          "$ref": "#/components/schemas/PhonemeRef"
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "publicAudioUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "description": "Absolute link to `getPublicSoundAudio` (`<base>/api/public/graphemes/{graphemeId}/sounds/{id}/audio`, base = PUBLIC_API_BASE or the request's origin); `null` exactly when `hasAudio` is false."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Grapheme": {
+      "type": "object",
+      "required": [
+        "id",
+        "languageCode",
+        "text",
+        "notes",
+        "hasImage",
+        "sounds",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "hasImage": {
+          "type": "boolean"
+        },
+        "sounds": {
+          "type": "array",
+          "description": "Ordered by sortOrder (ties by creation, then id).",
+          "items": {
+            "$ref": "#/components/schemas/Sound"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Changes with the text",
+          "notes or image.": null
+        }
+      }
+    },
+    "PhonemeRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "ipa"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "label": {
+          "type": "string",
+          "description": "e.g. \"c\" or \"/k/\""
+        },
+        "ipa": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Phoneme": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/PhonemeRef"
+        },
+        {
+          "type": "object",
+          "required": [
+            "languageCode"
+          ],
+          "properties": {
+            "languageCode": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "VALIDATION_ERROR",
+                "MALFORMED_JSON",
+                "MALFORMED_BODY",
+                "BAD_REQUEST",
+                "UNAUTHENTICATED",
+                "FORBIDDEN",
+                "NOT_FOUND",
+                "CONFLICT",
+                "PAYLOAD_TOO_LARGE",
+                "UNSUPPORTED_MEDIA_TYPE",
+                "TOO_MANY_REQUESTS",
+                "INTERNAL_ERROR",
+                "PUBLISH_RUNNING",
+                "PUBLISH_TAKEN_OVER",
+                "NOTHING_TO_PUBLISH",
+                "MISSING_FILES",
+                "V2_INVALID_FILE",
+                "STORAGE_UNAVAILABLE",
+                "PUBLISH_WRITE_FAILED",
+                "PUBLISH_INTERRUPTED",
+                "VERSION_IS_LIVE",
+                "ROLLBACK_TARGET_LIVE",
+                "ROLLBACK_TARGET_NOT_PUBLISHED",
+                "ENGINE_ALREADY_LINKED"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "description": "Context for the code: the validation issues of a VALIDATION_ERROR; for other codes, the fields the operation's responses describe (e.g. `revision`, `missing`, `written` for the publish codes of spec 032)."
+            }
+          }
+        }
+      }
+    },
+    "RevisionSummary": {
+      "type": "object",
+      "required": [
+        "languageCount",
+        "appCount"
+      ],
+      "properties": {
+        "languageCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "appCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RevisionWarning": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "CDN_PURGE_FAILED",
+            "RESTORED_INACTIVE_LANGUAGE"
+          ],
+          "description": "`RESTORED_INACTIVE_LANGUAGE`: a rollback put back a language that is not active in the CMS now (spec 036)."
+        },
+        "message": {
+          "type": "string"
+        },
+        "langCode": {
+          "type": "string",
+          "description": "The restored language (`RESTORED_INACTIVE_LANGUAGE` only)."
+        }
+      }
+    },
+    "Revision": {
+      "type": "object",
+      "required": [
+        "number",
+        "state",
+        "startedBy",
+        "startedAt",
+        "finishedAt",
+        "summary",
+        "warnings",
+        "rollbackOf"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "published",
+            "failed"
+          ]
+        },
+        "rollbackOf": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The revision a rollback put back (spec 036); null for a publish."
+        },
+        "startedBy": {
+          "type": "string",
+          "description": "The editor's email."
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "summary": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/RevisionSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RevisionWarning"
+          }
+        }
+      }
+    },
+    "RevisionListItem": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Revision"
+        },
+        {
+          "type": "object",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "description": "The code and message a failed revision answered with; null otherwise.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "RevisionList": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RevisionListItem"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RevisionDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/RevisionListItem"
+        },
+        {
+          "type": "object",
+          "required": [
+            "files"
+          ],
+          "properties": {
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "json": {
+                    "description": "The stored JSON of the file (only with `include=json`)."
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RevisionPackSide": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The pack's content item id."
+        },
+        "version": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Null when the CMS no longer has that pack."
+        }
+      }
+    },
+    "RevisionAppChange": {
+      "type": "object",
+      "required": [
+        "appId",
+        "title",
+        "change",
+        "titleChange",
+        "packs",
+        "fields"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title app users get (the old one for a dropped app)."
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "dropped",
+            "changed"
+          ]
+        },
+        "titleChange": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "from",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "engine",
+                  "core",
+                  "lang"
+                ]
+              },
+              "from": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RevisionPackSide"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RevisionPackSide"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "description": "Other fields that changed (engine, book, url, orientation, userType, cacheable, icon).",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "RevisionLanguageChange": {
+      "type": "object",
+      "required": [
+        "langCode",
+        "change",
+        "reason",
+        "fields",
+        "apps",
+        "order"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "added",
+            "dropped",
+            "changed"
+          ]
+        },
+        "reason": {
+          "description": "Why a dropped language leaves the index; null otherwise.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "not-active",
+                "no-visible-apps",
+                "deleted"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "description": "Index fields that changed (name, nativeName, englishName, script, direction) and `assets`.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RevisionAppChange"
+          }
+        },
+        "order": {
+          "description": "The full old and new app order, when the apps on both sides are in another order.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "from",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "to": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "RevisionPreview": {
+      "type": "object",
+      "required": [
+        "comparedTo",
+        "summary",
+        "anythingToPublish",
+        "changes",
+        "problems"
+      ],
+      "properties": {
+        "comparedTo": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "number",
+                "rollbackOf"
+              ],
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rollbackOf": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "$ref": "#/components/schemas/RevisionSummary"
+        },
+        "anythingToPublish": {
+          "type": "boolean",
+          "description": "At least one language would be published and something changed."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RevisionLanguageChange"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "langCode",
+              "appId",
+              "problem"
+            ],
+            "properties": {
+              "langCode": {
+                "type": "string"
+              },
+              "appId": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "object",
+                "description": "A spec 029 app problem: `code` plus its own fields."
+              }
+            }
+          }
+        }
+      }
+    },
+    "RunningRevision": {
+      "type": "object",
+      "required": [
+        "number",
+        "startedBy",
+        "startedAt",
+        "releasesAt"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedBy": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "releasesAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the 10-minute rule frees the slot."
+        }
+      }
+    },
+    "LiveRevision": {
+      "type": "object",
+      "required": [
+        "live",
+        "running"
+      ],
+      "properties": {
+        "live": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "running": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/RunningRevision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "MissingFile": {
+      "type": "object",
+      "required": [
+        "path",
+        "kind",
+        "langCode",
+        "appId",
+        "engine",
+        "packId"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "example": "static/packs/0b9f…/manifest.json"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "lang-pack",
+            "engine-pack",
+            "core-pack",
+            "icon"
+          ]
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "appId": {
+          "type": "string",
+          "example": "ftm::es"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "packId": {
+          "type": "string",
+          "description": "The pack the file belongs to; for an icon",
+          "the language pack.": null
+        }
+      }
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user",
+        "contributor"
+      ]
+    },
+    "Channel": {
+      "type": "string",
+      "enum": [
+        "development",
+        "production"
+      ]
+    },
+    "ContentKind": {
+      "type": "string",
+      "enum": [
+        "engine",
+        "core",
+        "lang"
+      ]
+    },
+    "Orientation": {
+      "type": "string",
+      "enum": [
+        "portrait",
+        "landscape",
+        "auto"
+      ]
+    },
+    "ManifestType": {
+      "type": "string",
+      "enum": [
+        "language",
+        "other"
+      ]
+    },
+    "TokenPermission": {
+      "type": "string",
+      "enum": [
+        "upload",
+        "edit"
+      ]
+    },
+    "UserType": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Free text (the POC stores it unconstrained; default `child`). Known values: `child`, `parent`, `both`. Clients should treat any other value as unknown, not as an error."
+    },
+    "NullableUserType": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": null,
+      "description": "`UserType` or null. Known values: `child`, `parent`, `both`."
+    },
+    "ContentSlug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "LanguageCode": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "AppKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(:[a-z0-9][a-z0-9-]*)?$",
+      "maxLength": 200
+    },
+    "AppState": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off",
+        "removed"
+      ],
+      "description": "`off` and `removed` are both unpublished; a removed app is hidden from the order."
+    },
+    "LanguageAppList": {
+      "type": "object",
+      "description": "Spec 029: one language's apps, in list order (saved orders first, then title, then app key).",
+      "required": [
+        "langCode",
+        "apps",
+        "visibleCount"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "visibleCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Apps Publish will ship (state on and no problem)."
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "appKey",
+              "appId",
+              "engineSlug",
+              "bookSlug",
+              "state",
+              "title",
+              "defaultTitle",
+              "isDefaultTitle",
+              "order",
+              "packs",
+              "icon",
+              "engine",
+              "problems",
+              "visible"
+            ],
+            "properties": {
+              "appKey": {
+                "$ref": "#/components/schemas/AppKey"
+              },
+              "appId": {
+                "type": "string",
+                "description": "`<appKey>::<langCode>`"
+              },
+              "engineSlug": {
+                "type": "string"
+              },
+              "bookSlug": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "$ref": "#/components/schemas/AppState"
+              },
+              "title": {
+                "type": "string"
+              },
+              "defaultTitle": {
+                "type": "string"
+              },
+              "isDefaultTitle": {
+                "type": "boolean"
+              },
+              "order": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "packs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "id",
+                    "version",
+                    "size"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "engine",
+                        "core",
+                        "lang"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "icon": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  }
+                }
+              },
+              "engine": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "orientation": {
+                    "type": "string"
+                  },
+                  "userType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cacheable": {
+                    "type": "boolean"
+                  },
+                  "urlTemplate": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "problems": {
+                "type": "array",
+                "description": "Why the app cannot be published; an open list of codes (spec 029).",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "visible": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "LanguageAssets": {
+      "type": "object",
+      "description": "CLT-130: one language's asset set and the check of each visible app.",
+      "required": [
+        "langCode",
+        "published",
+        "assets",
+        "estimate",
+        "apps"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "True when Publish writes this language's file (the language is Active with at least one published app)."
+        },
+        "assets": {
+          "type": "array",
+          "description": "Sorted by key, each key once.",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "type",
+              "size"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The library key, `<language>.<type>.<slug>`."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "phoneme",
+                  "syllable",
+                  "word",
+                  "sentence"
+                ]
+              },
+              "size": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Bytes of its stored files (a letter: its picture and all its sounds). 0 without a file; null when a file's size is not known (stored before sizes were kept)."
+              }
+            }
+          }
+        },
+        "estimate": {
+          "type": "object",
+          "required": [
+            "bytes",
+            "unknownSizes",
+            "note"
+          ],
+          "properties": {
+            "bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The sum of the known sizes (assets only; packs list their own)."
+            },
+            "unknownSizes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Assets whose size is not known: counted, never guessed."
+            },
+            "note": {
+              "type": "string",
+              "description": "What the estimate leaves out."
+            }
+          }
+        },
+        "apps": {
+          "type": "array",
+          "description": "The visible apps, in display order.",
+          "items": {
+            "$ref": "#/components/schemas/AppAssetCheck"
+          }
+        }
+      }
+    },
+    "AppAssetCheck": {
+      "description": "CLT-130: required versus available for one app in one language (CLT-129's check; `check-failed` when it could not run).",
+      "type": "object",
+      "required": [
+        "appId",
+        "engine",
+        "book",
+        "title",
+        "status",
+        "message",
+        "rules"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "book": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "warnings",
+            "blocking",
+            "no-requirements",
+            "check-failed"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the check could not run; null otherwise."
+        },
+        "rules": {
+          "type": "array",
+          "description": "CLT-129's rule results (empty when the check couldn't run), with the failing items by key.",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "assetType",
+              "needed",
+              "matching",
+              "passing",
+              "short",
+              "status",
+              "note",
+              "failing"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "assetType": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "phoneme",
+                  "syllable",
+                  "word",
+                  "sentence"
+                ]
+              },
+              "needed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "matching": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "passing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "short": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "warnings",
+                  "blocking"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why the rule matched nothing (its \"used by\" app is gone); null otherwise."
+              },
+              "failing": {
+                "type": "array",
+                "description": "Matching items that fail at least one check.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "text",
+                    "failed"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "failed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "severity",
+                          "measured"
+                        ],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "audioRequired",
+                              "maxTextLength",
+                              "maxStones"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "blocking",
+                              "warning"
+                            ]
+                          },
+                          "measured": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Characters or stones measured; null for audio."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "TierVersion": {
+      "type": "object",
+      "description": "CLT-132: one uploaded version of a tier (one content item).",
+      "required": [
+        "id",
+        "version",
+        "versionNotes",
+        "size",
+        "packBytes",
+        "fileCount",
+        "hasIcon",
+        "uploadedBy",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "versionNotes": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The ZIP's size in bytes."
+        },
+        "packBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "The extracted pack, in bytes; null while not known."
+        },
+        "fileCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "The extracted pack's file count; null while not known."
+        },
+        "hasIcon": {
+          "type": "boolean"
+        },
+        "uploadedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "TierSummary": {
+      "type": "object",
+      "required": [
+        "count",
+        "newest"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "newest": {
+          "description": "The highest version (what the next Publish uses); null when the tier has none.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/TierVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ActivityLanguage": {
+      "type": "object",
+      "required": [
+        "langCode",
+        "languageDisplayName",
+        "lang"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "languageDisplayName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null when the language is not in the languages list."
+        },
+        "lang": {
+          "$ref": "#/components/schemas/TierSummary"
+        }
+      }
+    },
+    "ActivityBook": {
+      "type": "object",
+      "description": "A book of the book player: a core record, a reserved core slug, or uploads under its slug.",
+      "required": [
+        "slug",
+        "title",
+        "initialized",
+        "core",
+        "languages"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "title": {
+          "type": "string",
+          "description": "The core record's title, else the slug."
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "True when it has a core record."
+        },
+        "core": {
+          "$ref": "#/components/schemas/TierSummary"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ActivityLanguage"
+          }
+        }
+      }
+    },
+    "ActivityKind": {
+      "type": "string",
+      "enum": [
+        "game",
+        "book-player"
+      ],
+      "description": "`book-player` for an engine with a core level (its cores are books)."
+    },
+    "ActivityEngine": {
+      "type": "object",
+      "required": [
+        "slug",
+        "title",
+        "kind",
+        "initialized",
+        "engine",
+        "books",
+        "languages"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "title": {
+          "type": "string",
+          "description": "The engine record's title, else the slug."
+        },
+        "kind": {
+          "$ref": "#/components/schemas/ActivityKind"
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "True when it has an engine record."
+        },
+        "engine": {
+          "$ref": "#/components/schemas/TierSummary"
+        },
+        "books": {
+          "type": "array",
+          "description": "Its books, by title (a book player's; uploads that do not fit the core level are still listed).",
+          "items": {
+            "$ref": "#/components/schemas/ActivityBook"
+          }
+        },
+        "languages": {
+          "type": "array",
+          "description": "Its engine-level languages, by name (a game's; uploads that do not fit the core level are still listed).",
+          "items": {
+            "$ref": "#/components/schemas/ActivityLanguage"
+          }
+        }
+      }
+    },
+    "ActivityLibrary": {
+      "type": "object",
+      "required": [
+        "engines"
+      ],
+      "properties": {
+        "engines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ActivityEngine"
+          }
+        }
+      }
+    },
+    "RequirementsSummary": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A CLT-129 requirements list: where it comes from, its revision and its rule count; null when there is none.",
+      "required": [
+        "source",
+        "revision",
+        "ruleCount"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "import",
+            "package",
+            "built-in",
+            "dry-run"
+          ]
+        },
+        "revision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Null for the built-in draft."
+        },
+        "ruleCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ActivityEngineDetail": {
+      "type": "object",
+      "required": [
+        "slug",
+        "title",
+        "kind",
+        "initialized",
+        "engine",
+        "books",
+        "languages",
+        "settings",
+        "versions",
+        "requirements"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/ActivityKind"
+        },
+        "initialized": {
+          "type": "boolean"
+        },
+        "engine": {
+          "$ref": "#/components/schemas/TierSummary"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ActivityLanguage"
+          }
+        },
+        "settings": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Null while the engine is not initialized. Editors change it with PATCH /api/engines/{slug}.",
+          "required": [
+            "orientation",
+            "userType",
+            "cacheable",
+            "urlTemplate"
+          ],
+          "properties": {
+            "orientation": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "landscape",
+                "auto"
+              ]
+            },
+            "userType": {
+              "type": "string"
+            },
+            "cacheable": {
+              "type": "boolean"
+            },
+            "urlTemplate": {
+              "type": "string"
+            }
+          }
+        },
+        "versions": {
+          "type": "array",
+          "description": "Every engine version",
+          "newest first.": null,
+          "items": {
+            "$ref": "#/components/schemas/TierVersion"
+          }
+        },
+        "requirements": {
+          "description": "The engine's list in force (active version or built-in draft), for a game and a book player alike; null when none.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/RequirementsSummary"
+            }
+          ]
+        },
+        "books": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityBook"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "versions",
+                  "requirements"
+                ],
+                "properties": {
+                  "versions": {
+                    "type": "array",
+                    "description": "Every core version",
+                    "newest first.": null,
+                    "items": {
+                      "$ref": "#/components/schemas/TierVersion"
+                    }
+                  },
+                  "requirements": {
+                    "description": "The book's own active list, which CLT-129 applies on top of the engine's; null when the book has none.",
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/RequirementsSummary"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "ActivityLangDetail": {
+      "type": "object",
+      "required": [
+        "engine",
+        "book",
+        "language",
+        "versions",
+        "app",
+        "library"
+      ],
+      "properties": {
+        "engine": {
+          "type": "object",
+          "required": [
+            "slug",
+            "title",
+            "kind"
+          ],
+          "properties": {
+            "slug": {
+              "$ref": "#/components/schemas/ContentSlug"
+            },
+            "title": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/components/schemas/ActivityKind"
+            }
+          }
+        },
+        "book": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "slug",
+            "title"
+          ],
+          "properties": {
+            "slug": {
+              "$ref": "#/components/schemas/ContentSlug"
+            },
+            "title": {
+              "type": "string"
+            }
+          }
+        },
+        "language": {
+          "type": "object",
+          "required": [
+            "code",
+            "displayName"
+          ],
+          "properties": {
+            "code": {
+              "$ref": "#/components/schemas/LanguageCode"
+            },
+            "displayName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "versions": {
+          "type": "array",
+          "description": "Every lang version",
+          "newest first.": null,
+          "items": {
+            "$ref": "#/components/schemas/TierVersion"
+          }
+        },
+        "app": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The language's app-list entry (spec 029) for the app key; null when it has none.",
+          "required": [
+            "appKey",
+            "state",
+            "title",
+            "visible",
+            "problems",
+            "packs"
+          ],
+          "properties": {
+            "appKey": {
+              "$ref": "#/components/schemas/AppKey"
+            },
+            "state": {
+              "$ref": "#/components/schemas/AppState"
+            },
+            "title": {
+              "type": "string"
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "packs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id",
+                  "version",
+                  "size"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "engine",
+                      "core",
+                      "lang"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "size": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "library": {
+          "description": "CLT-130's check of the app in the language; null when the language is unknown or has no entry for the app.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AppAssetCheck"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "DateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "NullableDateTime": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "Readiness": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "not-ready",
+            "draining"
+          ]
+        },
+        "checks": {
+          "type": "object",
+          "description": "Present unless draining.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed"
+            ]
+          }
+        }
+      }
+    },
+    "Session": {
+      "type": "object",
+      "required": [
+        "authenticated",
+        "provider",
+        "user"
+      ],
+      "properties": {
+        "authenticated": {
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "mock",
+            "firebase"
+          ]
+        },
+        "user": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/SessionUser"
+            }
+          ]
+        },
+        "firebase": {
+          "$ref": "#/components/schemas/FirebaseWebConfig"
+        }
+      }
+    },
+    "FirebaseWebConfig": {
+      "type": "object",
+      "description": "Present only when `provider` is `firebase` (signed in or not): the public values the SPA passes to the Firebase JS SDK, so the deployment chooses the auth project without rebuilding the SPA. Not secrets.",
+      "required": [
+        "apiKey",
+        "authDomain",
+        "projectId",
+        "tenantId"
+      ],
+      "properties": {
+        "apiKey": {
+          "type": "string"
+        },
+        "authDomain": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The CMS tenant in a shared Identity Platform project; null in a dedicated project."
+        }
+      }
+    },
+    "SessionUser": {
+      "type": "object",
+      "required": [
+        "id",
+        "email",
+        "name",
+        "picture",
+        "role",
+        "permissions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The user's stable id (spec 037-user-ids)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "From the Firebase ID token; null for mock sign-in."
+        },
+        "picture": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "From the Firebase ID token; null for mock sign-in."
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "permissions": {
+          "type": "object",
+          "required": [
+            "canUpload",
+            "canEdit",
+            "canManageUsers"
+          ],
+          "properties": {
+            "canUpload": {
+              "type": "boolean"
+            },
+            "canEdit": {
+              "type": "boolean"
+            },
+            "canManageUsers": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "SignInRequest": {
+      "description": "Mock: exactly one of `email` or `role`. Firebase: exactly `idToken`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idToken"
+          ],
+          "properties": {
+            "idToken": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384,
+              "description": "Firebase ID token (AUTH_PROVIDER=firebase)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "email"
+          ],
+          "properties": {
+            "email": {
+              "type": "string",
+              "format": "email"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role"
+          ],
+          "properties": {
+            "role": {
+              "$ref": "#/components/schemas/Role"
+            }
+          }
+        }
+      ]
+    },
+    "Engine": {
+      "type": "object",
+      "required": [
+        "slug",
+        "title",
+        "urlTemplate",
+        "userType",
+        "hasCoreLevel",
+        "orientation",
+        "cacheable",
+        "createdAt"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "title": {
+          "type": "string"
+        },
+        "urlTemplate": {
+          "type": "string",
+          "description": "Contains `{lang}` and optionally `{book}`."
+        },
+        "userType": {
+          "$ref": "#/components/schemas/UserType"
+        },
+        "hasCoreLevel": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "$ref": "#/components/schemas/Orientation"
+        },
+        "cacheable": {
+          "type": "boolean",
+          "description": "Whether devices may cache this engine's packs (default true; spec 029)."
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "Core": {
+      "type": "object",
+      "required": [
+        "engineSlug",
+        "slug",
+        "title",
+        "createdAt"
+      ],
+      "properties": {
+        "engineSlug": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "ReservedEngine": {
+      "type": "object",
+      "required": [
+        "slug",
+        "initialized",
+        "createdBy",
+        "createdAt",
+        "engine"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "True after the engine's first upload."
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "engine": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/Engine"
+            }
+          ]
+        }
+      }
+    },
+    "CoreSlugReservation": {
+      "type": "object",
+      "required": [
+        "engineSlug",
+        "slug",
+        "createdBy",
+        "createdAt"
+      ],
+      "properties": {
+        "engineSlug": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "Language": {
+      "type": "object",
+      "required": [
+        "code",
+        "tagId",
+        "displayName",
+        "displayNameNative",
+        "languageInEnglishName",
+        "description",
+        "createdAt",
+        "gamesInProduction",
+        "gamesInDevelopment",
+        "status",
+        "allowedTransitions",
+        "script",
+        "direction",
+        "counts"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "tagId": {
+          "type": "string",
+          "description": "Value devices see as the manifest `language` field."
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "displayNameNative": {
+          "type": "string"
+        },
+        "languageInEnglishName": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "gamesInProduction": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tiles with at least one production lang pack."
+        },
+        "gamesInDevelopment": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tiles whose lang packs are all in development."
+        },
+        "status": {
+          "$ref": "#/components/schemas/LanguageStatus"
+        },
+        "allowedTransitions": {
+          "type": "array",
+          "description": "The statuses this language may move to, from the state machine; the frontend never duplicates the rules.",
+          "items": {
+            "$ref": "#/components/schemas/LanguageStatus"
+          }
+        },
+        "script": {
+          "$ref": "#/components/schemas/LanguageScript"
+        },
+        "direction": {
+          "$ref": "#/components/schemas/LanguageDirection"
+        },
+        "counts": {
+          "type": "object",
+          "description": "Completeness counts from the language library's live registry rows (retired rows are not counted).",
+          "required": [
+            "graphemes",
+            "phonemes",
+            "words",
+            "sentences"
+          ],
+          "properties": {
+            "graphemes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phonemes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "words": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentences": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "LanguageStatus": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "retired"
+      ],
+      "description": "`draft` (\"In setup\"), `active`, `retired`. Moves: draft to active, active to draft, draft to retired, active to retired, retired to active."
+    },
+    "LanguageScript": {
+      "type": "string",
+      "enum": [
+        "Latin",
+        "Bengali",
+        "Arabic"
+      ],
+      "default": "Latin"
+    },
+    "LanguageDirection": {
+      "type": "string",
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "default": "ltr"
+    },
+    "StateMachineDescription": {
+      "type": "object",
+      "required": [
+        "initial",
+        "states",
+        "transitions"
+      ],
+      "properties": {
+        "initial": {
+          "type": "string",
+          "description": "The state a new record starts in."
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label",
+              "pickable"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "pickable": {
+                "type": "boolean",
+                "description": "Whether a picker offers the state."
+              }
+            }
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "label"
+            ],
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "string",
+                "description": "Text a UI shows before it makes the move."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ContentItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "engineSlug",
+        "engineTitle",
+        "engineHasCoreLevel",
+        "bookSlug",
+        "bookTitle",
+        "langCode",
+        "languageDisplayName",
+        "version",
+        "versionNotes",
+        "status",
+        "size",
+        "filename",
+        "hasIcon",
+        "uploadedBy",
+        "promotedBy",
+        "promotedAt",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/ContentKind"
+        },
+        "engineSlug": {
+          "type": "string"
+        },
+        "engineTitle": {
+          "type": "string"
+        },
+        "engineHasCoreLevel": {
+          "type": "boolean"
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bookTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "langCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "languageDisplayName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "versionNotes": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/Channel"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bytes"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "hasIcon": {
+          "type": "boolean"
+        },
+        "uploadedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "promotedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "promotedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "PromotionResult": {
+      "type": "object",
+      "required": [
+        "item",
+        "replaced"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/components/schemas/ContentItem"
+        },
+        "replaced": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/ContentItem"
+            }
+          ]
+        }
+      }
+    },
+    "DemotionResult": {
+      "type": "object",
+      "required": [
+        "dryRun",
+        "item",
+        "cascaded"
+      ],
+      "properties": {
+        "dryRun": {
+          "type": "boolean"
+        },
+        "item": {
+          "$ref": "#/components/schemas/ContentItem"
+        },
+        "cascaded": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ContentItem"
+          }
+        }
+      }
+    },
+    "SupersededReport": {
+      "type": "object",
+      "required": [
+        "scanned",
+        "freedBytes",
+        "items"
+      ],
+      "properties": {
+        "scanned": {
+          "type": "integer"
+        },
+        "freedBytes": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ContentItem"
+          }
+        }
+      }
+    },
+    "ManifestEntryInput": {
+      "type": "object",
+      "required": [
+        "engineSlug",
+        "langCode"
+      ],
+      "properties": {
+        "engineSlug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "`\"\"` or null for two-tier engines."
+        },
+        "langCode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "channel": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Channel"
+            }
+          ],
+          "default": "production"
+        },
+        "pinnedVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "default": null
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "userType": {
+          "$ref": "#/components/schemas/NullableUserType"
+        },
+        "cacheable": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "ManifestEntry": {
+      "type": "object",
+      "required": [
+        "engineSlug",
+        "bookSlug",
+        "langCode",
+        "channel",
+        "pinnedVersion",
+        "title",
+        "userType",
+        "cacheable"
+      ],
+      "properties": {
+        "engineSlug": {
+          "type": "string"
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "channel": {
+          "$ref": "#/components/schemas/Channel"
+        },
+        "pinnedVersion": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "userType": {
+          "$ref": "#/components/schemas/NullableUserType"
+        },
+        "cacheable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ResolvedPack": {
+      "type": "object",
+      "required": [
+        "name",
+        "itemId",
+        "version",
+        "size",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "\"core\", \"book-<slug>\" or \"lang-<code>\""
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/components/schemas/Channel"
+        }
+      }
+    },
+    "ResolvedEntry": {
+      "type": "object",
+      "required": [
+        "entry",
+        "valid",
+        "development",
+        "problems",
+        "title",
+        "packs"
+      ],
+      "properties": {
+        "entry": {
+          "$ref": "#/components/schemas/ManifestEntry"
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "development": {
+          "type": "boolean",
+          "description": "Targets development or any resolved pack is in development."
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "packs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ResolvedPack"
+          }
+        }
+      }
+    },
+    "ManifestSummary": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "name",
+        "langCode",
+        "displayName",
+        "displayNameNative",
+        "description",
+        "enabled",
+        "devOnly",
+        "protected",
+        "entryCount",
+        "devEntryCount",
+        "brokenEntryCount",
+        "publicUrl",
+        "updatedBy",
+        "updatedAt",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "$ref": "#/components/schemas/ManifestType"
+        },
+        "name": {
+          "type": "string"
+        },
+        "langCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null for `other` manifests."
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "displayNameNative": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "devOnly": {
+          "type": "boolean"
+        },
+        "protected": {
+          "type": "boolean",
+          "description": "True only for the all-development manifest."
+        },
+        "entryCount": {
+          "type": "integer"
+        },
+        "devEntryCount": {
+          "type": "integer"
+        },
+        "brokenEntryCount": {
+          "type": "integer"
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "`<publicBaseUrl>/static/manifests/<id>.json`"
+        },
+        "updatedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "updatedAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "Manifest": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ManifestSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "resolved"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ManifestEntry"
+              }
+            },
+            "resolved": {
+              "type": "array",
+              "description": "Index-aligned with `entries`.",
+              "items": {
+                "$ref": "#/components/schemas/ResolvedEntry"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ManifestCreate": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "description": "`type: language` requires a `langCode`, and its entries must all be in that language.",
+      "properties": {
+        "type": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ManifestType"
+            }
+          ],
+          "default": "language"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "langCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 200,
+          "default": ""
+        },
+        "displayNameNative": {
+          "type": "string",
+          "maxLength": 200,
+          "default": ""
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "default": ""
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 500,
+          "default": [],
+          "items": {
+            "$ref": "#/components/schemas/ManifestEntryInput"
+          }
+        }
+      }
+    },
+    "ManifestUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/components/schemas/ManifestType"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "langCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayNameNative": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/components/schemas/ManifestEntryInput"
+          }
+        }
+      }
+    },
+    "ManifestValidation": {
+      "type": "object",
+      "required": [
+        "resolved",
+        "brokenCount",
+        "devCount"
+      ],
+      "properties": {
+        "resolved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ResolvedEntry"
+          }
+        },
+        "brokenCount": {
+          "type": "integer"
+        },
+        "devCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "BucketInfo": {
+      "type": "object",
+      "required": [
+        "backend",
+        "artifacts"
+      ],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "description": "\"mock\" until real buckets exist."
+        },
+        "artifacts": {
+          "type": "integer"
+        }
+      }
+    },
+    "RebuildSummary": {
+      "type": "object",
+      "required": [
+        "ok",
+        "written",
+        "skipped",
+        "deleted",
+        "total",
+        "ms",
+        "errors"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "written": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "deleted": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "ms": {
+          "type": "integer"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PublishSummary": {
+      "type": "object",
+      "required": [
+        "ok",
+        "copied",
+        "upToDate",
+        "deleted",
+        "total",
+        "ms",
+        "error",
+        "cdnInvalidated",
+        "cdnError"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "copied": {
+          "type": "integer"
+        },
+        "upToDate": {
+          "type": "integer"
+        },
+        "deleted": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "ms": {
+          "type": "integer"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cdnInvalidated": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cdnError": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "RebuildState": {
+      "type": "object",
+      "required": [
+        "state",
+        "running",
+        "scheduled",
+        "mode",
+        "phase",
+        "currentItem",
+        "pendingReasons",
+        "requestId",
+        "completionId",
+        "startedAt",
+        "finishedAt",
+        "error",
+        "lastResult"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "current",
+            "queued",
+            "running",
+            "failed"
+          ]
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "scheduled": {
+          "type": "boolean",
+          "description": "Another rebuild is queued behind the running one."
+        },
+        "mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "full",
+            "targeted",
+            null
+          ]
+        },
+        "phase": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "currentItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pendingReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requestId": {
+          "type": "integer",
+          "description": "Latest requested revision."
+        },
+        "completionId": {
+          "type": "integer",
+          "description": "Revision the CMS bucket represents."
+        },
+        "startedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "finishedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastResult": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/RebuildSummary"
+            }
+          ]
+        }
+      }
+    },
+    "PublishState": {
+      "type": "object",
+      "required": [
+        "state",
+        "running",
+        "intendedRevision",
+        "representedRevision",
+        "runningRevision",
+        "startedAt",
+        "finishedAt",
+        "failedAt",
+        "error",
+        "lastResult"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "pending",
+            "running",
+            "succeeded",
+            "failed"
+          ],
+          "description": "`pending` = the CMS revision is ahead of the published one (unpublished changes)."
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "intendedRevision": {
+          "type": "integer"
+        },
+        "representedRevision": {
+          "type": "integer",
+          "description": "Revision the PUBLIC bucket represents."
+        },
+        "runningRevision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "startedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "finishedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "failedAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastResult": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/PublishSummary"
+            }
+          ]
+        }
+      }
+    },
+    "DeliveryStatus": {
+      "type": "object",
+      "required": [
+        "cms",
+        "public",
+        "baseUrl",
+        "publicBaseUrl",
+        "cdnEnabled",
+        "lastPublishAt",
+        "daysSincePublish",
+        "rebuild",
+        "publish"
+      ],
+      "properties": {
+        "cms": {
+          "$ref": "#/components/schemas/BucketInfo"
+        },
+        "public": {
+          "$ref": "#/components/schemas/BucketInfo"
+        },
+        "baseUrl": {
+          "type": "string",
+          "description": "Base URL of the CMS bucket."
+        },
+        "publicBaseUrl": {
+          "type": "string",
+          "description": "Base URL of the PUBLIC bucket."
+        },
+        "cdnEnabled": {
+          "type": "boolean"
+        },
+        "lastPublishAt": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "daysSincePublish": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "rebuild": {
+          "$ref": "#/components/schemas/RebuildState"
+        },
+        "publish": {
+          "$ref": "#/components/schemas/PublishState"
+        }
+      }
+    },
+    "ChangeReport": {
+      "type": "object",
+      "required": [
+        "since",
+        "changes"
+      ],
+      "properties": {
+        "since": {
+          "$ref": "#/components/schemas/NullableDateTime"
+        },
+        "changes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "uploaded",
+                "promoted",
+                "demoted",
+                "manifests",
+                "languages"
+              ],
+              "properties": {
+                "uploaded": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "by",
+                      "at",
+                      "status"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "by": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "at": {
+                        "$ref": "#/components/schemas/DateTime"
+                      },
+                      "status": {
+                        "$ref": "#/components/schemas/Channel"
+                      }
+                    }
+                  }
+                },
+                "promoted": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "by",
+                      "at",
+                      "currentStatus"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "by": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "at": {
+                        "$ref": "#/components/schemas/DateTime"
+                      },
+                      "currentStatus": {
+                        "$ref": "#/components/schemas/Channel"
+                      }
+                    }
+                  }
+                },
+                "demoted": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "by",
+                      "at"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "by": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "at": {
+                        "$ref": "#/components/schemas/DateTime"
+                      }
+                    }
+                  }
+                },
+                "manifests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "type",
+                      "langCode",
+                      "updatedAt",
+                      "updatedBy"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "$ref": "#/components/schemas/ManifestType"
+                      },
+                      "langCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "updatedAt": {
+                        "$ref": "#/components/schemas/DateTime"
+                      },
+                      "updatedBy": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "displayName",
+                      "createdAt"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "displayName": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "$ref": "#/components/schemas/DateTime"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "UploadRequest": {
+      "type": "object",
+      "required": [
+        "kind",
+        "engineSlug",
+        "file"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/components/schemas/ContentKind"
+        },
+        "engineSlug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "bookSlug": {
+          "$ref": "#/components/schemas/ContentSlug"
+        },
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "versionNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "file": {
+          "type": "string",
+          "format": "binary",
+          "description": "ZIP, ≤ 200 MB."
+        },
+        "icon": {
+          "type": "string",
+          "format": "binary",
+          "description": "`lang` only and required for `lang` (spec 029): PNG, ≤ 2 MB."
+        },
+        "title": {
+          "type": "string",
+          "description": "`engine` only. Required on the first upload."
+        },
+        "urlTemplate": {
+          "type": "string",
+          "description": "`engine` only. Required on the first upload; uses `{lang}` and optional `{book}`."
+        },
+        "userType": {
+          "$ref": "#/components/schemas/UserType"
+        },
+        "hasCoreLevel": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ],
+          "description": "`engine` only."
+        },
+        "orientation": {
+          "$ref": "#/components/schemas/Orientation"
+        },
+        "bookTitle": {
+          "type": "string",
+          "description": "`core` only. Defaults to the book slug."
+        }
+      }
+    },
+    "UploadResult": {
+      "type": "object",
+      "required": [
+        "item",
+        "autoAddedTo",
+        "deduped"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/components/schemas/ContentItem"
+        },
+        "autoAddedTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Always null since spec 028 (uploads no longer auto-add to a manifest); kept for compatibility."
+        },
+        "deduped": {
+          "type": "boolean",
+          "description": "True when an earlier upload with the same Idempotency-Key was replayed."
+        },
+        "requirements": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "POC (CLT-129): what became of an engine or book ZIP asset-requirements.json. `outcome` is none, saved or unchanged (with `revision`), or invalid or error (with `message`); null for language packs and replays."
+        }
+      }
+    },
+    "Preview": {
+      "type": "object",
+      "required": [
+        "token",
+        "title",
+        "engineTitle",
+        "bookSlug",
+        "langCode",
+        "channel",
+        "orientation",
+        "entryQuery",
+        "entryUrl",
+        "expiresAt",
+        "zips"
+      ],
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "engineTitle": {
+          "type": "string"
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "channel": {
+          "$ref": "#/components/schemas/Channel"
+        },
+        "orientation": {
+          "$ref": "#/components/schemas/Orientation"
+        },
+        "entryQuery": {
+          "type": "string",
+          "description": "Query string from the engine's urlTemplate, e.g. `?cr_lang=en`."
+        },
+        "entryUrl": {
+          "type": "string",
+          "description": "`/api/previews/{token}/` + `entryQuery`; load it in an iframe."
+        },
+        "expiresAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "zips": {
+          "type": "array",
+          "description": "Ordered ZIP set (engine, optional book, language).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "size"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "McpToken": {
+      "type": "object",
+      "required": [
+        "id",
+        "ownerEmail",
+        "name",
+        "permission",
+        "last4",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ownerEmail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "permission": {
+          "$ref": "#/components/schemas/TokenPermission"
+        },
+        "last4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    },
+    "CreatedMcpToken": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/McpToken"
+        },
+        {
+          "type": "object",
+          "required": [
+            "token"
+          ],
+          "properties": {
+            "token": {
+              "type": "string",
+              "pattern": "^crmcp_[0-9a-f]{48}$",
+              "description": "Shown once; store it now."
+            }
+          }
+        }
+      ]
+    },
+    "User": {
+      "type": "object",
+      "required": [
+        "id",
+        "email",
+        "role",
+        "note",
+        "addedBy",
+        "autoAddManifest",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Stable id (spec 037-user-ids); a removed user who is added again keeps it."
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "addedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Email of the admin who added (or added again) this user."
+        },
+        "autoAddManifest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Manifest that receives this user's language uploads."
+        },
+        "createdAt": {
+          "$ref": "#/components/schemas/DateTime"
+        }
+      }
+    }
+  }
+}

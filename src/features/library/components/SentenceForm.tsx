@@ -10,7 +10,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { sentenceGlossProblem, sentenceTextProblem } from '../model/assetRules'
-import { useFormAction } from '../model/useFormAction'
+import { useFormAction } from './useFormAction'
 import { AssetFormShell } from './AssetFormShell'
 
 export interface SentenceFormProps {

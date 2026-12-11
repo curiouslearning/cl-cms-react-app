@@ -165,6 +165,12 @@ describe('LanguagesPage (US2)', () => {
     await screen.findByRole('table')
     await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
+    expect(
+      within(dialog).getByText(
+        'It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added.',
+      ),
+    ).toBeInTheDocument()
+    expect(dialog).not.toHaveTextContent(/manifest|production|development/)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
     expect(screen.getByText('Language "zu" deleted')).toBeInTheDocument()
@@ -185,7 +191,7 @@ describe('LanguagesPage (US2)', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute(
       'title',
-      'Cannot delete: this language has 2 games (2 production, 0 development). Remove its content first.',
+      'Cannot delete: this language has 2 games. Remove its content first.',
     )
   })
 

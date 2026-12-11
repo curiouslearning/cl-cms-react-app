@@ -44,5 +44,5 @@ export function totalGames(language: Pick<LanguageWithCounts, 'gamesInProduction
 export function deleteBlockReason(language: LanguageWithCounts): string | null {
   const total = totalGames(language)
   if (total === 0) return null
-  return `Cannot delete: this language has ${total} game${total === 1 ? '' : 's'} (${language.gamesInProduction} production, ${language.gamesInDevelopment} development). Remove its content first.`
+  return `Cannot delete: this language has ${total} game${total === 1 ? '' : 's'}. Remove its content first.`
 }

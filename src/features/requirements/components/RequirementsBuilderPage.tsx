@@ -41,11 +41,11 @@ import {
   ruleOf,
   scopeName,
   SOURCE_LABELS,
-  useScope,
   versionsPath,
   type RuleDraft,
 } from '../model/requirements'
 import { CheckResultTable } from './RequirementTables'
+import { useScope } from './useScope'
 
 /** What the form was filled from: a saved version, the built-in draft, or nothing. */
 type Origin =

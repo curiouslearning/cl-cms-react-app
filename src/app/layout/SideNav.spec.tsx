@@ -19,7 +19,7 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
   it('groups a user\'s links under the group labels and collapses "Advanced"', async () => {
     await shell('user')
     expect(nav().getByRole('list', { name: 'Language library' })).toHaveTextContent('LanguagesLibraryUI text')
-    expect(nav().getByRole('list', { name: 'Games' })).toHaveTextContent('Game libraryContent versionsUpload content')
+    expect(nav().getByRole('list', { name: 'Games' })).toHaveTextContent('Activity libraryGame libraryContent versionsUpload content')
     expect(nav().getByRole('list', { name: 'Release' })).toHaveTextContent('Publish')
     const advanced = nav().getByRole('button', { name: 'Advanced' })
     expect(advanced).toHaveAttribute('aria-expanded', 'false')
@@ -31,7 +31,7 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(nav().getByText('Language library')).toBeVisible()
     expect(nav().queryByText('Review')).not.toBeInTheDocument()
     const hrefs = nav().queryAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/languages', '/library', '/ui-text', '/apps', '/inventory', '/upload', '/publish'])
+    expect(hrefs).toEqual(['/languages', '/library', '/ui-text', '/activity-library', '/apps', '/inventory', '/upload', '/publish'])
   })
 
   it.each(['admin', 'user', 'contributor'] as const)('shows exactly the links navItemsFor gives a %s (Advanced opened)', async (role) => {

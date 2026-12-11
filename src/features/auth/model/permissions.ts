@@ -68,10 +68,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Library', path: '/library', group: 'language-library' },
   // Git Issue #43: the parent app's UI text.
   { label: 'UI text', path: '/ui-text', group: 'language-library' },
+  // Git Issue #46 (F6): every game in three tiers, read only.
+  { label: 'Activity library', path: '/activity-library', group: 'games' },
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },
-  // Manifest v2 (spec 023, CLT-215): Manifests is hidden; its pages are deleted by CLT-221.
+  // Manifest v2 (spec 023): no Manifests entry; spec 044 deleted its pages.
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },
