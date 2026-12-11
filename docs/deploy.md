@@ -113,7 +113,8 @@ docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp --cap-drop ALL -p 
 until [ "$(docker inspect -f '{{.State.Health.Status}}' cl-cms-web)" = healthy ]; do sleep 1; done
 docker exec cl-cms-web id -u                                   # expect 10001
 
-# 4. The behaviour check: every row of the table above (25 checks)
+# 4. The behaviour check: every row of the table above (25 checks: 12 `check(` calls, some run once per
+#    path or header in a loop; recounted 2026-12-11)
 node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714
 #    (no Node on the host? run it in the container's network instead:)
 # docker run --rm --network container:cl-cms-web -v "$PWD/scripts:/scripts:ro" node:22-bookworm-slim \
