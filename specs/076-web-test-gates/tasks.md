@@ -50,7 +50,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 - [X] T004 [US4] `src/app/focus.spec.tsx`: add `/library`, `/ui-text`, `/apps`, `/upload`; fix any focus-ring gap
   found in the page itself.
-- [ ] T005 [US4] `src/features/upload/components/UploadPage.spec.tsx`: the page loads its five cards, reserving an
+- [X] T005 [US4] `src/features/upload/components/UploadPage.spec.tsx`: the page loads its five cards, reserving an
   engine or core slug selects it in the matching upload card, and a failed load shows the error.
 - [ ] T006 [US4] Run spec 025's manual checklist on the mock (`npm run dev`, browser pane): keyboard only, the
   announcement and alert roles, the amber banner's contrast in light and dark, the 360px layout; record the results
