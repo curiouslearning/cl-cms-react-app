@@ -141,6 +141,9 @@ function requireUniqueAppName(db: MockDb, name: string, exceptId: string | null)
   if (db.apps.some((a) => a.name === name && a.id !== exceptId)) throw new ApiError(`An app named "${name}" already exists`, 409)
 }
 
+/** The API's longest engine slug in a body (`AppEngineSlug`, API spec 040). */
+const ENGINE_SLUG_MAX = 64
+
 /**
  * API spec 040: `null` unlinks; otherwise the trimmed slug of an initialized engine (400 `VALIDATION_ERROR` at
  * `engineSlug`) that no other app holds (409 `ENGINE_ALREADY_LINKED`). The app's own engine is not a conflict.
@@ -150,6 +153,12 @@ function requireFreeEngine(db: MockDb, value: string | null, appId: string): str
   const slug = value.trim()
   if (slug === '') {
     throw new ApiError('Request validation failed', 400, { code: 'VALIDATION_ERROR', details: [{ path: ['engineSlug'], message: 'Engine slug is required' }] })
+  }
+  if (slug.length > ENGINE_SLUG_MAX) {
+    throw new ApiError('Request validation failed', 400, {
+      code: 'VALIDATION_ERROR',
+      details: [{ path: ['engineSlug'], message: `Engine slug must be at most ${String(ENGINE_SLUG_MAX)} characters` }],
+    })
   }
   if (!findEngine(db, slug)) {
     const message = `Unknown engine "${slug}"`
@@ -262,8 +271,11 @@ export function mockApps(rt: MockRuntime): AppsApi {
         const app = findApp(rt.db, id)
         const name = patch.name === undefined ? app.name : requireName(patch.name, 'name')
         const url = patch.url === undefined ? app.url : requireUrl(patch.url)
-        requireUniqueAppName(rt.db, name, id)
+        // As the API: the engine link is checked before the name.
         const engineSlug = patch.engineSlug === undefined ? (app.engineSlug ?? null) : requireFreeEngine(rt.db, patch.engineSlug, id)
+        requireUniqueAppName(rt.db, name, id)
+        // As the API: a patch that changes nothing (no name, no URL, the same engine) saves nothing.
+        if (patch.name === undefined && patch.url === undefined && engineSlug === (app.engineSlug ?? null)) return toApp(rt.db, app)
         app.name = name
         app.url = url
         app.engineSlug = engineSlug

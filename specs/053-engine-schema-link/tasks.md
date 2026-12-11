@@ -99,7 +99,7 @@ Run before T009 and T012, which record the final counts.
 - [X] T014 [US1] [US2] [US3] Fix T003, T005, T006 tests: US1 scenario 3 for contributors too (no button); US3
   scenario 3 checks the reason "Pick another engine to save."; a save in progress shows "Saving…", locks the picker
   and sends one request for a double click, in `EngineLinkCard.spec.tsx`.
-- [ ] T015 Fix T001: the mock checks the engine link before the name (as the API), refuses a slug over 64 characters
+- [X] T015 Fix T001: the mock checks the engine link before the name (as the API), refuses a slug over 64 characters
   (400 `VALIDATION_ERROR`), and leaves `updatedAt` alone when a patch changes nothing, in
   `src/shared/api/mock/apps.ts`. Tests in `mock/apps.spec.ts`.
 

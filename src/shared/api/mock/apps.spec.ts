@@ -336,6 +336,24 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
     await expect(api.apps.update(FTM, { engineSlug: 'sight-words' })).resolves.toMatchObject({ engineSlug: 'sight-words' })
   })
 
+  it('checks the engine before the name, refuses a slug over 64 characters, and saves nothing when nothing changes (as the API)', async () => {
+    // A clock that moves on every read, so a save always gets a new updatedAt.
+    let tick = Date.parse('2026-12-11T00:00:00.000Z')
+    const { api } = createMockApi({ signedInAs: 'admin', now: () => new Date((tick += 1000)) })
+    const other = await api.apps.create({ name: 'Other', url: 'https://other.example.org/' })
+    await api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
+    // A taken name and a held engine: the engine is refused first.
+    await expect(api.apps.update(FTM, { name: 'Other', engineSlug: 'feed-the-monster' })).rejects.toMatchObject({ status: 409, code: 'ENGINE_ALREADY_LINKED' })
+    await expect(api.apps.update(FTM, { engineSlug: 'x'.repeat(65) })).rejects.toMatchObject({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      details: [{ path: ['engineSlug'] }],
+    })
+    const linked = await api.apps.update(FTM, { engineSlug: 'sight-words' })
+    await expect(api.apps.update(FTM, { engineSlug: 'sight-words' })).resolves.toMatchObject({ updatedAt: linked.updatedAt })
+    await expect(api.apps.update(FTM, {})).resolves.toMatchObject({ updatedAt: linked.updatedAt })
+  })
+
   it('lets only admins link (403 for editors)', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     await expect(api.apps.update(FTM, { engineSlug: 'feed-the-monster' })).rejects.toMatchObject({ status: 403 })
