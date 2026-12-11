@@ -40,7 +40,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Phase 3: User Story 3 - architecture rules (P2)
 
-- [ ] T003 [US3] `src/app/architecture.spec.ts`: `shared/` imports neither `features/` nor `app/`; `model/` files
+- [X] T003 [US3] `src/app/architecture.spec.ts`: `shared/` imports neither `features/` nor `app/`; `model/` files
   import no React, React DOM or React Router; seen red on the three hooks; then move
   `src/features/library/model/useAudioPlayback.ts` (with its spec) and `useFormAction.ts` to
   `src/features/library/components/`, and `useScope` from `src/features/requirements/model/requirements.ts` to
