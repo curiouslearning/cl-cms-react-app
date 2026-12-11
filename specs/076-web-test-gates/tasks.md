@@ -66,7 +66,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
   the focus gap (§35); version, date, change log. UISPEC is unchanged.
 - [X] T012 Update `docs/specs/PRD.md` §6: the 80% coverage floor replaces "No coverage threshold is set" (found while
   writing T009; numbered last to keep the earlier ids); version, date, change log.
-- [ ] T010 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
+- [X] T010 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, with a link to this folder.
 
 ## Phase 6: Polish
 

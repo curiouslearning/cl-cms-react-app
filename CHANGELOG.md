@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Test gates and checks** ([spec](specs/076-web-test-gates/spec.md), Git Issue #76): `npm run verify` runs the tests
+  with coverage and fails below 80% on statements, branches, functions or lines, the API's floor (test helpers are not
+  counted). The HTTP client's contract fixtures are checked against a committed snapshot of the API contract's schemas
+  (v0.4.0), refreshed with `node scripts/contract/refresh-schemas.mjs --api <path>`. The architecture check now also
+  holds `shared/` away from `features/` and `app/`, and `model/` away from React; three hooks moved to `components/`.
+  Visible focus is checked on the Language library, UI text, Game library and Upload content pages, and the Upload
+  content page has its own spec. Spec 025's hand-run checks were run on the mock.
 - **UI text page** ([spec](specs/043-ui-text/spec.md), Git Issue #43): a new page, **Language library › UI text**
   (`/ui-text`), for the parent app's own words. On English, editors import the app's English file (`en.json`): a
   preview shows what it adds and changes, and strings the file lacks are kept. On any other language, each English
