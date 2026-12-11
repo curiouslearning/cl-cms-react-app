@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
-import type { Role } from '@/shared/api'
+import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -37,5 +39,92 @@ describe('EngineLinkCard, read-only (spec 053, US1)', () => {
     expect(engine.getByText('This app is not linked to an engine.')).toBeInTheDocument()
     expect(engine.getByText('An admin links it to its engine.')).toBeInTheDocument()
     expect(engine.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})
+
+const picker = async () => (await card()).findByRole('combobox', { name: 'Engine' })
+const save = () => screen.getByRole('button', { name: 'Save engine' })
+
+describe('EngineLinkCard, linking (spec 053, US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('links an unlinked app without asking, toasts and shows the link (scenario 1)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const { container } = render('admin', mock)
+    const select = await picker()
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Not linked',
+      'Feed The Monster (feed-the-monster)',
+      'Sight Words (sight-words)',
+      'Story Reader (story-reader)',
+      'Word Garden (word-garden)',
+    ])
+    expect(select).toHaveValue('')
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
+    expect(save()).toHaveAccessibleDescription('Pick another engine to save.')
+    expect(await axe(container)).toHaveNoViolations()
+
+    await userEvent.selectOptions(select, 'feed-the-monster')
+    expect(save()).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(save())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(await screen.findByText('App "Feed The Monster" linked to the engine "feed-the-monster"')).toBeInTheDocument()
+    expect((await card()).getByText(/gameplay data schema of the engine "feed-the-monster"\./)).toBeInTheDocument()
+    expect((await mock.api.apps.get(FTM)).engineSlug).toBe('feed-the-monster')
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('lists an engine another app holds with that app\'s name, and it cannot be picked (scenario 2)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
+    await mock.api.apps.update(other.id, { engineSlug: 'sight-words' })
+    render('admin', mock)
+    const held = within(await picker()).getByRole('option', { name: 'Sight Words (sight-words) — linked to Other game' })
+    expect(held).toBeDisabled()
+  })
+
+  it('says which app took the engine meanwhile, with a link to it, and reloads the picker (scenario 3)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
+    render('admin', mock)
+    const select = await picker()
+    await mock.api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
+    await userEvent.selectOptions(select, 'feed-the-monster')
+    await userEvent.click(save())
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The engine "feed-the-monster" is already linked to the app "Other game".')
+    expect(within(alert).getByRole('link', { name: 'Open Other game' })).toHaveAttribute('href', `/apps/${other.id}`)
+    expect(await within(select).findByRole('option', { name: 'Feed The Monster (feed-the-monster) — linked to Other game' })).toBeDisabled()
+    expect((await card()).getByText('This app is not linked to an engine.')).toBeInTheDocument()
+    expect((await mock.api.apps.get(FTM)).engineSlug).toBeNull()
+  })
+
+  it('shows any other refusal as the server\'s message, changing nothing (scenario 4)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.apps, 'update').mockRejectedValueOnce(new ApiError('Unknown engine "story-reader"', 400, { code: 'VALIDATION_ERROR' }))
+    render('admin', mock)
+    await userEvent.selectOptions(await picker(), 'story-reader')
+    await userEvent.click(save())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unknown engine "story-reader"')
+    expect((await card()).getByText('This app is not linked to an engine.')).toBeInTheDocument()
+  })
+
+  it('says when the engines cannot be loaded, with a retry, and still shows the link (scenario 5)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.content, 'engines').mockRejectedValueOnce(new ApiError('Server down', 500))
+    render('admin', mock)
+    const engine = await card()
+    expect(await engine.findByRole('alert')).toHaveTextContent("Couldn't load the engines: Server down")
+    expect(engine.getByText('This app is not linked to an engine.')).toBeInTheDocument()
+    await userEvent.click(engine.getByRole('button', { name: 'Try again to load the engines' }))
+    expect(await picker()).toBeInTheDocument()
+  })
+
+  it('says there is nothing to link to while no engine is uploaded', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.content, 'engines').mockResolvedValue([])
+    render('admin', mock)
+    expect(await (await card()).findByText('No engine has been uploaded yet, so there is nothing to link.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Engine' })).not.toBeInTheDocument()
   })
 })

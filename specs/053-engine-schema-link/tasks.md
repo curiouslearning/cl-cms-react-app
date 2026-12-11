@@ -63,7 +63,7 @@ Blocks every story: the app types carry the link and the client can set it.
 - [X] T004 [P] [US2] Pure model `src/features/apps/model/engineLink.ts`: `engineOptions(engines, apps, appId)`
   (`label` "<title> (<slug>)", `heldBy` the other app's name or null) and `linkChange(current, picked)` →
   `none | link | move | unlink`. Tests in `engineLink.spec.ts`.
-- [ ] T005 [US2] Admin picker and save in `EngineLinkCard.tsx`: loads engines and apps (admins only; "Loading…",
+- [X] T005 [US2] Admin picker and save in `EngineLinkCard.tsx`: loads engines and apps (admins only; "Loading…",
   failure "Couldn't load the engines: <message>" with "Try again to load the engines"; none: "No engine has been
   uploaded yet, so there is nothing to link."); select "Engine" ("Not linked" + options, held ones disabled with
   " — linked to <app>"); "Save engine" (`aria-disabled` with "Pick another engine to save." while unchanged,

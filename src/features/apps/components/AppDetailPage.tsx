@@ -174,11 +174,11 @@ function AppInfo({ app }: { readonly app: App }) {
 }
 
 /** Everything on an app's page once it is loaded. */
-function AppDetail({ app }: { readonly app: App }) {
+function AppDetail({ app, onChange }: { readonly app: App; readonly onChange: (app: App) => void }) {
   return (
     <Stack sx={{ gap: 2 }}>
       <AppInfo app={app} />
-      <EngineLinkCard app={app} />
+      <EngineLinkCard app={app} onChange={onChange} />
       <ContentsTable app={app} />
       <SchemaViewer app={app} />
     </Stack>
@@ -194,7 +194,7 @@ export function AppDetailPage() {
   if (app.status === 'error' && isMissing(app.error)) body = <AppNotFound id={id} />
   else if (app.status === 'error') {
     body = <LoadFailure message={`Couldn't load the app: ${errorMessage(app.error)}`} onRetry={app.reload} />
-  } else if (app.status === 'ready') body = <AppDetail app={app.data} />
+  } else if (app.status === 'ready') body = <AppDetail app={app.data} onChange={(next) => app.setData(() => next)} />
   else body = <LoadState />
   return (
     <>
