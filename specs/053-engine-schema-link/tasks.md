@@ -60,7 +60,7 @@ Blocks every story: the app types carry the link and the client can set it.
 
 ## Phase 3: User Story 2 - An admin links an app to its engine (P1)
 
-- [ ] T004 [P] [US2] Pure model `src/features/apps/model/engineLink.ts`: `engineOptions(engines, apps, appId)`
+- [X] T004 [P] [US2] Pure model `src/features/apps/model/engineLink.ts`: `engineOptions(engines, apps, appId)`
   (`label` "<title> (<slug>)", `heldBy` the other app's name or null) and `linkChange(current, picked)` →
   `none | link | move | unlink`. Tests in `engineLink.spec.ts`.
 - [ ] T005 [US2] Admin picker and save in `EngineLinkCard.tsx`: loads engines and apps (admins only; "Loading…",
