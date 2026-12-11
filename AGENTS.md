@@ -111,8 +111,8 @@ Using another component or icon from an approved MUI package is not a new librar
 | ----------------------- | -------------------------------------------- |
 | `npm run dev`           | Dev server                                   |
 | `npm test`              | Run the `*.spec.ts(x)` files                 |
-| `npm run test:coverage` | Coverage (the numbers go into `test-plan.md`) |
-| `npm run verify`        | lint → typecheck → test → build → size (run before every commit; fast mode excepted, §6) |
+| `npm run test:coverage` | Tests with coverage; fails below 80% (the numbers go into `test-plan.md`) |
+| `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (run before every commit; fast mode excepted, §6) |
 | `npm run size`          | Build; check the chunk graph (no cycles, lazy chunks stay lazy) and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: production build in a real browser (Edge/Chrome via playwright-core); run before handing over a build |
 

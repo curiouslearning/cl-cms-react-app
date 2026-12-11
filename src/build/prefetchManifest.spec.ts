@@ -1,4 +1,4 @@
-import { prefetchManifest, type ManifestChunk } from './prefetchManifest'
+import { PREFETCH_TARGETS, prefetchManifest, type ManifestChunk } from './prefetchManifest'
 
 const chunk = (fileName: string, imports: string[] = [], facadeModuleId: string | null = null): ManifestChunk => ({
   fileName,
@@ -8,6 +8,11 @@ const chunk = (fileName: string, imports: string[] = [], facadeModuleId: string 
 })
 
 describe('prefetch manifest (spec 004, T049)', () => {
+  it('warms no old Manifests section (spec 044, US2)', () => {
+    expect(PREFETCH_TARGETS).not.toHaveProperty('/manifests')
+    expect(Object.values(PREFETCH_TARGETS).some((file) => file.includes('features/manifests'))).toBe(false)
+  })
+
   it('lists each target’s lazy chunk and the chunks it imports statically, by built file name', () => {
     const manifest = prefetchManifest(
       [

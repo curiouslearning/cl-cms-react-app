@@ -14,7 +14,7 @@ import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { formatDuration } from '../model/duration'
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { PanelSection } from './PanelSection'
 
 /**

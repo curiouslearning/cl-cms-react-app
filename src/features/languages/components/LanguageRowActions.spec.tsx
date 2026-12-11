@@ -8,7 +8,7 @@ import { renderRoute } from '@/test/render'
 import { LanguagesPage } from './LanguagesPage'
 
 const RETIRE_TEXT =
-  'A language with content is retired, not deleted: its assets stay in the language library and it disappears from pickers and new manifests.'
+  'A language with content is retired, not deleted: its assets stay in the language library and it disappears from pickers.'
 
 function render(role: 'admin' | 'user' | 'contributor' = 'user', mock = createMockApi({ signedInAs: role })) {
   return { mock, ...renderRoute(<LanguagesPage />, { path: '/languages', role, api: mock.api, controls: mock.controls }) }

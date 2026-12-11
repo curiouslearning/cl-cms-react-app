@@ -5,7 +5,7 @@ import { dirname, join, normalize, relative } from 'node:path'
  * The start-up bundle budget (constitution Principle VII; spec 004 T027, T036). Starting at `src/main.tsx`, the test
  * follows every static import (not `import()`, not `import type`) through the app's own files — the code a first
  * visit downloads — and checks that none of it imports a screen-specific MUI component. Those stay in lazily loaded
- * chunks: the sections, the sign-in page, the delivery banner, the dialogs. The size itself is measured by
+ * chunks: the sections, the sign-in page, the dialogs. The size itself is measured by
  * `npm run size` from Vite's build report.
  */
 const root = process.cwd()
@@ -55,7 +55,6 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
     // Lazy on purpose: these must not be reachable through static imports.
     for (const lazyFile of [
       'src/features/auth/components/SignInPage.tsx',
-      'src/features/publish/components/DeliveryBanner.tsx',
       'src/features/publish/components/PublishPage.tsx',
       'src/shared/ui/confirm-dialog.tsx',
       'src/shared/ui/dialog.tsx',
@@ -65,8 +64,6 @@ describe('start-up files stay within the bundle budget (spec 004, T027, T036)', 
       'src/app/layout/SideNav.tsx',
       'src/app/pages/NotFoundPage.tsx',
       'src/features/auth/components/RequireRole.tsx',
-      'src/features/publish/components/DeliveryStatusProvider.tsx',
-      'src/features/publish/model/deliveryModel.ts',
       'src/shared/ui/confirm.tsx',
       'src/shared/ui/toaster.tsx',
       'src/shared/ui/link.tsx',

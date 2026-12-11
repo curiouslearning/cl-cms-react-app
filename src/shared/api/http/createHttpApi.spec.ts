@@ -1,20 +1,9 @@
-import * as fx from '@/test/contractFixtures'
 import { fakeFetch } from '@/test/fakeFetch'
 
 import type { CmsApi } from '../CmsApi'
-import type { Definition, ManifestDraft } from '../types'
+import type { Definition } from '../types'
 import { createHttpApi } from './createHttpApi'
 
-const draft: ManifestDraft = {
-  type: 'other',
-  name: 'Pilot',
-  langCode: null,
-  displayName: '',
-  displayNameNative: '',
-  description: '',
-  enabled: true,
-  entries: [],
-}
 const text = { displayName: 'X', displayNameNative: '', description: '' }
 
 /** Every CmsApi member with the request it must send (method and path, as in contracts/http-mapping.md). */
@@ -35,9 +24,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['content.engines', 'GET /api/engines', (a) => a.content.engines()],
   ['content.setOrientation', 'PATCH /api/engines/wg', (a) => a.content.setOrientation('wg', 'auto')],
   ['content.updateNotes', 'PATCH /api/content-items/i1', (a) => a.content.updateNotes('i1', 'n')],
-  ['content.promote', 'POST /api/content-items/i1/promotion', (a) => a.content.promote('i1')],
-  ['content.previewDemote', 'POST /api/content-items/i1/demotion', (a) => a.content.previewDemote('i1')],
-  ['content.demote', 'POST /api/content-items/i1/demotion', (a) => a.content.demote('i1')],
   ['content.setCacheable', 'PATCH /api/engines/wg', (a) => a.content.setCacheable('wg', false)],
   ['content.deleteVersion', 'DELETE /api/content-items/i1', (a) => a.content.deleteVersion('i1')],
   ['content.previewInfo', 'POST /api/content-items/i1/previews', (a) => a.content.previewInfo('i1')],
@@ -45,16 +31,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['slugs.cores', 'GET /api/core-slugs', (a) => a.slugs.cores()],
   ['slugs.reserveEngine', 'POST /api/engine-slugs', (a) => a.slugs.reserveEngine('wg')],
   ['slugs.reserveCore', 'POST /api/core-slugs', (a) => a.slugs.reserveCore('sb', 'lion')],
-  ['manifests.list', 'GET /api/manifests', (a) => a.manifests.list()],
-  ['manifests.get', 'GET /api/manifests/m1', (a) => a.manifests.get('m1')],
-  ['manifests.create', 'POST /api/manifests', (a) => a.manifests.create(draft)],
-  ['manifests.update', 'PATCH /api/manifests/m1', (a) => a.manifests.update('m1', draft)],
-  ['manifests.remove', 'DELETE /api/manifests/m1', (a) => a.manifests.remove('m1')],
-  ['manifests.validate', 'POST /api/manifests/validation', (a) => a.manifests.validate([])],
-  ['publish.status', 'GET /api/publishing', (a) => a.publish.status()],
-  ['publish.changes', 'GET /api/publishing/changes', (a) => a.publish.changes()],
-  ['publish.rebuild', 'POST /api/publishing/rebuild-requests', (a) => a.publish.rebuild()],
-  ['publish.publish', 'POST /api/publishing/publish-requests', (a) => a.publish.publish()],
   ['tokens.listOwn', 'GET /api/mcp-tokens', (a) => a.tokens.listOwn()],
   ['tokens.listAll', 'GET /api/mcp-tokens', (a) => a.tokens.listAll()],
   ['tokens.create', 'POST /api/mcp-tokens', (a) => a.tokens.create({ name: 't', permission: 'upload' })],
@@ -227,7 +203,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
 /** Members that send no request of their own. */
 const SYNCHRONOUS = [
   'session.signIn',
-  'manifests.publicUrl',
   'content.iconUrl',
   'graphemes.imageUrl',
   'graphemes.soundAudioUrl',
@@ -245,12 +220,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 163 CmsApi members: 154 requests and 9 synchronous ones, with no stubs', () => {
+  it('covers all 149 CmsApi members: 141 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(163)
+    expect(names).toHaveLength(149)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(154)
+    expect(REQUESTS).toHaveLength(141)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
@@ -264,15 +239,13 @@ describe('createHttpApi (FR-001, SC-001)', () => {
   })
 
   it('serves the synchronous members without a request', async () => {
-    const fake = fakeFetch({ 'GET /api/manifests': { json: [fx.manifestSummaryJson] } })
+    const fake = fakeFetch()
     const api = createHttpApi({ baseUrl: '', fetch: fake.fetch })
     expect(api.session.signIn.kind).toBe('mock')
-    await api.manifests.list()
-    expect(api.manifests.publicUrl(fx.manifestSummaryJson.id)).toBe(fx.manifestSummaryJson.publicUrl)
     expect(api.content.iconUrl('i1')).toBe('/api/content-items/i1/icon')
     expect(api.graphemes.imageUrl('g1')).toBe('/api/graphemes/g1/image')
     expect(api.graphemes.soundAudioUrl('g1', 's1')).toBe('/api/graphemes/g1/sounds/s1/audio')
     expect(api.words.audioUrl('w1')).toBe('/api/words/w1/audio')
-    expect(fake.calls).toHaveLength(1)
+    expect(fake.calls).toHaveLength(0)
   })
 })

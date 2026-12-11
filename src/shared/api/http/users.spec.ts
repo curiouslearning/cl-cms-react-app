@@ -14,10 +14,17 @@ const email = 'contributor@curiouslearning.org'
 const encoded = encodeURIComponent(email)
 
 describe('HTTP users (US2)', () => {
-  it('lists allowed users from GET /api/users', async () => {
+  it('lists allowed users, each with its stable id, from GET /api/users', async () => {
     const { users } = setup({ 'GET /api/users': { json: [fx.userJson] } })
     await expect(users.list()).resolves.toEqual([
-      { email, role: 'contributor', autoAddManifest: fx.manifestSummaryJson.id, note: null, addedBy: 'admin@curiouslearning.org' },
+      {
+        id: fx.userJson.id,
+        email,
+        role: 'contributor',
+        note: null,
+        addedBy: 'admin@curiouslearning.org',
+        createdAt: fx.T,
+      },
     ])
   })
 
@@ -39,8 +46,7 @@ describe('HTTP users (US2)', () => {
   it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
     const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
     await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
-    await users.update(email, { autoAddManifest: null })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }, { autoAddManifest: null }])
+    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }])
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
   })
 

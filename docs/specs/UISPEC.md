@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (activity library) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.3 (R-01 to R-49) · DEVSPEC v0.4 · TESTSPEC v0.4
+**Status:** v0.5 (activity library merged with the old model's removal) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.5 (R-01 to R-49) · DEVSPEC v0.7 · TESTSPEC v0.7
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -74,7 +74,7 @@ tile `#FF6B35`.
 | Layout | Sidebar 264px; main content max width 1296px, padding 28px; top bar padding 12px × 28px |
 | Breakpoint | Below MUI `md` (900px) the sidebar becomes a drawer |
 
-## 3. App shell (R-02, R-13, R-37, R-46)
+## 3. App shell (R-02, R-13, R-46)
 
 The shell wraps every signed-in route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
 language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand after the session check.
@@ -87,7 +87,7 @@ language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand af
    temporary drawer (dialog named "Navigation menu") opened by the top bar's menu button. The drawer closes when the
    route changes or the window widens.
 3. **Top bar** (`TopBar.tsx`), a `header` on the paper colour with a bottom border.
-4. **Main** (`main#main-content`): the delivery banner slot, then the page.
+4. **Main** (`main#main-content`): the page.
 5. **Toasts** (`src/shared/ui/toaster.tsx`), bottom centre.
 
 ### 3.2 Sidebar
@@ -132,20 +132,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 
 ### 3.4 Delivery banner (old model, R-37)
 
-`src/app/layout/DeliveryBannerSlot.tsx` and `src/features/publish/components/DeliveryBanner.tsx`. A region named
-"Delivery status" at the top of main, on every signed-in page except `/publish` and its sub-paths. It reports the old
-publishing model's CMS and PUBLIC bucket state (DEVSPEC, Delivery status). It is kept until CLT-221.
-
-| State | Visible |
-|---|---|
-| Code loading | "Loading delivery status…" in the banner frame |
-| Code failed to download | "Delivery status couldn't be loaded: its code couldn't be downloaded." and a "Reload page" link button |
-| Data loading | "Loading delivery status…" |
-| Data error | "Delivery status unavailable" (red label), the message, and a "Retry" link button |
-| Ready | A tinted frame with a 4px left bar in the tone of the overall state, the label ("Current on PUBLIC", "Not yet current on PUBLIC", "Delivery in progress" or "Delivery failed"), a line of details (`CMS: …`, `PUBLIC: …`, intended and PUBLIC revision, request and completion ids, pending reasons, start and finish times), and any error in red |
-| Ready, failed, editor | Adds a red "Retry" button (it re-requests the old publish or rebuild) |
-
-Once its code has loaded, each state has a "Publish detail" link to `/publish` on the right. The body is a polite live region. Labels are in `src/features/publish/model/deliveryModel.ts`.
+Removed by spec 044: no signed-in page shows a delivery banner or asks for the old delivery status.
 
 ### 3.5 Toasts
 
@@ -300,12 +287,11 @@ activity."
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
-  "Cannot delete: this language has <n> game(s) (<p> production, <d> development). Remove its content first." when its
-  game counts are not zero.
+  "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
-  "It has no content in production or development. It will disappear from the upload and manifest dropdowns, and new
-  content can no longer target this code until it is re-added." and a destructive "Delete".
+  "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
+  it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast.
 - **Focus:** after a change, if the row left the filtered list, focus moves to the filter group; otherwise, if focus
@@ -804,7 +790,7 @@ h1 "Content versions", header button "Asset requirements" (to S22). The only pat
 
 **Opened by:** the preview thumbnail on S20. **Who:** all roles. **Serves:** R-20.
 
-A wide modal without a close icon. Title "Loading preview…", then "<title> · <channel>" (or "Preview unavailable").
+A wide modal without a close icon. Title "Loading preview…", then "<title>" (or "Preview unavailable"); no channel.
 Toolbar: a status dot and label, "Clear log", "Close". Body: a phone frame (portrait 9:19.5 or landscape 19.5:9 by
 engine orientation) holding a sandboxed iframe named "Preview: <title>", and a region named "Console" with the game's
 log. Errors show in red as an alert; if the game loads nothing within 25 seconds: "The game loaded no content within 25
@@ -938,7 +924,9 @@ while a publish is running.
 A line "Compared with the live revision <n>." (or "Nothing published yet: everything below would be new."), then "A
 publish now: <n> languages and <m> apps will be live." or "Nothing to publish: no Active language has an app that can
 be published." / "Nothing to publish: the live revision already has the current content."; a list "Changes by
-language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems".
+language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems". A
+missing engine or book pack reads "Its engine has no uploaded pack." or "The book "<slug>" has no uploaded pack.",
+never "in production".
 
 **"History"** (`RevisionHistory.tsx`): a list "Revisions" with status chips "Published" (green), "Failed" (red),
 "Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions.
@@ -972,9 +960,10 @@ h1 "MCP & developer tools". Cards:
 - **"Create MCP token"**: "Personal API tokens authenticate MCP clients against `/mcp` (as `Authorization: Bearer
   <token>` or `x-api-key`). Actions performed with a token are attributed to you. The token value is shown once at
   creation — store it safely." Field "Token name" (placeholder "e.g. wordgarden upload bot"); radio group
-  "Permission": "Upload only (uploads + read tools)" and, for editors only, "Edit (also promote/demote, notes,
-  manifests)"; "Create token". Empty name: "Give the token a name" inline, nothing created.
-- **"Your tokens"**: table "Name", "Permission" (badge "edit" or "upload only"), "Token" (last four characters),
+  "Permission": "Upload only (uploads + read tools)" and, for editors only, "Edit (also edits content and the language
+  library)"; "Create token". Empty name: "Give the token a name" inline, nothing created.
+- **"Your tokens"**: table "Name", "Permission" (badge "edit", titled "Uploads plus edits: version notes, content and
+  the language library", or "upload only"), "Token" (last four characters),
   "Created", and "Delete" per row; or "No tokens yet — create one above."
 - **"All tokens (admin)"** (admins only): one section per owner ("Tokens of <email>"), same table; or "No tokens
   exist."
@@ -997,15 +986,22 @@ immediately."; toast "Token deleted".
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
-"Only users listed here can sign in. Roles come solely from this list." Card "Allowed users": table "Email", "Role" (a
-select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Remove". Loading and errors use
-`LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Removed". Remove asks "Remove user
-"<email>"?" with "They will no longer be able to sign in." and a destructive "Remove". A failed role change puts the
-previous value back.
+"Only users listed here can sign in. Roles come solely from this list." and "Deactivated users are not listed. Adding
+the email of a deactivated user brings back the same account and its history." Card "Allowed users": table "Email",
+"Role" (a select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Deactivate". Loading and
+errors use `LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
+message when an add fails (an email already on the list). Deactivate asks "Deactivate user "<email>"?" with "They will
+no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate".
+A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
+deactivated users (the API does not return them).
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
 - AC3. Given a role change that fails, when it answers, then the previous role is shown again.
+- AC4. Given a user, when the admin confirms "Deactivate", then "Deactivated" shows and the user leaves the list.
+- AC5. Given a deactivated user, when the admin adds the same email, then the same account (same id) is listed again
+  with the new role and note.
+- AC6. Given an active user, when the admin adds their email again, then the error shows and nothing changes.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1055,16 +1051,8 @@ read again after each navigation, so languages added, retired or deleted elsewhe
 
 ### 6.3 Old-model screens (kept in code, not reachable)
 
-- **Manifests** (`src/features/manifests/components/ManifestListPage.tsx`, `ManifestEditorPage.tsx`,
-  `ManifestEditor.tsx`; R-36). Old model. h1 "Manifests", card "All manifests" with "New manifest", a table ("Name",
-  "Type", "Language", "Entries", "Status", "Enabled", "Last edited"), a "Protected" badge and a "dev-only" badge, and an
-  editor ("Name / title", "Type", "Language code", "Enabled", "Display name", "Native name", "Description / notes",
-  "Save manifest"). No route renders them: `/manifests/*` redirects to `/languages`, and the menu has no item. Their
-  lazy components still exist in `src/app/pages/lazyPages.ts`. CLT-221 deletes them.
-- **Promote and demote** (`src/features/inventory/components/ChannelButton.tsx`, `useChannelActions.ts`; R-35). Old
-  model. Confirmations "Promote to production?", "Demote to development?", and a cascade warning "This will also demote
-  everything below it (<n> items)". No screen renders them; S20 shows no channel.
-- **Delivery banner** (§3.4; R-37). Old model, still shown on every signed-in page except Publish.
+Removed by spec 044: the Manifests pages (R-36), the promote and demote controls (R-35) and the delivery banner (R-37)
+are deleted; `/manifests/*` still redirects (§6.2).
 
 ## 7. Cross-screen rules
 
@@ -1150,7 +1138,6 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
-| `src/features/publish/model/deliveryModel.ts` | §3.4 delivery labels |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
 
 ## 9. Visibility matrix
@@ -1187,7 +1174,6 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
-| Delivery banner (§3.4) | Yes (+ Retry when failed) | Yes (+ Retry when failed) | View | No |
 
 ### 9.2 Main actions
 
@@ -1219,13 +1205,15 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Create edit token | S28 | Yes | Yes | No |
 | See and delete everyone's tokens | S28 | Yes | No | No |
 | Add, change role, remove a user | S29 | Yes | No | No |
-| Retry old-model delivery | §3.4 | Yes | Yes | No |
-| Promote, demote | none (§6.3) | No | No | No |
 
 ## 10. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Users (Git Issue #47): S29 says "Deactivate" instead of "Remove", notes that
+  re-adding a deactivated email brings back the same account, and gains AC4 to AC6.
+- 2026-12-11 — George Dzavashvili — The old publishing model leaves the screens (spec 044, Git Issue #44): no delivery banner, no Manifests or promote/demote screens, a preview title without the channel, and new wording for the language delete rule, the publish problems and the token hints.
 - 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): screen S34, the menu item, the breadcrumb, the
   reachable-screens, wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044 and 047: both sides kept; no screen changed by the merge.

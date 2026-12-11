@@ -79,3 +79,57 @@ describe('feature boundaries (constitution II, T051, T055)', () => {
     expect(deep).toEqual([])
   })
 })
+
+/** Whether `spec` in a `src/shared/` file reaches into `src/features/` or `src/app/` (constitution II, spec 076). */
+function isSharedImportOfAppCode(file: string, spec: string): boolean {
+  if (!file.startsWith('src/shared/')) return false
+  const path = target(file, spec)
+  return path !== null && /^src\/(?:features|app)(?:\/|$)/.test(path)
+}
+
+/** Whether `spec` in a feature's `model/` file is React, React DOM or React Router (constitution II, spec 076). */
+function isModelImportOfReact(file: string, spec: string): boolean {
+  if (!/^src\/features\/[^/]+\/model\//.test(file)) return false
+  return /^(?:react|react-dom|react-router|react-router-dom)(?:\/|$)/.test(spec)
+}
+
+describe('layer rules (constitution II, spec 076)', () => {
+  it.each([
+    ['src/shared/ui/x.tsx', '@/features/auth', true],
+    ['src/shared/ui/x.tsx', '../../features/auth/index.ts', true],
+    ['src/shared/api/x.ts', '@/app/providers', true],
+    ['src/shared/api/x.ts', '../../app/routes', true],
+    ['src/shared/api/x.ts', '@/shared/ui/button', false],
+    ['src/shared/api/x.ts', 'react', false],
+    ['src/app/routes.tsx', '@/features/auth', false],
+  ] as const)('%s importing %s breaks the shared/ rule: %s', (file, spec, breaks) => {
+    expect(isSharedImportOfAppCode(file, spec)).toBe(breaks)
+  })
+
+  it.each([
+    ['src/features/library/model/x.ts', 'react', true],
+    ['src/features/library/model/x.ts', 'react-dom/client', true],
+    ['src/features/library/model/x.ts', 'react-router', true],
+    ['src/features/library/model/sub/x.ts', 'react-router-dom', true],
+    ['src/features/library/model/x.ts', 'react-hook-form', false],
+    ['src/features/library/model/x.ts', '@/shared/api', false],
+    ['src/features/library/components/x.tsx', 'react', false],
+  ] as const)('%s importing %s breaks the model/ rule: %s', (file, spec, breaks) => {
+    expect(isModelImportOfReact(file, spec)).toBe(breaks)
+  })
+
+  const offenders = (rule: (file: string, spec: string) => boolean) =>
+    FILES.flatMap((file) =>
+      specifiers(readFileSync(join(root, file), 'utf8'))
+        .filter((spec) => rule(file, spec))
+        .map((spec) => `${file} → ${spec}`),
+    )
+
+  it('shared/ imports neither features/ nor app/', () => {
+    expect(offenders(isSharedImportOfAppCode)).toEqual([])
+  })
+
+  it('model/ files import no React, React DOM or React Router (hooks live in components/)', () => {
+    expect(offenders(isModelImportOfReact)).toEqual([])
+  })
+})

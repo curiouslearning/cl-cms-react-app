@@ -285,7 +285,6 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
         'GET /api/me': { json: fx.signedOutJson },
         'POST /api/session': { status: 201, json: fx.signedInJson },
         'GET /api/mcp-tokens': { json: [] },
-        'GET /api/publishing': { json: fx.deliveryStatusJson },
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
@@ -302,7 +301,6 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
         'GET /api/me': { json: fx.signedInJson },
         'DELETE /api/session': { status: 204 },
         'GET /api/mcp-tokens': { json: [] },
-        'GET /api/publishing': { json: fx.deliveryStatusJson },
       },
     })
     await screen.findByRole('heading', { level: 1, name: 'MCP & developer tools' })
@@ -362,8 +360,6 @@ describe('Against the CMS API over HTTP (spec 003, US1)', () => {
         'POST /api/session': { status: 200, json: fx.firebaseSignedInJson },
         'GET /api/languages': { json: [fx.languageJson] },
         'GET /api/languages/_states': { json: fx.languageStatesJson },
-        'GET /api/publishing': { json: fx.deliveryStatusJson },
-        'GET /api/publishing/changes': { json: fx.changesJson },
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
@@ -376,8 +372,6 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
   const adminJson = { ...fx.signedInJson, user: { ...fx.sessionUserJson, email: 'admin@curiouslearning.org', role: 'admin' } }
   const server = {
     'GET /api/me': { json: adminJson },
-    'GET /api/publishing': { json: fx.deliveryStatusJson },
-    'GET /api/publishing/changes': { json: fx.changesJson },
     'GET /api/languages': { json: [fx.languageJson] },
     'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
@@ -487,7 +481,6 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
   }
   const server = {
     'GET /api/me': { json: fx.signedInJson },
-    'GET /api/publishing': { json: fx.deliveryStatusJson },
     'GET /api/languages': { json: [fx.languageJson] },
     'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/content-items': { json: [fx.contentItemJson] },
@@ -550,7 +543,6 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
   }
   const base = {
     'GET /api/me': { json: fx.signedInJson },
-    'GET /api/publishing': { json: fx.deliveryStatusJson },
     'GET /api/languages': { json: [fx.languageJson] },
     'GET /api/languages/_states': { json: fx.languageStatesJson },
     'GET /api/engines': { json: [fx.engineJson, storybook.engine] },

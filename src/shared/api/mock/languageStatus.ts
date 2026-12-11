@@ -1,7 +1,7 @@
 import type { LanguageStatus, StateMachineConfig } from '../types'
 
 const RETIRE_CONFIRM =
-  'A language with content is retired, not deleted: its assets stay in the language library and it disappears from pickers and new manifests.'
+  'A language with content is retired, not deleted: its assets stay in the language library and it disappears from pickers.'
 
 /**
  * The API's language state machine and the config it serves at `GET /api/languages/_states` (contract: CLT-122 and
