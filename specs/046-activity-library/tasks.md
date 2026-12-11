@@ -109,7 +109,7 @@ task and seen failing, then pass on the task's tree.
 - [X] T010 Update `docs/specs/TESTSPEC.md`: the counts, the HTTP and mock rows, a section for the
   `activity-library` feature, the requirement coverage rows; version, date, change log.
 - [X] T011 `CHANGELOG.md`: an entry under `[Unreleased]` → Added, linking this folder.
-- [ ] T012 `specs/046-activity-library/test-plan.md` from `.specify/templates/test-plan-template.md`, with the full
+- [X] T012 `specs/046-activity-library/test-plan.md` from `.specify/templates/test-plan-template.md`, with the full
   `npm run verify` and `npm run test:coverage` results (final task).
 
 ## Dependencies
