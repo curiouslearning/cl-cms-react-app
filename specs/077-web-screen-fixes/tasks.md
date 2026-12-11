@@ -26,7 +26,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   own `ThemeProvider` + `CssBaseline`, heading "The CMS couldn't be loaded", the download sentence for a chunk error,
   otherwise the error's message, as `role="alert"`, and "Reload page" calling `reloadPage`); `src/main.tsx` renders it
   when `createApi()` rejects. Tests in `src/app/pages/RouteErrorPage.spec.tsx` (spec US1 scenarios 1–2, axe clean).
-- [ ] T002 [P] [US1] Content versions retry: `src/features/inventory/components/InventoryPage.tsx` shows `LoadFailure`
+- [X] T002 [P] [US1] Content versions retry: `src/features/inventory/components/InventoryPage.tsx` shows `LoadFailure`
   with "Try again loading the content versions" calling `result.reload`. Test in `InventoryPage.spec.tsx` (US1-3).
 - [ ] T003 [P] [US1] Upload retry: `src/features/upload/components/UploadPage.tsx` shows `LoadFailure` with "Try again
   loading the upload forms". New `src/features/upload/components/UploadPage.spec.tsx` (US1-4).
