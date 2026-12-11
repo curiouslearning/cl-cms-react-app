@@ -74,7 +74,7 @@ new wording) are written first and seen failing.
 ## Phase 5: Polish
 
 - [X] T011 `CHANGELOG.md`: an entry under `[Unreleased]` → Removed, with a link to this folder.
-- [ ] T012 Run `npm run verify`; generate `specs/044-remove-old-model/test-plan.md` from
+- [X] T012 Run `npm run verify`; generate `specs/044-remove-old-model/test-plan.md` from
   `.specify/templates/test-plan-template.md` with the results (final task).
 
 ## Dependencies
