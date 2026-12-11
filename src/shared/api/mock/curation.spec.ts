@@ -189,6 +189,16 @@ describe('mock API: tokens', () => {
 })
 
 describe('mock API: users', () => {
+  it('gives every user a distinct stable id (spec 047, US3)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.users.add({ email: 'new@example.org', note: '', role: 'user' })
+    const users = await api.users.list()
+    const ids = users.map((u) => u.id)
+    expect(ids.every((id) => /^[0-9a-f-]{36}$/.test(id))).toBe(true)
+    expect(new Set(ids).size).toBe(users.length)
+    expect(users.find((u) => u.email === 'new@example.org')?.createdAt).toEqual(expect.any(String))
+  })
+
   it('adds, updates and removes allowed users (admin only)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     await api.users.add({ email: ' New@Example.org ', note: 'Tester', role: 'contributor' })
@@ -202,6 +212,46 @@ describe('mock API: users', () => {
     await expect(api.users.update('new@example.org', { autoAddManifest: 'nope' })).rejects.toThrow('Unknown manifest')
     await api.users.remove('new@example.org')
     expect((await api.users.list()).some((u) => u.email === 'new@example.org')).toBe(false)
+  })
+
+  it('deactivates a user and brings the same account back when the email is added again (spec 047, US1, US2)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const before = (await api.users.list()).find((u) => u.email === 'reviewer@partner.org')
+    await api.users.remove('reviewer@partner.org')
+    expect((await api.users.list()).some((u) => u.email === 'reviewer@partner.org')).toBe(false)
+    expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
+    await api.users.add({ email: 'Reviewer@Partner.org', note: 'Back again', role: 'contributor' })
+    expect((await api.users.list()).find((u) => u.email === 'reviewer@partner.org')).toMatchObject({
+      id: before?.id,
+      role: 'contributor',
+      note: 'Back again',
+      addedBy: 'admin@curiouslearning.org',
+    })
+  })
+
+  it('refuses to add an active email again (409) and leaves the user as they were (spec 047, US2)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const before = (await api.users.list()).find((u) => u.email === 'reviewer@partner.org')
+    await expect(api.users.add({ email: 'reviewer@partner.org', note: '', role: 'admin' })).rejects.toMatchObject({ status: 409 })
+    expect((await api.users.list()).find((u) => u.email === 'reviewer@partner.org')).toEqual(before)
+  })
+
+  it('answers 404 for a deactivated or unknown email, and 400 when admins deactivate themselves (spec 047)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.users.remove('reviewer@partner.org')
+    await expect(api.users.remove('reviewer@partner.org')).rejects.toMatchObject({ status: 404 })
+    await expect(api.users.update('reviewer@partner.org', { role: 'admin' })).rejects.toMatchObject({ status: 404 })
+    await expect(api.users.remove('nobody@example.org')).rejects.toMatchObject({ status: 404 })
+    await expect(api.users.remove('admin@curiouslearning.org')).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('refuses Google sign-in for a deactivated user (spec 047)', async () => {
+    const { api, controls } = createMockApi({ provider: 'firebase', signedInAs: 'admin' })
+    await api.users.remove('reviewer@partner.org')
+    await api.session.signOut()
+    controls.nextGoogleSignIn({ email: 'reviewer@partner.org' })
+    if (api.session.signIn.kind !== 'google') throw new Error('expected Google sign-in')
+    await expect(api.session.signIn.signIn()).rejects.toMatchObject({ status: 403 })
   })
 
   it('rejects an empty email and non-admins', async () => {

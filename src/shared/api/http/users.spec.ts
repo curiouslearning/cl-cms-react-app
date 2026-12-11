@@ -14,10 +14,18 @@ const email = 'contributor@curiouslearning.org'
 const encoded = encodeURIComponent(email)
 
 describe('HTTP users (US2)', () => {
-  it('lists allowed users from GET /api/users', async () => {
+  it('lists allowed users, each with its stable id, from GET /api/users', async () => {
     const { users } = setup({ 'GET /api/users': { json: [fx.userJson] } })
     await expect(users.list()).resolves.toEqual([
-      { email, role: 'contributor', autoAddManifest: fx.manifestSummaryJson.id, note: null, addedBy: 'admin@curiouslearning.org' },
+      {
+        id: fx.userJson.id,
+        email,
+        role: 'contributor',
+        autoAddManifest: fx.manifestSummaryJson.id,
+        note: null,
+        addedBy: 'admin@curiouslearning.org',
+        createdAt: fx.T,
+      },
     ])
   })
 

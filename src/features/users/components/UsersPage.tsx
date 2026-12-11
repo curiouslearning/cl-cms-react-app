@@ -74,6 +74,9 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           <Button type="submit">Add user</Button>
         </Row>
         <CardDescription>Only users listed here can sign in. Roles come solely from this list.</CardDescription>
+        <CardDescription>
+          Deactivated users are not listed. Adding the email of a deactivated user brings back the same account and its history.
+        </CardDescription>
       </Stack>
     </Card>
   )
@@ -90,7 +93,7 @@ export function UsersPage() {
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
     try {
       const saved = await api.users.update(user.email, patch)
-      result.setData((d) => ({ ...d, users: d.users.map((u) => (u.email === saved.email ? saved : u)) }))
+      result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
       toast.show(success)
     } catch (e) {
       // The select is controlled by the loaded data, so it snaps back to the previous value.
@@ -98,17 +101,18 @@ export function UsersPage() {
     }
   }
 
-  const remove = async (user: AllowedUser) => {
+  // Removing deactivates (API spec 037-user-ids): the account and its id stay, and adding the email again brings it back.
+  const deactivate = async (user: AllowedUser) => {
     const ok = await confirm({
-      title: `Remove user "${user.email}"?`,
-      description: 'They will no longer be able to sign in.',
-      confirmLabel: 'Remove',
+      title: `Deactivate user "${user.email}"?`,
+      description: 'They will no longer be able to sign in. Adding the email again brings back the same account.',
+      confirmLabel: 'Deactivate',
       destructive: true,
     })
     if (!ok) return
     try {
       await api.users.remove(user.email)
-      toast.show('Removed')
+      toast.show('Deactivated')
       result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
@@ -136,7 +140,7 @@ export function UsersPage() {
             </TableHeader>
             <TableBody>
               {result.data.users.map((u) => (
-                <TableRow key={u.email}>
+                <TableRow key={u.id}>
                   <TableCell>{u.email}</TableCell>
                   <TableCell>
                     <NativeSelect
@@ -159,8 +163,8 @@ export function UsersPage() {
                     <Muted>{u.addedBy ?? ''}</Muted>
                   </TableCell>
                   <TableCell>
-                    <Button variant="destructive" size="sm" aria-label={`Remove ${u.email}`} onClick={() => void remove(u)}>
-                      Remove
+                    <Button variant="destructive" size="sm" aria-label={`Deactivate ${u.email}`} onClick={() => void deactivate(u)}>
+                      Deactivate
                     </Button>
                   </TableCell>
                 </TableRow>

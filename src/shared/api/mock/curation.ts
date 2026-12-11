@@ -13,7 +13,7 @@ import type {
   ResolvedPack,
   StaticChanges,
 } from '../types'
-import { findCore, findEngine, findLanguage, lineage, newId, type ItemRecord, type MockDb } from './db'
+import { findCore, findEngine, findLanguage, lineage, newId, newUuid, type ItemRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const PROTECTED_NAME = 'all-development'
@@ -386,22 +386,26 @@ export function mockUsers(rt: MockRuntime): UsersApi {
       rt.call('admin', () => {
         const email = input.email.trim().toLowerCase()
         if (!email) throw badRequest('Missing email')
-        const existing = rt.db.users.find((u) => u.email === email)
-        const fallback = rt.db.manifests.find(isProtected)?.id ?? null
+        if (rt.db.users.some((u) => u.email === email)) throw new ApiError(`${email} is already on the allowlist`, 409)
+        // Adding a deactivated user's email brings back the same row and id (API spec 037-user-ids).
+        const removed = rt.db.removedUsers.find((u) => u.email === email)
         const user = {
+          id: removed?.id ?? newUuid(rt.db),
           email,
           role: input.role,
           note: input.note.trim() || null,
-          autoAddManifest: existing?.autoAddManifest ?? fallback,
-          addedBy: existing?.addedBy ?? rt.actor(),
+          autoAddManifest: removed?.autoAddManifest ?? rt.db.manifests.find(isProtected)?.id ?? null,
+          addedBy: rt.actor(),
+          createdAt: rt.nowIso(),
         }
-        rt.db.users = [...rt.db.users.filter((u) => u.email !== email), user]
+        rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
+        rt.db.users = [...rt.db.users, user]
       }),
     update: (email, patch) =>
       rt.call('admin', () => {
         const index = rt.db.users.findIndex((u) => u.email === email)
         const current = rt.db.users[index]
-        if (!current) throw badRequest('User not found')
+        if (!current) throw notFound('User not found')
         if (patch.autoAddManifest && !rt.db.manifests.some((m) => m.id === patch.autoAddManifest)) {
           throw badRequest('Unknown manifest')
         }
@@ -413,9 +417,14 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         rt.db.users[index] = next
         return next
       }),
+    // Removing deactivates (API spec 037-user-ids): the user leaves the allowlist but keeps their id.
     remove: (email) =>
       rt.call('admin', () => {
+        const user = rt.db.users.find((u) => u.email === email)
+        if (!user) throw notFound('User not found')
+        if (email === rt.actor()) throw badRequest('You cannot remove yourself')
         rt.db.users = rt.db.users.filter((u) => u.email !== email)
+        rt.db.removedUsers = [...rt.db.removedUsers, user]
         rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
       }),
   }

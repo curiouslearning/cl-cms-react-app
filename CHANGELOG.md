@@ -306,6 +306,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Users: deactivate, and re-adding brings the same account back** ([spec](specs/047-user-deactivation/spec.md), Git
+  Issue #47): the Users page says **Deactivate** instead of "Remove", because the API keeps the account and its id. The
+  confirmation and the "Add user" card say that adding a deactivated user's email again brings back the same account
+  and its history; adding an email that is already on the list shows the API's error. Every `AllowedUser` now carries
+  the user's stable `id` (and `createdAt`), and the mock follows the API's deactivation rules. The page cannot list
+  deactivated users: the API does not return them.
+
 - **Constitution 4.3.0: living specs and Spec Kit** (curiouslearning/cl-cms-express-api#38): a new section says how the
   four documents in `docs/specs/` and the `specs/<###-feature>/` folders fit together. The four documents are the
   source of truth for the product and a feature's spec governs its own change; every feature ends with one task per

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 · DEVSPEC v0.3 · UISPEC v0.2
+**Status:** v0.4 (user deactivation) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.2 · DEVSPEC v0.4 · UISPEC v0.3
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -67,18 +67,18 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 117 | 1111 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 117 | 1115 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 189 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 72 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 285 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 303 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 308 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **244** | **2200** |
+| **Total** | | **244** | **2209** |
 
 Checks outside Jest:
 
@@ -164,6 +164,11 @@ then lint, typecheck, test, build and size (the steps of `verify`), then `npm ru
 | Coverage (no threshold set) | statements 91.03%, branches 83.42%, functions 92.57%, lines 93.04% |
 
 The suite is sensitive to machine load: run next to another test suite, several app-level specs time out.
+
+Git Issue #47 (`specs/047-user-deactivation`, 2026-12-11) ran `npm run verify` on macOS next to other agents' suites
+(load average 55 to 88): lint and typecheck passed; `npm test` gave 5255 of 5269 tests passing, the 14 failures all
+timeouts in suites the change does not touch (a rerun of those 8 suites gave a different set of 12 timeouts); build
+and size, run on their own, passed (138.03 kB of 150 kB). The table above stays the last clean run.
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
@@ -272,7 +277,7 @@ references, versions). They test the mock, not the API.
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
 | `apps.spec.ts` (27), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
-| `curation.spec.ts` (18) | R-36, R-37 (old model) |
+| `curation.spec.ts` (23) | R-36, R-37 (old model); R-03 (user ids, deactivation and re-adding, 5 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
@@ -423,7 +428,7 @@ have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 3
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/users/components/UsersPage.spec.tsx` | 6 | List with role and note, add, change role (rollback on failure), remove after confirmation, no "Auto-add manifest" column |
+| `src/features/users/components/UsersPage.spec.tsx` | 10 | List with role and note, add, change role (rollback on failure), deactivate after confirmation, never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, no "Auto-add manifest" column |
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
@@ -454,7 +459,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 |---|---|
 | R-01 | `auth` (§16), `signInLanding.spec.tsx`, `App.spec.tsx` (§9), `http/session.spec.ts`, Google sign-in specs (§13) |
 | R-02 | `auth/model/permissions.spec.ts`, `guards.spec.tsx`, `SideNav.spec.tsx`, role cases in feature specs, not-authorized screens in `a11y.spec.tsx` |
-| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts` |
+| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts`, `http/dto.spec.ts` (the user id), mock `curation.spec.ts` (deactivation) |
 | R-04 | `TokensPage.spec.tsx` (§28), `http/tokens.spec.ts` |
 | R-05 | Not served (web hides these actions by role; the 403 for bearer tokens is API-side) |
 | R-06 | `LanguagesPage`, `LanguageForm`, `LanguagePage` specs (§18), `http/languages.spec.ts` |
@@ -540,3 +545,4 @@ of these checks has a matching R-id.
 - 2026-12-09 — george dzavashvili — Sections 3 and 6: fast mode is described as the one exception to running `verify` before a commit, and small changes run the same gates.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): new section 31 for the `ui-text` feature (later sections one number on), the inventory counts, the HTTP and mock rows, the accessibility URL, R-47 to R-49 and R-14, and the pass count of the T002 gates at `3300107`.
 - 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.
+- 2026-12-11 — George Dzavashvili — Users (Git Issue #47): section 29 has 10 cases (deactivate, re-add, never "Remove"), the mock's `curation.spec.ts` 23, the R-03 row, the inventory counts, and the verify run of the change under load.
