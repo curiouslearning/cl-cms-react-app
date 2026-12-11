@@ -519,6 +519,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The old publishing model** ([spec](specs/044-remove-old-model/spec.md), Git Issue #44): the delivery banner, which
+  asked `GET /api/publishing` on every signed-in page, is gone, with the unreachable Manifests pages
+  (`src/features/manifests`), the hidden channel button (promote and demote) and the client calls behind them
+  (`CmsApi.publish`, `CmsApi.manifests`, `content.promote`, `previewDemote`, `demote`). Content items and previews no
+  longer carry a channel, so the Preview dialog's title is the item's title; users no longer carry an auto-add
+  manifest. The language delete rule, the publish preview's pack problems and the MCP token hints lose their
+  old-model words. Old `/manifests` links still land on the languages list. The mock drops its manifests, delivery
+  state and `failNextPublish`.
 - **Reload schema**, the schema address and "loaded from the app" on app pages, and uploading or fetching a schema
   in the app form (spec 013): schemas are versions now, saved in the builder or imported into it.
 - Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),
