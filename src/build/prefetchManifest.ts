@@ -24,6 +24,7 @@ export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   '/upload': 'src/features/upload/index.ts',
   '/publish': 'src/features/publish/components/PublishPage.tsx',
   '/apps': 'src/features/apps/index.ts',
+  '/activity-library': 'src/features/activity-library/index.ts',
   '/tokens': 'src/features/tokens/index.ts',
   '/users': 'src/features/users/index.ts',
   // The Firebase SDK, hinted while a Firebase server's sign-in page shows Google sign-in (spec 010, research R3).

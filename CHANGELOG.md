@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Activity library page** ([spec](specs/046-activity-library/spec.md), Git Issue #46, F6): a new page, **Games ›
+  Activity library** (`/activity-library`), for everyone signed in. A tree shows every engine with its kind, a book
+  player's books and each game's or book's language tiers, with version counts and what isn't set up yet. Picking a
+  node (kept in the address) shows, read only: an engine's settings, versions (newest marked "Next Publish") and the
+  requirements list in force; a book's versions and its own list; a language tier's versions, its app (state, whether
+  the next Publish ships it, its problems) and the library check per rule with the failing items. Changes stay on
+  Content versions, the language's app list and the requirements screens, which stay until Git Issue #75.
+  `CmsApi.activityLibrary` reads the API's `/api/activity-library` routes; the mock answers them.
 - **Test gates and checks** ([spec](specs/076-web-test-gates/spec.md), Git Issue #76): `npm run verify` runs the tests
   with coverage and fails below 80% on statements, branches, functions or lines, the API's floor (test helpers are not
   counted). The HTTP client's contract fixtures are checked against a committed snapshot of the API contract's schemas

@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.6 (test gates and layer rules) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.4 · TESTSPEC v0.6
+**Status:** v0.7 (activity library and test gates merged) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.5 (R-01…R-49) · UISPEC v0.5 · TESTSPEC v0.7
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -64,8 +64,9 @@ src/
   test/                  Jest environment, setup, render helpers, fakes
 ```
 
-Feature folders: `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`, `library`, `preview`,
-`publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted `manifests`.
+Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`,
+`library`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted
+`manifests`.
 
 ### 3.2 Import rules
 
@@ -247,6 +248,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/library` | `LibraryPage` (library) | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
+| `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
 | `/inventory/requirements` | `RequirementsPage` (requirements) | All |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
@@ -275,7 +277,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Group | Items (path) | Visible to |
 |---|---|---|
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
-| Games | Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
+| Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
 
@@ -287,10 +289,10 @@ the sidebar becomes a modal drawer that closes on every route change and when th
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 21 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
-`uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`. The old model's
-`manifests` and `publish` namespaces were removed by spec 044.
+`uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
+`activityLibrary`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -367,6 +369,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
 | `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
@@ -598,6 +601,25 @@ library.
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 
+### 17.1 Activity library (R-21; R-17, R-19, R-26, R-27, R-28 read only)
+
+`src/features/activity-library`. `/activity-library`, all roles, read only (Git Issue #46, F6).
+
+- Loads `GET /api/activity-library` and shows it as nested lists of links: engines (in the API's order, by title),
+  a book player's books, and each game's or book's language tiers, each with its version count and newest version;
+  "Not set up" for an engine or book without a record.
+- The pick is in the address (`?engine=`, `&book=`, `&language=`; `model/activityLibrary.ts` reads and writes it).
+  Picking a node replaces the history entry, so Back leaves the page. The picked link has `aria-current`.
+- The detail panel (`ListDetailLayout`, named "Details") loads the pick's detail: an engine or a book from
+  `GET /api/activity-library/:engine` (settings, versions newest first with the newest marked "Next Publish", the
+  requirements list in force: source, revision and rule count; a book's own list applies on top of the game's); a
+  language tier from `GET …/languages/:code[?book=]` (versions, the language's app with its state, whether the next
+  Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
+- A 404 says the node isn't there (an unknown engine or book, a tier with no versions); any other failure shows the
+  reason with "Try again", for the tree and for the detail.
+- Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
+  the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
+
 ## 18. Preview (R-20)
 
 `src/features/preview`. `PreviewDialog`, opened from the inventory.
@@ -766,8 +788,11 @@ Data resets on reload. In development the mock delays each call by 250 ms and `w
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
 mock mode point at `VITE_API_BASE_URL`; the mock serves nothing there. The mock's rules follow the API contract as the
 specs describe it; the API DEVSPEC is authoritative where they differ. UI text (`mock/uiTexts.ts`) follows the
-API's spec 043; the mock's library snapshots leave UI text out. The mock still keeps each content item's old channel
-internally for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044).
+API's spec 043; the mock's library snapshots leave UI text out. The activity library (`mock/activityLibrary.ts`)
+is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
+to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
+`child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
+for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044).
 
 ## 28. Error handling (R-41, R-46)
 
@@ -854,7 +879,7 @@ container, so the app and the API share one origin (session cookie first-party, 
 - Server rules: validation, permissions, error codes, publish and rollback logic, CDN purge, storage, MCP, OAuth,
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
-- Not built in the web app at this sha: the activity-library tree (R-21), setting or showing an engine's schema app
+- Not built in the web app at this sha: setting or showing an engine's schema app
   link (R-22, partly), bulk library import (R-15, MCP only), removing superseded versions (part of R-19), browsing
   past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
@@ -870,3 +895,6 @@ container, so the app and the API share one origin (session cookie first-party, 
   "Remove", re-adding brings back the same account, and the mock's deactivation rules.
 - 2026-12-11 — George Dzavashvili — The old publishing model's web code is gone (spec 044, Git Issue #44): no delivery banner, Manifests pages, channel, promote/demote, `publish` or `manifests` namespace, auto-add manifest or client memory; sections 24 and 25 keep their headings only.
 - 2026-12-11 — George Dzavashvili — Test gates (spec 076, Git Issue #76): `verify` runs the tests with an 80% coverage floor, the `shared/` and `model/` import rules are enforced and the three hooks moved to `components/`, the contract fixtures are checked against the v0.4.0 schemas.
+- 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): route `/activity-library`, menu item, section 17.1, the
+  `activityLibrary` calls and namespace count, the mock.
+- 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044, 047 and 076: 22 namespaces (`activityLibrary` added, `manifests` and `publish` gone), `activity-library` in the feature folders and out of section 31's not-built list, and the mock's activity library beside the removed old model.

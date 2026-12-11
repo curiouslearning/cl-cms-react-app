@@ -95,6 +95,9 @@ import type {
   RevisionPreview,
   AppState,
   LanguageAppList,
+  ActivityEngineDetail,
+  ActivityLangDetail,
+  ActivityLibrary,
 } from './types'
 
 /**
@@ -132,6 +135,8 @@ export interface CmsApi {
   readonly revisions: RevisionsApi
   /** Spec 024 (CLT-214): a language's app list and its overrides. */
   readonly languageApps: LanguageAppsApi
+  /** Git Issue #46 (F6): the activity library, three reads. */
+  readonly activityLibrary: ActivityLibraryApi
 }
 
 export interface SessionApi {
@@ -519,4 +524,20 @@ export interface LanguageAppsApi {
   setOrder(langCode: string, appKeys: readonly string[]): Promise<LanguageAppList>
   /** Deletes the app's override: state, title and order go back to automatic (204). */
   reset(langCode: string, appKey: string): Promise<void>
+}
+
+/**
+ * Git Issue #46 (F6): the activity library (cl-cms-express-api `/api/activity-library`): every engine, book and language
+ * tier as a tree, with per-engine and per-language detail. Reads only, for every signed-in role.
+ */
+export interface ActivityLibraryApi {
+  /** Every engine, by title, with its books (a book player's) or languages (a game's). */
+  tree(): Promise<ActivityLibrary>
+  /** One engine with every engine and core version, its settings and requirements in force. 404 for an unknown engine. */
+  engine(engineSlug: string): Promise<ActivityEngineDetail>
+  /**
+   * One language tier: its versions, the language's app and the library check. `bookSlug` for a book player's tier,
+   * null for a game's. 404 for a tier with no version or an unknown engine.
+   */
+  language(engineSlug: string, langCode: string, bookSlug: string | null): Promise<ActivityLangDetail>
 }

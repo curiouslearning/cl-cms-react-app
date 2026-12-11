@@ -194,6 +194,10 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['languageApps.setTitle', 'PUT /api/languages/sw/apps/ftm/title', (a) => a.languageApps.setTitle('sw', 'ftm', null)],
   ['languageApps.setOrder', 'PUT /api/languages/sw/apps/order', (a) => a.languageApps.setOrder('sw', ['ftm'])],
   ['languageApps.reset', 'DELETE /api/languages/sw/apps/ftm/override', (a) => a.languageApps.reset('sw', 'ftm')],
+  // Git Issue #46: the activity library.
+  ['activityLibrary.tree', 'GET /api/activity-library', (a) => a.activityLibrary.tree()],
+  ['activityLibrary.engine', 'GET /api/activity-library/wg', (a) => a.activityLibrary.engine('wg')],
+  ['activityLibrary.language', 'GET /api/activity-library/wg/languages/sw', (a) => a.activityLibrary.language('wg', 'sw', null)],
 ]
 
 /** Members that send no request of their own. */
@@ -216,12 +220,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 146 CmsApi members: 138 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 149 CmsApi members: 141 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(146)
+    expect(names).toHaveLength(149)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(138)
+    expect(REQUESTS).toHaveLength(141)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

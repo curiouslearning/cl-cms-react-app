@@ -53,5 +53,6 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     requirements: guardNamespace(api.requirements, generation, notify),
     revisions: guardNamespace(api.revisions, generation, notify),
     languageApps: guardNamespace(api.languageApps, generation, notify),
+    activityLibrary: guardNamespace(api.activityLibrary, generation, notify),
   }
 }

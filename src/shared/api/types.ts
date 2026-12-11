@@ -1538,3 +1538,129 @@ export interface LanguageAppList {
   readonly apps: readonly LanguageApp[]
   readonly visibleCount: number
 }
+
+/*
+ * Git Issue #46 (F6): the activity library, as the API's `/api/activity-library` routes answer it (cl-cms-express-api
+ * spec 041, `docs/openapi.yaml` tag `activity-library`). Read only. See specs/046-activity-library/data-model.md.
+ */
+
+/** `game` for an engine without a core level; `book-player` for one with it (its cores are books). */
+export type ActivityKind = 'game' | 'book-player'
+export const ACTIVITY_KINDS: readonly ActivityKind[] = ['game', 'book-player']
+
+/** One uploaded version of a tier (one content item). */
+export interface TierVersion {
+  readonly id: string
+  readonly version: number
+  readonly versionNotes: string
+  /** The ZIP's size, in bytes. */
+  readonly size: number
+  /** The extracted pack's size and file count; null while not known. */
+  readonly packBytes: number | null
+  readonly fileCount: number | null
+  readonly hasIcon: boolean
+  readonly uploadedBy: string | null
+  readonly createdAt: string
+}
+
+/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+export interface TierSummary {
+  readonly count: number
+  readonly newest: TierVersion | null
+}
+
+/** One language tier: the lang packs of one game, or of one book, in one language. */
+export interface ActivityLanguage {
+  readonly langCode: string
+  /** Null when the language is not in the languages list. */
+  readonly languageDisplayName: string | null
+  readonly lang: TierSummary
+}
+
+/** A book of a book player: a core record, a reserved core slug, or uploads under its slug. */
+export interface ActivityBook {
+  readonly slug: string
+  /** The core record's title, else the slug. */
+  readonly title: string
+  /** True when it has a core record. */
+  readonly initialized: boolean
+  readonly core: TierSummary
+  readonly languages: readonly ActivityLanguage[]
+}
+
+/** An engine: a record, a reserved slug, or uploads under its slug. */
+export interface ActivityEngine {
+  readonly slug: string
+  /** The record's title, else the slug. */
+  readonly title: string
+  readonly kind: ActivityKind
+  /** True when it has an engine record. */
+  readonly initialized: boolean
+  readonly engine: TierSummary
+  /** A book player's books, by title. */
+  readonly books: readonly ActivityBook[]
+  /** A game's languages, by name. */
+  readonly languages: readonly ActivityLanguage[]
+}
+
+/** `GET /api/activity-library`: every engine, by title. */
+export interface ActivityLibrary {
+  readonly engines: readonly ActivityEngine[]
+}
+
+/** A requirements list in force: where it comes from, its revision (null for the built-in draft) and its rule count. */
+export interface RequirementsSummary {
+  readonly source: RequirementListSource
+  readonly revision: number | null
+  readonly ruleCount: number
+}
+
+/** An engine's settings (editors change them on Content versions). `userType` is free text in the API. */
+export interface EngineSettings {
+  readonly orientation: Orientation
+  readonly userType: string
+  readonly cacheable: boolean
+  readonly urlTemplate: string
+}
+
+/** A book with every core version and its own requirements list (applied on top of the engine's). */
+export interface ActivityBookDetail extends ActivityBook {
+  /** Newest first. */
+  readonly versions: readonly TierVersion[]
+  readonly requirements: RequirementsSummary | null
+}
+
+/** `GET /api/activity-library/{engine}`. */
+export interface ActivityEngineDetail extends Omit<ActivityEngine, 'books'> {
+  /** Null while the engine is not initialized. */
+  readonly settings: EngineSettings | null
+  /** Every engine version, newest first. */
+  readonly versions: readonly TierVersion[]
+  /** The engine's list in force (its active version or built-in draft); null when none. */
+  readonly requirements: RequirementsSummary | null
+  readonly books: readonly ActivityBookDetail[]
+}
+
+/** The language's app for the activity: whether and how the next Publish ships it. */
+export interface ActivityLangApp {
+  readonly appKey: string
+  readonly state: AppState
+  readonly title: string
+  readonly visible: boolean
+  readonly problems: readonly AppProblem[]
+  readonly packs: readonly ChosenPack[]
+}
+
+/** `GET /api/activity-library/{engine}/languages/{code}[?book=]`: one language tier. */
+export interface ActivityLangDetail {
+  readonly engine: { readonly slug: string; readonly title: string; readonly kind: ActivityKind }
+  /** The book of a book player's tier; null for a game's. */
+  readonly book: { readonly slug: string; readonly title: string } | null
+  readonly language: { readonly code: string; readonly displayName: string | null }
+  /** Every lang version, newest first. */
+  readonly versions: readonly TierVersion[]
+  /** Null when the language has no app entry for the activity. */
+  readonly app: ActivityLangApp | null
+  /** The library check of the app in the language; null when the language is unknown or has no app entry. */
+  readonly library: LanguageAppAssetCheck | null
+}

@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  ActivityLibraryPage,
   AppDetailPage,
   AppFormPage,
   AppListPage,
@@ -110,6 +111,8 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id/contents/:contentId', element: <ContentFormPage /> },
       ],
     },
+    // Git Issue #46 (F6): every game in three tiers, read only, for every role.
+    { path: 'activity-library', element: <ActivityLibraryPage /> },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,
