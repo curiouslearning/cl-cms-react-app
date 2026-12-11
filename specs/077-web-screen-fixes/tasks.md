@@ -110,7 +110,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 - [X] T017 Update `docs/specs/DEVSPEC.md`: start-up sequence (§5), route table (§7), current language (§11), languages
   (§12.2), requirements/apps guard (§19, §20.2), tokens (§22), users (§23), error handling (§28); version, date,
   change log.
-- [ ] T018 Update `docs/specs/TESTSPEC.md`: inventory counts for the changed and new spec files and the sections that
+- [X] T018 Update `docs/specs/TESTSPEC.md`: inventory counts for the changed and new spec files and the sections that
   describe them; version, date, change log.
 - [ ] T019 Update `CHANGELOG.md` under `[Unreleased]` → Fixed, with a link to this folder.
 - [ ] T020 Generate `specs/077-web-screen-fixes/test-plan.md` from `.specify/templates/test-plan-template.md`, with
