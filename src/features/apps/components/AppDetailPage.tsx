@@ -20,6 +20,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { appEditPath, appSchemaImportPath, appSchemaPath, appSchemaVersionPath, appSchemaVersionsPath, APPS_PATH, hasNoSchema, isMissing } from '../model/appRules'
 import { AppNotFound } from './AppFormPage'
 import { ContentsTable } from './ContentsTable'
+import { EngineLinkCard } from './EngineLinkCard'
 import { SchemaViewer } from './SchemaViewer'
 
 function Detail({ term, children }: { readonly term: string; readonly children: ReactNode }) {
@@ -177,6 +178,7 @@ function AppDetail({ app }: { readonly app: App }) {
   return (
     <Stack sx={{ gap: 2 }}>
       <AppInfo app={app} />
+      <EngineLinkCard app={app} />
       <ContentsTable app={app} />
       <SchemaViewer app={app} />
     </Stack>

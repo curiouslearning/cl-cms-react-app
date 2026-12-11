@@ -53,7 +53,7 @@ Blocks every story: the app types carry the link and the client can set it.
 
 - [X] T002 [P] [US1] "Engine" column on the Game library list in `src/features/apps/components/AppListPage.tsx`: the
   slug, or "Not linked" (muted). Tests in `AppListPage.spec.tsx` (US1 scenario 1).
-- [ ] T003 [US1] The "Engine" card, read-only part, in `src/features/apps/components/EngineLinkCard.tsx`, rendered by
+- [X] T003 [US1] The "Engine" card, read-only part, in `src/features/apps/components/EngineLinkCard.tsx`, rendered by
   `AppDetailPage.tsx` between the app card and Contents: region "Engine"; the linked or not-linked statement per
   [contracts/engine-link.md](contracts/engine-link.md); no controls for editors and contributors. Tests in
   `EngineLinkCard.spec.tsx` (US1 scenarios 2, 3).
