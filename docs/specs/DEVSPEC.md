@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.3 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.4 (activity library) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.3 · TESTSPEC v0.4
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -249,6 +249,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/library` | `LibraryPage` (library) | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
+| `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
 | `/inventory/requirements` | `RequirementsPage` (requirements) | All |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
@@ -277,7 +278,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Group | Items (path) | Visible to |
 |---|---|---|
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
-| Games | Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
+| Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
 
@@ -289,9 +290,10 @@ the sidebar becomes a modal drawer that closes on every route change and when th
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 24 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `manifests`, `publish`, `tokens`, `users`, `graphemes`, `phonemes`, `words`,
-`syllables`, `sentences`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`.
+`syllables`, `sentences`, `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`,
+`languageApps`, `activityLibrary`.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts.
@@ -365,6 +367,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST …/:id/promotion`; `POST …/:id/demotion[?dryRun=true]` |
+| `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
 | `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
@@ -598,6 +601,25 @@ library.
 - **Old model code kept but not rendered**: `components/ChannelButton.tsx` and `components/useChannelActions.ts`
   (promote, demote with a dry-run cascade confirmation) are not used by any page (R-35, hidden until CLT-221).
 
+### 17.1 Activity library (R-21; R-17, R-19, R-26, R-27, R-28 read only)
+
+`src/features/activity-library`. `/activity-library`, all roles, read only (Git Issue #46, F6).
+
+- Loads `GET /api/activity-library` and shows it as nested lists of links: engines (in the API's order, by title),
+  a book player's books, and each game's or book's language tiers, each with its version count and newest version;
+  "Not set up" for an engine or book without a record.
+- The pick is in the address (`?engine=`, `&book=`, `&language=`; `model/activityLibrary.ts` reads and writes it).
+  Picking a node replaces the history entry, so Back leaves the page. The picked link has `aria-current`.
+- The detail panel (`ListDetailLayout`, named "Details") loads the pick's detail: an engine or a book from
+  `GET /api/activity-library/:engine` (settings, versions newest first with the newest marked "Next Publish", the
+  requirements list in force: source, revision and rule count; a book's own list applies on top of the game's); a
+  language tier from `GET …/languages/:code[?book=]` (versions, the language's app with its state, whether the next
+  Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
+- A 404 says the node isn't there (an unknown engine or book, a tier with no versions); any other failure shows the
+  reason with "Try again", for the tree and for the detail.
+- Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
+  the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
+
 ## 18. Preview (R-20)
 
 `src/features/preview`. `PreviewDialog`, opened from the inventory.
@@ -768,7 +790,10 @@ Data resets on reload. In development the mock delays each call by 250 ms and `w
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
 mock mode point at `VITE_API_BASE_URL`; the mock serves nothing there. The mock's rules follow the API contract as the
 specs describe it; the API DEVSPEC is authoritative where they differ. UI text (`mock/uiTexts.ts`) follows the
-API's spec 043; the mock's library snapshots leave UI text out.
+API's spec 043; the mock's library snapshots leave UI text out. The activity library (`mock/activityLibrary.ts`)
+is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
+to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
+`child`, and it knows no pack sizes or file counts.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -867,3 +892,5 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-09 — george dzavashvili — Commands table: `verify` before every commit now names fast mode as the exception.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): route `/ui-text`, menu item, section 13.1, the `uiTexts`
   calls, the transport's `text()`, the mock.
+- 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): route `/activity-library`, menu item, section 17.1, the
+  `activityLibrary` calls and namespace count, the mock.
