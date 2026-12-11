@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.4 (user deactivation) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.2 (R-01…R-49) · UISPEC v0.3 · TESTSPEC v0.4
+**Status:** v0.5 (old publishing model removed) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.4 · TESTSPEC v0.5
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -64,8 +64,8 @@ src/
   test/                  Jest environment, setup, render helpers, fakes
 ```
 
-Feature folders at `4614e2f`: `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`, `library`,
-`manifests`, `preview`, `publish`, `requirements`, `tokens`, `upload`, `users`, `words`.
+Feature folders: `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`, `library`, `preview`,
+`publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted `manifests`.
 
 ### 3.2 Import rules
 
@@ -82,7 +82,7 @@ From the constitution (Principle II) and `AGENTS.md` §3:
 
 Cross-feature imports present at this sha (all through index files): most features use `auth` (roles, current user);
 `graphemes`, `languages`, `library`, `requirements` and `words` use `current-language`; `library` uses `graphemes`
-and `words` (their forms); `inventory` uses `preview`; `app/layout` uses `publish` (delivery status).
+and `words` (their forms); `inventory` uses `preview`.
 
 ### 3.3 Other structural tests
 
@@ -103,7 +103,7 @@ and `words` (their forms); `inventory` uses `preview`; `app/layout` uses `publis
 - Start-up code is limited to: providers, the session check, the guards, and the error and server-unavailable
   screens. Everything else loads on demand: the signed-in shell (`src/app/layout/SignedInShell.tsx`), the sign-in
   page, `RequireRole`, every section (`src/app/pages/lazyPages.ts` through `src/app/pages/sectionLoaders.ts`), the
-  confirmation dialog, the delivery banner and its provider, the Publish page, the not-found page, the content editor
+  confirmation dialog, the Publish page, the not-found page, the content editor
   (rjsf and Ajv), the mock data layer, the HTTP client and the Firebase SDK.
 - Every lazy boundary has a `Suspense` loading state and sits inside an error boundary (section 28).
 - Gate 5 (`npm run size` → `scripts/initial-js.mjs 150`) runs `vite build` and fails when initial JS (the entry chunk
@@ -188,8 +188,7 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
    - `RedirectIfSignedIn` (on `/sign-in`): signed-in → go to `state.from` unless `state.for` names another email, else
      `/`; `unavailable` → `ServerUnavailable`.
 6. Once signed in, the lazy `SignedInShell` mounts: `ToastProvider`, `ConfirmProvider`, `CurrentLanguageProvider`
-   (section 11), then `AppLayout` with the side navigation, top bar, `DeliveryStatusProvider` (old model, starts
-   polling `GET /api/publishing`, section 24) and the section outlet. It schedules the idle prefetch (section 3.4).
+   (section 11), then `AppLayout` with the side navigation, top bar and the section outlet. It schedules the idle prefetch (section 3.4).
 7. `/` redirects to `/languages`.
 
 ### 5.1 Session changes after start-up
@@ -221,7 +220,6 @@ In-memory caches (lost on reload; none persisted):
 |---|---|---|---|
 | State machine configs | `loadStateMachine` in `src/shared/hooks/useStateMachine.ts` | API instance + path (e.g. `/api/languages/_states`) | A failed load is dropped; otherwise kept for the session |
 | Language names (all languages, retired included) | `loadLanguageNames` in `src/shared/hooks/useLanguageNames.ts` | API instance | `forgetLanguageNames` on every language refresh; a failed load is dropped |
-| HTTP client memory | `src/shared/api/http/memory.ts` | `publicBaseUrl` (from the last `GET /api/publishing`), manifest public URLs by id | Overwritten by later answers |
 | Upload idempotency keys | `httpUploads` in `src/shared/api/http/uploads.ts` | per `File` object and per fingerprint (kind, fields, icon identity) | Section 16 |
 | Firebase auth | `src/shared/api/firebase/firebaseGoogleSignIn.ts` | in-memory persistence only | Ended on sign-out and after a failed exchange |
 
@@ -253,7 +251,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
-| `/manifests/*` | redirect to `/languages` (replace) | session |
+| `/manifests/*` | redirect to `/languages` (replace): old bookmarks; the pages are deleted (spec 044) | session |
 | `/upload` | `UploadPage` (upload) | All |
 | `/publish` | `PublishPage` (publish) | All |
 | `/apps` | `AppListPage` (apps) | All |
@@ -289,9 +287,10 @@ the sidebar becomes a modal drawer that closes on every route change and when th
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
-`content`, `slugs`, `uploads`, `manifests`, `publish`, `tokens`, `users`, `graphemes`, `phonemes`, `words`,
-`syllables`, `sentences`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`.
+`src/shared/api/CmsApi.ts` defines one interface with 21 namespaces: `session`, `languages`, `stateMachines`,
+`content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
+`uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`. The old model's
+`manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts.
@@ -364,14 +363,12 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `uiTexts` | `GET /api/ui-texts?language=`; `POST /api/ui-texts`; `PATCH/DELETE /api/ui-texts/:id`; `PUT/DELETE …/:id/audio`; `POST /api/ui-texts/import/preview` and `POST /api/ui-texts/import` with `{ strings }`; `POST …/:id/approval` (no body); `GET /api/ui-texts/audit`; `GET /api/ui-texts/export?language=` (text) |
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
-| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST …/:id/promotion`; `POST …/:id/demotion[?dryRun=true]` |
+| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
 | `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
 | `appContents` | `GET /api/apps/:id/contents[?lang=]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve` |
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
-| `publish` (old) | `GET /api/publishing`; `GET /api/publishing/changes`; `POST /api/publishing/rebuild-requests` with `{ mode: 'full', fresh: true }`; `POST /api/publishing/publish-requests` |
-| `manifests` (old) | `GET/POST /api/manifests`; `GET/PATCH/DELETE /api/manifests/:id`; `POST /api/manifests/validation` |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
 
@@ -463,8 +460,9 @@ contents and users include only the fields being changed.
 
 ### 12.3 Delete (R-09)
 
-- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (these are
-  old-model counts from the API). Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (the API's
+  only game counts until #45); the reason gives the total alone: "Cannot delete: this language has <n> game(s). Remove
+  its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
   refusal (409, content still present) is shown as an error toast.
 
 ### 12.4 Language page and Apps tab (R-29, R-30)
@@ -580,7 +578,7 @@ library.
   a link to that game's or book's requirement versions.
 - Upload size limits are the server's (API DEVSPEC); the client checks only the icon size.
 
-## 17. Inventory: content versions (R-17, R-19, R-20, R-35)
+## 17. Inventory: content versions (R-17, R-19, R-20)
 
 `src/features/inventory`. `/inventory`, all roles.
 
@@ -595,8 +593,7 @@ library.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - A link leads to the asset requirements pages (section 19).
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
-- **Old model code kept but not rendered**: `components/ChannelButton.tsx` and `components/useChannelActions.ts`
-  (promote, demote with a dry-run cascade confirmation) are not used by any page (R-35, hidden until CLT-221).
+- `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 
 ## 18. Preview (R-20)
 
@@ -610,7 +607,8 @@ library.
 - Console: the dialog listens to `message` events whose `source` is its own frame and reads
   `{ type: 'cr-preview-log', level, msg }`. Only `[CR-load] window.load` or any line from the game itself counts as
   "running"; with no such line after 25 s (`WATCHDOG_MS`) the boot is reported as hung.
-- The dialog title shows the item's title and its `channel` (an old-model field).
+- The dialog title is the item's title. `PreviewInfo` has no channel; the decoder ignores the one the API still sends
+  (spec 044).
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 
@@ -735,48 +733,38 @@ library.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
   to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
   themselves, 400).
-- The client's `users.update` still accepts an old-model `autoAddManifest` patch; the page no longer sends it.
+- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
+  sends until #45.
 
 ## 24. Delivery status, old model (R-37)
 
-`src/features/publish`: `DeliveryStatusProvider` and `DeliveryBanner`, mounted by `AppLayout` on every signed-in page.
-
-- The provider polls `GET /api/publishing` from mount: every 10 s while the overall state is `current`, every 2 s
-  otherwise (`queued`, `rebuilding`, `failed`), and 10 s after a failed fetch. It keeps polling on `/publish` too.
-- The banner is hidden on `/publish` and its sub-paths. Elsewhere it shows the overall state and a meta line (CMS and
-  PUBLIC states, intended and represented revisions, request, phase, timings) and links to `/publish`. When the state
-  is `failed`, editors get a retry: a publish request if PUBLIC failed, else a fresh full rebuild request
-  (`POST /api/publishing/publish-requests` or `…/rebuild-requests`). The banner and provider code are lazy; if the
-  banner's code fails to download, a message with "Reload page" takes its place.
-- Per the PRD, the API records this state only and writes no files.
+Removed by spec 044: the delivery banner, its provider and the `publish` client namespace are gone.
 
 ## 25. Manifests, old model (R-36)
 
-`src/features/manifests`. `ManifestListPage` and `ManifestEditorPage` are still exported and still have lazy loaders
-in `src/app/pages/lazyPages.ts`, but no route renders them: `/manifests/*` redirects to `/languages`, and the
-navigation has no item. The code (manifest validation, the protected all-development manifest, entry checklists)
-is unreachable at this sha and is due to be deleted by CLT-221.
+Removed by spec 044: the `manifests` feature folder and client namespace are gone; `/manifests/*` still redirects.
 
 ## 26. Old model and v2 at a glance
 
-| Area | Old model (being retired, CLT-221) | v2 (current) |
+| Area | Old model (removed from the web app by spec 044) | v2 (current) |
 |---|---|---|
-| Making content live | Channels (`development`, `production`), promote and demote: client methods kept, controls not rendered (section 17) | Newest version of each slot goes live at the next Publish (inventory, language Apps tab) |
-| What a language shows | Curated manifests: unreachable (section 25) | Language app lists with overrides (section 12.4) |
-| Publishing | Delivery status banner and rebuild or publish requests (`/api/publishing`, section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment` (delete rule, section 12.3); preview title shows `channel`; `users.update` and `AllowedUser` `autoAddManifest`; `README.md` intro still lists promote/demote and manifests | |
+| Making content live | Channels (`development`, `production`), promote and demote: removed | Newest version of each slot goes live at the next Publish (inventory, language Apps tab) |
+| What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
+| Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
+| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment`, summed for the delete rule (section 12.3), and shown as the Languages table's two count columns, until the API offers another count (#45) | |
 
 ## 27. Mock data layer (development and tests)
 
 `src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
 `mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
 Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
-`failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`, `failNextPublish(message)`,
+`failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`,
 `setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
 mock mode point at `VITE_API_BASE_URL`; the mock serves nothing there. The mock's rules follow the API contract as the
 specs describe it; the API DEVSPEC is authoritative where they differ. UI text (`mock/uiTexts.ts`) follows the
-API's spec 043; the mock's library snapshots leave UI text out.
+API's spec 043; the mock's library snapshots leave UI text out. The mock still keeps each content item's old channel
+internally for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044).
 
 ## 28. Error handling (R-41, R-46)
 
@@ -787,7 +775,7 @@ API's spec 043; the mock's library snapshots leave UI text out.
 | A section throws while rendering | Error inside the page frame with **Try again**; header and navigation keep working; any navigation clears it | `src/app/pages/RouteErrorBoundary.tsx` (`variant="section"`) |
 | A section's code cannot be downloaded | Same frame, **Reload page** only (a failed `import()` stays failed until reload). Detected by message patterns for Chromium, Firefox, Safari, Vite and `ChunkLoadError` | `src/app/pages/routeError.ts` |
 | Failure outside any section (layout, guards, sign-in) | Full-page message | `RouteErrorBoundary` (`variant="page"`) |
-| The confirmation dialog's or delivery banner's code cannot be downloaded | A message asking for a reload, in their place | `src/shared/ui/confirm.tsx`, `src/app/layout/DeliveryBannerSlot.tsx` |
+| The confirmation dialog's code cannot be downloaded | A message asking for a reload, in its place | `src/shared/ui/confirm.tsx` |
 | A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`); Content versions, Upload content and Users use `LoadState` with an error line and no retry | `src/shared/ui/load-failure.tsx`, `src/shared/ui/page.tsx` |
 | A write fails | Error toast or inline message with the API's message, request id when present, and "Try again in N s" for 429 and in-progress 409 | `errorMessage`, transport (section 8.3) |
 | Optimistic change fails | The screen goes back to the last server answer and says it was undone | section 12.4 |
@@ -877,3 +865,4 @@ container, so the app and the API share one origin (session cookie first-party, 
   calls, the transport's `text()`, the mock.
 - 2026-12-11 — George Dzavashvili — Users (Git Issue #47): the stable user id in `AllowedUser`, "Deactivate" instead of
   "Remove", re-adding brings back the same account, and the mock's deactivation rules.
+- 2026-12-11 — George Dzavashvili — The old publishing model's web code is gone (spec 044, Git Issue #44): no delivery banner, Manifests pages, channel, promote/demote, `publish` or `manifests` namespace, auto-add manifest or client memory; sections 24 and 25 keep their headings only.
