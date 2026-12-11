@@ -68,7 +68,7 @@ new wording) are written first and seen failing.
 - [X] T008 Update `docs/specs/DEVSPEC.md`: sections 3, 7, 8, 17, 18, 23, 24, 25, 26, 27; version, date, change log.
 - [X] T009 Update `docs/specs/UISPEC.md`: the delivery banner, the Manifests screens, the Preview title, the delete
   rule, the publish problems and the token hints; version, date, change log.
-- [ ] T010 Update `docs/specs/TESTSPEC.md`: the removed spec files, the inventory counts, section 30 and the
+- [X] T010 Update `docs/specs/TESTSPEC.md`: the removed spec files, the inventory counts, section 30 and the
   requirement coverage; version, date, change log.
 
 ## Phase 5: Polish
