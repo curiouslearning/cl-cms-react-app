@@ -13,7 +13,7 @@ import type {
   ResolvedPack,
   StaticChanges,
 } from '../types'
-import { findCore, findEngine, findLanguage, lineage, newId, type ItemRecord, type MockDb } from './db'
+import { findCore, findEngine, findLanguage, lineage, newId, newUuid, type ItemRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const PROTECTED_NAME = 'all-development'
@@ -389,11 +389,13 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         const existing = rt.db.users.find((u) => u.email === email)
         const fallback = rt.db.manifests.find(isProtected)?.id ?? null
         const user = {
+          id: existing?.id ?? newUuid(rt.db),
           email,
           role: input.role,
           note: input.note.trim() || null,
           autoAddManifest: existing?.autoAddManifest ?? fallback,
           addedBy: existing?.addedBy ?? rt.actor(),
+          createdAt: existing?.createdAt ?? rt.nowIso(),
         }
         rt.db.users = [...rt.db.users.filter((u) => u.email !== email), user]
       }),

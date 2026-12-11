@@ -445,10 +445,10 @@ export function defaultSeed(): MockDb {
     items: ITEMS.map(item),
     manifests: [...MANIFESTS],
     users: [
-      { email: MOCK_EMAILS.admin, role: 'admin', autoAddManifest: 'mf-all-development', note: 'CMS owner', addedBy: null },
-      { email: MOCK_EMAILS.contributor, role: 'contributor', autoAddManifest: 'mf-all-development', note: 'Game studio', addedBy: MOCK_EMAILS.admin },
-      { email: MOCK_EMAILS.user, role: 'user', autoAddManifest: 'mf-all-development', note: 'Content editor', addedBy: MOCK_EMAILS.admin },
-      { email: 'reviewer@partner.org', role: 'user', autoAddManifest: 'mf-hindi-pilot', note: 'Reviewer', addedBy: MOCK_EMAILS.admin },
+      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', autoAddManifest: 'mf-all-development', note: 'CMS owner', addedBy: null, createdAt: at(1) },
+      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', autoAddManifest: 'mf-all-development', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2) },
+      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', autoAddManifest: 'mf-all-development', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3) },
+      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', autoAddManifest: 'mf-hindi-pilot', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4) },
     ],
     tokens: [
       { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10) },

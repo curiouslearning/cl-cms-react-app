@@ -210,17 +210,20 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.createdToken, fx.createdTokenJson)).toEqual({ token: fx.createdTokenJson.token, record: fx.tokenJson })
   })
 
-  it('reads allowed users', () => {
+  it('reads allowed users with their stable id (spec 047)', () => {
     expect(decode(dto.allowedUser, fx.userJson)).toEqual({
+      id: fx.userJson.id,
       email: 'contributor@curiouslearning.org',
       role: 'contributor',
       autoAddManifest: fx.manifestSummaryJson.id,
       note: null,
       addedBy: 'admin@curiouslearning.org',
+      createdAt: fx.T,
     })
   })
 
   it.each<[string, Decoder<unknown>, unknown, string]>([
+    ['a user without a stable id (spec 047)', dto.allowedUser, { ...fx.userJson, id: undefined }, '$.id'],
     ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],

@@ -189,6 +189,16 @@ describe('mock API: tokens', () => {
 })
 
 describe('mock API: users', () => {
+  it('gives every user a distinct stable id (spec 047, US3)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.users.add({ email: 'new@example.org', note: '', role: 'user' })
+    const users = await api.users.list()
+    const ids = users.map((u) => u.id)
+    expect(ids.every((id) => /^[0-9a-f-]{36}$/.test(id))).toBe(true)
+    expect(new Set(ids).size).toBe(users.length)
+    expect(users.find((u) => u.email === 'new@example.org')?.createdAt).toEqual(expect.any(String))
+  })
+
   it('adds, updates and removes allowed users (admin only)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     await api.users.add({ email: ' New@Example.org ', note: 'Tester', role: 'contributor' })

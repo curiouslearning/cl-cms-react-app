@@ -27,7 +27,7 @@ description: "Tasks for spec 047, Users page: user ids and deactivation (React)"
 
 ## Phase 1: Foundational (client type)
 
-- [ ] T001 [US3] Carry the stable user id in the web client:
+- [X] T001 [US3] Carry the stable user id in the web client:
   - `src/shared/api/types.ts`: `AllowedUser.id` and `AllowedUser.createdAt` (required).
   - `src/shared/api/http/dto.ts`: the `allowedUser` decoder reads both; `src/test/contractFixtures.ts`: `userJson`
     carries an `id`.

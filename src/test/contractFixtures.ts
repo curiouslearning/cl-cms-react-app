@@ -219,6 +219,7 @@ export const tokenJson = {
 export const createdTokenJson = { ...tokenJson, token: `crmcp_${'0'.repeat(44)}a1b2` }
 
 export const userJson = {
+  id: '6f1c2b0e-4a5d-4c8e-9b7a-2d3e4f5a6b7c',
   email: 'contributor@curiouslearning.org',
   role: 'contributor',
   note: null,

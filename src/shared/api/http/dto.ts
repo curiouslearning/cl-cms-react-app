@@ -417,11 +417,13 @@ export const createdToken: Decoder<CreatedToken> = map(object({ ...tokenFields, 
 }))
 
 export const allowedUser: Decoder<AllowedUser> = object({
+  id: string,
   email: string,
   role,
   autoAddManifest: optionalString,
   note: optionalString,
   addedBy: optionalString,
+  createdAt: string,
 })
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────

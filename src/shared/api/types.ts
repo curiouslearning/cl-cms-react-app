@@ -418,11 +418,15 @@ export interface CreatedToken {
 }
 
 export interface AllowedUser {
+  /** Stable id (API spec 037-user-ids); a deactivated user who is added again keeps it. */
+  readonly id: string
   readonly email: string
   readonly role: Role
   readonly autoAddManifest: string | null
   readonly note: string | null
   readonly addedBy: string | null
+  /** When this allowlist entry was made (or made again). */
+  readonly createdAt: string
 }
 
 export interface NewAllowedUser {
