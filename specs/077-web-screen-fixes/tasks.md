@@ -113,7 +113,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 - [X] T018 Update `docs/specs/TESTSPEC.md`: inventory counts for the changed and new spec files and the sections that
   describe them; version, date, change log.
 - [X] T019 Update `CHANGELOG.md` under `[Unreleased]` → Fixed, with a link to this folder.
-- [ ] T020 Generate `specs/077-web-screen-fixes/test-plan.md` from `.specify/templates/test-plan-template.md`, with
+- [X] T020 Generate `specs/077-web-screen-fixes/test-plan.md` from `.specify/templates/test-plan-template.md`, with
   coverage from `npm run test:coverage` and the `npm run verify` result (final task).
 
 ## Phase 9: Fixes from the end-of-branch gate
