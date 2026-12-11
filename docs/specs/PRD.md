@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** DEVSPEC v0.3 · UISPEC v0.2 · TESTSPEC v0.3
+**Status:** v0.3 (old publishing model removed) · **Last updated:** 2026-12-11
+**Trace targets:** DEVSPEC v0.5 · UISPEC v0.4 · TESTSPEC v0.5
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -72,9 +72,6 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-32 | Publish (v2) as a revision | `publish` |
 | R-33 | Publish preview | `publish` |
 | R-34 | Live revision, history and rollback | `publish` |
-| R-35 | Channels, promote and demote (old model) | `inventory` (hidden) |
-| R-36 | Curated manifests (old model) | `manifests` (unreachable) |
-| R-37 | Delivery status and rebuild/publish requests (old model) | `publish` |
 | R-38 | MCP server and tool rules | `tokens` |
 | R-41 | Input validation, error envelope, OpenAPI contract | all (`src/shared/api`) |
 | R-43 | No learner data | all |
@@ -88,8 +85,6 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-19: the web app has no screen for removing superseded versions.
 - R-22: the web app does not show or set the link between a schema app and an engine.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
-- R-35 and R-36 belong to the old publishing model. Their code is still in the repo, but no screen reaches it.
-- R-37 belongs to the old model too; its delivery banner still shows on every page except Publish.
 
 ## 5. Requirements with no web part
 
@@ -100,6 +95,9 @@ Notes on what is partly built in the web app, as found while writing these specs
 | R-21 | Activity library tree |
 | R-25 | Public gameplay documents |
 | R-31 | v2 file format, validation and language order |
+| R-35 | Channels, promote and demote (old model) |
+| R-36 | Curated manifests (old model) |
+| R-37 | Delivery status and rebuild/publish requests (old model) |
 | R-39 | Claude connector over OAuth 2.1 |
 | R-40 | Game developer spec, public and through MCP |
 | R-42 | Who and when recorded on writes |
@@ -107,6 +105,11 @@ Notes on what is partly built in the web app, as found while writing these specs
 | R-45 | Operability (health, rate limits, logs, shutdown, CI deploy to test) |
 
 R-21 (the activity library) has an API but no web screen yet.
+
+R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
+until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
+behind them. Old `/manifests` links still land on the languages list. Their API side is removed by the API's own
+change (Git Issue #45).
 
 ## 6. Measures of success
 
@@ -128,3 +131,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — R-47 to R-49 (UI text, Git Issue #43) delivered by the new `ui-text` feature.
+- 2026-12-11 — George Dzavashvili — R-35 to R-37 (the old publishing model) move to the requirements with no web part, as spec 044 removes their web code (Git Issue #44).

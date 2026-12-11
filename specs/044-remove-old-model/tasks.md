@@ -63,7 +63,7 @@ new wording) are written first and seen failing.
 
 ## Phase 4: Living documents
 
-- [ ] T007 Update `docs/specs/PRD.md`: R-35, R-36, R-37 no longer delivered by the web app; notes; version, date,
+- [X] T007 Update `docs/specs/PRD.md`: R-35, R-36, R-37 no longer delivered by the web app; notes; version, date,
   change log.
 - [ ] T008 Update `docs/specs/DEVSPEC.md`: sections 3, 7, 8, 17, 18, 23, 24, 25, 26, 27; version, date, change log.
 - [ ] T009 Update `docs/specs/UISPEC.md`: the delivery banner, the Manifests screens, the Preview title, the delete
