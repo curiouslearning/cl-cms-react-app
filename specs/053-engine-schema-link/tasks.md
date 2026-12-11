@@ -96,7 +96,7 @@ Run before T009 and T012, which record the final counts.
 - [X] T013 [US2] Fix T005: after a 409 `ENGINE_ALREADY_LINKED` the picker goes back to the current link (the refused
   engine is now disabled), and a new pick clears an old refusal, in
   `src/features/apps/components/EngineLinkCard.tsx`. Tests in `EngineLinkCard.spec.tsx`.
-- [ ] T014 [US1] [US2] [US3] Fix T003, T005, T006 tests: US1 scenario 3 for contributors too (no button); US3
+- [X] T014 [US1] [US2] [US3] Fix T003, T005, T006 tests: US1 scenario 3 for contributors too (no button); US3
   scenario 3 checks the reason "Pick another engine to save."; a save in progress shows "Saving…", locks the picker
   and sends one request for a double click, in `EngineLinkCard.spec.tsx`.
 - [ ] T015 Fix T001: the mock checks the engine link before the name (as the API), refuses a slug over 64 characters

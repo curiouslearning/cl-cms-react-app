@@ -33,12 +33,13 @@ describe('EngineLinkCard, read-only (spec 053, US1)', () => {
     expect(engine.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('tells others that an unlinked app is linked by an admin (scenario 3)', async () => {
-    render('user')
+  it.each<Role>(['user', 'contributor'])('tells a %s that an unlinked app is linked by an admin, with no controls (scenario 3)', async (role) => {
+    render(role)
     const engine = await card()
     expect(engine.getByText('This app is not linked to an engine.')).toBeInTheDocument()
     expect(engine.getByText('An admin links it to its engine.')).toBeInTheDocument()
     expect(engine.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(engine.queryByRole('button')).not.toBeInTheDocument()
   })
 })
 
@@ -126,6 +127,30 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
     expect(await picker()).toBeInTheDocument()
   })
 
+  it('says "Saving…", locks the picker and sends one request however often Save is pressed (edge case)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const update = mock.api.apps.update.bind(mock.api.apps)
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const spy = jest.spyOn(mock.api.apps, 'update').mockImplementation(async (id, patch) => {
+      await gate
+      return update(id, patch)
+    })
+    render('admin', mock)
+    const select = await picker()
+    await userEvent.selectOptions(select, 'feed-the-monster')
+    await userEvent.click(save())
+    const busy = screen.getByRole('button', { name: 'Saving…' })
+    expect(busy).toHaveAttribute('aria-disabled', 'true')
+    expect(select).toBeDisabled()
+    await userEvent.click(busy)
+    release()
+    expect(await screen.findByText('App "Feed The Monster" linked to the engine "feed-the-monster"')).toBeInTheDocument()
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
   it('says there is nothing to link to while no engine is uploaded', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     jest.spyOn(mock.api.content, 'engines').mockResolvedValue([])
@@ -180,6 +205,7 @@ describe('EngineLinkCard, changing the link (spec 053, US3)', () => {
     render('admin', await linkedMock('admin'))
     await picker()
     expect(save()).toHaveAttribute('aria-disabled', 'true')
+    expect(save()).toHaveAccessibleDescription('Pick another engine to save.')
     await userEvent.click(save())
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
