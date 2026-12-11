@@ -82,4 +82,15 @@ describe('UsersPage (US8)', () => {
     expect(await (await region('Allowed users')).findByRole('table')).toBeInTheDocument()
     expect(screen.queryByText('Users are unavailable')).not.toBeInTheDocument()
   })
+
+  it('shows each role in words in the role select, saving the same values (spec 077, US4)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    const role = rowOf('reviewer@partner.org').getByRole('combobox', { name: 'Role of reviewer@partner.org' })
+    expect(within(role).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
+      ['admin', 'Admin'],
+      ['user', 'User'],
+      ['contributor', 'Contributor'],
+    ])
+  })
 })

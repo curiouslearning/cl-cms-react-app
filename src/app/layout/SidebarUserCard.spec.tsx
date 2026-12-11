@@ -13,7 +13,7 @@ describe('SidebarUserCard (spec 015, US2 scenario 6)', () => {
   it('shows the name, the role and the initials when there is no picture', () => {
     renderThemed(<SidebarUserCard user={ada} onSignOut={() => undefined} signingOut={false} />)
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByText('admin')).toBeInTheDocument()
+    expect(screen.getByText('Admin')).toBeInTheDocument()
     expect(screen.getByText('AL')).toBeInTheDocument()
   })
 

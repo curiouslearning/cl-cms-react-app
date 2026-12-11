@@ -78,7 +78,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
   on the Upload content page, or roll back to another revision." Test in `rollbackOutcome.spec.ts` (US4-3).
 - [X] T012 [P] [US4] Language code message: `src/features/languages/model/languageRules.ts` says "Language code is
   required". Tests in `languageRules.spec.ts` / `LanguageForm.spec.tsx` (US4-4).
-- [ ] T013 [US4] Role names: `roleLabel` in `src/features/auth/model/permissions.ts` ("Admin", "User", "Contributor"),
+- [X] T013 [US4] Role names: `roleLabel` in `src/features/auth/model/permissions.ts` ("Admin", "User", "Contributor"),
   exported from `src/features/auth/index.ts`; used by `src/app/layout/SidebarUserCard.tsx` and the role select in
   `src/features/users/components/UsersPage.tsx` (values unchanged). Tests in `permissions.spec.ts`,
   `SidebarUserCard.spec.tsx`, `UsersPage.spec.tsx` (US4-5, US4-6).

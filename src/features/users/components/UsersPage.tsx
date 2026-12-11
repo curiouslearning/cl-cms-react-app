@@ -1,6 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useId, useState, type FormEvent } from 'react'
 
+import { roleLabel } from '@/features/auth'
 import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
@@ -148,7 +149,7 @@ export function UsersPage() {
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
-                          {r}
+                          {roleLabel(r)}
                         </option>
                       ))}
                     </NativeSelect>

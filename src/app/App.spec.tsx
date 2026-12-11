@@ -62,7 +62,7 @@ describe('App shell and routing (US1)', () => {
     const { router } = renderApp({ url: '/publish', signedInAs: 'contributor' })
     const account = within(await screen.findByRole('region', { name: 'Account' }))
     expect(account.getByText('contributor@curiouslearning.org')).toBeInTheDocument()
-    expect(account.getByText('contributor')).toBeInTheDocument()
+    expect(account.getByText('Contributor')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Sign in as admin' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
