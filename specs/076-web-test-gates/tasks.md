@@ -48,7 +48,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Phase 4: User Story 4 - focus, Upload page, hand-run checks (P2)
 
-- [ ] T004 [US4] `src/app/focus.spec.tsx`: add `/library`, `/ui-text`, `/apps`, `/upload`; fix any focus-ring gap
+- [X] T004 [US4] `src/app/focus.spec.tsx`: add `/library`, `/ui-text`, `/apps`, `/upload`; fix any focus-ring gap
   found in the page itself.
 - [ ] T005 [US4] `src/features/upload/components/UploadPage.spec.tsx`: the page loads its five cards, reserving an
   engine or core slug selects it in the matching upload card, and a failed load shows the error.

@@ -56,6 +56,11 @@ const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/publish', 'user', 'Publish'],
   ['/tokens', 'user', 'MCP & developer tools'],
   ['/users', 'admin', 'Users'],
+  // Spec 076: the language library, UI text, game library and upload pages too.
+  ['/library', 'user', 'Language library'],
+  ['/ui-text', 'admin', 'UI text'],
+  ['/apps', 'admin', 'Game library'],
+  ['/upload', 'user', 'Upload content'],
 ]
 
 describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
