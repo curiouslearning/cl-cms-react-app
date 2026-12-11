@@ -85,7 +85,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 4: User Story 3 - A book's versions and its own requirements (P2)
 
-- [ ] T005 [US3] Show the picked book: `components/BookDetail.tsx` (core versions, its own list or "only the game's
+- [X] T005 [US3] Show the picked book: `components/BookDetail.tsx` (core versions, its own list or "only the game's
   list applies"). Tests: `ActivityLibraryPage.spec.tsx` US3 scenarios 1 and 2.
 
 ## Phase 5: User Story 4 - A language tier, its app and its library check (P1)

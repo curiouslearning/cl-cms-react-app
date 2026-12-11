@@ -188,3 +188,33 @@ describe('ActivityLibraryPage: an engine (Git Issue #46, US2)', () => {
     expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toBeInTheDocument()
   })
 })
+
+describe('ActivityLibraryPage: a book (Git Issue #46, US3)', () => {
+  it('shows a book’s core versions and its own list, applied on top of the game’s', async () => {
+    render('/activity-library?engine=word-garden&book=the-fox', 'admin', await withLists())
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'The Fox' })).toBeInTheDocument()
+    expect(details()).toHaveTextContent('A book of Word Garden')
+    const requirements = part('Requirements')
+    expect(requirements).toHaveTextContent('Its own list: Version 1, saved by an admin, 1 rule. It applies on top of the game’s list.')
+    expect(requirements).toHaveTextContent('The game’s list: Version 1, saved by an admin, 2 rules')
+    expect(within(requirements).getByRole('link', { name: 'Requirement versions' })).toHaveAttribute(
+      'href',
+      '/inventory/requirements/word-garden/versions?book=the-fox',
+    )
+    expect(rowsOf(part('Book versions'))).toHaveLength(1)
+  })
+
+  it('says when a book has no list of its own', async () => {
+    render('/activity-library?engine=word-garden&book=big-tree', 'admin', await withLists())
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'The Big Tree' })
+    expect(part('Requirements')).toHaveTextContent('No list of its own: only the game’s list applies.')
+  })
+
+  it('says when the book in the address isn’t one of the game’s', async () => {
+    render('/activity-library?engine=word-garden&book=nope')
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByText('“nope” isn’t a book of Word Garden.')).toBeInTheDocument()
+  })
+})
