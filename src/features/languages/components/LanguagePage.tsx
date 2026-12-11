@@ -102,7 +102,10 @@ function LanguageDetails({ language }: { readonly language: Language }) {
       action={
         canEdit(user.role) ? (
           <Button asChild variant="outline" size="sm">
-            <Link to={`/languages/${encodeURIComponent(language.code)}/edit`}>Edit language</Link>
+            {/* The form returns here after Cancel or a save (spec 077, US3). */}
+            <Link to={`/languages/${encodeURIComponent(language.code)}/edit`} state={{ from: `/languages/${encodeURIComponent(language.code)}` }}>
+              Edit language
+            </Link>
           </Button>
         ) : undefined
       }

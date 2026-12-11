@@ -59,7 +59,7 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 
 **Goal**: one page heading on each language-form address. **Independent Test**: spec US3.
 
-- [ ] T008 [US3] Language form as its own page: in `src/app/routes.tsx` make `languages/new` and
+- [X] T008 [US3] Language form as its own page: in `src/app/routes.tsx` make `languages/new` and
   `languages/:code/edit` siblings of the list under `RequireRole requires="editor"`; `LanguageForm.tsx` loads
   `listWithCounts` itself (loading, `LoadFailure`), shows `PageHeader` "Add language" / "Edit language — <code>",
   returns to `location.state.from` when it starts with `/languages/`, else `/languages`; `LanguagePage.tsx`'s "Edit

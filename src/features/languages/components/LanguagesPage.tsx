@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useMatch, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { useRefreshLanguages } from '@/features/current-language'
@@ -22,7 +22,6 @@ import { ALL, filterByStatus, type StatusFilter } from '../model/statusFilter'
 import { statusTone } from '../model/statusTone'
 import { LanguageRowActions } from './LanguageRowActions'
 import { LanguageStatusFilter } from './LanguageStatusFilter'
-import type { LanguagesOutletContext } from './outlet'
 
 export function LanguagesPage() {
   const api = useApi()
@@ -30,8 +29,6 @@ export function LanguagesPage() {
   const confirm = useConfirm()
   const toast = useToast()
   const refreshLanguages = useRefreshLanguages()
-  const navigate = useNavigate()
-  const editing = useMatch('/languages/:code/edit')?.params.code
   const result = useAsync(() => api.languages.listWithCounts(), [api])
   const states = useStateMachine(LANGUAGE_STATES_PATH)
   const [filter, setFilter] = useState<StatusFilter>(ALL)
@@ -77,7 +74,6 @@ export function LanguagesPage() {
     try {
       await api.languages.remove(language.code)
       toast.show(`Language "${language.code}" deleted`)
-      if (editing === language.code) await navigate('/languages')
       result.reload()
       // The header's picker drops it now, not at the next navigation (spec 007, T036).
       refreshLanguages()
@@ -203,9 +199,6 @@ export function LanguagesPage() {
           <LoadState />
         )}
       </Card>
-      {result.status === 'ready' ? (
-        <Outlet context={{ languages: result.data, reload: result.reload } satisfies LanguagesOutletContext} />
-      ) : null}
     </>
   )
 }
