@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { PlayButton } from './PlayButton'
 
 const playback = (over: Partial<AudioPlayback> = {}): AudioPlayback => ({ state: 'idle', activeId: null, play: jest.fn(), stop: jest.fn(), ...over })

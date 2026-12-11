@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.5 (old publishing model removed) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.4 · TESTSPEC v0.5
+**Status:** v0.6 (test gates and layer rules) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01…R-49) · UISPEC v0.4 · TESTSPEC v0.6
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -74,10 +74,10 @@ From the constitution (Principle II) and `AGENTS.md` §3:
 - Code outside a feature imports it only through `src/features/<feature>/index.ts`. Deep imports into another feature
   are forbidden. **Enforced** by `src/app/architecture.spec.ts`, which scans every non-spec source file, including
   `import()` calls.
-- `shared/` must not import from `features/` or `app/`. Stated in the constitution; not checked by
-  `architecture.spec.ts` (its own table marks `src/shared/ui/x.tsx` importing a feature index as allowed).
-- `model/` holds domain logic in plain TypeScript. Some `model/` files are React hooks
-  (`library/model/useAudioPlayback.ts`, `library/model/useFormAction.ts`).
+- `shared/` must not import from `features/` or `app/`. **Enforced** by `architecture.spec.ts` (spec 076).
+- `model/` holds domain logic in plain TypeScript: no `react`, `react-dom` or `react-router` import. **Enforced** by
+  `architecture.spec.ts` (spec 076). Hooks live in `components/`: `library/components/useAudioPlayback.ts`,
+  `library/components/useFormAction.ts`, `requirements/components/useScope.ts`.
 - Pages reach data only through `useApi()`, so the mock and HTTP data layers are interchangeable.
 
 Cross-feature imports present at this sha (all through index files): most features use `auth` (roles, current user);
@@ -92,7 +92,7 @@ and `words` (their forms); `inventory` uses `preview`.
 | `src/app/styling.spec.ts` | Styling uses MUI only; no former styling packages; no Tailwind plugin |
 | `src/app/fonts.spec.ts` | Theme fonts are system stacks (sans and a `mono` variant); no web fonts |
 | `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark |
-| `src/app/gates.spec.ts` | `npm run verify` runs lint, typecheck, test, build, size in that order; budget is 150 kB |
+| `src/app/gates.spec.ts` | `npm run verify` runs lint, typecheck, test with coverage, build, size in that order; the coverage floor is 80% on every measure; budget is 150 kB |
 | `src/app/devServer.spec.ts` | Dev server on port 5712, `strictPort`; proxy to 5713 unless `CMS_API_PROXY_TARGET` |
 | `src/app/workflows.spec.ts`, `src/app/webImage.spec.ts` | CI workflow shape and web image config (section 30) |
 | `src/app/indexHtml.spec.ts` | `index.html` has a polite "Loading the CMS…" placeholder inside `#root`, styled inline for light and dark |
@@ -293,7 +293,10 @@ the sidebar becomes a modal drawer that closes on every route change and when th
 `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
-in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts.
+in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
+fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a committed snapshot of that contract's
+component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
+rewrites from an API checkout (spec 076).
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
 
@@ -805,10 +808,10 @@ Only an `Error`'s message is shown from a render failure; anything else thrown g
 |---|---|
 | `npm run dev` | Vite dev server on 5712 with the `/api` and `/health` proxy |
 | `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
-| `npm run verify` | lint → typecheck → test → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
+| `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
 | `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
 | `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Languages loads, no uncaught errors. Not part of `verify` |
-| `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`; no coverage threshold is configured |
+| `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`. `test:coverage` (what `verify` runs) fails below 80% statements, branches, functions or lines; spec files and test helpers (`src/test/`, any `test/` folder, `testHosts.tsx`) are not counted |
 
 ### 30.2 CI (`.github/workflows/ci.yml`)
 
@@ -866,3 +869,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-11 — George Dzavashvili — Users (Git Issue #47): the stable user id in `AllowedUser`, "Deactivate" instead of
   "Remove", re-adding brings back the same account, and the mock's deactivation rules.
 - 2026-12-11 — George Dzavashvili — The old publishing model's web code is gone (spec 044, Git Issue #44): no delivery banner, Manifests pages, channel, promote/demote, `publish` or `manifests` namespace, auto-add manifest or client memory; sections 24 and 25 keep their headings only.
+- 2026-12-11 — George Dzavashvili — Test gates (spec 076, Git Issue #76): `verify` runs the tests with an 80% coverage floor, the `shared/` and `model/` import rules are enforced and the three hooks moved to `components/`, the contract fixtures are checked against the v0.4.0 schemas.

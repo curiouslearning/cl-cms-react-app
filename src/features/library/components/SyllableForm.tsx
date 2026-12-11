@@ -9,7 +9,7 @@ import { ErrorText, Field } from '@/shared/ui/layout'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { syllableTextProblem } from '../model/assetRules'
-import { useFormAction } from '../model/useFormAction'
+import { useFormAction } from './useFormAction'
 import { AssetFormShell } from './AssetFormShell'
 
 export interface SyllableFormProps {

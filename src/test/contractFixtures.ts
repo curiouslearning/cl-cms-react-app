@@ -1,11 +1,17 @@
 /**
- * Answers shaped exactly like cl-cms-express-api's contract (docs/openapi.yaml v0.3.0), including the fields the SPA
- * ignores, for the HTTP client's contract specs.
+ * Answers shaped exactly like cl-cms-express-api's contract (docs/openapi.yaml v0.4.0), including the fields the SPA
+ * ignores, for the HTTP client's contract specs. contractFixtures.spec.ts checks each one against the committed
+ * snapshot of the contract's schemas (src/test/contract/openapi-schemas.json, spec 076).
  */
+
+/** The contract version these fixtures follow; it must equal the snapshot's. */
+export const CONTRACT_VERSION = '0.4.0'
 
 export const T = '2026-10-01T09:00:00.000Z'
 
 export const sessionUserJson = {
+  // The user's stable id (API spec 037); the SPA does not read it.
+  id: '6f1c2a3b-0000-4000-8000-000000000001',
   email: 'editor@curiouslearning.org',
   name: 'Ed Itor',
   picture: null,
@@ -192,6 +198,8 @@ export const appSummaryJson = {
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  // The engine whose gameplay schema the app holds (API spec 040); the SPA does not read it.
+  engineSlug: null,
 }
 
 export const appJson = {
@@ -200,8 +208,10 @@ export const appJson = {
   url: 'http://localhost:8080/',
   schema: appSchemaJson,
   schemaVersion: '1.0.0',
+  contentCount: 1,
   createdAt: T,
   updatedAt: T,
+  engineSlug: null,
   createdBy: 'admin@curiouslearning.org',
   // Deprecated (contract v5 §8.2) but still sent by the API; the client drops them.
   schemaUrl: 'http://localhost:8080/content-schema.json',

@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.3 (old publishing model removed) · **Last updated:** 2026-12-11
-**Trace targets:** DEVSPEC v0.5 · UISPEC v0.4 · TESTSPEC v0.5
+**Status:** v0.4 (coverage floor) · **Last updated:** 2026-12-11
+**Trace targets:** DEVSPEC v0.6 · UISPEC v0.4 · TESTSPEC v0.6
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -114,8 +114,8 @@ change (Git Issue #45).
 ## 6. Measures of success
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
-the bundle size budget) and zero automated accessibility violations (`src/app/a11y.spec.tsx`). No coverage threshold
-is set. Details are in the TESTSPEC.
+the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -132,3 +132,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-07 — george dzavashvili — First draft, derived from the API repo's PRD v0.1, for the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — R-47 to R-49 (UI text, Git Issue #43) delivered by the new `ui-text` feature.
 - 2026-12-11 — George Dzavashvili — R-35 to R-37 (the old publishing model) move to the requirements with no web part, as spec 044 removes their web code (Git Issue #44).
+- 2026-12-11 — George Dzavashvili — Measures of success: `verify` now holds test coverage at 80% (spec 076, Git Issue #76).

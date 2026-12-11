@@ -46,7 +46,6 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.failNext('Boom')` | The next API call fails with "Boom" (a server error) |
 | `cmsMock.failNextNetwork()` | The next API call fails as if the server could not be reached |
 | `cmsMock.setOffline(true)` | Every API call fails as if the server were down, until `cmsMock.setOffline(false)` |
-| `cmsMock.failNextPublish('R2 down')` | The next publish to PUBLIC fails |
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.setProvider('firebase')` + reload | The sign-in screen shows "Sign in with Google" (a fake; `'mock'` brings the role picker back) |
 | `cmsMock.nextGoogleSignIn({ email: 'stranger@example.org' })` | The next Google sign-in uses that account (not on the list: "isn't allowed") |
@@ -135,10 +134,10 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 | `npm run preview`       | Serve the production build                        |
 | `npm test`              | Run the `*.spec.ts(x)` files with Jest            |
 | `npm run test:watch`    | Run tests in watch mode                           |
-| `npm run test:coverage` | Run tests with a coverage report                  |
+| `npm run test:coverage` | Run tests with a coverage report; fails below 80% on any measure |
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
-| `npm run verify`        | lint → typecheck → test → build → size (all gates) |
+| `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
 
