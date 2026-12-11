@@ -24,7 +24,7 @@ catch; checks of existing behaviour that pass on first run say so in their commi
 
 ## Phase 1: User Story 1 - coverage floor (P1)
 
-- [ ] T001 [US1] Coverage threshold: `src/app/gates.spec.ts` first (verify runs `npm run test:coverage`; the Jest
+- [X] T001 [US1] Coverage threshold: `src/app/gates.spec.ts` first (verify runs `npm run test:coverage`; the Jest
   config sets an 80% global floor for statements, branches, functions and lines; `collectCoverageFrom` leaves out
   spec files, `src/test/`, any `test/` folder and `testHosts.tsx`), seen red; then `jest.config.js` and
   `package.json`; `README.md`'s commands table and design notes.
