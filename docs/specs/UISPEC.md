@@ -1,6 +1,6 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
+**Status:** v0.3 (screen fixes) · **Last updated:** 2026-12-11
 **Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
@@ -114,8 +114,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   the active tint, a 3px accent bar on its left and an accent-coloured icon.
 - A group with no visible item is not shown (none today, since every group has an all-roles item).
 - **User card** (`SidebarUserCard.tsx`), in a region named "Account" at the bottom: the Google picture (or up to two
-  initials on a grey circle), the name (or the email when there is no name), the raw role text (`admin`, `user` or
-  `contributor`), and a "Sign out" button. While signing out the button stays focusable with `aria-disabled`. A failed
+  initials on a grey circle), the name (or the email when there is no name), the role in words ("Admin", "User" or
+  "Contributor"), and a "Sign out" button. While signing out the button stays focusable with `aria-disabled`. A failed
   sign-out shows the toast "Couldn't sign out: <message>"; an already-ended session goes to sign-in instead.
 
 ### 3.3 Top bar
@@ -225,9 +225,11 @@ line "Checking again…" while a retry runs (the button is `aria-disabled` then)
 
 ### S3. Full-page error (`src/app/pages/RouteErrorPage.tsx`, variant `page`)
 
-**Route:** any, when the layout, a guard or the sign-in page fails outside a section. **Serves:** R-46.
+**Route:** any, when the layout, a guard or the sign-in page fails outside a section, and at start-up when the data
+layer can't be loaded (`StartupFailure`, rendered by `src/main.tsx` in place of "Loading the CMS…"). **Serves:** R-46.
 
-A small "Curious Learning · Content Management" line, then the heading and message, then "Reload page".
+A small "Curious Learning · Content Management" line, then the heading and message, then "Reload page". At start-up the
+heading is always "The CMS couldn't be loaded", with the download sentence or the error's message.
 
 | Failure | Heading | Message |
 |---|---|---|
@@ -236,6 +238,8 @@ A small "Curious Learning · Content Management" line, then the heading and mess
 
 - AC1. Given the signed-in shell's code fails to download, when the page renders, then it names the whole CMS and
   offers only "Reload page".
+- AC2. Given the data layer fails to load at start-up, when the page has started, then "The CMS couldn't be loaded",
+  the reason as an alert and "Reload page" replace "Loading the CMS…".
 
 ## 5. Screens inside the shell
 
@@ -264,11 +268,11 @@ h1 "Not found", "There is no CMS page at this address.", link "Go to the CMS hom
 **Route:** any role-guarded route opened by a role that may not use it (table in §7). **Serves:** R-02.
 
 In place of the page: heading "Not authorized", "You are not authorized to view this page.", link "Back to the CMS".
-For `/languages/new` and `/languages/:code/edit` it renders below the Languages list, which stays visible.
+It is the page's only heading, also at `/languages/new` and `/languages/:code/edit`.
 
 - AC1. Given a user (not admin), when they open `/users`, then they see "Not authorized" and no user list.
-- AC2. Given a contributor, when they open `/languages/new`, then the Languages list shows with "Not authorized"
-  below it and no form.
+- AC2. Given a contributor, when they open `/languages/new`, then "Not authorized" is the only page heading, with no
+  Languages list and no form.
 
 ### S7. Languages (`src/features/languages/components/LanguagesPage.tsx`)
 
@@ -288,7 +292,6 @@ activity."
 | Filter matches nothing | "No languages in this status." instead of the table |
 | Contributor | "Contributors have read-only access to languages." instead of "Add language"; no actions column |
 | Editor | Button "Add language" (link to `/languages/new`) and an actions column |
-| Add or edit open | The form (S8) below the card |
 
 - **Status filter:** a group named "Filter languages by status" of toggle buttons, one pressed at a time: "All (<n>)"
   and one per status from the API's state config, each with its count. Status names come from the API
@@ -323,10 +326,11 @@ activity."
 
 ### S8. Add or edit language (`src/features/languages/components/LanguageForm.tsx`)
 
-**Route:** `/languages/new`, `/languages/:code/edit`, rendered below the Languages card (S7). **Who:** editors (others
-get S6). **Serves:** R-06, R-08.
+**Route:** `/languages/new`, `/languages/:code/edit`, a page of its own (not drawn under the list). **Who:** editors
+(others get S6). **Serves:** R-06, R-08.
 
-Card title "Add language" or "Edit language — <code>". The first field takes focus on open.
+h1 "Add language" or "Edit language — <code>" and one card with that name. The first field takes focus on open. The
+edit page loads the language first ("Loading…"; on failure the error with "Try again loading the language").
 
 | Field | Notes |
 |---|---|
@@ -338,8 +342,9 @@ Card title "Add language" or "Edit language — <code>". The first field takes f
 | "Direction" | Select "LTR" or "RTL"; default LTR |
 | "Seed asset lists from the English template" | Checkbox, add only |
 
-Buttons: "Create language" or "Save changes" (disabled while saving), and "Cancel" (back to `/languages`).
-Validation messages, in order: "Display name is required", "Lang code is required"; API errors show in red under the
+Buttons: "Create language" or "Save changes" (disabled while saving), and "Cancel". Cancel and a save return to the
+language's page when the form was opened with its "Edit language" (S9), otherwise to `/languages`.
+Validation messages, in order: "Display name is required", "Language code is required"; API errors show in red under the
 fields. Toasts: "Language created (in setup)", "Language created (in setup). Seeded …", "Language updated", or, when the
 seed fails after the create, the error toast "Language created, but seeding from the English template failed:
 <message> Use "Seed from template" on its row to try again." An unknown code shows "Language not found", "There is no
@@ -347,6 +352,10 @@ language with the code "<code>".", and "Back to languages".
 
 - AC1. Given an editor on `/languages/new`, when the form opens, then "Language code" has focus.
 - AC2. Given `/languages/new`, when the route matches, then the add form shows, not a language page for code "new".
+- AC3. Given an editor on `/languages/new`, when the page opens, then "Add language" is its only page heading and the
+  Languages table is not shown.
+- AC4. Given an editor who opened the form with "Edit language" on a language's page, when they press "Cancel" or
+  save, then they return to that page.
 
 ### S9. Language page (`src/features/languages/components/LanguagePage.tsx`, `LanguageAppsTab.tsx`, `LanguageAppRow.tsx`)
 
@@ -370,7 +379,7 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
 | Contributor | The same lists without any controls |
-| Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8) |
+| Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
 Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish".
 
@@ -733,7 +742,7 @@ h1 "Content versions", header button "Asset requirements" (to S22). The only pat
 
 | State | Visible |
 |---|---|
-| Loading / error | "Loading…" / the error message in red (no retry button) |
+| Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
 | Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>", controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang"; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
 | Version line | Label, "v<n>", size, a green badge "goes live on next Publish" on the newest version of each slot (tooltip "The next Publish uses this version"), version notes with an edit control, or "add notes" |
@@ -849,7 +858,8 @@ Select "Language to check" (named apart from the top bar's picker).
 
 **Route:** `/upload`. **Who:** all roles (contributors included). **Serves:** R-16, R-18, R-17, R-26.
 
-h1 "Upload content". After loading ("Loading…" or the error in red, no retry), five cards in order:
+h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
+forms"), five cards in order:
 
 | Card | Fields and button |
 |---|---|
@@ -932,8 +942,8 @@ language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title cha
 
 h1 "MCP & developer tools". Cards:
 
-- **"Create MCP token"**: "Personal API tokens authenticate MCP clients against `/mcp` (as `Authorization: Bearer
-  <token>` or `x-api-key`). Actions performed with a token are attributed to you. The token value is shown once at
+- **"Create MCP token"**: "Personal API tokens authenticate MCP clients against `/api/mcp` (as `Authorization: Bearer
+  <token>`). Actions performed with a token are attributed to you. The token value is shown once at
   creation — store it safely." Field "Token name" (placeholder "e.g. wordgarden upload bot"); radio group
   "Permission": "Upload only (uploads + read tools)" and, for editors only, "Edit (also promote/demote, notes,
   manifests)"; "Create token". Empty name: "Give the token a name" inline, nothing created.
@@ -961,8 +971,8 @@ immediately."; toast "Token deleted".
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
 "Only users listed here can sign in. Roles come solely from this list." Card "Allowed users": table "Email", "Role" (a
-select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Remove". Loading and errors use
-`LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Removed". Remove asks "Remove user
+select showing "Admin", "User", "Contributor", saving `admin`, `user`, `contributor` on change), "Note", "Added by",
+"Remove". A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Removed". Remove asks "Remove user
 "<email>"?" with "They will no longer be able to sign in." and a destructive "Remove". A failed role change puts the
 previous value back.
 
@@ -983,7 +993,8 @@ previous value back.
 
 It lists pickable languages only (in setup and active, not retired), chosen in this order: the one remembered in this
 browser (`localStorage` key `cms.language`) while it is still listed, else English (`en`), else the first. The list is
-read again after each navigation, so languages added, retired or deleted elsewhere appear or drop at the next page.
+read once, again after a language is added, edited, moved or deleted in the CMS, on "Retry", and when the person comes
+back to the browser tab, so changes made elsewhere appear or drop then; moving between pages does not read it again.
 
 - AC1. Given nothing remembered, when the picker loads, then English is chosen and retired languages are not listed.
 - AC2. Given the remembered language was retired, when the picker loads, then it falls back to English without
@@ -1054,15 +1065,17 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
   downloaded, so nothing was changed. A newer version may have been released, or your connection dropped. Reload the
   page to continue." with "Reload page" and "Dismiss".
-- The page's own links out of an edited schema ("Back to app") or requirements list ("Versions", "Back to results") ask to discard first (S16, S24). The sidebar, breadcrumb and browser Back do not; closing or reloading the tab gets the browser's `beforeunload` prompt.
+- An edited schema (S16) or requirements list (S24) asks "Discard your changes?" (with "Cancel" and "Discard")
+  before its own links ("Back to app", "Versions", "Back to results"), the sidebar or navigation drawer, or the
+  browser's Back and Forward leave it (`src/shared/ui/unsaved-changes.tsx`). Choosing the address already shown does
+  not ask. The breadcrumb has no links. Closing or reloading the tab gets the browser's `beforeunload` prompt.
 
 ### 7.4 Error display (R-41, R-46)
 
 - Messages shown are the API's `error.message` (envelope in the API DEVSPEC); the web adds context ("Couldn't load the
   <thing>: <message>").
 - Load failures inside a page use `LoadFailure` (`src/shared/ui/load-failure.tsx`): the message as an alert and a
-  "Try again" button whose name says what is retried. Some pages use the plainer `LoadState` error line with no retry
-  (S20, S26, S29).
+  "Try again" button whose name says what is retried.
 - Action failures appear as an error toast or as red text next to the action. Form validation shows inline in red.
 - A session that ends mid-visit returns the person to S1 with the expired notice, remembering the page.
 - Section crashes and failed downloads use S4; failures outside a section use S3; an unreachable server uses S2.
@@ -1187,3 +1200,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure page, retry on Content versions, Upload and Users, unsaved-edit guard on the sidebar and Back, the language form as its own page, and corrected wording.
