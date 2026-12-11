@@ -77,7 +77,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 3: User Story 2 - An engine's settings, versions and requirements (P1)
 
-- [ ] T004 [US2] Show the picked engine: `components/EngineDetail.tsx` and `components/VersionsTable.tsx` (settings or
+- [X] T004 [US2] Show the picked engine: `components/EngineDetail.tsx` and `components/VersionsTable.tsx` (settings or
   "not set up", versions newest first with the newest marked, the list in force or none, links to Content versions
   and the requirement versions screen), the unknown-engine message; requirement source labels in the model. Tests:
   `ActivityLibraryPage.spec.tsx` US2 scenarios 1 to 4 and a detail load failure with "Try again";

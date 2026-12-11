@@ -1,8 +1,22 @@
 import { Muted } from '@/shared/ui/layout'
 
 import type { Pick } from '../model/activityLibrary'
+import { EngineDetail } from './EngineDetail'
 
-/** The detail panel's content for the pick (Git Issue #46); the details of each tier follow in T004 to T006. */
+/** The detail panel's content for the pick (Git Issue #46): an engine, a book or a language tier. */
 export function ActivityDetail({ pick }: { readonly pick: Pick }) {
-  return pick.kind === 'none' ? <Muted>Pick a game, a book or a language to see its details.</Muted> : null
+  switch (pick.kind) {
+    case 'none':
+      return <Muted>Pick a game, a book or a language to see its details.</Muted>
+    case 'engine':
+      // Keyed, so a newly picked engine starts from its loading state.
+      return <EngineDetail key={pick.engine} engineSlug={pick.engine} />
+    case 'book':
+    case 'language':
+      return null
+    default: {
+      const exhaustive: never = pick
+      return exhaustive
+    }
+  }
 }

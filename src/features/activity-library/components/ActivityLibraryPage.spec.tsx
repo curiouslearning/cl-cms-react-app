@@ -114,3 +114,77 @@ describe('ActivityLibraryPage: the tree (Git Issue #46, US1)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+const details = () => screen.getByRole('complementary', { name: 'Details' })
+const rule = (key: string, minCount: number) => ({ key, label: `Rule ${key}`, assetType: 'word' as const, filter: {}, minCount, allMustPass: false, validations: [] })
+
+/** A mock where an admin saved Word Garden's list (2 rules) and The Fox's own list (1 rule). */
+async function withLists() {
+  const mock = createMockApi({ signedInAs: 'admin' })
+  await mock.api.requirements.save({ engineSlug: 'word-garden', coreSlug: null }, { note: 'first', rules: [rule('a', 2), rule('b', 1)], baseRevision: null })
+  await mock.api.requirements.save({ engineSlug: 'word-garden', coreSlug: 'the-fox' }, { note: 'book', rules: [rule('c', 1)], baseRevision: null })
+  return mock
+}
+
+const part = (name: string) => within(details()).getByRole('region', { name })
+const rowsOf = (region: HTMLElement) => within(region).getAllByRole('row').slice(1)
+
+describe('ActivityLibraryPage: an engine (Git Issue #46, US2)', () => {
+  it('shows an engine’s settings, its versions newest first with the newest marked, and its list in force', async () => {
+    render('/activity-library?engine=word-garden', 'admin', await withLists())
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toBeInTheDocument()
+    const settings = part('Settings')
+    expect(settings).toHaveTextContent('Screen orientationlandscape')
+    expect(settings).toHaveTextContent('User typechild')
+    expect(settings).toHaveTextContent('Offline playCan be played offline')
+    expect(settings).toHaveTextContent('https://wg.example.org/{book}/?cr_lang={lang}')
+    expect(part('Requirements')).toHaveTextContent('Version 1, saved by an admin, 2 rules')
+    expect(within(part('Requirements')).getByRole('link', { name: 'Requirement versions' })).toHaveAttribute(
+      'href',
+      '/inventory/requirements/word-garden/versions',
+    )
+    expect(within(details()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('href', '/inventory')
+  })
+
+  it('lists every engine version, newest first, and marks the one the next Publish uses', async () => {
+    render('/activity-library?engine=feed-the-monster')
+    const versions = await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('region', { name: 'Engine versions' })
+    const rows = rowsOf(versions)
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(['v2Next Publish', 'v1'])
+    expect(rows[0]).toHaveTextContent('Faster boot on low-end devices')
+    expect(rows[0]).toHaveTextContent('18.3 MB')
+  })
+
+  it('says when an engine has no requirements list in use', async () => {
+    render('/activity-library?engine=feed-the-monster')
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'Feed The Monster' })
+    expect(part('Requirements')).toHaveTextContent('No requirements list in use.')
+  })
+
+  it('says a reserved engine’s settings come with its first upload', async () => {
+    render('/activity-library?engine=number-hop')
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'number-hop' })
+    expect(part('Settings')).toHaveTextContent('Not set up yet: its settings are set on its first upload.')
+    expect(part('Engine versions')).toHaveTextContent('No versions.')
+  })
+
+  it('says when the engine in the address isn’t in the activity library', async () => {
+    render('/activity-library?engine=nope')
+    expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByText('“nope” isn’t in the activity library.')).toBeInTheDocument()
+  })
+
+  it('shows why a detail failed to load, and loads it on "Try again"', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockRejectedValueOnce(new ApiError('Timed out', 503))
+    render('/activity-library?engine=word-garden', 'contributor', mock)
+    expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('alert')).toHaveTextContent(
+      "Couldn't load the details: Timed out",
+    )
+    await user.click(within(details()).getByRole('button', { name: 'Try again: load the details' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toBeInTheDocument()
+  })
+})

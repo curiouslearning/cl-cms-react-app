@@ -1,4 +1,4 @@
-import type { ActivityKind, TierSummary } from '@/shared/api'
+import type { ActivityKind, RequirementListSource, RequirementsSummary, TierSummary } from '@/shared/api'
 
 /** Git Issue #46: the page's route. */
 export const ACTIVITY_LIBRARY_PATH = '/activity-library'
@@ -61,3 +61,31 @@ export function tierLabel({ count, newest }: TierSummary): string {
 
 /** "Swahili (sw)", or the code alone for a language that isn't in the languages list. */
 export const languageName = (code: string, displayName: string | null): string => (displayName ? `${displayName} (${code})` : code)
+
+/**
+ * Where a list comes from, as the requirements screens word it (kept here rather than imported: a feature reaches
+ * another only through its index, and #75 retires those screens).
+ */
+const SOURCE_LABELS: Record<RequirementListSource, string> = {
+  admin: 'saved by an admin',
+  import: 'imported from a file',
+  package: 'from an uploaded ZIP',
+  'built-in': 'built-in draft',
+  'dry-run': 'dry run, not saved',
+}
+
+const rules = (n: number) => `${String(n)} ${n === 1 ? 'rule' : 'rules'}`
+
+/** "Version 2, saved by an admin, 4 rules", "Built-in draft, 3 rules", or that there is none. */
+export function requirementsText(summary: RequirementsSummary | null): string {
+  if (summary === null) return 'No requirements list in use.'
+  if (summary.revision === null) return `Built-in draft, ${rules(summary.ruleCount)}`
+  return `Version ${String(summary.revision)}, ${SOURCE_LABELS[summary.source]}, ${rules(summary.ruleCount)}`
+}
+
+/** The requirement versions screen of a game's list, or of a book's (`?book=`); the trial screens until #75. */
+export const requirementVersionsPath = (engineSlug: string, bookSlug: string | null): string =>
+  `/inventory/requirements/${encodeURIComponent(engineSlug)}/versions${bookSlug === null ? '' : `?book=${encodeURIComponent(bookSlug)}`}`
+
+/** Content versions, where editors change settings, notes and versions. */
+export const CONTENT_VERSIONS_PATH = '/inventory'

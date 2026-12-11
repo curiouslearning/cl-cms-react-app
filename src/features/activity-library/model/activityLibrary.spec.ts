@@ -1,6 +1,6 @@
 import type { TierSummary } from '@/shared/api'
 
-import { KIND_LABELS, languageName, pickHref, readPick, sameNode, tierLabel } from './activityLibrary'
+import { KIND_LABELS, languageName, pickHref, readPick, requirementsText, requirementVersionsPath, sameNode, tierLabel } from './activityLibrary'
 
 const version = { id: 'i', version: 3, versionNotes: '', size: 1, packBytes: null, fileCount: null, hasIcon: false, uploadedBy: null, createdAt: '' }
 const params = (query: string) => new URLSearchParams(query)
@@ -36,5 +36,17 @@ describe('activity library rules (Git Issue #46)', () => {
     expect(KIND_LABELS).toEqual({ game: 'Game', 'book-player': 'Book player' })
     expect(languageName('sw', 'Swahili')).toBe('Swahili (sw)')
     expect(languageName('xx', null)).toBe('xx')
+  })
+
+  it('words a requirements list in force, or none', () => {
+    expect(requirementsText(null)).toBe('No requirements list in use.')
+    expect(requirementsText({ source: 'admin', revision: 2, ruleCount: 4 })).toBe('Version 2, saved by an admin, 4 rules')
+    expect(requirementsText({ source: 'package', revision: 1, ruleCount: 1 })).toBe('Version 1, from an uploaded ZIP, 1 rule')
+    expect(requirementsText({ source: 'built-in', revision: null, ruleCount: 3 })).toBe('Built-in draft, 3 rules')
+  })
+
+  it('links a game’s or a book’s list to its versions on the requirements screens', () => {
+    expect(requirementVersionsPath('word garden', null)).toBe('/inventory/requirements/word%20garden/versions')
+    expect(requirementVersionsPath('wg', 'the fox')).toBe('/inventory/requirements/wg/versions?book=the%20fox')
   })
 })
