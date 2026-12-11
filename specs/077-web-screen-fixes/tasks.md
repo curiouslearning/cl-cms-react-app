@@ -116,6 +116,13 @@ No Setup or Foundational phase: nothing blocks the stories; each story's tasks t
 - [ ] T020 Generate `specs/077-web-screen-fixes/test-plan.md` from `.specify/templates/test-plan-template.md`, with
   coverage from `npm run test:coverage` and the `npm run verify` result (final task).
 
+## Phase 9: Fixes from the end-of-branch gate
+
+- [X] T021 Fix T008's accessibility check: `src/app/a11y.spec.tsx` waited for an h2 that the language form page no
+  longer has (the full gate's only failures: the editor form at `/languages/new` and `/languages/sw/edit`).
+- [ ] T022 Fix T005's two lint warnings (`react(only-export-components)`): move the context and hooks of
+  `src/shared/ui/unsaved-changes.tsx` into `src/shared/ui/unsaved-changes-context.ts`, as `confirm-context.ts` does.
+
 `docs/specs/PRD.md` is unchanged: the web app delivers the same requirement ids (R-46 is already listed).
 
 > Constitution: each task above is delivered as exactly **one commit** (`<type>(web-screen-fixes): <TaskID> <summary>`).

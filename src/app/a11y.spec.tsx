@@ -91,7 +91,9 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
-    await screen.findAllByRole('heading', { level: 2 })
+    // The language form is a page of its own with no card heading (spec 077, US3); the others have h2 card titles.
+    if (url.startsWith('/languages/')) await screen.findByLabelText('Display name')
+    else await screen.findAllByRole('heading', { level: 2 })
     await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
     await expectNoViolations()
   })
