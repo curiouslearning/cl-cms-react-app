@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
+**Status:** v0.3 (activity library) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 (R-01 to R-49) · DEVSPEC v0.4 · TESTSPEC v0.4
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -19,7 +19,7 @@ The CMS shows content, language assets and staff accounts only. No screen shows 
 
 - **Roles.** `admin`, `user` and `contributor` (PRD §3). "Editor" means admin or user (`canEdit` in
   `src/features/auth/model/permissions.ts`). An unknown role from the server is treated as `contributor`.
-- **Screen ids.** `S1` to `S33` below (S31 to S33, UI text, follow S12). A screen is a route, a dialog, or a page-level state with its own layout.
+- **Screen ids.** `S1` to `S34` below (S31 to S33, UI text, follow S12; S34, the activity library, precedes S13). A screen is a route, a dialog, or a page-level state with its own layout.
 - **Wording.** Text in `"double quotes"` is exact on-screen wording. `<x>` marks a value filled in at run time.
   Where a screen has many strings, the section names the file that holds them (see §8).
 - **States.** Every state table lists what is visible. "Loading" is the shared `LoadState` line "Loading…"
@@ -101,6 +101,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | none (a blank space) | all roles |
+| Games | Activity library | `/activity-library` | none (a blank space) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
@@ -124,7 +125,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 - **Breadcrumb** (navigation named "Breadcrumb", from `breadcrumbs.ts`): the group label, then the item label; the
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
   section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements` shows
-  "Games › Content versions"). A path that matches no item shows the single crumb "Not found".
+  "Games › Content versions"; `/activity-library` shows "Games › Activity library"). A path that matches no item shows the single crumb "Not found".
 - **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
   their own.
 - There is no global search.
@@ -559,6 +560,42 @@ saved", "Saved".
   English.", with "It was written for the English" and that English. Buttons "Approve" or "Approve as is"
   ("Approving…"; toast "Approved"); with an unsaved edit the button is disabled and says "Save your change first,
   then approve it."
+
+### S34. Activity library (`src/features/activity-library/components/ActivityLibraryPage.tsx` and siblings)
+
+**Route:** `/activity-library` (`?engine=<slug>`, `&book=<slug>`, `&language=<code>`). **Who:** all roles, read only.
+**Serves:** R-21; shows R-17, R-19 and R-26 to R-28 read only. Git Issue #46 (F6).
+
+h1 "Activity library" with a description of the three tiers. A list and detail layout: on the left a card "Games"
+with the tree, on the right a region named "Details" (one column below `lg`). The top bar keeps its language picker;
+the page does not use it.
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the activity library: <message>" with "Try again" (named "Try again: load the activity library") |
+| Empty | "Nothing is uploaded or reserved yet." |
+| Tree | Nested lists "Engines", "Books of <title>", "Languages of <title>": each node a link with its kind ("Game" blue, "Book player" purple), "Not set up" (amber) when it has no record, and "v<n> · <count> versions" or "No versions". The picked link has `aria-current`; picking replaces the history entry |
+| Nothing picked | "Pick a game, a book or a language to see its details." |
+| Engine picked | h2 title, slug, kind; "Settings" (Screen orientation, User type, Offline play "Can be played offline" / "Online only", URL template; or "Not set up yet: its settings are set on its first upload."); "Requirements" ("Version <n>, <source>, <count> rules", "Built-in draft, <count> rules" or "No requirements list in use.") with a link "Requirement versions" (S23); "Engine versions"; a line pointing to "Content versions" (S20) |
+| Book picked | h2 title, "A book of <game>"; "Requirements": "Its own list: … It applies on top of the game's list." or "No list of its own: only the game's list applies.", the game's list below, link "Requirement versions" (S23 `?book=`); "Book versions" |
+| Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty); "Language versions" |
+| Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
+| Check states | "No check: the language isn't in the languages list, or has no app for this game."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>" |
+| Detail not found | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
+| Detail error | "Couldn't load the details: <message>" with "Try again" (named "Try again: load the details") |
+
+- No control changes anything: the only buttons are the retry buttons and the failing-items toggles. Changes are made
+  on S20, S9 and S22 to S24, which stay until Git Issue #75 retires the requirements screens.
+
+**Acceptance criteria**
+
+- AC1. Given uploads and reservations, when the page opens, then every engine shows with its books and language tiers,
+  versions counted, and unset-up nodes marked.
+- AC2. Given an engine is picked, then its settings, versions newest first (the newest marked) and its list in force
+  show.
+- AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
+- AC4. Given any role, then the page has no control that changes data.
 
 ### S13. Game library (`src/features/apps/components/AppListPage.tsx`)
 
@@ -999,6 +1036,7 @@ read again after each navigation, so languages added, retired or deleted elsewhe
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
+| S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
 | S22 Asset requirements (POC) | `/inventory/requirements` | "Asset requirements" on S20 |
 | S23 Requirement versions | `/inventory/requirements/:engine/versions` | S22, S24, upload result link |
 | S24 Edit requirements | `/inventory/requirements/:engine/edit` | S22, S23 (admins) |
@@ -1107,6 +1145,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
+| `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
@@ -1130,6 +1169,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
+| S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
 | S14 App detail | Yes | View, contents Yes | View | No |
 | S15 App form | Yes | S6 | S6 | No |
@@ -1187,3 +1227,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): screen S34, the menu item, the breadcrumb, the
+  reachable-screens, wording and visibility rows.
