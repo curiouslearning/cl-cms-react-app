@@ -17,7 +17,7 @@ import { useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { navGroupsFor, useCurrentUser, type NavGroup, type NavItem } from '@/features/auth'
-import { useLeaveGuard } from '@/shared/ui/unsaved-changes'
+import { useLeaveGuard } from '@/shared/ui/unsaved-changes-context'
 
 /** The id of the navigation drawer's dialog, which the top bar's menu button controls. */
 export const NAV_DRAWER_ID = 'app-nav-drawer'

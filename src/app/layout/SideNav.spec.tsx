@@ -4,7 +4,8 @@ import { axe } from 'jest-axe'
 
 import { navItemsFor } from '@/features/auth'
 import type { Role } from '@/shared/api'
-import { UnsavedChangesProvider, useUnsavedChanges } from '@/shared/ui/unsaved-changes'
+import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
+import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 import { renderRoute } from '@/test/render'
 
 import { renderApp } from '../test/renderApp'

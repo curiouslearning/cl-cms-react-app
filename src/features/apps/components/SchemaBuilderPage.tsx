@@ -14,7 +14,7 @@ import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
-import { useUnsavedChanges } from '@/shared/ui/unsaved-changes'
+import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { CheckStatus } from '../builder/CheckStatus'
 import { ImportDialog } from '../builder/ImportDialog'

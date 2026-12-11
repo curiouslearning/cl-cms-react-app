@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router'
 
 import { ConfirmProvider } from './confirm'
-import { UnsavedChangesProvider, useLeaveGuard, useUnsavedChanges } from './unsaved-changes'
+import { UnsavedChangesProvider } from './unsaved-changes'
+import { useLeaveGuard, useUnsavedChanges } from './unsaved-changes-context'
 
 function Editor() {
   const [dirty, setDirty] = useState(false)

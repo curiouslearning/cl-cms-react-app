@@ -28,7 +28,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
-import { useUnsavedChanges } from '@/shared/ui/unsaved-changes'
+import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import {
   ASSET_TYPE_LABELS,
