@@ -69,7 +69,7 @@ export function LanguagesPage() {
     const ok = await confirm({
       title: `Delete language "${language.code}" (${language.displayName})?`,
       description:
-        'It has no content in production or development. It will disappear from the upload and manifest dropdowns, and new content can no longer target this code until it is re-added.',
+        'It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added.',
       confirmLabel: 'Delete',
       destructive: true,
     })

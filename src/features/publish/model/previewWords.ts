@@ -75,11 +75,11 @@ export function packChangeText(change: RevisionPackChange): string {
 export function problemText(problem: RevisionAppProblem): string {
   switch (problem.code) {
     case 'missing-runtime':
-      return problem.missing === 'engine-pack' ? 'Its engine has no pack in production.' : 'Its engine is not registered in the CMS.'
+      return problem.missing === 'engine-pack' ? 'Its engine has no uploaded pack.' : 'Its engine is not registered in the CMS.'
     case 'invalid-engine-settings':
       return `Its engine setting "${problem.field}" is invalid: ${problem.reason}.`
     case 'missing-book-pack':
-      return `The book "${problem.bookSlug}" has no pack in production.`
+      return `The book "${problem.bookSlug}" has no uploaded pack.`
     case 'missing-icon':
       return `Its ${PACK_NAMES[problem.pack.kind]} pack ${problem.pack.id} v${String(problem.pack.version)} has no icon.`
     case 'pack-not-ready':

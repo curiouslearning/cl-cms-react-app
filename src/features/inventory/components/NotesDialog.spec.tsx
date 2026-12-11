@@ -43,15 +43,15 @@ describe('version notes and orientation (US3)', () => {
   })
 
   it('closes without saving when cancelled or unchanged', async () => {
-    const { controls } = await setup()
+    const { api } = await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
-    const revision = controls.db.delivery.cmsRevision
+    const save = jest.spyOn(api.content, 'updateNotes')
     await userEvent.click(screen.getByRole('button', { name: 'Save notes' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(controls.db.delivery.cmsRevision).toBe(revision)
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('sets an engine orientation', async () => {

@@ -1,7 +1,7 @@
 # Curious Learning · Content Management (cl-cms-app)
 
-The Curious Learning **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
-notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
+The Curious Learning **content CMS** as a single-page app: languages and their language library, the content
+inventory (version notes, orientation, game preview), uploads, publishing revisions to app users, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
 Built with React 19, TypeScript (strict), Vite, React Router 7 and MUI (Material UI) with Emotion. Tests are Jest
@@ -94,7 +94,7 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 ## Routes
 
 `/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
-`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
+`/inventory` · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
 `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
 `/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
 [contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
@@ -146,10 +146,10 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 
 ```text
 src/
-├── app/                 # Providers, routes, layout (header, side nav, delivery banner)
+├── app/                 # Providers, routes, layout (header, side nav)
 ├── features/
 │   ├── auth/            # Session, sign-in, route guards, role permissions
-│   ├── languages/  inventory/  preview/  manifests/
+│   ├── languages/  inventory/  preview/
 │   ├── upload/  publish/  tokens/  users/
 │   ├── current-language/  graphemes/  words/   # The header's language picker; spec 007's sections
 │   │   ├── components/  # Pages and components, each with its *.spec.tsx beside it
@@ -191,8 +191,8 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 - Start-up budget (gate 5 of `npm run verify`): the code every first visit loads (the entry chunk and its static
   imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`), and the built chunk graph must be sound:
   no import cycle between chunks, no chunk statically importing a lazy one (`src/build/chunkGraph.ts`). Only the providers, the session check,
-  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections,
-  dialogs and the delivery banner load on demand, each behind a loading state and an error boundary, and the shell
+  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections
+  and dialogs load on demand, each behind a loading state and an error boundary, and the shell
   prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.
   `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
 - Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by

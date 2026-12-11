@@ -11,12 +11,11 @@ const setup = (routes: Parameters<typeof fakeFetch>[0]) => {
 }
 
 const id = fx.contentItemJson.id
-const ref = { id, kind: 'lang', engineSlug: 'wordgarden', bookSlug: null, langCode: 'sw', version: 3 }
 
 describe('HTTP content (US2)', () => {
   it('lists the inventory from GET /api/content-items', async () => {
     const { fake, content } = setup({ 'GET /api/content-items': { json: [fx.contentItemJson] } })
-    await expect(content.inventory()).resolves.toEqual([expect.objectContaining({ id, hasIcon: true, status: 'development' })])
+    await expect(content.inventory()).resolves.toEqual([expect.objectContaining({ id, hasIcon: true })])
     expect(fake.only()).toMatchObject({ method: 'GET', path: '/api/content-items', query: {} })
   })
 
@@ -35,29 +34,6 @@ describe('HTTP content (US2)', () => {
     const { fake, content } = setup({ [`PATCH /api/content-items/${id}`]: { json: { ...fx.contentItemJson, versionNotes: 'Trimmed' } } })
     await expect(content.updateNotes(id, '  Trimmed  ')).resolves.toBe('Trimmed')
     expect(fake.only().body).toEqual({ versionNotes: '  Trimmed  ' })
-  })
-
-  it('promotes with POST /api/content-items/{id}/promotion, ignoring the answer', async () => {
-    const { fake, content } = setup({
-      [`POST /api/content-items/${id}/promotion`]: { json: { item: fx.contentItemJson, replaced: null } },
-    })
-    await expect(content.promote(id)).resolves.toBeUndefined()
-    expect(fake.only()).toMatchObject({ method: 'POST', body: undefined })
-  })
-
-  it('previews a demotion with ?dryRun=true and demotes without it, returning the cascade', async () => {
-    const cascade = { dryRun: false, item: fx.contentItemJson, cascaded: [fx.contentItemJson] }
-    const { fake, content } = setup({ [`POST /api/content-items/${id}/demotion`]: { json: cascade } })
-    await expect(content.previewDemote(id)).resolves.toEqual([ref])
-    await expect(content.demote(id)).resolves.toEqual([ref])
-    expect(fake.calls.map((c) => c.query)).toEqual([{ dryRun: 'true' }, {}])
-  })
-
-  it('passes a 409 on (demoting an item not in production)', async () => {
-    const { content } = setup({
-      [`POST /api/content-items/${id}/demotion`]: { status: 409, json: fx.errorJson('CONFLICT', 'Item is not in production') },
-    })
-    await expect(content.demote(id)).rejects.toEqual(new ApiError('Item is not in production', 409))
   })
 
   it('reads whether an engine can be played offline, true when the answer leaves it out (spec 023, D3)', async () => {
@@ -117,6 +93,7 @@ describe('HTTP content (US2)', () => {
       engineTitle: 'Word Garden',
       bookSlug: null,
       langCode: 'sw',
+      // The API still sends the old channel until #45; the client does not read it (spec 044).
       channel: 'development',
       orientation: 'landscape',
       entryQuery: '?cr_lang=sw',
@@ -134,7 +111,6 @@ describe('HTTP content (US2)', () => {
       const content = httpContent(createTransport({ baseUrl: 'https://api.test', fetch: fake.fetch }), 'https://api.test', fake.fetch)
       await expect(content.previewInfo(id)).resolves.toEqual({
         title: 'Word Garden — sw',
-        channel: 'development',
         orientation: 'landscape',
         entryUrl: `https://api.test/api/previews/${'A'.repeat(43)}/?cr_lang=sw`,
       })

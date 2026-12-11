@@ -3,7 +3,7 @@ import type { RevisionPreview, RevisionWarning, Role } from '../types'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
-import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
+import { mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockLibrary } from './library'
@@ -34,8 +34,6 @@ export interface MockControls {
   failNextNetwork(): void
   /** While `true`, every API call fails with `NetworkError`, as if the server were down. */
   setOffline(offline: boolean): void
-  /** Makes the next publish to the PUBLIC bucket fail with this message. */
-  failNextPublish(message: string): void
   /**
    * Spec 021: the next v2 publish (`revisions.publish`), or rollback (spec 025), is refused with this error (it takes a
    * revision number where the API's does).
@@ -65,8 +63,6 @@ export interface MockControls {
 const DEFAULTS: MockRuntimeOptions = {
   delayMs: 0,
   now: () => new Date(),
-  publishMs: 3000,
-  rebuildMs: 1500,
   assetBase: '/',
   apiBaseUrl: '',
   fetchSchema: mockSchemaFetcher,
@@ -89,8 +85,6 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     content: mockContent(rt),
     slugs: mockSlugs(rt),
     uploads: mockUploads(rt),
-    manifests: mockManifests(rt),
-    publish: mockPublish(rt),
     tokens: mockTokens(rt),
     users: mockUsers(rt),
     graphemes: mockGraphemes(rt),
@@ -112,9 +106,6 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     failNext: (message) => rt.failNext(message),
     failNextNetwork: () => rt.failNextNetwork(),
     setOffline: (offline) => rt.setOffline(offline),
-    failNextPublish: (message) => {
-      rt.db.delivery.publishFailure = message
-    },
     failNextRevision: (failure) => {
       rt.db.revisions.nextFailure = failure
     },

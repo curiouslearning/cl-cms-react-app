@@ -18,7 +18,6 @@ import type {
   Page,
   ContentInput,
   ContentPatch,
-  ContentRef,
   DeleteVersionResult,
   ContentSummary,
   ContentVersion,
@@ -26,7 +25,6 @@ import type {
   CheckResult,
   CoreUpload,
   CreatedToken,
-  DeliveryStatus,
   Engine,
   EngineUpload,
   Definition,
@@ -44,10 +42,6 @@ import type {
   LanguageWithCounts,
   SeedResult,
   StateMachineConfig,
-  ManifestDetail,
-  ManifestDraft,
-  ManifestEntry,
-  ManifestSummary,
   McpToken,
   NewAllowedUser,
   Orientation,
@@ -71,7 +65,6 @@ import type {
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
-  ResolvedEntry,
   SaveSchemaInput,
   SchemaActivation,
   SchemaVersion,
@@ -80,7 +73,6 @@ import type {
   SignInMethod,
   Sound,
   SoundPatch,
-  StaticChanges,
   TokenPermission,
   Usage,
   Word,
@@ -121,8 +113,6 @@ export interface CmsApi {
   readonly content: ContentApi
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
-  readonly manifests: ManifestsApi
-  readonly publish: PublishApi
   readonly tokens: TokensApi
   readonly users: UsersApi
   readonly graphemes: GraphemesApi
@@ -182,11 +172,6 @@ export interface ContentApi {
   deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
   updateNotes(itemId: string, versionNotes: string): Promise<string>
-  promote(itemId: string): Promise<void>
-  /** Dry run: the dependants that a demotion would also demote. Changes nothing. */
-  previewDemote(itemId: string): Promise<ContentRef[]>
-  /** Resolves to the dependants that were demoted along with the item. */
-  demote(itemId: string): Promise<ContentRef[]>
   /** URL of a language pack's icon. */
   iconUrl(itemId: string): string
   previewInfo(itemId: string): Promise<PreviewInfo>
@@ -204,27 +189,6 @@ export interface UploadsApi {
   uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
   uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
-}
-
-export interface ManifestsApi {
-  list(): Promise<ManifestSummary[]>
-  /** Rejects with `ApiError` status 404 when the manifest does not exist. */
-  get(id: string): Promise<ManifestDetail>
-  create(draft: ManifestDraft): Promise<ManifestDetail>
-  update(id: string, draft: ManifestDraft): Promise<ManifestDetail>
-  remove(id: string): Promise<void>
-  validate(entries: readonly ManifestEntry[]): Promise<ResolvedEntry[]>
-  /** The static URL devices use for this manifest. */
-  publicUrl(id: string): string
-}
-
-export interface PublishApi {
-  status(): Promise<DeliveryStatus>
-  changes(): Promise<StaticChanges>
-  /** Starts a fresh full reconciliation of the CMS bucket (runs in the background). */
-  rebuild(): Promise<void>
-  /** Starts a publish to the PUBLIC bucket (runs in the background). */
-  publish(): Promise<void>
 }
 
 export interface TokensApi {

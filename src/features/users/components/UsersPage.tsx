@@ -87,7 +87,7 @@ export function UsersPage() {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
-  // Manifest v2 (spec 023, CLT-215): no "Auto-add manifest" column, so no manifests to load.
+  // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
 
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {

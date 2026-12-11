@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.4 (user deactivation) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.2 · DEVSPEC v0.4 · UISPEC v0.3
+**Status:** v0.5 (old publishing model removed) · **Last updated:** 2026-12-11
+**Trace targets:** PRD v0.3 · DEVSPEC v0.5 · UISPEC v0.4
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -56,29 +56,29 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 | `testGoogleSignIn` (`src/test/googleSignIn.ts`) | Stands in for Firebase's Google sign-in in HTTP-level tests |
 | `parseWorkflowYaml()` (`src/test/workflowYaml.ts`) | A strict reader for the block-YAML subset the workflows use; throws on anything else |
 | `createMockApi()` with `MockControls` (`src/shared/api/mock/createMockApi.ts`) | The mock CMS API, seeded, with failure controls (fail next call, offline, expire session, provider) |
-| Feature-local hosts | `src/features/graphemes/components/testHosts.tsx`, `src/features/manifests/test/renderManifests.tsx` |
+| Feature-local hosts | `src/features/graphemes/components/testHosts.tsx` |
 
 ## 3. Test inventory by layer
 
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
 (`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 137 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 123 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 117 | 1115 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 107 | 1049 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 19 | 189 |
-| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 72 |
-| Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
+| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 71 |
+| Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 7 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 65 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 285 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 26 | 266 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 308 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 25 | 292 |
 | Shared UI building blocks | `src/shared/ui/` | 22 | 109 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 40 |
 | Test environment | `src/test/` | 1 | 5 |
-| **Total** | | **244** | **2209** |
+| **Total** | | **231** | **2108** |
 
 Checks outside Jest:
 
@@ -154,21 +154,21 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates of T002 (Git Issue #43) on 2026-12-10 at `3300107`, in `node:22-bookworm-slim` (Linux) with `CI=true`: `npm ci`,
-then lint, typecheck, test, build and size (the steps of `verify`), then `npm run test:coverage`, all passing:
+Git Issue #44 (`specs/044-remove-old-model`, 2026-12-11) ran the steps of `npm run verify` one after another on macOS
+(load average about 3), at `9d6fe28` (the last code commit; later commits change documents only): lint, typecheck,
+`npx jest --coverage --maxWorkers=2`, build and size, all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 244 passed, 244 total |
-| Tests | 5257 passed, 5257 total |
-| Coverage (no threshold set) | statements 91.03%, branches 83.42%, functions 92.57%, lines 93.04% |
+| Test suites | 231 passed, 231 total |
+| Tests | 5024 passed, 5024 total |
+| Coverage (no threshold set) | statements 91.01%, branches 83.19%, functions 92.61%, lines 92.97% |
+| Initial JS (size gate) | 137.76 kB of 150 kB |
 
-The suite is sensitive to machine load: run next to another test suite, several app-level specs time out.
-
-Git Issue #47 (`specs/047-user-deactivation`, 2026-12-11) ran `npm run verify` on macOS next to other agents' suites
-(load average 55 to 88): lint and typecheck passed; `npm test` gave 5255 of 5269 tests passing, the 14 failures all
-timeouts in suites the change does not touch (a rerun of those 8 suites gave a different set of 12 timeouts); build
-and size, run on their own, passed (138.03 kB of 150 kB). The table above stays the last clean run.
+The removal took away 13 suites and 245 tests. Before it, Git Issue #47 (`specs/047-user-deactivation`) passed the same
+steps on an idle machine with 244 suites and 5269 tests (statements 91.06%, branches 83.39%, functions 92.61%, lines
+93.07%; 138.03 kB). The suite is sensitive to machine load: run next to another test suite, several app-level specs
+time out (#47's first run, at load average 55 to 88, had 14 such timeouts in suites it did not touch).
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
@@ -192,18 +192,17 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/App.spec.tsx` | 47 | Shell and routing, hidden Manifests pages, server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
+| `src/app/App.spec.tsx` | 47 | Shell and routing, old `/manifests` links redirected, server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google), a late 401 from a previous session |
 | `src/app/focus.spec.tsx` | 1 (`it.each`, 5 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
-| `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
+| `src/app/layout/AppLayout.spec.tsx` | 10 | Signing out, signed-in person and header; no old delivery status on any page (spec 044) |
 | `src/app/layout/SideNav.spec.tsx` | 12 | Menu groups and items per role |
 | `src/app/layout/NavDrawer.spec.tsx` | 12 | Narrow-screen drawer, widening, skip link |
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 9 | User card |
-| `src/app/layout/DeliveryBannerSlot.spec.tsx` | 2 | Delivery banner loads on demand (R-37) |
 | `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
 | `src/app/pages/RouteErrorPage.spec.tsx` | 6 | Route error page |
@@ -231,7 +230,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/gates.spec.ts` | 2 | `verify` runs lint, typecheck, test, build, size in that order; the budget is 150 kB |
 | `src/app/prefetch.spec.ts` | 4 | Idle-time `<link rel="prefetch">` hints; never imports code |
 | `src/build/chunkGraph.spec.ts` | 4 | Chunk parsing, cycle and lazy-import detection |
-| `src/build/prefetchManifest.spec.ts` | 2 | Prefetch manifest |
+| `src/build/prefetchManifest.spec.ts` | 3 | Prefetch manifest; no old Manifests section warmed (spec 044) |
 | `scripts/initial-js.mjs` | n/a | Gate 5 of `verify`, see section 3 |
 
 ## 12. Delivery: workflows, web image, CI scripts (no R-id; R-45 is the API's) [auto]
@@ -253,17 +252,16 @@ answer, plus refusals of malformed answers. Fixtures follow the API contract as 
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 7 | R-41, R-32, R-34, R-23 |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 23, 3 | R-41 (error envelope, network errors, 401, request ids) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
-| `http/content.spec.ts` | 20 | R-17, R-19, R-20, R-35 |
+| `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 19, 6, 5 | R-22 to R-24 |
 | `http/requirements.spec.ts` | 3 | R-28 (only `languageAssets`; see section 35) |
-| `http/revisions.spec.ts`, `http/publish.spec.ts` | 17, 5 | R-32 to R-34; R-37 |
-| `http/manifests.spec.ts` | 8 | R-36 |
+| `http/revisions.spec.ts` | 17 | R-32 to R-34 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
@@ -273,11 +271,11 @@ references, versions). They test the mock, not the API.
 
 | Files (blocks) | R-ids |
 |---|---|
-| `createMockApi.spec.ts` (43), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
+| `createMockApi.spec.ts` (40), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
 | `apps.spec.ts` (27), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
-| `curation.spec.ts` (23) | R-36, R-37 (old model); R-03 (user ids, deactivation and re-adding, 5 cases) |
+| `curation.spec.ts` (10) | R-04 (tokens); R-03 (user ids, deactivation and re-adding, 5 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (2) | R-28 |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
@@ -357,21 +355,20 @@ references, versions). They test the mock, not the API.
 | `components/WordForm.spec.tsx` | 8 | Word form in a page or a dialog |
 | `model/segments.spec.ts`, `model/wordRules.spec.ts` | 12, 7 | Auto-fill, spelling check, tags in NFC |
 
-## 22. Feature `inventory` (R-17, R-19, R-20, R-35) [auto]
+## 22. Feature `inventory` (R-17, R-19, R-20) [auto]
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 27 | Tree by engine and core, notes, no channel actions for any role, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19, R-35 hidden) |
+| `components/InventoryPage.spec.tsx` | 27 | Tree by engine and core, notes, no channel actions for any role, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
-| `components/useChannelActions.spec.tsx` | 5 | Promote and demote hook (R-35, old model; not offered in the UI) |
 | `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
 
 ## 23. Feature `preview` (R-20) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Sandboxed game frame, console, Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console, Running and Error states, 25-second hung watchdog, unavailable preview |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
@@ -407,22 +404,20 @@ references, versions). They test the mock, not the API.
 `RequirementsPage.tsx`, `RequirementVersionsPage.tsx`, `RequirementsBuilderPage.tsx` and `RequirementTables.tsx`
 have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 35.
 
-## 27. Feature `publish` (R-32, R-33, R-34, R-37) [auto]
+## 27. Feature `publish` (R-32, R-33, R-34) [auto]
 
 | File (`src/features/publish/`) | Blocks | Checks |
 |---|---|---|
-| `components/PublishPage.spec.tsx` | 28 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
+| `components/PublishPage.spec.tsx` | 27 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
 | `components/PublishHistory.spec.tsx` | 34 | Preview against the live revision, history, rollback and its banner (R-33, R-34) |
-| `components/DeliveryBanner.spec.tsx`, `components/DeliveryStatusProvider.spec.tsx` | 8, 5 | Old-model delivery status banner (R-37) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 7, 4 | Outcome and failure wording (R-32 to R-34) |
-| `model/deliveryModel.spec.ts` | 6 | Delivery model (R-37) |
-| `index.spec.ts` | 2 | Feature entry stays start-up-light |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 7, 4 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
+| `index.spec.ts` | 2 | Feature entry stays start-up-light and exports only `PublishPage` |
 
 ## 28. Feature `tokens` (R-04) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/tokens/components/TokensPage.spec.tsx` | 7 | Create (name required), shown once and copied, upload-only for contributors, delete own, admins see all grouped by owner |
+| `src/features/tokens/components/TokensPage.spec.tsx` | 8 | Create (name required), shown once and copied, the edit hints without promote/demote or manifests, upload-only for contributors, delete own, admins see all grouped by owner |
 
 ## 29. Feature `users` (R-03) [auto]
 
@@ -432,14 +427,7 @@ have no spec, and their routes are not in `src/app/a11y.spec.tsx`. See section 3
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
-| File (`src/features/manifests/`) | Blocks | Checks |
-|---|---|---|
-| `components/ManifestListPage.spec.tsx`, `components/ManifestEditorPage.spec.tsx` | 5, 12 | List and editor pages |
-| `components/EntryList.spec.tsx`, `components/EntryParts.spec.tsx`, `components/LanguageChecklist.spec.tsx` | 6, 3, 7 | Entries and language checklist |
-| `model/manifestModel.spec.ts` | 9 | Manifest model |
-
-The app redirects `/manifests*` to Languages, so these pages are mounted directly by
-`src/features/manifests/test/renderManifests.tsx`. `src/app/App.spec.tsx` checks the redirect.
+Removed by spec 044 with the feature (42 blocks); `src/app/App.spec.tsx` still checks the `/manifests` redirect.
 
 ## 31. Feature `ui-text` (R-47, R-48, R-49) [auto]
 
@@ -465,7 +453,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-06 | `LanguagesPage`, `LanguageForm`, `LanguagePage` specs (§18), `http/languages.spec.ts` |
 | R-07 | `LanguageRowActions.spec.tsx`, `LanguageSelector.spec.tsx`, `usePickableLanguages`, `useStateMachine`, `http/stateMachines.spec.ts` |
 | R-08 | `LanguageRowActions.spec.tsx` (seed from template) |
-| R-09 | `LanguagesPage.spec.tsx` (delete, disabled with games) |
+| R-09 | `LanguagesPage.spec.tsx` (delete, disabled with games, the reason and confirmation wording), `languageRules.spec.ts` |
 | R-10 | `library`, `graphemes`, `words` (§19 to §21), HTTP library specs |
 | R-11 | `AssetAudio`, `PlayButton`, `GraphemeImage`, `SoundsSection`, `shared/lib/media.spec.ts`, `shared/ui/media-file.spec.tsx` |
 | R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` |
@@ -491,9 +479,9 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-32 | `PublishPage.spec.tsx`, `publishOutcome.spec.ts`, `http/revisions.spec.ts`, `revisionErrors.spec.ts` |
 | R-33 | `PublishHistory.spec.tsx` (preview), `previewWords.spec.ts` |
 | R-34 | `PublishHistory.spec.tsx` (history, rollback), `rollbackOutcome.spec.ts` |
-| R-35 | `useChannelActions.spec.tsx` (hook), `InventoryPage.spec.tsx` (no channel actions shown), `http/content.spec.ts` |
-| R-36 | `manifests` (§30) on directly mounted pages; redirect in `App.spec.tsx`; `http/manifests.spec.ts` |
-| R-37 | `DeliveryBanner`, `DeliveryStatusProvider`, `deliveryModel`, `DeliveryBannerSlot`, `http/publish.spec.ts` |
+| R-35 | Not served (spec 044). Its absence: `InventoryPage.spec.tsx` (no channel actions), mock `createMockApi.spec.ts` (no promote, demote or channel), `http/dto.spec.ts` (no channel decoded) |
+| R-36 | Not served (spec 044). Its absence: the redirect in `App.spec.tsx`, `prefetchManifest.spec.ts`, `permissions.spec.ts`, mock `createMockApi.spec.ts` (no `manifests` namespace) |
+| R-37 | Not served (spec 044). Its absence: `AppLayout.spec.tsx` (no delivery status asked for or shown), mock `createMockApi.spec.ts` (no `publish` namespace) |
 | R-38 | `TokensPage.spec.tsx` (tokens only; the MCP server is API-side) |
 | R-39, R-40 | Not served |
 | R-41 | `errors.spec.ts`, `http/transport.spec.ts`, `decode`, `dto` and every HTTP spec's refusal cases; feature specs that show the server's message |
@@ -546,3 +534,4 @@ of these checks has a matching R-id.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): new section 31 for the `ui-text` feature (later sections one number on), the inventory counts, the HTTP and mock rows, the accessibility URL, R-47 to R-49 and R-14, and the pass count of the T002 gates at `3300107`.
 - 2026-12-10 — Bernhard Cena — QA fixes for UI text (T009): the mock's `uiTexts.spec.ts` has 13 cases; the inventory counts.
 - 2026-12-11 — George Dzavashvili — Users (Git Issue #47): section 29 has 10 cases (deactivate, re-add, never "Remove"), the mock's `curation.spec.ts` 23, the R-03 row, the inventory counts, and the verify run of the change under load.
+- 2026-12-11 — George Dzavashvili — The old publishing model's specs are gone (spec 044, Git Issue #44): the inventory counts, the HTTP, mock, publish, inventory and manifests rows, the R-35 to R-37 coverage (now "not served") and the pass count follow.

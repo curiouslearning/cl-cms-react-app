@@ -20,14 +20,13 @@ describe('UsersPage (US8)', () => {
 
   it('has no "Auto-add manifest" column and does not load manifests (spec 023, US1, FR-003)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
-    const listManifests = jest.spyOn(api.manifests, 'list')
     renderAppWithApi(api, { url: '/users' })
     const users = await region('Allowed users')
     await users.findByRole('table')
     expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
     expect(screen.queryByRole('combobox', { name: /Auto-add manifest/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/manifest/i)).not.toBeInTheDocument()
-    expect(listManifests).not.toHaveBeenCalled()
+    expect(Object.keys(api)).not.toContain('manifests')
     expect(controls.db.users.length).toBeGreaterThan(0)
   })
 

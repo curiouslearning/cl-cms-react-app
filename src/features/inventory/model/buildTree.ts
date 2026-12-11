@@ -1,4 +1,4 @@
-import type { ContentRef, InventoryItem, ItemKind } from '@/shared/api'
+import type { InventoryItem, ItemKind } from '@/shared/api'
 
 export interface CoreNode {
   readonly slug: string
@@ -98,7 +98,9 @@ const KIND_LABEL: Record<ItemKind, string> = {
 }
 
 /** `"Language pack — word-garden / the-fox / Swahili (v1)"`, used in confirmations and dialogs. */
-export function describeItem(item: ContentRef & { readonly languageDisplayName?: string | null }): string {
+export function describeItem(
+  item: Pick<InventoryItem, 'kind' | 'engineSlug' | 'bookSlug' | 'langCode' | 'version'> & { readonly languageDisplayName?: string | null },
+): string {
   const bits = [item.engineSlug]
   if (item.bookSlug) bits.push(item.bookSlug)
   if (item.kind === 'lang') bits.push(item.languageDisplayName ?? item.langCode ?? '(lang)')

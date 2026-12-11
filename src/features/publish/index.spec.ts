@@ -1,12 +1,12 @@
-import { DeliveryBanner, PublishPage } from './index'
+import * as entry from './index'
+import { PublishPage } from './index'
 
 describe('publish feature entry (spec 004, T004)', () => {
   it('exposes the Publish page as a lazy component, so its code stays out of the entry chunk', () => {
-    // The delivery banner is in the signed-in shell (entry chunk); the page loads on first visit like every section.
     expect(Reflect.get(PublishPage, '$$typeof')).toBe(Symbol.for('react.lazy'))
   })
 
-  it('exposes the delivery banner as a lazy component too (T027)', () => {
-    expect(Reflect.get(DeliveryBanner, '$$typeof')).toBe(Symbol.for('react.lazy'))
+  it('exposes only the Publish page: no old delivery banner or status provider (spec 044, US1)', () => {
+    expect(Object.keys(entry)).toEqual(['PublishPage'])
   })
 })

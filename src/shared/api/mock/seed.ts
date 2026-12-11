@@ -1,6 +1,7 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
-import type { Channel, Definition, ItemKind, JsonObject, Manifest, ManifestEntry, Problem } from '../types'
+import type { Definition, ItemKind, JsonObject, Problem } from '../types'
+import type { Channel } from './db'
 import type {
   AppContentRecord,
   AppRecord,
@@ -104,82 +105,6 @@ function item(seed: ItemSeed, index: number): ItemRecord {
     demotedBy: null,
   }
 }
-
-const entry = (e: Partial<ManifestEntry> & Pick<ManifestEntry, 'engineSlug' | 'langCode'>): ManifestEntry => ({
-  bookSlug: null,
-  channel: 'production',
-  pinnedVersion: null,
-  title: null,
-  userType: null,
-  cacheable: true,
-  ...e,
-})
-
-const MANIFESTS: readonly Manifest[] = [
-  {
-    id: 'mf-all-development',
-    type: 'other',
-    name: 'all-development',
-    langCode: null,
-    displayName: '',
-    displayNameNative: '',
-    description: 'Every uploaded language pack, on the development channel.',
-    enabled: true,
-    entries: [
-      entry({ engineSlug: 'feed-the-monster', langCode: 'hi', channel: 'development' }),
-      entry({ engineSlug: 'word-garden', bookSlug: 'big-tree', langCode: 'en', channel: 'development' }),
-      entry({ engineSlug: 'sight-words', langCode: 'en', channel: 'development' }),
-    ],
-    updatedAt: at(27),
-    updatedBy: null,
-  },
-  {
-    id: 'mf-en',
-    type: 'language',
-    name: 'English',
-    langCode: 'en',
-    displayName: 'English',
-    displayNameNative: 'English',
-    description: 'Production catalogue for English.',
-    enabled: true,
-    entries: [
-      entry({ engineSlug: 'feed-the-monster', langCode: 'en' }),
-      entry({ engineSlug: 'word-garden', bookSlug: 'the-fox', langCode: 'en', userType: 'child' }),
-      entry({ engineSlug: 'story-reader', bookSlug: 'lost-kite', langCode: 'en', pinnedVersion: 1, title: 'The Lost Kite' }),
-    ],
-    updatedAt: at(28),
-    updatedBy: MOCK_EMAILS.user,
-  },
-  {
-    id: 'mf-sw',
-    type: 'language',
-    name: 'Kiswahili',
-    langCode: 'sw',
-    displayName: 'Swahili',
-    displayNameNative: 'Kiswahili',
-    description: '',
-    enabled: true,
-    entries: [entry({ engineSlug: 'feed-the-monster', langCode: 'sw' })],
-    updatedAt: at(12),
-    updatedBy: MOCK_EMAILS.admin,
-  },
-  {
-    id: 'mf-hindi-pilot',
-    type: 'other',
-    name: 'hindi-pilot',
-    langCode: null,
-    displayName: '',
-    displayNameNative: '',
-    description: 'Classroom pilot, Lucknow.',
-    enabled: false,
-    entries: [
-      entry({ engineSlug: 'feed-the-monster', langCode: 'hi', channel: 'development' }),
-      entry({ engineSlug: 'story-reader', bookSlug: 'lost-kite', langCode: 'hi', pinnedVersion: 3 }),
-    ],
-    updatedAt: at(26),
-    updatedBy: MOCK_EMAILS.user,
-  },
-]
 
 /** The English letters a–z, each with one sound and no files (contract v1). */
 const LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
@@ -443,12 +368,11 @@ export function defaultSeed(): MockDb {
       { engineSlug: 'word-garden', slug: 'the-fox', title: 'The Fox' },
     ],
     items: ITEMS.map(item),
-    manifests: [...MANIFESTS],
     users: [
-      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', autoAddManifest: 'mf-all-development', note: 'CMS owner', addedBy: null, createdAt: at(1) },
-      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', autoAddManifest: 'mf-all-development', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2) },
-      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', autoAddManifest: 'mf-all-development', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3) },
-      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', autoAddManifest: 'mf-hindi-pilot', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4) },
+      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', note: 'CMS owner', addedBy: null, createdAt: at(1) },
+      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2) },
+      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3) },
+      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4) },
     ],
     removedUsers: [],
     tokens: [
@@ -457,30 +381,6 @@ export function defaultSeed(): MockDb {
       { id: 'tok-3', ownerEmail: MOCK_EMAILS.user, name: 'laptop', permission: 'edit', last4: 'b2e4', createdAt: at(20) },
       { id: 'tok-4', ownerEmail: MOCK_EMAILS.contributor, name: 'wordgarden upload bot', permission: 'upload', last4: '77d1', createdAt: at(22) },
     ],
-    delivery: {
-      cmsRevision: 12,
-      publicRevision: 10,
-      lastPublishAt: '2026-09-27T09:00:00.000Z',
-      publishStartedAt: null,
-      publishingRevision: null,
-      publishFinishedAt: '2026-09-27T09:00:00.000Z',
-      rebuildStartedAt: null,
-      rebuildFinishedAt: at(29),
-      lastPublishResult: {
-        ok: true,
-        copied: 14,
-        upToDate: 212,
-        deleted: 2,
-        total: 228,
-        ms: 8400,
-        error: null,
-        cdnInvalidated: 16,
-        cdnError: null,
-      },
-      lastRebuildResult: { ok: true, written: 6, skipped: 223, deleted: 0, total: 229, ms: 3100, errors: [] },
-      publishFailure: null,
-      publishError: null,
-    },
     ...lexicon(),
     ...phrases(),
     // Git Issue #43: no UI text until the app's English file is imported.
