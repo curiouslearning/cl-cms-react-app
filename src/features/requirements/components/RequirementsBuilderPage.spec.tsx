@@ -1,5 +1,6 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router'
 
 import { SideNavContent } from '@/app/layout/SideNav'
@@ -15,12 +16,14 @@ const BUILDER = `/inventory/requirements/${ENGINE}/edit`
 const VERSIONS = `/inventory/requirements/${ENGINE}/versions`
 const RESULTS = `/inventory/requirements?engine=${ENGINE}`
 
-/** The signed-in shell's pieces the guard works with: the sidebar, the guard's provider and a browser router. */
+/** The signed-in shell's pieces the guard works with: the sidebar, the guard's provider, `main` and a browser router. */
 function Shell() {
   return (
     <UnsavedChangesProvider>
       <SideNavContent />
-      <Outlet />
+      <main>
+        <Outlet />
+      </main>
     </UnsavedChangesProvider>
   )
 }
@@ -78,6 +81,29 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
     await openBuilder()
     expect(screen.getByRole('heading', { level: 1, name: 'Edit requirements' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save as new version' })).toBeEnabled()
+  })
+
+  it('has no accessibility violations', async () => {
+    await openBuilder()
+    expect(await axe(document.body)).toHaveNoViolations()
+  })
+
+  it('opens the file picker from an "Import a file" button and imports the chosen file', async () => {
+    await openBuilder()
+    const button = screen.getByRole('button', { name: 'Import a file' })
+    expect(button.tagName).toBe('BUTTON')
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')
+    if (!input) throw new Error('no file input')
+    const pick = jest.spyOn(input, 'click')
+    await userEvent.click(button)
+    expect(pick).toHaveBeenCalledTimes(1)
+    // The browser's picker then reports the chosen file on the hidden input (user-event will not upload to a hidden one).
+    const json = JSON.stringify({ rules: [] })
+    // jsdom's File has no `text()`; the page reads the file with it, as browsers allow.
+    const file = Object.assign(new File([json], 'asset-requirements.json', { type: 'application/json' }), { text: () => Promise.resolve(json) })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(await screen.findByText(/^Imported as version/)).toBeInTheDocument()
+    await waitFor(() => expect(here()).toBe(VERSIONS))
   })
 
   it('leaves at once while nothing is edited', async () => {

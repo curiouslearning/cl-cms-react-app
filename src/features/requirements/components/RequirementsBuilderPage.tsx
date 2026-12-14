@@ -1,6 +1,6 @@
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
-import { useEffect, useState, type ChangeEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
 import { Link as RouterDomLink, useSearchParams } from 'react-router'
 
 import {
@@ -449,6 +449,7 @@ function BuilderForm({
     }
   }
 
+  const fileInput = useRef<HTMLInputElement>(null)
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -529,12 +530,11 @@ function BuilderForm({
         <Button variant="outline" disabled={invalid} onClick={download}>
           Download as asset-requirements.json
         </Button>
-        <Button asChild variant="outline">
-          <label>
-            Import a file
-            <input type="file" accept=".json,application/json" hidden onChange={(e) => void importFile(e)} />
-          </label>
+        {/* A real button opens the hidden file input: a <label role="button"> is not a role axe allows on a label. */}
+        <Button variant="outline" onClick={() => fileInput.current?.click()}>
+          Import a file
         </Button>
+        <input ref={fileInput} type="file" accept=".json,application/json" hidden tabIndex={-1} onChange={(e) => void importFile(e)} />
         {fixFirst}
       </Row>
     </Stack>
