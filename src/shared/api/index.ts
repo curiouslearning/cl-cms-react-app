@@ -12,7 +12,6 @@ export {
   REFERENCE_KINDS,
   ROLES,
   SCHEMA_MISSING,
-  USER_TYPES,
 } from './types'
 export {
   ApiError,

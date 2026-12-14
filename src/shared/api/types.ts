@@ -6,18 +6,10 @@
 export type Role = 'admin' | 'user' | 'contributor'
 export type ItemKind = 'engine' | 'core' | 'lang'
 export type Orientation = 'portrait' | 'landscape' | 'auto'
-export type UserType = 'child' | 'parent' | 'both'
 export type TokenPermission = 'upload' | 'edit'
 
 export const ROLES: readonly Role[] = ['admin', 'user', 'contributor']
 export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape', 'auto']
-export const USER_TYPES: readonly UserType[] = ['child', 'parent', 'both']
-
-/**
- * A manifest entry's user type: one of the known `UserType`s, or any other text the server stored (the contract's
- * `userType` is free text). Unknown values are kept, shown and sent back unchanged, never erased.
- */
-export type EntryUserType = UserType | (string & {})
 
 // ── Session ──────────────────────────────────────────────────────────────────
 
