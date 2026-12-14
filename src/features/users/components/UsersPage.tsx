@@ -1,5 +1,5 @@
 import Stack from '@mui/material/Stack'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { roleLabel } from '@/features/auth'
 import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
@@ -91,6 +91,15 @@ export function UsersPage() {
   const toast = useToast()
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
+  // After a deactivation the row and its button are gone: focus goes to the list's title once the list is reloaded.
+  const title = useRef<HTMLHeadingElement>(null)
+  const [deactivations, setDeactivations] = useState(0)
+  const focused = useRef(0)
+  useEffect(() => {
+    if (result.status !== 'ready' || focused.current === deactivations) return
+    focused.current = deactivations
+    title.current?.focus()
+  }, [result.status, deactivations])
 
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
     try {
@@ -115,6 +124,7 @@ export function UsersPage() {
     try {
       await api.users.remove(user.email)
       toast.show('Deactivated')
+      setDeactivations((n) => n + 1)
       result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
@@ -126,7 +136,9 @@ export function UsersPage() {
       <PageHeader title="Users" />
       <AddUserCard onAdded={result.reload} />
       <Card aria-label="Allowed users">
-        <CardTitle>Allowed users</CardTitle>
+        <CardTitle ref={title} tabIndex={-1}>
+          Allowed users
+        </CardTitle>
         {result.status === 'ready' ? (
           <Table>
             <TableHeader>

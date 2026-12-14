@@ -73,6 +73,15 @@ describe('UsersPage (US8)', () => {
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
   })
 
+  it('moves focus to the "Allowed users" title once a user is deactivated (their row and its button are gone)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Allowed users' })).toHaveFocus())
+  })
+
   it('never says "Remove" (spec 047, US1)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('Allowed users')).findByRole('table')
