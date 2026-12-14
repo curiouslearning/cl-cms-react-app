@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.10 (CI on pull requests into develop) · **Last updated:** 2026-12-14
-**Trace targets:** PRD v0.6 (R-01…R-49) · UISPEC v0.7 · TESTSPEC v0.10
+**Status:** v0.11 (review fixes of 11 December) · **Last updated:** 2026-12-14
+**Trace targets:** PRD v0.7 (R-01…R-49) · UISPEC v0.8 · TESTSPEC v0.11
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -53,10 +53,10 @@ a constitution amendment.
 
 ```
 src/
-  main.tsx               entry: builds the data layer, then renders <App> and the router
-  app/                   composition root: App, routes, lazy page table, signed-in shell, theme, error pages, prefetch
+  main.tsx               entry: calls boot() (app/boot.tsx) with the root element and the build's settings
+  app/                   composition root: boot, App, routes, lazy page table, signed-in shell, theme, error pages, prefetch
   build/                 build-time helpers (chunkGraph.ts, prefetchManifest.ts) used by vite.config.ts and scripts
-  features/<feature>/    components/, model/ (pure TS, some hooks), index.ts (the public API)
+  features/<feature>/    components/ (pages, parts and hooks), model/ (plain TS rules), index.ts (the public API)
   shared/api/            CmsApi contract, errors, ApiProvider, session guard, http/ client, mock/ data layer
   shared/hooks/          useAsync, useStateMachine, usePickableLanguages, useLanguageNames
   shared/lib/            formatting, media checks, state-config helpers, text helpers
@@ -74,10 +74,11 @@ From the constitution (Principle II) and `AGENTS.md` §3:
 
 - Code outside a feature imports it only through `src/features/<feature>/index.ts`. Deep imports into another feature
   are forbidden. **Enforced** by `src/app/architecture.spec.ts`, which scans every non-spec source file, including
-  `import()` calls.
+  `import()` calls (also with a comment before the specifier).
 - `shared/` must not import from `features/` or `app/`. **Enforced** by `architecture.spec.ts` (spec 076).
-- `model/` holds domain logic in plain TypeScript: no `react`, `react-dom` or `react-router` import. **Enforced** by
-  `architecture.spec.ts` (spec 076). Hooks live in `components/`: `library/components/useAudioPlayback.ts`,
+- `model/` holds domain logic in plain TypeScript: no `.tsx` file, no exported `use…` hook, and no import of `react`,
+  `react-dom`, `react-router`, `@mui/*`, `shared/hooks` or the feature's own `components/`; from `shared/ui` it imports
+  types only. **Enforced** by `architecture.spec.ts` (spec 076). Hooks live in `components/`: `library/components/useAudioPlayback.ts`,
   `library/components/useFormAction.ts`, `requirements/components/useScope.ts`.
 - Pages reach data only through `useApi()`, so the mock and HTTP data layers are interchangeable.
 
@@ -134,8 +135,8 @@ Read by Vite when `npm run dev` starts or `npm run build` runs (`src/vite-env.d.
 | `VITE_API_MODE` | app (`apiMode` in `src/shared/api/createApi.ts`) | `http`: the real API. Any other value or unset: the in-browser mock | unset → `mock` |
 | `VITE_API_BASE_URL` | app | Origin (and optional path) of the API in `http` mode; trailing slashes are stripped. Empty means same origin (`/api/...` on the app's own address). In mock mode it is still used to build launch and public audio addresses | empty |
 | `CMS_API_PROXY_TARGET` | Vite dev and preview servers only (`vite.config.ts`), never bundled | Where `/api` and `/health` are proxied (`changeOrigin: true`) | `http://localhost:5713` |
-| `BASE_URL` (Vite built-in) | `main.tsx`, mock assets | The router `basename` (trailing slash removed). Set with `npm run build -- --base=/cms/` | `/` |
-| `DEV` (Vite built-in) | `main.tsx`, `createApi` | Development server: exposes `window.cmsMock`, mock delay 250 ms, honours a switched mock provider | `true` only under `vite` dev |
+| `BASE_URL` (Vite built-in) | `boot()` (`app/boot.tsx`), mock assets | The router `basename` (trailing slash removed). Set with `npm run build -- --base=/cms/` | `/` |
+| `DEV` (Vite built-in) | `createApi` | Development server: exposes `window.cmsMock`, mock delay 250 ms, honours a switched mock provider | `true` only under `vite` dev |
 
 ### 4.2 Committed build modes
 
@@ -163,15 +164,17 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
 ## 5. Start-up sequence
 
 1. `index.html` shows "Loading the CMS…" (`role="status"`) inside `#root`.
-2. `src/main.tsx` calls `createApi(import.meta.env)`:
+2. `src/main.tsx` calls `boot(document.getElementById('root'), import.meta.env)` (`src/app/boot.tsx`), which refuses
+   a page without the root element and calls `createApi(env)`:
    - `http`: dynamically imports `src/shared/api/http/createHttpApi.ts` and creates the client with the base URL.
    - `mock`: dynamically imports `src/shared/api/mock/createMockApi.ts`; restores the mock role from
      `sessionStorage` (`cms.mock.role`), and in development only the mock sign-in provider (`cms.mock.provider`).
    - In development with the mock, `window.cmsMock` is set to the mock controls (section 27).
-   - If the promise rejects (for example the data layer's chunk fails to download), `main.tsx` renders
+   - If the promise rejects (for example the data layer's chunk fails to download), `boot()` renders
      `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme and no router) in place of the
-     placeholder: "The CMS couldn't be loaded", the reason, and "Reload page" (UISPEC S3).
-3. React renders `<App>` (`src/app/App.tsx`): `ThemeProvider` + `CssBaseline enableColorScheme`, then `ApiProvider`
+     placeholder: "The CMS couldn't be loaded", the reason, and "Reload page" (UISPEC S3). Its heading takes focus
+     and it sets `document.title`.
+3. Otherwise `boot()` renders `<App>` (`src/app/App.tsx`): `ThemeProvider` + `CssBaseline enableColorScheme`, then `ApiProvider`
    (wraps the API with the session guard, section 8.4), then `SessionProvider`, then `BrowserRouter` with
    `AppRoutes` (`useRoutes(createRoutes())`).
 4. `SessionProvider` (`src/features/auth/components/SessionProvider.tsx`) starts in `loading` and calls
@@ -300,7 +303,9 @@ Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API)
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
 fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a committed snapshot of that contract's
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
-rewrites from an API checkout (spec 076).
+rewrites from an API checkout (spec 076; refreshed for the review fixes from the API at `e776301`, where `McpToken`
+requires `expiresAt`). The check derives its list from the fixture module's exports through a name-to-schema map,
+fails on an export the map does not name, and refuses properties a schema does not declare.
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
 
@@ -387,7 +392,8 @@ contents and users include only the fields being changed.
 
 - **`useAsync(load, deps)`** (`src/shared/hooks/useAsync.ts`): runs `load` on mount and when `deps` change, showing
   `loading` again. The latest request wins (stale answers are dropped). `reload()` fetches again while keeping the
-  current data on screen. `setData(update)` replaces loaded data locally after a mutation. There is no shared cache:
+  current data on screen, and answers a promise that settles once the new data or error is shown (`LoadFailure`
+  uses it for its "Trying again…" state). `setData(update)` replaces loaded data locally after a mutation. There is no shared cache:
   two pages asking for the same list make two requests.
 - **`useStateMachine(path)`** and **`loadPickableLanguages(api)`** (`src/shared/hooks/`): the language state config
   from `GET /api/languages/_states` (labels, `pickable` states, transitions with confirm text, `initial`), loaded once
@@ -620,8 +626,11 @@ library.
   requirements list in force: source, revision and rule count; a book's own list applies on top of the game's); a
   language tier from `GET …/languages/:code[?book=]` (versions, the language's app with its state, whether the next
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
-- A 404 says the node isn't there (an unknown engine or book, a tier with no versions); any other failure shows the
-  reason with "Try again", for the tree and for the detail.
+- A 404, or a 400 for an address the API refuses, says the node isn't there (an unknown engine or book, a tier with no
+  versions); any other failure shows the reason with "Try again", for the tree and for the detail.
+- After a pick (`onPick` from the tree, counted in `PickCountContext`, `components/pickCount.ts`) focus moves to the
+  detail's heading, scrolled into view when the layout is one column (below `lg`); the first load from the address
+  does not move focus.
 - Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
   the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
 
@@ -675,8 +684,8 @@ library.
   page states it; for admins it reads `GET /api/engines` and `GET /api/apps` (which engines exist and which app holds
   each, `model/engineLink.ts`) and saves with `PATCH /api/apps/:id { engineSlug }` (`null` unlinks; nothing else is
   sent). A move or unlink asks first. A 409 `ENGINE_ALREADY_LINKED` is read with `engineLinkedOf`
-  (`src/shared/api/schemaErrors.ts`: `engineSlug`, `appId`, `appName`) and reloads the picker; other refusals show
-  the server's message. Linking on create and `GET /api/engines/:slug/schema` are not used.
+  (`src/shared/api/schemaErrors.ts`: `engineSlug`, `appId`, `appName`) and reloads the picker, keeping the refusal's
+  message while it loads and if that reload fails; other refusals show the server's message. Linking on create and `GET /api/engines/:slug/schema` are not used.
 - The mock follows the API's link rules: initialized engines only (400 `VALIDATION_ERROR` at `engineSlug`), one app
   per engine (409 `ENGINE_ALREADY_LINKED`), a trimmed slug, re-linking the same engine is a no-op, admins only. Seeded
   apps start unlinked.
@@ -754,6 +763,8 @@ library.
   `crmcp_…<last4>`.
 - Revoke: confirmation, then `DELETE /api/mcp-tokens/:id` (the same endpoint for one's own and, for admins, anyone's).
 - The page's description text names the MCP endpoint `/api/mcp` and `Authorization: Bearer <token>`.
+- `McpToken` carries `expiresAt` (contract: required); the decoder reads it and the mock sets it 90 days after
+  creation (`tokenExpiry`, `mock/db.ts`). The page does not show it yet.
 
 ## 23. Users (R-03)
 
@@ -772,7 +783,10 @@ library.
   so.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
   to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
-  themselves, 400).
+  themselves, or changing their own role away from admin, 400).
+- The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add and
+  one deactivation at a time (a ref guard; "Add user" is `aria-disabled` while adding). After an add the form resets
+  (role `user`); after a deactivation focus moves to the "Allowed users" heading.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -819,11 +833,11 @@ for its live-revision rule (spec 021) but has no manifests, delivery state or pr
 | A section's code cannot be downloaded | Same frame, **Reload page** only (a failed `import()` stays failed until reload). Detected by message patterns for Chromium, Firefox, Safari, Vite and `ChunkLoadError` | `src/app/pages/routeError.ts` |
 | Failure outside any section (layout, guards, sign-in) | Full-page message | `RouteErrorBoundary` (`variant="page"`) |
 | The confirmation dialog's code cannot be downloaded | A message asking for a reload, in its place | `src/shared/ui/confirm.tsx` |
-| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`) | `src/shared/ui/load-failure.tsx` |
+| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`; "Trying again…" until it settles, then focus to `#main-content` or the h1 if it was on the button) | `src/shared/ui/load-failure.tsx` |
 | A write fails | Error toast or inline message with the API's message, request id when present, and "Try again in N s" for 429 and in-progress 409 | `errorMessage`, transport (section 8.3) |
 | Optimistic change fails | The screen goes back to the last server answer and says it was undone | section 12.4 |
 | Sign-out fails | Error toast; the person stays signed in | `src/app/layout/AppLayout.tsx` |
-| The data layer fails to load at start-up | `StartupFailure` replaces "Loading the CMS…": "The CMS couldn't be loaded", the reason, "Reload page" | `src/main.tsx`, `src/app/pages/RouteErrorPage.tsx` |
+| The data layer fails to load at start-up | `StartupFailure` replaces "Loading the CMS…": "The CMS couldn't be loaded", the reason, "Reload page" | `src/app/boot.tsx`, `src/app/pages/RouteErrorPage.tsx` |
 | Leaving a page with unsaved edits | "Discard your changes?" first (section 28.1) | `src/shared/ui/unsaved-changes.tsx` |
 
 Only an `Error`'s message is shown from a render failure; anything else thrown gets "Something went wrong".
@@ -833,11 +847,15 @@ Only an `Error`'s message is shown from a render failure; anything else thrown g
 `UnsavedChangesProvider` (mounted by the signed-in shell inside `ConfirmProvider`) holds the page that has unsaved
 edits; pages declare them with `useUnsavedChanges(dirty, description)` (schema builder, requirements builder).
 While dirty: `beforeunload` is prevented; `NavItemLink` (sidebar and drawer) asks through `useLeaveGuard()` before a
-link to another address and, on Discard, navigates itself. Routing is declarative, so `useBlocker` (data router only)
+link to another address and, on Discard, navigates itself; a modified (Ctrl, Cmd, Shift, Alt) or non-primary click is
+left to the browser. Routing is declarative, so `useBlocker` (data router only)
 is not available: Back is guarded by pushing a copy of the current history entry marked `cmsUnsaved` (same URL and
-router state, so nothing re-mounts); a `popstate` while on it asks; Cancel pushes the marked entry again, Discard calls
-`history.back()` once more. When the edits are saved the marked entry is dropped with `history.back()`; a sidebar
-link leaving from it replaces it. Known limit: pressing Back again while the question is open is not held back.
+router state, so nothing re-mounts); every `popstate` off it pushes the marked entry again before asking, so a second
+Back while the question is open stays on the page. Cancel keeps it; Discard drops the `beforeunload` warning and goes
+back past both entries (`history.go(-2)`), falling back to the home page when the tab had no earlier entry. When the
+edits are saved the marked entry is dropped with `history.back()`. A page that leaves after saving uses
+`useLeaveGuard().go(to)`, which replaces the marked entry instead of pushing past it, so one Back returns to the
+editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
@@ -933,3 +951,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure handling, the language form routes, the current-language refresh rule, the unsaved-edit guard (28.1), retry on every page load failure, role names and the MCP endpoint text.
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: section 23 keeps deactivation and gains the role names; section 28's table keeps the confirmation row without the delivery banner and the retry row.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 30.2 says the checks also run on pull requests into `develop`, must be green before a merge into `main` or `develop` (GitHub does not enforce it today), and that no image is published and no deploy is requested from a pull request or from `develop`.
+- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, and section 28.1's guard (second Back, Discard on the first entry, modified clicks, `go()` after a save).
