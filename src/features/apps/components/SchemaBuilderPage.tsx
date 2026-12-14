@@ -2,7 +2,7 @@ import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link as RouterDomLink, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
 
 import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
 import { saveFailureOf } from '@/shared/api/schemaErrors'
@@ -14,7 +14,7 @@ import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
-import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
+import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { CheckStatus } from '../builder/CheckStatus'
 import { ImportDialog } from '../builder/ImportDialog'
@@ -69,7 +69,8 @@ const startOf = (v: SchemaVersionSummary): Start => ({ revision: v.revision, sch
 function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; readonly openImport?: boolean }) {
   const api = useApi()
   const confirm = useConfirm()
-  const navigate = useNavigate()
+  // Moving on from the guard's own history entry replaces it (spec 077, US2), so Back does not need two presses.
+  const { go } = useLeaveGuard()
   const appId = loaded.app.id
   const [definition, setDefinition] = useState<Definition>(() => loaded.start?.definition ?? starterDefinition())
   // The tree as last loaded or saved: leaving with anything else asks first (US1 scenario 12).
@@ -218,7 +219,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
     if (!dirty) return
     event.preventDefault()
     const ok = await confirm({ title: 'Discard your changes?', description: 'Your edits to the schema are not saved.', confirmLabel: 'Discard', destructive: true })
-    if (ok) await navigate(appPath(appId))
+    if (ok) await go(appPath(appId))
   }
 
   return (

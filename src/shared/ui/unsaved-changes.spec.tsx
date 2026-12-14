@@ -31,6 +31,9 @@ function Editor() {
       <button type="button" onClick={() => void guard.leave('/other')}>
         Go elsewhere
       </button>
+      <button type="button" onClick={() => void guard.go('/other')}>
+        Save and go elsewhere
+      </button>
     </>
   )
 }
@@ -117,6 +120,16 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     expect(await screen.findByRole('heading', { name: 'Other page' })).toBeInTheDocument()
     // The guard's own history entry was replaced: Back returns to the editor, then to the start.
+    await back()
+    expect(await screen.findByText('at /edit')).toBeInTheDocument()
+    await back()
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+  })
+
+  it('goes on after a save without leaving the guard\'s entry behind: one Back returns to the editor', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Save and go elsewhere' }))
+    expect(await screen.findByRole('heading', { name: 'Other page' })).toBeInTheDocument()
     await back()
     expect(await screen.findByText('at /edit')).toBeInTheDocument()
     await back()

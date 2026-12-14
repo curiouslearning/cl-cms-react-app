@@ -1,7 +1,7 @@
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import { useEffect, useState, type ChangeEvent, type MouseEvent } from 'react'
-import { Link as RouterDomLink, useNavigate, useSearchParams } from 'react-router'
+import { Link as RouterDomLink, useSearchParams } from 'react-router'
 
 import {
   ApiError,
@@ -28,7 +28,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
-import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
+import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import {
   ASSET_TYPE_LABELS,
@@ -287,7 +287,8 @@ function StartInfo({ scope, origin, onLeave }: { readonly scope: RequirementScop
 export function RequirementsBuilderPage() {
   const api = useApi()
   const confirm = useConfirm()
-  const navigate = useNavigate()
+  // Moving on from the guard's own history entry replaces it (spec 077, US2), so Back does not need two presses.
+  const { go } = useLeaveGuard()
   const scope = useScope()
   const { engineSlug, coreSlug } = scope
   const [search] = useSearchParams()
@@ -340,7 +341,7 @@ export function RequirementsBuilderPage() {
       confirmLabel: 'Discard',
       destructive: true,
     })
-    if (ok) await navigate(to)
+    if (ok) await go(to)
   }
 
   const origin = start.status === 'ready' ? start.data.from.origin : null
@@ -394,7 +395,7 @@ function BuilderForm({
 }) {
   const api = useApi()
   const toast = useToast()
-  const navigate = useNavigate()
+  const { go } = useLeaveGuard()
   const [note, setNote] = useState(loaded.from.note)
   const [drafts, setDrafts] = useState<readonly RuleDraft[]>(() => loaded.from.rules.map(draftOf))
   const [language, setLanguage] = useState(loaded.languages.find((l) => l.code === 'en')?.code ?? loaded.languages[0]?.code ?? '')
@@ -440,7 +441,7 @@ function BuilderForm({
     try {
       const saved = await api.requirements.save(scope, { note: note.trim(), rules: rules(), baseRevision: loaded.from.baseRevision })
       toast.show(`Saved version ${String(saved.revision)}${saved.active ? ', now active' : '. Activate it on the versions page to use it'}`)
-      void navigate(versionsPath(scope))
+      void go(versionsPath(scope))
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     } finally {
@@ -459,7 +460,7 @@ function BuilderForm({
           ? `Imported as version ${String(imported.revision)}${imported.active ? ', now active' : ''}`
           : `Same rules as version ${String(imported.revision)}: nothing saved`,
       )
-      void navigate(versionsPath(scope))
+      void go(versionsPath(scope))
     } catch (e) {
       toast.show(e instanceof SyntaxError ? 'That file is not JSON' : errorMessage(e), 'error')
     }

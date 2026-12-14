@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
 import { ConfirmContext, type Confirm } from './confirm-context'
 
@@ -10,7 +11,8 @@ import { ConfirmContext, type Confirm } from './confirm-context'
  * Back is guarded with a history entry of our own instead (research R2): while edits are unsaved, a copy of the
  * current entry, marked `cmsUnsaved`, is pushed on top. Back then lands on the same page (the router sees the same
  * address and state, so nothing re-mounts) and the question is asked; Cancel puts the marked entry back, Discard goes
- * back once more. Saving removes the marked entry again.
+ * back once more. Saving removes the marked entry again. A page that moves on after saving or discarding uses the
+ * guard's `go`, which replaces the marked entry so history keeps no duplicate of the page.
  */
 
 export interface UnsavedEntry {
@@ -23,6 +25,8 @@ export interface LeaveGuard {
   readonly unsaved: () => boolean
   /** Asks first if edits are unsaved; then goes to `to`. Resolves `false` when the person keeps their edits. */
   readonly leave: (to: string) => Promise<boolean>
+  /** Goes to `to` without asking, replacing the guard's own entry when it is the current one (no duplicate in history). */
+  readonly go: (to: string) => Promise<void>
 }
 
 export interface Registry extends LeaveGuard {
@@ -41,11 +45,25 @@ export function askToDiscard(confirm: Confirm, description: string): Promise<boo
   return confirm({ title: 'Discard your changes?', description, confirmLabel: 'Discard', destructive: true })
 }
 
-const NO_GUARD: LeaveGuard = { unsaved: () => false, leave: () => Promise.resolve(true) }
+/** Navigates to `to`; from the guard's own entry it replaces that entry, so Back does not land on the page twice. */
+export async function goFrom(navigate: NavigateFunction, to: string): Promise<void> {
+  await navigate(to, { replace: isMarked(window.history.state) })
+}
 
 /** For links that leave the page (the sidebar): ask first when edits are unsaved. Without a provider, never asks. */
 export function useLeaveGuard(): LeaveGuard {
-  return useContext(UnsavedChangesContext) ?? NO_GUARD
+  const registry = useContext(UnsavedChangesContext)
+  const navigate = useNavigate()
+  return (
+    registry ?? {
+      unsaved: () => false,
+      leave: async (to) => {
+        await goFrom(navigate, to)
+        return true
+      },
+      go: (to) => goFrom(navigate, to),
+    }
+  )
 }
 
 /**
