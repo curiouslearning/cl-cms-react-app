@@ -85,6 +85,8 @@ describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
       if (expected === SIDEBAR_RING ? !declaresRing(focused, expected) : !expected.test(ring)) missing.push(`${describe_(focused)}: ${ring || 'none'}`)
     }
     expect(seen.size).toBeGreaterThan(5)
+    // The walk reached the page itself, not only the skip link, the sidebar and the top bar.
+    expect([...seen].some((el) => el.closest('main') !== null)).toBe(true)
     expect(missing).toEqual([])
   })
 })

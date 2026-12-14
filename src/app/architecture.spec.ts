@@ -16,12 +16,15 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
+/** `import('x')`, also with comments before the specifier (`import(/* chunk *\/ 'x')`). */
+const DYNAMIC_IMPORT = /\bimport\(\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\n\s*)*['"`]([^'"`]+)['"`]\s*\)/g
+
 /** Every module specifier in the source: static imports, re-exports and dynamic imports. */
 function specifiers(source: string): string[] {
   const found = [
     ...source.matchAll(/\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"`]([^'"`]+)['"`]/g),
     ...source.matchAll(/\bimport\s*['"`]([^'"`]+)['"`]/g),
-    ...source.matchAll(/\bimport\(\s*['"`]([^'"`]+)['"`]\s*\)/g),
+    ...source.matchAll(DYNAMIC_IMPORT),
   ]
   return found.map((m) => m[1] ?? '')
 }
@@ -52,6 +55,13 @@ describe('feature boundaries (constitution II, T051, T055)', () => {
     expect(
       specifiers(`import { a } from '@/x'\nexport { b } from './y'\nimport './z'\nconst c = () => import('@/features/q/components/W')`),
     ).toEqual(['@/x', './y', './z', '@/features/q/components/W'])
+  })
+
+  it('finds a dynamic import whose specifier follows a comment', () => {
+    expect(specifiers(`const a = () => import(/* chunk */ '@/features/q/components/A')\nconst b = () => import(\n  // why\n  '@/features/q/components/B'\n)`)).toEqual([
+      '@/features/q/components/A',
+      '@/features/q/components/B',
+    ])
   })
 
   it.each([
@@ -87,10 +97,44 @@ function isSharedImportOfAppCode(file: string, spec: string): boolean {
   return path !== null && /^src\/(?:features|app)(?:\/|$)/.test(path)
 }
 
-/** Whether `spec` in a feature's `model/` file is React, React DOM or React Router (constitution II, spec 076). */
-function isModelImportOfReact(file: string, spec: string): boolean {
-  if (!/^src\/features\/[^/]+\/model\//.test(file)) return false
-  return /^(?:react|react-dom|react-router|react-router-dom)(?:\/|$)/.test(spec)
+/** A feature's `model/` file: plain TypeScript rules, no UI (constitution II, spec 076). */
+const isModelFile = (file: string) => /^src\/features\/[^/]+\/model\//.test(file)
+
+/**
+ * Whether `spec` in a feature's `model/` file brings in UI: React, React DOM or React Router; MUI; the shared hooks;
+ * the feature's own components; or a value (not a type) from the shared UI (constitution II, spec 076).
+ */
+function isModelImportOfUi(file: string, spec: string, typeOnly: boolean): boolean {
+  if (!isModelFile(file)) return false
+  if (/^(?:react|react-dom|react-router|react-router-dom)(?:\/|$)/.test(spec) || spec.startsWith('@mui/')) return true
+  const path = target(file, spec)
+  if (path === null) return false
+  if (/^src\/shared\/hooks(?:\/|$)/.test(path)) return true
+  if (/^src\/shared\/ui(?:\/|$)/.test(path)) return !typeOnly
+  return path.startsWith(`src/features/${featureOf(file) ?? ''}/components`)
+}
+
+/** Every import and re-export of a module, and whether it brings types only (`import type`, `{ type A }`). */
+function imports(source: string): { spec: string; typeOnly: boolean }[] {
+  const found: { index: number; spec: string; typeOnly: boolean }[] = []
+  for (const m of source.matchAll(/\b(?:import|export)\s+(type\s+)?([^'"`;]*?)\s*\bfrom\s*['"`]([^'"`]+)['"`]/g)) {
+    const clause = (m[2] ?? '').trim()
+    const inlineTypes = /^\{\s*type\s[^}]*\}$/.test(clause) && clause.slice(1, -1).split(',').every((part) => /^\s*(?:type\s|$)/.test(part))
+    found.push({ index: m.index, spec: m[3] ?? '', typeOnly: m[1] !== undefined || inlineTypes })
+  }
+  for (const m of source.matchAll(/\bimport\s*['"`]([^'"`]+)['"`]/g)) found.push({ index: m.index, spec: m[1] ?? '', typeOnly: false })
+  for (const m of source.matchAll(DYNAMIC_IMPORT)) found.push({ index: m.index, spec: m[1] ?? '', typeOnly: false })
+  return found.sort((a, b) => a.index - b.index).map(({ spec, typeOnly }) => ({ spec, typeOnly }))
+}
+
+/** The `use…` names (hooks) a module exports, declared or listed. */
+function exportedHooks(source: string): string[] {
+  const hook = /^use[A-Z]/
+  const declared = [...source.matchAll(/\bexport\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|let|var)\s+([\w$]+)/g)].map((m) => m[1] ?? '')
+  const listed = [...source.matchAll(/\bexport\s*\{([^}]*)\}/g)].flatMap((m) =>
+    (m[1] ?? '').split(',').map((part) => part.trim().split(/\s+as\s+/).at(-1) ?? ''),
+  )
+  return [...declared, ...listed].filter((name) => hook.test(name))
 }
 
 describe('layer rules (constitution II, spec 076)', () => {
@@ -107,15 +151,62 @@ describe('layer rules (constitution II, spec 076)', () => {
   })
 
   it.each([
-    ['src/features/library/model/x.ts', 'react', true],
-    ['src/features/library/model/x.ts', 'react-dom/client', true],
-    ['src/features/library/model/x.ts', 'react-router', true],
-    ['src/features/library/model/sub/x.ts', 'react-router-dom', true],
-    ['src/features/library/model/x.ts', 'react-hook-form', false],
-    ['src/features/library/model/x.ts', '@/shared/api', false],
-    ['src/features/library/components/x.tsx', 'react', false],
-  ] as const)('%s importing %s breaks the model/ rule: %s', (file, spec, breaks) => {
-    expect(isModelImportOfReact(file, spec)).toBe(breaks)
+    ['src/features/library/model/x.ts', 'react', 'value', true],
+    ['src/features/library/model/x.ts', 'react-dom/client', 'value', true],
+    ['src/features/library/model/x.ts', 'react-router', 'value', true],
+    ['src/features/library/model/sub/x.ts', 'react-router-dom', 'value', true],
+    ['src/features/library/model/x.ts', '@mui/material/Box', 'value', true],
+    ['src/features/library/model/x.ts', '@mui/icons-material/Add', 'type', true],
+    ['src/features/library/model/x.ts', '@/shared/hooks/useAsync', 'type', true],
+    ['src/features/library/model/x.ts', '../../../shared/hooks/useAsync', 'value', true],
+    ['src/features/library/model/x.ts', '@/shared/ui/status-chip', 'value', true],
+    ['src/features/library/model/x.ts', '@/shared/ui/status-chip', 'type', false],
+    ['src/features/library/model/x.ts', '../components/AssetTable', 'type', true],
+    ['src/features/library/model/sub/x.ts', '../../components/AssetTable', 'value', true],
+    ['src/features/library/model/x.ts', '@/features/library/components/AssetTable', 'value', true],
+    ['src/features/library/model/x.ts', 'react-hook-form', 'value', false],
+    ['src/features/library/model/x.ts', '@/shared/api', 'value', false],
+    ['src/features/library/model/x.ts', './rules', 'value', false],
+    ['src/features/library/components/x.tsx', 'react', 'value', false],
+    ['src/features/library/components/x.tsx', '@mui/material/Box', 'value', false],
+  ] as const)('%s importing %s (%s) breaks the model/ rule: %s', (file, spec, kind, breaks) => {
+    expect(isModelImportOfUi(file, spec, kind === 'type')).toBe(breaks)
+  })
+
+  it('tells type-only imports and re-exports from the rest', () => {
+    const source = [
+      "import type { A } from 'type-only'",
+      "import { type B, type C as D } from 'inline-types'",
+      "import { E, type F } from 'mixed'",
+      "import G from 'default'",
+      "export type { H } from 'type-export'",
+      "export { I } from 'value-export'",
+      "import 'side-effect'",
+      "const j = () => import('dynamic')",
+    ].join('\n')
+    expect(imports(source)).toEqual([
+      { spec: 'type-only', typeOnly: true },
+      { spec: 'inline-types', typeOnly: true },
+      { spec: 'mixed', typeOnly: false },
+      { spec: 'default', typeOnly: false },
+      { spec: 'type-export', typeOnly: true },
+      { spec: 'value-export', typeOnly: false },
+      { spec: 'side-effect', typeOnly: false },
+      { spec: 'dynamic', typeOnly: false },
+    ])
+  })
+
+  it('finds the hooks a module exports', () => {
+    const source = [
+      'export function useOne() {}',
+      'export const useTwo = () => 1',
+      'export async function useThree() {}',
+      'function useFour() {}',
+      'export { useFour, other as useFive, useless }',
+      'export const user = 1',
+      'export function used() {}',
+    ].join('\n')
+    expect(exportedHooks(source)).toEqual(['useOne', 'useTwo', 'useThree', 'useFour', 'useFive'])
   })
 
   const offenders = (rule: (file: string, spec: string) => boolean) =>
@@ -129,7 +220,21 @@ describe('layer rules (constitution II, spec 076)', () => {
     expect(offenders(isSharedImportOfAppCode)).toEqual([])
   })
 
-  it('model/ files import no React, React DOM or React Router (hooks live in components/)', () => {
-    expect(offenders(isModelImportOfReact)).toEqual([])
+  it('model/ files import no UI: no React, React DOM, React Router, MUI, shared hooks, components, nor shared/ui values', () => {
+    const found = FILES.flatMap((file) =>
+      imports(readFileSync(join(root, file), 'utf8'))
+        .filter(({ spec, typeOnly }) => isModelImportOfUi(file, spec, typeOnly))
+        .map(({ spec }) => `${file} → ${spec}`),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('model/ holds no .tsx file (JSX lives in components/)', () => {
+    expect(FILES.filter((file) => isModelFile(file) && file.endsWith('.tsx'))).toEqual([])
+  })
+
+  it('model/ files export no hooks (`use…` names live in components/)', () => {
+    const found = FILES.filter(isModelFile).flatMap((file) => exportedHooks(readFileSync(join(root, file), 'utf8')).map((name) => `${file} → ${name}`))
+    expect(found).toEqual([])
   })
 })
