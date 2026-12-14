@@ -1,5 +1,4 @@
 import type {
-  InventoryItem,
   RequirementAssetType,
   RequirementFailure,
   RequirementListSource,
@@ -12,7 +11,7 @@ import type {
   RequirementVersionSummary,
 } from '@/shared/api'
 
-/** POC (CLT-129): the requirements screens live under the inventory section (CLT-132's screen isn't built). */
+/** The requirements screens that stay live under the inventory section (Git Issue #75 leaves where they finally go open). */
 export const REQUIREMENTS_PATH = '/inventory/requirements'
 
 /** CLT-130: a language's asset set and its apps' checks, next to the requirements pages (PIN P5). */
@@ -235,20 +234,3 @@ export function waitingVersion(versions: readonly RequirementVersionSummary[]): 
 /** Where a checked rule comes from (#15): the game's list, or the book's, replacing the game's rule or added to it. */
 export const describeOrigin = ({ origin, replaces }: Pick<RequirementRuleResult, 'origin' | 'replaces'>): string =>
   origin === 'engine' ? 'Game' : replaces ? "Book: replaces the game's rule" : 'Book: added'
-
-/** A book with at least one uploaded version: the only kind of book the API checks (N7). */
-export interface UploadedBook {
-  readonly engineSlug: string
-  readonly slug: string
-  readonly title: string
-}
-
-/** The uploaded books in the inventory, once each, with their titles, in slug order (N7). */
-export function uploadedBooks(items: readonly InventoryItem[]): UploadedBook[] {
-  const books = new Map<string, UploadedBook>()
-  for (const item of items) {
-    if (item.kind !== 'core' || item.bookSlug === null) continue
-    books.set(`${item.engineSlug}/${item.bookSlug}`, { engineSlug: item.engineSlug, slug: item.bookSlug, title: item.bookTitle ?? item.bookSlug })
-  }
-  return [...books.values()].sort((a, b) => a.slug.localeCompare(b.slug))
-}

@@ -20,7 +20,6 @@ import {
   LibraryPage,
   NotFoundPage,
   RequirementsBuilderPage,
-  RequirementsPage,
   RequirementVersionsPage,
   SchemaBuilderPage,
   SchemaVersionPage,
@@ -32,6 +31,7 @@ import {
   UsersPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
+import { RequirementsRedirect } from './pages/RequirementsRedirect'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
@@ -71,11 +71,12 @@ function sectionRoutes(): RouteObject[] {
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
-    // POC (CLT-129): game asset requirements, in the inventory section until CLT-132's screen exists.
+    // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
+    // library; the versions, the editor and language assets stay here until #75's open question is answered.
     {
       path: 'inventory/requirements',
       children: [
-        { index: true, element: <RequirementsPage /> },
+        { index: true, element: <RequirementsRedirect /> },
         // CLT-130: a language's asset set and its apps' checks.
         { path: 'language-assets', element: <LanguageAssetsPage /> },
         { path: ':engine/versions', element: <RequirementVersionsPage /> },

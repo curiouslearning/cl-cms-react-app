@@ -88,7 +88,7 @@ client while T007 removes `check`.
 
 **Independent Test**: `RequirementsRedirect.spec.tsx`, `InventoryPage.spec.tsx`, `createHttpApi.spec.ts`.
 
-- [ ] T006 [US1] Retire S22: delete `src/features/requirements/components/RequirementsPage.tsx` and its export from
+- [X] T006 [US1] Retire S22: delete `src/features/requirements/components/RequirementsPage.tsx` and its export from
   `src/features/requirements/index.ts` and `src/app/pages/lazyPages.ts`; add `src/app/pages/RequirementsRedirect.tsx`
   (keeps `engine`, `book`, `language`; `replace`) on the `/inventory/requirements` index route in
   `src/app/routes.tsx`; remove the "Asset requirements" button from
