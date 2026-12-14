@@ -50,6 +50,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
+  // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).
+  ['/inventory/requirements/word-garden/versions', 'Requirement versions'],
   ['/upload', 'Upload content'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
@@ -90,6 +92,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
     // Spec 013: the schema builder.
     ['/apps/40000000-0000-4000-8000-000000000001/schema', 'admin'],
+    // Git Issue #75: the requirements editor (a book's list).
+    ['/inventory/requirements/word-garden/edit?book=the-fox', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
@@ -200,6 +204,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/apps/new', 'user'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'contributor'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'contributor'],
+    ['/inventory/requirements/word-garden/edit', 'user'],
   ] as const)('the not-authorized screen at %s for %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findByRole('heading', { name: /not authorized|permission/i })

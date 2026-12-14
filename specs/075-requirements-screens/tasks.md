@@ -108,7 +108,7 @@ client while T007 removes `check`.
 
 **Independent Test**: `npx jest src/app/a11y.spec.tsx --maxWorkers=2`.
 
-- [ ] T008 [US4] In `src/app/a11y.spec.tsx`: add `/inventory/requirements/word-garden/versions` ("Requirement
+- [X] T008 [US4] In `src/app/a11y.spec.tsx`: add `/inventory/requirements/word-garden/versions` ("Requirement
   versions") to the per-role URLs, `/inventory/requirements/word-garden/edit` to the editor forms (admin) and to the
   not-authorized screens (user); Language assets stays; the "names the Language assets page's picker" case stays.
   Fix any violation found in the same commit (US4 AC1, AC2).
