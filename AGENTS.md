@@ -32,7 +32,7 @@ request, and human review of the PR or branch before merge (constitution Princip
 - Roadmap feature → GitHub issue → read the four spec documents → Spec Kit plan → Spec Kit implement → update the spec
   documents → pull request into `develop` → review, then merge → pull request from `develop` into `main` → feature map
   updated. Assign the issue when work starts; it closes when the work is on `main`. Update the feature map at every
-  merge.
+  merge. Ask the user when you cannot reach the roadmap or the feature map.
 - Cut each work branch from `develop`, in its own git worktree, named `<issue number>-<short-name>`. Spec Kit creates no
   branch, so make the branch and worktree first and run Spec Kit inside the worktree. The pull request targets
   `develop`; only `develop` is merged into `main`. Merge commits only; no squash, no rebase.
@@ -43,7 +43,8 @@ request, and human review of the PR or branch before merge (constitution Princip
 - Merging several branches: one at a time. Merge `develop` into the branch, resolve the spec documents by keeping both
   sides (higher version, every change-log line), let CI run again, then merge.
 - Machine load: at most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
-  foreground, with Jest at two workers (`--maxWorkers=2`).
+  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
+  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run.
 
 ### Rules for agents
 
@@ -54,7 +55,7 @@ request, and human review of the PR or branch before merge (constitution Princip
 2. **One task at a time, in order.** Follow the dependency order in `tasks.md`. Tasks marked `[P]` may run in
    parallel, but each one still gets its own commit.
 3. **Test first.** For each user story, write the `it(...)` cases in the colocated `*.spec.tsx` file, run them, confirm
-   they fail, then implement. Tests are never optional, whatever the Spec Kit tasks template says. A change that
+   they fail, then implement. Tests are never optional, whatever the `/speckit-tasks` skill says. A change that
    removes code removes that code's tests in the same commit; the pull request says how many tests it added and
    removed, and the TESTSPEC counts are updated to match.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
@@ -132,7 +133,7 @@ Using another component or icon from an approved MUI package is not a new librar
 | `npm run dev`           | Dev server                                   |
 | `npm test`              | Run the `*.spec.ts(x)` files                 |
 | `npm run test:coverage` | Tests with coverage; fails below 80% (the numbers go into `test-plan.md`) |
-| `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (run before every commit; fast mode excepted, §6) |
+| `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (run before every commit as `CI=true npm run verify`, so Jest uses two workers; fast mode excepted, §6) |
 | `npm run size`          | Build; check the chunk graph (no cycles, lazy chunks stay lazy) and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: production build in a real browser (Edge/Chrome via playwright-core); run before handing over a build |
 
@@ -195,7 +196,7 @@ The product requirements (ids R-01…) are written once, in the API repo's
   `Gates (fast mode): <what was run>` to the commit body. `npm run verify`
   runs once at the end of the branch, before its pull request is opened. A
   commit that changes only documents runs lint and the tests that read
-  those documents. Otherwise `npm run verify` passes before every commit.
+  those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Otherwise `npm run verify` passes before every commit.
 - Plans and task lists live in the feature folder only, not in an
   orchestration tool's own plan files (for example `.omc/plans`).
 - The full rules are in the constitution, "Living Specs (SDAD) and Spec
