@@ -10,8 +10,8 @@ import { ConfirmContext, type Confirm } from './confirm-context'
  * The app routes declaratively (spec 004, T039), so React Router's `useBlocker` (data router only) is not available.
  * Back is guarded with a history entry of our own instead (research R2): while edits are unsaved, a copy of the
  * current entry, marked `cmsUnsaved`, is pushed on top. Back then lands on the same page (the router sees the same
- * address and state, so nothing re-mounts) and the question is asked; Cancel puts the marked entry back, Discard goes
- * back once more. Saving removes the marked entry again. A page that moves on after saving or discarding uses the
+ * address and state, so nothing re-mounts) and the question is asked; Cancel puts the marked entry back, Discard turns
+ * off the browser's own prompt and goes back once more (to the CMS home when Back has nowhere to go). Saving removes the marked entry again. A page that moves on after saving or discarding uses the
  * guard's `go`, which replaces the marked entry so history keeps no duplicate of the page.
  */
 
@@ -36,6 +36,11 @@ export interface Registry extends LeaveGuard {
 export const UnsavedChangesContext = createContext<Registry | null>(null)
 
 export const MARK = 'cmsUnsaved'
+
+/** Where Discard goes when Back has nowhere to go (the guarded page is the tab's first entry). */
+const HOME = '/'
+/** How long Discard waits for the popstate of its Back before taking that to mean there was nowhere to go. */
+const NO_POP_MS = 1000
 
 export function isMarked(state: unknown): boolean {
   return typeof state === 'object' && state !== null && Object.getOwnPropertyDescriptor(state, MARK)?.value === true
@@ -88,7 +93,10 @@ export function useUnsavedChanges(dirty: boolean, description: string): void {
     let leaving = false
     let asking = false
     let disposed = false
+    let fallback: ReturnType<typeof setTimeout> | undefined
+    const cancelFallback = () => clearTimeout(fallback)
     const onPop = () => {
+      if (leaving) cancelFallback()
       if (leaving || asking) return
       asking = true
       void askToDiscard(confirm, description).then((discard) => {
@@ -98,15 +106,27 @@ export function useUnsavedChanges(dirty: boolean, description: string): void {
         if (discard) {
           leaving = true
           registry.register(null)
+          // The person has chosen to discard: no browser prompt on the way out, even when Back leaves the CMS.
+          window.removeEventListener('beforeunload', warn)
           window.history.back()
+          // On the tab's first entry Back goes nowhere and no popstate follows: go to the CMS home instead.
+          fallback = setTimeout(() => {
+            if (!disposed) void registry.go(HOME)
+          }, NO_POP_MS)
         } else {
           window.history.pushState(marked, '', window.location.href)
         }
       })
     }
     window.addEventListener('popstate', onPop)
+    // Leaving the document starts with `beforeunload` and ends with `pagehide`; either cancels the fallback.
+    window.addEventListener('beforeunload', cancelFallback)
+    window.addEventListener('pagehide', cancelFallback)
     return () => {
       disposed = true
+      cancelFallback()
+      window.removeEventListener('beforeunload', cancelFallback)
+      window.removeEventListener('pagehide', cancelFallback)
       window.removeEventListener('beforeunload', warn)
       window.removeEventListener('popstate', onPop)
       registry.register(null)

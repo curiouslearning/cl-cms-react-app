@@ -95,6 +95,38 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
   })
 
+  /** Presses Back into the dialog, then makes going back a no-op, as on the tab's first entry (no popstate follows). */
+  async function backOnFirstEntry() {
+    await openEditorAndEdit()
+    await back()
+    await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    const noWhere = () => undefined
+    return [jest.spyOn(window.history, 'back').mockImplementation(noWhere), jest.spyOn(window.history, 'go').mockImplementation(noWhere)]
+  }
+
+  it('on the tab\'s first entry, Discard goes to the CMS home instead', async () => {
+    const spies = await backOnFirstEntry()
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      expect(await screen.findByText('at /', {}, { timeout: 3000 })).toBeInTheDocument()
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
+  it('does not let the browser prompt again once the person discards (Back leaving the CMS)', async () => {
+    const spies = await backOnFirstEntry()
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      const unload = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(unload)
+      expect(unload.defaultPrevented).toBe(false)
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
   it('does not ask when nothing is unsaved', async () => {
     setup()
     await userEvent.click(screen.getByRole('link', { name: 'Open the editor' }))
