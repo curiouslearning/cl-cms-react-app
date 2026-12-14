@@ -90,17 +90,18 @@ export function useUnsavedChanges(dirty: boolean, description: string): void {
     registry.register({ description })
     const current: unknown = window.history.state
     const marked = typeof current === 'object' && current !== null ? { ...current, [MARK]: true } : { [MARK]: true }
-    window.history.pushState(marked, '', window.location.href)
+    // Already on a guard entry (a reload keeps `history.state`; Forward can step back onto one): reuse it, so Back always
+    // lands on the page's own entry and Discard's two steps back leave the page.
+    if (!isMarked(current)) window.history.pushState(marked, '', window.location.href)
+    const href = window.location.href
     let leaving = false
     let asking = false
     let disposed = false
     let fallback: ReturnType<typeof setTimeout> | undefined
     const cancelFallback = () => clearTimeout(fallback)
     const onPop = () => {
-      if (leaving) {
-        cancelFallback()
-        return
-      }
+      // Discard's own steps back: the fallback below decides whether they left the page.
+      if (leaving) return
       // Put the marked entry back on every Back, before asking: a second Back while the question is open lands here
       // again instead of leaving the page (and its edits) behind the dialog.
       window.history.pushState(marked, '', window.location.href)
@@ -116,9 +117,10 @@ export function useUnsavedChanges(dirty: boolean, description: string): void {
         window.removeEventListener('beforeunload', warn)
         // Back past both the marked entry and the page's own.
         window.history.go(-2)
-        // On the tab's first entry Back goes nowhere and no popstate follows: go to the CMS home instead.
+        // Still on this page a moment later (the tab's first entry, where Back goes nowhere, or an entry of the same page):
+        // go to the CMS home instead. Leaving the page disposes this effect, which cancels it.
         fallback = setTimeout(() => {
-          if (!disposed) void registry.go(HOME)
+          if (!disposed && window.location.href === href) void registry.go(HOME)
         }, NO_POP_MS)
       })
     }

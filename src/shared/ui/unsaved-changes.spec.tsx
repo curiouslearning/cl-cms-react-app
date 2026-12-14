@@ -144,6 +144,33 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     }
   })
 
+  it('after a reload on the guard\'s own entry, Discard still leaves the page (no second guard entry)', async () => {
+    // A reload keeps `history.state`: the tab is on the marked copy of the editor's entry when the page starts.
+    window.history.replaceState({ usr: null, key: 'home', idx: 0 }, '', '/')
+    window.history.pushState({ usr: null, key: 'edit', idx: 1 }, '', '/edit')
+    window.history.pushState({ usr: null, key: 'edit', idx: 1, cmsUnsaved: true }, '', '/edit')
+    setup()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
+    await back()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+  })
+
+  it('after a save in place and Forward onto the old guard entry, Discard still leaves the page', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // The save dropped the guard's entry with a Back; let it land, then step Forward onto it again.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await act(() => window.history.forward())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'y')
+    await back()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+  })
+
   it('does not ask when nothing is unsaved', async () => {
     setup()
     await userEvent.click(screen.getByRole('link', { name: 'Open the editor' }))
