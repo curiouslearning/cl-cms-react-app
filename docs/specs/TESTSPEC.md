@@ -167,7 +167,7 @@ Gates on the review fixes of the work merged on 11 December (Git Issues #44, #46
 |---|---|
 | Test suites | 242 passed, 242 total |
 | Tests | 5353 passed, 5353 total |
-| Coverage (floor 80%) | statements 92.86%, branches 85.21%, functions 94.77%, lines 94.68% |
+| Coverage (floor 80%) | statements 92.87%, branches 85.22%, functions 94.77%, lines 94.68% |
 | Initial JS | 138.17 kB gzip (budget 150 kB) |
 
 Before that, the merge of `develop` (Git Issues #44, #46, #47, #53 and #76) into Git Issue #77's branch, on
