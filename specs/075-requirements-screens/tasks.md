@@ -97,7 +97,7 @@ client while T007 removes `check`.
   (CLT-129)" comments in the files touched; README's route line says the index redirects. Tests first:
   `src/app/pages/RequirementsRedirect.spec.tsx` (the three parameters kept, none, Back does not return to the old
   address, no "POC for CLT-129" on the landing page) and `InventoryPage.spec.tsx` (no "Asset requirements" for any role) (US1 AC1 to AC4).
-- [ ] T007 [US1] Remove the client call only S22 used: `RequirementsApi.check` from `src/shared/api/CmsApi.ts`,
+- [X] T007 [US1] Remove the client call only S22 used: `RequirementsApi.check` from `src/shared/api/CmsApi.ts`,
   `src/shared/api/http/requirements.ts` and `src/shared/api/mock/requirements.ts`, and its row in
   `src/shared/api/http/createHttpApi.spec.ts` (the mock's internal check builder stays for `appCheck` and `dryRun`)
   (FR-004).

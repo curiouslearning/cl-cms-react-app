@@ -47,7 +47,7 @@ export interface MockRequirementLists {
 }
 
 /**
- * In-memory requirements (POC, CLT-129): the API namespace, and its lists for other mock namespaces. PIN: the mock keeps
+ * In-memory requirements (CLT-129): the API namespace, and its lists for other mock namespaces. PIN: the mock keeps
  * versions, activation and the log, but its check doesn't read the mock library: every rule reports 0 matching items.
  */
 export function createMockRequirements(rt: MockRuntime): { readonly api: RequirementsApi; readonly lists: MockRequirementLists } {
@@ -200,13 +200,6 @@ export function createMockRequirements(rt: MockRuntime): { readonly api: Require
         return found
       }),
     log: (scope) => rt.call('signed-in', () => log.get(keyOf(scope)) ?? []),
-    check: (scope, language) =>
-      rt.call('signed-in', () => {
-        ensure(scope)
-        const engine = activeOf({ engineSlug: scope.engineSlug, coreSlug: null })
-        const core = scope.coreSlug === null ? undefined : activeOf(scope)
-        return checkOf(scope, language, engine ? listed(engine) : null, core ? listed(core) : null)
-      }),
     dryRun: (scope, language, rules) =>
       rt.call('admin', () => {
         ensure(scope)

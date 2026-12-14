@@ -143,7 +143,7 @@ const languageAssets = object({
 const base = ({ engineSlug, coreSlug }: RequirementScope): string =>
   `/api/requirements/${encodeURIComponent(engineSlug)}${coreSlug === null ? '' : `/cores/${encodeURIComponent(coreSlug)}`}`
 
-/** Game asset requirements (POC, CLT-129): the same routes serve an engine's list and a book's (D2). */
+/** Game asset requirements (CLT-129): the same routes serve an engine's list and a book's (D2). */
 export function httpRequirements(transport: Transport): RequirementsApi {
   return {
     get: (scope) => transport.request('GET', base(scope), list),
@@ -155,7 +155,6 @@ export function httpRequirements(transport: Transport): RequirementsApi {
       }),
     activate: (scope, revision) => transport.request('POST', `${base(scope)}/versions/${String(revision)}/activate`, version),
     log: (scope) => transport.request('GET', `${base(scope)}/log`, log).then((body) => body.entries),
-    check: (scope, language) => transport.request('GET', `${base(scope)}/check`, check, { query: { language } }),
     dryRun: (scope, language, rules) =>
       transport.request('POST', `${base(scope)}/dry-run`, check, { body: { language, rules } }),
     importFile: (scope, file) => transport.request('POST', `${base(scope)}/import`, imported, { body: file }),

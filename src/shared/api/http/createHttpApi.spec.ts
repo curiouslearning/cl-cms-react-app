@@ -152,7 +152,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
         icon: new File(['p'], 'icon.png', { type: 'image/png' }),
       }),
   ],
-  // POC (CLT-129): game asset requirements.
+  // CLT-129: game asset requirements.
   ['requirements.get', 'GET /api/requirements/ftm', (a) => a.requirements.get({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.versions', 'GET /api/requirements/ftm/versions', (a) => a.requirements.versions({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.version', 'GET /api/requirements/ftm/versions/2', (a) => a.requirements.version({ engineSlug: 'ftm', coreSlug: null }, 2)],
@@ -167,11 +167,6 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
     (a) => a.requirements.activate({ engineSlug: 'ftm', coreSlug: null }, 2),
   ],
   ['requirements.log', 'GET /api/requirements/ftm/log', (a) => a.requirements.log({ engineSlug: 'ftm', coreSlug: null })],
-  [
-    'requirements.check',
-    'GET /api/requirements/crwp/cores/my-family/check',
-    (a) => a.requirements.check({ engineSlug: 'crwp', coreSlug: 'my-family' }, 'en'),
-  ],
   ['requirements.dryRun', 'POST /api/requirements/ftm/dry-run', (a) => a.requirements.dryRun({ engineSlug: 'ftm', coreSlug: null }, 'en', [])],
   [
     'requirements.importFile',
@@ -220,12 +215,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 149 CmsApi members: 141 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 148 CmsApi members: 140 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(149)
+    expect(names).toHaveLength(148)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(141)
+    expect(REQUESTS).toHaveLength(140)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
