@@ -49,7 +49,7 @@ client while T007 removes `check`.
 
 **Independent Test**: `npx jest src/features/requirements/components/RequirementVersionsPage.spec.tsx --maxWorkers=2`.
 
-- [ ] T002 [P] [US3] Add `src/features/requirements/components/RequirementVersionsPage.spec.tsx`, rendering the page
+- [X] T002 [P] [US3] Add `src/features/requirements/components/RequirementVersionsPage.spec.tsx`, rendering the page
   at `/inventory/requirements/:engine/versions` against the mock API with versions saved through it first: the table
   (newest first, active marked, "Where from", note or "none", rule count, saved, by) (AC1); "Show rules"/"Hide rules"
   with `aria-expanded` (AC2); an admin activates after the confirmation (toast "Version <n> is now active", the log
