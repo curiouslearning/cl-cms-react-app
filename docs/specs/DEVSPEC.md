@@ -628,9 +628,10 @@ library.
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
 - A 404, or a 400 for an address the API refuses, says the node isn't there (an unknown engine or book, a tier with no
   versions); any other failure shows the reason with "Try again", for the tree and for the detail.
-- After a pick (`onPick` from the tree, counted in `PickCountContext`, `components/pickCount.ts`) focus moves to the
-  detail's heading, scrolled into view when the layout is one column (below `lg`); the first load from the address
-  does not move focus.
+- A pick (`onPick` from the tree) sets a pending-pick flag the page holds (`PendingPickContext`,
+  `components/pickCount.ts`). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
+  the layout is one column, below `lg`); a heading already on screen does not, and a detail failure takes it and
+  leaves focus on the picked link. The first load from the address sets no flag, so focus does not move.
 - Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
   the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
 
@@ -662,7 +663,8 @@ library.
 - **Builder** (`RequirementsBuilderPage`, admins, R-26): starts from the latest version, `?from=N`, or the server's
   built-in draft. Rules are edited as strings; number fields are checked before sending (an empty minimum count is an
   error). Dry-run against a language (`POST scope/dry-run`), save as a new version with a note and `baseRevision`
-  (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`). Its own "Versions" and "Back to results" links, the
+  (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`; "Import a file" is a button that clicks a hidden file
+  input). Its own "Versions" and "Back to results" links, the
   sidebar and browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload`
   warning covers closing or reloading the tab.
 - **Language assets** (`LanguageAssetsPage`, all roles, R-28): `GET /api/languages/:code/assets`: the language's
@@ -785,7 +787,8 @@ library.
   to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
   themselves, or changing their own role away from admin, 400).
 - The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add and
-  one deactivation at a time (a ref guard; "Add user" is `aria-disabled` while adding). After an add the form resets
+  one deactivation at a time (a ref guard; "Add user" is `aria-disabled` while adding; once a deactivation is
+  confirmed its button reads "Deactivating…" and every Deactivate is `aria-disabled` until the answer). After an add the form resets
   (role `user`); after a deactivation focus moves to the "Allowed users" heading.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
@@ -833,7 +836,7 @@ for its live-revision rule (spec 021) but has no manifests, delivery state or pr
 | A section's code cannot be downloaded | Same frame, **Reload page** only (a failed `import()` stays failed until reload). Detected by message patterns for Chromium, Firefox, Safari, Vite and `ChunkLoadError` | `src/app/pages/routeError.ts` |
 | Failure outside any section (layout, guards, sign-in) | Full-page message | `RouteErrorBoundary` (`variant="page"`) |
 | The confirmation dialog's code cannot be downloaded | A message asking for a reload, in its place | `src/shared/ui/confirm.tsx` |
-| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`; "Trying again…" until it settles, then focus to `#main-content` or the h1 if it was on the button) | `src/shared/ui/load-failure.tsx` |
+| A page's data fails to load | `LoadFailure` with the message and a retry (`reload()`; "Trying again…" until it settles, then focus to `#main-content` or the h1, without scrolling, if it was on the button and not inside a dialog or alert dialog; a page with several loads returns their `Promise.all`) | `src/shared/ui/load-failure.tsx` |
 | A write fails | Error toast or inline message with the API's message, request id when present, and "Try again in N s" for 429 and in-progress 409 | `errorMessage`, transport (section 8.3) |
 | Optimistic change fails | The screen goes back to the last server answer and says it was undone | section 12.4 |
 | Sign-out fails | Error toast; the person stays signed in | `src/app/layout/AppLayout.tsx` |
@@ -850,9 +853,14 @@ While dirty: `beforeunload` is prevented; `NavItemLink` (sidebar and drawer) ask
 link to another address and, on Discard, navigates itself; a modified (Ctrl, Cmd, Shift, Alt) or non-primary click is
 left to the browser. Routing is declarative, so `useBlocker` (data router only)
 is not available: Back is guarded by pushing a copy of the current history entry marked `cmsUnsaved` (same URL and
-router state, so nothing re-mounts); every `popstate` off it pushes the marked entry again before asking, so a second
-Back while the question is open stays on the page. Cancel keeps it; Discard drops the `beforeunload` warning and goes
-back past both entries (`history.go(-2)`), falling back to the home page when the tab had no earlier entry. When the
+router state, so nothing re-mounts); when the current entry is already marked (after a reload, which keeps
+`history.state`, or after Forward onto a leftover one) it is reused instead. Every `popstate` off it pushes the marked
+entry again before asking. Cancel keeps it; Discard drops the `beforeunload` warning and goes back past both entries
+(`history.go(-2)`); if the page is still mounted at the same address a moment later (`NO_POP_MS`), it goes to the home
+page instead (the tab's first entry, or an entry of the same page). Known limit: pressing Back again while the question
+is open is held only where the browser honours an entry pushed during `popstate`; jsdom does, but real browsers were
+not tested, and Chrome's history-manipulation intervention may skip such an entry without a user gesture, so the
+second Back can leave the page. When the
 edits are saved the marked entry is dropped with `history.back()`. A page that leaves after saving uses
 `useLeaveGuard().go(to)`, which replaces the marked entry instead of pushing past it, so one Back returns to the
 editor; the sidebar leaves the same way.
@@ -951,4 +959,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure handling, the language form routes, the current-language refresh rule, the unsaved-edit guard (28.1), retry on every page load failure, role names and the MCP endpoint text.
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: section 23 keeps deactivation and gains the role names; section 28's table keeps the confirmation row without the delivery banner and the retry row.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 30.2 says the checks also run on pull requests into `develop`, must be green before a merge into `main` or `develop` (GitHub does not enforce it today), and that no image is published and no deploy is requested from a pull request or from `develop`.
-- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, and section 28.1's guard (second Back, Discard on the first entry, modified clicks, `go()` after a save).
+- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus (a pending pick; the link keeps focus while loading and on failure) and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, section 19's "Import a file" button, the retry's `preventScroll`, alert dialogs and `Promise.all`, and section 28.1's guard (reusing a marked entry after a reload or Forward, Discard's fallback, Discard on the first entry, modified clicks, `go()` after a save, and the second-Back known limit kept).
