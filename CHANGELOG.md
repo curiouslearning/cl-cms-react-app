@@ -478,17 +478,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Review fixes for the work merged on 11 December** (Git Issues #44, #46, #47, #53, #76 and #77): the unsaved-edit
-  guard no longer lets a second Back slip past its question, Discard on a tab's first page goes to the home page
-  without the browser's own prompt afterwards, leaving after a save leaves no extra Back entry, and a Ctrl, Cmd,
-  Shift, Alt or middle click on a sidebar link opens it as the browser would. Start-up moved into `src/app/boot.tsx`,
+  guard asks again on a second Back while its question is open (checked in jsdom only, not yet in real browsers),
+  Discard on a tab's first page goes to the home page without the browser's own prompt afterwards, Discard also leaves
+  after a reload of the edited page or Forward back onto it, leaving after a save leaves no extra Back entry, and a
+  Ctrl, Cmd, Shift, Alt or middle click on a sidebar link opens it as the browser would. Start-up moved into `src/app/boot.tsx`,
   where it is tested, and the start-up failure page focuses its heading and names the tab. "Try again" says "Trying
-  again…" until the retry settles and then puts focus on the page. The activity library moves focus to the details
-  after a pick (not on the first load) and treats a 400 like a 404. On Users, one's own row has no controls, focus
+  again…" until the retry settles (the content page's too) and then puts focus on the page without scrolling. The
+  activity library moves focus to the new details after a pick (not on the first load, never to the previous node's
+  heading, and not at all when the details fail) and treats a 400 like a 404. On Users, one's own row has no controls, focus
   returns to "Allowed users" after a deactivation, the add form empties after an add, and an add or deactivation
-  cannot be sent twice; the mock refuses changing one's own admin role. The engine card keeps an "already linked"
+  cannot be sent twice ("Deactivating…" shows meanwhile); the mock refuses changing one's own admin role. The engine card keeps an "already linked"
   message when reloading the engines fails. Tests: the contract snapshot was refreshed (`McpToken.expiresAt`), the
   fixture check refuses undeclared properties and unmapped exports, the coverage list is pinned, the architecture
-  check keeps UI out of `model/`, the focus check must reach `main`, and the requirements builder has a spec. Tests
+  check keeps UI out of `model/`, the focus check must reach `main`, and the requirements builder has a spec, with an
+  axe check now that its "Import a file" is a real button. Tests
   and code left behind by the Manifests removal are gone: absence-only cases, the clickable `Badge` and `StatusChip`
   variants, `UserType`, and the mock's promote and demote fields.
 
