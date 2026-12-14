@@ -14,7 +14,8 @@ relevant sections before a task and update them in the same pull request (AGENTS
   PR review happen after implementing.
 - Cut work branches from `develop` in their own worktree (`<issue number>-<short-name>`); pull requests target
   `develop`, and only `develop` merges into `main`. A pull request merges only when its CI checks are green. At most two
-  agents at once, one test, typecheck, lint or build process each, in the foreground, Jest at two workers. Details:
+  agents at once, one test, typecheck, lint or build process each, in the foreground, Jest at two workers (`CI=true npm run verify`;
+  `--maxWorkers=2` on a direct `npx jest` run). Details:
   AGENTS.md §1.
 - Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), revertable on its own, and run
   `npm run verify` before each one, fast mode excepted (lint, typecheck, test, build and the size gate: a sound chunk graph and at most
