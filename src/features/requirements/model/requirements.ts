@@ -32,6 +32,9 @@ export const builderPath = ({ engineSlug, coreSlug }: RequirementScope, from?: n
 export const versionsPath = ({ engineSlug, coreSlug }: RequirementScope) =>
   `${REQUIREMENTS_PATH}/${encodeURIComponent(engineSlug)}/versions${bookQuery(coreSlug)}`
 
+/** The activity library (Git Issue #75: it took over the Asset requirements page). */
+export const ACTIVITY_LIBRARY_PATH = '/activity-library'
+
 /**
  * The game's or the book's node on the activity library (Git Issue #75: it took over the results page). Written out
  * as a path: features link to each other by path, not by import.
@@ -39,7 +42,7 @@ export const versionsPath = ({ engineSlug, coreSlug }: RequirementScope) =>
 export const activityLibraryPath = ({ engineSlug, coreSlug }: RequirementScope) => {
   const query = new URLSearchParams({ engine: engineSlug })
   if (coreSlug !== null) query.set('book', coreSlug)
-  return `/activity-library?${query.toString()}`
+  return `${ACTIVITY_LIBRARY_PATH}?${query.toString()}`
 }
 
 export const scopeName = ({ engineSlug, coreSlug }: RequirementScope) =>

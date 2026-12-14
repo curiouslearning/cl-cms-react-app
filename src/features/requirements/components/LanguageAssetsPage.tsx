@@ -18,7 +18,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { ASSET_TYPE_LABELS, describeFailure, REQUIREMENTS_PATH, STATUS_BADGES } from '../model/requirements'
+import { ACTIVITY_LIBRARY_PATH, ASSET_TYPE_LABELS, describeFailure, STATUS_BADGES } from '../model/requirements'
 
 const APP_BADGES: Record<LanguageAppCheckStatus, 'success' | 'warning' | 'destructive' | 'default'> = {
   ...STATUS_BADGES,
@@ -27,9 +27,6 @@ const APP_BADGES: Record<LanguageAppCheckStatus, 'success' | 'warning' | 'destru
 }
 
 const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`
-
-/** A link that keeps the picked language (`?language=`), when there is one. */
-const withLanguage = (path: string, language: string) => (language ? `${path}?${new URLSearchParams({ language }).toString()}` : path)
 
 /** Required versus available for one app the language publishes (CLT-130 AC3), the failing items behind a toggle. */
 function AppCheck({ app, langCode }: { readonly app: LanguageAppAssetCheck; readonly langCode: string }) {
@@ -224,7 +221,7 @@ export function LanguageAssetsPage() {
         description="The library assets a language's published apps use, what each app still lacks, and the download size. It informs only: it never blocks Publish."
         actions={
           <Button asChild variant="outline" size="sm">
-            <RouterDomLink to={withLanguage(REQUIREMENTS_PATH, language)}>Asset requirements</RouterDomLink>
+            <RouterDomLink to={ACTIVITY_LIBRARY_PATH}>Back to the activity library</RouterDomLink>
           </Button>
         }
       />

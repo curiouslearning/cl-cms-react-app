@@ -77,7 +77,7 @@ client while T007 removes `check`.
   `src/features/activity-library/components/LanguageDetail.tsx`. Tests first in
   `src/features/activity-library/components/ActivityLibraryPage.spec.tsx` (shown for each role, opens Language
   assets for that language) and `model/activityLibrary.spec.ts` (the path, code encoded) (US2 AC1).
-- [ ] T005 [P] [US2] Replace "Asset requirements" with "Back to the activity library" (`/activity-library`) on Language assets in
+- [X] T005 [P] [US2] Replace "Asset requirements" with "Back to the activity library" (`/activity-library`) on Language assets in
   `src/features/requirements/components/LanguageAssetsPage.tsx`. Test first in `LanguageAssetsPage.spec.tsx`: the
   case "keeps the picked language on the link back to the asset requirements" and the link check in "asks for another
   language when one is picked, and keeps it in the URL and on the link back" are rewritten for the new link (US2 AC4).
