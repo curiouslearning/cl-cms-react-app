@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
@@ -80,6 +80,41 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
     await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Allowed users' })).toHaveFocus())
+  })
+
+  it('sends one add while one is in flight, however often "Add user" is pressed', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    let finish: () => void = () => undefined
+    const add = jest.spyOn(api.users, 'add').mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+    renderAppWithApi(api, { url: '/users' })
+    const card = await region('Add user')
+    await userEvent.type(card.getByLabelText('Email'), 'new@partner.org')
+    const button = card.getByRole('button', { name: 'Add user' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(button).toBeDisabled()
+    finish()
+    expect(await screen.findByText('User added')).toBeInTheDocument()
+  })
+
+  it('does not ask again or send a second deactivation while one is in flight', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    let finish: () => void = () => undefined
+    const remove = jest.spyOn(api.users, 'remove').mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('Allowed users')).findByRole('table')
+    const button = rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })
+    await userEvent.click(button)
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // The first is still in flight: pressing again neither asks nor sends.
+    await userEvent.click(button)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(remove).toHaveBeenCalledTimes(1)
+    finish()
+    expect(await screen.findByText('Deactivated')).toBeInTheDocument()
   })
 
   it('never says "Remove" (spec 047, US1)', async () => {

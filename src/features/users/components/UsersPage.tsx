@@ -31,13 +31,19 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
   const [email, setEmail] = useState('')
   const [note, setNote] = useState('')
   const [role, setRole] = useState<Role>('user')
+  // One add at a time: a second press while one is in flight sends nothing.
+  const inFlight = useRef(false)
+  const [busy, setBusy] = useState(false)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (inFlight.current) return
     if (!email.trim()) {
       toast.show('Enter email', 'error')
       return
     }
+    inFlight.current = true
+    setBusy(true)
     try {
       await api.users.add({ email: email.trim(), note: note.trim(), role })
       toast.show('User added')
@@ -45,6 +51,9 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
       onAdded()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
+    } finally {
+      inFlight.current = false
+      setBusy(false)
     }
   }
 
@@ -73,7 +82,9 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           </Field>
         </FieldGrid>
         <Row>
-          <Button type="submit">Add user</Button>
+          <Button type="submit" disabled={busy}>
+            Add user
+          </Button>
         </Row>
         <CardDescription>Only users listed here can sign in. Roles come solely from this list.</CardDescription>
         <CardDescription>
@@ -113,7 +124,18 @@ export function UsersPage() {
   }
 
   // Removing deactivates (API spec 037-user-ids): the account and its id stay, and adding the email again brings it back.
+  // One deactivation at a time, from the question to the answer: a second press while one is in flight does nothing.
+  const deactivating = useRef(false)
   const deactivate = async (user: AllowedUser) => {
+    if (deactivating.current) return
+    deactivating.current = true
+    try {
+      await confirmAndDeactivate(user)
+    } finally {
+      deactivating.current = false
+    }
+  }
+  const confirmAndDeactivate = async (user: AllowedUser) => {
     const ok = await confirm({
       title: `Deactivate user "${user.email}"?`,
       description: 'They will no longer be able to sign in. Adding the email again brings back the same account.',
