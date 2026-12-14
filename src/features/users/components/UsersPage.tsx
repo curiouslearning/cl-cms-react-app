@@ -106,7 +106,8 @@ export function UsersPage() {
   const me = useCurrentUser().email
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
-  // After a deactivation the row and its button are gone: focus goes to the list's title once the list is reloaded.
+  // After a deactivation the row and its button are gone: focus goes to the list's title at once (the list keeps
+  // showing while it reloads, so the title is there).
   const title = useRef<HTMLHeadingElement>(null)
   const [deactivations, setDeactivations] = useState(0)
   const focused = useRef(0)
