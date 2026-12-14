@@ -4,8 +4,8 @@ Sync Impact Report
 - Modified principles:
   - II. Feature-Driven Architecture: the folder tree puts hooks in `components/` and says `model/` is pure TypeScript
     with no React, as the rule under it already said (the tree listed hooks under `model/`).
-  - III. Behavior-Focused Testing: tests are never optional (the Spec Kit tasks template and skill say otherwise; this
-    principle wins); removed code takes its tests with it, and the pull request counts tests added and removed.
+  - III. Behavior-Focused Testing: tests are never optional (the `/speckit-tasks` skill says otherwise; this principle
+    wins); removed code takes its tests with it, and the pull request counts tests added and removed.
   - IV. Green Build & Tests: in fast mode the full run happens once at the end of the branch, before the pull request.
   - VIII. Spec-Driven, AI-Assisted Development: the agent answers clarify and analyze questions itself and records
     them in `spec.md`, and stops only for a real product decision; the QA pass becomes the independent review of every
@@ -16,11 +16,15 @@ Sync Impact Report
 - Other changes: Development Workflow steps 1, 3 and 5 follow Principle VIII; "One commit per spec task" adds merge
   commits only; fast mode runs `verify` once before the pull request is opened (was: in CI before merging) and
   defines the gate for a documents-only commit.
-- Templates: tasks-template.md ⚠ not changed: it calls tests OPTIONAL; Principle III wins · spec-template.md ✅ no
+- Templates: tasks-template.md ✅ updated (tests MANDATORY, each story's spec-file tasks before its implementation
+  tasks; no "OPTIONAL" or "if requested") · spec-template.md ✅ no
   change needed · plan-template.md ✅ no change needed · checklist-template.md ✅ no change needed ·
   test-plan-template.md ✅ no change needed
 - Runtime guidance: AGENTS.md ✅ updated (§1, §6) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated (Spec-driven
-  development) · CHANGELOG.md ✅ updated · docs/specs/TESTSPEC.md ✅ updated (section 6)
+  development) · CHANGELOG.md ✅ updated · docs/specs/TESTSPEC.md ✅ updated (section 6) · docs/specs/DEVSPEC.md ✅ updated
+  (section 3 layout line) · .github/workflows/ci.yml and docs/deploy.md ✅ updated (they cite "CI on every pull
+  request")
+- Migration: none needed (process rules only; no code changes).
 - Reason: issue curiouslearning/cl-cms-express-api#38: the workflow rules the user approved, which answer the trial
   run's findings.
 - Deferred TODOs: "Human review of the PR or branch before it merges. Nothing merges without it." is kept as written:
@@ -233,8 +237,7 @@ Tests are not kept in a separate folder: each `*.spec.ts(x)` file sits next to t
 - Test-first: write the spec case before the implementation, confirm it fails, then implement (Red → Green → Refactor).
 - Network and other external boundaries are mocked at the edge (for example an in-memory API implementation behind the
   feature's API interface). Domain logic is never mocked.
-- Tests are never optional. The Spec Kit tasks template (`.specify/templates/tasks-template.md`) and the
-  `/speckit-tasks` skill call tests optional; this principle wins.
+- Tests are never optional. The `/speckit-tasks` skill calls tests optional; this principle wins.
 - A change that removes code removes that code's tests in the same commit. No test stays for code that no longer
   exists or can no longer be reached. The pull request says how many tests it added and removed, and the TESTSPEC
   counts are updated to match.
@@ -360,7 +363,8 @@ Principle IX.
 **Order of work.** Roadmap feature → GitHub issue → read the four living documents → Spec Kit plan → Spec Kit
 implement → update the living documents → pull request into `develop` → review, then merge → pull request from
 `develop` into `main` → feature map updated. The issue is assigned when work starts and closes when the work is on
-`main`. The feature map is updated at every merge.
+`main`. The feature map is updated at every merge. The agent asks the user when it cannot reach the roadmap or the
+feature map.
 
 **Branches.** A work branch is cut from `develop`, in its own git worktree, and named `<issue number>-<short-name>`.
 Spec Kit creates no branch and assumes the main checkout, so the branch and its worktree are made first and Spec Kit
@@ -488,13 +492,14 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - **Fast mode.** Used only when the user asks for it for the work at hand. Before each commit: lint, typecheck and
   the spec files for the files the commit touches, with the line `Gates (fast mode): <what was run>` in the commit
   body. `npm run verify` runs once at the end of the branch, before its pull request is opened. A commit that changes
-  only documents runs lint and the tests that read those documents. Every other commit rule holds. Without that
+  only documents runs lint and the tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds. Without that
   instruction, `npm run verify` passes locally before every commit.
 - **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example
   oh-my-claudecode) supply the agents that write, review and verify; their own planning workflows and plan files are
   not used in this repository.
 - **Machine load.** At most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
-  foreground, with Jest at two workers (`--maxWorkers=2`).
+  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
+  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run.
 
 ## Governance
 
