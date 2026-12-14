@@ -35,7 +35,7 @@ client while T007 removes `check`.
 
 **Independent Test**: `npx jest src/shared/api/http/requirements.spec.ts --maxWorkers=2`.
 
-- [ ] T001 [P] [US5] Test the requirements HTTP client's calls in `src/shared/api/http/requirements.spec.ts`: `get`
+- [X] T001 [P] [US5] Test the requirements HTTP client's calls in `src/shared/api/http/requirements.spec.ts`: `get`
   (GET `/api/requirements/<engine>`), `versions` (unwraps `{ versions }`), `version` (`/versions/<n>`), `save` (POST
   with `note`, `rules`, `baseRevision` only), `activate` (POST `/versions/<n>/activate`), `log` (unwraps `{ entries }`,
   both `saved` and `activated` entries), `dryRun` (POST `/dry-run` with `language` and `rules`), `importFile` (POST
