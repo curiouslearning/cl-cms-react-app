@@ -1,5 +1,38 @@
 <!--
 Sync Impact Report
+- Version change: 4.3.0 → 4.4.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
+- Modified principles:
+  - II. Feature-Driven Architecture: the folder tree puts hooks in `components/` and says `model/` is pure TypeScript
+    with no React, as the rule under it already said (the tree listed hooks under `model/`).
+  - III. Behavior-Focused Testing: tests are never optional (the Spec Kit tasks template and skill say otherwise; this
+    principle wins); removed code takes its tests with it, and the pull request counts tests added and removed.
+  - IV. Green Build & Tests: in fast mode the full run happens once at the end of the branch, before the pull request.
+  - VIII. Spec-Driven, AI-Assisted Development: the agent answers clarify and analyze questions itself and records
+    them in `spec.md`, and stops only for a real product decision; the QA pass becomes the independent review of every
+    pull request into `develop`.
+- Added sections: none (Development Workflow gains the paragraphs Order of work, Branches, CI on every pull request,
+  `main` and Merging several branches; Living Specs gains Machine load)
+- Removed sections: none
+- Other changes: Development Workflow steps 1, 3 and 5 follow Principle VIII; "One commit per spec task" adds merge
+  commits only; fast mode runs `verify` once before the pull request is opened (was: in CI before merging) and
+  defines the gate for a documents-only commit.
+- Templates: tasks-template.md ⚠ not changed: it calls tests OPTIONAL; Principle III wins · spec-template.md ✅ no
+  change needed · plan-template.md ✅ no change needed · checklist-template.md ✅ no change needed ·
+  test-plan-template.md ✅ no change needed
+- Runtime guidance: AGENTS.md ✅ updated (§1, §6) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated (Spec-driven
+  development) · CHANGELOG.md ✅ updated · docs/specs/TESTSPEC.md ✅ updated (section 6)
+- Reason: issue curiouslearning/cl-cms-express-api#38: the workflow rules the user approved, which answer the trial
+  run's findings.
+- Deferred TODOs: "Human review of the PR or branch before it merges. Nothing merges without it." is kept as written:
+  the rules add the independent review and a person's go-ahead for `main`, and do not say whether a person must
+  still review each pull request into `develop`. The Spec Kit skills in `.claude/skills/` (clarify and analyze ask
+  the user; tasks calls tests optional) are not changed; this constitution wins where they conflict.
+
+Previous: 4.3.0 (2026-12-09), a section on living specs and Spec Kit
+-->
+
+<!--
+Sync Impact Report (4.3.0, kept for history)
 - Version change: 4.2.0 → 4.3.0 (MINOR: a section is added; no principle removed or redefined)
 - Modified principles:
   - IV. Green Build & Tests: names fast mode as the case where the local run is narrower than CI's.
@@ -161,8 +194,8 @@ src/
 ├── app/            # Composition root: App shell, providers, routing
 ├── features/
 │   └── <feature>/
-│       ├── components/   # Feature-specific React components
-│       ├── model/        # Domain logic (pure TS), hooks, state
+│       ├── components/   # Feature-specific React components and their hooks
+│       ├── model/        # Domain logic and state (pure TS, no React)
 │       ├── api/          # Data access for this feature (optional)
 │       └── index.ts      # PUBLIC API: the only entry point other code may import
 ├── shared/
@@ -200,6 +233,11 @@ Tests are not kept in a separate folder: each `*.spec.ts(x)` file sits next to t
 - Test-first: write the spec case before the implementation, confirm it fails, then implement (Red → Green → Refactor).
 - Network and other external boundaries are mocked at the edge (for example an in-memory API implementation behind the
   feature's API interface). Domain logic is never mocked.
+- Tests are never optional. The Spec Kit tasks template (`.specify/templates/tasks-template.md`) and the
+  `/speckit-tasks` skill call tests optional; this principle wins.
+- A change that removes code removes that code's tests in the same commit. No test stays for code that no longer
+  exists or can no longer be reached. The pull request says how many tests it added and removed, and the TESTSPEC
+  counts are updated to match.
 
 **Rationale**: colocated specs keep a behavior's test beside its code, so a change and its test move together, and
 test names written from acceptance criteria keep spec, tests and code aligned.
@@ -207,7 +245,8 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
 A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
-Spec Kit", the local run is narrower and CI is the full run):
+Spec Kit", each commit runs a narrower set and the full run happens once at the end of the branch, before its pull
+request is opened):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
@@ -269,17 +308,19 @@ Spec Kit", the local run is narrower and CI is the full run):
 - AI agents (Claude Code and others) MUST follow [AGENTS.md](../../AGENTS.md). They work one task at a time, in the
   order `tasks.md` gives, and mark each task `[X]` when it's done.
 - Agents MAY run the whole flow (specify → clarify → plan → tasks → analyze → implement) without stopping for a
-  routine human review between steps. If an agent finds a real gap, a contradiction, or a product decision it cannot
-  settle from the living documents and the feature's spec, it MUST stop and ask a human before going on.
-  Agents MUST NOT invent product decisions to avoid stopping.
+  routine human review between steps. The agent answers the clarify and analyze questions itself and records the
+  answers in `spec.md`. It stops for a person only on a real product decision: a gap or contradiction it cannot settle
+  from the living documents and the feature's spec. Agents MUST NOT invent product decisions to avoid stopping.
 - Reviewability comes from three things, and all three are required:
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
-  2. **A QA verification pass** after implementation: an independent QA agent, not the one that wrote the code,
-     checks every acceptance criterion against the code and tests and re-runs the quality gates (Principle IV).
+  2. **An independent review of every pull request** before it merges into `develop`: a reviewer separate from the
+     author, started by the session that started the work, checks every acceptance criterion against the code and
+     tests and re-runs the quality gates (Principle IV). Each finding becomes a task with its own commit on the same
+     branch.
   3. **Human review of the PR or branch before it merges.** Nothing merges without it.
 
 **Rationale**: specs make AI-generated work traceable and reproducible. Small, revertable commits plus an
-independent QA pass keep it reviewable without a stop at every step, and the human merge review keeps a person
+independent review keep it reviewable without a stop at every step, and the human merge review keeps a person
 accountable for what ships.
 
 ### IX. Dependency Discipline
@@ -316,24 +357,48 @@ Principle IX.
 
 ## Development Workflow & Quality Gates
 
+**Order of work.** Roadmap feature → GitHub issue → read the four living documents → Spec Kit plan → Spec Kit
+implement → update the living documents → pull request into `develop` → review, then merge → pull request from
+`develop` into `main` → feature map updated. The issue is assigned when work starts and closes when the work is on
+`main`. The feature map is updated at every merge.
+
+**Branches.** A work branch is cut from `develop`, in its own git worktree, and named `<issue number>-<short-name>`.
+Spec Kit creates no branch and assumes the main checkout, so the branch and its worktree are made first and Spec Kit
+runs inside the worktree. The branch's pull request targets `develop`; only `develop` is merged into `main`. Merge
+commits only; no squash, no rebase.
+
 0. **Read** the relevant sections of the four living documents in `docs/specs/` (see "Living Specs (SDAD) and Spec
    Kit"). A request that conflicts with them is raised before any code is written.
 1. **Specify** (`/speckit-specify`): write user stories with Given/When/Then acceptance criteria. These become the
-   `it(...)` cases in the colocated spec files. Optionally run `/speckit-clarify` to resolve ambiguity.
+   `it(...)` cases in the colocated spec files. Optionally run `/speckit-clarify` to resolve ambiguity; the agent
+   answers its questions itself and records the answers in `spec.md`.
 2. **Plan** (`/speckit-plan`): the plan's Constitution Check MUST confirm Principles I–IX, name the target
    `src/features/<feature>/` folder, and justify every new dependency (Principle IX).
 3. **Tasks** (`/speckit-tasks`): the spec-writing (test) tasks come before the implementation tasks for each story. The
    final Polish phase MUST include one task per living document the change affects, and the tasks "Generate
    `test-plan.md`" and "Update `CHANGELOG.md`". Optionally run
-   `/speckit-analyze` to check consistency.
+   `/speckit-analyze` to check consistency; the agent answers its questions itself and records the answers in
+   `spec.md`.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
    Finish with `npm run verify`. Implementation may start as soon as tasks (and analyze, if run) are done; no human
    review stop is required (Principle VIII).
-5. **QA verification**: an independent QA agent checks that every acceptance criterion in `spec.md` is met and has a
-   test case, re-runs `npm run verify`, and reports any gap. Gaps are fixed as new commits before review.
+5. **Independent review**: before a pull request merges into `develop`, a reviewer separate from the author, started
+   by the session that started the work, checks that every acceptance criterion in `spec.md` is met and has a test
+   case, re-runs `npm run verify`, and reports any gap. Each finding becomes a task with its own commit on the same
+   branch.
 6. **Review**: a human reviews the PR or branch before it merges, checking that feature boundaries are respected,
    that no strictness was relaxed, that every acceptance criterion has a test case, that each commit maps to exactly
    one task, and that `test-plan.md` and `CHANGELOG.md` are up to date.
+
+**CI on every pull request.** CI runs on pull requests into `develop` as well as into `main`. A pull request merges
+only when its checks (`verify`, `ci-scripts`, `workflows`, `image`) are green on its head. This is a rule people
+follow: GitHub does not enforce it on either branch. Nothing is published or deployed from `develop`.
+
+**`main`.** The pull request from `develop` into `main` gets a light final review and runs CI again. It merges only
+when the checks are green and a person says so.
+
+**Merging several branches.** One at a time: merge `develop` into the branch, resolve the living documents by keeping
+both sides (the higher version, every change-log line), let CI run again, then merge.
 
 ## Delivery Artifacts
 
@@ -349,7 +414,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. Every quality
   gate (Principle IV) MUST be green at **every** commit, not only at the branch tip. Fast mode (see "Living Specs
   (SDAD) and Spec Kit") is the only exception to running every gate locally.
-- Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review.
+- Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review. Pull requests
+  merge with a merge commit; no squash, no rebase.
 - A defect found after a task is committed MUST be fixed as a **new task**: append it to `tasks.md` with the next
   free task ID, name the task it fixes in its description (for example
   `T041 Fix T014: clamp the counter at maximum on paste`), and deliver it as its own commit under the new ID (for
@@ -419,13 +485,16 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   for issue #44; pass `--number 44` to `/speckit-specify`). Issues for the API and the web app are both kept in
   `curiouslearning/cl-cms-express-api`, so the two repositories use the same number for the same piece of work. One
   issue has one folder per repository. Folders up to `025` were numbered in sequence.
-- **Fast mode.** Used only when the user asks for it for the work at hand. A task commit then runs lint, typecheck
-  and the spec files for the files it touches, and its body carries the line `Gates (fast mode): <what was run>`.
-  Every other commit rule holds. `npm run verify` runs in CI, and the pull request MUST NOT merge until the CI checks
-  `verify`, `ci-scripts`, `workflows` and `image` are green on its head. Without that instruction, `npm run verify` passes locally before every commit.
+- **Fast mode.** Used only when the user asks for it for the work at hand. Before each commit: lint, typecheck and
+  the spec files for the files the commit touches, with the line `Gates (fast mode): <what was run>` in the commit
+  body. `npm run verify` runs once at the end of the branch, before its pull request is opened. A commit that changes
+  only documents runs lint and the tests that read those documents. Every other commit rule holds. Without that
+  instruction, `npm run verify` passes locally before every commit.
 - **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example
   oh-my-claudecode) supply the agents that write, review and verify; their own planning workflows and plan files are
   not used in this repository.
+- **Machine load.** At most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
+  foreground, with Jest at two workers (`--maxWorkers=2`).
 
 ## Governance
 
@@ -437,4 +506,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.3.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-09
+**Version**: 4.4.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-14
