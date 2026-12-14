@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tests for the requirements screens** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): Requirement
+  versions has its own spec (versions, rules, activation, roles, the waiting ZIP version, accessibility), every
+  requirements call of the HTTP client is tested, and the app-wide accessibility check now opens Requirement versions
+  for each role and the requirements editor for an admin.
 - **An app's engine** ([spec](specs/053-engine-schema-link/spec.md), Git Issue #53, web part): the Game library list
   has an "Engine" column, and an app's page has an "Engine" card saying which engine's gameplay data schema the app
   holds. Admins link the app to an uploaded engine there, move it to another engine or unlink it (both ask first); an
@@ -327,6 +331,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The requirements screens are reached from the activity library** ([spec](specs/075-requirements-screens/spec.md),
+  Git Issue #75): a language tier links to that language's assets ("<name>'s language assets"), and Requirement
+  versions, Edit requirements and Language assets link "Back to the activity library". Where these screens live for
+  good is still an open product question.
 - **CI on pull requests into `develop`** (Git Issue #38): `.github/workflows/ci.yml` now runs the same checks
   (`verify`, `ci-scripts`, `workflows`, `image`) on pull requests into `develop` as on those into `main`. They must be
   green before a merge into `main` or `develop`, which GitHub does not enforce on either branch today. Pushes still
@@ -578,6 +586,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The Asset requirements page** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): the trial page
+  that said "POC for CLT-129" is retired into the activity library, which shows the lists in force and checks a
+  language tier. Its address (`/inventory/requirements`) opens the activity library at the same game, book and
+  language; Content versions no longer has an "Asset requirements" button; the web client no longer calls
+  `GET /api/requirements/…/check`. A language with no versions of a game can no longer be checked against it.
 - **The old publishing model** ([spec](specs/044-remove-old-model/spec.md), Git Issue #44): the delivery banner, which
   asked `GET /api/publishing` on every signed-in page, is gone, with the unreachable Manifests pages
   (`src/features/manifests`), the hidden channel button (promote and demote) and the client calls behind them

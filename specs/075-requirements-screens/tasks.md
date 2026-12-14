@@ -125,7 +125,7 @@ client while T007 removes `check`.
   the check), the role tables; Status, Last updated, change-log line.
 - [X] T012 Update `docs/specs/TESTSPEC.md`: inventory counts by grep, the rows of the new and changed specs, sections
   13, 22.1, 26, 32, 35, the pass count; Status, Last updated, change-log line.
-- [ ] T013 Update `CHANGELOG.md` under `## [Unreleased]` (Removed: the Asset requirements page; Changed: links;
+- [X] T013 Update `CHANGELOG.md` under `## [Unreleased]` (Removed: the Asset requirements page; Changed: links;
   Added: tests), linking `specs/075-requirements-screens/`.
 - [ ] T014 Generate `specs/075-requirements-screens/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability of every acceptance scenario, coverage and `verify` results, the open question as a known gap).
