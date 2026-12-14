@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { createContext, useContext, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type { ActivityEngine, ActivityLanguage, TierSummary } from '@/shared/api'
@@ -8,6 +8,11 @@ import { Muted, Row } from '@/shared/ui/layout'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { KIND_LABELS, languageName, pickHref, sameNode, tierLabel, type Pick } from '../model/activityLibrary'
+
+/** Called when the person picks a node with a plain click or Enter (not a click that opens a new tab). */
+const OnPickContext = createContext<() => void>(() => undefined)
+
+const plainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
 /** A nested list: indented under its parent, with a guide line. */
 function Branch({ label, children }: { readonly label: string; readonly children: ReactNode }) {
@@ -35,6 +40,7 @@ function Node({
   readonly children?: ReactNode
 }) {
   const picked = sameNode(to, current)
+  const onPick = useContext(OnPickContext)
   return (
     <Box component="li" sx={{ py: 0.5 }}>
       <Row gap={1}>
@@ -42,6 +48,9 @@ function Node({
           component={Link}
           to={pickHref(to)}
           replace
+          onClick={(event: MouseEvent) => {
+            if (plainClick(event)) onPick()
+          }}
           aria-current={picked ? 'true' : undefined}
           variant="body2"
           sx={{
@@ -97,44 +106,55 @@ const notSetUp = <StatusChip tone="amber">Not set up</StatusChip>
 
 /**
  * The three tiers as nested lists of links (Git Issue #46, research R2): engines, then a book player's books, then
- * each book's or game's languages. A link picks its node (kept in the address); the pick has `aria-current`.
+ * each book's or game's languages. A link picks its node (kept in the address); the pick has `aria-current`. `onPick`
+ * runs when the person picks one.
  */
-export function ActivityTree({ engines, current }: { readonly engines: readonly ActivityEngine[]; readonly current: Pick }) {
+export function ActivityTree({
+  engines,
+  current,
+  onPick = () => undefined,
+}: {
+  readonly engines: readonly ActivityEngine[]
+  readonly current: Pick
+  readonly onPick?: () => void
+}) {
   return (
-    <Box component="ul" aria-label="Engines" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {engines.map((engine) => (
-        <Node
-          key={engine.slug}
-          to={{ kind: 'engine', engine: engine.slug }}
-          current={current}
-          title={engine.title}
-          summary={engine.engine}
-          chips={
-            <>
-              <StatusChip tone={engine.kind === 'game' ? 'blue' : 'purple'}>{KIND_LABELS[engine.kind]}</StatusChip>
-              {engine.initialized ? null : notSetUp}
-            </>
-          }
-        >
-          {engine.books.length > 0 ? (
-            <Branch label={`Books of ${engine.title}`}>
-              {engine.books.map((book) => (
-                <Node
-                  key={book.slug}
-                  to={{ kind: 'book', engine: engine.slug, book: book.slug }}
-                  current={current}
-                  title={book.title}
-                  summary={book.core}
-                  chips={book.initialized ? null : notSetUp}
-                >
-                  <Languages languages={book.languages} parent={book.title} engine={engine.slug} book={book.slug} current={current} />
-                </Node>
-              ))}
-            </Branch>
-          ) : null}
-          <Languages languages={engine.languages} parent={engine.title} engine={engine.slug} book={null} current={current} />
-        </Node>
-      ))}
-    </Box>
+    <OnPickContext.Provider value={onPick}>
+      <Box component="ul" aria-label="Engines" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {engines.map((engine) => (
+          <Node
+            key={engine.slug}
+            to={{ kind: 'engine', engine: engine.slug }}
+            current={current}
+            title={engine.title}
+            summary={engine.engine}
+            chips={
+              <>
+                <StatusChip tone={engine.kind === 'game' ? 'blue' : 'purple'}>{KIND_LABELS[engine.kind]}</StatusChip>
+                {engine.initialized ? null : notSetUp}
+              </>
+            }
+          >
+            {engine.books.length > 0 ? (
+              <Branch label={`Books of ${engine.title}`}>
+                {engine.books.map((book) => (
+                  <Node
+                    key={book.slug}
+                    to={{ kind: 'book', engine: engine.slug, book: book.slug }}
+                    current={current}
+                    title={book.title}
+                    summary={book.core}
+                    chips={book.initialized ? null : notSetUp}
+                  >
+                    <Languages languages={book.languages} parent={book.title} engine={engine.slug} book={book.slug} current={current} />
+                  </Node>
+                ))}
+              </Branch>
+            ) : null}
+            <Languages languages={engine.languages} parent={engine.title} engine={engine.slug} book={null} current={current} />
+          </Node>
+        ))}
+      </Box>
+    </OnPickContext.Provider>
   )
 }

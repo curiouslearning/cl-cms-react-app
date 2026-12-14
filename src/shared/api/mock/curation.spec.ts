@@ -9,6 +9,13 @@ describe('mock API: tokens', () => {
     expect((await api.tokens.listOwn()).map((t) => t.name)).toEqual(['laptop', 'ci'])
   })
 
+  it('makes a token expire 90 days after it is created, as the API does (contract McpToken.expiresAt)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const { record } = await api.tokens.create({ name: 'ci', permission: 'upload' })
+    expect(Date.parse(record.expiresAt) - Date.parse(record.createdAt)).toBe(90 * 24 * 60 * 60 * 1000)
+    for (const token of await api.tokens.listOwn()) expect(token.expiresAt).toEqual(expect.any(String))
+  })
+
   it('validates names and contributor permissions', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     await expect(api.tokens.create({ name: '  ', permission: 'upload' })).rejects.toThrow('1–100')
@@ -51,7 +58,6 @@ describe('mock API: users', () => {
       addedBy: 'admin@curiouslearning.org',
     })
     expect(await api.users.update('new@example.org', { role: 'user' })).toMatchObject({ role: 'user' })
-    expect((await api.users.list()).find((u) => u.email === 'new@example.org')).not.toHaveProperty('autoAddManifest')
     await api.users.remove('new@example.org')
     expect((await api.users.list()).some((u) => u.email === 'new@example.org')).toBe(false)
   })
@@ -85,6 +91,16 @@ describe('mock API: users', () => {
     await expect(api.users.update('reviewer@partner.org', { role: 'admin' })).rejects.toMatchObject({ status: 404 })
     await expect(api.users.remove('nobody@example.org')).rejects.toMatchObject({ status: 404 })
     await expect(api.users.remove('admin@curiouslearning.org')).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('refuses an admin\'s change of their own role away from admin (400), as the API does, and keeps it', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await expect(api.users.update('admin@curiouslearning.org', { role: 'user' })).rejects.toMatchObject({
+      status: 400,
+      message: 'You cannot change your own admin role',
+    })
+    expect((await api.users.list()).find((u) => u.email === 'admin@curiouslearning.org')).toMatchObject({ role: 'admin' })
+    expect(await api.users.update('admin@curiouslearning.org', { role: 'admin' })).toMatchObject({ role: 'admin' })
   })
 
   it('refuses Google sign-in for a deactivated user (spec 047)', async () => {

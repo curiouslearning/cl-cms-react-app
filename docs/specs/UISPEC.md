@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.7 (screen fixes merged) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.6 (R-01 to R-49) · DEVSPEC v0.10 · TESTSPEC v0.10
+**Status:** v0.8 (review fixes of 11 December) · **Last updated:** 2026-12-14
+**Trace targets:** PRD v0.7 (R-01 to R-49) · DEVSPEC v0.12 · TESTSPEC v0.12
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -214,10 +214,11 @@ line "Checking again…" while a retry runs (the button is `aria-disabled` then)
 ### S3. Full-page error (`src/app/pages/RouteErrorPage.tsx`, variant `page`)
 
 **Route:** any, when the layout, a guard or the sign-in page fails outside a section, and at start-up when the data
-layer can't be loaded (`StartupFailure`, rendered by `src/main.tsx` in place of "Loading the CMS…"). **Serves:** R-46.
+layer can't be loaded (`StartupFailure`, rendered by `boot()` in `src/app/boot.tsx` in place of "Loading the CMS…"). **Serves:** R-46.
 
 A small "Curious Learning · Content Management" line, then the heading and message, then "Reload page". At start-up the
-heading is always "The CMS couldn't be loaded", with the download sentence or the error's message.
+heading is always "The CMS couldn't be loaded", with the download sentence or the error's message; the heading takes
+focus and the tab title becomes "The CMS couldn't be loaded · Curious Learning · Content Management".
 
 | Failure | Heading | Message |
 |---|---|---|
@@ -228,6 +229,7 @@ heading is always "The CMS couldn't be loaded", with the download sentence or th
   offers only "Reload page".
 - AC2. Given the data layer fails to load at start-up, when the page has started, then "The CMS couldn't be loaded",
   the reason as an alert and "Reload page" replace "Loading the CMS…".
+- AC3. Given the start-up failure page shows, then focus is on its heading and the tab title names the failure.
 
 ## 5. Screens inside the shell
 
@@ -577,11 +579,15 @@ the page does not use it.
 | Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty); "Language versions" |
 | Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
 | Check states | "No check: the language isn't in the languages list, or has no app for this game."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>" |
-| Detail not found | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
+| Detail not found (404, or 400 for an address the API refuses) | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
 | Detail error | "Couldn't load the details: <message>" with "Try again" (named "Try again: load the details") |
 
 - No control changes anything: the only buttons are the retry buttons and the failing-items toggles. Changes are made
   on S20, S9 and S22 to S24, which stay until Git Issue #75 retires the requirements screens.
+- Focus: after the person picks a node, focus stays on the picked link while the details load, then moves to the new
+  detail's h2 (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
+  When the details fail or name nothing, focus stays on the picked link. Opening the page on an address that already
+  names a node leaves focus where it is.
 
 **Acceptance criteria**
 
@@ -591,6 +597,9 @@ the page does not use it.
   show.
 - AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
 - AC4. Given any role, then the page has no control that changes data.
+- AC5. Given the tree, when the person picks a node, then focus is on the detail's heading once it loads, or stays on
+  the picked link if the details fail or name nothing; given the page opened on a node's address, then focus does not
+  move.
 
 ### S13. Game library (`src/features/apps/components/AppListPage.tsx`)
 
@@ -624,7 +633,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 | Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
 | Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
 | Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
-| Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; any other refusal: the server's message in red |
+| Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; the message stays while the engines reload and if that reload fails; any other refusal: the server's message in red |
 | Schema card | "Schema <version>" with the JSON and "Download schema" |
 
 - Delete app asks "Delete app "<name>"?" with "Its schema versions are deleted with it. An app that still has
@@ -690,7 +699,7 @@ starts from an empty document, version 1.0.0." Panels: "Fields" (tree), the sele
 | Refused | "The server refused the definition: fix the errors listed below.", "Version <v> is already used by revision <n>. Choose another version.", or "The version must be greater than the latest version, <v>." |
 
 Confirmations: leaving with the "Back to app" link after edits ("Discard your changes?", "Your edits to the schema are not saved.",
-"Discard"; the sidebar, breadcrumb and browser Back do not ask, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
+"Discard"; the sidebar, navigation drawer and browser Back ask the same way (§7.3), the breadcrumb has no links, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
 revision <n>?", "Your edits are discarded.", "Load").
 
 **Import dialog** (`builder/ImportDialog.tsx`): title "Import a JSON Schema", "The schema is converted into the
@@ -869,7 +878,7 @@ floor)"), "Audio required" ("Yes, blocking" / "Yes, as a warning"), "Longest tex
 empty for no limit)", "Too long is", "Most stones (words only, empty for no limit)", "Too many stones is". Then "Add
 rule"; a field "Note (what changed and why)"; a card "Dry run" ("Checks this unsaved list against one language.
 Nothing is stored.", a language select, "Run dry run", result table); and "Save as new version", "Download as
-asset-requirements.json", "Import a file". With invalid fields: "Fix the fields with an error message first." Toasts:
+asset-requirements.json", "Import a file" (a button that opens the file picker). With invalid fields: "Fix the fields with an error message first." Toasts:
 "Saved version <n>, now active" or "… Activate it on the versions page to use it", "Imported as version <n>", "Same
 rules as version <n>: nothing saved", "That file is not JSON".
 
@@ -1013,10 +1022,15 @@ except user management", "Admin — everything", "Contributor — upload only, r
 "Only users listed here can sign in. Roles come solely from this list." and "Deactivated users are not listed. Adding
 the email of a deactivated user brings back the same account and its history." Card "Allowed users": table "Email",
 "Role" (a select showing "Admin", "User", "Contributor", saving `admin`, `user`, `contributor` on change), "Note",
-"Added by", "Deactivate". A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
-message when an add fails (an email already on the list). Deactivate asks "Deactivate user "<email>"?" with "They will
-no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate".
-A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
+"Added by", "Deactivate". The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
+nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
+change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
+message when an add fails (an email already on the list). After an add the form empties ("Permission level" back to
+"User"). "Add user" is `aria-disabled` while an add is in flight, and a second press sends nothing; a "Deactivate"
+pressed while a deactivation is in flight neither asks nor sends: from the confirmation to the answer the busy row's
+button reads "Deactivating…" and every "Deactivate" is `aria-disabled`. Deactivate asks "Deactivate user "<email>"?" with "They will
+no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate";
+afterwards focus moves to the "Allowed users" heading. A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
 deactivated users (the API does not return them).
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
@@ -1026,6 +1040,9 @@ deactivated users (the API does not return them).
 - AC5. Given a deactivated user, when the admin adds the same email, then the same account (same id) is listed again
   with the new role and note.
 - AC6. Given an active user, when the admin adds their email again, then the error shows and nothing changes.
+- AC7. Given the admin's own row, then it shows the role as text and "You", with no role select and no "Deactivate".
+- AC8. Given an add in flight, when "Add user" is pressed again, then nothing more is sent; when the add succeeds, the
+  form is empty again.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1111,13 +1128,26 @@ upload-only tokens. They can reserve slugs and upload on S26.
   before its own links ("Back to app", "Versions", "Back to results"), the sidebar or navigation drawer, or the
   browser's Back and Forward leave it (`src/shared/ui/unsaved-changes.tsx`). Choosing the address already shown does
   not ask. The breadcrumb has no links. Closing or reloading the tab gets the browser's `beforeunload` prompt.
+  - "Discard" after Back leaves the page, to the CMS home page when the page was the tab's first (or when the page is
+    still showing a moment later), and the tab then closes or reloads without the browser's prompt. This holds after
+    a reload of the edited page and after Forward back onto it.
+  - A second Back while the question is open is meant to keep the page and the question. This is checked in jsdom
+    only and not verified in real browsers: a browser may skip the guard entry the page re-adds during Back (Chrome's
+    history-manipulation intervention without a user gesture), and then the second Back leaves the page.
+  - A Ctrl, Cmd, Shift or Alt click, or a middle click, on a sidebar link is left to the browser (a new tab or window)
+    and does not ask.
+  - Leaving after a save (for example to the versions page) leaves no extra entry behind: one Back returns to the
+    editor.
 
 ### 7.4 Error display (R-41, R-46)
 
 - Messages shown are the API's `error.message` (envelope in the API DEVSPEC); the web adds context ("Couldn't load the
   <thing>: <message>").
 - Load failures inside a page use `LoadFailure` (`src/shared/ui/load-failure.tsx`): the message as an alert and a
-  "Try again" button whose name says what is retried.
+  "Try again" button whose name says what is retried. While the retry runs the button says "Trying again…", is
+  `aria-disabled` and ignores presses; when the content replaces the failure while the button had focus, focus moves
+  to the main content (`main#main-content`), or to the page's h1 where there is none, without scrolling the page.
+  Inside a dialog or alert dialog the dialog's own focus handling applies.
 - Action failures appear as an error toast or as red text next to the action. Form validation shows inline in red.
 - A session that ends mid-visit returns the person to S1 with the expired notice, remembering the page.
 - Section crashes and failed downloads use S4; failures outside a section use S3; an unreachable server uses S2.
@@ -1135,7 +1165,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
   be closed.
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
-  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary).
+  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the "Allowed
+  users" heading after a deactivation). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
 - Content text in a language's own script is rendered with its `lang` (`src/shared/ui/content-text.tsx`). Times use
@@ -1252,3 +1283,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 047: both sides kept; no screen changed by the merge.
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure page, retry on Content versions, Upload and Users, unsaved-edit guard on the sidebar and Back, the language form as its own page, and corrected wording.
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047 and 053: S29 keeps "Deactivate" and gains the role names and "Try again".
+- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #46, #47, #53, #77): S3's start-up failure takes focus and names the tab (rendered by `boot()`), S14's "already linked" message survives a failed reload, S16 and §7.3 say the schema builder's sidebar and Back ask and how the guard treats a second Back, Discard on the first entry, modified clicks and leaving after a save, §7.4's "Trying again…" and focus after a retry, S29's own row, focus after a deactivation, form reset and in-flight guards, S34's focus after a pick (kept on the picked link while loading and on failure) and 400 as not found; following the review of PR #31, §7.3 also says Discard leaves after a reload or Forward onto the page and that the second-Back hold is not verified in real browsers, §7.4 focuses without scrolling and leaves alert dialogs alone, S24's "Import a file" is a button, and S29 shows "Deactivating…".

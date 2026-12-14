@@ -111,6 +111,8 @@ export const tokenJson = {
   permission: 'upload',
   last4: 'a1b2',
   createdAt: T,
+  // 90 days after createdAt (the API's spec 070); the Tokens page does not show it yet.
+  expiresAt: '2026-12-30T09:00:00.000Z',
 }
 
 export const createdTokenJson = { ...tokenJson, token: `crmcp_${'0'.repeat(44)}a1b2` }
@@ -138,8 +140,6 @@ export const phonemeJson = {
   languageCode: 'en',
   label: '/k/',
   ipa: 'k',
-  createdAt: T,
-  updatedAt: T,
 }
 
 export const soundJson = {
@@ -150,7 +150,6 @@ export const soundJson = {
   sortOrder: 0,
   publicAudioUrl:
     'https://api.example.org/api/public/graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio',
-  audioKey: 'graphemes/0b9d7c1e-0000-4000-8000-000000000301/sounds/0b9d7c1e-0000-4000-8000-000000000201/audio.mp3',
 }
 
 export const graphemeJson = {
@@ -274,8 +273,6 @@ export const contentSummaryJson = {
   schemaVersion: '1.0.0',
   createdAt: T,
   updatedAt: T,
-  createdBy: 'editor@curiouslearning.org',
-  updatedBy: 'editor@curiouslearning.org',
   // The API adds the content's public address; the client builds launch addresses itself (research R3).
   publicUrl: 'http://localhost:3000/api/public/contents/6f1c2a3b-0000-4000-8000-000000000601',
   // Spec 013, contract v5 §8.3.
@@ -316,6 +313,9 @@ export const contentVersionSummaryJson = {
 
 export const appContentJson = {
   ...contentSummaryJson,
+  // Who made and last changed it: on the detail only (the contract's AppContent), not in the list.
+  createdBy: 'editor@curiouslearning.org',
+  updatedBy: 'editor@curiouslearning.org',
   data: { title: 'Feed the Monster', Levels: [] },
   version: contentVersionSummaryJson,
   resolvedAt: null,

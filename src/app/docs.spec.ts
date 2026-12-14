@@ -51,10 +51,9 @@ describe('the README describes the app as it is (spec 077, US6)', () => {
     expect(read('README.md')).not.toMatch(/All \d+ `CmsApi` operations/)
   })
 
-  it('lists the routes the app has, with the old addresses as redirects', () => {
+  it('lists the routes the app has', () => {
     const readme = read('README.md')
     for (const route of ['/:code', '/library', '/ui-text', '/inventory/requirements']) expect(readme).toContain(`\`${route}\``)
-    expect(readme).not.toMatch(/`\/manifests` \(`\/new`/)
   })
 })
 

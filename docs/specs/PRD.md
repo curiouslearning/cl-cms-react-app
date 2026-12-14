@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.6 (engine link merged) · **Last updated:** 2026-12-11
-**Trace targets:** DEVSPEC v0.10 · UISPEC v0.6 · TESTSPEC v0.10
+**Status:** v0.7 (review fixes of 11 December) · **Last updated:** 2026-12-14
+**Trace targets:** DEVSPEC v0.12 · UISPEC v0.8 · TESTSPEC v0.12
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -122,9 +122,11 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - Stack: React 19, Vite, React Router 7, MUI, strict TypeScript; versions are in the DEVSPEC.
 - The start-up JavaScript must stay within the size budget checked by `npm run size`.
-- Risk: two publishing models. Old-model code and wording (channels, manifests, delivery status) remain next to the
-  v2 Publish page.
-- Risk: the web app's API fixtures are kept in step with the API contract by hand; no test compares them.
+- Risk: old-model wording. Spec 044 removed the old publishing model's code; the Languages list still has "In
+  production" and "In development" columns, fed by counts the API may stop sending. Replacing them is an open product
+  decision.
+- Risk: the web app's API fixtures are written by hand. A test checks each one against a committed snapshot of the
+  API contract's schemas, but the snapshot is refreshed by hand and no check compares it with the API repo.
 
 ## 8. Change log
 
@@ -136,3 +138,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044 and 076: section 5 no longer says R-21 has no web screen, and keeps R-35 to R-37 as removed.
 - 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 076: both sides kept; section 4's notes keep the activity library's R-26/R-27 note without the R-22 one.
+- 2026-12-14 — George Dzavashvili — Section 7's risks follow the review fixes (Git Issues #44, #76): the two publishing models are gone, leaving the Languages list's old columns, and the fixtures are checked against a snapshot of the contract, which itself is refreshed by hand.

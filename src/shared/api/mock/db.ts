@@ -53,10 +53,6 @@ export interface ItemRecord {
   versionNotes: string
   readonly createdAt: string
   readonly uploadedBy: string | null
-  promotedAt: string | null
-  promotedBy: string | null
-  demotedAt: string | null
-  demotedBy: string | null
 }
 
 /** What the mock stores of a language; `allowedTransitions` and `counts` are derived on every read. */
@@ -419,4 +415,9 @@ export function toLanguage(db: MockDb, language: LanguageRecord): Language {
       sentences: inLanguage(db.sentences),
     },
   }
+}
+
+/** When a token made at `createdAt` stops working: 90 days later, as the API's spec 070 sets it. */
+export function tokenExpiry(createdAt: string): string {
+  return new Date(Date.parse(createdAt) + 90 * 24 * 60 * 60 * 1000).toISOString()
 }

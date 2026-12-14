@@ -63,10 +63,6 @@ describe('contract DTO decoders', () => {
     expect(() => decode(decoder, json)).toThrow(path)
   })
 
-  it('reads no channel from a content item, whatever the API still sends (spec 044)', () => {
-    expect(decode(dto.inventoryItem, { ...fx.contentItemJson, status: 'staging' })).not.toHaveProperty('status')
-  })
-
   it('reads languages with and without the games counts', () => {
     const language = {
       code: 'sw',

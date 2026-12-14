@@ -115,6 +115,13 @@ describe('StartupFailure (spec 077, US1)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it('puts focus on its heading and names the tab after it, so the failure is the first thing heard', () => {
+    document.title = 'Curious Learning · Content Management'
+    render(<StartupFailure error={chunkError()} />)
+    expect(screen.getByRole('heading', { level: 1, name: "The CMS couldn't be loaded" })).toHaveFocus()
+    expect(document.title).toBe("The CMS couldn't be loaded · Curious Learning · Content Management")
+  })
+
   it('shows the message when the data layer failed for another reason', async () => {
     render(<StartupFailure error={new Error('Boom at start-up')} />)
     expect(screen.getByRole('heading', { level: 1, name: "The CMS couldn't be loaded" })).toBeInTheDocument()

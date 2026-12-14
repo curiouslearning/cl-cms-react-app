@@ -31,6 +31,9 @@ function Editor() {
       <button type="button" onClick={() => void guard.leave('/other')}>
         Go elsewhere
       </button>
+      <button type="button" onClick={() => void guard.go('/other')}>
+        Save and go elsewhere
+      </button>
     </>
   )
 }
@@ -65,7 +68,9 @@ async function openEditorAndEdit() {
   await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // A test that ends with the guard on leaves a Back in flight (the guard drops its entry on unmount): let it land.
+  await new Promise((resolve) => setTimeout(resolve, 20))
   window.history.replaceState(null, '', '/')
 })
 
@@ -90,6 +95,80 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     expect(await screen.findByText('at /')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
+  })
+
+  it('keeps the page, its edits and the question when Back is pressed again while it asks; Discard then leaves', async () => {
+    await openEditorAndEdit()
+    await back()
+    await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    await back()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeInTheDocument()
+    expect(screen.getByText('at /edit')).toBeInTheDocument()
+    // The dialog hides the page from the accessibility tree while it is open.
+    expect(screen.getByRole('textbox', { name: 'Name', hidden: true })).toHaveValue('x')
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
+  })
+
+  /** Presses Back into the dialog, then makes going back a no-op, as on the tab's first entry (no popstate follows). */
+  async function backOnFirstEntry() {
+    await openEditorAndEdit()
+    await back()
+    await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    const noWhere = () => undefined
+    return [jest.spyOn(window.history, 'back').mockImplementation(noWhere), jest.spyOn(window.history, 'go').mockImplementation(noWhere)]
+  }
+
+  it('on the tab\'s first entry, Discard goes to the CMS home instead', async () => {
+    const spies = await backOnFirstEntry()
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      expect(await screen.findByText('at /', {}, { timeout: 3000 })).toBeInTheDocument()
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
+  it('does not let the browser prompt again once the person discards (Back leaving the CMS)', async () => {
+    const spies = await backOnFirstEntry()
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      const unload = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(unload)
+      expect(unload.defaultPrevented).toBe(false)
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
+  it('after a reload on the guard\'s own entry, Discard still leaves the page (no second guard entry)', async () => {
+    // A reload keeps `history.state`: the tab is on the marked copy of the editor's entry when the page starts.
+    window.history.replaceState({ usr: null, key: 'home', idx: 0 }, '', '/')
+    window.history.pushState({ usr: null, key: 'edit', idx: 1 }, '', '/edit')
+    window.history.pushState({ usr: null, key: 'edit', idx: 1, cmsUnsaved: true }, '', '/edit')
+    setup()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
+    await back()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+  })
+
+  it('after a save in place and Forward onto the old guard entry, Discard still leaves the page', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // The save dropped the guard's entry with a Back; let it land, then step Forward onto it again.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await act(() => window.history.forward())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'y')
+    await back()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
   })
 
   it('does not ask when nothing is unsaved', async () => {
@@ -117,6 +196,16 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     expect(await screen.findByRole('heading', { name: 'Other page' })).toBeInTheDocument()
     // The guard's own history entry was replaced: Back returns to the editor, then to the start.
+    await back()
+    expect(await screen.findByText('at /edit')).toBeInTheDocument()
+    await back()
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+  })
+
+  it('goes on after a save without leaving the guard\'s entry behind: one Back returns to the editor', async () => {
+    await openEditorAndEdit()
+    await userEvent.click(screen.getByRole('button', { name: 'Save and go elsewhere' }))
+    expect(await screen.findByRole('heading', { name: 'Other page' })).toBeInTheDocument()
     await back()
     expect(await screen.findByText('at /edit')).toBeInTheDocument()
     await back()

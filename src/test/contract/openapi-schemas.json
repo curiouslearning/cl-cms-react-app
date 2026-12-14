@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 184feef",
+  "source": "cl-cms-express-api docs/openapi.yaml at e776301",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3323,7 +3323,8 @@
       "enum": [
         "upload",
         "edit"
-      ]
+      ],
+      "description": "What an MCP token may do, never more than its owner's current role (spec 070). `upload` acts as a contributor: on REST what a contributor may do (uploading packs and content); on MCP the read tools and the slug reservation tools, and no library media or other write tool. `edit` acts as an editor and also gets the MCP write tools its owner's role allows. Neither is accepted on a session-only operation."
     },
     "UserType": {
       "type": "string",
@@ -6082,7 +6083,8 @@
         "name",
         "permission",
         "last4",
-        "createdAt"
+        "createdAt",
+        "expiresAt"
       ],
       "properties": {
         "id": {
@@ -6105,6 +6107,14 @@
         },
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"
+        },
+        "expiresAt": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DateTime"
+            }
+          ],
+          "description": "When the token stops working, 90 days after createdAt (spec 070). It is not renewed; revoke it sooner with DELETE."
         }
       }
     },

@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
@@ -49,17 +49,23 @@ export function RouteErrorPage({ variant, error }: { readonly variant: RouteErro
   return variant === 'section' ? body : <FullPage>{body}</FullPage>
 }
 
+const STARTUP_HEADING = "The CMS couldn't be loaded"
+
 /**
  * Spec 077 (US1): the data layer failed to load before anything rendered, so there is no router and no theme yet.
- * Replaces "Loading the CMS…" with the full-page message; a reload is the only fix for a failed download.
+ * Replaces "Loading the CMS…" with the full-page message; a reload is the only fix for a failed download. Focus goes to
+ * its heading and the tab is named after it, as nothing else on the page can take focus or say what happened.
  */
 export function StartupFailure({ error }: { readonly error: unknown }) {
+  useEffect(() => {
+    document.title = `${STARTUP_HEADING} · Curious Learning · Content Management`
+  }, [])
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline enableColorScheme />
       <FullPage>
         {/* At start-up every failure means the CMS as a whole couldn't be loaded. */}
-        <ErrorPanel info={describeRouteError(error)} variant="page" heading="The CMS couldn't be loaded" onTryAgain={null} />
+        <ErrorPanel info={describeRouteError(error)} variant="page" heading={STARTUP_HEADING} onTryAgain={null} focusHeading />
       </FullPage>
     </ThemeProvider>
   )
@@ -70,15 +76,22 @@ function ErrorPanel({
   variant,
   heading: title = heading(info, variant),
   onTryAgain,
+  focusHeading = false,
 }: {
   readonly info: RouteErrorInfo
   readonly variant: RouteErrorVariant
   readonly heading?: string
   readonly onTryAgain: (() => void) | null
+  /** Moves focus to the heading on mount. */
+  readonly focusHeading?: boolean
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focusHeading) headingRef.current?.focus()
+  }, [focusHeading])
   return (
     <Box component="section" aria-labelledby="route-error-title" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
-      <Typography component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
+      <Typography ref={headingRef} tabIndex={focusHeading ? -1 : undefined} component="h1" variant="h6" id="route-error-title" sx={{ fontWeight: 600 }}>
         {title}
       </Typography>
       <Typography role="alert" variant="body2" color="textSecondary">

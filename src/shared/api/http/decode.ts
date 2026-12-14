@@ -60,8 +60,8 @@ export function oneOf<const T extends string>(values: readonly T[]): Decoder<T> 
 }
 
 /**
- * A string that is one of `values`, with an unknown **string** normalized to `fallback` (spec 001's rule for roles,
- * orientations and channels). A missing value or another type still fails: that is a malformed answer (FR-006).
+ * A string that is one of `values`, with an unknown **string** normalized to `fallback` (spec 001's rule for roles and
+ * orientations). A missing value or another type still fails: that is a malformed answer (FR-006).
  */
 export function knownOr<const T extends string, const F extends T>(values: readonly T[], fallback: F): Decoder<T> {
   return (value, path) => {

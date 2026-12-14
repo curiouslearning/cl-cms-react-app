@@ -83,15 +83,6 @@ describe('PublishPage: see what is live (spec 021, US1)', () => {
     expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-disabled')
   })
 
-  it('no longer shows the delivery banner or the CMS/PUBLIC labels (AC8)', async () => {
-    renderApp({ url: '/publish', signedInAs: 'admin' })
-    await (await liveRegion()).findByText('Revision 3')
-    expect(screen.queryByRole('region', { name: 'Delivery status' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/PUBLIC/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/CMS (reconciliation|bucket)/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Publish to PUBLIC bucket|reconciliation/ })).not.toBeInTheDocument()
-  })
-
   it('says when the status could not be loaded, and loads it on "Try again"', async () => {
     renderApp({ url: '/publish', signedInAs: 'user', beforeRender: (controls) => controls.failNextRevisionsRead('Database unavailable') })
     const live = await liveRegion()

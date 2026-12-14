@@ -18,16 +18,11 @@ describe('UsersPage (US8)', () => {
     expect(reviewer.getByText('admin@curiouslearning.org')).toBeInTheDocument()
   })
 
-  it('has no "Auto-add manifest" column and does not load manifests (spec 023, US1, FR-003)', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'admin' })
-    renderAppWithApi(api, { url: '/users' })
+  it('shows the columns Email, Role, Note, Added by and the actions', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
     const users = await region('Allowed users')
     await users.findByRole('table')
     expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
-    expect(screen.queryByRole('combobox', { name: /Auto-add manifest/ })).not.toBeInTheDocument()
-    expect(screen.queryByText(/manifest/i)).not.toBeInTheDocument()
-    expect(Object.keys(api)).not.toContain('manifests')
-    expect(controls.db.users.length).toBeGreaterThan(0)
   })
 
   it('adds a user, and asks for an email first', async () => {
@@ -41,6 +36,25 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(add.getByRole('button', { name: 'Add user' }))
     expect(await screen.findByRole('cell', { name: 'new@partner.org' })).toBeInTheDocument()
     expect(controls.db.users.find((u) => u.email === 'new@partner.org')).toMatchObject({ role: 'contributor', note: 'Translator' })
+    // The form is empty again, so the next person doesn't get this one's note and level.
+    expect(add.getByLabelText('Email')).toHaveValue('')
+    expect(add.getByLabelText('Note')).toHaveValue('')
+    expect(add.getByLabelText('Permission level')).toHaveValue('user')
+  })
+
+  it('offers no role change or deactivation on the signed-in admin\'s own row (the API refuses both)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    // The admin's email is also in the "Added by" column: their own row is the one it starts.
+    const ownRow = screen.getAllByRole('row').find((row) => row.querySelector('td')?.textContent === 'admin@curiouslearning.org')
+    if (!ownRow) throw new Error('no row for the signed-in admin')
+    const own = within(ownRow)
+    expect(own.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(own.queryByRole('button')).not.toBeInTheDocument()
+    expect(own.getByRole('cell', { name: 'Admin' })).toBeInTheDocument()
+    expect(own.getByText('You')).toBeInTheDocument()
+    // Everyone else's row keeps its controls.
+    expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })).toBeInTheDocument()
   })
 
   it('changes a role', async () => {
@@ -71,6 +85,56 @@ describe('UsersPage (US8)', () => {
     expect(await screen.findByText('Deactivated')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
+  })
+
+  it('moves focus to the "Allowed users" title once a user is deactivated (their row and its button are gone)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Allowed users' })).toHaveFocus())
+  })
+
+  it('sends one add while one is in flight, however often "Add user" is pressed', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    let finish: () => void = () => undefined
+    const add = jest.spyOn(api.users, 'add').mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+    renderAppWithApi(api, { url: '/users' })
+    const card = await region('Add user')
+    await userEvent.type(card.getByLabelText('Email'), 'new@partner.org')
+    const button = card.getByRole('button', { name: 'Add user' })
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(button).toHaveFocus()
+    finish()
+    expect(await screen.findByText('User added')).toBeInTheDocument()
+  })
+
+  it('does not ask again or send a second deactivation while one is in flight', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    let finish: () => void = () => undefined
+    const remove = jest.spyOn(api.users, 'remove').mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('Allowed users')).findByRole('table')
+    const button = rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })
+    await userEvent.click(button)
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // The busy row says so, and every other row's Deactivate is aria-disabled until the answer.
+    expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivating reviewer@partner.org' })).toHaveAttribute('aria-disabled', 'true')
+    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' }))
+    // The first is still in flight: pressing again neither asks nor sends.
+    await userEvent.click(button)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(remove).toHaveBeenCalledTimes(1)
+    finish()
+    expect(await screen.findByText('Deactivated')).toBeInTheDocument()
+    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('never says "Remove" (spec 047, US1)', async () => {

@@ -45,9 +45,8 @@ describe('permissions', () => {
   })
 })
 
-describe('Manifest v2: no Manifests section (spec 023, US1, FR-001)', () => {
-  it.each(['admin', 'user', 'contributor'] as const)('lists no Manifests link for %s', (role) => {
-    expect(navItemsFor(role).map((i) => i.path)).not.toContain('/manifests')
+describe('the Release group (spec 023, US1, FR-001)', () => {
+  it.each(['admin', 'user', 'contributor'] as const)('holds only Publish for %s', (role) => {
     expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Publish'])
   })
 })

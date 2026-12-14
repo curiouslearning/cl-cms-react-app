@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router'
 
 import { ConfirmContext, type Confirm } from './confirm-context'
-import { askToDiscard, isMarked, UnsavedChangesContext, type Registry, type UnsavedEntry } from './unsaved-changes-context'
+import { askToDiscard, goFrom, UnsavedChangesContext, type Registry, type UnsavedEntry } from './unsaved-changes-context'
 
 /** The provider of the unsaved-edits guard (spec 077, US2); the hooks are in `unsaved-changes-context.ts`. */
 
@@ -17,21 +17,23 @@ export function UnsavedChangesProvider({ children }: { readonly children: ReactN
   })
   const [registry] = useState<Registry>(() => {
     let entry: UnsavedEntry | null = null
+    const go = (to: string) => goFrom(latest.current.navigate, to)
     return {
       register: (next) => {
         entry = next
       },
       unsaved: () => entry !== null,
       leave: async (to) => {
-        const { confirm: ask, navigate: go } = latest.current
+        const ask = latest.current.confirm
         if (entry !== null && ask !== null) {
           if (!(await askToDiscard(ask, entry.description))) return false
           entry = null
         }
         // Leaving from the guard's own entry replaces it, so history keeps no duplicate of the page.
-        await go(to, { replace: isMarked(window.history.state) })
+        await go(to)
         return true
       },
+      go,
     }
   })
   return <UnsavedChangesContext.Provider value={registry}>{children}</UnsavedChangesContext.Provider>

@@ -98,6 +98,85 @@ describe('ActivityLibraryPage: the tree (Git Issue #46, US1)', () => {
     expect(within(tree()).getByRole('link', { name: 'Word Garden' })).not.toHaveAttribute('aria-current')
   })
 
+  it('moves focus to the picked node\'s heading once its details load, after a pick in the tree', async () => {
+    const user = userEvent.setup()
+    render()
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    await user.click(within(item('Feed The Monster')).getByRole('link', { name: 'Swahili (sw)' }))
+    await waitFor(() => expect(within(details()).getByRole('heading', { level: 2, name: /Swahili/ })).toHaveFocus())
+  })
+
+  it('keeps focus on the picked link while the new details load, not on the previous node\'s heading', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    render('/activity-library', 'contributor', mock)
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    const load = mock.api.activityLibrary.engine.bind(mock.api.activityLibrary)
+    let finish: () => void = () => undefined
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockImplementationOnce((slug) => new Promise((resolve) => (finish = () => resolve(load(slug)))))
+    const ftm = within(item('Feed The Monster')).getAllByRole('link', { name: 'Feed The Monster' })[0] as HTMLElement
+    await user.click(ftm)
+    await waitFor(() => expect(within(details()).queryByRole('heading', { level: 2, name: 'Word Garden' })).not.toBeInTheDocument())
+    expect(ftm).toHaveFocus()
+    finish()
+    await waitFor(() => expect(within(details()).getByRole('heading', { level: 2, name: 'Feed The Monster' })).toHaveFocus())
+  })
+
+  it('keeps focus on the picked link when its details fail or name nothing', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    render('/activity-library', 'contributor', mock)
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockRejectedValueOnce(new ApiError('Not found', 404))
+    const ftm = within(item('Feed The Monster')).getAllByRole('link', { name: 'Feed The Monster' })[0] as HTMLElement
+    await user.click(ftm)
+    expect(await within(details()).findByText('“feed-the-monster” isn’t in the activity library.')).toBeInTheDocument()
+    expect(ftm).toHaveFocus()
+  })
+
+  it('leaves focus alone when the address opens a pick (first load)', async () => {
+    render('/activity-library?engine=word-garden')
+    const heading = await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('heading', { level: 2, name: 'Word Garden' })
+    expect(heading).not.toHaveFocus()
+  })
+
+  it('scrolls the picked node\'s heading into view when the tree and the details are stacked (narrow screens)', async () => {
+    const user = userEvent.setup()
+    const scrollIntoView = jest.fn()
+    const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView') }
+    // Every max-width query matches: the layout below `lg`, where the tree and the details are stacked.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    try {
+      render()
+      await screen.findByRole('region', { name: 'Games' })
+      await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+      const heading = await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })
+      await waitFor(() => expect(heading).toHaveFocus())
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(heading)
+    } finally {
+      window.matchMedia = original.matchMedia
+      if (original.scroll) Object.defineProperty(Element.prototype, 'scrollIntoView', original.scroll)
+      else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
   it('offers no control that changes data, for any role', async () => {
     for (const role of ['admin', 'user', 'contributor'] as const) {
       const view = render('/activity-library', role)
@@ -174,6 +253,14 @@ describe('ActivityLibraryPage: an engine (Git Issue #46, US2)', () => {
   it('says when the engine in the address isn’t in the activity library', async () => {
     render('/activity-library?engine=nope')
     expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByText('“nope” isn’t in the activity library.')).toBeInTheDocument()
+  })
+
+  it('treats the API\'s 400 for an engine in the address like a 404: not in the library, and no "Try again"', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockRejectedValue(new ApiError('Invalid engine slug', 400))
+    render('/activity-library?engine=Bad%20Slug', 'contributor', mock)
+    expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByText('“Bad Slug” isn’t in the activity library.')).toBeInTheDocument()
+    expect(within(details()).queryByRole('button', { name: 'Try again: load the details' })).not.toBeInTheDocument()
   })
 
   it('shows why a detail failed to load, and loads it on "Try again"', async () => {

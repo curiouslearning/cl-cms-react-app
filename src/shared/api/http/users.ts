@@ -15,7 +15,6 @@ export function httpUsers(transport: Transport): UsersApi {
       transport.request('PATCH', path(email), allowedUser, {
         body: {
           ...(patch.role === undefined ? {} : { role: patch.role }),
-          // `null` clears it, as the contract allows.
         },
       }),
     remove: (email) => transport.send('DELETE', path(email)),

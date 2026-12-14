@@ -1,7 +1,7 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
 import type { Definition, ItemKind, JsonObject, Problem } from '../types'
-import type { Channel } from './db'
+import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
   AppRecord,
@@ -24,7 +24,7 @@ import { addSchemaBuilderDemo } from './seedApps'
 // top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 
-/** Mock "now" used by the seed: the delivery status reads "3 days ago" for the last publish. */
+/** Mock "now" used by the seed. */
 export const SEED_NOW = '2026-09-30T09:00:00.000Z'
 
 export const MOCK_EMAILS = {
@@ -85,7 +85,6 @@ const at = (day: number) => `2026-09-${String(day).padStart(2, '0')}T10:00:00.00
 const itemId = (index: number) => `item-${String(index + 1).padStart(3, '0')}`
 
 function item(seed: ItemSeed, index: number): ItemRecord {
-  const promoted = seed.status === 'production'
   return {
     id: itemId(index),
     kind: seed.kind,
@@ -99,10 +98,6 @@ function item(seed: ItemSeed, index: number): ItemRecord {
     versionNotes: seed.notes ?? '',
     createdAt: at(seed.day),
     uploadedBy: MOCK_EMAILS.contributor,
-    promotedAt: promoted ? at(seed.day + 1) : null,
-    promotedBy: promoted ? MOCK_EMAILS.user : null,
-    demotedAt: null,
-    demotedBy: null,
   }
 }
 
@@ -376,10 +371,10 @@ export function defaultSeed(): MockDb {
     ],
     removedUsers: [],
     tokens: [
-      { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10) },
-      { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18) },
-      { id: 'tok-3', ownerEmail: MOCK_EMAILS.user, name: 'laptop', permission: 'edit', last4: 'b2e4', createdAt: at(20) },
-      { id: 'tok-4', ownerEmail: MOCK_EMAILS.contributor, name: 'wordgarden upload bot', permission: 'upload', last4: '77d1', createdAt: at(22) },
+      { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10), expiresAt: tokenExpiry(at(10)) },
+      { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18), expiresAt: tokenExpiry(at(18)) },
+      { id: 'tok-3', ownerEmail: MOCK_EMAILS.user, name: 'laptop', permission: 'edit', last4: 'b2e4', createdAt: at(20), expiresAt: tokenExpiry(at(20)) },
+      { id: 'tok-4', ownerEmail: MOCK_EMAILS.contributor, name: 'wordgarden upload bot', permission: 'upload', last4: '77d1', createdAt: at(22), expiresAt: tokenExpiry(at(22)) },
     ],
     ...lexicon(),
     ...phrases(),

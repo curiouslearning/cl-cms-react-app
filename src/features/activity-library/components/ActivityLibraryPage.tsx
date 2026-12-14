@@ -1,3 +1,4 @@
+import { useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { errorMessage, useApi } from '@/shared/api'
@@ -11,6 +12,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 import { readPick } from '../model/activityLibrary'
 import { ActivityDetail } from './ActivityDetail'
 import { ActivityTree } from './ActivityTree'
+import { PendingPickContext, type PendingPick } from './pickCount'
 
 /**
  * Git Issue #46 (F6): every game in three tiers (engine, book, language) beside the detail of the picked node. Read
@@ -21,6 +23,22 @@ export function ActivityLibraryPage() {
   const [search] = useSearchParams()
   const pick = readPick(search)
   const tree = useAsync(() => api.activityLibrary.tree(), [api])
+  // A pick made in the tree and not yet answered by the details: their next heading takes focus (not after a pick read
+  // from the address, and not the previous node's heading, which is still on screen when the pick happens).
+  const pendingPick = useRef(false)
+  const pending = useMemo<PendingPick>(
+    () => ({
+      take: () => {
+        const was = pendingPick.current
+        pendingPick.current = false
+        return was
+      },
+    }),
+    [],
+  )
+  const markPick = () => {
+    pendingPick.current = true
+  }
 
   return (
     <>
@@ -47,11 +65,15 @@ export function ActivityLibraryPage() {
           })}
           list={
             <SectionCard title="Games" padding="compact">
-              <ActivityTree engines={tree.data.engines} current={pick} />
+              <ActivityTree engines={tree.data.engines} current={pick} onPick={markPick} />
             </SectionCard>
           }
           detailLabel="Details"
-          detail={<ActivityDetail pick={pick} />}
+          detail={
+            <PendingPickContext.Provider value={pending}>
+              <ActivityDetail pick={pick} />
+            </PendingPickContext.Provider>
+          }
         />
       )}
     </>
