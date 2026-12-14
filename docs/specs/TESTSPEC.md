@@ -118,8 +118,8 @@ Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests 
 
 `.github/workflows/ci.yml` runs on pull requests into `main` or `develop` and on pushes to `main`. A pull request into
 `develop` runs the same checks, which must be green before a merge into `main` or `develop` (section 6; GitHub does
-not enforce it on either branch today), and nothing is published or deployed from `develop`
-(`src/app/workflows.spec.ts` asserts the triggers). A newer push to the same pull
+not enforce it on either branch today). No image is published and no deploy is requested from a pull request
+or from `develop` (`src/app/workflows.spec.ts` asserts the triggers). A newer push to the same pull
 request cancels the older run; runs on `main` are never cancelled. Workflow-level permissions are empty.
 
 | Job | Trigger | Does | Required check |
@@ -590,4 +590,4 @@ of these checks has a matching R-id.
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046, 047 and 076: the inventory recounted by grep for the merged tree (239 files, 2191 blocks), the content, apps, mock apps and curation rows and R-21/R-22 from both sides, and the pass count of the merge's gates.
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): counts and rows for the new and changed specs (start-up failure, retry, unsaved-edit guard, language form page, wording, picker refresh, README checks).
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: the inventory recounted by grep for the merged tree (240 files, 2219 blocks, 127 `it.each`), the layout, inventory, upload, apps, publish, tokens and users rows for the merged specs (no delivery banner rows), and the pass count of the merge's gates.
-- 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 5 says `ci.yml` also runs on pull requests into `develop`, with the checks green before a merge into `main` or `develop` (GitHub does not enforce it today) and nothing published or deployed from `develop`.
+- 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 5 says `ci.yml` also runs on pull requests into `develop`, with the checks green before a merge into `main` or `develop` (GitHub does not enforce it today) and no image published and no deploy requested from a pull request or from `develop`.
