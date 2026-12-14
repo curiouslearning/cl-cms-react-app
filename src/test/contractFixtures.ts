@@ -111,6 +111,8 @@ export const tokenJson = {
   permission: 'upload',
   last4: 'a1b2',
   createdAt: T,
+  // 90 days after createdAt (the API's spec 070); the Tokens page does not show it yet.
+  expiresAt: '2026-12-30T09:00:00.000Z',
 }
 
 export const createdTokenJson = { ...tokenJson, token: `crmcp_${'0'.repeat(44)}a1b2` }

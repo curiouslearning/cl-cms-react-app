@@ -9,6 +9,13 @@ describe('mock API: tokens', () => {
     expect((await api.tokens.listOwn()).map((t) => t.name)).toEqual(['laptop', 'ci'])
   })
 
+  it('makes a token expire 90 days after it is created, as the API does (contract McpToken.expiresAt)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const { record } = await api.tokens.create({ name: 'ci', permission: 'upload' })
+    expect(Date.parse(record.expiresAt) - Date.parse(record.createdAt)).toBe(90 * 24 * 60 * 60 * 1000)
+    for (const token of await api.tokens.listOwn()) expect(token.expiresAt).toEqual(expect.any(String))
+  })
+
   it('validates names and contributor permissions', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     await expect(api.tokens.create({ name: '  ', permission: 'upload' })).rejects.toThrow('1–100')

@@ -420,3 +420,8 @@ export function toLanguage(db: MockDb, language: LanguageRecord): Language {
     },
   }
 }
+
+/** When a token made at `createdAt` stops working: 90 days later, as the API's spec 070 sets it. */
+export function tokenExpiry(createdAt: string): string {
+  return new Date(Date.parse(createdAt) + 90 * 24 * 60 * 60 * 1000).toISOString()
+}

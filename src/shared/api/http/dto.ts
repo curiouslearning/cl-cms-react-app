@@ -209,6 +209,7 @@ const tokenFields = {
   permission: oneOf(TOKEN_PERMISSIONS),
   last4: string,
   createdAt: string,
+  expiresAt: string,
 }
 
 export const mcpToken: Decoder<McpToken> = object(tokenFields)

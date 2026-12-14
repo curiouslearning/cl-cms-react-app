@@ -234,6 +234,8 @@ export interface McpToken {
   readonly permission: TokenPermission
   readonly last4: string
   readonly createdAt: string
+  /** When the token stops working: 90 days after `createdAt`, never renewed (the API's spec 070). */
+  readonly expiresAt: string
 }
 
 export interface CreatedToken {

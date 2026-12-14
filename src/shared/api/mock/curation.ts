@@ -1,6 +1,6 @@
 import type { TokensApi, UsersApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { newId, newUuid } from './db'
+import { newId, newUuid, tokenExpiry } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 // ── Tokens and users ─────────────────────────────────────────────────────────
@@ -34,6 +34,7 @@ export function mockTokens(rt: MockRuntime): TokensApi {
           permission: input.permission,
           last4: token.slice(-4),
           createdAt: rt.nowIso(),
+          expiresAt: tokenExpiry(rt.nowIso()),
         }
         rt.db.tokens.push(record)
         return { token, record }

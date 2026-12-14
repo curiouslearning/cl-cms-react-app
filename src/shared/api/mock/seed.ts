@@ -1,7 +1,7 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
 import type { Definition, ItemKind, JsonObject, Problem } from '../types'
-import type { Channel } from './db'
+import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
   AppRecord,
@@ -376,10 +376,10 @@ export function defaultSeed(): MockDb {
     ],
     removedUsers: [],
     tokens: [
-      { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10) },
-      { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18) },
-      { id: 'tok-3', ownerEmail: MOCK_EMAILS.user, name: 'laptop', permission: 'edit', last4: 'b2e4', createdAt: at(20) },
-      { id: 'tok-4', ownerEmail: MOCK_EMAILS.contributor, name: 'wordgarden upload bot', permission: 'upload', last4: '77d1', createdAt: at(22) },
+      { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10), expiresAt: tokenExpiry(at(10)) },
+      { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18), expiresAt: tokenExpiry(at(18)) },
+      { id: 'tok-3', ownerEmail: MOCK_EMAILS.user, name: 'laptop', permission: 'edit', last4: 'b2e4', createdAt: at(20), expiresAt: tokenExpiry(at(20)) },
+      { id: 'tok-4', ownerEmail: MOCK_EMAILS.contributor, name: 'wordgarden upload bot', permission: 'upload', last4: '77d1', createdAt: at(22), expiresAt: tokenExpiry(at(22)) },
     ],
     ...lexicon(),
     ...phrases(),
