@@ -103,6 +103,21 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
     expect((await mock.api.apps.get(FTM)).engineSlug).toBeNull()
   })
 
+  it('keeps saying which app took the engine when reloading the picker then fails', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
+    render('admin', mock)
+    const select = await picker()
+    await mock.api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
+    jest.spyOn(mock.api.content, 'engines').mockRejectedValueOnce(new ApiError('Server down', 500))
+    await userEvent.selectOptions(select, 'feed-the-monster')
+    await userEvent.click(save())
+    const engine = await card()
+    expect(await engine.findByText("Couldn't load the engines: Server down")).toBeInTheDocument()
+    expect(engine.getByText(/The engine "feed-the-monster" is already linked to the app "Other game"\./)).toBeInTheDocument()
+    expect(engine.getByRole('link', { name: 'Open Other game' })).toHaveAttribute('href', `/apps/${other.id}`)
+  })
+
   it('shows any other refusal as the server\'s message, changing nothing (scenario 4)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     jest.spyOn(mock.api.apps, 'update').mockRejectedValueOnce(new ApiError('Unknown engine "story-reader"', 400, { code: 'VALIDATION_ERROR' }))

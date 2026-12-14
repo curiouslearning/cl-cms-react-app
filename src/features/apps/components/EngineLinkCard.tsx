@@ -1,6 +1,6 @@
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { isAdmin, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type App } from '@/shared/api'
@@ -76,12 +76,23 @@ function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (
   const [failure, setFailure] = useState<Failure | null>(null)
   const inFlight = useRef(false)
 
-  if (choices.status === 'loading') return <LoadState />
+  // A refused save's reason stays on screen whatever the picker shows next: "already linked" reloads the engines,
+  // and that reload can fail.
+  const failureText = failure === null ? null : <FailureText failure={failure} />
+  const withFailure = (body: ReactNode) => (
+    <Stack sx={{ gap: 1 }}>
+      {body}
+      {failureText}
+    </Stack>
+  )
+  if (choices.status === 'loading') return withFailure(<LoadState />)
   if (choices.status === 'error') {
-    return <LoadFailure message={`Couldn't load the engines: ${errorMessage(choices.error)}`} onRetry={choices.reload} retryLabel="Try again to load the engines" />
+    return withFailure(
+      <LoadFailure message={`Couldn't load the engines: ${errorMessage(choices.error)}`} onRetry={choices.reload} retryLabel="Try again to load the engines" />,
+    )
   }
   const [engines, apps] = choices.data
-  if (engines.length === 0) return <Muted>No engine has been uploaded yet, so there is nothing to link.</Muted>
+  if (engines.length === 0) return withFailure(<Muted>No engine has been uploaded yet, so there is nothing to link.</Muted>)
 
   const options = engineOptions(engines, apps, app.id)
   const change = linkChange(app.engineSlug, picked === NONE ? null : picked)
@@ -142,7 +153,7 @@ function EnginePicker({ app, onSaved }: { readonly app: App; readonly onSaved: (
         </Button>
         {unchanged ? <Muted id={`${id}-unchanged`}>Pick another engine to save.</Muted> : null}
       </Row>
-      {failure === null ? null : <FailureText failure={failure} />}
+      {failureText}
     </Stack>
   )
 }
