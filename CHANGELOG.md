@@ -340,6 +340,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the user's stable `id` (and `createdAt`), and the mock follows the API's deactivation rules. The page cannot list
   deactivated users: the API does not return them.
 
+- **Constitution 4.4.0: workflow rules** (curiouslearning/cl-cms-express-api#38): work branches are cut from
+  `develop` in their own worktree and their pull requests target `develop`; only `develop` merges into `main`, with a
+  light final review and a person's go-ahead. CI runs on pull requests into `develop` too, and a pull request merges
+  only when its checks are green. Every pull request into `develop` gets an independent review whose findings become
+  tasks. Agents answer Spec Kit's clarify and analyze questions themselves; tests are never optional, and removed code
+  takes its tests with it. Fast mode runs `verify` once before the pull request; at most two agents run at once. The
+  folder tree no longer lists hooks under `model/`. `AGENTS.md`, `CLAUDE.md`, `README.md` and the TESTSPEC follow.
 - **Constitution 4.3.0: living specs and Spec Kit** (curiouslearning/cl-cms-express-api#38): a new section says how the
   four documents in `docs/specs/` and the `specs/<###-feature>/` folders fit together. The four documents are the
   source of truth for the product and a feature's spec governs its own change; every feature ends with one task per
