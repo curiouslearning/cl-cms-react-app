@@ -147,7 +147,7 @@ and concurrency above (section 12).
   commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
   touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs once at the end of the
   branch, before its pull request is opened. A commit that changes only documents runs lint and the tests that read
-  those documents.
+  those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`).
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A pull
@@ -596,4 +596,4 @@ of these checks has a matching R-id.
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): counts and rows for the new and changed specs (start-up failure, retry, unsaved-edit guard, language form page, wording, picker refresh, README checks).
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: the inventory recounted by grep for the merged tree (240 files, 2219 blocks, 127 `it.each`), the layout, inventory, upload, apps, publish, tokens and users rows for the merged specs (no delivery banner rows), and the pass count of the merge's gates.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 5 says `ci.yml` also runs on pull requests into `develop`, with the checks green before a merge into `main` or `develop` (GitHub does not enforce it today) and no image published and no deploy requested from a pull request or from `develop`.
-- 2026-12-14 — George Dzavashvili — Workflow rules (Git Issue #38): section 6 gives fast mode's `verify` once at the end of the branch, the gate for a documents-only commit, the reviews before `develop` and `main`, and the tests removed with removed code.
+- 2026-12-14 — George Dzavashvili — Workflow rules (Git Issue #38): section 6 gives fast mode's `verify` once at the end of the branch, the gate for a documents-only commit and the tests it runs, the reviews before `develop` and `main`, and the tests removed with removed code.
