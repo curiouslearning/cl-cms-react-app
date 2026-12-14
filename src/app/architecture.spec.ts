@@ -220,6 +220,12 @@ describe('layer rules (constitution II, spec 076)', () => {
     expect(offenders(isSharedImportOfAppCode)).toEqual([])
   })
 
+  it('the model/ scans below see the model/ files (a broken path match would pass them all)', () => {
+    const models = FILES.filter(isModelFile)
+    expect(models.length).toBeGreaterThan(20)
+    expect(models).toContain('src/features/library/model/assetRules.ts')
+  })
+
   it('model/ files import no UI: no React, React DOM, React Router, MUI, shared hooks, components, nor shared/ui values', () => {
     const found = FILES.flatMap((file) =>
       imports(readFileSync(join(root, file), 'utf8'))
