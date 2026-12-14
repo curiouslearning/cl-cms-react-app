@@ -52,8 +52,10 @@ function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly on
   const guard = useLeaveGuard()
   const { pathname } = useLocation()
   // Spec 077 (US2): with unsaved edits on the page, ask before going to another address; the guard navigates itself
-  // once the person discards them.
+  // once the person discards them. A modified or non-primary click (a new tab or window) is left to the browser: the
+  // page and its edits stay.
   const choose = (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (guard.unsaved() && pathname !== item.path) {
       event.preventDefault()
       void guard.leave(item.path).then((left) => {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -157,6 +157,32 @@ describe('SideNav with unsaved edits (spec 077, US2)', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Languages' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+  })
+
+  it.each([
+    ['a Ctrl-click', { ctrlKey: true }],
+    ['a Cmd-click', { metaKey: true }],
+    ['a Shift-click', { shiftKey: true }],
+    ['an Alt-click', { altKey: true }],
+    ['a middle click', { button: 1 }],
+  ])('leaves %s to the browser (a new tab or window): no question, nothing intercepted', async (_, init) => {
+    const { router } = renderWithUnsavedEdits()
+    const link = await screen.findByRole('link', { name: 'Languages' })
+    // Seen after React's handlers; then cancelled, as jsdom cannot open a new tab.
+    let prevented: boolean | undefined
+    const record = (event: Event) => {
+      prevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    window.addEventListener('click', record)
+    try {
+      fireEvent.click(link, init)
+    } finally {
+      window.removeEventListener('click', record)
+    }
+    expect(prevented).toBe(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/apps/ftm/schema')
   })
 
   it('opens another section at once when nothing is unsaved', async () => {
