@@ -127,7 +127,7 @@ client while T007 removes `check`.
   13, 22.1, 26, 32, 35, the pass count; Status, Last updated, change-log line.
 - [X] T013 Update `CHANGELOG.md` under `## [Unreleased]` (Removed: the Asset requirements page; Changed: links;
   Added: tests), linking `specs/075-requirements-screens/`.
-- [ ] T014 Generate `specs/075-requirements-screens/test-plan.md` from `.specify/templates/test-plan-template.md`
+- [X] T014 Generate `specs/075-requirements-screens/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability of every acceptance scenario, coverage and `verify` results, the open question as a known gap).
 
 ## Dependencies
