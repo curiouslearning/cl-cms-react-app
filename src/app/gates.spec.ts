@@ -29,6 +29,8 @@ describe('quality gates (constitution 4.1.0, T043)', () => {
       '!src/**/testHosts.tsx',
       '!src/main.tsx',
     ])
+    // Nor a second list that would drop files from it.
+    expect(jestConfig.coveragePathIgnorePatterns).toBeUndefined()
   })
 
   it('checks initial JS against the 150 kB gzip budget', () => {
