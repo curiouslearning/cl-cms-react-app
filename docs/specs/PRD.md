@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.7 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** DEVSPEC v0.12 · UISPEC v0.8 · TESTSPEC v0.12
+**Status:** v0.8 (Asset requirements page retired) · **Last updated:** 2026-12-14
+**Trace targets:** DEVSPEC v0.13 · UISPEC v0.9 · TESTSPEC v0.13
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -66,7 +66,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-23 | Schema builder, versions, import and activation | `apps` |
 | R-24 | Gameplay documents with validated content versions and resolved references | `apps` |
 | R-26 | Asset requirement lists, with versions, activation and log | `requirements`; `activity-library` (the list in force, read only) |
-| R-27 | Check a language against requirements | `requirements`; `activity-library` (per language tier) |
+| R-27 | Check a language against requirements | `activity-library` (per language tier); `requirements` (an unsaved list's dry run) |
 | R-28 | Language asset set and per-app checks | `requirements`; `activity-library` (one app's check) |
 | R-29 | Automatic language app list, with problems listed | `languages` |
 | R-30 | Per-language app overrides | `languages` |
@@ -85,8 +85,11 @@ Notes on what is partly built in the web app, as found while writing these specs
 
 - R-19: the web app has no screen for removing superseded versions.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
-- R-26, R-27: the activity library shows the requirements lists in force and the library check; editing, versions and
-  dry runs stay on the trial requirements screens (`requirements`) until Git Issue #75 retires them.
+- R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
+  requirements" check page is retired into it (Git Issue #75). Versions and activation, editing, dry runs and import
+  (R-26), and a language's asset set (R-28), stay on the remaining trial requirements screens (`requirements`), reached
+  from the activity library; where they live for good is an open product question of Git Issue #75. A language with
+  no versions of a game can no longer be checked against that game's list in the web app.
 
 ## 5. Requirements with no web part
 
@@ -139,3 +142,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 076: both sides kept; section 4's notes keep the activity library's R-26/R-27 note without the R-22 one.
 - 2026-12-14 — George Dzavashvili — Section 7's risks follow the review fixes (Git Issues #44, #76): the two publishing models are gone, leaving the Languages list's old columns, and the fixtures are checked against a snapshot of the contract, which itself is refreshed by hand.
+- 2026-12-14 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's table gives R-27 to the activity library, and its note says the Asset requirements check page is retired into the activity library, the other requirements screens stay until #75's open question is answered, and a language without versions of a game can no longer be checked against it.

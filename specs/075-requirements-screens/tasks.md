@@ -115,7 +115,7 @@ client while T007 removes `check`.
 
 ## Phase 6: Polish (living documents, changelog, test plan)
 
-- [ ] T009 Update `docs/specs/PRD.md`: R-26 to R-28 rows and section 4's note (S22 retired into the activity library;
+- [X] T009 Update `docs/specs/PRD.md`: R-26 to R-28 rows and section 4's note (S22 retired into the activity library;
   S23 to S25 stay until the open question of #75 is answered); Status, Last updated, change-log line.
 - [ ] T010 Update `docs/specs/DEVSPEC.md`: the route table (redirect), the client table (no `check`), section 18
   (activity library link to Language assets), section 19 (no Check page, the links), the a11y line; Status, Last
