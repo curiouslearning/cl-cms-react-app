@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.11 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** PRD v0.7 (R-01…R-49) · UISPEC v0.8 · TESTSPEC v0.11
+**Status:** v0.12 (review fixes of 11 December) · **Last updated:** 2026-12-14
+**Trace targets:** PRD v0.7 (R-01…R-49) · UISPEC v0.8 · TESTSPEC v0.12
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -56,7 +56,7 @@ src/
   main.tsx               entry: calls boot() (app/boot.tsx) with the root element and the build's settings
   app/                   composition root: boot, App, routes, lazy page table, signed-in shell, theme, error pages, prefetch
   build/                 build-time helpers (chunkGraph.ts, prefetchManifest.ts) used by vite.config.ts and scripts
-  features/<feature>/    components/ (pages, parts and hooks), model/ (plain TS rules), index.ts (the public API)
+  features/<feature>/    components/ (pages, parts and their hooks), model/ (plain TS rules, no React), index.ts (the public API)
   shared/api/            CmsApi contract, errors, ApiProvider, session guard, http/ client, mock/ data layer
   shared/hooks/          useAsync, useStateMachine, usePickableLanguages, useLanguageNames
   shared/lib/            formatting, media checks, state-config helpers, text helpers
@@ -959,4 +959,5 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure handling, the language form routes, the current-language refresh rule, the unsaved-edit guard (28.1), retry on every page load failure, role names and the MCP endpoint text.
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: section 23 keeps deactivation and gains the role names; section 28's table keeps the confirmation row without the delivery banner and the retry row.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 30.2 says the checks also run on pull requests into `develop`, must be green before a merge into `main` or `develop` (GitHub does not enforce it today), and that no image is published and no deploy is requested from a pull request or from `develop`.
+- 2026-12-14 — George Dzavashvili — Git Issue #38: section 3's layout line puts hooks in components/ and keeps model/ free of React, as the rule below it says.
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus (a pending pick; the link keeps focus while loading and on failure) and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, section 19's "Import a file" button, the retry's `preventScroll`, alert dialogs and `Promise.all`, and section 28.1's guard (reusing a marked entry after a reload or Forward, Discard's fallback, Discard on the first entry, modified clicks, `go()` after a save, and the second-Back known limit kept).
