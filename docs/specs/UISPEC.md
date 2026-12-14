@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
 **Status:** v0.7 (screen fixes merged) · **Last updated:** 2026-12-11
-**Trace targets:** PRD v0.6 (R-01 to R-49) · DEVSPEC v0.9 · TESTSPEC v0.9
+**Trace targets:** PRD v0.6 (R-01 to R-49) · DEVSPEC v0.10 · TESTSPEC v0.10
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules

@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
 **Status:** v0.6 (engine link merged) · **Last updated:** 2026-12-11
-**Trace targets:** DEVSPEC v0.8 · UISPEC v0.6 · TESTSPEC v0.8
+**Trace targets:** DEVSPEC v0.10 · UISPEC v0.6 · TESTSPEC v0.10
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
