@@ -48,6 +48,8 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
       await api.users.add({ email: email.trim(), note: note.trim(), role })
       toast.show('User added')
       setEmail('')
+      setNote('')
+      setRole('user')
       onAdded()
     } catch (e) {
       toast.show(errorMessage(e), 'error')

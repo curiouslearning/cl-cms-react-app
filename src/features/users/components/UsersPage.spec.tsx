@@ -41,6 +41,10 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(add.getByRole('button', { name: 'Add user' }))
     expect(await screen.findByRole('cell', { name: 'new@partner.org' })).toBeInTheDocument()
     expect(controls.db.users.find((u) => u.email === 'new@partner.org')).toMatchObject({ role: 'contributor', note: 'Translator' })
+    // The form is empty again, so the next person doesn't get this one's note and level.
+    expect(add.getByLabelText('Email')).toHaveValue('')
+    expect(add.getByLabelText('Note')).toHaveValue('')
+    expect(add.getByLabelText('Permission level')).toHaveValue('user')
   })
 
   it('changes a role', async () => {
