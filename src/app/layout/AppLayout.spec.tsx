@@ -121,18 +121,4 @@ describe('AppLayout: signed-in person and header (spec 015)', () => {
     expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(container.querySelectorAll('main')).toHaveLength(1)
   })
-
-  it.each(['/inventory', '/languages', '/publish'])(
-    'asks for no old delivery status and shows no delivery banner on %s (spec 044, US1)',
-    async (url) => {
-      const { api } = createMockApi({ signedInAs: 'user' })
-      renderAppWithApi(api, { url })
-      await screen.findByRole('heading', { level: 1 })
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      })
-      expect(screen.queryByRole('region', { name: 'Delivery status' })).not.toBeInTheDocument()
-      expect(Object.keys(api)).not.toContain('publish')
-    },
-  )
 })

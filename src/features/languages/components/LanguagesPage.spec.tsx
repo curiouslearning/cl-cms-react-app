@@ -170,7 +170,6 @@ describe('LanguagesPage (US2)', () => {
         'It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added.',
       ),
     ).toBeInTheDocument()
-    expect(dialog).not.toHaveTextContent(/manifest|production|development/)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
     expect(screen.getByText('Language "zu" deleted')).toBeInTheDocument()

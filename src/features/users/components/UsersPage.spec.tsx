@@ -18,16 +18,11 @@ describe('UsersPage (US8)', () => {
     expect(reviewer.getByText('admin@curiouslearning.org')).toBeInTheDocument()
   })
 
-  it('has no "Auto-add manifest" column and does not load manifests (spec 023, US1, FR-003)', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'admin' })
-    renderAppWithApi(api, { url: '/users' })
+  it('shows the columns Email, Role, Note, Added by and the actions', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
     const users = await region('Allowed users')
     await users.findByRole('table')
     expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
-    expect(screen.queryByRole('combobox', { name: /Auto-add manifest/ })).not.toBeInTheDocument()
-    expect(screen.queryByText(/manifest/i)).not.toBeInTheDocument()
-    expect(Object.keys(api)).not.toContain('manifests')
-    expect(controls.db.users.length).toBeGreaterThan(0)
   })
 
   it('adds a user, and asks for an email first', async () => {

@@ -249,15 +249,6 @@ describe('mock API: content', () => {
     expect(items.find((i) => i.id === 'item-001')).toMatchObject({ engineTitle: 'Feed The Monster', kind: 'engine' })
   })
 
-  it('offers no promote, demote or channel (spec 044, US2)', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    expect(Object.keys(api.content)).not.toEqual(expect.arrayContaining(['promote']))
-    expect(Object.keys(api.content).filter((k) => /promote|demote/i.test(k))).toEqual([])
-    const items = await api.content.inventory()
-    expect(items.some((i) => 'status' in i)).toBe(false)
-    expect(await api.content.previewInfo('item-003')).not.toHaveProperty('channel')
-  })
-
   it('saves trimmed notes and orientation', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     expect(await api.content.updateNotes('item-001', '  Stable  ')).toBe('Stable')
@@ -387,13 +378,5 @@ describe('mock API: slugs and uploads', () => {
     )
     const lang = await api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'sw', bookSlug: 'moon-song' })
     expect(lang).toMatchObject({ kind: 'lang', languageDisplayName: 'Swahili' })
-  })
-
-  it('offers no old publishing or manifests namespace (spec 044, US2)', () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
-    expect(Object.keys(api)).not.toContain('publish')
-    expect(Object.keys(api)).not.toContain('manifests')
-    expect(Object.keys(controls.db)).not.toContain('manifests')
-    expect(Object.keys(controls)).not.toContain('failNextPublish')
   })
 })

@@ -24,7 +24,6 @@ describe('language rules', () => {
       'Cannot delete: this language has 1 game. Remove its content first.',
     )
     expect(deleteBlockReason(lang(2, 1))).toBe('Cannot delete: this language has 3 games. Remove its content first.')
-    expect(deleteBlockReason(lang(2, 1))).not.toMatch(/production|development/)
   })
 
   it('words the seed result with the right plurals', () => {

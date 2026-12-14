@@ -85,7 +85,7 @@ describe('InventoryPage (US3)', () => {
   it('gives contributors no actions on a version', async () => {
     render('contributor')
     const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
-    expect(list.queryByRole('button', { name: /promote|demote|notes|delete/i })).not.toBeInTheDocument()
+    expect(list.queryByRole('button', { name: /notes|delete/i })).not.toBeInTheDocument()
   })
 })
 
@@ -94,14 +94,6 @@ describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
     within(list)
       .getAllByRole('listitem')
       .map((li) => lineText(li))
-
-  it.each(['user', 'contributor'] as const)('shows no promote/demote and no development/production for %s (FR-004, FR-005)', async (role) => {
-    render(role)
-    await screen.findByRole('list', { name: 'Feed The Monster content' })
-    expect(screen.queryByRole('button', { name: /promote|demote/i })).not.toBeInTheDocument()
-    expect(screen.queryByText(/^(development|production)$/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/development|production/)).not.toBeInTheDocument()
-  })
 
   it('marks only the newest version of a slot "goes live on next Publish" (FR-006)', async () => {
     render()

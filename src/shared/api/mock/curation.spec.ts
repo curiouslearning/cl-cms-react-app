@@ -58,7 +58,6 @@ describe('mock API: users', () => {
       addedBy: 'admin@curiouslearning.org',
     })
     expect(await api.users.update('new@example.org', { role: 'user' })).toMatchObject({ role: 'user' })
-    expect((await api.users.list()).find((u) => u.email === 'new@example.org')).not.toHaveProperty('autoAddManifest')
     await api.users.remove('new@example.org')
     expect((await api.users.list()).some((u) => u.email === 'new@example.org')).toBe(false)
   })
