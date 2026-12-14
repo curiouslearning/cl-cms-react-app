@@ -123,6 +123,10 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(button)
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // The busy row says so, and every other row's Deactivate is aria-disabled until the answer.
+    expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivating reviewer@partner.org' })).toHaveAttribute('aria-disabled', 'true')
+    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' }))
     // The first is still in flight: pressing again neither asks nor sends.
     await userEvent.click(button)
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -130,6 +134,7 @@ describe('UsersPage (US8)', () => {
     expect(remove).toHaveBeenCalledTimes(1)
     finish()
     expect(await screen.findByText('Deactivated')).toBeInTheDocument()
+    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('never says "Remove" (spec 047, US1)', async () => {

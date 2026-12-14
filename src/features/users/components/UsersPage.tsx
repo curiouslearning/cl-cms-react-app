@@ -131,6 +131,8 @@ export function UsersPage() {
   // Removing deactivates (API spec 037-user-ids): the account and its id stay, and adding the email again brings it back.
   // One deactivation at a time, from the question to the answer: a second press while one is in flight does nothing.
   const deactivating = useRef(false)
+  // The email being deactivated once confirmed: its button says "Deactivating…" and every Deactivate is aria-disabled.
+  const [busy, setBusy] = useState<string | null>(null)
   const deactivate = async (user: AllowedUser) => {
     if (deactivating.current) return
     deactivating.current = true
@@ -148,6 +150,7 @@ export function UsersPage() {
       destructive: true,
     })
     if (!ok) return
+    setBusy(user.email)
     try {
       await api.users.remove(user.email)
       toast.show('Deactivated')
@@ -155,6 +158,8 @@ export function UsersPage() {
       result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -211,8 +216,14 @@ export function UsersPage() {
                     {u.email === me ? (
                       <Muted>You</Muted>
                     ) : (
-                      <Button variant="destructive" size="sm" aria-label={`Deactivate ${u.email}`} onClick={() => void deactivate(u)}>
-                        Deactivate
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        aria-label={busy === u.email ? `Deactivating ${u.email}` : `Deactivate ${u.email}`}
+                        aria-disabled={busy !== null || undefined}
+                        onClick={() => void deactivate(u)}
+                      >
+                        {busy === u.email ? 'Deactivating…' : 'Deactivate'}
                       </Button>
                     )}
                   </TableCell>
