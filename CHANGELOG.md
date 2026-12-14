@@ -339,7 +339,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and its history; adding an email that is already on the list shows the API's error. Every `AllowedUser` now carries
   the user's stable `id` (and `createdAt`), and the mock follows the API's deactivation rules. The page cannot list
   deactivated users: the API does not return them.
-
 - **Constitution 4.4.0: workflow rules** (curiouslearning/cl-cms-express-api#38): work branches are cut from
   `develop` in their own worktree and their pull requests target `develop`; only `develop` merges into `main`, with a
   light final review and a person's go-ahead. CI runs on pull requests into `develop` too, and a pull request merges
