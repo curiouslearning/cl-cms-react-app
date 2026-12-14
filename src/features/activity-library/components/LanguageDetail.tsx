@@ -6,7 +6,7 @@ import { Code, Muted, Row } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadState } from '@/shared/ui/page'
 
-import { APP_STATE_LABELS, appProblemText, KIND_LABELS, languageName } from '../model/activityLibrary'
+import { APP_STATE_LABELS, appProblemText, KIND_LABELS, languageAssetsPath, languageName } from '../model/activityLibrary'
 import { DetailFailure, DetailHeading, Facts, Part } from './DetailParts'
 import { LibraryCheck } from './LibraryCheck'
 import { VersionsTable } from './VersionsTable'
@@ -74,6 +74,10 @@ export function LanguageDetail({
       </Part>
       <Part title="Library check">
         <LibraryCheck check={tier.library} langCode={tier.language.code} />
+        <Muted>
+          Every published app of the language, with the download size:{' '}
+          <RouterLink to={languageAssetsPath(tier.language.code)}>{`${name}’s language assets`}</RouterLink>
+        </Muted>
       </Part>
       <Part title="Language versions">
         <VersionsTable versions={tier.versions} />

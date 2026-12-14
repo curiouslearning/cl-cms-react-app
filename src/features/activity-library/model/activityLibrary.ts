@@ -94,9 +94,13 @@ export function requirementsText(summary: RequirementsSummary | null): string {
   return `Version ${String(summary.revision)}, ${SOURCE_LABELS[summary.source]}, ${rules(summary.ruleCount)}`
 }
 
-/** The requirement versions screen of a game's list, or of a book's (`?book=`); the trial screens until #75. */
+/** The requirement versions screen of a game's list, or of a book's (`?book=`); it stays while #75's open question is open. */
 export const requirementVersionsPath = (engineSlug: string, bookSlug: string | null): string =>
   `/inventory/requirements/${encodeURIComponent(engineSlug)}/versions${bookSlug === null ? '' : `?book=${encodeURIComponent(bookSlug)}`}`
+
+/** Language assets: a language's asset set across its published apps, and the download size (Git Issue #75). */
+export const languageAssetsPath = (langCode: string): string =>
+  `/inventory/requirements/language-assets?${new URLSearchParams({ language: langCode }).toString()}`
 
 /** Content versions, where editors change settings, notes and versions. */
 export const CONTENT_VERSIONS_PATH = '/inventory'

@@ -71,7 +71,7 @@ client while T007 removes `check`.
   use it (the builder's link keeps its unsaved-changes guard). Tests first in `RequirementVersionsPage.spec.tsx`
   (the link's target for a game and for a book) and `RequirementsBuilderPage.spec.tsx` (the guarded link now named
   "Back to the activity library", Discard follows it to the activity library) (US2 AC2, AC3).
-- [ ] T004 [P] [US2] Add "<name>'s language assets" to a loaded language tier on the activity library:
+- [X] T004 [P] [US2] Add "<name>'s language assets" to a loaded language tier on the activity library:
   `languageAssetsPath(code)` in `src/features/activity-library/model/activityLibrary.ts`
   (`/inventory/requirements/language-assets?language=<code>`), the link under the library check in
   `src/features/activity-library/components/LanguageDetail.tsx`. Tests first in

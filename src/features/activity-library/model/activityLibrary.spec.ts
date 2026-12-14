@@ -5,6 +5,7 @@ import {
   CHECK_STATUS,
   failureText,
   KIND_LABELS,
+  languageAssetsPath,
   languageName,
   pickHref,
   readPick,
@@ -60,6 +61,11 @@ describe('activity library rules (Git Issue #46)', () => {
   it('links a game’s or a book’s list to its versions on the requirements screens', () => {
     expect(requirementVersionsPath('word garden', null)).toBe('/inventory/requirements/word%20garden/versions')
     expect(requirementVersionsPath('wg', 'the fox')).toBe('/inventory/requirements/wg/versions?book=the%20fox')
+  })
+
+  it('links a language to its asset set on the Language assets screen, code encoded (Git Issue #75)', () => {
+    expect(languageAssetsPath('sw')).toBe('/inventory/requirements/language-assets?language=sw')
+    expect(languageAssetsPath('pt br')).toBe('/inventory/requirements/language-assets?language=pt+br')
   })
 
   it('words an app’s problems, an unknown one included', () => {

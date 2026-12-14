@@ -370,6 +370,26 @@ describe('ActivityLibraryPage: a language tier (Git Issue #46, US4)', () => {
     expect(check).toHaveTextContent('ng sw.grapheme.ng fails: no audio')
   })
 
+  it.each<Role>(['contributor', 'user', 'admin'])(
+    'links a %s from the tier to the language’s assets across its apps (Git Issue #75)',
+    async (role) => {
+      render('/activity-library?engine=feed-the-monster&language=en', role)
+      await screen.findByRole('complementary', { name: 'Details' })
+      await within(details()).findByRole('heading', { level: 2, name: 'English (en)' })
+      expect(within(part('Library check')).getByRole('link', { name: 'English’s language assets' })).toHaveAttribute(
+        'href',
+        '/inventory/requirements/language-assets?language=en',
+      )
+    },
+  )
+
+  it('has no language-assets link when the tier names nothing (Git Issue #75)', async () => {
+    renderTier(new ApiError('No versions', 404), '/activity-library?engine=feed-the-monster&language=zu')
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByText('No “zu” versions for this game.')
+    expect(screen.queryByRole('link', { name: /language assets/ })).not.toBeInTheDocument()
+  })
+
   it('says nothing is checked when no list is in use', async () => {
     renderTier({ library: { ...library, status: 'no-requirements', rules: [] } })
     await screen.findByRole('complementary', { name: 'Details' })
