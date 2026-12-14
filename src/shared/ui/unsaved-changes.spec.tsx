@@ -68,7 +68,9 @@ async function openEditorAndEdit() {
   await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // A test that ends with the guard on leaves a Back in flight (the guard drops its entry on unmount): let it land.
+  await new Promise((resolve) => setTimeout(resolve, 20))
   window.history.replaceState(null, '', '/')
 })
 
@@ -91,6 +93,21 @@ describe('unsaved changes guard (spec 077, US2)', () => {
     await openEditorAndEdit()
     await back()
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('at /')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
+  })
+
+  it('keeps the page, its edits and the question when Back is pressed again while it asks; Discard then leaves', async () => {
+    await openEditorAndEdit()
+    await back()
+    await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    await back()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeInTheDocument()
+    expect(screen.getByText('at /edit')).toBeInTheDocument()
+    // The dialog hides the page from the accessibility tree while it is open.
+    expect(screen.getByRole('textbox', { name: 'Name', hidden: true })).toHaveValue('x')
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(await screen.findByText('at /')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the editor' })).toBeInTheDocument()
   })

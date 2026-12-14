@@ -10,8 +10,9 @@ import { ConfirmContext, type Confirm } from './confirm-context'
  * The app routes declaratively (spec 004, T039), so React Router's `useBlocker` (data router only) is not available.
  * Back is guarded with a history entry of our own instead (research R2): while edits are unsaved, a copy of the
  * current entry, marked `cmsUnsaved`, is pushed on top. Back then lands on the same page (the router sees the same
- * address and state, so nothing re-mounts) and the question is asked; Cancel puts the marked entry back, Discard turns
- * off the browser's own prompt and goes back once more (to the CMS home when Back has nowhere to go). Saving removes the marked entry again. A page that moves on after saving or discarding uses the
+ * address and state, so nothing re-mounts), the marked entry is put back at once and the question is asked; Cancel
+ * stays, Discard turns off the browser's own prompt and goes back past both entries (to the CMS home when Back has
+ * nowhere to go). Saving removes the marked entry again. A page that moves on after saving or discarding uses the
  * guard's `go`, which replaces the marked entry so history keeps no duplicate of the page.
  */
 
@@ -96,26 +97,29 @@ export function useUnsavedChanges(dirty: boolean, description: string): void {
     let fallback: ReturnType<typeof setTimeout> | undefined
     const cancelFallback = () => clearTimeout(fallback)
     const onPop = () => {
-      if (leaving) cancelFallback()
-      if (leaving || asking) return
+      if (leaving) {
+        cancelFallback()
+        return
+      }
+      // Put the marked entry back on every Back, before asking: a second Back while the question is open lands here
+      // again instead of leaving the page (and its edits) behind the dialog.
+      window.history.pushState(marked, '', window.location.href)
+      if (asking) return
       asking = true
       void askToDiscard(confirm, description).then((discard) => {
         asking = false
-        // The page went away meanwhile (Back pressed again): nothing left to guard.
-        if (disposed) return
-        if (discard) {
-          leaving = true
-          registry.register(null)
-          // The person has chosen to discard: no browser prompt on the way out, even when Back leaves the CMS.
-          window.removeEventListener('beforeunload', warn)
-          window.history.back()
-          // On the tab's first entry Back goes nowhere and no popstate follows: go to the CMS home instead.
-          fallback = setTimeout(() => {
-            if (!disposed) void registry.go(HOME)
-          }, NO_POP_MS)
-        } else {
-          window.history.pushState(marked, '', window.location.href)
-        }
+        // The page went away meanwhile: nothing left to guard.
+        if (disposed || !discard) return
+        leaving = true
+        registry.register(null)
+        // The person has chosen to discard: no browser prompt on the way out, even when Back leaves the CMS.
+        window.removeEventListener('beforeunload', warn)
+        // Back past both the marked entry and the page's own.
+        window.history.go(-2)
+        // On the tab's first entry Back goes nowhere and no popstate follows: go to the CMS home instead.
+        fallback = setTimeout(() => {
+          if (!disposed) void registry.go(HOME)
+        }, NO_POP_MS)
       })
     }
     window.addEventListener('popstate', onPop)
