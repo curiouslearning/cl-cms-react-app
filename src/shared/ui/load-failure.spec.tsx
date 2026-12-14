@@ -55,9 +55,42 @@ describe('LoadFailure (spec 007, T026)', () => {
     }
     render(<Section />)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      await act(async () => finish())
+      expect(screen.getByText('The users')).toBeInTheDocument()
+      expect(screen.getByRole('main')).toHaveFocus()
+      // The page does not jump: the main content is focused where it is.
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
+  it.each(['dialog', 'alertdialog'])('leaves focus to the %s it sits in when the content arrives', async (role) => {
+    let finish: () => void = () => undefined
+    function Section() {
+      const [loaded, setLoaded] = useState(false)
+      const retry = () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            setLoaded(true)
+            resolve()
+          }
+        })
+      return (
+        <main id="main-content" tabIndex={-1}>
+          <div role={role} aria-label="Details">
+            {loaded ? <p>The users</p> : <LoadFailure message="Database unavailable" onRetry={retry} />}
+          </div>
+        </main>
+      )
+    }
+    render(<Section />)
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await act(async () => finish())
     expect(screen.getByText('The users')).toBeInTheDocument()
-    expect(screen.getByRole('main')).toHaveFocus()
+    expect(screen.getByRole('main')).not.toHaveFocus()
   })
 
   it('leaves focus alone when the content arrives while focus is elsewhere', async () => {

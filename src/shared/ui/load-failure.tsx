@@ -6,19 +6,20 @@ import { ErrorText } from './layout'
 
 /**
  * Where focus goes when the content a retry loaded replaces the failure while its button had focus: the page's main
- * content (`main#main-content`, focusable), else the page heading. Inside a dialog its own focus trap takes over.
+ * content (`main#main-content`, focusable), else the page heading, without scrolling. Inside a dialog or alert dialog its
+ * own focus trap takes over.
  */
 function focusAfterRetry(failure: HTMLElement) {
-  if (failure.closest('[role="dialog"]')) return
+  if (failure.closest('[role="dialog"], [role="alertdialog"]')) return
   const main = document.getElementById('main-content')
   if (main) {
-    main.focus()
+    main.focus({ preventScroll: true })
     return
   }
   const heading = document.querySelector<HTMLElement>('h1')
   if (!heading) return
   if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
-  heading.focus()
+  heading.focus({ preventScroll: true })
 }
 
 /**
