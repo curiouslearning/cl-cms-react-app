@@ -7,25 +7,43 @@ If the two conflict, the constitution wins.
 ## 1. Spec-Driven, AI-Assisted Development
 
 All feature work goes through **Spec Kit**. Do not write feature code until the spec, plan and task list exist. You
-may run the steps straight through to implement without stopping for a routine human review, but you MUST stop and
-ask on a real spec gap, contradiction, or product decision the spec can't settle. Reviewability comes from per-task
-commits, an independent QA verification pass, and human review of the PR or branch before merge (constitution
-Principle VIII).
+may run the steps straight through to implement without stopping for a routine human review. Answer the clarify and
+analyze questions yourself and record the answers in `spec.md`; stop and ask only on a real product decision (a gap or
+contradiction the specs can't settle). Reviewability comes from per-task commits, an independent review of every pull
+request, and human review of the PR or branch before merge (constitution Principle VIII).
 
 | Step | Skill                  | Output                                   | Required? |
 | ---- | ---------------------- | ---------------------------------------- | --------- |
 | 0    | `/speckit-constitution` | `.specify/memory/constitution.md`       | Only to amend principles |
 | 0    | Read `docs/specs/`     | The sections the change touches (§6)     | ✅ |
 | 1    | `/speckit-specify`     | `specs/<###-feature>/spec.md`            | ✅ |
-| 2    | `/speckit-clarify`     | Clarifications added to `spec.md`        | Recommended when anything is ambiguous |
+| 2    | `/speckit-clarify`     | Clarifications added to `spec.md` (you answer the questions) | Recommended when anything is ambiguous |
 | 3    | `/speckit-plan`        | `plan.md` (+ `research.md`, `data-model.md`, `contracts/`) | ✅ |
 | 4    | `/speckit-checklist`   | `checklists/*.md`                        | Optional |
 | 5    | `/speckit-tasks`       | `tasks.md`                               | ✅ |
-| 6    | `/speckit-analyze`     | Cross-artifact consistency report        | Recommended before implementing |
+| 6    | `/speckit-analyze`     | Cross-artifact consistency report; you answer its questions in `spec.md` | Recommended before implementing |
 | 7    | `/speckit-implement`   | Code + tests, **one commit per task**    | ✅ |
 | 8    | `/speckit-converge`    | Adds any remaining work to `tasks.md` as new tasks | Optional, after implementing |
-| 9    | QA verification        | Independent QA agent checks every acceptance criterion and re-runs `npm run verify` | ✅ |
+| 9    | Independent review     | Before the pull request merges into `develop`, a reviewer separate from the author (started by the session that started the work) checks every acceptance criterion and re-runs `npm run verify`; each finding becomes a task with its own commit | ✅ |
 | 10   | Human review           | A human reviews the PR or branch before merge | ✅ (the only required human stop) |
+
+### Order of work and branches
+
+- Roadmap feature → GitHub issue → read the four spec documents → Spec Kit plan → Spec Kit implement → update the spec
+  documents → pull request into `develop` → review, then merge → pull request from `develop` into `main` → feature map
+  updated. Assign the issue when work starts; it closes when the work is on `main`. Update the feature map at every
+  merge.
+- Cut each work branch from `develop`, in its own git worktree, named `<issue number>-<short-name>`. Spec Kit creates no
+  branch, so make the branch and worktree first and run Spec Kit inside the worktree. The pull request targets
+  `develop`; only `develop` is merged into `main`. Merge commits only; no squash, no rebase.
+- CI runs on pull requests into `develop` and into `main`. A pull request merges only when its checks are green (a rule
+  we follow; GitHub does not enforce it on either branch). Nothing is published or deployed from `develop`.
+- The pull request from `develop` into `main` gets a light final review and runs CI again. It merges only when the
+  checks are green and a person says so.
+- Merging several branches: one at a time. Merge `develop` into the branch, resolve the spec documents by keeping both
+  sides (higher version, every change-log line), let CI run again, then merge.
+- Machine load: at most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
+  foreground, with Jest at two workers (`--maxWorkers=2`).
 
 ### Rules for agents
 
@@ -36,7 +54,9 @@ Principle VIII).
 2. **One task at a time, in order.** Follow the dependency order in `tasks.md`. Tasks marked `[P]` may run in
    parallel, but each one still gets its own commit.
 3. **Test first.** For each user story, write the `it(...)` cases in the colocated `*.spec.tsx` file, run them, confirm
-   they fail, then implement.
+   they fail, then implement. Tests are never optional, whatever the Spec Kit tasks template says. A change that
+   removes code removes that code's tests in the same commit; the pull request says how many tests it added and
+   removed, and the TESTSPEC counts are updated to match.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
    task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. `npm run verify` must pass
    before every commit (fast mode excepted, §6). Never squash, amend or rewrite task commits before human review.
@@ -170,11 +190,12 @@ The product requirements (ids R-01…) are written once, in the API repo's
   feature folder; they cite the issue in the commit body, still need a
   `CHANGELOG.md` entry and still update the four documents when they change
   what those say.
-- Fast mode, only when the user asks for it: run lint, typecheck and the
-  spec files for the files a commit touches, add
-  `Gates (fast mode): <what was run>` to the commit body, and do not merge
-  until the four CI checks are green on the pull request. Otherwise `npm run verify` passes
-  before every commit.
+- Fast mode, only when the user asks for it: before each commit run lint,
+  typecheck and the spec files for the files the commit touches, and add
+  `Gates (fast mode): <what was run>` to the commit body. `npm run verify`
+  runs once at the end of the branch, before its pull request is opened. A
+  commit that changes only documents runs lint and the tests that read
+  those documents. Otherwise `npm run verify` passes before every commit.
 - Plans and task lists live in the feature folder only, not in an
   orchestration tool's own plan files (for example `.omc/plans`).
 - The full rules are in the constitution, "Living Specs (SDAD) and Spec
