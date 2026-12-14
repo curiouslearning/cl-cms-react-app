@@ -9,22 +9,24 @@ import { ApiError, errorMessage } from '@/shared/api'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { Muted } from '@/shared/ui/layout'
 
-import { PickCountContext } from './pickCount'
+import { PendingPickContext } from './pickCount'
 
-/** The picked node's heading (the panel's `h2`) with a line under it; focused once it loads after a pick in the tree. */
+/**
+ * The picked node's heading (the panel's `h2`) with a line under it. The first heading mounted after a pick in the
+ * tree takes focus; a heading already on screen when the pick happens (the previous node's) does not.
+ */
 export function DetailHeading({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
-  const picks = useContext(PickCountContext)
+  const pending = useContext(PendingPickContext)
   const heading = useRef<HTMLHeadingElement>(null)
   // Below `lg` the details sit under the tree (the page's layout), out of sight after a pick: bring them into view.
-  const stacked = useMediaQuery(useTheme().breakpoints.down('lg'))
-  // The pick this heading has handled: a change of layout later does not move focus again.
-  const handled = useRef(0)
+  const stacked = useMediaQuery(useTheme().breakpoints.down('lg'), { noSsr: true })
+  const first = useRef({ pending, stacked })
+  // On mount only: a later change of layout or a new pick does not move focus to this heading.
   useEffect(() => {
-    if (picks === 0 || handled.current === picks) return
-    handled.current = picks
+    if (!first.current.pending.take()) return
     heading.current?.focus({ preventScroll: true })
-    if (stacked) heading.current?.scrollIntoView({ block: 'start' })
-  }, [picks, stacked])
+    if (first.current.stacked) heading.current?.scrollIntoView({ block: 'start' })
+  }, [])
   return (
     <Stack sx={{ gap: 0.5, mb: 2 }}>
       <Typography ref={heading} tabIndex={-1} component="h2" variant="h2">
@@ -74,6 +76,11 @@ const isMissing = (error: unknown) => error instanceof ApiError && (error.status
 
 /** A detail that failed: "not in the library" when the pick names nothing (404 or 400), else the reason and "Try again". */
 export function DetailFailure({ error, notFound, onRetry }: { readonly error: unknown; readonly notFound: string; readonly onRetry: () => void }) {
+  const pending = useContext(PendingPickContext)
+  // A pick that ends here answers with this, not a heading: focus stays on the picked link.
+  useEffect(() => {
+    pending.take()
+  }, [pending])
   if (isMissing(error)) return <Muted>{notFound}</Muted>
   return <LoadFailure message={`Couldn't load the details: ${errorMessage(error)}`} onRetry={onRetry} retryLabel="Try again: load the details" />
 }

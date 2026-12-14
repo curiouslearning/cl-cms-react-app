@@ -108,6 +108,38 @@ describe('ActivityLibraryPage: the tree (Git Issue #46, US1)', () => {
     await waitFor(() => expect(within(details()).getByRole('heading', { level: 2, name: /Swahili/ })).toHaveFocus())
   })
 
+  it('keeps focus on the picked link while the new details load, not on the previous node\'s heading', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    render('/activity-library', 'contributor', mock)
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    const load = mock.api.activityLibrary.engine.bind(mock.api.activityLibrary)
+    let finish: () => void = () => undefined
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockImplementationOnce((slug) => new Promise((resolve) => (finish = () => resolve(load(slug)))))
+    const ftm = within(item('Feed The Monster')).getAllByRole('link', { name: 'Feed The Monster' })[0] as HTMLElement
+    await user.click(ftm)
+    await waitFor(() => expect(within(details()).queryByRole('heading', { level: 2, name: 'Word Garden' })).not.toBeInTheDocument())
+    expect(ftm).toHaveFocus()
+    finish()
+    await waitFor(() => expect(within(details()).getByRole('heading', { level: 2, name: 'Feed The Monster' })).toHaveFocus())
+  })
+
+  it('keeps focus on the picked link when its details fail or name nothing', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    render('/activity-library', 'contributor', mock)
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockRejectedValueOnce(new ApiError('Not found', 404))
+    const ftm = within(item('Feed The Monster')).getAllByRole('link', { name: 'Feed The Monster' })[0] as HTMLElement
+    await user.click(ftm)
+    expect(await within(details()).findByText('“feed-the-monster” isn’t in the activity library.')).toBeInTheDocument()
+    expect(ftm).toHaveFocus()
+  })
+
   it('leaves focus alone when the address opens a pick (first load)', async () => {
     render('/activity-library?engine=word-garden')
     const heading = await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('heading', { level: 2, name: 'Word Garden' })
