@@ -123,7 +123,7 @@ client while T007 removes `check`.
 - [X] T011 Update `docs/specs/UISPEC.md`: S20 (no "Asset requirements"), S22 (heading kept, removed note), S23 to S25
   (links), S34 (language assets link, the changes line), §6.1, §6.2 (redirect), §7.5 (the requirements screens in
   the check), the role tables; Status, Last updated, change-log line.
-- [ ] T012 Update `docs/specs/TESTSPEC.md`: inventory counts by grep, the rows of the new and changed specs, sections
+- [X] T012 Update `docs/specs/TESTSPEC.md`: inventory counts by grep, the rows of the new and changed specs, sections
   13, 22.1, 26, 32, 35, the pass count; Status, Last updated, change-log line.
 - [ ] T013 Update `CHANGELOG.md` under `## [Unreleased]` (Removed: the Asset requirements page; Changed: links;
   Added: tests), linking `specs/075-requirements-screens/`.
