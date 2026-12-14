@@ -61,8 +61,8 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
   })
 
   describe('ci.yml', () => {
-    it('runs on pull requests into main and pushes to main, and grants nothing at the workflow level', () => {
-      expect(ci.on).toEqual({ pull_request: { branches: ['main'] }, push: { branches: ['main'] } })
+    it('runs on pull requests into main or develop and pushes to main, and grants nothing at the workflow level', () => {
+      expect(ci.on).toEqual({ pull_request: { branches: ['main', 'develop'] }, push: { branches: ['main'] } })
       expect(ci.permissions).toEqual({})
     })
 
