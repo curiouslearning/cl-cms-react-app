@@ -47,6 +47,21 @@ describe('UsersPage (US8)', () => {
     expect(add.getByLabelText('Permission level')).toHaveValue('user')
   })
 
+  it('offers no role change or deactivation on the signed-in admin\'s own row (the API refuses both)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('Allowed users')).findByRole('table')
+    // The admin's email is also in the "Added by" column: their own row is the one it starts.
+    const ownRow = screen.getAllByRole('row').find((row) => row.querySelector('td')?.textContent === 'admin@curiouslearning.org')
+    if (!ownRow) throw new Error('no row for the signed-in admin')
+    const own = within(ownRow)
+    expect(own.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(own.queryByRole('button')).not.toBeInTheDocument()
+    expect(own.getByRole('cell', { name: 'Admin' })).toBeInTheDocument()
+    expect(own.getByText('You')).toBeInTheDocument()
+    // Everyone else's row keeps its controls.
+    expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })).toBeInTheDocument()
+  })
+
   it('changes a role', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('Allowed users')).findByRole('table')

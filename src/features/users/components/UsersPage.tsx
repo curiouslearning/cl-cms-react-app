@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
-import { roleLabel } from '@/features/auth'
+import { roleLabel, useCurrentUser } from '@/features/auth'
 import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
@@ -102,6 +102,8 @@ export function UsersPage() {
   const api = useApi()
   const confirm = useConfirm()
   const toast = useToast()
+  // The API refuses an admin's change of their own role and their own deactivation: their row offers neither.
+  const me = useCurrentUser().email
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
   // After a deactivation the row and its button are gone: focus goes to the list's title once the list is reloaded.
@@ -181,18 +183,22 @@ export function UsersPage() {
                 <TableRow key={u.id}>
                   <TableCell>{u.email}</TableCell>
                   <TableCell>
-                    <NativeSelect
-                      aria-label={`Role of ${u.email}`}
-                      compact
-                      value={u.role}
-                      onChange={(e) => void update(u, { role: roleOf(e.target.value) }, 'Role updated')}
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {roleLabel(r)}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                    {u.email === me ? (
+                      roleLabel(u.role)
+                    ) : (
+                      <NativeSelect
+                        aria-label={`Role of ${u.email}`}
+                        compact
+                        value={u.role}
+                        onChange={(e) => void update(u, { role: roleOf(e.target.value) }, 'Role updated')}
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {roleLabel(r)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Muted>{u.note ?? ''}</Muted>
@@ -201,9 +207,13 @@ export function UsersPage() {
                     <Muted>{u.addedBy ?? ''}</Muted>
                   </TableCell>
                   <TableCell>
-                    <Button variant="destructive" size="sm" aria-label={`Deactivate ${u.email}`} onClick={() => void deactivate(u)}>
-                      Deactivate
-                    </Button>
+                    {u.email === me ? (
+                      <Muted>You</Muted>
+                    ) : (
+                      <Button variant="destructive" size="sm" aria-label={`Deactivate ${u.email}`} onClick={() => void deactivate(u)}>
+                        Deactivate
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
