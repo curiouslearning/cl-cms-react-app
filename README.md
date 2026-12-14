@@ -201,7 +201,8 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 ## Deploying
 
 GitHub Actions (`.github/workflows/`) runs the quality gates on every pull request into `main` or `develop` (the same
-checks; they are required on `main` only, and nothing is published or deployed from `develop`). A merge to `main`
+checks, which must be green before a merge into either branch, though GitHub does not enforce it today; nothing is
+published or deployed from `develop`). A merge to `main`
 builds the web image (`Dockerfile`, spec 012) once, pushes `web:<commit>`, and opens a pull request on
 cl-cms-infra-tofu that pins it for the test VM; merging that deploys test. Only test deploys: dev and prod are
 placeholders that fail closed. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see

@@ -328,8 +328,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **CI on pull requests into `develop`** (Git Issue #38): `.github/workflows/ci.yml` now runs the same checks
-  (`verify`, `ci-scripts`, `workflows`, `image`) on pull requests into `develop` as on those into `main`. They stay
-  required on `main` only (branch protection is unchanged), pushes still trigger CI on `main` only, and nothing is
+  (`verify`, `ci-scripts`, `workflows`, `image`) on pull requests into `develop` as on those into `main`. They must be
+  green before a merge into `main` or `develop`, which GitHub does not enforce on either branch today; pushes still trigger CI on `main` only, and nothing is
   published or deployed from `develop`.
 
 - **Users: deactivate, and re-adding brings the same account back** ([spec](specs/047-user-deactivation/spec.md), Git

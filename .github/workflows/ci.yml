@@ -1,10 +1,11 @@
 # Checks for cl-cms-app (spec 011 US1; specs/014-env-pipeline). They run on pull requests into main or develop and on
-# pushes to main. verify, ci-scripts, workflows and image are the required status checks on main (branch protection,
-# set in the repository, not here; develop does not require them). On a push to main (a merged PR) two more jobs
-# follow: publish-image builds the web image once and pushes web:<sha> (Environment test, keyless), and
-# request-test-deploy opens the pin pull request on cl-cms-infra-tofu whose merge deploys test. Nothing is published or
-# deployed from a pull request or from develop. Nothing here deploys, and only test is ever built for. Shell lives in
-# scripts/ci/; this file only wires it. How it all fits: docs/deploy.md and cl-cms-infra-tofu docs/ENV-PIPELINE.md.
+# pushes to main. verify, ci-scripts, workflows and image must be green before a merge into main or develop
+# (constitution, fast-mode rule; Git Issue #38); GitHub does not enforce this on either branch today. On a push to main
+# (a merged PR) two more jobs follow: publish-image builds the web image once and pushes web:<sha> (Environment test,
+# keyless), and request-test-deploy opens the pin pull request on cl-cms-infra-tofu whose merge deploys test. Nothing
+# is published or deployed from a pull request or from develop. Nothing here deploys, and only test is ever built for.
+# Shell lives in scripts/ci/; this file only wires it. How it all fits: docs/deploy.md and cl-cms-infra-tofu
+# docs/ENV-PIPELINE.md.
 name: CI
 
 on:
