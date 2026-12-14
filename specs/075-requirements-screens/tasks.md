@@ -120,7 +120,7 @@ client while T007 removes `check`.
 - [X] T010 Update `docs/specs/DEVSPEC.md`: the route table (redirect), the client table (no `check`), section 18
   (activity library link to Language assets), section 19 (no Check page, the links), the a11y line; Status, Last
   updated, change-log line.
-- [ ] T011 Update `docs/specs/UISPEC.md`: S20 (no "Asset requirements"), S22 (heading kept, removed note), S23 to S25
+- [X] T011 Update `docs/specs/UISPEC.md`: S20 (no "Asset requirements"), S22 (heading kept, removed note), S23 to S25
   (links), S34 (language assets link, the changes line), §6.1, §6.2 (redirect), §7.5 (the requirements screens in
   the check), the role tables; Status, Last updated, change-log line.
 - [ ] T012 Update `docs/specs/TESTSPEC.md`: inventory counts by grep, the rows of the new and changed specs, sections
