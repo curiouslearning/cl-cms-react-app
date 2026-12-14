@@ -84,7 +84,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           </Field>
         </FieldGrid>
         <Row>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" aria-disabled={busy || undefined}>
             Add user
           </Button>
         </Row>

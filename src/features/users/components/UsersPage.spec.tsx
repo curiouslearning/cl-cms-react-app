@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
@@ -104,10 +104,11 @@ describe('UsersPage (US8)', () => {
     const card = await region('Add user')
     await userEvent.type(card.getByLabelText('Email'), 'new@partner.org')
     const button = card.getByRole('button', { name: 'Add user' })
-    fireEvent.click(button)
-    fireEvent.click(button)
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
     expect(add).toHaveBeenCalledTimes(1)
-    expect(button).toBeDisabled()
+    expect(button).toHaveFocus()
     finish()
     expect(await screen.findByText('User added')).toBeInTheDocument()
   })
