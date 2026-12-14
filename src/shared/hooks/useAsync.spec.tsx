@@ -87,4 +87,36 @@ describe('useAsync', () => {
     await act(async () => slow.resolve('stale'))
     expect(screen.queryByText('stale')).not.toBeInTheDocument()
   })
+
+  it('reload answers a promise that settles once the new data (or error) is shown', async () => {
+    let n = 0
+    const next = deferred<string>()
+    const load = () => {
+      n += 1
+      return n === 1 ? Promise.reject(new Error('down')) : next.promise
+    }
+    let settled = false
+    function Probe() {
+      const result = useAsync(load, [])
+      const retry = () =>
+        void result.reload().then(() => {
+          settled = true
+        })
+      return (
+        <>
+          <p>{result.status === 'ready' ? result.data : result.status}</p>
+          <button type="button" onClick={retry}>
+            Retry
+          </button>
+        </>
+      )
+    }
+    render(<Probe />)
+    expect(await screen.findByText('error')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(settled).toBe(false)
+    await act(async () => next.resolve('back'))
+    expect(settled).toBe(true)
+    expect(screen.getByText('back')).toBeInTheDocument()
+  })
 })
