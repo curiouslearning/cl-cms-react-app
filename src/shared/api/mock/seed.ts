@@ -24,7 +24,7 @@ import { addSchemaBuilderDemo } from './seedApps'
 // top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 
-/** Mock "now" used by the seed: the delivery status reads "3 days ago" for the last publish. */
+/** Mock "now" used by the seed. */
 export const SEED_NOW = '2026-09-30T09:00:00.000Z'
 
 export const MOCK_EMAILS = {
