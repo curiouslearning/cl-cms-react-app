@@ -21,8 +21,8 @@
 
 ## R3. Links of the screens that stay
 
-- **Decision**: S23 and S24 "Back to results" become "Activity library" to `/activity-library?engine=<e>[&book=<b>]`;
-  S25 "Asset requirements" becomes "Activity library" to `/activity-library`; S34's language tier gets
+- **Decision**: S23 and S24 "Back to results" become "Back to the activity library" to `/activity-library?engine=<e>[&book=<b>]`;
+  S25 "Asset requirements" becomes "Back to the activity library" to `/activity-library`; S34's language tier gets
   "<name>'s language assets" to `/inventory/requirements/language-assets?language=<code>`.
 - **Rationale**: S34 is where staff reach these screens now; features link by path (the upload feature already writes
   the versions path out).

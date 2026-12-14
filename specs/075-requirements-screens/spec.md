@@ -71,11 +71,11 @@ allows); each answer is an assumption a reviewer can overturn.
 - Q: What happens to the old `/inventory/requirements` address? → A: It redirects to `/activity-library`, keeping
   `engine`, `book` and `language` from the old query, and replaces the history entry, as the other retired pages do
   (UISPEC §6.2).
-- Q: Where do "Back to results" on S23 and S24 go, now that the results page is gone? → A: A link "Activity library"
+- Q: Where do "Back to results" on S23 and S24 go, now that the results page is gone? → A: A link "Back to the activity library"
   to the game's or the book's node on S34 (`/activity-library?engine=…&book=…`), where S23 is linked from.
 - Q: How is S25 reached once S22 (its only way in) is gone? → A: From a language tier on S34: a link
   "<name>'s language assets" (to `/inventory/requirements/language-assets?language=<code>`) under the library check.
-  S25's own link "Asset requirements" becomes "Activity library".
+  S25's own link "Asset requirements" becomes "Back to the activity library".
 - Q: Does Content versions keep a button to the requirements? → A: No. Its "Asset requirements" button is removed;
   the activity library is in the menu and links to the screens that stay.
 - Q: The S22 check could check any language in the languages list; S34 checks a language only where it has versions
@@ -90,6 +90,9 @@ allows); each answer is an assumption a reviewer can overturn.
 - Q: Who sees the new "<name>'s language assets" link on a language tier, and when? → A: Every role, on every
   language tier whose details load (Language assets is open to every role and informs only); not when the details
   fail or name nothing.
+- Q: The sidebar's menu item is also named "Activity library"; may the screens' own link share the name? → A: No: two
+  links with one name and different targets are ambiguous to a screen reader (and to tests). The screens' links are
+  named "Back to the activity library" (found while implementing T003).
 
 ### Analyze, 2026-12-14
 
@@ -152,17 +155,17 @@ language tier they open the language's asset set. Each of those screens leads ba
 **Why this priority**: without it the screens that stay would link to a page that no longer exists, and Language
 assets would have no way in.
 
-**Independent Test**: from S34 open a language's assets; from S23 and S24 follow "Activity library".
+**Independent Test**: from S34 open a language's assets; from S23 and S24 follow "Back to the activity library".
 
 **Acceptance Scenarios**:
 
 1. **Given** any role and a language tier picked on the activity library, **When** the details show, **Then** a link
    "<name>'s language assets" opens Language assets for that language.
-2. **Given** Requirement versions of a game or a book, **When** the person follows "Activity library", **Then** the
+2. **Given** Requirement versions of a game or a book, **When** the person follows "Back to the activity library", **Then** the
    activity library opens at that game or book.
-3. **Given** Edit requirements of a game or a book with nothing edited, **When** the admin follows "Activity library",
+3. **Given** Edit requirements of a game or a book with nothing edited, **When** the admin follows "Back to the activity library",
    **Then** the activity library opens at that game or book; with unsaved edits it asks "Discard your changes?" first.
-4. **Given** Language assets for a language, **When** the person follows "Activity library", **Then** the activity
+4. **Given** Language assets for a language, **When** the person follows "Back to the activity library", **Then** the activity
    library opens.
 
 ---
@@ -255,9 +258,9 @@ screens that stay.
 - **FR-004**: The client MUST NOT keep calls only the removed page used (`requirements.check`), nor its helpers;
   their tests go with them.
 - **FR-005**: A language tier on the activity library MUST link to Language assets for that language.
-- **FR-006**: Requirement versions and Edit requirements MUST link "Activity library" to their game's or book's node
+- **FR-006**: Requirement versions and Edit requirements MUST link "Back to the activity library" to their game's or book's node
   instead of "Back to results"; Edit requirements keeps asking before it leaves unsaved edits.
-- **FR-007**: Language assets MUST link "Activity library" instead of "Asset requirements".
+- **FR-007**: Language assets MUST link "Back to the activity library" instead of "Asset requirements".
 - **FR-008**: Requirement versions MUST have a colocated spec covering User Story 3.
 - **FR-009**: `src/app/a11y.spec.tsx` MUST check Requirement versions for every role and Edit requirements for an
   admin (and its not-authorized screen for a user), with zero violations; Language assets stays checked.

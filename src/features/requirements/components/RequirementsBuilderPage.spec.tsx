@@ -14,7 +14,7 @@ import { RequirementsBuilderPage } from './RequirementsBuilderPage'
 const ENGINE = 'feed-the-monster'
 const BUILDER = `/inventory/requirements/${ENGINE}/edit`
 const VERSIONS = `/inventory/requirements/${ENGINE}/versions`
-const RESULTS = `/inventory/requirements?engine=${ENGINE}`
+const ACTIVITY_LIBRARY = `/activity-library?engine=${ENGINE}`
 
 /** The signed-in shell's pieces the guard works with: the sidebar, the guard's provider, `main` and a browser router. */
 function Shell() {
@@ -108,8 +108,8 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
 
   it('leaves at once while nothing is edited', async () => {
     await openBuilder()
-    await userEvent.click(screen.getByRole('link', { name: 'Back to results' }))
-    await waitFor(() => expect(here()).toBe(RESULTS))
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the activity library' }))
+    await waitFor(() => expect(here()).toBe(ACTIVITY_LIBRARY))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
@@ -127,6 +127,14 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Versions' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(here()).toBe(VERSIONS))
+  })
+
+  it('asks before "Back to the activity library" leaves unsaved edits, and opens the game on the activity library on Discard (Git Issue #75)', async () => {
+    await openBuilder()
+    await edit()
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the activity library' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(here()).toBe(ACTIVITY_LIBRARY))
   })
 
   it('asks before a sidebar link leaves unsaved edits, and opens the section on Discard', async () => {

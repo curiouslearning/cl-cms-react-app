@@ -103,6 +103,16 @@ describe('RequirementVersionsPage (piece 11, D3; Git Issue #75, US3)', () => {
   })
 
   it.each([
+    ['', `/activity-library?engine=${ENGINE}`],
+    ['?book=the-fox', `/activity-library?engine=${ENGINE}&book=the-fox`],
+  ])('links "Back to the activity library" to the game or the book (%s) on the activity library (Git Issue #75)', async (query, href) => {
+    renderPage(createMockApi({ signedInAs: 'user' }), `/inventory/requirements/${ENGINE}/versions${query}`)
+    await screen.findByRole('heading', { level: 1, name: 'Requirement versions' })
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute('href', href)
+    expect(screen.queryByRole('link', { name: 'Back to results' })).not.toBeInTheDocument()
+  })
+
+  it.each([
     ['admin', 'Activate it below to check against it.'],
     ['user', 'An admin can activate it.'],
   ] as const)('tells %s that a version from an uploaded ZIP isn’t used yet', async (role, ending) => {
