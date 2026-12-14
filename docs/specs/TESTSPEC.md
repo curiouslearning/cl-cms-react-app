@@ -1,6 +1,6 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.10 (CI on pull requests into develop) · **Last updated:** 2026-12-14
+**Status:** v0.11 (workflow rules) · **Last updated:** 2026-12-14
 **Trace targets:** PRD v0.6 · DEVSPEC v0.10 · UISPEC v0.7
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
@@ -145,11 +145,17 @@ and concurrency above (section 12).
   expected to get a `jest-axe` check (`AGENTS.md` §3).
 - **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the one exception to running `verify` before a
   commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
-  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` then runs in CI, and the pull
-  request does not merge until the four required checks are green on its head.
+  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs once at the end of the
+  branch, before its pull request is opened. A commit that changes only documents runs lint and the tests that read
+  those documents.
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
-- **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green.
+- **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A pull
+  request into `develop` is also reviewed by a reviewer separate from its author; the pull request from `develop`
+  into `main` gets a light final review, runs the checks again, and merges only when a person says so (constitution,
+  "Development Workflow & Quality Gates").
+- **Removed code:** a change that removes code removes that code's tests in the same commit; its pull request says how
+  many tests it added and removed, and this document's counts are updated to match.
 - **Coverage:** at least 80% on statements, branches, functions and lines, the API's floor (spec 076). The floor is
   in `jest.config.js` and applies whenever coverage is collected, so `npm run test:coverage` and `verify` fail below
   it; `npm test` and a partial run with no coverage are not held to it. The figures are also recorded in each
@@ -590,3 +596,4 @@ of these checks has a matching R-id.
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): counts and rows for the new and changed specs (start-up failure, retry, unsaved-edit guard, language form page, wording, picker refresh, README checks).
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047, 053 and 076: the inventory recounted by grep for the merged tree (240 files, 2219 blocks, 127 `it.each`), the layout, inventory, upload, apps, publish, tokens and users rows for the merged specs (no delivery banner rows), and the pass count of the merge's gates.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 5 says `ci.yml` also runs on pull requests into `develop`, with the checks green before a merge into `main` or `develop` (GitHub does not enforce it today) and no image published and no deploy requested from a pull request or from `develop`.
+- 2026-12-14 — George Dzavashvili — Workflow rules (Git Issue #38): section 6 gives fast mode's `verify` once at the end of the branch, the gate for a documents-only commit, the reviews before `develop` and `main`, and the tests removed with removed code.
