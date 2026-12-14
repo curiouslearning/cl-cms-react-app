@@ -13,6 +13,7 @@ are placeholders that fail closed.
 | Push to `main` | `ci.yml` (the same checks) → `publish-image` (`scripts/ci/publish-image.sh`: `web:<sha>` in cms-test mode, built once per commit, digest recorded) → `request-test-deploy` (`scripts/ci/request-test-deploy.sh`: a pin pull request on cl-cms-infra-tofu; its merge deploys test and tags the image `tested-<sha>`) | `publish-image`: Environment `test` (keyless WIF: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PUBLISHER_SERVICE_ACCOUNT` (the registry-writer-only publisher), `AR_REPO`). `request-test-deploy`: Environment `test` (the same main-only one), repo variable `INFRA_REPO`, **Environment secret** `INFRA_REPO_TOKEN` of `test` (not a repo secret, so no other branch's workflow can read it) |
 | By hand | `dev.yml`: placeholder, fails closed | none |
 
+- A pull request whose base is changed to `develop` or `main` gets no run until its next push or a re-run.
 - Build settings stay committed per mode (`.env.cms-test`, `.env.cms-prod`; [env.README.md](../env.README.md)).
   `scripts/ci/build.sh test|prod` checks them and the bundle; the image is built with `BUILD_MODE=cms-test` (same
   origin). Prod will take the same image once `.env.cms-prod` is same-origin too (specs/014-env-pipeline, follow-up 2).
