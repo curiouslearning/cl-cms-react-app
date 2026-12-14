@@ -223,6 +223,14 @@ describe('ActivityLibraryPage: an engine (Git Issue #46, US2)', () => {
     expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByText('“nope” isn’t in the activity library.')).toBeInTheDocument()
   })
 
+  it('treats the API\'s 400 for an engine in the address like a 404: not in the library, and no "Try again"', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    jest.spyOn(mock.api.activityLibrary, 'engine').mockRejectedValue(new ApiError('Invalid engine slug', 400))
+    render('/activity-library?engine=Bad%20Slug', 'contributor', mock)
+    expect(await within(await screen.findByRole('complementary', { name: 'Details' })).findByText('“Bad Slug” isn’t in the activity library.')).toBeInTheDocument()
+    expect(within(details()).queryByRole('button', { name: 'Try again: load the details' })).not.toBeInTheDocument()
+  })
+
   it('shows why a detail failed to load, and loads it on "Try again"', async () => {
     const user = userEvent.setup()
     const mock = createMockApi({ signedInAs: 'contributor' })
