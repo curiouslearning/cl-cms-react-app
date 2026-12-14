@@ -85,7 +85,6 @@ const at = (day: number) => `2026-09-${String(day).padStart(2, '0')}T10:00:00.00
 const itemId = (index: number) => `item-${String(index + 1).padStart(3, '0')}`
 
 function item(seed: ItemSeed, index: number): ItemRecord {
-  const promoted = seed.status === 'production'
   return {
     id: itemId(index),
     kind: seed.kind,
@@ -99,10 +98,6 @@ function item(seed: ItemSeed, index: number): ItemRecord {
     versionNotes: seed.notes ?? '',
     createdAt: at(seed.day),
     uploadedBy: MOCK_EMAILS.contributor,
-    promotedAt: promoted ? at(seed.day + 1) : null,
-    promotedBy: promoted ? MOCK_EMAILS.user : null,
-    demotedAt: null,
-    demotedBy: null,
   }
 }
 

@@ -354,10 +354,6 @@ function addItem(
     versionNotes: versionNotes.trim(),
     createdAt: rt.nowIso(),
     uploadedBy: rt.actor(),
-    promotedAt: null,
-    promotedBy: null,
-    demotedAt: null,
-    demotedBy: null,
   }
   rt.db.items.push(record)
   return toInventoryItem(rt.db, record)

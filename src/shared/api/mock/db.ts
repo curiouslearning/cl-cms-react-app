@@ -53,10 +53,6 @@ export interface ItemRecord {
   versionNotes: string
   readonly createdAt: string
   readonly uploadedBy: string | null
-  promotedAt: string | null
-  promotedBy: string | null
-  demotedAt: string | null
-  demotedBy: string | null
 }
 
 /** What the mock stores of a language; `allowedTransitions` and `counts` are derived on every read. */
