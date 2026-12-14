@@ -119,8 +119,7 @@ Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests 
 `.github/workflows/ci.yml` runs on pull requests into `main` or `develop` and on pushes to `main`. A pull request into
 `develop` runs the same checks, which must be green before a merge into `main` or `develop` (section 6; GitHub does
 not enforce it on either branch today). No image is published and no deploy is requested from a pull request
-or from `develop` (`src/app/workflows.spec.ts` asserts the triggers). A newer push to the same pull
-request cancels the older run; runs on `main` are never cancelled. Workflow-level permissions are empty.
+or from `develop`. A newer push to the same pull request cancels the older run; runs on `main` are never cancelled. Workflow-level permissions are empty.
 
 | Job | Trigger | Does | Required check |
 |---|---|---|---|
