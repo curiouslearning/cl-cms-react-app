@@ -77,6 +77,8 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         const index = rt.db.users.findIndex((u) => u.email === email)
         const current = rt.db.users[index]
         if (!current) throw notFound('User not found')
+        // As the API: admins cannot demote themselves, which could lock the last admin out of user management.
+        if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
         const next = { ...current, ...(patch.role ? { role: patch.role } : {}) }
         rt.db.users[index] = next
         return next

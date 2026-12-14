@@ -87,6 +87,16 @@ describe('mock API: users', () => {
     await expect(api.users.remove('admin@curiouslearning.org')).rejects.toMatchObject({ status: 400 })
   })
 
+  it('refuses an admin\'s change of their own role away from admin (400), as the API does, and keeps it', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await expect(api.users.update('admin@curiouslearning.org', { role: 'user' })).rejects.toMatchObject({
+      status: 400,
+      message: 'You cannot change your own admin role',
+    })
+    expect((await api.users.list()).find((u) => u.email === 'admin@curiouslearning.org')).toMatchObject({ role: 'admin' })
+    expect(await api.users.update('admin@curiouslearning.org', { role: 'admin' })).toMatchObject({ role: 'admin' })
+  })
+
   it('refuses Google sign-in for a deactivated user (spec 047)', async () => {
     const { api, controls } = createMockApi({ provider: 'firebase', signedInAs: 'admin' })
     await api.users.remove('reviewer@partner.org')
