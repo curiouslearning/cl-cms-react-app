@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { errorMessage, useApi } from '@/shared/api'
@@ -11,6 +12,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 import { readPick } from '../model/activityLibrary'
 import { ActivityDetail } from './ActivityDetail'
 import { ActivityTree } from './ActivityTree'
+import { PickCountContext } from './pickCount'
 
 /**
  * Git Issue #46 (F6): every game in three tiers (engine, book, language) beside the detail of the picked node. Read
@@ -21,6 +23,8 @@ export function ActivityLibraryPage() {
   const [search] = useSearchParams()
   const pick = readPick(search)
   const tree = useAsync(() => api.activityLibrary.tree(), [api])
+  // Picks made in the tree: the details' heading takes focus after one, not after a pick read from the address.
+  const [picks, setPicks] = useState(0)
 
   return (
     <>
@@ -47,11 +51,15 @@ export function ActivityLibraryPage() {
           })}
           list={
             <SectionCard title="Games" padding="compact">
-              <ActivityTree engines={tree.data.engines} current={pick} />
+              <ActivityTree engines={tree.data.engines} current={pick} onPick={() => setPicks((n) => n + 1)} />
             </SectionCard>
           }
           detailLabel="Details"
-          detail={<ActivityDetail pick={pick} />}
+          detail={
+            <PickCountContext.Provider value={picks}>
+              <ActivityDetail pick={pick} />
+            </PickCountContext.Provider>
+          }
         />
       )}
     </>

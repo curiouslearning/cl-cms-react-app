@@ -98,6 +98,53 @@ describe('ActivityLibraryPage: the tree (Git Issue #46, US1)', () => {
     expect(within(tree()).getByRole('link', { name: 'Word Garden' })).not.toHaveAttribute('aria-current')
   })
 
+  it('moves focus to the picked node\'s heading once its details load, after a pick in the tree', async () => {
+    const user = userEvent.setup()
+    render()
+    await screen.findByRole('region', { name: 'Games' })
+    await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })).toHaveFocus()
+    await user.click(within(item('Feed The Monster')).getByRole('link', { name: 'Swahili (sw)' }))
+    await waitFor(() => expect(within(details()).getByRole('heading', { level: 2, name: /Swahili/ })).toHaveFocus())
+  })
+
+  it('leaves focus alone when the address opens a pick (first load)', async () => {
+    render('/activity-library?engine=word-garden')
+    const heading = await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('heading', { level: 2, name: 'Word Garden' })
+    expect(heading).not.toHaveFocus()
+  })
+
+  it('scrolls the picked node\'s heading into view when the tree and the details are stacked (narrow screens)', async () => {
+    const user = userEvent.setup()
+    const scrollIntoView = jest.fn()
+    const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView') }
+    // Every max-width query matches: the layout below `lg`, where the tree and the details are stacked.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    try {
+      render()
+      await screen.findByRole('region', { name: 'Games' })
+      await user.click(within(tree()).getByRole('link', { name: 'Word Garden' }))
+      const heading = await within(details()).findByRole('heading', { level: 2, name: 'Word Garden' })
+      await waitFor(() => expect(heading).toHaveFocus())
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(heading)
+    } finally {
+      window.matchMedia = original.matchMedia
+      if (original.scroll) Object.defineProperty(Element.prototype, 'scrollIntoView', original.scroll)
+      else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
   it('offers no control that changes data, for any role', async () => {
     for (const role of ['admin', 'user', 'contributor'] as const) {
       const view = render('/activity-library', role)

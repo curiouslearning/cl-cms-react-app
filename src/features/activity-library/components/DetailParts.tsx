@@ -1,17 +1,33 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
+import { useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import { useId, type ReactNode } from 'react'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useContext, useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { errorMessage, isNotFound } from '@/shared/api'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { Muted } from '@/shared/ui/layout'
 
-/** The picked node's heading (the panel's `h2`) with a line under it. */
+import { PickCountContext } from './pickCount'
+
+/** The picked node's heading (the panel's `h2`) with a line under it; focused once it loads after a pick in the tree. */
 export function DetailHeading({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
+  const picks = useContext(PickCountContext)
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Below `lg` the details sit under the tree (the page's layout), out of sight after a pick: bring them into view.
+  const stacked = useMediaQuery(useTheme().breakpoints.down('lg'))
+  // The pick this heading has handled: a change of layout later does not move focus again.
+  const handled = useRef(0)
+  useEffect(() => {
+    if (picks === 0 || handled.current === picks) return
+    handled.current = picks
+    heading.current?.focus({ preventScroll: true })
+    if (stacked) heading.current?.scrollIntoView({ block: 'start' })
+  }, [picks, stacked])
   return (
     <Stack sx={{ gap: 0.5, mb: 2 }}>
-      <Typography component="h2" variant="h2">
+      <Typography ref={heading} tabIndex={-1} component="h2" variant="h2">
         {title}
       </Typography>
       {children}
