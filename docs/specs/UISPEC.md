@@ -584,8 +584,10 @@ the page does not use it.
 
 - No control changes anything: the only buttons are the retry buttons and the failing-items toggles. Changes are made
   on S20, S9 and S22 to S24, which stay until Git Issue #75 retires the requirements screens.
-- Focus: after the person picks a node, focus moves to the detail's h2 (and, one column below `lg`, the detail scrolls
-  into view). Opening the page on an address that already names a node leaves focus where it is.
+- Focus: after the person picks a node, focus stays on the picked link while the details load, then moves to the new
+  detail's h2 (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
+  When the details fail or name nothing, focus stays on the picked link. Opening the page on an address that already
+  names a node leaves focus where it is.
 
 **Acceptance criteria**
 
@@ -595,8 +597,9 @@ the page does not use it.
   show.
 - AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
 - AC4. Given any role, then the page has no control that changes data.
-- AC5. Given the tree, when the person picks a node, then focus is on the detail's heading; given the page opened on a
-  node's address, then focus does not move.
+- AC5. Given the tree, when the person picks a node, then focus is on the detail's heading once it loads, or stays on
+  the picked link if the details fail or name nothing; given the page opened on a node's address, then focus does not
+  move.
 
 ### S13. Game library (`src/features/apps/components/AppListPage.tsx`)
 
@@ -875,7 +878,7 @@ floor)"), "Audio required" ("Yes, blocking" / "Yes, as a warning"), "Longest tex
 empty for no limit)", "Too long is", "Most stones (words only, empty for no limit)", "Too many stones is". Then "Add
 rule"; a field "Note (what changed and why)"; a card "Dry run" ("Checks this unsaved list against one language.
 Nothing is stored.", a language select, "Run dry run", result table); and "Save as new version", "Download as
-asset-requirements.json", "Import a file". With invalid fields: "Fix the fields with an error message first." Toasts:
+asset-requirements.json", "Import a file" (a button that opens the file picker). With invalid fields: "Fix the fields with an error message first." Toasts:
 "Saved version <n>, now active" or "… Activate it on the versions page to use it", "Imported as version <n>", "Same
 rules as version <n>: nothing saved", "That file is not JSON".
 
@@ -1024,7 +1027,8 @@ nobody changes or deactivates their own account here (the mock also refuses a ch
 change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
 message when an add fails (an email already on the list). After an add the form empties ("Permission level" back to
 "User"). "Add user" is `aria-disabled` while an add is in flight, and a second press sends nothing; a "Deactivate"
-pressed while a deactivation is in flight neither asks nor sends. Deactivate asks "Deactivate user "<email>"?" with "They will
+pressed while a deactivation is in flight neither asks nor sends: from the confirmation to the answer the busy row's
+button reads "Deactivating…" and every "Deactivate" is `aria-disabled`. Deactivate asks "Deactivate user "<email>"?" with "They will
 no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate";
 afterwards focus moves to the "Allowed users" heading. A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
 deactivated users (the API does not return them).
@@ -1124,9 +1128,12 @@ upload-only tokens. They can reserve slugs and upload on S26.
   before its own links ("Back to app", "Versions", "Back to results"), the sidebar or navigation drawer, or the
   browser's Back and Forward leave it (`src/shared/ui/unsaved-changes.tsx`). Choosing the address already shown does
   not ask. The breadcrumb has no links. Closing or reloading the tab gets the browser's `beforeunload` prompt.
-  - A second Back while the question is open keeps the page and the question. "Discard" after Back leaves the page,
-    to the CMS home page when the page was the tab's first, and the tab then closes or reloads without the browser's
-    prompt.
+  - "Discard" after Back leaves the page, to the CMS home page when the page was the tab's first (or when the page is
+    still showing a moment later), and the tab then closes or reloads without the browser's prompt. This holds after
+    a reload of the edited page and after Forward back onto it.
+  - A second Back while the question is open is meant to keep the page and the question. This is checked in jsdom
+    only and not verified in real browsers: a browser may skip the guard entry the page re-adds during Back (Chrome's
+    history-manipulation intervention without a user gesture), and then the second Back leaves the page.
   - A Ctrl, Cmd, Shift or Alt click, or a middle click, on a sidebar link is left to the browser (a new tab or window)
     and does not ask.
   - Leaving after a save (for example to the versions page) leaves no extra entry behind: one Back returns to the
@@ -1139,8 +1146,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - Load failures inside a page use `LoadFailure` (`src/shared/ui/load-failure.tsx`): the message as an alert and a
   "Try again" button whose name says what is retried. While the retry runs the button says "Trying again…", is
   `aria-disabled` and ignores presses; when the content replaces the failure while the button had focus, focus moves
-  to the main content (`main#main-content`), or to the page's h1 where there is none. Inside a dialog the dialog's
-  own focus handling applies.
+  to the main content (`main#main-content`), or to the page's h1 where there is none, without scrolling the page.
+  Inside a dialog or alert dialog the dialog's own focus handling applies.
 - Action failures appear as an error toast or as red text next to the action. Form validation shows inline in red.
 - A session that ends mid-visit returns the person to S1 with the expired notice, remembering the page.
 - Section crashes and failed downloads use S4; failures outside a section use S3; an unreachable server uses S2.
@@ -1276,4 +1283,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 047: both sides kept; no screen changed by the merge.
 - 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure page, retry on Content versions, Upload and Users, unsaved-edit guard on the sidebar and Back, the language form as its own page, and corrected wording.
 - 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047 and 053: S29 keeps "Deactivate" and gains the role names and "Try again".
-- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #46, #47, #53, #77): S3's start-up failure takes focus and names the tab (rendered by `boot()`), S14's "already linked" message survives a failed reload, S16 and §7.3 say the schema builder's sidebar and Back ask and how the guard treats a second Back, Discard on the first entry, modified clicks and leaving after a save, §7.4's "Trying again…" and focus after a retry, S29's own row, focus after a deactivation, form reset and in-flight guards, and S34's focus after a pick and 400 as not found.
+- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #46, #47, #53, #77): S3's start-up failure takes focus and names the tab (rendered by `boot()`), S14's "already linked" message survives a failed reload, S16 and §7.3 say the schema builder's sidebar and Back ask and how the guard treats a second Back, Discard on the first entry, modified clicks and leaving after a save, §7.4's "Trying again…" and focus after a retry, S29's own row, focus after a deactivation, form reset and in-flight guards, S34's focus after a pick (kept on the picked link while loading and on failure) and 400 as not found; following the review of PR #31, §7.3 also says Discard leaves after a reload or Forward onto the page and that the second-Back hold is not verified in real browsers, §7.4 focuses without scrolling and leaves alert dialogs alone, S24's "Import a file" is a button, and S29 shows "Deactivating…".
