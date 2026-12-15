@@ -130,6 +130,49 @@ client while T007 removes `check`.
 - [X] T014 Generate `specs/075-requirements-screens/test-plan.md` from `.specify/templates/test-plan-template.md`
   (traceability of every acceptance scenario, coverage and `verify` results, the open question as a known gap).
 
+## Phase 7: Review changes of 2026-12-15 (the check path, US6, and the review's nits)
+
+The independent review of PR #34 asked for changes, and George Dzavashvili decided in chat on 2026-12-15 to keep a
+check path (spec.md, Session 2026-12-15). Each task is red first and its own commit.
+
+- [ ] T015 [US6] Restore `RequirementsApi.check(scope, language)` in `src/shared/api/CmsApi.ts`,
+  `src/shared/api/http/requirements.ts` (`GET <scope>/check?language=`) and `src/shared/api/mock/requirements.ts`
+  (signed-in; 404 for an unknown game, book or language), as it was at `6be477e`. Tests first: the
+  `requirements.check` row in `src/shared/api/http/createHttpApi.spec.ts` (149 members, 141 requests), a game's and a
+  book's check in `src/shared/api/http/requirements.spec.ts`, and the mock's check in
+  `src/shared/api/mock/requirements.spec.ts` (FR-004, FR-012).
+- [ ] T016 [US6] The check path on the activity library: a part "Check a language" (select of the pickable languages,
+  opening that language's node) on `EngineDetail.tsx` and `BookDetail.tsx`; `LanguageDetail.tsx` shows the
+  requirements check when the node has no versions (after its "No “<code>” versions…" line) or its tier has no per-app
+  check; `LibraryCheck.tsx` takes the shared shape and `checkFromRequirements` in `model/activityLibrary.ts` maps a
+  `RequirementCheck` to it. Tests first in `ActivityLibraryPage.spec.tsx` (each role; a language with no versions;
+  a tier without an app; no list; unknown language; failure with "Try again"; axe) and `activityLibrary.spec.ts`
+  (the mapping) (US6 AC1 to AC5).
+- [ ] T017 [US1] An old link with only `language` opens Language assets for that language:
+  `src/app/pages/RequirementsRedirect.tsx`. Test first in `RequirementsRedirect.spec.tsx` (US1 AC5; review nit 2).
+- [ ] T018 [US2] Language assets' "Back to the activity library" returns to the node the person came from:
+  `languageAssetsPath(code, engine, book)` in `model/activityLibrary.ts` carries `engine` and `book`;
+  `LanguageAssetsPage.tsx` builds the back link from `engine`, `book` and the language in its address, keeping them
+  when the language changes. Tests first in `ActivityLibraryPage.spec.tsx`, `activityLibrary.spec.ts` and
+  `LanguageAssetsPage.spec.tsx` (US2 AC4; review nit 3).
+- [ ] T019 Test the editor's dry run in `RequirementsBuilderPage.spec.tsx`: an admin picks a language, runs the dry
+  run of the unsaved list and reads the per-rule result (FR-013; review nit 4).
+- [ ] T020 `RequirementVersionsPage.spec.tsx`'s `renderPage` passes `requireSession: true` instead of an unused
+  `role: 'admin'` (the role comes from the mock's controls) (review nit 6).
+- [ ] T021 Reword the leftover "POC (CLT-129)" comments in `src/shared/api/types.ts`, `uploadRules.ts`,
+  `UploadCards.tsx`, `http/uploads.ts`, `mock/catalog.ts` and `requirements/model/requirements.ts` (review nit 7).
+- [ ] T022 Update `docs/specs/PRD.md` (v0.9): section 4's note and the R-27 row (the check path; R-27 fully met for
+  every role); Status, Last updated, change-log line.
+- [ ] T023 Update `docs/specs/DEVSPEC.md` (v0.14): the client table (`check` back), section 17.1 (the check path, the
+  language-assets link with the pick), section 19 and the redirect row (language only); Status, Last updated,
+  change-log line.
+- [ ] T024 Update `docs/specs/UISPEC.md` (v0.10): S34 (the check part, the node without versions, the notes), S24
+  (the sidebar and Back ask; the breadcrumb is not a link; review nit 5), S25 (the back link), §6.2 (language-only
+  links), the role table row; Status, Last updated, change-log line.
+- [ ] T025 Update `docs/specs/TESTSPEC.md` (v0.14): recount by grep, the changed rows, section 26 (the dry run),
+  R-27, section 35, the pass count; Status, Last updated, change-log line.
+- [ ] T026 Update `CHANGELOG.md` (the check path; no narrowing) and `test-plan.md` (US6, the new cases, results).
+
 ## Dependencies
 
 - T001 and T002 first (they guard the code later tasks change); T003 needs T002's spec file.
@@ -137,6 +180,8 @@ client while T007 removes `check`.
 - T006 after T003 to T005 (nothing links to S22 when it goes); T007 after T006.
 - T008 after T003 (the screens' final links).
 - T009 to T014 after T008, in order.
+- T015 before T016; T016 before T018 (both change `LanguageDetail.tsx`); T017, T019 to T021 independent; T022 to T026
+  last, in order.
 
 ## Parallel examples
 
