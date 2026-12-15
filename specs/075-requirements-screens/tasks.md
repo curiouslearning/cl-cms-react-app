@@ -180,7 +180,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   "<name> (<code>)" with "No “<code>” versions for this game." under it, the name from the pickable languages, the
   code alone otherwise), so focus lands on the h2 for a game, a book and a tier with no app. Tests first in
   `ActivityLibraryPage.spec.tsx` (review item 1).
-- [ ] T028 [US6] A failed language list in "Check a language" shows `LoadFailure` ("Couldn't load the languages:
+- [X] T028 [US6] A failed language list in "Check a language" shows `LoadFailure` ("Couldn't load the languages:
   <message>", "Try again: load the languages") with a retry, in the app's straight apostrophe. Test first (review items
   2, 5).
 - [ ] T029 [US1] The redirect's comment and spec.md's Q3 give the true reason for language-only links (the old page

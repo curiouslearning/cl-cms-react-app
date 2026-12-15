@@ -7,6 +7,7 @@ import { useAsync } from '@/shared/hooks/useAsync'
 import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Label } from '@/shared/ui/label'
 import { Muted, Row } from '@/shared/ui/layout'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 import { languageName, pickHref } from '../model/activityLibrary'
@@ -32,7 +33,11 @@ export function CheckLanguagePicker({ engineSlug, bookSlug }: { readonly engineS
         {`What the ${bookSlug === null ? 'game' : 'book'} needs from a language’s library and what is missing, also for a language with no versions yet.`}
       </Muted>
       {languages.status === 'error' ? (
-        <Muted>{`Couldn’t load the languages: ${errorMessage(languages.error)}`}</Muted>
+        <LoadFailure
+          message={`Couldn't load the languages: ${errorMessage(languages.error)}`}
+          onRetry={languages.reload}
+          retryLabel="Try again: load the languages"
+        />
       ) : (
         <Row gap={1.5}>
           <Label htmlFor={id}>Language to check</Label>

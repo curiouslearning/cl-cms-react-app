@@ -505,6 +505,21 @@ describe('ActivityLibraryPage: checking any language (Git Issue #75, US6; decide
     expect(await within(details()).findByRole('heading', { level: 2, name: 'xx' })).toBeInTheDocument()
   })
 
+  it('shows why the language list failed to load, as an alert, and loads it on "Try again"', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'user' })
+    const list = mock.api.languages.list.bind(mock.api.languages)
+    let down = true
+    jest.spyOn(mock.api.languages, 'list').mockImplementation((query) => (down ? Promise.reject(new ApiError('Database unavailable', 500)) : list(query)))
+    render('/activity-library?engine=feed-the-monster', 'user', mock)
+    await screen.findByRole('complementary', { name: 'Details' })
+    const picker = await within(details()).findByRole('region', { name: 'Check a language' })
+    expect(await within(picker).findByRole('alert')).toHaveTextContent("Couldn't load the languages: Database unavailable")
+    down = false
+    await user.click(within(picker).getByRole('button', { name: 'Try again: load the languages' }))
+    expect(await within(picker).findByRole('combobox', { name: 'Language to check' })).toBeInTheDocument()
+  })
+
   it('says there is no check for a language the API doesn’t know', async () => {
     render('/activity-library?engine=feed-the-monster&language=xx')
     await screen.findByRole('complementary', { name: 'Details' })
