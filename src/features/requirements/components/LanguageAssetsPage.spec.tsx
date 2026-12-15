@@ -179,6 +179,26 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(screen.getByLabelText('Language to check')).toHaveValue('hi')
   })
 
+  it.each([
+    ['a book', '&engine=word-garden&book=the-fox', '/activity-library?engine=word-garden&book=the-fox&language=hi'],
+    ['a game', '&engine=feed-the-monster', '/activity-library?engine=feed-the-monster&language=hi'],
+  ])('leads back to the language tier of %s it was reached from (Git Issue #75, review)', async (_, from, back) => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=hi${from}`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute('href', back)
+  })
+
+  it('keeps the game and the book when another language is picked, and leads back to that language', async () => {
+    const { router } = render(`${LANGUAGE_ASSETS_PATH}?language=en&engine=word-garden&book=the-fox`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    await userEvent.selectOptions(screen.getByLabelText('Language to check'), 'hi')
+    expect(router.state.location.search).toBe('?language=hi&engine=word-garden&book=the-fox')
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute(
+      'href',
+      '/activity-library?engine=word-garden&book=the-fox&language=hi',
+    )
+  })
+
   it('asks for another language when one is picked, and keeps it in the URL', async () => {
     const { calls, router } = render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     await screen.findByRole('region', { name: 'Assets (3)' })

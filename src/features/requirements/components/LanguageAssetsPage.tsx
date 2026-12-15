@@ -18,7 +18,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { ACTIVITY_LIBRARY_PATH, ASSET_TYPE_LABELS, describeFailure, STATUS_BADGES } from '../model/requirements'
+import { ACTIVITY_LIBRARY_PATH, activityLibraryPath, ASSET_TYPE_LABELS, describeFailure, STATUS_BADGES } from '../model/requirements'
 
 const APP_BADGES: Record<LanguageAppCheckStatus, 'success' | 'warning' | 'destructive' | 'default'> = {
   ...STATUS_BADGES,
@@ -197,6 +197,9 @@ export function LanguageAssetsPage() {
   // The header's language once it is known; without one, the first language offered.
   const headerLanguage = current.status === 'ready' ? current.code : current.status === 'loading' ? null : (ready?.[0]?.code ?? null)
   const language = search.get('language') ?? headerLanguage ?? ''
+  // The tier the person came from (the link on the activity library carries its game and book): back returns there.
+  const engine = search.get('engine')
+  const back = engine ? activityLibraryPath({ engineSlug: engine, coreSlug: search.get('book') || null }, language || null) : ACTIVITY_LIBRARY_PATH
 
   const result = useAsync(async (): Promise<LanguageAssets | null> => (language ? api.requirements.languageAssets(language) : null), [
     api,
@@ -221,7 +224,7 @@ export function LanguageAssetsPage() {
         description="The library assets a language's published apps use, what each app still lacks, and the download size. It informs only: it never blocks Publish."
         actions={
           <Button asChild variant="outline" size="sm">
-            <RouterDomLink to={ACTIVITY_LIBRARY_PATH}>Back to the activity library</RouterDomLink>
+            <RouterDomLink to={back}>Back to the activity library</RouterDomLink>
           </Button>
         }
       />

@@ -64,9 +64,11 @@ describe('activity library rules (Git Issue #46)', () => {
     expect(requirementVersionsPath('wg', 'the fox')).toBe('/inventory/requirements/wg/versions?book=the%20fox')
   })
 
-  it('links a language to its asset set on the Language assets screen, code encoded (Git Issue #75)', () => {
-    expect(languageAssetsPath('sw')).toBe('/inventory/requirements/language-assets?language=sw')
-    expect(languageAssetsPath('pt br')).toBe('/inventory/requirements/language-assets?language=pt+br')
+  it('links a language to its asset set on the Language assets screen, with the game and book it came from (Git Issue #75)', () => {
+    expect(languageAssetsPath('sw', 'feed-the-monster', null)).toBe('/inventory/requirements/language-assets?language=sw&engine=feed-the-monster')
+    expect(languageAssetsPath('pt br', 'word garden', 'the fox')).toBe(
+      '/inventory/requirements/language-assets?language=pt+br&engine=word+garden&book=the+fox',
+    )
   })
 
   it('words an app’s problems, an unknown one included', () => {

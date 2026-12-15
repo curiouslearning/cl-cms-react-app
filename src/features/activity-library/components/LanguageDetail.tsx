@@ -94,7 +94,7 @@ export function LanguageDetail({
         )}
         <Muted>
           Every published app of the language, with the download size:{' '}
-          <RouterLink to={languageAssetsPath(tier.language.code)}>{`${name}’s language assets`}</RouterLink>
+          <RouterLink to={languageAssetsPath(tier.language.code, engineSlug, bookSlug)}>{`${name}’s language assets`}</RouterLink>
         </Muted>
       </Part>
       <Part title="Language versions">

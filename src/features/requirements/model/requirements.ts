@@ -35,12 +35,13 @@ export const versionsPath = ({ engineSlug, coreSlug }: RequirementScope) =>
 export const ACTIVITY_LIBRARY_PATH = '/activity-library'
 
 /**
- * The game's or the book's node on the activity library (Git Issue #75: it took over the results page). Written out
- * as a path: features link to each other by path, not by import.
+ * The game's or the book's node on the activity library (Git Issue #75: it took over the results page), or a language's
+ * node under it. Written out as a path: features link to each other by path, not by import.
  */
-export const activityLibraryPath = ({ engineSlug, coreSlug }: RequirementScope) => {
+export const activityLibraryPath = ({ engineSlug, coreSlug }: RequirementScope, language: string | null = null) => {
   const query = new URLSearchParams({ engine: engineSlug })
   if (coreSlug !== null) query.set('book', coreSlug)
+  if (language) query.set('language', language)
   return `${ACTIVITY_LIBRARY_PATH}?${query.toString()}`
 }
 

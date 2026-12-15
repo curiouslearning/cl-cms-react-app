@@ -150,7 +150,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   (the mapping) (US6 AC1 to AC5).
 - [X] T017 [US1] An old link with only `language` opens Language assets for that language:
   `src/app/pages/RequirementsRedirect.tsx`. Test first in `RequirementsRedirect.spec.tsx` (US1 AC5; review nit 2).
-- [ ] T018 [US2] Language assets' "Back to the activity library" returns to the node the person came from:
+- [X] T018 [US2] Language assets' "Back to the activity library" returns to the node the person came from:
   `languageAssetsPath(code, engine, book)` in `model/activityLibrary.ts` carries `engine` and `book`;
   `LanguageAssetsPage.tsx` builds the back link from `engine`, `book` and the language in its address, keeping them
   when the language changes. Tests first in `ActivityLibraryPage.spec.tsx`, `activityLibrary.spec.ts` and

@@ -100,9 +100,15 @@ export function requirementsText(summary: RequirementsSummary | null): string {
 export const requirementVersionsPath = (engineSlug: string, bookSlug: string | null): string =>
   `/inventory/requirements/${encodeURIComponent(engineSlug)}/versions${bookSlug === null ? '' : `?book=${encodeURIComponent(bookSlug)}`}`
 
-/** Language assets: a language's asset set across its published apps, and the download size (Git Issue #75). */
-export const languageAssetsPath = (langCode: string): string =>
-  `/inventory/requirements/language-assets?${new URLSearchParams({ language: langCode }).toString()}`
+/**
+ * Language assets: a language's asset set across its published apps, and the download size (Git Issue #75). It carries
+ * the game and the book the link is on, so its "Back to the activity library" returns to the same tier.
+ */
+export function languageAssetsPath(langCode: string, engineSlug: string, bookSlug: string | null): string {
+  const query = new URLSearchParams({ language: langCode, engine: engineSlug })
+  if (bookSlug !== null) query.set('book', bookSlug)
+  return `/inventory/requirements/language-assets?${query.toString()}`
+}
 
 /** Content versions, where editors change settings, notes and versions. */
 export const CONTENT_VERSIONS_PATH = '/inventory'

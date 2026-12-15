@@ -378,7 +378,7 @@ describe('ActivityLibraryPage: a language tier (Git Issue #46, US4)', () => {
       await within(details()).findByRole('heading', { level: 2, name: 'English (en)' })
       expect(within(part('Library check')).getByRole('link', { name: 'English’s language assets' })).toHaveAttribute(
         'href',
-        '/inventory/requirements/language-assets?language=en',
+        '/inventory/requirements/language-assets?language=en&engine=feed-the-monster',
       )
     },
   )
