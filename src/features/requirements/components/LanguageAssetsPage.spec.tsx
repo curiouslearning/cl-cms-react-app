@@ -125,10 +125,11 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(text).toHaveAttribute('dir', 'auto')
   })
 
-  it('keeps the picked language on the link back to the asset requirements (CLT-130 review #15)', async () => {
+  it('links back to the activity library, where it is reached from (Git Issue #75)', async () => {
     render(`${LANGUAGE_ASSETS_PATH}?language=hi`)
     await screen.findByRole('region', { name: 'Assets (3)' })
-    expect(screen.getByRole('link', { name: 'Asset requirements' })).toHaveAttribute('href', '/inventory/requirements?language=hi')
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute('href', '/activity-library')
+    expect(screen.queryByRole('link', { name: 'Asset requirements' })).not.toBeInTheDocument()
   })
 
   it("says when an app's check couldn't run, and when neither a book app's game nor its book has a list", async () => {
@@ -178,13 +179,45 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(screen.getByLabelText('Language to check')).toHaveValue('hi')
   })
 
-  it('asks for another language when one is picked, and keeps it in the URL and on the link back', async () => {
+  it.each([
+    ['a book', '&engine=word-garden&book=the-fox', '/activity-library?engine=word-garden&book=the-fox&language=hi'],
+    ['a game', '&engine=feed-the-monster', '/activity-library?engine=feed-the-monster&language=hi'],
+  ])('leads back to the language tier of %s it was reached from (Git Issue #75, review)', async (_, from, back) => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=hi${from}`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute('href', back)
+  })
+
+  it.each([
+    ['nothing', '', '/activity-library'],
+    ['the game and book it came from', '&engine=word-garden&book=the-fox', '/activity-library?engine=word-garden&book=the-fox'],
+  ])('points to "Check a language" on the activity library (at %s), to check the language against one game (Git Issue #75, review)', async (_, from, href) => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=hi${from}`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    const pointer = screen.getByRole('link', { name: '“Check a language” on the activity library' })
+    expect(pointer).toHaveAttribute('href', href)
+    expect(pointer.parentElement).toHaveTextContent(
+      'To check this language against one game or book, also one it has no versions of yet, use “Check a language” on the activity library.',
+    )
+  })
+
+  it('keeps the game and the book when another language is picked, and leads back to that language', async () => {
+    const { router } = render(`${LANGUAGE_ASSETS_PATH}?language=en&engine=word-garden&book=the-fox`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    await userEvent.selectOptions(screen.getByLabelText('Language to check'), 'hi')
+    expect(router.state.location.search).toBe('?language=hi&engine=word-garden&book=the-fox')
+    expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute(
+      'href',
+      '/activity-library?engine=word-garden&book=the-fox&language=hi',
+    )
+  })
+
+  it('asks for another language when one is picked, and keeps it in the URL', async () => {
     const { calls, router } = render(`${LANGUAGE_ASSETS_PATH}?language=en`)
     await screen.findByRole('region', { name: 'Assets (3)' })
     await userEvent.selectOptions(screen.getByLabelText('Language to check'), 'hi')
     expect(calls).toEqual(['en', 'hi'])
     expect(router.state.location.search).toBe('?language=hi')
-    expect(screen.getByRole('link', { name: 'Asset requirements' })).toHaveAttribute('href', '/inventory/requirements?language=hi')
   })
 
   it("still offers a link's language that isn't one to pick (CLT-130 QA)", async () => {

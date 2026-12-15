@@ -32,13 +32,13 @@ import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-co
 
 import {
   ASSET_TYPE_LABELS,
+  activityLibraryPath,
   builderPath,
   draftOf,
   draftProblems,
   emptyDraft,
   REQUIREMENT_ASSET_TYPES,
   requirementsFile,
-  resultsPath,
   ruleOf,
   scopeName,
   SOURCE_LABELS,
@@ -360,8 +360,8 @@ export function RequirementsBuilderPage() {
               </RouterDomLink>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <RouterDomLink to={resultsPath(scope)} onClick={(event) => void leave(event, resultsPath(scope))}>
-                Back to results
+              <RouterDomLink to={activityLibraryPath(scope)} onClick={(event) => void leave(event, activityLibraryPath(scope))}>
+                Back to the activity library
               </RouterDomLink>
             </Button>
           </Row>

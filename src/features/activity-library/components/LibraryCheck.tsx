@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react'
 
-import type { LanguageAppAssetCheck } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { ContentText } from '@/shared/ui/content-text'
 import { Code, Muted } from '@/shared/ui/layout'
@@ -8,17 +7,17 @@ import { Notice } from '@/shared/ui/notice'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { ASSET_TYPE_LABELS, CHECK_STATUS, failureText } from '../model/activityLibrary'
+import { ASSET_TYPE_LABELS, CHECK_STATUS, failureText, type LibraryCheckResult } from '../model/activityLibrary'
 
 const items = (n: number) => `${String(n)} failing ${n === 1 ? 'item' : 'items'}`
 
 /**
  * What the activity needs from the language's library against what it has (Git Issue #46, US4; CLT-130's per-app
- * check): per rule, its counts and status, with the failing items behind a toggle. Informs only; never blocks Publish.
+ * check, or the requirements check of a language with no versions or no app, Git Issue #75): per rule, its counts and
+ * status, with the failing items behind a toggle. Informs only; never blocks Publish.
  */
-export function LibraryCheck({ check, langCode }: { readonly check: LanguageAppAssetCheck | null; readonly langCode: string }) {
+export function LibraryCheck({ check, langCode }: { readonly check: LibraryCheckResult; readonly langCode: string }) {
   const [open, setOpen] = useState<string | null>(null)
-  if (check === null) return <Muted>No check: the language isn’t in the languages list, or has no app for this game.</Muted>
   switch (check.status) {
     case 'check-failed':
       return (

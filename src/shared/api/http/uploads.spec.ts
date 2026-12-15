@@ -39,7 +39,7 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     const file = zip('engine.zip')
     await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file, versionNotes: 'First', meta })).resolves.toMatchObject({
       item: { id: fx.contentItemJson.id, kind: 'engine' },
-      // A server without the requirements feature (POC, CLT-129) sends none.
+      // A server without the requirements feature (CLT-129) sends none.
       requirements: null,
     })
     const call = fake.only()
@@ -72,13 +72,13 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     [{ outcome: 'invalid', message: 'rules.0.minCount: Too small' }],
     [{ outcome: 'error', message: 'connection lost' }],
     [{ outcome: 'none' }],
-  ])('passes on what became of the ZIP requirements file: %o (POC, CLT-129)', async (requirements) => {
+  ])('passes on what became of the ZIP requirements file: %o (CLT-129)', async (requirements) => {
     const { uploads } = setup({ 'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements } } })
     const answer = await uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })
     expect(answer.requirements).toEqual(requirements)
   })
 
-  it('refuses a requirements outcome it does not know (POC, CLT-129)', async () => {
+  it('refuses a requirements outcome it does not know (CLT-129)', async () => {
     const { uploads } = setup({
       'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements: { outcome: 'lost' } } },
     })

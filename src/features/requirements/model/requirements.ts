@@ -1,5 +1,4 @@
 import type {
-  InventoryItem,
   RequirementAssetType,
   RequirementFailure,
   RequirementListSource,
@@ -12,7 +11,7 @@ import type {
   RequirementVersionSummary,
 } from '@/shared/api'
 
-/** POC (CLT-129): the requirements screens live under the inventory section (CLT-132's screen isn't built). */
+/** The requirements screens that stay live under the inventory section (Git Issue #75 leaves where they finally go open). */
 export const REQUIREMENTS_PATH = '/inventory/requirements'
 
 /** CLT-130: a language's asset set and its apps' checks, next to the requirements pages (PIN P5). */
@@ -32,10 +31,18 @@ export const builderPath = ({ engineSlug, coreSlug }: RequirementScope, from?: n
 export const versionsPath = ({ engineSlug, coreSlug }: RequirementScope) =>
   `${REQUIREMENTS_PATH}/${encodeURIComponent(engineSlug)}/versions${bookQuery(coreSlug)}`
 
-export const resultsPath = ({ engineSlug, coreSlug }: RequirementScope) => {
+/** The activity library (Git Issue #75: it took over the Asset requirements page). */
+export const ACTIVITY_LIBRARY_PATH = '/activity-library'
+
+/**
+ * The game's or the book's node on the activity library (Git Issue #75: it took over the results page), or a language's
+ * node under it. Written out as a path: features link to each other by path, not by import.
+ */
+export const activityLibraryPath = ({ engineSlug, coreSlug }: RequirementScope, language: string | null = null) => {
   const query = new URLSearchParams({ engine: engineSlug })
   if (coreSlug !== null) query.set('book', coreSlug)
-  return `${REQUIREMENTS_PATH}?${query.toString()}`
+  if (language) query.set('language', language)
+  return `${ACTIVITY_LIBRARY_PATH}?${query.toString()}`
 }
 
 export const scopeName = ({ engineSlug, coreSlug }: RequirementScope) =>
@@ -157,7 +164,7 @@ export function ruleOf(draft: RuleDraft): RequirementRule {
   }
 }
 
-/** The `asset-requirements.json` an engine or book ZIP can carry (D4). PIN D10/A12: the POC's format. */
+/** The `asset-requirements.json` an engine or book ZIP can carry (D4). PIN D10/A12: the format CLT-129 set. */
 export const requirementsFile = (note: string, rules: readonly RequirementRule[]) => ({ formatVersion: 1, note, rules })
 
 /** One check, as the rules table says it. */
@@ -228,20 +235,3 @@ export function waitingVersion(versions: readonly RequirementVersionSummary[]): 
 /** Where a checked rule comes from (#15): the game's list, or the book's, replacing the game's rule or added to it. */
 export const describeOrigin = ({ origin, replaces }: Pick<RequirementRuleResult, 'origin' | 'replaces'>): string =>
   origin === 'engine' ? 'Game' : replaces ? "Book: replaces the game's rule" : 'Book: added'
-
-/** A book with at least one uploaded version: the only kind of book the API checks (N7). */
-export interface UploadedBook {
-  readonly engineSlug: string
-  readonly slug: string
-  readonly title: string
-}
-
-/** The uploaded books in the inventory, once each, with their titles, in slug order (N7). */
-export function uploadedBooks(items: readonly InventoryItem[]): UploadedBook[] {
-  const books = new Map<string, UploadedBook>()
-  for (const item of items) {
-    if (item.kind !== 'core' || item.bookSlug === null) continue
-    books.set(`${item.engineSlug}/${item.bookSlug}`, { engineSlug: item.engineSlug, slug: item.bookSlug, title: item.bookTitle ?? item.bookSlug })
-  }
-  return [...books.values()].sort((a, b) => a.slug.localeCompare(b.slug))
-}

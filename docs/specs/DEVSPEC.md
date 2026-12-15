@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.12 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** PRD v0.7 (R-01…R-49) · UISPEC v0.8 · TESTSPEC v0.12
+**Status:** v0.15 ("Check a language" is a pick) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.10 (R-01…R-49) · UISPEC v0.11 · TESTSPEC v0.15
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -254,7 +254,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
-| `/inventory/requirements` | `RequirementsPage` (requirements) | All |
+| `/inventory/requirements` | `RequirementsRedirect` (replace): the Asset requirements page is retired (Git Issue #75). With `engine`, → `/activity-library` keeping `engine`, `book`, `language` (so a language lands on its check); with `language` and no `engine`, → `/inventory/requirements/language-assets?language=` | session |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
@@ -608,7 +608,7 @@ library.
   asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. The deleted line is
   dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
-- A link leads to the asset requirements pages (section 19).
+- No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 
@@ -628,12 +628,23 @@ library.
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
 - A 404, or a 400 for an address the API refuses, says the node isn't there (an unknown engine or book, a tier with no
   versions); any other failure shows the reason with "Try again", for the tree and for the detail.
-- A pick (`onPick` from the tree) sets a pending-pick flag the page holds (`PendingPickContext`,
-  `components/pickCount.ts`). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
+- The check path (R-27, Git Issue #75; keeping one decided 2026-12-15): an engine's and a book's details have "Check
+  a language" (`CheckLanguagePicker`): a select of `loadPickableLanguages` (a failure shows the reason with "Try
+  again") whose choice shows a link to that language's node (choosing alone does not navigate; the link is a pick, as
+  in the tree, and replaces the history entry). A language node with no versions (the tier's 404 or 400; `NoVersions`)
+  has a detail heading, the language's name from `loadPickableLanguages` or its code, says so under it and then shows
+  `LanguageCheck`, which calls `GET /api/requirements/<scope>/check?language=` (`requirements.check`); so does a tier
+  whose `library` is null (no app). `checkFromRequirements` (`model/activityLibrary.ts`) maps the answer to the per-app
+  check's shape, and `LibraryCheck` shows both. The check's 404 or 400 reads "No check: … isn't in the languages list,
+  or the game or book isn't known"; another failure shows the reason with "Try again". Nothing here changes data.
+- A pick (a plain click on a tree link or on "Check <language>") sets a pending-pick flag the page holds
+  (`PendingPickContext`, `components/pickCount.ts`; `mark()` sets it, `take()` reads and clears it). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
   the layout is one column, below `lg`); a heading already on screen does not, and a detail failure takes it and
   leaves focus on the picked link. The first load from the address sets no flag, so focus does not move.
 - Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
-  the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
+  the language's app list (section 12.4). A language tier also links to the language's asset set on Language assets
+  (`languageAssetsPath(code, engine, book)`, section 19), carrying the tier's game and book so Language assets leads
+  back to it. It took over the Asset requirements check page (Git Issue #75).
 
 ## 18. Preview (R-20)
 
@@ -652,24 +663,31 @@ library.
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 
-`src/features/requirements`. A proof of concept (CLT-129, CLT-130) living under `/inventory/requirements`.
+`src/features/requirements`. Trial screens (CLT-129, CLT-130) under `/inventory/requirements`, reached from the
+activity library (section 17.1) and the upload result. Where they live for good is an open product question of Git
+Issue #75.
 
-- **Check** (`RequirementsPage`, all roles, R-27): pick an engine, an optional uploaded book and a pickable language
-  (starting from the header's language; `?language=` wins). Calls `GET scope/check?language=`. Shows, per rule,
-  needed, matching, passing and missing counts, and failing items behind a toggle; notes when no list is in use.
-  Admins also see a version from an uploaded ZIP waiting to be activated (`waitingVersion`).
+- **Check**: removed (Git Issue #75). The Asset requirements page (`RequirementsPage`) is retired into the activity
+  library, which checks any pickable language through `requirements.check` (`GET scope/check?language=`, section
+  17.1); its address redirects there, or to Language assets for a link with only a language
+  (`src/app/pages/RequirementsRedirect.tsx`).
 - **Versions** (`RequirementVersionsPage`, all roles; Activate for admins): versions and change log
-  (`GET scope/versions`, `GET scope/log`), one version's rules, `POST scope/versions/:n/activate`.
+  (`GET scope/versions`, `GET scope/log`), one version's rules, `POST scope/versions/:n/activate`; a note when a
+  version from an uploaded ZIP waits to be activated (`waitingVersion`). Links "Edit list" (admins) and "Back to the
+  activity library" (`activityLibraryPath`: the game's or the book's node).
 - **Builder** (`RequirementsBuilderPage`, admins, R-26): starts from the latest version, `?from=N`, or the server's
   built-in draft. Rules are edited as strings; number fields are checked before sending (an empty minimum count is an
   error). Dry-run against a language (`POST scope/dry-run`), save as a new version with a note and `baseRevision`
   (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`; "Import a file" is a button that clicks a hidden file
-  input). Its own "Versions" and "Back to results" links, the
+  input). Its own "Versions" and "Back to the activity library" links, the
   sidebar and browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload`
   warning covers closing or reloading the tab.
 - **Language assets** (`LanguageAssetsPage`, all roles, R-28): `GET /api/languages/:code/assets`: the language's
   asset set, each published app's check, and the estimated download size. Informational only; nothing here blocks
-  Publish.
+  Publish. Reached from a language tier on the activity library (`?language=&engine=[&book=]`); its "Back to the
+  activity library" opens that game's or book's node for the language in the address (`activityLibraryPath(scope,
+  language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
+  `engine` and `book`.
 
 ## 20. Apps: gameplay data and schemas (R-22, R-23, R-24)
 
@@ -867,7 +885,7 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on 19 URLs for each role (not the three requirements screens), the editor forms and Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them), the editor forms (the requirements editor among them) and Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
   notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
@@ -961,3 +979,6 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 30.2 says the checks also run on pull requests into `develop`, must be green before a merge into `main` or `develop` (GitHub does not enforce it today), and that no image is published and no deploy is requested from a pull request or from `develop`.
 - 2026-12-14 — George Dzavashvili — Git Issue #38: section 3's layout line puts hooks in components/ and keeps model/ free of React, as the rule below it says.
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus (a pending pick; the link keeps focus while loading and on failure) and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, section 19's "Import a file" button, the retry's `preventScroll`, alert dialogs and `Promise.all`, and section 28.1's guard (reusing a marked entry after a reload or Forward, Discard's fallback, Discard on the first entry, modified clicks, `go()` after a save, and the second-Back known limit kept).
+- 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): the route table's redirect, no `GET scope/check` in the client, section 17 without its requirements link, section 17.1's link to Language assets, section 19 without the Check page and with its links back to the activity library, and section 29's axe URLs with the requirements screens.
+- 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the check path (section 17.1: "Check a language" on an engine or a book, a node with no versions or no app checked through `GET scope/check`, which is back in the client table), Language assets' link carrying and returning to the tier, the redirect of a language-only link to Language assets, section 19's Check note, and section 29's 23 axe URLs.
+- 2026-12-15 — George Dzavashvili — Activity library (Git Issue #75, second review of PR #34): "Check <language>" marks a pick like the tree (PendingPick.mark) and replaces the history entry, a language node with no versions (NoVersions) has a heading, and a failed language list shows "Try again".

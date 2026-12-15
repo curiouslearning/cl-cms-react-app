@@ -1097,13 +1097,13 @@ export interface OutdatedReference {
   readonly reason: OutdatedReason
 }
 
-// --- POC (CLT-129): game asset requirements (cl-cms-express-api `/api/requirements`). ---
+// --- CLT-129: game asset requirements (cl-cms-express-api `/api/requirements`). ---
 
 export type RequirementSeverity = 'blocking' | 'warning'
 
 /**
- * The validation catalogue (D5). PIN A5: no "image required" yet (only letters have an image). `maxStones` is the
- * POC's addition: the most stones (segments) a word may have, for word rules only.
+ * The validation catalogue (D5). PIN A5: no "image required" yet (only letters have an image). `maxStones` was
+ * added by CLT-129: the most stones (segments) a word may have, for word rules only.
  */
 export type RequirementValidation =
   | { readonly type: 'audioRequired'; readonly severity: RequirementSeverity }

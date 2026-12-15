@@ -129,7 +129,7 @@ export interface CmsApi {
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
-  /** POC (CLT-129): game asset requirements. */
+  /** CLT-129: game asset requirements. */
   readonly requirements: RequirementsApi
   /** Spec 021 (CLT-211): the live revision and the v2 Publish. */
   readonly revisions: RevisionsApi
@@ -190,7 +190,7 @@ export interface SlugsApi {
 }
 
 export interface UploadsApi {
-  /** POC (CLT-129): the answer also says what became of the ZIP's asset-requirements.json. */
+  /** CLT-129: the answer also says what became of the ZIP's asset-requirements.json. */
   uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
   uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
@@ -458,7 +458,7 @@ export interface AppContentsApi {
 }
 
 /**
- * POC (CLT-129): game asset requirements, per engine and per book (cl-cms-express-api `/api/requirements`). Reading and
+ * CLT-129: game asset requirements, per engine and per book (cl-cms-express-api `/api/requirements`). Reading and
  * checking are for anyone signed in; saving, activating, dry runs and imports are for admins.
  */
 export interface RequirementsApi {
@@ -473,8 +473,8 @@ export interface RequirementsApi {
   /** Every save and activation, newest first. */
   log(scope: RequirementScope): Promise<RequirementLogEntry[]>
   /**
-   * Checks a language against the list in use. `status` is `no-requirements` when neither the game nor the book has one;
-   * 404 for an unknown game, book or language.
+   * Checks a language against the lists in use (the activity library's check path, Git Issue #75). `status` is
+   * `no-requirements` when neither the game nor the book has one; 404 for an unknown game, book or language.
    */
   check(scope: RequirementScope, language: string): Promise<RequirementCheck>
   /** Checks an unsaved list in place of the scope's own; stores nothing. */

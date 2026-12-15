@@ -349,7 +349,7 @@ describe('mock API: slugs and uploads', () => {
       meta: { title: 'Number Hop', urlTemplate: 'https://x/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto' },
     })
     expect(item).toMatchObject({ kind: 'engine', version: 1, size: 4096, versionNotes: 'first' })
-    // The mock doesn't open ZIPs (POC, CLT-129).
+    // The mock doesn't open ZIPs (CLT-129).
     expect(requirements).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
   })

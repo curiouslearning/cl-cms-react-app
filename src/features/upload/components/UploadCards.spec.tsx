@@ -230,7 +230,7 @@ describe('upload forms: one upload at a time per card (T040)', () => {
   })
 })
 
-describe("upload forms: the ZIP's requirements file (POC, CLT-129)", () => {
+describe("upload forms: the ZIP's requirements file (CLT-129)", () => {
   it('keeps a note with the version an engine ZIP requirements file was saved as, linking to the versions', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const uploadEngine = jest.fn(

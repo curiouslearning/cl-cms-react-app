@@ -64,7 +64,7 @@ describe('upload rules', () => {
   })
 })
 
-describe('the requirements note after an engine or book upload (POC, CLT-129)', () => {
+describe('the requirements note after an engine or book upload (CLT-129)', () => {
   it('says nothing when the ZIP has no requirements file, or for a language pack', () => {
     expect(requirementsOutcome({ outcome: 'none' })).toBeNull()
     expect(requirementsOutcome(null)).toBeNull()

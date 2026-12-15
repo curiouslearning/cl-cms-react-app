@@ -33,12 +33,12 @@ export function ActivityLibraryPage() {
         pendingPick.current = false
         return was
       },
+      mark: () => {
+        pendingPick.current = true
+      },
     }),
     [],
   )
-  const markPick = () => {
-    pendingPick.current = true
-  }
 
   return (
     <>
@@ -65,7 +65,7 @@ export function ActivityLibraryPage() {
           })}
           list={
             <SectionCard title="Games" padding="compact">
-              <ActivityTree engines={tree.data.engines} current={pick} onPick={markPick} />
+              <ActivityTree engines={tree.data.engines} current={pick} onPick={pending.mark} />
             </SectionCard>
           }
           detailLabel="Details"

@@ -152,7 +152,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
         icon: new File(['p'], 'icon.png', { type: 'image/png' }),
       }),
   ],
-  // POC (CLT-129): game asset requirements.
+  // CLT-129: game asset requirements.
   ['requirements.get', 'GET /api/requirements/ftm', (a) => a.requirements.get({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.versions', 'GET /api/requirements/ftm/versions', (a) => a.requirements.versions({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.version', 'GET /api/requirements/ftm/versions/2', (a) => a.requirements.version({ engineSlug: 'ftm', coreSlug: null }, 2)],

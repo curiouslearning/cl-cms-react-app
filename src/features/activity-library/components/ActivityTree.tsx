@@ -8,11 +8,11 @@ import { Muted, Row } from '@/shared/ui/layout'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { KIND_LABELS, languageName, pickHref, sameNode, tierLabel, type Pick } from '../model/activityLibrary'
+import { plainClick } from './pickCount'
 
 /** Called when the person picks a node with a plain click or Enter (not a click that opens a new tab). */
 const OnPickContext = createContext<() => void>(() => undefined)
 
-const plainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
 /** A nested list: indented under its parent, with a guide line. */
 function Branch({ label, children }: { readonly label: string; readonly children: ReactNode }) {

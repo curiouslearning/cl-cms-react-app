@@ -47,7 +47,7 @@ export interface MockRequirementLists {
 }
 
 /**
- * In-memory requirements (POC, CLT-129): the API namespace, and its lists for other mock namespaces. PIN: the mock keeps
+ * In-memory requirements (CLT-129): the API namespace, and its lists for other mock namespaces. PIN: the mock keeps
  * versions, activation and the log, but its check doesn't read the mock library: every rule reports 0 matching items.
  */
 export function createMockRequirements(rt: MockRuntime): { readonly api: RequirementsApi; readonly lists: MockRequirementLists } {

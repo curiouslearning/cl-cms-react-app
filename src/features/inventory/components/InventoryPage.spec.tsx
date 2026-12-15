@@ -20,6 +20,12 @@ const lineText = (li: HTMLElement): string => {
 const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<InventoryPage />, { path: '/inventory', role })
 
 describe('InventoryPage (US3)', () => {
+  it.each(['user', 'contributor'] as const)('has no "Asset requirements" button for a %s: that page is retired (Git Issue #75)', async (role) => {
+    render(role)
+    await screen.findAllByRole('group')
+    expect(screen.queryByRole('link', { name: 'Asset requirements' })).not.toBeInTheDocument()
+  })
+
   it('groups content by engine, sorted by title, with slug and count', async () => {
     render()
     const groups = await screen.findAllByRole('group')
