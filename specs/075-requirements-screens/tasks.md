@@ -166,7 +166,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
 - [X] T023 Update `docs/specs/DEVSPEC.md` (v0.14): the client table (`check` back), section 17.1 (the check path, the
   language-assets link with the pick), section 19 and the redirect row (language only); Status, Last updated,
   change-log line.
-- [ ] T024 Update `docs/specs/UISPEC.md` (v0.10): S34 (the check part, the node without versions, the notes), S24
+- [X] T024 Update `docs/specs/UISPEC.md` (v0.10): S34 (the check part, the node without versions, the notes), S24
   (the sidebar and Back ask; the breadcrumb is not a link; review nit 5), S25 (the back link), §6.2 (language-only
   links), the role table row; Status, Last updated, change-log line.
 - [ ] T025 Update `docs/specs/TESTSPEC.md` (v0.14): recount by grep, the changed rows, section 26 (the dry run),
