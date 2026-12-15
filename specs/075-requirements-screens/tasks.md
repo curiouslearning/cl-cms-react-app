@@ -191,7 +191,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
 - [X] T031 Update `docs/specs/UISPEC.md` (v0.11): S34's focus note and picker rows, S25's pointer, the attribution
   moved next to "keep a check path" with the pickable-languages limit as the implementation's choice (review item 4).
 - [X] T032 Update `docs/specs/PRD.md` (v0.10): section 4's attribution (review item 4).
-- [ ] T033 Update `docs/specs/TESTSPEC.md` (v0.15): the counting pattern widened to `it.each<T>(` and the inventory
+- [X] T033 Update `docs/specs/TESTSPEC.md` (v0.15): the counting pattern widened to `it.each<T>(` and the inventory
   recounted (review item 7), the changed rows, the pass count.
 - [X] T035 Update `docs/specs/DEVSPEC.md` (v0.15): "Check <language>" is a pick (`PendingPick.mark`), `NoVersions` and its
   heading, the picker's retry.

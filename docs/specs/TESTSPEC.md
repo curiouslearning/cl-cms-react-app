@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.14 (the check path tested) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.9 · DEVSPEC v0.14 · UISPEC v0.10
+**Status:** v0.15 (count pattern takes type arguments) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.10 · DEVSPEC v0.15 · UISPEC v0.11
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -60,15 +60,16 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 
 ## 3. Test inventory by layer
 
-Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
-(`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 134 of the
+Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
+grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
+review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 146 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 114 | 1151 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 208 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 114 | 1165 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 209 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 83 |
 | Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
@@ -78,7 +79,7 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Shared UI building blocks | `src/shared/ui/` | 23 | 123 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **244** | **2299** |
+| **Total** | | **244** | **2314** |
 
 Checks outside Jest:
 
@@ -165,16 +166,19 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the review changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`, the check
-path), on 2026-12-15, on macOS: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers,
-build and size) after the last code commit (`5b025e9`, T021), all passing:
+Gates on the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
+T027 to T030), on 2026-12-15, on macOS: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
+workers, build and size) after the last code commit (`9494e8c`, T030), all passing:
 
 | Measure | Result |
 |---|---|
 | Test suites | 244 passed, 244 total |
-| Tests | 5452 passed, 5452 total |
-| Coverage (floor 80%) | statements 94.33%, branches 87.17%, functions 96.76%, lines 96.15% |
-| Initial JS | 138.33 kB gzip (budget 150 kB) |
+| Tests | 5462 passed, 5462 total |
+| Coverage (floor 80%) | statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15% |
+| Initial JS | 138.34 kB gzip (budget 150 kB) |
+
+Before that, the check path (2026-12-15, after `5b025e9`, T021) passed the same steps with 244 suites and 5452 tests
+(statements 94.33%, branches 87.17%, functions 96.76%, lines 96.15%; 138.33 kB).
 
 Before that, the requirements screens' first round (2026-12-14, after `4df3ffa`) passed the same steps with 244 suites
 and 5412 tests (statements 94.11%, branches 86.95%, functions 96.36%, lines 95.96%; 138.26 kB).
@@ -217,7 +221,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` (23 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
+`src/app/a11y.spec.tsx` (24 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
 
 - Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
@@ -427,7 +431,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/activity-library/`) | Blocks | Checks |
 |---|---|---|
-| `components/ActivityLibraryPage.spec.tsx` | 34 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
+| `components/ActivityLibraryPage.spec.tsx` | 39 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, focus on the opened node's heading (a language with no versions, named by its code when the list doesn't have it, and a tier) with the history entry replaced, a failed language list with "Try again", a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
 | `model/activityLibrary.spec.ts` | 10 | Reading and writing the pick, tier labels, list wording, requirement-versions and language-assets links (with the game and book), the requirements check read as the library check, app problem, failed-check and status wording |
 
 The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
@@ -453,10 +457,10 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
-| Pages | `AppListPage` 7, `AppFormPage` 14, `AppDetailPage` 12, `EngineLinkCard` 12, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
+| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
 | Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
-| Content | `ContentFormPage` 35, `ContentsTable` 20, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
+| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 5, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
 | Models | `appRules` 4, `engineLink` 4, `cmsRefs` 4, `cmsSources` 13, `contentFlags` 2, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
@@ -466,8 +470,8 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | File (`src/features/requirements/`) | Blocks | Checks |
 |---|---|---|
-| `components/LanguageAssetsPage.spec.tsx` | 18 | A language's asset set, download estimate, each published app's check with failing items, whether Publish ships it, the link back to the activity library (to the game's or book's tier it came from, kept when another language is picked), axe (R-28) |
-| `components/RequirementVersionsPage.spec.tsx` | 10 | Every version newest first with the active one marked, source, note, rule count and author; "Show rules"/"Hide rules"; an admin activates after confirming (Cancel changes nothing) and the log shows it; no "Activate" or "Edit list" for a user or a contributor; the waiting ZIP version note; no versions; a load failure; a book's description; the link back to the activity library for a game and a book; axe with rules shown and the confirmation open (R-26, R-02, R-46; Git Issue #75) |
+| `components/LanguageAssetsPage.spec.tsx` | 19 | A language's asset set, download estimate, each published app's check with failing items, whether Publish ships it, the link back to the activity library (to the game's or book's tier it came from, kept when another language is picked), the pointer to "Check a language" on the activity library (Git Issue #75), axe (R-28) |
+| `components/RequirementVersionsPage.spec.tsx` | 11 | Every version newest first with the active one marked, source, note, rule count and author; "Show rules"/"Hide rules"; an admin activates after confirming (Cancel changes nothing) and the log shows it; no "Activate" or "Edit list" for a user or a contributor; the waiting ZIP version note; no versions; a load failure; a book's description; the link back to the activity library for a game and a book; axe with rules shown and the confirmation open (R-26, R-02, R-46; Git Issue #75) |
 | `components/RequirementsBuilderPage.spec.tsx` | 10 | The builder: an empty list for a game with nothing saved; axe; the dry run of an unsaved list against a picked language, per rule, nothing saved (R-27); "Import a file" is a button that opens the file picker and imports the chosen file; leaving at once while nothing is edited; its own links ("Versions", "Back to the activity library"), a sidebar link and browser Back ask before leaving unsaved edits (Cancel stays, Discard leaves); saving opens the versions page and one Back returns to the builder (R-26, spec 077, Git Issue #75) |
 | `model/requirements.spec.ts` | 3 | Origin text, waiting version (R-26) |
 
@@ -481,7 +485,7 @@ its individual rule fields have no case of their own. The Asset requirements pag
 |---|---|---|
 | `components/PublishPage.spec.tsx` | 26 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
 | `components/PublishHistory.spec.tsx` | 34 | Preview against the live revision, history, rollback and its banner (R-33, R-34) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 8, 4 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 9, 5 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
 
 ## 28. Feature `tokens` (R-04) [auto]
@@ -617,3 +621,4 @@ of these checks has a matching R-id.
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): the inventory recounted by grep (242 files, 2255 blocks, 127 `it.each`; `workflows.spec.ts` 25, not 24), new rows for `boot.spec.tsx` and `RequirementsBuilderPage.spec.tsx` (with its axe and import cases), the grown and shrunk rows (with the guard, activity library, Users, load failure, content page, gates and architecture cases asked for in the review of PR #31), the contract fixture check's new rules, R-03 and R-35 to R-37 without the removed absence tests, the requirements gap, and the pass count of the final gates.
 - 2026-12-14 — George Dzavashvili — Requirements screens (Git Issue #75): the inventory recounted by grep (244 files, 2284 blocks, 131 `it.each`), the new `RequirementVersionsPage.spec.tsx` and `RequirementsRedirect.spec.tsx` rows, the grown HTTP requirements, inventory, activity library, builder and a11y rows (22 URLs), section 26 no longer partial, R-26 and R-27, the requirements gap narrowed, and the pass count of this change's gates.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the inventory recounted by grep (244 files, 2299 blocks, 134 `it.each`), the check path's cases in the activity library, HTTP and mock requirements, redirect, Language assets and builder (dry run) rows, R-26 and R-27 (fully met for every role), section 26 marked partial again (download and rule fields untested), a11y at 23 URLs, and the pass count of the review changes' gates.
+- 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): the counting pattern widened to blocks with a type argument (`it.each<Role>(`) and the inventory recounted (244 files, 2314 blocks, 146 `it.each`), with the rows it changes (a11y, apps pages, contents table, publish model, requirement versions); the activity library row (focus after "Check <language>", the failed language list) and the Language assets row (pointer); the pass count of these gates.
