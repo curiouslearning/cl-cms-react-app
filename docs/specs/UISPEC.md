@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.10 (any language checked on the activity library) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.9 (R-01 to R-49) · DEVSPEC v0.14 · TESTSPEC v0.14
+**Status:** v0.11 (focus and load failure of "Check a language") · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.10 (R-01 to R-49) · DEVSPEC v0.15 · TESTSPEC v0.15
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -577,8 +577,8 @@ the page does not use it.
 | Engine picked | h2 title, slug, kind; "Settings" (Screen orientation, User type, Offline play "Can be played offline" / "Online only", URL template; or "Not set up yet: its settings are set on its first upload."); "Requirements" ("Version <n>, <source>, <count> rules", "Built-in draft, <count> rules" or "No requirements list in use.") with a link "Requirement versions" (S23); "Check a language" (below); "Engine versions"; a line pointing to "Content versions" (S20) |
 | Book picked | h2 title, "A book of <game>"; "Requirements": "Its own list: … It applies on top of the game's list." or "No list of its own: only the game's list applies.", the game's list below, link "Requirement versions" (S23 `?book=`); "Check a language" (below); "Book versions" |
 | Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty), then "Every published app of the language, with the download size: <name>'s language assets" (a link to S25 for that language with the tier's game and book, every role); "Language versions" |
-| Check a language (engine or book picked; every role) | h3 "Check a language", "What the game (or book) needs from a language's library and what is missing, also for a language with no versions yet.", a select "Language to check" ("Choose a language", then the pickable languages as "<name> (<code>)"); once one is chosen, a link "Check <name> (<code>)" to that language's node (choosing alone does not change the page). "Couldn't load the languages: <message>" if they fail |
-| Language with no versions picked (or a tier with no app) | "No “<code>” versions for this game." (or "book"), then "Library check": the same status chip and table as a tier's, from the game's (and the book's) lists in force (R-27). A tier whose language has no app shows that check in place of "No check" |
+| Check a language (engine or book picked; every role) | h3 "Check a language", "What the game (or book) needs from a language's library and what is missing, also for a language with no versions yet.", a select "Language to check" ("Choose a language", then the pickable languages as "<name> (<code>)"); once one is chosen, a link "Check <name> (<code>)" to that language's node (choosing alone does not change the page; following it is a pick, as in the tree). "Couldn't load the languages: <message>" with "Try again" (named "Try again: load the languages") if they fail |
+| Language with no versions picked (or a tier with no app) | h2 "<name> (<code>)" (the code alone when the languages list doesn't have it) with "No “<code>” versions for this game." (or "book") under it, then "Library check": the same status chip and table as a tier's, from the game's (and the book's) lists in force (R-27). A tier whose language has no app shows that check in place of "No check" |
 | Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
 | Check states | "No check: “<code>” isn't in the languages list, or the game or book isn't known."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>"; "Couldn't check the language: <message>" with "Try again" (named "Try again: check the language") |
 | Detail not found (404, or 400 for an address the API refuses) | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
@@ -586,11 +586,13 @@ the page does not use it.
 
 - No control changes anything: the only buttons are the retry buttons and the failing-items toggles, and the only
   select ("Language to check") opens a node through its link. Changes are made on S20, S9, S23 and S24. This page took
-  over S22 (Git Issue #75), including checking any pickable language against a game or a book, also one with no
-  versions yet (decided by George Dzavashvili on 2026-12-15); S23 to S25 stay, reached from here, until #75's open
+  over S22 (Git Issue #75) and keeps a check path (decided by George Dzavashvili on 2026-12-15): it checks any pickable
+  language against a game or a book, also one with no versions yet (limiting it to the pickable languages is the
+  implementation's choice); S23 to S25 stay, reached from here, until #75's open
   question (where they live for good) is answered.
-- Focus: after the person picks a node, focus stays on the picked link while the details load, then moves to the new
-  detail's h2 (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
+- Focus: after the person picks a node (a tree link, or "Check <name> (<code>)", which replaces the history entry like
+  a tree link), focus stays on the picked link while the details load, then moves to the new detail's h2, also a
+  language with no versions (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
   When the details fail or name nothing, focus stays on the picked link. Opening the page on an address that already
   names a node leaves focus where it is.
 
@@ -883,7 +885,9 @@ all roles. **Serves:** R-28, R-27.
 
 h1 "Language assets", description "The library assets a language's published apps use, what each app still lacks,
 and the download size. It informs only: it never blocks Publish." Link "Back to the activity library": to S34 at the tier it was opened from (the game and book in the address, the language picked here), or S34 with nothing picked when the address names no game. Picking another language keeps the game and book.
-Select "Language to check" (named apart from the top bar's picker).
+Select "Language to check" (named apart from the top bar's picker). Under it, one line: "To check this language against
+one game or book, also one it has no versions of yet, use “Check a language” on the activity library.", the quoted
+words a link to S34 at the game and book in the address (or S34 with nothing picked).
 
 | State | Visible |
 |---|---|
@@ -1084,7 +1088,7 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 | `/words/:id` | `/library?tab=words&asset=<id>` |
 | `/manifests/*` | `/languages` |
 | `/inventory/requirements` (`?engine=&book=&language=`) | `/activity-library` with the same `engine`, `book` and `language`, so a language lands on its check (S22 is retired, Git Issue #75) |
-| `/inventory/requirements?language=` (no `engine`) | `/inventory/requirements/language-assets?language=` (S25 for that language; there is no game to check against) |
+| `/inventory/requirements?language=` (no `engine`) | `/inventory/requirements/language-assets?language=` (S25 for that language; the old page fell back to the first game in its list, an arbitrary pick) |
 
 ### 6.3 Old-model screens (kept in code, not reachable)
 
@@ -1281,3 +1285,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #46, #47, #53, #77): S3's start-up failure takes focus and names the tab (rendered by `boot()`), S14's "already linked" message survives a failed reload, S16 and §7.3 say the schema builder's sidebar and Back ask and how the guard treats a second Back, Discard on the first entry, modified clicks and leaving after a save, §7.4's "Trying again…" and focus after a retry, S29's own row, focus after a deactivation, form reset and in-flight guards, S34's focus after a pick (kept on the picked link while loading and on failure) and 400 as not found; following the review of PR #31, §7.3 also says Discard leaves after a reload or Forward onto the page and that the second-Back hold is not verified in real browsers, §7.4 focuses without scrolling and leaves alert dialogs alone, S24's "Import a file" is a button, and S29 shows "Deactivating…".
 - 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): S22 keeps its heading with a note and its address redirects to S34 (§6.2); S20 loses its "Asset requirements" button; S34's language tier links to S25 and its notes say what it took over; S23 to S25 are reached from S34 and link "Back to the activity library"; §3.3, §6.1, §7.3, §7.5 (22 URLs, the requirements screens checked), §7.6 and the role tables follow.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): S34 checks any pickable language ("Check a language" on an engine or a book; a language with no versions, or a tier with no app, shows the library check) and no longer records a narrowing; S25's link carries and returns to the tier; §6.1 and §6.2 (a language-only old link opens S25); S24 says the sidebar and Back ask and the breadcrumb is not a link; §7.5 counts 23 URLs; §7.6 lists S34's select.
+- 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): S34's "Check <language>" is a pick (focus moves to the node's h2 and the history entry is replaced), a language with no versions has an h2, the picker's failed language list has "Try again", and the S34 note credits the owner with keeping a check path and the implementation with the pickable-languages limit; S25 points to "Check a language"; §6.2 gives the true reason a language-only old link opens S25.
