@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.15 ("Check a language" is a pick) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.10 (R-01…R-49) · UISPEC v0.11 · TESTSPEC v0.15
+**Status:** v0.16 (requirements screens kept as standing screens) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.11 (R-01…R-49) · UISPEC v0.12 · TESTSPEC v0.16
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -663,9 +663,9 @@ library.
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 
-`src/features/requirements`. Trial screens (CLT-129, CLT-130) under `/inventory/requirements`, reached from the
-activity library (section 17.1) and the upload result. Where they live for good is an open product question of Git
-Issue #75.
+`src/features/requirements`. Screens first built as trials (CLT-129, CLT-130) under `/inventory/requirements`,
+reached from the activity library (section 17.1) and the upload result. They stay as standing screens reached from the
+activity library (decided by George Dzavashvili on 2026-12-15), which settles Git Issue #75's open question.
 
 - **Check**: removed (Git Issue #75). The Asset requirements page (`RequirementsPage`) is retired into the activity
   library, which checks any pickable language through `requirements.check` (`GET scope/check?language=`, section
@@ -982,3 +982,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): the route table's redirect, no `GET scope/check` in the client, section 17 without its requirements link, section 17.1's link to Language assets, section 19 without the Check page and with its links back to the activity library, and section 29's axe URLs with the requirements screens.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the check path (section 17.1: "Check a language" on an engine or a book, a node with no versions or no app checked through `GET scope/check`, which is back in the client table), Language assets' link carrying and returning to the tier, the redirect of a language-only link to Language assets, section 19's Check note, and section 29's 23 axe URLs.
 - 2026-12-15 — George Dzavashvili — Activity library (Git Issue #75, second review of PR #34): "Check <language>" marks a pick like the tree (PendingPick.mark) and replaces the history entry, a language node with no versions (NoVersions) has a heading, and a failed language list shows "Try again".
+- 2026-12-15 — George Dzavashvili — Section 19 (Git Issue #75): the requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15); the open question is removed.

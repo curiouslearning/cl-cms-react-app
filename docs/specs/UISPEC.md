@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.11 (focus and load failure of "Check a language") · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.10 (R-01 to R-49) · DEVSPEC v0.15 · TESTSPEC v0.15
+**Status:** v0.12 (requirements screens kept as standing screens) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.11 (R-01 to R-49) · DEVSPEC v0.16 · TESTSPEC v0.16
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -588,8 +588,8 @@ the page does not use it.
   select ("Language to check") opens a node through its link. Changes are made on S20, S9, S23 and S24. This page took
   over S22 (Git Issue #75) and keeps a check path (decided by George Dzavashvili on 2026-12-15): it checks any pickable
   language against a game or a book, also one with no versions yet (limiting it to the pickable languages is the
-  implementation's choice); S23 to S25 stay, reached from here, until #75's open
-  question (where they live for good) is answered.
+  implementation's choice); S23 to S25 stay as standing screens, reached from
+  here (decided by George Dzavashvili on 2026-12-15).
 - Focus: after the person picks a node (a tree link, or "Check <name> (<code>)", which replaces the history entry like
   a tree link), focus stays on the picked link while the details load, then moves to the new detail's h2, also a
   language with no versions (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
@@ -1286,3 +1286,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): S22 keeps its heading with a note and its address redirects to S34 (§6.2); S20 loses its "Asset requirements" button; S34's language tier links to S25 and its notes say what it took over; S23 to S25 are reached from S34 and link "Back to the activity library"; §3.3, §6.1, §7.3, §7.5 (22 URLs, the requirements screens checked), §7.6 and the role tables follow.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): S34 checks any pickable language ("Check a language" on an engine or a book; a language with no versions, or a tier with no app, shows the library check) and no longer records a narrowing; S25's link carries and returns to the tier; §6.1 and §6.2 (a language-only old link opens S25); S24 says the sidebar and Back ask and the breadcrumb is not a link; §7.5 counts 23 URLs; §7.6 lists S34's select.
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): S34's "Check <language>" is a pick (focus moves to the node's h2 and the history entry is replaced), a language with no versions has an h2, the picker's failed language list has "Try again", and the S34 note credits the owner with keeping a check path and the implementation with the pickable-languages limit; S25 points to "Check a language"; §6.2 gives the true reason a language-only old link opens S25.
+- 2026-12-15 — George Dzavashvili — S34's note (Git Issue #75): S23 to S25 stay as standing screens reached from S34 (decided by George Dzavashvili on 2026-12-15), in place of #75's open question.

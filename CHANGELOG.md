@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   node (kept in the address) shows, read only: an engine's settings, versions (newest marked "Next Publish") and the
   requirements list in force; a book's versions and its own list; a language tier's versions, its app (state, whether
   the next Publish ships it, its problems) and the library check per rule with the failing items. Changes stay on
-  Content versions, the language's app list and the requirements screens, which stay until Git Issue #75.
+  Content versions, the language's app list and the requirements screens.
   `CmsApi.activityLibrary` reads the API's `/api/activity-library` routes; the mock answers them.
 - **Test gates and checks** ([spec](specs/076-web-test-gates/spec.md), Git Issue #76): `npm run verify` runs the tests
   with coverage and fails below 80% on statements, branches, functions or lines, the API's floor (test helpers are not
@@ -337,6 +337,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run verify`, which runs lint, typecheck, test and build.
 
 ### Changed
+
+- **Requirements screens stay** (Git Issue #75): Requirement versions, Edit requirements and Language assets stay as
+  standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15). The specs no
+  longer list where they live as an open question.
 
 - **The requirements screens are reached from the activity library** ([spec](specs/075-requirements-screens/spec.md),
   Git Issue #75): a language tier links to that language's assets ("<name>'s language assets"), and Requirement
