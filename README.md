@@ -230,3 +230,7 @@ This project follows Spec Kit. See [AGENTS.md](AGENTS.md) for the full workflow 
    requests target `develop`; only `develop` is merged into `main` (AGENTS.md §1).
 3. When the feature is done, update [CHANGELOG.md](CHANGELOG.md) and generate `specs/<###-feature>/test-plan.md`.
 4. Add a library only when it's necessary, and justify it in the feature's `plan.md`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
