@@ -4,7 +4,7 @@ import { renderApp } from '../test/renderApp'
 
 const at = (router: { state: { location: { pathname: string; search: string } } }) => `${router.state.location.pathname}${router.state.location.search}`
 
-describe('the retired Asset requirements address leads to the activity library (Git Issue #75, US1)', () => {
+describe('the retired Asset requirements address leads to the activity library, or to Language assets (Git Issue #75, US1)', () => {
   it('keeps the game, the book and the language of an old link', async () => {
     const { router } = renderApp({ url: '/inventory/requirements?engine=word-garden&book=the-fox&language=sw', signedInAs: 'user' })
     await screen.findByRole('heading', { level: 1, name: 'Activity library' })
@@ -17,6 +17,23 @@ describe('the retired Asset requirements address leads to the activity library (
     const { router } = renderApp({ url: '/inventory/requirements?engine=feed-the-monster&other=1', signedInAs: 'user' })
     await screen.findByRole('heading', { level: 1, name: 'Activity library' })
     expect(at(router)).toBe('/activity-library?engine=feed-the-monster')
+  })
+
+  it('lands an old link for a language with no versions of the game on its check, as the old page showed (US6)', async () => {
+    const { router } = renderApp({ url: '/inventory/requirements?engine=feed-the-monster&language=zu', signedInAs: 'contributor' })
+    await screen.findByRole('heading', { level: 1, name: 'Activity library' })
+    expect(at(router)).toBe('/activity-library?engine=feed-the-monster&language=zu')
+    expect(await screen.findByText('No “zu” versions for this game.')).toBeInTheDocument()
+    expect(await screen.findByText('The game has no requirements list in use, so nothing is checked.')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['only a language', '/inventory/requirements?language=zu'],
+    ['a language and a book but no game', '/inventory/requirements?book=the-fox&language=zu'],
+  ])('opens Language assets for the language of an old link with %s, with no stray parameter (US1 AC5)', async (_, url) => {
+    const { router } = renderApp({ url, signedInAs: 'user' })
+    await screen.findByRole('heading', { level: 1, name: 'Language assets' })
+    expect(at(router)).toBe('/inventory/requirements/language-assets?language=zu')
   })
 
   it('opens the activity library with nothing picked from the bare address', async () => {
