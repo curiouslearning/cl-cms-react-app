@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { AssetTab } from '../model/assetTypes'
 import { pageCount } from '../model/libraryParams'
 import { hasSecondLine } from '../model/rowText'
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { PlayButton } from './PlayButton'
 import { SecondLine } from './SecondLine'
 

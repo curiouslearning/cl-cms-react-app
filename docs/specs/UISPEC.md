@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.2 (UI text) · **Last updated:** 2026-12-10
-**Trace targets:** PRD v0.2 (R-01 to R-49) · DEVSPEC v0.3 · TESTSPEC v0.3
+**Status:** v0.12 (requirements screens kept as standing screens) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.11 (R-01 to R-49) · DEVSPEC v0.16 · TESTSPEC v0.16
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -19,7 +19,7 @@ The CMS shows content, language assets and staff accounts only. No screen shows 
 
 - **Roles.** `admin`, `user` and `contributor` (PRD §3). "Editor" means admin or user (`canEdit` in
   `src/features/auth/model/permissions.ts`). An unknown role from the server is treated as `contributor`.
-- **Screen ids.** `S1` to `S33` below (S31 to S33, UI text, follow S12). A screen is a route, a dialog, or a page-level state with its own layout.
+- **Screen ids.** `S1` to `S34` below (S31 to S33, UI text, follow S12; S34, the activity library, precedes S13). A screen is a route, a dialog, or a page-level state with its own layout.
 - **Wording.** Text in `"double quotes"` is exact on-screen wording. `<x>` marks a value filled in at run time.
   Where a screen has many strings, the section names the file that holds them (see §8).
 - **States.** Every state table lists what is visible. "Loading" is the shared `LoadState` line "Loading…"
@@ -74,7 +74,7 @@ tile `#FF6B35`.
 | Layout | Sidebar 264px; main content max width 1296px, padding 28px; top bar padding 12px × 28px |
 | Breakpoint | Below MUI `md` (900px) the sidebar becomes a drawer |
 
-## 3. App shell (R-02, R-13, R-37, R-46)
+## 3. App shell (R-02, R-13, R-46)
 
 The shell wraps every signed-in route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
 language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand after the session check.
@@ -87,7 +87,7 @@ language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand af
    temporary drawer (dialog named "Navigation menu") opened by the top bar's menu button. The drawer closes when the
    route changes or the window widens.
 3. **Top bar** (`TopBar.tsx`), a `header` on the paper colour with a bottom border.
-4. **Main** (`main#main-content`): the delivery banner slot, then the page.
+4. **Main** (`main#main-content`): the page.
 5. **Toasts** (`src/shared/ui/toaster.tsx`), bottom centre.
 
 ### 3.2 Sidebar
@@ -101,6 +101,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | none (a blank space) | all roles |
+| Games | Activity library | `/activity-library` | none (a blank space) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
@@ -114,8 +115,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   the active tint, a 3px accent bar on its left and an accent-coloured icon.
 - A group with no visible item is not shown (none today, since every group has an all-roles item).
 - **User card** (`SidebarUserCard.tsx`), in a region named "Account" at the bottom: the Google picture (or up to two
-  initials on a grey circle), the name (or the email when there is no name), the raw role text (`admin`, `user` or
-  `contributor`), and a "Sign out" button. While signing out the button stays focusable with `aria-disabled`. A failed
+  initials on a grey circle), the name (or the email when there is no name), the role in words ("Admin", "User" or
+  "Contributor"), and a "Sign out" button. While signing out the button stays focusable with `aria-disabled`. A failed
   sign-out shows the toast "Couldn't sign out: <message>"; an already-ended session goes to sign-in instead.
 
 ### 3.3 Top bar
@@ -123,28 +124,15 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 - Below `md` only: an icon button "Open navigation" (`aria-expanded`, controls the drawer).
 - **Breadcrumb** (navigation named "Breadcrumb", from `breadcrumbs.ts`): the group label, then the item label; the
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
-  section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements` shows
-  "Games › Content versions"). A path that matches no item shows the single crumb "Not found".
+  section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements/<engine>/versions`
+  shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). A path that matches no item shows the single crumb "Not found".
 - **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
   their own.
 - There is no global search.
 
 ### 3.4 Delivery banner (old model, R-37)
 
-`src/app/layout/DeliveryBannerSlot.tsx` and `src/features/publish/components/DeliveryBanner.tsx`. A region named
-"Delivery status" at the top of main, on every signed-in page except `/publish` and its sub-paths. It reports the old
-publishing model's CMS and PUBLIC bucket state (DEVSPEC, Delivery status). It is kept until CLT-221.
-
-| State | Visible |
-|---|---|
-| Code loading | "Loading delivery status…" in the banner frame |
-| Code failed to download | "Delivery status couldn't be loaded: its code couldn't be downloaded." and a "Reload page" link button |
-| Data loading | "Loading delivery status…" |
-| Data error | "Delivery status unavailable" (red label), the message, and a "Retry" link button |
-| Ready | A tinted frame with a 4px left bar in the tone of the overall state, the label ("Current on PUBLIC", "Not yet current on PUBLIC", "Delivery in progress" or "Delivery failed"), a line of details (`CMS: …`, `PUBLIC: …`, intended and PUBLIC revision, request and completion ids, pending reasons, start and finish times), and any error in red |
-| Ready, failed, editor | Adds a red "Retry" button (it re-requests the old publish or rebuild) |
-
-Once its code has loaded, each state has a "Publish detail" link to `/publish` on the right. The body is a polite live region. Labels are in `src/features/publish/model/deliveryModel.ts`.
+Removed by spec 044: no signed-in page shows a delivery banner or asks for the old delivery status.
 
 ### 3.5 Toasts
 
@@ -225,9 +213,12 @@ line "Checking again…" while a retry runs (the button is `aria-disabled` then)
 
 ### S3. Full-page error (`src/app/pages/RouteErrorPage.tsx`, variant `page`)
 
-**Route:** any, when the layout, a guard or the sign-in page fails outside a section. **Serves:** R-46.
+**Route:** any, when the layout, a guard or the sign-in page fails outside a section, and at start-up when the data
+layer can't be loaded (`StartupFailure`, rendered by `boot()` in `src/app/boot.tsx` in place of "Loading the CMS…"). **Serves:** R-46.
 
-A small "Curious Learning · Content Management" line, then the heading and message, then "Reload page".
+A small "Curious Learning · Content Management" line, then the heading and message, then "Reload page". At start-up the
+heading is always "The CMS couldn't be loaded", with the download sentence or the error's message; the heading takes
+focus and the tab title becomes "The CMS couldn't be loaded · Curious Learning · Content Management".
 
 | Failure | Heading | Message |
 |---|---|---|
@@ -236,6 +227,9 @@ A small "Curious Learning · Content Management" line, then the heading and mess
 
 - AC1. Given the signed-in shell's code fails to download, when the page renders, then it names the whole CMS and
   offers only "Reload page".
+- AC2. Given the data layer fails to load at start-up, when the page has started, then "The CMS couldn't be loaded",
+  the reason as an alert and "Reload page" replace "Loading the CMS…".
+- AC3. Given the start-up failure page shows, then focus is on its heading and the tab title names the failure.
 
 ## 5. Screens inside the shell
 
@@ -264,11 +258,11 @@ h1 "Not found", "There is no CMS page at this address.", link "Go to the CMS hom
 **Route:** any role-guarded route opened by a role that may not use it (table in §7). **Serves:** R-02.
 
 In place of the page: heading "Not authorized", "You are not authorized to view this page.", link "Back to the CMS".
-For `/languages/new` and `/languages/:code/edit` it renders below the Languages list, which stays visible.
+It is the page's only heading, also at `/languages/new` and `/languages/:code/edit`.
 
 - AC1. Given a user (not admin), when they open `/users`, then they see "Not authorized" and no user list.
-- AC2. Given a contributor, when they open `/languages/new`, then the Languages list shows with "Not authorized"
-  below it and no form.
+- AC2. Given a contributor, when they open `/languages/new`, then "Not authorized" is the only page heading, with no
+  Languages list and no form.
 
 ### S7. Languages (`src/features/languages/components/LanguagesPage.tsx`)
 
@@ -288,7 +282,6 @@ activity."
 | Filter matches nothing | "No languages in this status." instead of the table |
 | Contributor | "Contributors have read-only access to languages." instead of "Add language"; no actions column |
 | Editor | Button "Add language" (link to `/languages/new`) and an actions column |
-| Add or edit open | The form (S8) below the card |
 
 - **Status filter:** a group named "Filter languages by status" of toggle buttons, one pressed at a time: "All (<n>)"
   and one per status from the API's state config, each with its count. Status names come from the API
@@ -299,12 +292,11 @@ activity."
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
-  "Cannot delete: this language has <n> game(s) (<p> production, <d> development). Remove its content first." when its
-  game counts are not zero.
+  "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
-  "It has no content in production or development. It will disappear from the upload and manifest dropdowns, and new
-  content can no longer target this code until it is re-added." and a destructive "Delete".
+  "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
+  it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast.
 - **Focus:** after a change, if the row left the filtered list, focus moves to the filter group; otherwise, if focus
@@ -323,10 +315,11 @@ activity."
 
 ### S8. Add or edit language (`src/features/languages/components/LanguageForm.tsx`)
 
-**Route:** `/languages/new`, `/languages/:code/edit`, rendered below the Languages card (S7). **Who:** editors (others
-get S6). **Serves:** R-06, R-08.
+**Route:** `/languages/new`, `/languages/:code/edit`, a page of its own (not drawn under the list). **Who:** editors
+(others get S6). **Serves:** R-06, R-08.
 
-Card title "Add language" or "Edit language — <code>". The first field takes focus on open.
+h1 "Add language" or "Edit language — <code>" and one card with that name. The first field takes focus on open. The
+edit page loads the language first ("Loading…"; on failure the error with "Try again loading the language").
 
 | Field | Notes |
 |---|---|
@@ -338,8 +331,9 @@ Card title "Add language" or "Edit language — <code>". The first field takes f
 | "Direction" | Select "LTR" or "RTL"; default LTR |
 | "Seed asset lists from the English template" | Checkbox, add only |
 
-Buttons: "Create language" or "Save changes" (disabled while saving), and "Cancel" (back to `/languages`).
-Validation messages, in order: "Display name is required", "Lang code is required"; API errors show in red under the
+Buttons: "Create language" or "Save changes" (disabled while saving), and "Cancel". Cancel and a save return to the
+language's page when the form was opened with its "Edit language" (S9), otherwise to `/languages`.
+Validation messages, in order: "Display name is required", "Language code is required"; API errors show in red under the
 fields. Toasts: "Language created (in setup)", "Language created (in setup). Seeded …", "Language updated", or, when the
 seed fails after the create, the error toast "Language created, but seeding from the English template failed:
 <message> Use "Seed from template" on its row to try again." An unknown code shows "Language not found", "There is no
@@ -347,6 +341,10 @@ language with the code "<code>".", and "Back to languages".
 
 - AC1. Given an editor on `/languages/new`, when the form opens, then "Language code" has focus.
 - AC2. Given `/languages/new`, when the route matches, then the add form shows, not a language page for code "new".
+- AC3. Given an editor on `/languages/new`, when the page opens, then "Add language" is its only page heading and the
+  Languages table is not shown.
+- AC4. Given an editor who opened the form with "Edit language" on a language's page, when they press "Cancel" or
+  save, then they return to that page.
 
 ### S9. Language page (`src/features/languages/components/LanguagePage.tsx`, `LanguageAppsTab.tsx`, `LanguageAppRow.tsx`)
 
@@ -370,7 +368,7 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
 | Contributor | The same lists without any controls |
-| Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8) |
+| Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
 Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish".
 
@@ -560,6 +558,56 @@ saved", "Saved".
   ("Approving…"; toast "Approved"); with an unsaved edit the button is disabled and says "Save your change first,
   then approve it."
 
+### S34. Activity library (`src/features/activity-library/components/ActivityLibraryPage.tsx` and siblings)
+
+**Route:** `/activity-library` (`?engine=<slug>`, `&book=<slug>`, `&language=<code>`). **Who:** all roles, read only.
+**Serves:** R-21; shows R-17, R-19 and R-26 to R-28 read only. Git Issue #46 (F6).
+
+h1 "Activity library" with a description of the three tiers. A list and detail layout: on the left a card "Games"
+with the tree, on the right a region named "Details" (one column below `lg`). The top bar keeps its language picker;
+the page does not use it.
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the activity library: <message>" with "Try again" (named "Try again: load the activity library") |
+| Empty | "Nothing is uploaded or reserved yet." |
+| Tree | Nested lists "Engines", "Books of <title>", "Languages of <title>": each node a link with its kind ("Game" blue, "Book player" purple), "Not set up" (amber) when it has no record, and "v<n> · <count> versions" or "No versions". The picked link has `aria-current`; picking replaces the history entry |
+| Nothing picked | "Pick a game, a book or a language to see its details." |
+| Engine picked | h2 title, slug, kind; "Settings" (Screen orientation, User type, Offline play "Can be played offline" / "Online only", URL template; or "Not set up yet: its settings are set on its first upload."); "Requirements" ("Version <n>, <source>, <count> rules", "Built-in draft, <count> rules" or "No requirements list in use.") with a link "Requirement versions" (S23); "Check a language" (below); "Engine versions"; a line pointing to "Content versions" (S20) |
+| Book picked | h2 title, "A book of <game>"; "Requirements": "Its own list: … It applies on top of the game's list." or "No list of its own: only the game's list applies.", the game's list below, link "Requirement versions" (S23 `?book=`); "Check a language" (below); "Book versions" |
+| Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty), then "Every published app of the language, with the download size: <name>'s language assets" (a link to S25 for that language with the tier's game and book, every role); "Language versions" |
+| Check a language (engine or book picked; every role) | h3 "Check a language", "What the game (or book) needs from a language's library and what is missing, also for a language with no versions yet.", a select "Language to check" ("Choose a language", then the pickable languages as "<name> (<code>)"); once one is chosen, a link "Check <name> (<code>)" to that language's node (choosing alone does not change the page; following it is a pick, as in the tree). "Couldn't load the languages: <message>" with "Try again" (named "Try again: load the languages") if they fail |
+| Language with no versions picked (or a tier with no app) | h2 "<name> (<code>)" (the code alone when the languages list doesn't have it) with "No “<code>” versions for this game." (or "book") under it, then "Library check": the same status chip and table as a tier's, from the game's (and the book's) lists in force (R-27). A tier whose language has no app shows that check in place of "No check" |
+| Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
+| Check states | "No check: “<code>” isn't in the languages list, or the game or book isn't known."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>"; "Couldn't check the language: <message>" with "Try again" (named "Try again: check the language") |
+| Detail not found (404, or 400 for an address the API refuses) | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
+| Detail error | "Couldn't load the details: <message>" with "Try again" (named "Try again: load the details") |
+
+- No control changes anything: the only buttons are the retry buttons and the failing-items toggles, and the only
+  select ("Language to check") opens a node through its link. Changes are made on S20, S9, S23 and S24. This page took
+  over S22 (Git Issue #75) and keeps a check path (decided by George Dzavashvili on 2026-12-15): it checks any pickable
+  language against a game or a book, also one with no versions yet (limiting it to the pickable languages is the
+  implementation's choice); S23 to S25 stay as standing screens, reached from
+  here (decided by George Dzavashvili on 2026-12-15).
+- Focus: after the person picks a node (a tree link, or "Check <name> (<code>)", which replaces the history entry like
+  a tree link), focus stays on the picked link while the details load, then moves to the new detail's h2, also a
+  language with no versions (and, one column below `lg`, the detail scrolls into view); the previous node's heading never takes it.
+  When the details fail or name nothing, focus stays on the picked link. Opening the page on an address that already
+  names a node leaves focus where it is.
+
+**Acceptance criteria**
+
+- AC1. Given uploads and reservations, when the page opens, then every engine shows with its books and language tiers,
+  versions counted, and unset-up nodes marked.
+- AC2. Given an engine is picked, then its settings, versions newest first (the newest marked) and its list in force
+  show.
+- AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
+- AC4. Given any role, then the page has no control that changes data.
+- AC5. Given the tree, when the person picks a node, then focus is on the detail's heading once it loads, or stays on
+  the picked link if the details fail or name nothing; given the page opened on a node's address, then focus does not
+  move.
+
 ### S13. Game library (`src/features/apps/components/AppListPage.tsx`)
 
 **Route:** `/apps`. **Who:** all roles; "New app" for admins. **Serves:** R-22, R-23, R-24.
@@ -570,15 +618,15 @@ h1 "Game library", card "All apps". Admins get "New app".
 |---|---|
 | Loading / error | "Loading…" / message with "Try again" (named "Try again to load the apps") |
 | Empty | "No apps yet — register one with "New app"." (admins) or "No apps yet." |
-| Populated | Table "Name" (link), "URL", "Schema version" (with a "Needs import" warning badge when the stored schema could not become a version), "Contents", "Updated" (local time); a whole row opens the app |
+| Populated | Table "Name" (link), "URL", "Schema version" (with a "Needs import" warning badge when the stored schema could not become a version), "Engine" (the linked engine's slug, or muted "Not linked"), "Contents", "Updated" (local time); a whole row opens the app |
 
-The engine link of R-22 is not shown or set anywhere in the web app.
+The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
 **Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
 
-h1 "Game library". Three cards: the app, "Contents", and the schema.
+h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 
 | State | Visible |
 |---|---|
@@ -590,11 +638,19 @@ h1 "Game library". Three cards: the app, "Contents", and the schema.
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
 | Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
+| Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
+| Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
+| Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; the message stays while the engines reload and if that reload fails; any other refusal: the server's message in red |
 | Schema card | "Schema <version>" with the JSON and "Download schema" |
 
 - Delete app asks "Delete app "<name>"?" with "Its schema versions are deleted with it. An app that still has
   contents cannot be deleted." (destructive "Delete"); the server's refusal shows in red; success toasts "App
   "<name>" deleted" and opens `/apps`.
+- Engine card (admins): a first link saves at once (toast "App "<name>" linked to the engine "<slug>""). Moving to
+  another engine asks "Move "<name>" to the engine "<slug>"?" ("Move"); unlinking asks "Unlink "<name>" from the
+  engine "<slug>"?" ("Unlink"); both say "The engine "<old slug>" will have no gameplay data schema until an app is
+  linked to it. The schema versions and contents stay with this app." (not red). Toasts "App "<name>" moved to the
+  engine "<slug>"", "App "<name>" unlinked from the engine "<slug>"".
 - Delete content asks "Delete content "<name>"?" with "Its document is deleted with it. This cannot be undone.";
   toast "Content "<name>" deleted".
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
@@ -611,6 +667,12 @@ h1 "Game library". Three cards: the app, "Contents", and the schema.
 - AC3. Given a user (editor, not admin) and an app with no schema, when the page opens, then it says an admin has to
   give it a first version, with no builder links.
 - AC4. Given an unknown id, when the page opens, then "App not found" shows.
+- AC5. Given an app linked to an engine, when anyone opens its page, then the "Engine" card names the engine; editors
+  and contributors get no controls (spec 053).
+- AC6. Given an admin and an unlinked app, when they pick a free engine and save, then it is linked without a
+  confirmation; when another app took the engine meanwhile, then that app is named with a link and nothing changes.
+- AC7. Given an admin and a linked app, when they move or unlink it, then a confirmation asks first and Cancel changes
+  nothing.
 
 ### S15. New or edit app (`src/features/apps/components/AppFormPage.tsx`)
 
@@ -644,7 +706,7 @@ starts from an empty document, version 1.0.0." Panels: "Fields" (tree), the sele
 | Refused | "The server refused the definition: fix the errors listed below.", "Version <v> is already used by revision <n>. Choose another version.", or "The version must be greater than the latest version, <v>." |
 
 Confirmations: leaving with the "Back to app" link after edits ("Discard your changes?", "Your edits to the schema are not saved.",
-"Discard"; the sidebar, breadcrumb and browser Back do not ask, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
+"Discard"; the sidebar, navigation drawer and browser Back ask the same way (§7.3), the breadcrumb has no links, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
 revision <n>?", "Your edits are discarded.", "Load").
 
 **Import dialog** (`builder/ImportDialog.tsx`): title "Import a JSON Schema", "The schema is converted into the
@@ -729,11 +791,12 @@ Toasts "Content "<name>" created", "Content saved", "Version for <v> saved".
 
 **Route:** `/inventory`. **Who:** all roles; changes for editors. **Serves:** R-17, R-19, R-20.
 
-h1 "Content versions", header button "Asset requirements" (to S22). The only path into the requirements screens.
+h1 "Content versions", no header buttons. The requirements screens are reached from S34 (Git Issue #75 removed the
+"Asset requirements" button with S22).
 
 | State | Visible |
 |---|---|
-| Loading / error | "Loading…" / the error message in red (no retry button) |
+| Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
 | Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>", controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang"; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
 | Version line | Label, "v<n>", size, a green badge "goes live on next Publish" on the newest version of each slot (tooltip "The next Publish uses this version"), version notes with an edit control, or "add notes" |
@@ -767,38 +830,26 @@ h1 "Content versions", header button "Asset requirements" (to S22). The only pat
 
 **Opened by:** the preview thumbnail on S20. **Who:** all roles. **Serves:** R-20.
 
-A wide modal without a close icon. Title "Loading preview…", then "<title> · <channel>" (or "Preview unavailable").
+A wide modal without a close icon. Title "Loading preview…", then "<title>" (or "Preview unavailable"); no channel.
 Toolbar: a status dot and label, "Clear log", "Close". Body: a phone frame (portrait 9:19.5 or landscape 19.5:9 by
 engine orientation) holding a sandboxed iframe named "Preview: <title>", and a region named "Console" with the game's
 log. Errors show in red as an alert; if the game loads nothing within 25 seconds: "The game loaded no content within 25
 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for
 details." The frame stays in case a slow game still boots.
 
-### S22. Asset requirements (`src/features/requirements/components/RequirementsPage.tsx`, `RequirementTables.tsx`)
+### S22. Asset requirements (removed)
 
-**Route:** `/inventory/requirements` (`?engine=&book=&language=`). **Not in the menu**; reached from S20. Breadcrumb
-"Games › Content versions". **Who:** all roles; list editing for admins. **Serves:** R-26, R-27.
-
-h1 "Asset requirements", description "What each game needs from a language's library, and what one language still
-lacks. POC for CLT-129." Header links "Language assets" (S25) and "Content versions". Selects "Game", "Book" ("The
-game only" or "This game has no books") and "Language". Links "Game list versions", "Book list versions" and, for
-admins, "Edit game list" and "Edit book list".
-
-| State | Visible |
-|---|---|
-| Opening | Game defaults to the first engine; language to the top bar's current language |
-| Nothing picked | "Pick a game and a language." |
-| No list in use | "This game has no requirements list in use yet." (or "Neither the game nor this book has a requirements list in use yet."); admins also "Use "Edit game list" … to write one." |
-| Result | Which lists were used ("version <n>, <source>"), then a table "Rule", "From", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (expandable, "none" when empty) |
-| Empty list | "The list has no rules." |
+Retired into S34 by Git Issue #75 (its language-tier check and lists in force); `/inventory/requirements` redirects
+to S34 (§6.2).
 
 ### S23. Requirement versions (`src/features/requirements/components/RequirementVersionsPage.tsx`)
 
 **Route:** `/inventory/requirements/:engine/versions` (`?book=<slug>` for a book). **Not in the menu**; reached from
-S22, S24 and the upload result. **Who:** all roles; activation for admins. **Serves:** R-26.
+S34 (an engine's or a book's "Requirement versions"), S24 and the upload result. **Who:** all roles; activation for
+admins. **Serves:** R-26.
 
 h1 "Requirement versions", description "Every saved version of the list for <scope>. Only the active version is
-used." Links "Edit list" (admins) and "Back to results". A pending-version note ends "Activate it below to check
+used." Links "Edit list" (admins) and "Back to the activity library" (S34 at the game, or the book with `?book=`). A pending-version note ends "Activate it below to check
 against it." (admins) or "An admin can activate it.". Table "Version" (with an "active" badge), "Where from", "Note"
 ("none"), "Rules", "Saved", "Actions" ("Show rules" / "Hide rules", and an activate control for admins). Activation
 asks "Make version <n> the active one?" with "From now on, <scope> is checked against version <n>. You can switch back
@@ -812,8 +863,8 @@ at any time."; toast "Version <n> is now active". Card "Change log": "When", "Wh
 
 h1 "Edit requirements", description "The list for <scope>. Saving makes a new version; the first version becomes
 active, later ones wait until you activate them." (plus, for a book, "A book rule replaces the game's rule with the
-same key; other book rules are added."). Links "Versions" and "Back to results" (both ask "Discard your changes?" when
-edited; the sidebar, breadcrumb and browser Back do not). A start line says where the draft came from ("Started from the built-in draft: …", "Started from an empty
+same key; other book rules are added."). Links "Versions" and "Back to the activity library" (to S34 at the game or book; both ask "Discard your changes?" when
+edited, and so do the sidebar and browser Back (§7.3); the breadcrumb is plain text, not a link). A start line says where the draft came from ("Started from the built-in draft: …", "Started from an empty
 list: …", or the revision with "Active"/"Not active"/"Latest" badges).
 
 Each rule is a card "Rule <i>: <label>" with move up, move down and remove buttons and the fields "Key", "Label"
@@ -823,18 +874,20 @@ floor)"), "Audio required" ("Yes, blocking" / "Yes, as a warning"), "Longest tex
 empty for no limit)", "Too long is", "Most stones (words only, empty for no limit)", "Too many stones is". Then "Add
 rule"; a field "Note (what changed and why)"; a card "Dry run" ("Checks this unsaved list against one language.
 Nothing is stored.", a language select, "Run dry run", result table); and "Save as new version", "Download as
-asset-requirements.json", "Import a file". With invalid fields: "Fix the fields with an error message first." Toasts:
+asset-requirements.json", "Import a file" (a button that opens the file picker). With invalid fields: "Fix the fields with an error message first." Toasts:
 "Saved version <n>, now active" or "… Activate it on the versions page to use it", "Imported as version <n>", "Same
 rules as version <n>: nothing saved", "That file is not JSON".
 
 ### S25. Language assets (`src/features/requirements/components/LanguageAssetsPage.tsx`)
 
-**Route:** `/inventory/requirements/language-assets?language=<code>`. **Not in the menu**; reached from S22. **Who:**
+**Route:** `/inventory/requirements/language-assets?language=<code>`. **Not in the menu**; reached from a language tier on S34. **Who:**
 all roles. **Serves:** R-28, R-27.
 
 h1 "Language assets", description "The library assets a language's published apps use, what each app still lacks,
-and the download size. It informs only: it never blocks Publish." Link "Asset requirements" (keeps the language).
-Select "Language to check" (named apart from the top bar's picker).
+and the download size. It informs only: it never blocks Publish." Link "Back to the activity library": to S34 at the tier it was opened from (the game and book in the address, the language picked here), or S34 with nothing picked when the address names no game. Picking another language keeps the game and book.
+Select "Language to check" (named apart from the top bar's picker). Under it, one line: "To check this language against
+one game or book, also one it has no versions of yet, use “Check a language” on the activity library.", the quoted
+words a link to S34 at the game and book in the address (or S34 with nothing picked).
 
 | State | Visible |
 |---|---|
@@ -849,7 +902,8 @@ Select "Language to check" (named apart from the top bar's picker).
 
 **Route:** `/upload`. **Who:** all roles (contributors included). **Serves:** R-16, R-18, R-17, R-26.
 
-h1 "Upload content". After loading ("Loading…" or the error in red, no retry), five cards in order:
+h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
+forms"), five cards in order:
 
 | Card | Fields and button |
 |---|---|
@@ -901,7 +955,9 @@ while a publish is running.
 A line "Compared with the live revision <n>." (or "Nothing published yet: everything below would be new."), then "A
 publish now: <n> languages and <m> apps will be live." or "Nothing to publish: no Active language has an app that can
 be published." / "Nothing to publish: the live revision already has the current content."; a list "Changes by
-language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems".
+language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems". A
+missing engine or book pack reads "Its engine has no uploaded pack." or "The book "<slug>" has no uploaded pack.",
+never "in production".
 
 **"History"** (`RevisionHistory.tsx`): a list "Revisions" with status chips "Published" (green), "Failed" (red),
 "Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions.
@@ -932,12 +988,13 @@ language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title cha
 
 h1 "MCP & developer tools". Cards:
 
-- **"Create MCP token"**: "Personal API tokens authenticate MCP clients against `/mcp` (as `Authorization: Bearer
-  <token>` or `x-api-key`). Actions performed with a token are attributed to you. The token value is shown once at
+- **"Create MCP token"**: "Personal API tokens authenticate MCP clients against `/api/mcp` (as `Authorization: Bearer
+  <token>`). Actions performed with a token are attributed to you. The token value is shown once at
   creation — store it safely." Field "Token name" (placeholder "e.g. wordgarden upload bot"); radio group
-  "Permission": "Upload only (uploads + read tools)" and, for editors only, "Edit (also promote/demote, notes,
-  manifests)"; "Create token". Empty name: "Give the token a name" inline, nothing created.
-- **"Your tokens"**: table "Name", "Permission" (badge "edit" or "upload only"), "Token" (last four characters),
+  "Permission": "Upload only (uploads + read tools)" and, for editors only, "Edit (also edits content and the language
+  library)"; "Create token". Empty name: "Give the token a name" inline, nothing created.
+- **"Your tokens"**: table "Name", "Permission" (badge "edit", titled "Uploads plus edits: version notes, content and
+  the language library", or "upload only"), "Token" (last four characters),
   "Created", and "Delete" per row; or "No tokens yet — create one above."
 - **"All tokens (admin)"** (admins only): one section per owner ("Tokens of <email>"), same table; or "No tokens
   exist."
@@ -960,15 +1017,30 @@ immediately."; toast "Token deleted".
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
-"Only users listed here can sign in. Roles come solely from this list." Card "Allowed users": table "Email", "Role" (a
-select of `admin`, `user`, `contributor`, saved on change), "Note", "Added by", "Remove". Loading and errors use
-`LoadState` (no retry). Toasts "Enter email", "User added", "Role updated", "Removed". Remove asks "Remove user
-"<email>"?" with "They will no longer be able to sign in." and a destructive "Remove". A failed role change puts the
-previous value back.
+"Only users listed here can sign in. Roles come solely from this list." and "Deactivated users are not listed. Adding
+the email of a deactivated user brings back the same account and its history." Card "Allowed users": table "Email",
+"Role" (a select showing "Admin", "User", "Contributor", saving `admin`, `user`, `contributor` on change), "Note",
+"Added by", "Deactivate". The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
+nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
+change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
+message when an add fails (an email already on the list). After an add the form empties ("Permission level" back to
+"User"). "Add user" is `aria-disabled` while an add is in flight, and a second press sends nothing; a "Deactivate"
+pressed while a deactivation is in flight neither asks nor sends: from the confirmation to the answer the busy row's
+button reads "Deactivating…" and every "Deactivate" is `aria-disabled`. Deactivate asks "Deactivate user "<email>"?" with "They will
+no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate";
+afterwards focus moves to the "Allowed users" heading. A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
+deactivated users (the API does not return them).
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
 - AC3. Given a role change that fails, when it answers, then the previous role is shown again.
+- AC4. Given a user, when the admin confirms "Deactivate", then "Deactivated" shows and the user leaves the list.
+- AC5. Given a deactivated user, when the admin adds the same email, then the same account (same id) is listed again
+  with the new role and note.
+- AC6. Given an active user, when the admin adds their email again, then the error shows and nothing changes.
+- AC7. Given the admin's own row, then it shows the role as text and "You", with no role select and no "Deactivate".
+- AC8. Given an add in flight, when "Add user" is pressed again, then nothing more is sent; when the add succeeds, the
+  form is empty again.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -983,7 +1055,8 @@ previous value back.
 
 It lists pickable languages only (in setup and active, not retired), chosen in this order: the one remembered in this
 browser (`localStorage` key `cms.language`) while it is still listed, else English (`en`), else the first. The list is
-read again after each navigation, so languages added, retired or deleted elsewhere appear or drop at the next page.
+read once, again after a language is added, edited, moved or deleted in the CMS, on "Retry", and when the person comes
+back to the browser tab, so changes made elsewhere appear or drop then; moving between pages does not read it again.
 
 - AC1. Given nothing remembered, when the picker loads, then English is chosen and retired languages are not listed.
 - AC2. Given the remembered language was retired, when the picker loads, then it falls back to English without
@@ -999,10 +1072,10 @@ read again after each navigation, so languages added, retired or deleted elsewhe
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
-| S22 Asset requirements (POC) | `/inventory/requirements` | "Asset requirements" on S20 |
-| S23 Requirement versions | `/inventory/requirements/:engine/versions` | S22, S24, upload result link |
-| S24 Edit requirements | `/inventory/requirements/:engine/edit` | S22, S23 (admins) |
-| S25 Language assets | `/inventory/requirements/language-assets` | "Language assets" on S22 |
+| S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
+| S23 Requirement versions | `/inventory/requirements/:engine/versions` | "Requirement versions" on an S34 engine or book, S24, upload result link |
+| S24 Edit requirements | `/inventory/requirements/:engine/edit` | "Edit list" on S23 (admins) |
+| S25 Language assets | `/inventory/requirements/language-assets` (`?language=&engine=&book=`) | "<name>'s language assets" on an S34 language tier; an old `/inventory/requirements?language=` link |
 
 ### 6.2 Redirects
 
@@ -1014,19 +1087,13 @@ read again after each navigation, so languages added, retired or deleted elsewhe
 | `/words`, `/words/new` | `/library?tab=words` |
 | `/words/:id` | `/library?tab=words&asset=<id>` |
 | `/manifests/*` | `/languages` |
+| `/inventory/requirements` (`?engine=&book=&language=`) | `/activity-library` with the same `engine`, `book` and `language`, so a language lands on its check (S22 is retired, Git Issue #75) |
+| `/inventory/requirements?language=` (no `engine`) | `/inventory/requirements/language-assets?language=` (S25 for that language; the old page fell back to the first game in its list, an arbitrary pick) |
 
 ### 6.3 Old-model screens (kept in code, not reachable)
 
-- **Manifests** (`src/features/manifests/components/ManifestListPage.tsx`, `ManifestEditorPage.tsx`,
-  `ManifestEditor.tsx`; R-36). Old model. h1 "Manifests", card "All manifests" with "New manifest", a table ("Name",
-  "Type", "Language", "Entries", "Status", "Enabled", "Last edited"), a "Protected" badge and a "dev-only" badge, and an
-  editor ("Name / title", "Type", "Language code", "Enabled", "Display name", "Native name", "Description / notes",
-  "Save manifest"). No route renders them: `/manifests/*` redirects to `/languages`, and the menu has no item. Their
-  lazy components still exist in `src/app/pages/lazyPages.ts`. CLT-221 deletes them.
-- **Promote and demote** (`src/features/inventory/components/ChannelButton.tsx`, `useChannelActions.ts`; R-35). Old
-  model. Confirmations "Promote to production?", "Demote to development?", and a cascade warning "This will also demote
-  everything below it (<n> items)". No screen renders them; S20 shows no channel.
-- **Delivery banner** (§3.4; R-37). Old model, still shown on every signed-in page except Publish.
+Removed by spec 044: the Manifests pages (R-36), the promote and demote controls (R-35) and the delivery banner (R-37)
+are deleted; `/manifests/*` still redirects (§6.2).
 
 ## 7. Cross-screen rules
 
@@ -1051,27 +1118,44 @@ upload-only tokens. They can reserve slugs and upload on S26.
   (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description, "Cancel" (focused first, so Enter never
   confirms by accident) and a confirm button (red when destructive). Escape cancels; a click outside does nothing;
   focus returns to the control that asked.
+- Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
+  old engine is left without a gameplay data schema.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
   downloaded, so nothing was changed. A newer version may have been released, or your connection dropped. Reload the
   page to continue." with "Reload page" and "Dismiss".
-- The page's own links out of an edited schema ("Back to app") or requirements list ("Versions", "Back to results") ask to discard first (S16, S24). The sidebar, breadcrumb and browser Back do not; closing or reloading the tab gets the browser's `beforeunload` prompt.
+- An edited schema (S16) or requirements list (S24) asks "Discard your changes?" (with "Cancel" and "Discard")
+  before its own links ("Back to app", "Versions", "Back to the activity library"), the sidebar or navigation drawer, or the
+  browser's Back and Forward leave it (`src/shared/ui/unsaved-changes.tsx`). Choosing the address already shown does
+  not ask. The breadcrumb has no links. Closing or reloading the tab gets the browser's `beforeunload` prompt.
+  - "Discard" after Back leaves the page, to the CMS home page when the page was the tab's first (or when the page is
+    still showing a moment later), and the tab then closes or reloads without the browser's prompt. This holds after
+    a reload of the edited page and after Forward back onto it.
+  - A second Back while the question is open is meant to keep the page and the question. This is checked in jsdom
+    only and not verified in real browsers: a browser may skip the guard entry the page re-adds during Back (Chrome's
+    history-manipulation intervention without a user gesture), and then the second Back leaves the page.
+  - A Ctrl, Cmd, Shift or Alt click, or a middle click, on a sidebar link is left to the browser (a new tab or window)
+    and does not ask.
+  - Leaving after a save (for example to the versions page) leaves no extra entry behind: one Back returns to the
+    editor.
 
 ### 7.4 Error display (R-41, R-46)
 
 - Messages shown are the API's `error.message` (envelope in the API DEVSPEC); the web adds context ("Couldn't load the
   <thing>: <message>").
 - Load failures inside a page use `LoadFailure` (`src/shared/ui/load-failure.tsx`): the message as an alert and a
-  "Try again" button whose name says what is retried. Some pages use the plainer `LoadState` error line with no retry
-  (S20, S26, S29).
+  "Try again" button whose name says what is retried. While the retry runs the button says "Trying again…", is
+  `aria-disabled` and ignores presses; when the content replaces the failure while the button had focus, focus moves
+  to the main content (`main#main-content`), or to the page's h1 where there is none, without scrolling the page.
+  Inside a dialog or alert dialog the dialog's own focus handling applies.
 - Action failures appear as an error toast or as red text next to the action. Form validation shows inline in red.
 - A session that ends mid-visit returns the person to S1 with the expired notice, remembering the page.
 - Section crashes and failed downloads use S4; failures outside a section use S3; an unreachable server uses S2.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 19 URLs for each role, the
-  editor forms and Users for one role, dialogs, the drawer and "Advanced" open. The three requirements screens are
-  not checked.
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 23 URLs for each role (S23, S25 and an S34 language with no versions among them), the
+  editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
+  form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
   region "Account".
 - Visible focus ring on every keyboard stop (§2.2). A skip link comes first.
@@ -1080,7 +1164,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
   be closed.
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
-  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary).
+  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the "Allowed
+  users" heading after a deactivation). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
 - Content text in a language's own script is rendered with its `lang` (`src/shared/ui/content-text.tsx`). Times use
@@ -1090,7 +1175,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 The picker (S30) sets the language the library works in. Changing it takes the library back to page 1 with nothing
 selected and stops any playing audio. Other pages carry their own language selects (content language on S19, filter on
-S14, "Language" on S22, "Language to check" on S25, the dry-run select on S24, the language-pack select on S26); these
+S14, "Language to check" on S25 and on S34, the dry-run select on S24, the language-pack select on S26); these
 do not change the current language.
 
 ## 8. Where the wording lives
@@ -1107,11 +1192,11 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
+| `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
-| `src/features/publish/model/deliveryModel.ts` | §3.4 delivery labels |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
 
 ## 9. Visibility matrix
@@ -1130,6 +1215,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
+| S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
 | S14 App detail | Yes | View, contents Yes | View | No |
 | S15 App form | Yes | S6 | S6 | No |
@@ -1139,7 +1225,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S19 Content form (new) | Yes | Yes | S6 | No |
 | S19 Content form (existing) | Yes | Yes | View | No |
 | S20 Content versions (+ S21) | Yes | Yes | View (preview Yes) | No |
-| S22 Asset requirements | Yes | View (no edit links) | View | No |
+| S22 Asset requirements | Removed (redirects to S34) | | | |
 | S23 Requirement versions | Yes | View | View | No |
 | S24 Edit requirements | Yes | S6 | S6 | No |
 | S25 Language assets | View | View | View | No |
@@ -1147,7 +1233,6 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
-| Delivery banner (§3.4) | Yes (+ Retry when failed) | Yes (+ Retry when failed) | View | No |
 
 ### 9.2 Main actions
 
@@ -1163,14 +1248,15 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Approve a UI text translation | S33 | Yes | Yes | No |
 | See the UI text audit, download a language's file | S31 | Yes | Yes | Yes |
 | New app, edit app, delete app, edit schema | S13 to S16 | Yes | No | No |
+| Link, move or unlink an app's engine | S14 | Yes | No | No |
 | Activate a schema version | S18 | Yes | No | No |
 | New, edit, delete content; re-resolve | S14, S19 | Yes | Yes | No |
 | Launch content | S14 | Yes | Yes | Yes |
 | Set orientation, offline play | S20 | Yes | Yes | No |
 | Edit version notes, delete a version | S20 | Yes | Yes | No |
 | Preview a language pack | S20, S21 | Yes | Yes | Yes |
-| Edit or activate a requirements list | S22 to S24 | Yes | No | No |
-| Check a language against requirements | S22, S25 | Yes | Yes | Yes |
+| Edit or activate a requirements list | S23, S24 | Yes | No | No |
+| Check a language against requirements | S34, S25 | Yes | Yes | Yes |
 | Reserve slugs, upload ZIPs | S26 | Yes | Yes | Yes |
 | Change an initialized engine's settings on upload | S26 | Yes | Yes | No |
 | Publish, roll back | S27 | Yes | Yes | No |
@@ -1179,11 +1265,25 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Create edit token | S28 | Yes | Yes | No |
 | See and delete everyone's tokens | S28 | Yes | No | No |
 | Add, change role, remove a user | S29 | Yes | No | No |
-| Retry old-model delivery | §3.4 | Yes | Yes | No |
-| Promote, demote | none (§6.3) | No | No | No |
 
 ## 10. Change log
 
 - 2026-12-07 — george dzavashvili — First draft, describing the code on `main` at `4614e2f`.
 - 2026-12-10 — Bernhard Cena — UI text (Git Issue #43): screens S31 to S33, the menu item, the top bar's picker, the
   wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Users (Git Issue #47): S29 says "Deactivate" instead of "Remove", notes that
+  re-adding a deactivated email brings back the same account, and gains AC4 to AC6.
+- 2026-12-11 — George Dzavashvili — The old publishing model leaves the screens (spec 044, Git Issue #44): no delivery banner, no Manifests or promote/demote screens, a preview title without the channel, and new wording for the language delete rule, the publish problems and the token hints.
+- 2026-12-11 — George Dzavashvili — Activity library (Git Issue #46): screen S34, the menu item, the breadcrumb, the
+  reachable-screens, wording and visibility rows.
+- 2026-12-11 — George Dzavashvili — Merge of the activity library (Git Issue #46) with specs 044 and 047: both sides kept; no screen changed by the merge.
+- 2026-12-11 — George Dzavashvili — Engine link (Git Issue #53, web part): S13's "Engine" column and S14's "Engine"
+  card, its confirmations, acceptance criteria AC5 to AC7 and the visibility row.
+- 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 047: both sides kept; no screen changed by the merge.
+- 2026-12-11 — George Dzavashvili — Screen fixes (Git Issue #77): start-up failure page, retry on Content versions, Upload and Users, unsaved-edit guard on the sidebar and Back, the language form as its own page, and corrected wording.
+- 2026-12-11 — George Dzavashvili — Merge of the screen fixes (Git Issue #77) with specs 044, 046, 047 and 053: S29 keeps "Deactivate" and gains the role names and "Try again".
+- 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #46, #47, #53, #77): S3's start-up failure takes focus and names the tab (rendered by `boot()`), S14's "already linked" message survives a failed reload, S16 and §7.3 say the schema builder's sidebar and Back ask and how the guard treats a second Back, Discard on the first entry, modified clicks and leaving after a save, §7.4's "Trying again…" and focus after a retry, S29's own row, focus after a deactivation, form reset and in-flight guards, S34's focus after a pick (kept on the picked link while loading and on failure) and 400 as not found; following the review of PR #31, §7.3 also says Discard leaves after a reload or Forward onto the page and that the second-Back hold is not verified in real browsers, §7.4 focuses without scrolling and leaves alert dialogs alone, S24's "Import a file" is a button, and S29 shows "Deactivating…".
+- 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): S22 keeps its heading with a note and its address redirects to S34 (§6.2); S20 loses its "Asset requirements" button; S34's language tier links to S25 and its notes say what it took over; S23 to S25 are reached from S34 and link "Back to the activity library"; §3.3, §6.1, §7.3, §7.5 (22 URLs, the requirements screens checked), §7.6 and the role tables follow.
+- 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): S34 checks any pickable language ("Check a language" on an engine or a book; a language with no versions, or a tier with no app, shows the library check) and no longer records a narrowing; S25's link carries and returns to the tier; §6.1 and §6.2 (a language-only old link opens S25); S24 says the sidebar and Back ask and the breadcrumb is not a link; §7.5 counts 23 URLs; §7.6 lists S34's select.
+- 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): S34's "Check <language>" is a pick (focus moves to the node's h2 and the history entry is replaced), a language with no versions has an h2, the picker's failed language list has "Try again", and the S34 note credits the owner with keeping a check path and the implementation with the pickable-languages limit; S25 points to "Check a language"; §6.2 gives the true reason a language-only old link opens S25.
+- 2026-12-15 — George Dzavashvili — S34's note (Git Issue #75): S23 to S25 stay as standing screens reached from S34 (decided by George Dzavashvili on 2026-12-15), in place of #75's open question.

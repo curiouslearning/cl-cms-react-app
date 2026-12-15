@@ -1,8 +1,12 @@
 import { ROLES } from '@/shared/api'
 
-import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole } from './permissions'
+import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole, roleLabel } from './permissions'
 
 describe('permissions', () => {
+  it('names each role in words, not its stored value (spec 077, US4)', () => {
+    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor'])
+  })
+
   it('treats unknown roles as contributor', () => {
     expect(normalizeRole('admin')).toBe('admin')
     expect(normalizeRole('superuser')).toBe('contributor')
@@ -28,6 +32,7 @@ describe('permissions', () => {
       'Languages',
       'Library',
       'UI text',
+      'Activity library',
       'Game library',
       'Content versions',
       'Upload content',
@@ -36,13 +41,12 @@ describe('permissions', () => {
       'Users',
     ])
     expect(labels('user')).not.toContain('Users')
-    expect(labels('contributor')).toHaveLength(8)
+    expect(labels('contributor')).toHaveLength(9)
   })
 })
 
-describe('Manifest v2: no Manifests section (spec 023, US1, FR-001)', () => {
-  it.each(['admin', 'user', 'contributor'] as const)('lists no Manifests link for %s', (role) => {
-    expect(navItemsFor(role).map((i) => i.path)).not.toContain('/manifests')
+describe('the Release group (spec 023, US1, FR-001)', () => {
+  it.each(['admin', 'user', 'contributor'] as const)('holds only Publish for %s', (role) => {
     expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Publish'])
   })
 })
@@ -60,7 +64,7 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
   it('groups an admin\'s links', () => {
     expect(view('admin')).toEqual([
       ['Language library', ['Languages', 'Library', 'UI text']],
-      ['Games', ['Game library', 'Content versions', 'Upload content']],
+      ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
       ['Release', ['Publish']],
       ['Advanced', ['MCP & developer tools', 'Users']],
     ])

@@ -109,41 +109,41 @@ const check = object({
 
 // CLT-130: a language's asset set and its apps' checks.
 const appCheckStatus = oneOf(['complete', 'warnings', 'blocking', 'no-requirements', 'check-failed'])
+/** One app's check in one language (CLT-130); the activity library's language tier carries it too (Git Issue #46). */
+export const appAssetCheck = object({
+  appId: string,
+  engine: string,
+  book: nullable(string),
+  title: string,
+  status: appCheckStatus,
+  message: nullable(string),
+  rules: array(
+    object({
+      key: string,
+      label: string,
+      assetType,
+      needed: number,
+      matching: number,
+      passing: number,
+      short: number,
+      status,
+      note: withDefault(nullable(string), null),
+      failing: array(object({ key: string, text: string, failed: failedChecks })),
+    }),
+  ),
+})
 const languageAssets = object({
   langCode: string,
   published: boolean,
   assets: array(object({ key: string, type: assetType, size: nullable(number) })),
   estimate: object({ bytes: number, unknownSizes: number, note: string }),
-  apps: array(
-    object({
-      appId: string,
-      engine: string,
-      book: nullable(string),
-      title: string,
-      status: appCheckStatus,
-      message: nullable(string),
-      rules: array(
-        object({
-          key: string,
-          label: string,
-          assetType,
-          needed: number,
-          matching: number,
-          passing: number,
-          short: number,
-          status,
-          note: withDefault(nullable(string), null),
-          failing: array(object({ key: string, text: string, failed: failedChecks })),
-        }),
-      ),
-    }),
-  ),
+  apps: array(appAssetCheck),
 })
 
 const base = ({ engineSlug, coreSlug }: RequirementScope): string =>
   `/api/requirements/${encodeURIComponent(engineSlug)}${coreSlug === null ? '' : `/cores/${encodeURIComponent(coreSlug)}`}`
 
-/** Game asset requirements (POC, CLT-129): the same routes serve an engine's list and a book's (D2). */
+/** Game asset requirements (CLT-129): the same routes serve an engine's list and a book's (D2). */
 export function httpRequirements(transport: Transport): RequirementsApi {
   return {
     get: (scope) => transport.request('GET', base(scope), list),

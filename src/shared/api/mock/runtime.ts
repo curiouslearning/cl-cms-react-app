@@ -9,10 +9,6 @@ export interface MockRuntimeOptions {
   /** Artificial latency per call, so loading states show. 0 in tests. */
   readonly delayMs: number
   readonly now: () => Date
-  /** How long a publish to the PUBLIC bucket takes in the mock. */
-  readonly publishMs: number
-  /** How long a CMS-bucket reconciliation takes in the mock. */
-  readonly rebuildMs: number
   /** Base URL of static assets (the demo preview page). */
   readonly assetBase: string
   /**
@@ -109,12 +105,6 @@ export class MockRuntime {
     this.db.session.user = user
     this.options.onSessionChange(listed.role)
     return user
-  }
-
-  /** Every mutation bumps the CMS revision and starts a (simulated) reconciliation, as the server does. */
-  touch(): void {
-    this.db.delivery.cmsRevision += 1
-    this.db.delivery.rebuildStartedAt = this.nowIso()
   }
 
   /**

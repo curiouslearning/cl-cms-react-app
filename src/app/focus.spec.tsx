@@ -56,6 +56,11 @@ const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/publish', 'user', 'Publish'],
   ['/tokens', 'user', 'MCP & developer tools'],
   ['/users', 'admin', 'Users'],
+  // Spec 076: the language library, UI text, game library and upload pages too.
+  ['/library', 'user', 'Language library'],
+  ['/ui-text', 'admin', 'UI text'],
+  ['/apps', 'admin', 'Game library'],
+  ['/upload', 'user', 'Upload content'],
 ]
 
 describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
@@ -80,6 +85,8 @@ describe('visible focus on every keyboard stop (US3 scenario 4)', () => {
       if (expected === SIDEBAR_RING ? !declaresRing(focused, expected) : !expected.test(ring)) missing.push(`${describe_(focused)}: ${ring || 'none'}`)
     }
     expect(seen.size).toBeGreaterThan(5)
+    // The walk reached the page itself, not only the skip link, the sidebar and the top bar.
+    expect([...seen].some((el) => el.closest('main') !== null)).toBe(true)
     expect(missing).toEqual([])
   })
 })

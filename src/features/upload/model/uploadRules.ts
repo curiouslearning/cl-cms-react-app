@@ -65,7 +65,7 @@ export interface RequirementsOutcome {
 }
 
 /**
- * POC (CLT-129): what an engine or book upload did with its ZIP's asset-requirements.json (finding 9); null when there's
+ * CLT-129: what an engine or book upload did with its ZIP's asset-requirements.json (finding 9); null when there's
  * nothing to say (no such file in the ZIP, or a language pack).
  */
 export function requirementsOutcome(notice: RequirementsUploadNotice | null): RequirementsOutcome | null {

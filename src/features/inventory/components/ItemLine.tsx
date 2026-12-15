@@ -42,7 +42,7 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
 
 /**
  * One content item in the inventory tree: label, version, size, whether the next Publish uses it, and version notes.
- * Manifest v2 (spec 023) has no development/production channel, so none is shown.
+ * Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
  */
 export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, onDelete }: ItemLineProps) {
   const notesLabel = `${label} v${item.version}`

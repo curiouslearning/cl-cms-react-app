@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  ActivityLibraryPage,
   AppDetailPage,
   AppFormPage,
   AppListPage,
@@ -19,7 +20,6 @@ import {
   LibraryPage,
   NotFoundPage,
   RequirementsBuilderPage,
-  RequirementsPage,
   RequirementVersionsPage,
   SchemaBuilderPage,
   SchemaVersionPage,
@@ -31,27 +31,23 @@ import {
   UsersPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
+import { RequirementsRedirect } from './pages/RequirementsRedirect'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
 function sectionRoutes(): RouteObject[] {
   return [
     { index: true, element: <Navigate to="/languages" replace /> },
+    { path: 'languages', element: <LanguagesPage /> },
+    // Spec 077 (US3): the add and edit forms are pages of their own, not children drawn under the list, so each address
+    // has one page heading (the form's, or "Not authorized").
     {
-      path: 'languages',
-      element: <LanguagesPage />,
+      element: <RequireRole requires="editor" />,
       children: [
-        {
-          element: <RequireRole requires="editor" />,
-          children: [
-            { path: 'new', element: <LanguageForm /> },
-            { path: ':code/edit', element: <LanguageForm /> },
-          ],
-        },
+        { path: 'languages/new', element: <LanguageForm /> },
+        { path: 'languages/:code/edit', element: <LanguageForm /> },
       ],
     },
-    // Spec 024 (CLT-214): a language's page (Apps and Details tabs). A sibling, not a child: the list page would render
-    // around a child. `languages/new` (static) still outranks it, and `:code/edit` still matches the child above.
     { path: 'languages/:code', element: <LanguagePage /> },
     // The former Graphemes and Words pages now live in the library (spec 016, FR-034); old links land in it, and the
     // old URL is replaced in history, so Back does not loop.
@@ -75,11 +71,12 @@ function sectionRoutes(): RouteObject[] {
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
-    // POC (CLT-129): game asset requirements, in the inventory section until CLT-132's screen exists.
+    // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
+    // library; the versions, the editor and language assets stay here until #75's open question is answered.
     {
       path: 'inventory/requirements',
       children: [
-        { index: true, element: <RequirementsPage /> },
+        { index: true, element: <RequirementsRedirect /> },
         // CLT-130: a language's asset set and its apps' checks.
         { path: 'language-assets', element: <LanguageAssetsPage /> },
         { path: ':engine/versions', element: <RequirementVersionsPage /> },
@@ -87,7 +84,7 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. CLT-221 deletes the pages.
+    // history entry. Spec 044 deleted the pages.
     { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
@@ -110,6 +107,8 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id/contents/:contentId', element: <ContentFormPage /> },
       ],
     },
+    // Git Issue #46 (F6): every game in three tiers, read only, for every role.
+    { path: 'activity-library', element: <ActivityLibraryPage /> },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,

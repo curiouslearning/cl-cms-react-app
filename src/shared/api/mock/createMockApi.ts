@@ -1,9 +1,10 @@
 import type { CmsApi } from '../CmsApi'
 import type { RevisionPreview, RevisionWarning, Role } from '../types'
+import { mockActivityLibrary } from './activityLibrary'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
-import { mockManifests, mockPublish, mockTokens, mockUsers } from './curation'
+import { mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockLibrary } from './library'
@@ -11,7 +12,7 @@ import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
 import { mockSentences, mockSyllables } from './phrases'
 import { mockUiTexts } from './uiTexts'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
-import { mockRequirements } from './requirements'
+import { createMockRequirements } from './requirements'
 import { mockRevisions } from './revisions'
 import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
@@ -34,8 +35,6 @@ export interface MockControls {
   failNextNetwork(): void
   /** While `true`, every API call fails with `NetworkError`, as if the server were down. */
   setOffline(offline: boolean): void
-  /** Makes the next publish to the PUBLIC bucket fail with this message. */
-  failNextPublish(message: string): void
   /**
    * Spec 021: the next v2 publish (`revisions.publish`), or rollback (spec 025), is refused with this error (it takes a
    * revision number where the API's does).
@@ -65,8 +64,6 @@ export interface MockControls {
 const DEFAULTS: MockRuntimeOptions = {
   delayMs: 0,
   now: () => new Date(),
-  publishMs: 3000,
-  rebuildMs: 1500,
   assetBase: '/',
   apiBaseUrl: '',
   fetchSchema: mockSchemaFetcher,
@@ -82,6 +79,9 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
   // By default the fake Google account is the first listed admin, so a Google sign-in just works.
   const google = createFakeGoogle(() => rt.db.users.find((u) => u.role === 'admin')?.email ?? 'admin@curiouslearning.org')
 
+  // Git Issue #46: the activity library reads the requirement lists the requirements namespace keeps.
+  const requirements = createMockRequirements(rt)
+
   const api: CmsApi = {
     session: mockSession(rt, google),
     languages: mockLanguages(rt),
@@ -89,8 +89,6 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     content: mockContent(rt),
     slugs: mockSlugs(rt),
     uploads: mockUploads(rt),
-    manifests: mockManifests(rt),
-    publish: mockPublish(rt),
     tokens: mockTokens(rt),
     users: mockUsers(rt),
     graphemes: mockGraphemes(rt),
@@ -103,18 +101,16 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     apps: mockApps(rt),
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
-    requirements: mockRequirements(rt),
+    requirements: requirements.api,
     revisions: mockRevisions(rt),
     languageApps: mockLanguageApps(rt),
+    activityLibrary: mockActivityLibrary(rt, requirements.lists),
   }
 
   const controls: MockControls = {
     failNext: (message) => rt.failNext(message),
     failNextNetwork: () => rt.failNextNetwork(),
     setOffline: (offline) => rt.setOffline(offline),
-    failNextPublish: (message) => {
-      rt.db.delivery.publishFailure = message
-    },
     failNextRevision: (failure) => {
       rt.db.revisions.nextFailure = failure
     },

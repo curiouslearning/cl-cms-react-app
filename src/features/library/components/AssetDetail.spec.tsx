@@ -8,7 +8,7 @@ import { seedIds } from '@/shared/api/mock/seed'
 import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { AssetDetail } from './AssetDetail'
 
 const playback = (over: Partial<AudioPlayback> = {}): AudioPlayback => ({ state: 'idle', activeId: null, play: jest.fn(), stop: jest.fn(), ...over })

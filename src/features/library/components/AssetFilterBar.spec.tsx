@@ -20,6 +20,7 @@ const app = (id: string, name: string): AppSummary => ({
   schemaRevision: 1,
   latestSchemaRevision: 1,
   schemaStatus: 'current',
+  engineSlug: null,
 })
 const APPS = [app('a1', 'Feed The Monster'), app('a2', 'Word Garden')]
 

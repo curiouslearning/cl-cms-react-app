@@ -9,8 +9,14 @@ relevant sections before a task and update them in the same pull request (AGENTS
 ## Essentials
 
 - Work spec-first with the `/speckit-*` skills in `.claude/skills`: specify → clarify → plan → tasks → analyze → implement.
-- You may go straight from tasks to implement without a human review stop, but stop and ask on a real spec gap or
-  an unsettled product decision. A QA pass and human PR review happen after implementing.
+- You may go straight from tasks to implement without a human review stop. Answer the clarify and analyze questions
+  yourself and record them in `spec.md`; stop and ask only on a real product decision. An independent review and human
+  PR review happen after implementing.
+- Cut work branches from `develop` in their own worktree (`<issue number>-<short-name>`); pull requests target
+  `develop`, and only `develop` merges into `main`. A pull request merges only when its CI checks are green. At most two
+  agents at once, one test, typecheck, lint or build process each, in the foreground, Jest at two workers (`CI=true npm run verify`;
+  `--maxWorkers=2` on a direct `npx jest` run). Details:
+  AGENTS.md §1.
 - Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), revertable on its own, and run
   `npm run verify` before each one, fast mode excepted (lint, typecheck, test, build and the size gate: a sound chunk graph and at most
   150 kB gzip of start-up JS). Don't squash or rewrite task commits before review.
@@ -19,8 +25,8 @@ relevant sections before a task and update them in the same pull request (AGENTS
 - When a feature is finished, update the `docs/specs/` documents it affects (one task and commit each), update
   `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
 - The feature folder takes its GitHub issue's number (`specs/044-…` for issue #44). Small changes (typos, dependency
-  patches, config, docs only) need no feature folder. Fast mode (targeted checks locally, full `verify` in CI) only
-  when the user asks for it. Details: AGENTS.md §6.
+  patches, config, docs only) need no feature folder. Fast mode (targeted checks per commit, full `verify` once
+  before the pull request) only when the user asks for it. Details: AGENTS.md §6.
 - Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
 - Use strict TypeScript, organize code by feature under `src/features/`, write Jest `*.spec.tsx` tests next to the file they test,
   and build UI from MUI with the theme in `src/app/theme.ts` (accessibility checked with `jest-axe`).

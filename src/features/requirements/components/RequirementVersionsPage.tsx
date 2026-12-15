@@ -22,8 +22,9 @@ import { SectionCard } from '@/shared/ui/section-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { builderPath, resultsPath, scopeName, SOURCE_LABELS, useScope, waitingVersion } from '../model/requirements'
+import { activityLibraryPath, builderPath, scopeName, SOURCE_LABELS, waitingVersion } from '../model/requirements'
 import { RulesTable } from './RequirementTables'
+import { useScope } from './useScope'
 
 const describeEntry = (entry: RequirementLogEntry) =>
   entry.action === 'saved'
@@ -102,7 +103,7 @@ export function RequirementVersionsPage() {
               </Button>
             ) : null}
             <Button asChild variant="outline" size="sm">
-              <RouterDomLink to={resultsPath(scope)}>Back to results</RouterDomLink>
+              <RouterDomLink to={activityLibraryPath(scope)}>Back to the activity library</RouterDomLink>
             </Button>
           </Row>
         }

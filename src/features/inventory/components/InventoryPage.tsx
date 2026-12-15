@@ -1,13 +1,12 @@
 import Stack from '@mui/material/Stack'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link as RouterDomLink } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { PreviewDialog } from '@/features/preview'
 import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -43,7 +42,7 @@ export function InventoryPage() {
     return { items, engines }
   }, [api])
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
-  // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
+  // Manifest v2 (spec 023): the newest version of each slot goes live on the next Publish.
   const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
   // T013: drop a deleted version in place (a reload re-mounts the tree, closing books and losing focus), then move
   // focus from the gone button to the nearest thing still there: its list, else its book's summary, else its engine's
@@ -103,15 +102,7 @@ export function InventoryPage() {
 
   return (
     <>
-      <PageHeader
-        title="Content versions"
-        actions={
-          // POC (CLT-129): what each game needs from a language library.
-          <Button asChild variant="outline" size="sm">
-            <RouterDomLink to="/inventory/requirements">Asset requirements</RouterDomLink>
-          </Button>
-        }
-      />
+      <PageHeader title="Content versions" />
       {result.status === 'ready' ? (
         tree.length === 0 ? (
           <Muted>No content yet.</Muted>
@@ -153,8 +144,10 @@ export function InventoryPage() {
             )}
           />
         )
+      ) : result.status === 'error' ? (
+        <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the content versions" />
       ) : (
-        <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+        <LoadState />
       )}
       <NotesDialog item={notesItem} onClose={() => setNotesItem(null)} onSaved={notesSaved} />
       <PreviewDialog itemId={previewId} onClose={() => setPreviewId(null)} />

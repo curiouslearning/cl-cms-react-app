@@ -4,13 +4,14 @@ import { useCurrentUser } from '@/features/auth'
 import { CurrentLanguageProvider } from '@/features/current-language'
 import { ConfirmProvider } from '@/shared/ui/confirm'
 import { ToastProvider } from '@/shared/ui/toaster'
+import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
 
 import { reloadPage } from '../pages/reload'
 import { AppLayout } from './AppLayout'
 
 /**
  * Everything a signed-in visit needs and a signed-out one doesn't (spec 004, T038): the header, side navigation,
- * delivery status, toasts, confirmations and the chosen language (spec 007). `routes.tsx` loads it on demand after the session check, so the
+ * toasts, confirmations and the chosen language (spec 007). `routes.tsx` loads it on demand after the session check, so the
  * start-up bundle holds only the providers, guards, session check and the error and unavailable screens. Once it
  * renders, it prefetches the confirmation dialog and the person's sections while the browser is idle.
  */
@@ -25,9 +26,12 @@ export default function SignedInShell() {
   return (
     <ToastProvider>
       <ConfirmProvider onReload={reloadPage}>
-        <CurrentLanguageProvider>
-          <AppLayout />
-        </CurrentLanguageProvider>
+        {/* Spec 077 (US2): pages with unsaved edits register here; the sidebar and browser Back ask first. */}
+        <UnsavedChangesProvider>
+          <CurrentLanguageProvider>
+            <AppLayout />
+          </CurrentLanguageProvider>
+        </UnsavedChangesProvider>
       </ConfirmProvider>
     </ToastProvider>
   )

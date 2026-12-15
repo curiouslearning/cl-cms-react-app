@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 import { Link, Outlet } from 'react-router'
@@ -34,6 +34,14 @@ function Layout() {
 function Detail() {
   useListOnLanguageChange('/graphemes')
   return <p>grapheme page</p>
+}
+
+/** The person comes back to the CMS's browser tab (spec 077, US5). */
+function returnToTab() {
+  jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 }
 
 function setup({ url = '/home', mock = createMockApi({ signedInAs: 'user' }) } = {}) {
@@ -91,14 +99,13 @@ describe('LanguageSelector (spec 007, US1)', () => {
     expect(window.localStorage.getItem(LANGUAGE_KEY)).toBe('bn')
   })
 
-  it('drops a language retired meanwhile at the next navigation, and falls back if it was the chosen one', async () => {
+  it('drops a language retired meanwhile when the person comes back to the tab, and falls back if it was the chosen one (spec 077, US5)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     window.localStorage.setItem(LANGUAGE_KEY, 'sw')
     setup({ mock })
     expect(await picker()).toHaveValue('sw')
     await mock.api.languages.setStatus('sw', 'retired')
-    await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
-    expect(await screen.findByText('elsewhere page')).toBeInTheDocument()
+    returnToTab()
     await waitFor(() => expect(within(screen.getByRole('combobox')).queryByRole('option', { name: /Swahili/ })).toBeNull())
     expect(screen.getByRole('combobox')).toHaveValue('en')
   })
@@ -171,14 +178,25 @@ describe('CurrentLanguageProvider (spec 007, US1)', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(() => jest.restoreAllMocks())
 
-  it('picks up a language added elsewhere at the next navigation', async () => {
+  it('picks up a language added elsewhere when the person comes back to the tab (spec 077, US5)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     setup({ mock })
     await picker()
     await mock.api.languages.create({ code: 'yo', displayName: 'Yoruba', displayNameNative: '', description: '' })
     expect(screen.queryByRole('option', { name: 'Yoruba (yo)' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
+    returnToTab()
     expect(await screen.findByRole('option', { name: 'Yoruba (yo)' })).toBeInTheDocument()
+  })
+
+  it('does not request the language list again when the person moves between pages (spec 077, US5)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const list = jest.spyOn(mock.api.languages, 'list')
+    setup({ mock })
+    await picker()
+    const before = list.mock.calls.length
+    await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
+    expect(await screen.findByText('elsewhere page')).toBeInTheDocument()
+    expect(list).toHaveBeenCalledTimes(before)
   })
 
   it('keeps the last list when a refresh fails', async () => {
@@ -186,8 +204,7 @@ describe('CurrentLanguageProvider (spec 007, US1)', () => {
     setup({ mock })
     await picker()
     mock.controls.failNext('Internal Server Error')
-    await userEvent.click(screen.getByRole('link', { name: 'elsewhere' }))
-    await screen.findByText('elsewhere page')
+    returnToTab()
     expect(await picker()).toHaveValue('en')
     expect(screen.queryByText(/Couldn't load the languages/)).not.toBeInTheDocument()
   })

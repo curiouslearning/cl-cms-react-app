@@ -144,14 +144,6 @@ describe('upload forms (US5)', () => {
   })
 })
 
-describe('Manifest v2: no manifests and no development channel on the upload page (spec 023, US5, FR-017)', () => {
-  it('mentions neither a manifest nor the development channel', async () => {
-    render()
-    await card(LANG_CARD)
-    expect(document.body.textContent).not.toMatch(/manifest|development|production/i)
-  })
-})
-
 describe('language pack upload: the app icon is required (spec 019)', () => {
   it('says the app icon is required and why', async () => {
     render()
@@ -238,7 +230,7 @@ describe('upload forms: one upload at a time per card (T040)', () => {
   })
 })
 
-describe("upload forms: the ZIP's requirements file (POC, CLT-129)", () => {
+describe("upload forms: the ZIP's requirements file (CLT-129)", () => {
   it('keeps a note with the version an engine ZIP requirements file was saved as, linking to the versions', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const uploadEngine = jest.fn(

@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 
 import { renderThemed } from '@/test/style'
 
@@ -37,22 +36,9 @@ describe('Badge (spec 004, T006)', () => {
     expect(screen.getByTitle('Protected: cannot be edited')).toHaveTextContent('protected')
   })
 
-  it('takes aria-label only as a button (a type error on the plain badge)', () => {
-    // @ts-expect-error a plain badge has no role to name
+  it('takes no aria-label (a type error: it has no role to name)', () => {
+    // @ts-expect-error a badge has no role to name
     const plain = <Badge aria-label="x">Plain</Badge>
     expect(plain).toBeTruthy()
-  })
-
-  it('can be a native button', async () => {
-    const onClick = jest.fn()
-    render(
-      <Badge variant="success" onClick={onClick} aria-label="production: demote">
-        production
-      </Badge>,
-    )
-    const button = screen.getByRole('button', { name: 'production: demote' })
-    expect(button.tagName).toBe('BUTTON')
-    await userEvent.click(button)
-    expect(onClick).toHaveBeenCalledTimes(1)
   })
 })

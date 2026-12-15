@@ -55,7 +55,7 @@ function words(error: RollbackError, target: string): Words {
     case 'NOT_FOUND':
       return { headline: `Revision ${target} was not found.`, next: null }
     case 'MISSING_FILES':
-      return { headline: `Revision ${target} can't be put back: files it needs are missing.`, next: 'Upload the missing packs again in the Library, or roll back to another revision.' }
+      return { headline: `Revision ${target} can't be put back: files it needs are missing.`, next: 'Upload the missing packs again on the Upload content page, or roll back to another revision.' }
     case 'PUBLISH_TAKEN_OVER':
       return { headline: 'This rollback took over 10 minutes and the next publish stopped it.', next: 'Roll back again.' }
     case 'V2_INVALID_FILE':

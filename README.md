@@ -1,7 +1,7 @@
 # Curious Learning · Content Management (cl-cms-app)
 
-The Curious Learning **content CMS** as a single-page app: languages, the content inventory (promote/demote, version
-notes, orientation, game preview), manifests, uploads, publishing to the PUBLIC bucket, MCP tokens and user
+The Curious Learning **content CMS** as a single-page app: languages and their language library, the content
+inventory (version notes, orientation, game preview), uploads, publishing revisions to app users, MCP tokens and user
 management. It replaces the server-rendered admin page (`server/adminUi.ts`) of `Curious-Learning-Deploy`.
 
 Built with React 19, TypeScript (strict), Vite, React Router 7 and MUI (Material UI) with Emotion. Tests are Jest
@@ -46,7 +46,6 @@ In the dev tools console, `cmsMock` drives the mock for manual QA:
 | `cmsMock.failNext('Boom')` | The next API call fails with "Boom" (a server error) |
 | `cmsMock.failNextNetwork()` | The next API call fails as if the server could not be reached |
 | `cmsMock.setOffline(true)` | Every API call fails as if the server were down, until `cmsMock.setOffline(false)` |
-| `cmsMock.failNextPublish('R2 down')` | The next publish to PUBLIC fails |
 | `cmsMock.expireSession()` | The next call reports an expired session |
 | `cmsMock.setProvider('firebase')` + reload | The sign-in screen shows "Sign in with Google" (a fake; `'mock'` brings the role picker back) |
 | `cmsMock.nextGoogleSignIn({ email: 'stranger@example.org' })` | The next Google sign-in uses that account (not on the list: "isn't allowed") |
@@ -72,7 +71,7 @@ Every setting, and where its value comes from (mock, local, production), is in [
 The HTTP client (`src/shared/api/http/`) follows the API's contract, `cl-cms-express-api/docs/openapi.yaml`, as mapped in
 [specs/003-http-client/contracts/http-mapping.md](specs/003-http-client/contracts/http-mapping.md). With the API's mock
 sign-in, the sign-in screen shows the same role picker as mock mode; with its Firebase sign-in it shows "Sign in
-with Google" (spec 010; the three sign-in modes are in [env.README.md](env.README.md) §4). All 44 `CmsApi` operations work over HTTP:
+with Google" (spec 010; the three sign-in modes are in [env.README.md](env.README.md) §4). Every `CmsApi` operation works over HTTP:
 uploads are multipart with an idempotency key (resubmitting the same file after a dropped connection doesn't store it
 twice), icons load same-origin, and previews play from the API's sandboxed capability URLs. Rate limits and in-progress
 uploads say when to try again, and server errors end with the request id to quote in a bug report. Pages only use
@@ -93,13 +92,14 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code/edit`) · `/graphemes` (`/new`, `/:id`) · `/words` (`/new`, `/:id`) ·
-`/inventory` · `/manifests` (`/new`, `/:id`) · `/upload` · `/publish` · `/apps` (`/new`, `/:id`, `/:id/edit`,
-`/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
-`/:id/contents/:contentId`) · `/tokens` · `/users` (admins only). See
-[contracts/routes.md](specs/001-cms-frontend/contracts/routes.md); the Graphemes and Words sections show the language
-chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). The `/new` addresses are for editors;
-`/apps/new`, `/apps/:id/edit` and `/apps/:id/schema` for admins.
+`/sign-in` · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
+`/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
+`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). `/` goes to
+`/languages`. The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
+with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
+language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;
+`/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit` and `/users` for admins.
 
 ### Apps ([spec 008](specs/008-app-management/spec.md))
 
@@ -135,10 +135,10 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 | `npm run preview`       | Serve the production build                        |
 | `npm test`              | Run the `*.spec.ts(x)` files with Jest            |
 | `npm run test:watch`    | Run tests in watch mode                           |
-| `npm run test:coverage` | Run tests with a coverage report                  |
+| `npm run test:coverage` | Run tests with a coverage report; fails below 80% on any measure |
 | `npm run typecheck`     | Type-check the app, tests and config              |
 | `npm run lint`          | Lint with oxlint                                  |
-| `npm run verify`        | lint → typecheck → test → build → size (all gates) |
+| `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
 
@@ -146,10 +146,10 @@ chosen in the header's picker ([spec 007](specs/007-graphemes-words/spec.md)). T
 
 ```text
 src/
-├── app/                 # Providers, routes, layout (header, side nav, delivery banner)
+├── app/                 # Providers, routes, layout (header, side nav)
 ├── features/
 │   ├── auth/            # Session, sign-in, route guards, role permissions
-│   ├── languages/  inventory/  preview/  manifests/
+│   ├── languages/  inventory/  preview/
 │   ├── upload/  publish/  tokens/  users/
 │   ├── current-language/  graphemes/  words/   # The header's language picker; spec 007's sections
 │   │   ├── components/  # Pages and components, each with its *.spec.tsx beside it
@@ -191,16 +191,18 @@ rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast i
 - Start-up budget (gate 5 of `npm run verify`): the code every first visit loads (the entry chunk and its static
   imports) must stay within 150 kB gzip, as Vite reports it (`npm run size`), and the built chunk graph must be sound:
   no import cycle between chunks, no chunk statically importing a lazy one (`src/build/chunkGraph.ts`). Only the providers, the session check,
-  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections,
-  dialogs and the delivery banner load on demand, each behind a loading state and an error boundary, and the shell
-  prefetches likely-next code while the browser is idle. Shared lazy code is grouped in `src/app/chunkGroups.ts`.
+  the guards and the error and unavailable screens load at start-up; the signed-in shell, the sign-in page, sections
+  and dialogs load on demand, each behind a loading state and an error boundary, and the shell
+  prefetches likely-next code while the browser is idle. Shared lazy code is grouped by the chunk settings in `vite.config.ts`.
   `src/app/startup.spec.ts` walks the start-up import graph and fails on screen-specific MUI components there.
 - Routing is declarative (`BrowserRouter` + `useRoutes` in `src/app/AppRoutes.tsx`); route errors are caught by
   `RouteErrorBoundary`, not the data router's `errorElement` (about 16.6 kB gzip more at start-up).
 
 ## Deploying
 
-GitHub Actions (`.github/workflows/`) runs the quality gates on every pull request into `main`. A merge to `main`
+GitHub Actions (`.github/workflows/`) runs the quality gates on every pull request into `main` or `develop` (the same
+checks, which must be green before a merge into either branch, though GitHub does not enforce it today; no image is
+published and no deploy is requested from a pull request or from `develop`). A merge to `main`
 builds the web image (`Dockerfile`, spec 012) once, pushes `web:<commit>`, and opens a pull request on
 cl-cms-infra-tofu that pins it for the test VM; merging that deploys test. Only test deploys: dev and prod are
 placeholders that fail closed. Each environment's build settings are committed (`.env.cms-test`, `.env.cms-prod`; see
@@ -224,7 +226,8 @@ This project follows Spec Kit. See [AGENTS.md](AGENTS.md) for the full workflow 
 0. Read the relevant sections of the living specs in [`docs/specs/`](docs/specs/), and update them in the same pull
    request. A feature folder takes its GitHub issue's number (AGENTS.md §6).
 1. In Claude Code, run `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
-2. Make **one commit per task**: `<type>(<feature>): <TaskID> <summary>`.
+2. Make **one commit per task**: `<type>(<feature>): <TaskID> <summary>`, on a work branch cut from `develop`. Pull
+   requests target `develop`; only `develop` is merged into `main` (AGENTS.md §1).
 3. When the feature is done, update [CHANGELOG.md](CHANGELOG.md) and generate `specs/<###-feature>/test-plan.md`.
 4. Add a library only when it's necessary, and justify it in the feature's `plan.md`.
 

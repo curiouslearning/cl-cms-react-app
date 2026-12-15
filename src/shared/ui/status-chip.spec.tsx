@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderThemed, resolvedStyle } from '@/test/style'
@@ -20,27 +19,14 @@ describe('StatusChip (spec 015, US1 scenario 3 and 6)', () => {
     expect(getComputedStyle(screen.getByText('Production').parentElement as HTMLElement).borderRadius).toBe('999px')
   })
 
-  it('shows its label as text and is no button without onClick', () => {
+  it('shows its label as text, not as a button', () => {
     renderThemed(<StatusChip tone="red">Flagged</StatusChip>)
     expect(screen.getByText('Flagged')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('is a native button with onClick', async () => {
-    const onClick = jest.fn()
-    render(
-      <StatusChip tone="amber" onClick={onClick} aria-label="QA: promote">
-        QA
-      </StatusChip>,
-    )
-    const button = screen.getByRole('button', { name: 'QA: promote' })
-    expect(button.tagName).toBe('BUTTON')
-    await userEvent.click(button)
-    expect(onClick).toHaveBeenCalledTimes(1)
-  })
-
-  it('takes aria-label only as a button (a type error on the plain chip)', () => {
-    // @ts-expect-error a plain chip has no role to name
+  it('takes no aria-label (a type error: it has no role to name)', () => {
+    // @ts-expect-error a chip has no role to name
     const plain = <StatusChip tone="grey" aria-label="x">Plain</StatusChip>
     expect(plain).toBeTruthy()
   })
@@ -50,15 +36,8 @@ describe('StatusChip (spec 015, US1 scenario 3 and 6)', () => {
     expect(screen.getByTitle('In development')).toHaveTextContent('Dev')
   })
 
-  it('has no accessibility violations, plain or as a button', async () => {
-    const { container } = render(
-      <>
-        <StatusChip tone="green">Production</StatusChip>
-        <StatusChip tone="grey" onClick={() => undefined}>
-          Not reviewed
-        </StatusChip>
-      </>,
-    )
+  it('has no accessibility violations', async () => {
+    const { container } = render(<StatusChip tone="green">Production</StatusChip>)
     expect(await axe(container)).toHaveNoViolations()
   })
 })

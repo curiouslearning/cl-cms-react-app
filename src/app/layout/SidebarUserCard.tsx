@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 
+import { roleLabel } from '@/features/auth'
 import type { SessionUser } from '@/shared/api'
 
 /** Up to two initials: the first letters of the first two words of the name, or the first letter of the email. */
@@ -43,7 +44,7 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
             {user.name?.trim() || user.email}
           </Box>
           <Box component="span" sx={{ fontSize: '0.75rem', color: 'sidebar.muted' }}>
-            {user.role}
+            {roleLabel(user.role)}
           </Box>
         </Box>
       </Box>

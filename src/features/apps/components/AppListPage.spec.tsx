@@ -30,7 +30,7 @@ describe('AppListPage (spec 008, US1)', () => {
     })
     render('user', mock)
     const list = within(await table())
-    expect(list.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'URL', 'Schema version', 'Contents', 'Updated'])
+    expect(list.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'URL', 'Schema version', 'Engine', 'Contents', 'Updated'])
     expect(list.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alpha', 'Feed The Monster', 'FTM references preview', 'Word Garden (legacy)'])
     // Spec 013, US4 scenario 4: an app that needs an import is marked.
     const legacy = list.getAllByRole('row').find((r) => r.textContent?.startsWith('Word Garden (legacy)'))
@@ -38,10 +38,19 @@ describe('AppListPage (spec 008, US1)', () => {
     const cells = row('Feed The Monster')
       .getAllByRole('cell')
       .map((c) => c.textContent)
-    expect(cells.slice(0, 4)).toEqual(['Feed The Monster', 'http://localhost:5720/', '2.1.0', '1'])
+    expect(cells.slice(0, 5)).toEqual(['Feed The Monster', 'http://localhost:5720/', '2.1.0', 'Not linked', '1'])
     // The local time (Jest runs in UTC), then its full form, the time's description.
-    expect(cells[4]).toMatch(/^2026-09-29 10:00/)
+    expect(cells[5]).toMatch(/^2026-09-29 10:00/)
     expect(screen.getByRole('link', { name: 'Feed The Monster' })).toHaveAttribute('href', `/apps/${APP_SEED_IDS.ftm}`)
+  })
+
+  it('shows each app\'s engine, or "Not linked" (spec 053, US1 scenario 1)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.apps.update(APP_SEED_IDS.ftm, { engineSlug: 'feed-the-monster' })
+    render('contributor', mock)
+    await table()
+    expect(row('Feed The Monster').getAllByRole('cell')[3]).toHaveTextContent(/^feed-the-monster$/)
+    expect(row('Word Garden (legacy)').getAllByRole('cell')[3]).toHaveTextContent(/^Not linked$/)
   })
 
   it('opens an app from its row', async () => {

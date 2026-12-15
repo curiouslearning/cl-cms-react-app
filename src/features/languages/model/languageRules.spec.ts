@@ -13,7 +13,7 @@ describe('language rules', () => {
   it('requires a display name, then a code for new languages', () => {
     expect(validateLanguage(values, true)).toBeNull()
     expect(validateLanguage({ ...values, displayName: '  ' }, true)).toBe('Display name is required')
-    expect(validateLanguage({ ...values, code: ' ' }, true)).toBe('Lang code is required')
+    expect(validateLanguage({ ...values, code: ' ' }, true)).toBe('Language code is required')
     expect(validateLanguage({ ...values, code: '' }, false)).toBeNull()
   })
 
@@ -21,9 +21,9 @@ describe('language rules', () => {
     expect(totalGames(lang(1, 2))).toBe(3)
     expect(deleteBlockReason(lang(0, 0))).toBeNull()
     expect(deleteBlockReason(lang(1, 0))).toBe(
-      'Cannot delete: this language has 1 game (1 production, 0 development). Remove its content first.',
+      'Cannot delete: this language has 1 game. Remove its content first.',
     )
-    expect(deleteBlockReason(lang(2, 1))).toContain('3 games (2 production, 1 development)')
+    expect(deleteBlockReason(lang(2, 1))).toBe('Cannot delete: this language has 3 games. Remove its content first.')
   })
 
   it('words the seed result with the right plurals', () => {

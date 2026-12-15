@@ -6,6 +6,7 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     ['/languages/new', ['Language library', 'Languages']],
     ['/library', ['Language library', 'Library']],
     ['/ui-text', ['Language library', 'UI text']],
+    ['/activity-library', ['Games', 'Activity library']],
     ['/apps', ['Games', 'Game library']],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', ['Games', 'Game library']],
     ['/inventory', ['Games', 'Content versions']],

@@ -9,6 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Check any language against a game's requirements** ([spec](specs/075-requirements-screens/spec.md), Git Issue
+  #75): on the activity library, a game's or a book's details have "Check a language". Any role picks any language
+  offered in the app's pickers, also one with no versions of the game yet (for example a new language being
+  prepared), and sees per rule what the game (and the book) needs from that language's library and what is missing.
+  A tier whose language has no app shows the same check. Read only. Following "Check <language>" moves focus to the
+  language's heading, as a pick in the tree does, and Language assets points to it.
+- **Tests for the requirements screens** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): Requirement
+  versions has its own spec (versions, rules, activation, roles, the waiting ZIP version, accessibility), every
+  requirements call of the HTTP client is tested, and the app-wide accessibility check now opens Requirement versions
+  for each role, the requirements editor for an admin and a language's check with no versions; the editor's dry run is
+  tested.
+- **An app's engine** ([spec](specs/053-engine-schema-link/spec.md), Git Issue #53, web part): the Game library list
+  has an "Engine" column, and an app's page has an "Engine" card saying which engine's gameplay data schema the app
+  holds. Admins link the app to an uploaded engine there, move it to another engine or unlink it (both ask first); an
+  engine another app holds is marked with that app and cannot be picked, and if another admin took it meanwhile the
+  card names that app with a link to it. Needs the API's spec 040 (`engineSlug` on `/api/apps`); an older API reads as
+  not linked.
+- **Activity library page** ([spec](specs/046-activity-library/spec.md), Git Issue #46, F6): a new page, **Games ›
+  Activity library** (`/activity-library`), for everyone signed in. A tree shows every engine with its kind, a book
+  player's books and each game's or book's language tiers, with version counts and what isn't set up yet. Picking a
+  node (kept in the address) shows, read only: an engine's settings, versions (newest marked "Next Publish") and the
+  requirements list in force; a book's versions and its own list; a language tier's versions, its app (state, whether
+  the next Publish ships it, its problems) and the library check per rule with the failing items. Changes stay on
+  Content versions, the language's app list and the requirements screens.
+  `CmsApi.activityLibrary` reads the API's `/api/activity-library` routes; the mock answers them.
+- **Test gates and checks** ([spec](specs/076-web-test-gates/spec.md), Git Issue #76): `npm run verify` runs the tests
+  with coverage and fails below 80% on statements, branches, functions or lines, the API's floor (test helpers are not
+  counted). The HTTP client's contract fixtures are checked against a committed snapshot of the API contract's schemas
+  (v0.4.0), refreshed with `node scripts/contract/refresh-schemas.mjs --api <path>`. The architecture check now also
+  holds `shared/` away from `features/` and `app/`, and `model/` away from React; three hooks moved to `components/`.
+  Visible focus is checked on the Language library, UI text, Game library and Upload content pages, and the Upload
+  content page has its own spec. Spec 025's hand-run checks were run on the mock.
 - **UI text page** ([spec](specs/043-ui-text/spec.md), Git Issue #43): a new page, **Language library › UI text**
   (`/ui-text`), for the parent app's own words. On English, editors import the app's English file (`en.json`): a
   preview shows what it adds and changes, and strings the file lacks are kept. On any other language, each English
@@ -306,6 +338,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Requirements screens stay** (Git Issue #75): Requirement versions, Edit requirements and Language assets stay as
+  standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15). The specs no
+  longer list where they live as an open question.
+
+- **The requirements screens are reached from the activity library** ([spec](specs/075-requirements-screens/spec.md),
+  Git Issue #75): a language tier links to that language's assets ("<name>'s language assets"), and Requirement
+  versions, Edit requirements and Language assets link "Back to the activity library" (Language assets back to the
+  tier it was opened from). Where these screens live for good is still an open product question.
+- **CI on pull requests into `develop`** (Git Issue #38): `.github/workflows/ci.yml` now runs the same checks
+  (`verify`, `ci-scripts`, `workflows`, `image`) on pull requests into `develop` as on those into `main`. They must be
+  green before a merge into `main` or `develop`, which GitHub does not enforce on either branch today. Pushes still
+  trigger CI on `main` only, and no image is published and no deploy is requested from a pull request or from
+  `develop`.
+
+- **Users: deactivate, and re-adding brings the same account back** ([spec](specs/047-user-deactivation/spec.md), Git
+  Issue #47): the Users page says **Deactivate** instead of "Remove", because the API keeps the account and its id. The
+  confirmation and the "Add user" card say that adding a deactivated user's email again brings back the same account
+  and its history; adding an email that is already on the list shows the API's error. Every `AllowedUser` now carries
+  the user's stable `id` (and `createdAt`), and the mock follows the API's deactivation rules. The page cannot list
+  deactivated users: the API does not return them.
+- **Constitution 4.4.0: workflow rules** (curiouslearning/cl-cms-express-api#38): work branches are cut from
+  `develop` in their own worktree and their pull requests target `develop`; only `develop` merges into `main`, with a
+  light final review and a person's go-ahead. CI runs on pull requests into `develop` too, and a pull request merges
+  only when its checks are green. Every pull request into `develop` gets an independent review whose findings become
+  tasks. Agents answer Spec Kit's clarify and analyze questions themselves; tests are never optional, and removed code
+  takes its tests with it. Fast mode runs `verify` once before the pull request; at most two agents run at once. The
+  folder tree no longer lists hooks under `model/`. `AGENTS.md`, `CLAUDE.md`, `README.md` and the TESTSPEC follow.
 - **Constitution 4.3.0: living specs and Spec Kit** (curiouslearning/cl-cms-express-api#38): a new section says how the
   four documents in `docs/specs/` and the `specs/<###-feature>/` folders fit together. The four documents are the
   source of truth for the product and a feature's spec governs its own change; every feature ends with one task per
@@ -443,6 +502,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Review fixes for the work merged on 11 December** (Git Issues #44, #46, #47, #53, #76 and #77): the unsaved-edit
+  guard asks again on a second Back while its question is open (checked in jsdom only, not yet in real browsers),
+  Discard on a tab's first page goes to the home page without the browser's own prompt afterwards, Discard also leaves
+  after a reload of the edited page or Forward back onto it, leaving after a save leaves no extra Back entry, and a
+  Ctrl, Cmd, Shift, Alt or middle click on a sidebar link opens it as the browser would. Start-up moved into `src/app/boot.tsx`,
+  where it is tested, and the start-up failure page focuses its heading and names the tab. "Try again" says "Trying
+  again…" until the retry settles (the content page's too) and then puts focus on the page without scrolling. The
+  activity library moves focus to the new details after a pick (not on the first load, never to the previous node's
+  heading, and not at all when the details fail) and treats a 400 like a 404. On Users, one's own row has no controls, focus
+  returns to "Allowed users" after a deactivation, the add form empties after an add, and an add or deactivation
+  cannot be sent twice ("Deactivating…" shows meanwhile); the mock refuses changing one's own admin role. The engine card keeps an "already linked"
+  message when reloading the engines fails. Tests: the contract snapshot was refreshed (`McpToken.expiresAt`), the
+  fixture check refuses undeclared properties and unmapped exports, the coverage list is pinned, the architecture
+  check keeps UI out of `model/`, the focus check must reach `main`, and the requirements builder has a spec, with an
+  axe check now that its "Import a file" is a real button. Tests
+  and code left behind by the Manifests removal are gone: absence-only cases, the clickable `Badge` and `StatusChip`
+  variants, `UserType`, and the mock's promote and demote fields.
+
+- **Small web screen fixes** ([spec](specs/077-web-screen-fixes/spec.md), Git Issue #77 in the API repository): a
+  start-up failure now shows "The CMS couldn't be loaded" with Reload page instead of leaving "Loading the CMS…";
+  Content versions, Upload content and Users offer "Try again" when they fail to load; an edited schema or requirements
+  list asks before the sidebar, the navigation drawer or the browser's Back leaves it; adding or editing a language is
+  a page of its own, returning to the language's page when opened from it; the picker's language list is no longer
+  fetched on every navigation (it refreshes on return to the tab); and wording is corrected (the MCP endpoint
+  `/api/mcp` with a bearer token only, sounds added in the Library, missing packs uploaded on Upload content, "Language
+  code is required", role names in words). The README's routes and file names are brought up to date.
 - **CI tests finish again** ([spec](specs/022-ci-test-speed/spec.md)): the `verify` job had failed since 2026-11-20 with
   Jest timeouts (Jest took 1005 s of the 20-minute job), so no frontend change reached the test environment. The
   cause was jsdom's selector engine (nwsapi 2.2.28) behind `getComputedStyle`, which role queries and axe call on every
@@ -512,6 +597,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The Asset requirements page** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): the trial page
+  that said "POC for CLT-129" is retired into the activity library, which shows the lists in force and checks any
+  language. Its address (`/inventory/requirements`) opens the activity library at the same game, book and language
+  (so on the language's check), or Language assets for a link with only a language; Content versions no longer has
+  an "Asset requirements" button.
+- **The old publishing model** ([spec](specs/044-remove-old-model/spec.md), Git Issue #44): the delivery banner, which
+  asked `GET /api/publishing` on every signed-in page, is gone, with the unreachable Manifests pages
+  (`src/features/manifests`), the hidden channel button (promote and demote) and the client calls behind them
+  (`CmsApi.publish`, `CmsApi.manifests`, `content.promote`, `previewDemote`, `demote`). Content items and previews no
+  longer carry a channel, so the Preview dialog's title is the item's title; users no longer carry an auto-add
+  manifest. The language delete rule, the publish preview's pack problems and the MCP token hints lose their
+  old-model words. Old `/manifests` links still land on the languages list. The mock drops its manifests, delivery
+  state and `failNextPublish`.
 - **Reload schema**, the schema address and "loaded from the app" on app pages, and uploading or fetching a schema
   in the app form (spec 013): schemas are versions now, saved in the builder or imported into it.
 - Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `src/index.css`), shadcn/ui (`components.json`),

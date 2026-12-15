@@ -1,6 +1,6 @@
-import type { InventoryItem, RequirementVersionSummary } from '@/shared/api'
+import type { RequirementVersionSummary } from '@/shared/api'
 
-import { describeOrigin, uploadedBooks, waitingVersion } from './requirements'
+import { describeOrigin, waitingVersion } from './requirements'
 
 const version = (revision: number, source: RequirementVersionSummary['source'], active = false): RequirementVersionSummary => ({
   engineSlug: 'crwp',
@@ -14,10 +14,7 @@ const version = (revision: number, source: RequirementVersionSummary['source'], 
   ruleCount: 1,
 })
 
-const core = (engineSlug: string, bookSlug: string, bookTitle: string | null): InventoryItem =>
-  ({ kind: 'core', engineSlug, bookSlug, bookTitle }) as InventoryItem
-
-describe('requirements model (POC, CLT-129)', () => {
+describe('requirements model (CLT-129)', () => {
   it('names the newest version from a ZIP that is newer than the active one as waiting', () => {
     expect(waitingVersion([version(3, 'package'), version(2, 'package'), version(1, 'admin', true)])?.revision).toBe(3)
     expect(waitingVersion([version(2, 'package'), version(1, 'package')])?.revision).toBe(2)
@@ -33,18 +30,5 @@ describe('requirements model (POC, CLT-129)', () => {
     expect(describeOrigin({ origin: 'engine', replaces: false })).toBe('Game')
     expect(describeOrigin({ origin: 'core', replaces: true })).toBe("Book: replaces the game's rule")
     expect(describeOrigin({ origin: 'core', replaces: false })).toBe('Book: added')
-  })
-
-  it('lists each uploaded book once, with its title, in slug order', () => {
-    const items = [
-      core('crwp', 'the-cat', 'The Cat'),
-      core('crwp', 'my-family', null),
-      core('crwp', 'the-cat', 'The Cat'),
-      { kind: 'engine', engineSlug: 'crwp', bookSlug: null, bookTitle: null } as InventoryItem,
-    ]
-    expect(uploadedBooks(items)).toEqual([
-      { engineSlug: 'crwp', slug: 'my-family', title: 'my-family' },
-      { engineSlug: 'crwp', slug: 'the-cat', title: 'The Cat' },
-    ])
   })
 })

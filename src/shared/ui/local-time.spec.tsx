@@ -5,7 +5,7 @@ import { renderThemed } from '@/test/style'
 
 import { LocalTime } from './local-time'
 
-/** As the token and manifest tables use it: in the last cell of a scrolling table container. */
+/** As the token table uses it: in the last cell of a scrolling table container. */
 function InTable({ value }: { readonly value: string }) {
   return (
     <div style={{ overflowX: 'auto' }} data-testid="scroller">

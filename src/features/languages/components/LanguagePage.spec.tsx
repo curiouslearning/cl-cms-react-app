@@ -45,13 +45,13 @@ describe('LanguagePage (spec 024, CLT-214)', () => {
 
   it('keeps the add and edit forms on their own routes', async () => {
     renderApp({ url: '/languages/sw/edit', signedInAs: 'user' })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit language — sw' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Apps' })).not.toBeInTheDocument()
   })
 
   it('keeps /languages/new on the add form, not a language page', async () => {
     renderApp({ url: '/languages/new', signedInAs: 'user' })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Add language' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Apps' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'Language not found' })).not.toBeInTheDocument()
   })

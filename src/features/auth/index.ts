@@ -11,6 +11,7 @@ export {
   navGroupsFor,
   navItemsFor,
   normalizeRole,
+  roleLabel,
   type NavGroup,
   type NavGroupId,
   type NavItem,

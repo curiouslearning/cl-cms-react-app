@@ -86,7 +86,7 @@ describe('AppLayout: signed-in person and header (spec 015)', () => {
     const { container } = renderApp({ url: '/languages', seed })
     const account = within(await screen.findByRole('region', { name: 'Account' }))
     expect(account.getByText('Ada')).toBeInTheDocument()
-    expect(account.getByText('admin')).toBeInTheDocument()
+    expect(account.getByText('Admin')).toBeInTheDocument()
     // The picture is decorative (the name says who it is), so it has no accessible name.
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://example.org/ada.png')
     expect(container.querySelector('img')).toHaveAttribute('alt', '')
@@ -113,13 +113,12 @@ describe('AppLayout: signed-in person and header (spec 015)', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('puts the page in main#main-content, after the top bar, with the delivery status above the section', async () => {
+  it('puts the page in main#main-content, after the top bar', async () => {
     const { container } = renderApp({ url: '/inventory', signedInAs: 'user' })
     const main = await screen.findByRole('main')
     expect(main).toHaveAttribute('id', 'main-content')
     const banner = screen.getByRole('banner')
     expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(main).getByRole('region', { name: 'Delivery status' })).toBeInTheDocument()
     expect(container.querySelectorAll('main')).toHaveLength(1)
   })
 })
