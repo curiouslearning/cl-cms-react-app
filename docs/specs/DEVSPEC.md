@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.14 (any language checked on the activity library) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.9 (R-01…R-49) · UISPEC v0.10 · TESTSPEC v0.14
+**Status:** v0.15 ("Check a language" is a pick) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.10 (R-01…R-49) · UISPEC v0.11 · TESTSPEC v0.15
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -628,15 +628,17 @@ library.
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
 - A 404, or a 400 for an address the API refuses, says the node isn't there (an unknown engine or book, a tier with no
   versions); any other failure shows the reason with "Try again", for the tree and for the detail.
-- The check path (R-27, Git Issue #75, decided 2026-12-15): an engine's and a book's details have "Check a language"
-  (`CheckLanguagePicker`): a select of `loadPickableLanguages` whose choice shows a link to that language's node
-  (choosing alone does not navigate). A language node with no versions (the tier's 404 or 400) says so and then shows
+- The check path (R-27, Git Issue #75; keeping one decided 2026-12-15): an engine's and a book's details have "Check
+  a language" (`CheckLanguagePicker`): a select of `loadPickableLanguages` (a failure shows the reason with "Try
+  again") whose choice shows a link to that language's node (choosing alone does not navigate; the link is a pick, as
+  in the tree, and replaces the history entry). A language node with no versions (the tier's 404 or 400; `NoVersions`)
+  has a detail heading, the language's name from `loadPickableLanguages` or its code, says so under it and then shows
   `LanguageCheck`, which calls `GET /api/requirements/<scope>/check?language=` (`requirements.check`); so does a tier
   whose `library` is null (no app). `checkFromRequirements` (`model/activityLibrary.ts`) maps the answer to the per-app
   check's shape, and `LibraryCheck` shows both. The check's 404 or 400 reads "No check: … isn't in the languages list,
   or the game or book isn't known"; another failure shows the reason with "Try again". Nothing here changes data.
-- A pick (`onPick` from the tree) sets a pending-pick flag the page holds (`PendingPickContext`,
-  `components/pickCount.ts`). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
+- A pick (a plain click on a tree link or on "Check <language>") sets a pending-pick flag the page holds
+  (`PendingPickContext`, `components/pickCount.ts`; `mark()` sets it, `take()` reads and clears it). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
   the layout is one column, below `lg`); a heading already on screen does not, and a detail failure takes it and
   leaves focus on the picked link. The first load from the address sets no flag, so focus does not move.
 - Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
@@ -979,3 +981,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus (a pending pick; the link keeps focus while loading and on failure) and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, section 19's "Import a file" button, the retry's `preventScroll`, alert dialogs and `Promise.all`, and section 28.1's guard (reusing a marked entry after a reload or Forward, Discard's fallback, Discard on the first entry, modified clicks, `go()` after a save, and the second-Back known limit kept).
 - 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): the route table's redirect, no `GET scope/check` in the client, section 17 without its requirements link, section 17.1's link to Language assets, section 19 without the Check page and with its links back to the activity library, and section 29's axe URLs with the requirements screens.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the check path (section 17.1: "Check a language" on an engine or a book, a node with no versions or no app checked through `GET scope/check`, which is back in the client table), Language assets' link carrying and returning to the tier, the redirect of a language-only link to Language assets, section 19's Check note, and section 29's 23 axe URLs.
+- 2026-12-15 — George Dzavashvili — Activity library (Git Issue #75, second review of PR #34): "Check <language>" marks a pick like the tree (PendingPick.mark) and replaces the history entry, a language node with no versions (NoVersions) has a heading, and a failed language list shows "Try again".

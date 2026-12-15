@@ -193,7 +193,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
 - [X] T032 Update `docs/specs/PRD.md` (v0.10): section 4's attribution (review item 4).
 - [ ] T033 Update `docs/specs/TESTSPEC.md` (v0.15): the counting pattern widened to `it.each<T>(` and the inventory
   recounted (review item 7), the changed rows, the pass count.
-- [ ] T035 Update `docs/specs/DEVSPEC.md` (v0.15): "Check <language>" is a pick (`PendingPick.mark`), `NoVersions` and its
+- [X] T035 Update `docs/specs/DEVSPEC.md` (v0.15): "Check <language>" is a pick (`PendingPick.mark`), `NoVersions` and its
   heading, the picker's retry.
 - [ ] T034 Update `test-plan.md` and `CHANGELOG.md` for T027 to T029.
 
