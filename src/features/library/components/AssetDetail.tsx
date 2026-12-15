@@ -14,7 +14,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 
 import { nounOf } from '../model/assetTypes'
 import { hasSecondLine } from '../model/rowText'
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
 import { AssetSounds } from './AssetSounds'
 import { AssetUsedBy } from './AssetUsedBy'

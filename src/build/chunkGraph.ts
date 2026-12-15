@@ -5,7 +5,7 @@
  * - No import cycle between chunks: Rolldown's chunk groups once produced one (T040) and the build crashed on first
  *   render, though every test and gate passed.
  * - A lazily loaded chunk (the target of a dynamic `import()`) is never imported statically by another chunk;
- *   otherwise it loads eagerly with its importer (T040's `mui-forms` pulled in the manifests and tokens chunks).
+ *   otherwise it loads eagerly with its importer (T040's `mui-forms` pulled two page chunks in with it).
  */
 
 export interface BuiltChunk {

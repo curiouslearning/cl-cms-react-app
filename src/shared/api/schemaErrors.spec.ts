@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import { activationBlockedOf, contentVersionFailureOf, referencedCountOf, saveFailureOf } from './schemaErrors'
+import { activationBlockedOf, contentVersionFailureOf, engineLinkedOf, referencedCountOf, saveFailureOf } from './schemaErrors'
 
 describe('reading refusals (spec 013, research R3)', () => {
   it('reads how many contents use an item from a 409 REFERENCED (contract §7.2)', () => {
@@ -66,5 +66,23 @@ describe('activationBlockedOf (contract v5 §8.1a)', () => {
     expect(activationBlockedOf(new ApiError('Blocked', 409, { code: 'ACTIVATION_BLOCKED', details: { revision: 2, blocking } }))).toEqual({ revision: 2, blocking })
     expect(activationBlockedOf(new ApiError('Blocked', 409, { code: 'ACTIVATION_BLOCKED' }))).toEqual({ revision: null, blocking: [] })
     expect(activationBlockedOf(new ApiError('Other', 409, { code: 'SCHEMA_VERSION_TAKEN' }))).toBeNull()
+  })
+})
+
+describe('engineLinkedOf (spec 053; API spec 040)', () => {
+  it('reads a 409 ENGINE_ALREADY_LINKED with the engine and the app holding it', () => {
+    const error = new ApiError('Linked', 409, { code: 'ENGINE_ALREADY_LINKED', details: { engineSlug: 'ftm', appId: 'a1', appName: 'Other' } })
+    expect(engineLinkedOf(error)).toEqual({ engineSlug: 'ftm', appId: 'a1', appName: 'Other' })
+  })
+
+  it('tolerates null or missing app details, and answers null for anything else', () => {
+    expect(engineLinkedOf(new ApiError('Linked', 409, { code: 'ENGINE_ALREADY_LINKED', details: { engineSlug: 'ftm', appId: null, appName: null } }))).toEqual({
+      engineSlug: 'ftm',
+      appId: null,
+      appName: null,
+    })
+    expect(engineLinkedOf(new ApiError('Linked', 409, { code: 'ENGINE_ALREADY_LINKED' }))).toBeNull()
+    expect(engineLinkedOf(new ApiError('Taken', 409, { code: 'CONFLICT', details: { engineSlug: 'ftm' } }))).toBeNull()
+    expect(engineLinkedOf(new Error('x'))).toBeNull()
   })
 })

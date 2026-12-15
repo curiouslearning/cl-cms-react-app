@@ -18,7 +18,6 @@ import type {
   Page,
   ContentInput,
   ContentPatch,
-  ContentRef,
   DeleteVersionResult,
   ContentSummary,
   ContentVersion,
@@ -26,7 +25,6 @@ import type {
   CheckResult,
   CoreUpload,
   CreatedToken,
-  DeliveryStatus,
   Engine,
   EngineUpload,
   Definition,
@@ -44,10 +42,6 @@ import type {
   LanguageWithCounts,
   SeedResult,
   StateMachineConfig,
-  ManifestDetail,
-  ManifestDraft,
-  ManifestEntry,
-  ManifestSummary,
   McpToken,
   NewAllowedUser,
   Orientation,
@@ -71,7 +65,6 @@ import type {
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
-  ResolvedEntry,
   SaveSchemaInput,
   SchemaActivation,
   SchemaVersion,
@@ -80,7 +73,6 @@ import type {
   SignInMethod,
   Sound,
   SoundPatch,
-  StaticChanges,
   TokenPermission,
   Usage,
   Word,
@@ -103,6 +95,9 @@ import type {
   RevisionPreview,
   AppState,
   LanguageAppList,
+  ActivityEngineDetail,
+  ActivityLangDetail,
+  ActivityLibrary,
 } from './types'
 
 /**
@@ -121,8 +116,6 @@ export interface CmsApi {
   readonly content: ContentApi
   readonly slugs: SlugsApi
   readonly uploads: UploadsApi
-  readonly manifests: ManifestsApi
-  readonly publish: PublishApi
   readonly tokens: TokensApi
   readonly users: UsersApi
   readonly graphemes: GraphemesApi
@@ -142,6 +135,8 @@ export interface CmsApi {
   readonly revisions: RevisionsApi
   /** Spec 024 (CLT-214): a language's app list and its overrides. */
   readonly languageApps: LanguageAppsApi
+  /** Git Issue #46 (F6): the activity library, three reads. */
+  readonly activityLibrary: ActivityLibraryApi
 }
 
 export interface SessionApi {
@@ -182,11 +177,6 @@ export interface ContentApi {
   deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
   updateNotes(itemId: string, versionNotes: string): Promise<string>
-  promote(itemId: string): Promise<void>
-  /** Dry run: the dependants that a demotion would also demote. Changes nothing. */
-  previewDemote(itemId: string): Promise<ContentRef[]>
-  /** Resolves to the dependants that were demoted along with the item. */
-  demote(itemId: string): Promise<ContentRef[]>
   /** URL of a language pack's icon. */
   iconUrl(itemId: string): string
   previewInfo(itemId: string): Promise<PreviewInfo>
@@ -204,27 +194,6 @@ export interface UploadsApi {
   uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
   uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
-}
-
-export interface ManifestsApi {
-  list(): Promise<ManifestSummary[]>
-  /** Rejects with `ApiError` status 404 when the manifest does not exist. */
-  get(id: string): Promise<ManifestDetail>
-  create(draft: ManifestDraft): Promise<ManifestDetail>
-  update(id: string, draft: ManifestDraft): Promise<ManifestDetail>
-  remove(id: string): Promise<void>
-  validate(entries: readonly ManifestEntry[]): Promise<ResolvedEntry[]>
-  /** The static URL devices use for this manifest. */
-  publicUrl(id: string): string
-}
-
-export interface PublishApi {
-  status(): Promise<DeliveryStatus>
-  changes(): Promise<StaticChanges>
-  /** Starts a fresh full reconciliation of the CMS bucket (runs in the background). */
-  rebuild(): Promise<void>
-  /** Starts a publish to the PUBLIC bucket (runs in the background). */
-  publish(): Promise<void>
 }
 
 export interface TokensApi {
@@ -418,7 +387,10 @@ export interface AppsApi {
    * malformed definition; 409 for a name another app has; 422 `SCHEMA_DEFINITION_INVALID` with the problems.
    */
   create(input: AppInput): Promise<App>
-  /** Name and URL only: schema versions are saved with `schemas.save`. */
+  /**
+   * Name, URL and engine link only: schema versions are saved with `schemas.save`. Linking (API spec 040): 400
+   * `VALIDATION_ERROR` for an unknown engine, 409 `ENGINE_ALREADY_LINKED` (read with `engineLinkedOf`).
+   */
   update(id: string, patch: AppPatch): Promise<App>
   /** 409 while the app still has contents. */
   remove(id: string): Promise<void>
@@ -555,4 +527,20 @@ export interface LanguageAppsApi {
   setOrder(langCode: string, appKeys: readonly string[]): Promise<LanguageAppList>
   /** Deletes the app's override: state, title and order go back to automatic (204). */
   reset(langCode: string, appKey: string): Promise<void>
+}
+
+/**
+ * Git Issue #46 (F6): the activity library (cl-cms-express-api `/api/activity-library`): every engine, book and language
+ * tier as a tree, with per-engine and per-language detail. Reads only, for every signed-in role.
+ */
+export interface ActivityLibraryApi {
+  /** Every engine, by title, with its books (a book player's) or languages (a game's). */
+  tree(): Promise<ActivityLibrary>
+  /** One engine with every engine and core version, its settings and requirements in force. 404 for an unknown engine. */
+  engine(engineSlug: string): Promise<ActivityEngineDetail>
+  /**
+   * One language tier: its versions, the language's app and the library check. `bookSlug` for a book player's tier,
+   * null for a game's. 404 for a tier with no version or an unknown engine.
+   */
+  language(engineSlug: string, langCode: string, bookSlug: string | null): Promise<ActivityLangDetail>
 }

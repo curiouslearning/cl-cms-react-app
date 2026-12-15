@@ -26,7 +26,7 @@ import { TokenRevealDialog } from './TokenRevealDialog'
 
 function PermissionBadge({ permission }: { readonly permission: TokenPermission }) {
   return permission === 'edit' ? (
-    <Badge variant="warning" title="Uploads plus promote/demote, version notes, manifest edits">
+    <Badge variant="warning" title="Uploads plus edits: version notes, content and the language library">
       edit
     </Badge>
   ) : (
@@ -118,8 +118,8 @@ function CreateTokenCard({ allowEdit, onCreated }: { readonly allowEdit: boolean
     <Card aria-label="Create MCP token">
       <CardTitle>Create MCP token</CardTitle>
       <CardDescription>
-        Personal API tokens authenticate MCP clients against <code>/mcp</code> (as <code>Authorization: Bearer &lt;token&gt;</code> or{' '}
-        <code>x-api-key</code>). Actions performed with a token are attributed to you. The token value is shown <strong>once</strong>{' '}
+        Personal API tokens authenticate MCP clients against <code>/api/mcp</code> (as <code>Authorization: Bearer &lt;token&gt;</code>).
+        Actions performed with a token are attributed to you. The token value is shown <strong>once</strong>{' '}
         at creation — store it safely.
       </CardDescription>
       <Stack component="form" onSubmit={(e) => void submit(e)} noValidate sx={{ gap: 1.5 }}>
@@ -153,7 +153,7 @@ function CreateTokenCard({ allowEdit, onCreated }: { readonly allowEdit: boolean
                 <FormControlLabel
                   value="edit"
                   control={<Radio size="small" />}
-                  label={<PermissionLabel name="Edit" detail="(also promote/demote, notes, manifests)" />}
+                  label={<PermissionLabel name="Edit" detail="(also edits content and the language library)" />}
                 />
               ) : null}
             </RadioGroup>

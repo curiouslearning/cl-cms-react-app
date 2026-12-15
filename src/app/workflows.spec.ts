@@ -27,6 +27,7 @@ interface Job {
 interface Workflow {
   on: Record<string, unknown>
   permissions?: Record<string, string>
+  concurrency?: { group: string; 'cancel-in-progress'?: boolean | string }
   jobs: Record<string, Job>
 }
 
@@ -61,9 +62,16 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
   })
 
   describe('ci.yml', () => {
-    it('runs on pull requests into main and pushes to main, and grants nothing at the workflow level', () => {
-      expect(ci.on).toEqual({ pull_request: { branches: ['main'] }, push: { branches: ['main'] } })
+    it('runs on pull requests into main or develop and pushes to main, and grants nothing at the workflow level', () => {
+      expect(ci.on).toEqual({ pull_request: { branches: ['main', 'develop'] }, push: { branches: ['main'] } })
       expect(ci.permissions).toEqual({})
+    })
+
+    it('cancels an older run of the same pull request, never a run on main', () => {
+      expect(ci.concurrency).toEqual({
+        group: 'ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}',
+        'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+      })
     })
 
     it('runs the required checks on every event, with contents: read only', () => {

@@ -19,7 +19,7 @@ import {
   versionsOfContent,
   writeVersion,
 } from './contentVersions'
-import { findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb } from './db'
+import { findEngine, findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 import { checkAgainstLatest, definitionInvalid, latestOf, saveVersion } from './schemas'
@@ -141,6 +141,39 @@ function requireUniqueAppName(db: MockDb, name: string, exceptId: string | null)
   if (db.apps.some((a) => a.name === name && a.id !== exceptId)) throw new ApiError(`An app named "${name}" already exists`, 409)
 }
 
+/** The API's longest engine slug in a body (`AppEngineSlug`, API spec 040). */
+const ENGINE_SLUG_MAX = 64
+
+/**
+ * API spec 040: `null` unlinks; otherwise the trimmed slug of an initialized engine (400 `VALIDATION_ERROR` at
+ * `engineSlug`) that no other app holds (409 `ENGINE_ALREADY_LINKED`). The app's own engine is not a conflict.
+ */
+function requireFreeEngine(db: MockDb, value: string | null, appId: string): string | null {
+  if (value === null) return null
+  const slug = value.trim()
+  if (slug === '') {
+    throw new ApiError('Request validation failed', 400, { code: 'VALIDATION_ERROR', details: [{ path: ['engineSlug'], message: 'Engine slug is required' }] })
+  }
+  if (slug.length > ENGINE_SLUG_MAX) {
+    throw new ApiError('Request validation failed', 400, {
+      code: 'VALIDATION_ERROR',
+      details: [{ path: ['engineSlug'], message: `Engine slug must be at most ${String(ENGINE_SLUG_MAX)} characters` }],
+    })
+  }
+  if (!findEngine(db, slug)) {
+    const message = `Unknown engine "${slug}"`
+    throw new ApiError(message, 400, { code: 'VALIDATION_ERROR', details: [{ path: ['engineSlug'], message }] })
+  }
+  const holder = db.apps.find((a) => a.engineSlug === slug && a.id !== appId)
+  if (holder) {
+    throw new ApiError(`The engine "${slug}" is already linked to the app "${holder.name}"`, 409, {
+      code: 'ENGINE_ALREADY_LINKED',
+      details: { engineSlug: slug, appId: holder.id, appName: holder.name },
+    })
+  }
+  return slug
+}
+
 function requireUniqueContentName(db: MockDb, appId: string, name: string, langCode: string, exceptId: string | null): void {
   if (db.appContents.some((c) => c.appId === appId && c.name === name && c.langCode === langCode && c.id !== exceptId)) {
     throw new ApiError(`A content named "${name}" already exists in "${langCode}"`, 409)
@@ -181,6 +214,7 @@ function toApp(db: MockDb, app: AppRecord): App {
     updatedAt,
     createdBy,
     ...state,
+    engineSlug: app.engineSlug ?? null,
     ...(state.schemaStatus === 'needs-import' ? { schemaProblems: structuredClone(app.legacyProblems) } : {}),
   }
   return decode(appDecoder, wire)
@@ -189,7 +223,7 @@ function toApp(db: MockDb, app: AppRecord): App {
 function toSummary(db: MockDb, app: AppRecord): AppSummary {
   const { id, name, url, schemaVersion, createdAt, updatedAt } = app
   const contentCount = db.appContents.filter((c) => c.appId === id).length
-  return { id, name, url, schemaVersion, contentCount, createdAt, updatedAt, ...schemaState(db, app) }
+  return { id, name, url, schemaVersion, contentCount, createdAt, updatedAt, ...schemaState(db, app), engineSlug: app.engineSlug ?? null }
 }
 
 /**
@@ -237,9 +271,14 @@ export function mockApps(rt: MockRuntime): AppsApi {
         const app = findApp(rt.db, id)
         const name = patch.name === undefined ? app.name : requireName(patch.name, 'name')
         const url = patch.url === undefined ? app.url : requireUrl(patch.url)
+        // As the API: the engine link is checked before the name.
+        const engineSlug = patch.engineSlug === undefined ? (app.engineSlug ?? null) : requireFreeEngine(rt.db, patch.engineSlug, id)
         requireUniqueAppName(rt.db, name, id)
+        // As the API: a patch that changes nothing (no name, no URL, the same engine) saves nothing.
+        if (patch.name === undefined && patch.url === undefined && engineSlug === (app.engineSlug ?? null)) return toApp(rt.db, app)
         app.name = name
         app.url = url
+        app.engineSlug = engineSlug
         app.updatedAt = rt.nowIso()
         return toApp(rt.db, app)
       }),

@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import { ApiError, type Definition, type DefinitionNode } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { APP_SEED_IDS, defaultSeed, legacyApp, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHEMA } from '@/shared/api/mock/seed'
+import { renderAppWithApi } from '@/app/test/renderApp'
 import { renderRoute } from '@/test/render'
 
 import { SchemaBuilderPage } from './SchemaBuilderPage'
@@ -327,5 +328,22 @@ describe('SchemaBuilderPage: versions and saving (spec 013, US2)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Back to app' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
     expect(await screen.findByRole('status', { name: 'Current location' })).toHaveTextContent(`/apps/${FTM}`)
+  })
+
+  it('asks before the sidebar leaves unsaved edits, as its own link does (spec 077, US2)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    await mock.api.schemas.save(FTM, { definition: named('3.0.0'), baseRevision: 1 })
+    renderAppWithApi(mock.api, { url: `/apps/${FTM}/schema` })
+    await screen.findByText(/^Checked:/)
+    await makeRequired()
+    const sections = within(screen.getByRole('navigation', { name: 'Sections' }))
+    await userEvent.click(sections.getByRole('link', { name: 'Languages' }))
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Discard your changes?' }))
+    expect(dialog.getByText('Your edits to the schema are not saved.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('list', { name: 'Schema fields' })).toBeInTheDocument()
+    await userEvent.click(sections.getByRole('link', { name: 'Languages' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
   })
 })

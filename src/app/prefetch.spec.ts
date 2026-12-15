@@ -7,7 +7,6 @@ import { likelyNext, prefetch, type PrefetchDeps } from './prefetch'
 jest.mock('./pages/sectionLoaders', () => ({
   loadLanguages: jest.fn(),
   loadInventory: jest.fn(),
-  loadManifests: jest.fn(),
   loadUpload: jest.fn(),
   loadPublish: jest.fn(),
   loadTokens: jest.fn(),
@@ -60,7 +59,7 @@ describe('prefetching likely-next code while idle (spec 004, T041, T049)', () =>
     prefetch(['confirm', '/languages', '/inventory', '/users'], e.deps)
     await e.runIdle()
     const sectionLoaders = Object.values(loaders).filter((value) => jest.isMockFunction(value))
-    expect(sectionLoaders).toHaveLength(7)
+    expect(sectionLoaders).toHaveLength(6)
     for (const load of sectionLoaders) expect(load).not.toHaveBeenCalled()
     const source = readFileSync(join(process.cwd(), 'src/app/prefetch.ts'), 'utf8')
     expect(source).not.toMatch(/\bimport\(\s*['"`]/) // no dynamic import of any module
@@ -80,7 +79,7 @@ describe('prefetching likely-next code while idle (spec 004, T041, T049)', () =>
   })
 
   it('picks the confirmation dialog and the sections in the person’s navigation', () => {
-    expect(likelyNext('contributor')).toEqual(['confirm', '/languages', '/library', '/ui-text', '/apps', '/inventory', '/upload', '/publish', '/tokens'])
+    expect(likelyNext('contributor')).toEqual(['confirm', '/languages', '/library', '/ui-text', '/activity-library', '/apps', '/inventory', '/upload', '/publish', '/tokens'])
     expect(likelyNext('admin')).toContain('/users')
   })
 })

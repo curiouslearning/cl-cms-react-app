@@ -8,6 +8,7 @@ import { errorMessage, useApi, type InventoryItem, type Orientation } from '@/sh
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
+import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -43,7 +44,7 @@ export function InventoryPage() {
     return { items, engines }
   }, [api])
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
-  // Manifest v2 (spec 023): no promote/demote; the newest version of each slot goes live on the next Publish.
+  // Manifest v2 (spec 023): the newest version of each slot goes live on the next Publish.
   const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
   // T013: drop a deleted version in place (a reload re-mounts the tree, closing books and losing focus), then move
   // focus from the gone button to the nearest thing still there: its list, else its book's summary, else its engine's
@@ -153,8 +154,10 @@ export function InventoryPage() {
             )}
           />
         )
+      ) : result.status === 'error' ? (
+        <LoadFailure message={errorMessage(result.error)} onRetry={result.reload} retryLabel="Try again loading the content versions" />
       ) : (
-        <LoadState error={result.status === 'error' ? errorMessage(result.error) : undefined} />
+        <LoadState />
       )}
       <NotesDialog item={notesItem} onClose={() => setNotesItem(null)} onSaved={notesSaved} />
       <PreviewDialog itemId={previewId} onClose={() => setPreviewId(null)} />

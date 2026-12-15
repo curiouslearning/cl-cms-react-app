@@ -85,7 +85,7 @@ describe('InventoryPage (US3)', () => {
   it('gives contributors no actions on a version', async () => {
     render('contributor')
     const list = within(await screen.findByRole('list', { name: 'Sight Words content' }))
-    expect(list.queryByRole('button', { name: /promote|demote|notes|delete/i })).not.toBeInTheDocument()
+    expect(list.queryByRole('button', { name: /notes|delete/i })).not.toBeInTheDocument()
   })
 })
 
@@ -94,14 +94,6 @@ describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
     within(list)
       .getAllByRole('listitem')
       .map((li) => lineText(li))
-
-  it.each(['user', 'contributor'] as const)('shows no promote/demote and no development/production for %s (FR-004, FR-005)', async (role) => {
-    render(role)
-    await screen.findByRole('list', { name: 'Feed The Monster content' })
-    expect(screen.queryByRole('button', { name: /promote|demote/i })).not.toBeInTheDocument()
-    expect(screen.queryByText(/^(development|production)$/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/development|production/)).not.toBeInTheDocument()
-  })
 
   it('marks only the newest version of a slot "goes live on next Publish" (FR-006)', async () => {
     render()
@@ -331,5 +323,15 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
     await confirmDelete()
     await waitFor(() => expect(screen.queryByRole('list', { name: 'The Big Tree content' })).not.toBeInTheDocument())
     await waitFor(() => expect(engine).toHaveFocus())
+  })
+
+  it('offers to try again when the content versions fail to load (spec 077, US1)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.content, 'inventory').mockRejectedValueOnce(new Error('Storage is unavailable'))
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Storage is unavailable')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again loading the content versions' }))
+    expect(await screen.findByRole('list', { name: 'Sight Words content' })).toBeInTheDocument()
+    expect(screen.queryByText('Storage is unavailable')).not.toBeInTheDocument()
   })
 })

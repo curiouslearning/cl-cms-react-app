@@ -6,8 +6,11 @@ export type AsyncState<T> =
   | { readonly status: 'ready'; readonly data: T }
 
 export type AsyncResult<T> = AsyncState<T> & {
-  /** Fetches again, keeping the current data on screen until the new data arrives. */
-  readonly reload: () => void
+  /**
+   * Fetches again, keeping the current data on screen until the new data arrives. The promise resolves once the new
+   * data or error is in place (never rejects), so a "Try again" can show that it is working.
+   */
+  readonly reload: () => Promise<void>
   /** Replaces the loaded data locally (e.g. after a mutation that returns the new value). */
   readonly setData: (update: (current: T) => T) => void
 }
@@ -34,16 +37,21 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): Async
   useEffect(() => {
     loadRef.current = load
   })
+  // The callers of `reload` waiting for the next load to settle.
+  const waiting = useRef<(() => void)[]>([])
 
   useEffect(() => {
     let active = true
+    const settle = (state: AsyncState<T>) => {
+      if (!active) return
+      setSettled({ deps, state })
+      const done = waiting.current
+      waiting.current = []
+      done.forEach((resolve) => resolve())
+    }
     loadRef.current().then(
-      (data) => {
-        if (active) setSettled({ deps, state: { status: 'ready', data } })
-      },
-      (error: unknown) => {
-        if (active) setSettled({ deps, state: { status: 'error', error } })
-      },
+      (data) => settle({ status: 'ready', data }),
+      (error: unknown) => settle({ status: 'error', error }),
     )
     return () => {
       active = false
@@ -52,7 +60,14 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): Async
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, generation])
 
-  const reload = useCallback(() => setGeneration((g) => g + 1), [])
+  const reload = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        waiting.current.push(resolve)
+        setGeneration((g) => g + 1)
+      }),
+    [],
+  )
   const setData = useCallback((update: (current: T) => T) => {
     setSettled((current) =>
       current && current.state.status === 'ready'

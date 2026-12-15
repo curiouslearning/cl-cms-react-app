@@ -8,7 +8,7 @@ import { seedIds } from '@/shared/api/mock/seed'
 import { quotedName } from '@/test/names'
 import { TestProviders } from '@/test/providers'
 
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
 import { renderForm } from './renderForm'
 

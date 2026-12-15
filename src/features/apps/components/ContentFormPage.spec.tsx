@@ -448,6 +448,25 @@ describe('ContentFormPage (spec 008, US4)', () => {
     expect(await ready()).toBeInTheDocument()
   })
 
+  it('says "Trying again…" while the retry loads, and sends one retry however often it is pressed', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const get = mock.api.appContents.get.bind(mock.api.appContents)
+    let finish: () => void = () => undefined
+    const spy = jest
+      .spyOn(mock.api.appContents, 'get')
+      .mockRejectedValueOnce(new ApiError('Database unavailable', 500))
+      .mockImplementationOnce((...args: Parameters<typeof get>) => new Promise((resolve) => (finish = () => resolve(get(...args)))))
+    render(EDIT, 'user', mock)
+    expect(await screen.findByText("Couldn't load the content: Database unavailable")).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Try again' })
+    await userEvent.click(button)
+    expect(button).toHaveTextContent('Trying again…')
+    await userEvent.click(button)
+    expect(spy).toHaveBeenCalledTimes(2)
+    finish()
+    expect(await ready()).toBeInTheDocument()
+  })
+
   it('shows contributors not authorized on /apps/:id/contents/new (scenario 13)', async () => {
     renderApp({ url: NEW, signedInAs: 'contributor' })
     expect(await screen.findByRole('heading', { name: 'Not authorized' })).toBeInTheDocument()

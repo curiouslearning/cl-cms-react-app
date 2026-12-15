@@ -9,10 +9,11 @@ are placeholders that fail closed.
 
 | When | Workflow / jobs | Environment, secrets |
 | --- | --- | --- |
-| Pull request into `main` | `ci.yml`: `verify` (`npm run verify`), `ci-scripts` (bash -n, shellcheck, `test-ci.sh`, both settings builds), `workflows` (actionlint, zizmor), `image` (the web image, built, not pushed). The four required checks | none |
+| Pull request into `main` or `develop` | `ci.yml`: `verify` (`npm run verify`), `ci-scripts` (bash -n, shellcheck, `test-ci.sh`, both settings builds), `workflows` (actionlint, zizmor), `image` (the web image, built, not pushed). The same four checks for both; they must be green before a merge into `main` or `develop` (constitution, "CI on every pull request"; Git Issue #38), though GitHub does not enforce it on either branch today. No image is published and no deploy is requested from a pull request or from `develop` | none |
 | Push to `main` | `ci.yml` (the same checks) → `publish-image` (`scripts/ci/publish-image.sh`: `web:<sha>` in cms-test mode, built once per commit, digest recorded) → `request-test-deploy` (`scripts/ci/request-test-deploy.sh`: a pin pull request on cl-cms-infra-tofu; its merge deploys test and tags the image `tested-<sha>`) | `publish-image`: Environment `test` (keyless WIF: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_PUBLISHER_SERVICE_ACCOUNT` (the registry-writer-only publisher), `AR_REPO`). `request-test-deploy`: Environment `test` (the same main-only one), repo variable `INFRA_REPO`, **Environment secret** `INFRA_REPO_TOKEN` of `test` (not a repo secret, so no other branch's workflow can read it) |
 | By hand | `dev.yml`: placeholder, fails closed | none |
 
+- A pull request whose base is changed to `develop` or `main` gets no run until its next push or a re-run.
 - Build settings stay committed per mode (`.env.cms-test`, `.env.cms-prod`; [env.README.md](../env.README.md)).
   `scripts/ci/build.sh test|prod` checks them and the bundle; the image is built with `BUILD_MODE=cms-test` (same
   origin). Prod will take the same image once `.env.cms-prod` is same-origin too (specs/014-env-pipeline, follow-up 2).
@@ -113,7 +114,8 @@ docker run -d --rm --name cl-cms-web --read-only --tmpfs /tmp --cap-drop ALL -p 
 until [ "$(docker inspect -f '{{.State.Health.Status}}' cl-cms-web)" = healthy ]; do sleep 1; done
 docker exec cl-cms-web id -u                                   # expect 10001
 
-# 4. The behaviour check: every row of the table above (25 checks)
+# 4. The behaviour check: every row of the table above (25 checks: 12 `check(` calls, some run once per
+#    path or header in a loop; recounted 2026-12-11)
 node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714
 #    (no Node on the host? run it in the container's network instead:)
 # docker run --rm --network container:cl-cms-web -v "$PWD/scripts:/scripts:ro" node:22-bookworm-slim \

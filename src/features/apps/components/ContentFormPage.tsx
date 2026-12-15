@@ -438,7 +438,8 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
     if (app.status === 'ready' && contentId !== null && loaded.status === 'error' && isMissing(loaded.error)) {
       return <ContentNotFound app={app.data} contentId={contentId} revision={wanted} />
     }
-    const retry = () => [app, languages, loaded].forEach((r) => r.reload())
+    // One promise for the three reloads, so "Try again" shows it is working and ignores presses until all settle.
+    const retry = () => Promise.all([app, languages, loaded].map((r) => r.reload()))
     return <LoadFailure message={`Couldn't load the content: ${errorMessage(failed.error)}`} onRetry={retry} />
   }
   if (loaded.status !== 'ready' || languages.status !== 'ready') return <LoadState />

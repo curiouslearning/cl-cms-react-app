@@ -114,7 +114,7 @@ describe('mock API: session', () => {
 
   it('refuses edits from contributors', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
-    await expect(api.content.promote('item-002')).rejects.toMatchObject({ status: 403 })
+    await expect(api.content.updateNotes('item-002', 'x')).rejects.toMatchObject({ status: 403 })
   })
 })
 
@@ -211,18 +211,6 @@ describe('mock API: languages', () => {
     await expect(api.languages.seedFromTemplate('en')).resolves.toEqual({ words: 0, sentences: 0 })
   })
 
-  it('refuses a retired language for a new language manifest or a changed manifest language, not for existing ones', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
-    const draft = { type: 'language' as const, name: 'Bengali', langCode: 'bn', displayName: 'Bengali', displayNameNative: 'বাংলা', description: '', enabled: true, entries: [] }
-    await expect(api.manifests.create(draft)).rejects.toMatchObject({ status: 409, message: 'Language "bn" is retired' })
-    const existing = controls.db.manifests.find((m) => m.type === 'language')
-    expect(existing).toBeDefined()
-    if (!existing) return
-    await api.languages.setStatus(existing.langCode ?? '', 'retired')
-    await expect(api.manifests.update(existing.id, { ...existing, name: 'Renamed' })).resolves.toBeDefined()
-    await expect(api.manifests.update(existing.id, { ...existing, langCode: 'bn', entries: [] })).rejects.toMatchObject({ status: 409 })
-  })
-
   it('creates, updates and deletes a language', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     await api.languages.create({ code: ' YO ', displayName: 'Yoruba', displayNameNative: '', description: '' })
@@ -261,34 +249,6 @@ describe('mock API: content', () => {
     expect(items.find((i) => i.id === 'item-001')).toMatchObject({ engineTitle: 'Feed The Monster', kind: 'engine' })
   })
 
-  it('promotes a development item', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    await api.content.promote('item-002')
-    expect((await api.content.inventory()).find((i) => i.id === 'item-002')?.status).toBe('production')
-  })
-
-  it('previews and then applies a cascading demotion of an engine', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    const engine = (await api.content.inventory()).find((i) => i.kind === 'engine' && i.engineSlug === 'word-garden')
-    if (!engine) throw new Error('seed changed')
-    const preview = await api.content.previewDemote(engine.id)
-    expect(preview.map((r) => `${r.kind}:${r.bookSlug ?? ''}:${r.langCode ?? ''}`).sort()).toEqual([
-      'core:the-fox:',
-      'lang:the-fox:en',
-      'lang:the-fox:sw',
-    ])
-    expect((await api.content.inventory()).find((i) => i.id === engine.id)?.status).toBe('production')
-    const cascaded = await api.content.demote(engine.id)
-    expect(cascaded).toHaveLength(3)
-    const after = await api.content.inventory()
-    expect(after.filter((i) => i.engineSlug === 'word-garden' && i.status === 'production')).toHaveLength(0)
-  })
-
-  it('refuses to demote a development item', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
-    await expect(api.content.demote('item-002')).rejects.toThrow('not in production')
-  })
-
   it('saves trimmed notes and orientation', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     expect(await api.content.updateNotes('item-001', '  Stable  ')).toBe('Stable')
@@ -299,7 +259,7 @@ describe('mock API: content', () => {
   it('describes a language pack preview and refuses other kinds', async () => {
     const { api } = createMockApi({ signedInAs: 'user', assetBase: '/cms/' })
     const info = await api.content.previewInfo('item-003')
-    expect(info).toMatchObject({ title: 'Feed The Monster — en', channel: 'production', orientation: 'portrait' })
+    expect(info).toMatchObject({ title: 'Feed The Monster — en', orientation: 'portrait' })
     expect(info.entryUrl.startsWith('/cms/mock-preview.html?')).toBe(true)
     await expect(api.content.previewInfo('item-001')).rejects.toThrow('only available for language packs')
   })
@@ -388,7 +348,7 @@ describe('mock API: slugs and uploads', () => {
       versionNotes: ' first ',
       meta: { title: 'Number Hop', urlTemplate: 'https://x/?cr_lang={lang}', hasCoreLevel: false, orientation: 'auto' },
     })
-    expect(item).toMatchObject({ kind: 'engine', version: 1, status: 'development', size: 4096, versionNotes: 'first' })
+    expect(item).toMatchObject({ kind: 'engine', version: 1, size: 4096, versionNotes: 'first' })
     // The mock doesn't open ZIPs (POC, CLT-129).
     expect(requirements).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
@@ -405,7 +365,7 @@ describe('mock API: slugs and uploads', () => {
   })
 
   it('uploads core content and language packs with the server rules', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const { api } = createMockApi({ signedInAs: 'user' })
     const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
 
@@ -417,16 +377,6 @@ describe('mock API: slugs and uploads', () => {
       'Unknown language',
     )
     const lang = await api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'sw', bookSlug: 'moon-song' })
-    expect(lang).toMatchObject({ kind: 'lang', languageDisplayName: 'Swahili', status: 'development' })
-
-    const allDev = controls.db.manifests.find((m) => m.name === 'all-development')
-    expect(allDev?.entries).toContainEqual(expect.objectContaining({ engineSlug: 'story-reader', bookSlug: 'moon-song', langCode: 'sw' }))
-  })
-
-  it('bumps the CMS revision on every mutation', async () => {
-    const { api, controls } = createMockApi({ signedInAs: 'user' })
-    const before = controls.db.delivery.cmsRevision
-    await api.content.promote('item-002')
-    expect(controls.db.delivery.cmsRevision).toBe(before + 1)
+    expect(lang).toMatchObject({ kind: 'lang', languageDisplayName: 'Swahili' })
   })
 })

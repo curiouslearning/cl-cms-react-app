@@ -5,7 +5,7 @@ import type { LibraryAssetSummary } from '@/shared/api'
 import { TestProviders } from '@/test/providers'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { tabOf } from '../model/assetTypes'
-import type { AudioPlayback } from '../model/useAudioPlayback'
+import type { AudioPlayback } from './useAudioPlayback'
 import { AssetTable } from './AssetTable'
 
 const arabic: LibraryAssetSummary = {

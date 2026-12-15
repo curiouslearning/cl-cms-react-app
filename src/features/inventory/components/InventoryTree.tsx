@@ -14,7 +14,7 @@ export interface InventoryTreeProps {
   readonly engines: readonly EngineNode[]
   /** Renders the orientation control (or tag) at the top of an engine's expanded content. */
   readonly renderOrientation?: (engine: EngineNode) => ReactNode
-  /** Customizes each item line (channel actions, notes, preview). */
+  /** Customizes each item line (notes, preview, delete). */
   readonly renderItem?: (item: InventoryItem, label: string) => ReactNode
 }
 

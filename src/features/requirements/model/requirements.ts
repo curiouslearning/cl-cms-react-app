@@ -1,5 +1,3 @@
-import { useParams, useSearchParams } from 'react-router'
-
 import type {
   InventoryItem,
   RequirementAssetType,
@@ -38,13 +36,6 @@ export const resultsPath = ({ engineSlug, coreSlug }: RequirementScope) => {
   const query = new URLSearchParams({ engine: engineSlug })
   if (coreSlug !== null) query.set('book', coreSlug)
   return `${REQUIREMENTS_PATH}?${query.toString()}`
-}
-
-/** The engine (path) and book (`?book=`) a builder or versions page is about. */
-export function useScope(): RequirementScope {
-  const { engine = '' } = useParams()
-  const [search] = useSearchParams()
-  return { engineSlug: engine, coreSlug: search.get('book') || null }
 }
 
 export const scopeName = ({ engineSlug, coreSlug }: RequirementScope) =>

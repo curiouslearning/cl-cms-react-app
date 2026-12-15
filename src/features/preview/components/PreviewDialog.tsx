@@ -61,7 +61,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
     api.content.previewInfo(itemId).then(
       (info) => {
         if (!active) return
-        setLoad({ status: 'ready', title: `${info.title} · ${info.channel}`, orientation: info.orientation, entryUrl: info.entryUrl })
+        setLoad({ status: 'ready', title: info.title, orientation: info.orientation, entryUrl: info.entryUrl })
         dispatch({ type: 'status', status: 'boot' })
         const orientation = info.orientation === 'landscape' ? 'landscape' : 'portrait'
         dispatch({ type: 'line', level: 'log', msg: `[CR-preview] booting ${info.title} (${orientation})`, at: new Date() })

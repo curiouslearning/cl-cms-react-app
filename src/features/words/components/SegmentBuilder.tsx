@@ -211,7 +211,7 @@ export function SegmentBuilder({ text, segments, options, graphemes, editable, f
               </Box>
             </>
           ) : (
-            <Muted>This language&apos;s graphemes have no sounds yet. Add sounds on the Graphemes pages first.</Muted>
+            <Muted>This language&apos;s letters have no sounds yet. Add sounds to its letters in the Library first.</Muted>
           )}
           <Box sx={{ alignSelf: 'flex-end' }}>
             <Button type="button" variant="outline" ref={fillButton} onClick={fill}>

@@ -53,14 +53,14 @@ describe('ApiProvider', () => {
   it('keeps synchronous helpers synchronous', () => {
     const { api } = createMockApi()
     function Url() {
-      return <p>{useApi().manifests.publicUrl('mf-en')}</p>
+      return <p>{useApi().content.iconUrl('item-001')}</p>
     }
     render(
       <ApiProvider api={api}>
         <Url />
       </ApiProvider>,
     )
-    expect(screen.getByText('/api/manifests/mf-en')).toBeInTheDocument()
+    expect(screen.getByText(/^data:image\/svg\+xml,/)).toBeInTheDocument()
   })
 
   it('fails loudly outside the provider', () => {

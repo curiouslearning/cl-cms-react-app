@@ -7,7 +7,7 @@ const KINDS = ['engine', 'core', 'lang'] as const
 
 const packRef: Decoder<AppPackRef> = object({ id: string, kind: oneOf(KINDS), version: number })
 
-const chosenPack: Decoder<ChosenPack> = object({ kind: oneOf(KINDS), id: string, version: number, size: nullable(number) })
+export const chosenPack: Decoder<ChosenPack> = object({ kind: oneOf(KINDS), id: string, version: number, size: nullable(number) })
 
 /** A known problem code read with its fields. */
 const knownProblem = (code: string, value: Record<string, unknown>, path: string): AppProblem | null => {
@@ -30,7 +30,7 @@ const knownProblem = (code: string, value: Record<string, unknown>, path: string
  * The API's problems are an open union: a known code is read with its fields; any other code, or a known one whose
  * fields have changed shape, is kept as `other`, so one new or changed problem never fails the whole list (T015).
  */
-const problem: Decoder<AppProblem> = (value, path) => {
+export const problem: Decoder<AppProblem> = (value, path) => {
   if (!isRecord(value)) throw new DecodeError(path, 'an object')
   const code = string(value['code'], `${path}.code`)
   try {

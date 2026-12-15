@@ -137,7 +137,7 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
-/** Spec 023 (US5): Manifest v2 has no development channel; the newest version goes live on the next Publish. */
+/** Spec 023 (US5): Manifest v2 has no channel; the newest version goes live on the next Publish. */
 const uploadedMessage = (what: string, version: number) => `${what} uploaded (v${String(version)}). It goes live on the next Publish.`
 
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */

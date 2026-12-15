@@ -33,11 +33,11 @@ function gameSays(level: 'log' | 'info' | 'warn' | 'error', msg: string, origin 
 describe('PreviewDialog (US9)', () => {
   afterEach(() => jest.useRealTimers())
 
-  it('opens from a language pack thumbnail with title, channel, orientation and boot status', async () => {
+  it('opens from a language pack thumbnail with title, orientation and boot status (no channel, spec 044)', async () => {
     const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
-    expect(await dialog.findByRole('heading', { name: 'Feed The Monster — en · production' })).toBeInTheDocument()
+    expect(await dialog.findByRole('heading', { name: 'Feed The Monster — en' })).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Booting')
-    const frame = dialog.getByTitle('Preview: Feed The Monster — en · production')
+    const frame = dialog.getByTitle('Preview: Feed The Monster — en')
     expect(frame).toHaveAttribute('src', expect.stringContaining('/mock-preview.html?'))
     expect(frame.parentElement).toHaveAttribute('data-orientation', 'portrait')
     const console = within(dialog.getByRole('region', { name: 'Console' }))
@@ -47,7 +47,7 @@ describe('PreviewDialog (US9)', () => {
 
   it('uses the landscape frame for landscape engines', async () => {
     const { dialog } = await openPreview('The Fox content', 'Preview Swahili v1')
-    expect(await dialog.findByRole('heading', { name: 'Word Garden — the-fox — sw · production' })).toBeInTheDocument()
+    expect(await dialog.findByRole('heading', { name: 'Word Garden — the-fox — sw' })).toBeInTheDocument()
     expect(dialog.getByTitle(/^Preview:/).parentElement).toHaveAttribute('data-orientation', 'landscape')
   })
 

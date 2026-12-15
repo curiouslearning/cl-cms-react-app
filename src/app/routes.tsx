@@ -7,6 +7,7 @@ import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
 
 import {
+  ActivityLibraryPage,
   AppDetailPage,
   AppFormPage,
   AppListPage,
@@ -37,21 +38,16 @@ import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 function sectionRoutes(): RouteObject[] {
   return [
     { index: true, element: <Navigate to="/languages" replace /> },
+    { path: 'languages', element: <LanguagesPage /> },
+    // Spec 077 (US3): the add and edit forms are pages of their own, not children drawn under the list, so each address
+    // has one page heading (the form's, or "Not authorized").
     {
-      path: 'languages',
-      element: <LanguagesPage />,
+      element: <RequireRole requires="editor" />,
       children: [
-        {
-          element: <RequireRole requires="editor" />,
-          children: [
-            { path: 'new', element: <LanguageForm /> },
-            { path: ':code/edit', element: <LanguageForm /> },
-          ],
-        },
+        { path: 'languages/new', element: <LanguageForm /> },
+        { path: 'languages/:code/edit', element: <LanguageForm /> },
       ],
     },
-    // Spec 024 (CLT-214): a language's page (Apps and Details tabs). A sibling, not a child: the list page would render
-    // around a child. `languages/new` (static) still outranks it, and `:code/edit` still matches the child above.
     { path: 'languages/:code', element: <LanguagePage /> },
     // The former Graphemes and Words pages now live in the library (spec 016, FR-034); old links land in it, and the
     // old URL is replaced in history, so Back does not loop.
@@ -87,7 +83,7 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. CLT-221 deletes the pages.
+    // history entry. Spec 044 deleted the pages.
     { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
@@ -110,6 +106,8 @@ function sectionRoutes(): RouteObject[] {
         { path: ':id/contents/:contentId', element: <ContentFormPage /> },
       ],
     },
+    // Git Issue #46 (F6): every game in three tiers, read only, for every role.
+    { path: 'activity-library', element: <ActivityLibraryPage /> },
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,

@@ -1,11 +1,11 @@
 import { lazy } from 'react'
 
 import {
+  loadActivityLibrary,
   loadApps,
   loadInventory,
   loadLanguages,
   loadLibrary,
-  loadManifests,
   loadRequirements,
   loadTokens,
   loadUiText,
@@ -14,8 +14,8 @@ import {
 } from './sectionLoaders'
 
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
-// shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page and the delivery
-// banner are lazy in their own feature entries.
+// shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page is lazy in its own
+// feature entry.
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
 // Spec 024 (CLT-214): a language's page, in the languages chunk.
@@ -23,8 +23,6 @@ export const LanguagePage = lazy(() => loadLanguages().then((m) => ({ default: m
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
 export const UiTextPage = lazy(() => loadUiText().then((m) => ({ default: m.UiTextPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
-export const ManifestListPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestListPage })))
-export const ManifestEditorPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestEditorPage })))
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
@@ -35,6 +33,7 @@ export const AppListPage = lazy(() => loadApps().then((m) => ({ default: m.AppLi
 export const SchemaBuilderPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaBuilderPage })))
 export const SchemaVersionPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionPage })))
 export const SchemaVersionsPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionsPage })))
+export const ActivityLibraryPage = lazy(() => loadActivityLibrary().then((m) => ({ default: m.ActivityLibraryPage })))
 export const RequirementsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsPage })))
 export const LanguageAssetsPage = lazy(() => loadRequirements().then((m) => ({ default: m.LanguageAssetsPage })))
 export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsBuilderPage })))
@@ -42,7 +41,7 @@ export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) =>
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**
- * The signed-in shell (header, navigation, delivery status, toasts, confirmations), loaded after the session check
+ * The signed-in shell (header, navigation, toasts, confirmations), loaded after the session check
  * (T038). If its code can't be downloaded, the page-level error screen offers a reload.
  */
 export const SignedInShell = lazy(() => import('../layout/SignedInShell'))
