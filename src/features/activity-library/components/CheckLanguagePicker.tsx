@@ -1,23 +1,27 @@
-import { useId, useState } from 'react'
+import Typography from '@mui/material/Typography'
+import { useContext, useId, useState, type MouseEvent } from 'react'
+import { Link } from 'react-router'
 
 import { errorMessage, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { Label } from '@/shared/ui/label'
 import { Muted, Row } from '@/shared/ui/layout'
-import { RouterLink } from '@/shared/ui/link'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 import { languageName, pickHref } from '../model/activityLibrary'
 import { Part } from './DetailParts'
+import { PendingPickContext, plainClick } from './pickCount'
 
 /**
  * "Check a language" on a game or a book (Git Issue #75, US6): any pickable language, also one with no versions yet,
  * opens that language's node, where its library check shows. Choosing only shows the link (no change of page on
- * input); nothing here changes data.
+ * input); nothing here changes data. Following the link is a pick, as in the tree: it replaces the history entry and
+ * the node's heading takes focus.
  */
 export function CheckLanguagePicker({ engineSlug, bookSlug }: { readonly engineSlug: string; readonly bookSlug: string | null }) {
   const api = useApi()
+  const pending = useContext(PendingPickContext)
   const id = useId()
   const languages = useAsync(() => loadPickableLanguages(api), [api])
   const [code, setCode] = useState('')
@@ -43,9 +47,18 @@ export function CheckLanguagePicker({ engineSlug, bookSlug }: { readonly engineS
               : null}
           </NativeSelect>
           {chosen ? (
-            <RouterLink to={pickHref({ kind: 'language', engine: engineSlug, book: bookSlug, language: chosen.code })}>
+            <Typography
+              component={Link}
+              to={pickHref({ kind: 'language', engine: engineSlug, book: bookSlug, language: chosen.code })}
+              replace
+              onClick={(event: MouseEvent) => {
+                if (plainClick(event)) pending.mark()
+              }}
+              variant="body2"
+              sx={{ color: 'primary.main', textUnderlineOffset: 4, textDecoration: 'underline' }}
+            >
               {`Check ${languageName(chosen.code, chosen.displayName)}`}
-            </RouterLink>
+            </Typography>
           ) : null}
         </Row>
       )}

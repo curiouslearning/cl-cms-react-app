@@ -460,7 +460,8 @@ describe('ActivityLibraryPage: checking any language (Git Issue #75, US6; decide
       const link = within(picker).getByRole('link', { name: 'Check Zulu (zu)' })
       expect(link).toHaveAttribute('href', '/activity-library?engine=feed-the-monster&language=zu')
       await user.click(link)
-      expect(await within(details()).findByText('No “zu” versions for this game.')).toBeInTheDocument()
+      expect(await within(details()).findByRole('heading', { level: 2, name: 'Zulu (zu)' })).toHaveFocus()
+      expect(within(details()).getByText('No “zu” versions for this game.')).toBeInTheDocument()
       const check = await within(details()).findByRole('region', { name: 'Library check' })
       await within(check).findByRole('table')
       expect(rowsOf(check).map((row) => within(row).getAllByRole('cell').slice(0, 7).map((c) => c.textContent))).toEqual([
@@ -481,9 +482,27 @@ describe('ActivityLibraryPage: checking any language (Git Issue #75, US6; decide
     const link = within(part('Check a language')).getByRole('link', { name: 'Check Hindi (hi)' })
     expect(link).toHaveAttribute('href', '/activity-library?engine=word-garden&book=the-fox&language=hi')
     await user.click(link)
-    expect(await within(details()).findByText('No “hi” versions for this book.')).toBeInTheDocument()
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'Hindi (hi)' })).toHaveFocus()
+    expect(within(details()).getByText('No “hi” versions for this book.')).toBeInTheDocument()
     const result = await within(details()).findByRole('region', { name: 'Library check' })
     expect(await within(result).findAllByRole('row')).toHaveLength(4)
+  })
+
+  it('moves focus to a tier’s heading when "Check <language>" opens a language that has versions, and replaces the history entry like a tree pick', async () => {
+    const user = userEvent.setup()
+    const { router } = render('/activity-library?engine=feed-the-monster', 'user')
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'Feed The Monster' })
+    await user.selectOptions(await within(part('Check a language')).findByRole('combobox', { name: 'Language to check' }), 'en')
+    await user.click(within(part('Check a language')).getByRole('link', { name: 'Check English (en)' }))
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'English (en)' })).toHaveFocus()
+    expect(router.state.historyAction).toBe('REPLACE')
+  })
+
+  it('names a language with no versions by its code when the languages list doesn’t have it', async () => {
+    render('/activity-library?engine=feed-the-monster&language=xx')
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByRole('heading', { level: 2, name: 'xx' })).toBeInTheDocument()
   })
 
   it('says there is no check for a language the API doesn’t know', async () => {

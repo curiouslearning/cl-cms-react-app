@@ -175,7 +175,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
 
 ## Phase 8: Second review of 2026-12-15 (focus, load failure, wording)
 
-- [ ] T027 [US6] Focus after "Check <language>": the link marks the pick as the tree does (`PendingPick.mark`, set by
+- [X] T027 [US6] Focus after "Check <language>": the link marks the pick as the tree does (`PendingPick.mark`, set by
   the page) and replaces the history entry like a tree pick; a node with no versions gets a detail heading (h2
   "<name> (<code>)" with "No “<code>” versions for this game." under it, the name from the pickable languages, the
   code alone otherwise), so focus lands on the h2 for a game, a book and a tier with no app. Tests first in

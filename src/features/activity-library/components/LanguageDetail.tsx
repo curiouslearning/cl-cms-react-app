@@ -11,6 +11,7 @@ import { DetailFailure, DetailHeading, Facts, Part } from './DetailParts'
 import { isMissing } from './isMissing'
 import { LanguageCheck } from './LanguageCheck'
 import { LibraryCheck } from './LibraryCheck'
+import { NoVersions } from './NoVersions'
 import { VersionsTable } from './VersionsTable'
 
 function App({ app, langCode, name }: { readonly app: ActivityLangApp | null; readonly langCode: string; readonly name: string }) {
@@ -55,21 +56,13 @@ export function LanguageDetail({
   const detail = useAsync(() => api.activityLibrary.language(engineSlug, langCode, bookSlug), [api, engineSlug, langCode, bookSlug])
   if (detail.status === 'loading') return <LoadState />
   if (detail.status === 'error') {
-    const failure = (
+    if (isMissing(detail.error)) return <NoVersions engineSlug={engineSlug} bookSlug={bookSlug} langCode={langCode} />
+    return (
       <DetailFailure
         error={detail.error}
         notFound={`No “${langCode}” versions for this ${bookSlug === null ? 'game' : 'book'}.`}
         onRetry={detail.reload}
       />
-    )
-    if (!isMissing(detail.error)) return failure
-    return (
-      <>
-        {failure}
-        <Part title="Library check">
-          <LanguageCheck engineSlug={engineSlug} bookSlug={bookSlug} langCode={langCode} />
-        </Part>
-      </>
     )
   }
   const tier = detail.data
