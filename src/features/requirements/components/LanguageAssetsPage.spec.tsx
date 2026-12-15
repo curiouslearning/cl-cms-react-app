@@ -188,6 +188,19 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(screen.getByRole('link', { name: 'Back to the activity library' })).toHaveAttribute('href', back)
   })
 
+  it.each([
+    ['nothing', '', '/activity-library'],
+    ['the game and book it came from', '&engine=word-garden&book=the-fox', '/activity-library?engine=word-garden&book=the-fox'],
+  ])('points to "Check a language" on the activity library (at %s), to check the language against one game (Git Issue #75, review)', async (_, from, href) => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=hi${from}`)
+    await screen.findByRole('region', { name: 'Assets (3)' })
+    const pointer = screen.getByRole('link', { name: '“Check a language” on the activity library' })
+    expect(pointer).toHaveAttribute('href', href)
+    expect(pointer.parentElement).toHaveTextContent(
+      'To check this language against one game or book, also one it has no versions of yet, use “Check a language” on the activity library.',
+    )
+  })
+
   it('keeps the game and the book when another language is picked, and leads back to that language', async () => {
     const { router } = render(`${LANGUAGE_ASSETS_PATH}?language=en&engine=word-garden&book=the-fox`)
     await screen.findByRole('region', { name: 'Assets (3)' })

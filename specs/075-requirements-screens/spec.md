@@ -112,8 +112,10 @@ requirements page stays retired. Answered by the implementing agent within that 
   language has no app (so no per-app check) shows the same check in place of "No check".
 - Q: Which languages are offered? → A: The pickable languages (`loadPickableLanguages`), the one set every language
   picker in the app offers and the set S22 offered. Not a new product choice.
-- Q: What does an old link with only `language` open? → A: Language assets for that language: without a game there
-  is no game check to land on, and Language assets is the language-wide view of the checks (each published app's).
+- Q: What does an old link with only `language` open? → A: Language assets for that language. The old page fell
+  back to the first game in its list for such a link, an arbitrary pick rather than one the link named (corrected after
+  the second review: the first answer said there was no game to check against). Language assets is the
+  language-wide view of the checks (each published app's) and points to "Check a language" on the activity library.
   With `engine` the old link opens that node, and so lands on the check it used to show.
 - Q: Where does Language assets' "Back to the activity library" lead? → A: To the node the person came from: the link
   from a tier carries `engine` and `book`, so back opens that language's node (for the language picked on Language
