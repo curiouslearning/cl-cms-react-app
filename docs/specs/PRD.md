@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.9 (any language checked on the activity library) · **Last updated:** 2026-12-15
-**Trace targets:** DEVSPEC v0.14 · UISPEC v0.10 · TESTSPEC v0.14
+**Status:** v0.10 (check path attribution corrected) · **Last updated:** 2026-12-15
+**Trace targets:** DEVSPEC v0.15 · UISPEC v0.11 · TESTSPEC v0.15
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -86,9 +86,10 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-19: the web app has no screen for removing superseded versions.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
-  requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: a game's or a book's
-  details check any pickable language, also one with no versions of it yet (decided by George Dzavashvili on
-  2026-12-15). Versions and activation, editing, dry runs and import (R-26), and a language's asset set (R-28), stay on
+  requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
+  a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
+  language, also one with no versions of it yet (limiting it to the pickable languages is the implementation's
+  choice). Versions and activation, editing, dry runs and import (R-26), and a language's asset set (R-28), stay on
   the remaining trial requirements screens (`requirements`), reached from the activity library; where they live for
   good is an open product question of Git Issue #75.
 
@@ -145,3 +146,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-14 — George Dzavashvili — Section 7's risks follow the review fixes (Git Issues #44, #76): the two publishing models are gone, leaving the Languages list's old columns, and the fixtures are checked against a snapshot of the contract, which itself is refreshed by hand.
 - 2026-12-14 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's table gives R-27 to the activity library, and its note says the Asset requirements check page is retired into the activity library, the other requirements screens stay until #75's open question is answered, and a language without versions of a game can no longer be checked against it.
 - 2026-12-15 — George Dzavashvili — R-27 (Git Issue #75, review of PR #34): the activity library checks any pickable language, also one with no versions of a game, for every role, so R-27 is fully met again; section 4's table and note say so and no longer record a narrowing.
+- 2026-12-15 — George Dzavashvili — Section 4's R-26/R-27 note (Git Issue #75, second review of PR #34): the owner's decision is keeping a check path; checking only pickable languages is marked as the implementation's choice.
