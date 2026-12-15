@@ -31,8 +31,9 @@ async function withVersions(role: Role = 'admin') {
   return mock
 }
 
+/** The page inside the session guard; who is signed in comes from the mock's controls (`withVersions(role)`). */
 function renderPage(mock: { api: CmsApi; controls: ReturnType<typeof createMockApi>['controls'] }, url = `/inventory/requirements/${ENGINE}/versions`) {
-  return renderRoute(<RequirementVersionsPage />, { path: PATH, url, role: 'admin', api: mock.api, controls: mock.controls })
+  return renderRoute(<RequirementVersionsPage />, { path: PATH, url, requireSession: true, api: mock.api, controls: mock.controls })
 }
 
 const versionsTable = async () => {
