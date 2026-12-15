@@ -13,6 +13,10 @@ library, and give S25 a way in from a language tier there. Add the missing tests
 HTTP client tests for every requirements call, and the screens that stay in the app-wide axe check. Where S23 to S25
 finally live is an open product question (spec.md); they keep their routes and behaviour.
 
+**Review changes, 2026-12-15**: George Dzavashvili decided to keep a check path, so `requirements.check` is restored
+and the activity library checks any pickable language against a game or a book (spec.md US6; tasks T015 to T026,
+which also carry the review's nits).
+
 ## Technical Context
 
 **Language/Version**: TypeScript (strict), React 19
