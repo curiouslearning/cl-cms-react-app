@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   #75): on the activity library, a game's or a book's details have "Check a language". Any role picks any language
   offered in the app's pickers, also one with no versions of the game yet (for example a new language being
   prepared), and sees per rule what the game (and the book) needs from that language's library and what is missing.
-  A tier whose language has no app shows the same check. Read only.
+  A tier whose language has no app shows the same check. Read only. Following "Check <language>" moves focus to the
+  language's heading, as a pick in the tree does, and Language assets points to it.
 - **Tests for the requirements screens** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): Requirement
   versions has its own spec (versions, rules, activation, roles, the waiting ZIP version, accessibility), every
   requirements call of the HTTP client is tested, and the app-wide accessibility check now opens Requirement versions

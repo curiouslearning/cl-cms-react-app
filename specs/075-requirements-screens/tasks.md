@@ -195,7 +195,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   recounted (review item 7), the changed rows, the pass count.
 - [X] T035 Update `docs/specs/DEVSPEC.md` (v0.15): "Check <language>" is a pick (`PendingPick.mark`), `NoVersions` and its
   heading, the picker's retry.
-- [ ] T034 Update `test-plan.md` and `CHANGELOG.md` for T027 to T029.
+- [X] T034 Update `test-plan.md` and `CHANGELOG.md` for T027 to T029.
 
 ## Dependencies
 
