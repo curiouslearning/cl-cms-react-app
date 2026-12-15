@@ -173,6 +173,28 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   R-27, section 35, the pass count; Status, Last updated, change-log line.
 - [X] T026 Update `CHANGELOG.md` (the check path; no narrowing) and `test-plan.md` (US6, the new cases, results).
 
+## Phase 8: Second review of 2026-12-15 (focus, load failure, wording)
+
+- [ ] T027 [US6] Focus after "Check <language>": the link marks the pick as the tree does (`PendingPick.mark`, set by
+  the page) and replaces the history entry like a tree pick; a node with no versions gets a detail heading (h2
+  "<name> (<code>)" with "No “<code>” versions for this game." under it, the name from the pickable languages, the
+  code alone otherwise), so focus lands on the h2 for a game, a book and a tier with no app. Tests first in
+  `ActivityLibraryPage.spec.tsx` (review item 1).
+- [ ] T028 [US6] A failed language list in "Check a language" shows `LoadFailure` ("Couldn't load the languages:
+  <message>", "Try again: load the languages") with a retry, in the app's straight apostrophe. Test first (review items
+  2, 5).
+- [ ] T029 [US1] The redirect's comment and spec.md's Q3 give the true reason for language-only links (the old page
+  fell back to the first game, an arbitrary pick; Language assets is the language-wide view); Language assets gets a
+  one-line pointer to "Check a language" on the activity library. Test first in `LanguageAssetsPage.spec.tsx`
+  (review item 3).
+- [ ] T030 Remove the double blank line in `DetailParts.tsx` (review item 6).
+- [ ] T031 Update `docs/specs/UISPEC.md` (v0.11): S34's focus note and picker rows, S25's pointer, the attribution
+  moved next to "keep a check path" with the pickable-languages limit as the implementation's choice (review item 4).
+- [ ] T032 Update `docs/specs/PRD.md` (v0.10): section 4's attribution (review item 4).
+- [ ] T033 Update `docs/specs/TESTSPEC.md` (v0.15): the counting pattern widened to `it.each<T>(` and the inventory
+  recounted (review item 7), the changed rows, the pass count.
+- [ ] T034 Update `test-plan.md` and `CHANGELOG.md` for T027 to T029.
+
 ## Dependencies
 
 - T001 and T002 first (they guard the code later tasks change); T003 needs T002's spec file.
