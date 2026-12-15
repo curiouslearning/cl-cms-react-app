@@ -8,6 +8,8 @@ import { LoadState } from '@/shared/ui/page'
 
 import { APP_STATE_LABELS, appProblemText, KIND_LABELS, languageAssetsPath, languageName } from '../model/activityLibrary'
 import { DetailFailure, DetailHeading, Facts, Part } from './DetailParts'
+import { isMissing } from './isMissing'
+import { LanguageCheck } from './LanguageCheck'
 import { LibraryCheck } from './LibraryCheck'
 import { VersionsTable } from './VersionsTable'
 
@@ -36,7 +38,10 @@ function App({ app, langCode, name }: { readonly app: ActivityLangApp | null; re
   )
 }
 
-/** One language tier: its versions, the language's app and the library check (Git Issue #46, US4). */
+/**
+ * One language tier: its versions, the language's app and the library check (Git Issue #46, US4). A language with no
+ * versions of the game, or no app for it, is checked through the requirements check (the check path, Git Issue #75).
+ */
 export function LanguageDetail({
   engineSlug,
   bookSlug,
@@ -50,12 +55,21 @@ export function LanguageDetail({
   const detail = useAsync(() => api.activityLibrary.language(engineSlug, langCode, bookSlug), [api, engineSlug, langCode, bookSlug])
   if (detail.status === 'loading') return <LoadState />
   if (detail.status === 'error') {
-    return (
+    const failure = (
       <DetailFailure
         error={detail.error}
         notFound={`No “${langCode}” versions for this ${bookSlug === null ? 'game' : 'book'}.`}
         onRetry={detail.reload}
       />
+    )
+    if (!isMissing(detail.error)) return failure
+    return (
+      <>
+        {failure}
+        <Part title="Library check">
+          <LanguageCheck engineSlug={engineSlug} bookSlug={bookSlug} langCode={langCode} />
+        </Part>
+      </>
     )
   }
   const tier = detail.data
@@ -73,7 +87,11 @@ export function LanguageDetail({
         <App app={tier.app} langCode={tier.language.code} name={name} />
       </Part>
       <Part title="Library check">
-        <LibraryCheck check={tier.library} langCode={tier.language.code} />
+        {tier.library === null ? (
+          <LanguageCheck engineSlug={engineSlug} bookSlug={bookSlug} langCode={tier.language.code} />
+        ) : (
+          <LibraryCheck check={tier.library} langCode={tier.language.code} />
+        )}
         <Muted>
           Every published app of the language, with the download size:{' '}
           <RouterLink to={languageAssetsPath(tier.language.code)}>{`${name}’s language assets`}</RouterLink>

@@ -48,6 +48,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/inventory', 'Content versions'],
   // Git Issue #46: the activity library, with a book's language tier picked.
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
+  // Git Issue #75 (US6): a language with no versions of a game, checked against the game's lists (the check path).
+  ['/activity-library?engine=feed-the-monster&language=zu', 'Activity library'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
   // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).

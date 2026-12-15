@@ -2,7 +2,9 @@ import type {
   ActivityKind,
   AppProblem,
   AppState,
+  LanguageAppAssetCheck,
   LanguageAppCheckStatus,
+  RequirementCheck,
   RequirementAssetType,
   RequirementFailure,
   RequirementListSource,
@@ -75,7 +77,7 @@ export const languageName = (code: string, displayName: string | null): string =
 
 /**
  * Where a list comes from, as the requirements screens word it (kept here rather than imported: a feature reaches
- * another only through its index, and #75 retires those screens).
+ * another only through its index).
  */
 const SOURCE_LABELS: Record<RequirementListSource, string> = {
   admin: 'saved by an admin',
@@ -146,6 +148,38 @@ export const CHECK_STATUS: Record<LanguageAppCheckStatus, { readonly label: stri
   blocking: { label: 'Blocking', tone: 'red' },
   'no-requirements': { label: 'No requirements', tone: 'grey' },
   'check-failed': { label: 'Check failed', tone: 'grey' },
+}
+
+/** What the library check shows: a tier's per-app check, or the requirements check of any language (Git Issue #75). */
+export interface LibraryCheckResult {
+  readonly status: LanguageAppAssetCheck['status']
+  readonly message: LanguageAppAssetCheck['message']
+  readonly book: LanguageAppAssetCheck['book']
+  readonly rules: LanguageAppAssetCheck['rules']
+}
+
+/**
+ * The requirements check (`GET …/check`, the check path for a language with no versions or no app, Git Issue #75, US6)
+ * as the library check shows it: the same counts and statuses, the failing items by key.
+ */
+export function checkFromRequirements(check: RequirementCheck): LibraryCheckResult {
+  return {
+    status: check.status,
+    message: null,
+    book: check.coreSlug,
+    rules: check.rules.map((rule) => ({
+      key: rule.key,
+      label: rule.label,
+      assetType: rule.assetType,
+      needed: rule.needed,
+      matching: rule.matching,
+      passing: rule.passing,
+      short: rule.short,
+      status: rule.status,
+      note: rule.note,
+      failing: rule.failures.map((failure) => ({ key: failure.key, text: failure.text, failed: failure.failed })),
+    })),
+  }
 }
 
 /** One failed check of an item: "no audio", "too long, 14 characters (warning)". */

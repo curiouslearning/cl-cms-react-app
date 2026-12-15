@@ -141,7 +141,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   `requirements.check` row in `src/shared/api/http/createHttpApi.spec.ts` (149 members, 141 requests), a game's and a
   book's check in `src/shared/api/http/requirements.spec.ts`, and the mock's check in
   `src/shared/api/mock/requirements.spec.ts` (FR-004, FR-012).
-- [ ] T016 [US6] The check path on the activity library: a part "Check a language" (select of the pickable languages,
+- [X] T016 [US6] The check path on the activity library: a part "Check a language" (select of the pickable languages,
   opening that language's node) on `EngineDetail.tsx` and `BookDetail.tsx`; `LanguageDetail.tsx` shows the
   requirements check when the node has no versions (after its "No “<code>” versions…" line) or its tier has no per-app
   check; `LibraryCheck.tsx` takes the shared shape and `checkFromRequirements` in `model/activityLibrary.ts` maps a

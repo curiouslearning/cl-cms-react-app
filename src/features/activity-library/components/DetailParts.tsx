@@ -5,10 +5,11 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useContext, useEffect, useId, useRef, type ReactNode } from 'react'
 
-import { ApiError, errorMessage } from '@/shared/api'
+import { errorMessage } from '@/shared/api'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { Muted } from '@/shared/ui/layout'
 
+import { isMissing } from './isMissing'
 import { PendingPickContext } from './pickCount'
 
 /**
@@ -68,11 +69,6 @@ export function Facts({ facts }: { readonly facts: readonly (readonly [label: st
   )
 }
 
-/**
- * Whether the pick in the address names nothing: a 404, or the API's 400 for a slug or code that isn't a valid one (a
- * GET has no body, so its 400 is about the address). Retrying either can't succeed. As `isMissing` in the apps feature.
- */
-const isMissing = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 400)
 
 /** A detail that failed: "not in the library" when the pick names nothing (404 or 400), else the reason and "Try again". */
 export function DetailFailure({ error, notFound, onRetry }: { readonly error: unknown; readonly notFound: string; readonly onRetry: () => void }) {

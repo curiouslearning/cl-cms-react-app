@@ -398,11 +398,11 @@ describe('ActivityLibraryPage: a language tier (Git Issue #46, US4)', () => {
     )
   })
 
-  it('says there is no check when the language isn’t listed or has no app for the game', async () => {
+  it('checks the language against the lists in force when it has no app for the game (Git Issue #75, US6 AC3)', async () => {
     renderTier({ app: null, library: null })
     await screen.findByRole('complementary', { name: 'Details' })
     expect(await within(details()).findByRole('region', { name: 'App' })).toHaveTextContent('This language’s app list has no app for it.')
-    expect(part('Library check')).toHaveTextContent('No check: the language isn’t in the languages list, or has no app for this game.')
+    expect(await within(part('Library check')).findByText('Neither the game nor this book has a requirements list in use, so nothing is checked.')).toBeInTheDocument()
   })
 
   it('says why the check couldn’t run', async () => {
@@ -425,6 +425,97 @@ describe('ActivityLibraryPage: a language tier (Git Issue #46, US4)', () => {
     await within(details()).findByRole('heading', { level: 2, name: 'English (en)' })
     expect(part('App')).toHaveTextContent('Next PublishShips it')
     expect(part('Library check')).toHaveTextContent('The game has no requirements list in use, so nothing is checked.')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+/** A mock where an admin saved Feed The Monster's list (2 rules), seen by `role`. */
+async function withGameList(role: Role) {
+  const mock = createMockApi({ signedInAs: 'admin' })
+  await mock.api.requirements.save({ engineSlug: 'feed-the-monster', coreSlug: null }, { note: '', rules: [rule('a', 2), rule('b', 0)], baseRevision: null })
+  mock.controls.signInAs(role)
+  return mock
+}
+
+describe('ActivityLibraryPage: checking any language (Git Issue #75, US6; decided 2026-12-15)', () => {
+  it.each<Role>(['contributor', 'user', 'admin'])(
+    'lets every role (%s) check a language with no versions of the game: what the game needs from its library, and what is missing',
+    async (role) => {
+      const user = userEvent.setup()
+      render('/activity-library?engine=feed-the-monster', role, await withGameList(role))
+      await screen.findByRole('complementary', { name: 'Details' })
+      await within(details()).findByRole('heading', { level: 2, name: 'Feed The Monster' })
+      const picker = part('Check a language')
+      const select = await within(picker).findByRole('combobox', { name: 'Language to check' })
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+        'Choose a language',
+        'English (en)',
+        'Haitian Creole (haitian-creole)',
+        'Hindi (hi)',
+        'Swahili (sw)',
+        'Zulu (zu)',
+      ])
+      expect(within(picker).queryByRole('link')).not.toBeInTheDocument()
+      await user.selectOptions(select, 'zu')
+      const link = within(picker).getByRole('link', { name: 'Check Zulu (zu)' })
+      expect(link).toHaveAttribute('href', '/activity-library?engine=feed-the-monster&language=zu')
+      await user.click(link)
+      expect(await within(details()).findByText('No “zu” versions for this game.')).toBeInTheDocument()
+      const check = await within(details()).findByRole('region', { name: 'Library check' })
+      await within(check).findByRole('table')
+      expect(rowsOf(check).map((row) => within(row).getAllByRole('cell').slice(0, 7).map((c) => c.textContent))).toEqual([
+        ['Rule a', 'Words', '2', '0', '0', '2', 'Blocking'],
+        ['Rule b', 'Words', '0', '0', '0', '0', 'Complete'],
+      ])
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    },
+  )
+
+  it("offers the check on a book too, against the game's and the book's lists", async () => {
+    const user = userEvent.setup()
+    const mock = await withLists()
+    render('/activity-library?engine=word-garden&book=the-fox', 'admin', mock)
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'The Fox' })
+    await user.selectOptions(await within(part('Check a language')).findByRole('combobox', { name: 'Language to check' }), 'hi')
+    const link = within(part('Check a language')).getByRole('link', { name: 'Check Hindi (hi)' })
+    expect(link).toHaveAttribute('href', '/activity-library?engine=word-garden&book=the-fox&language=hi')
+    await user.click(link)
+    expect(await within(details()).findByText('No “hi” versions for this book.')).toBeInTheDocument()
+    const result = await within(details()).findByRole('region', { name: 'Library check' })
+    expect(await within(result).findAllByRole('row')).toHaveLength(4)
+  })
+
+  it('says there is no check for a language the API doesn’t know', async () => {
+    render('/activity-library?engine=feed-the-monster&language=xx')
+    await screen.findByRole('complementary', { name: 'Details' })
+    expect(await within(details()).findByText('No “xx” versions for this game.')).toBeInTheDocument()
+    expect(
+      await within(part('Library check')).findByText('No check: “xx” isn’t in the languages list, or the game or book isn’t known.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows why the check failed, and checks again on "Try again"', async () => {
+    const user = userEvent.setup()
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.requirements, 'check').mockRejectedValueOnce(new ApiError('Database unavailable', 500))
+    render('/activity-library?engine=feed-the-monster&language=zu', 'user', mock)
+    await screen.findByRole('complementary', { name: 'Details' })
+    const check = await within(details()).findByRole('region', { name: 'Library check' })
+    expect(await within(check).findByRole('alert')).toHaveTextContent("Couldn't check the language: Database unavailable")
+    await user.click(within(check).getByRole('button', { name: 'Try again: check the language' }))
+    expect(await within(check).findByText('The game has no requirements list in use, so nothing is checked.')).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with the picker and with a language’s check shown', async () => {
+    const user = userEvent.setup()
+    const { container } = render('/activity-library?engine=feed-the-monster', 'user', await withGameList('user'))
+    await screen.findByRole('complementary', { name: 'Details' })
+    await within(details()).findByRole('heading', { level: 2, name: 'Feed The Monster' })
+    await user.selectOptions(await within(part('Check a language')).findByRole('combobox', { name: 'Language to check' }), 'zu')
+    expect(await axe(container)).toHaveNoViolations()
+    await user.click(within(part('Check a language')).getByRole('link', { name: 'Check Zulu (zu)' }))
+    await within(await within(details()).findByRole('region', { name: 'Library check' })).findByRole('table')
     expect(await axe(container)).toHaveNoViolations()
   })
 })
