@@ -161,7 +161,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   `role: 'admin'` (the role comes from the mock's controls) (review nit 6).
 - [X] T021 Reword the leftover "POC (CLT-129)" comments in `src/shared/api/types.ts`, `uploadRules.ts`,
   `UploadCards.tsx`, `http/uploads.ts`, `mock/catalog.ts` and `requirements/model/requirements.ts` (review nit 7).
-- [ ] T022 Update `docs/specs/PRD.md` (v0.9): section 4's note and the R-27 row (the check path; R-27 fully met for
+- [X] T022 Update `docs/specs/PRD.md` (v0.9): section 4's note and the R-27 row (the check path; R-27 fully met for
   every role); Status, Last updated, change-log line.
 - [ ] T023 Update `docs/specs/DEVSPEC.md` (v0.14): the client table (`check` back), section 17.1 (the check path, the
   language-assets link with the pick), section 19 and the redirect row (language only); Status, Last updated,
