@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.15 (count pattern takes type arguments) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.10 · DEVSPEC v0.15 · UISPEC v0.11
+**Status:** v0.16 (requirements screens' open question settled) · **Last updated:** 2026-12-15
+**Trace targets:** PRD v0.11 · DEVSPEC v0.16 · UISPEC v0.12
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -594,7 +594,7 @@ of these checks has a matching R-id.
   snapshot of the contract's schemas (v0.4.0, section 13) but not against a running API. The snapshot is refreshed by
   hand when the contract changes.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
-- **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26); where the requirements screens live for good is Git Issue #75's open question.
+- **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
 - **Removing superseded versions** (R-19): no web screen or test found.
 - **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
@@ -622,3 +622,4 @@ of these checks has a matching R-id.
 - 2026-12-14 — George Dzavashvili — Requirements screens (Git Issue #75): the inventory recounted by grep (244 files, 2284 blocks, 131 `it.each`), the new `RequirementVersionsPage.spec.tsx` and `RequirementsRedirect.spec.tsx` rows, the grown HTTP requirements, inventory, activity library, builder and a11y rows (22 URLs), section 26 no longer partial, R-26 and R-27, the requirements gap narrowed, and the pass count of this change's gates.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the inventory recounted by grep (244 files, 2299 blocks, 134 `it.each`), the check path's cases in the activity library, HTTP and mock requirements, redirect, Language assets and builder (dry run) rows, R-26 and R-27 (fully met for every role), section 26 marked partial again (download and rule fields untested), a11y at 23 URLs, and the pass count of the review changes' gates.
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): the counting pattern widened to blocks with a type argument (`it.each<Role>(`) and the inventory recounted (244 files, 2314 blocks, 146 `it.each`), with the rows it changes (a11y, apps pages, contents table, publish model, requirement versions); the activity library row (focus after "Check <language>", the failed language list) and the Language assets row (pointer); the pass count of these gates.
+- 2026-12-15 — George Dzavashvili — Section 35's requirements gap (Git Issue #75): no longer names where the screens live as an open question; they stay as standing screens (decided by George Dzavashvili on 2026-12-15). No test or count changes.
