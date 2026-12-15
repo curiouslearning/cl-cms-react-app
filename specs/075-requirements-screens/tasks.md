@@ -159,7 +159,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   run of the unsaved list and reads the per-rule result (FR-013; review nit 4).
 - [X] T020 `RequirementVersionsPage.spec.tsx`'s `renderPage` passes `requireSession: true` instead of an unused
   `role: 'admin'` (the role comes from the mock's controls) (review nit 6).
-- [ ] T021 Reword the leftover "POC (CLT-129)" comments in `src/shared/api/types.ts`, `uploadRules.ts`,
+- [X] T021 Reword the leftover "POC (CLT-129)" comments in `src/shared/api/types.ts`, `uploadRules.ts`,
   `UploadCards.tsx`, `http/uploads.ts`, `mock/catalog.ts` and `requirements/model/requirements.ts` (review nit 7).
 - [ ] T022 Update `docs/specs/PRD.md` (v0.9): section 4's note and the R-27 row (the check path; R-27 fully met for
   every role); Status, Last updated, change-log line.

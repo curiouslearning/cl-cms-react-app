@@ -5,7 +5,7 @@ import { nullable, number, object, oneOf, string, withDefault, type Decoder } fr
 import { inventoryItem } from './dto'
 import type { Transport } from './transport'
 
-/** POC (CLT-129): what became of an engine or book ZIP's asset-requirements.json. */
+/** CLT-129: what became of an engine or book ZIP's asset-requirements.json. */
 const requirementsNotice: Decoder<RequirementsUploadNotice> = (value, path) => {
   const { outcome } = object({ outcome: oneOf(['none', 'saved', 'unchanged', 'invalid', 'error']) })(value, path)
   switch (outcome) {

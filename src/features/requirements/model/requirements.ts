@@ -164,7 +164,7 @@ export function ruleOf(draft: RuleDraft): RequirementRule {
   }
 }
 
-/** The `asset-requirements.json` an engine or book ZIP can carry (D4). PIN D10/A12: the POC's format. */
+/** The `asset-requirements.json` an engine or book ZIP can carry (D4). PIN D10/A12: the format CLT-129 set. */
 export const requirementsFile = (note: string, rules: readonly RequirementRule[]) => ({ formatVersion: 1, note, rules })
 
 /** One check, as the rules table says it. */

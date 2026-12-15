@@ -365,7 +365,7 @@ function requireInitializedEngine(db: MockDb, slug: string) {
   return engine
 }
 
-/** POC (CLT-129): the mock doesn't open ZIPs, so an engine or book upload never carries a requirements file. */
+/** CLT-129: the mock doesn't open ZIPs, so an engine or book upload never carries a requirements file. */
 const NO_REQUIREMENTS_FILE: RequirementsUploadNotice = { outcome: 'none' }
 
 export function mockUploads(rt: MockRuntime): UploadsApi {
