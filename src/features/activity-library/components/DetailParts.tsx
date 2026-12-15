@@ -69,7 +69,6 @@ export function Facts({ facts }: { readonly facts: readonly (readonly [label: st
   )
 }
 
-
 /** A detail that failed: "not in the library" when the pick names nothing (404 or 400), else the reason and "Try again". */
 export function DetailFailure({ error, notFound, onRetry }: { readonly error: unknown; readonly notFound: string; readonly onRetry: () => void }) {
   const pending = useContext(PendingPickContext)

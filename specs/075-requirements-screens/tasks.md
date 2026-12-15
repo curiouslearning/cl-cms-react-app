@@ -187,7 +187,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   fell back to the first game, an arbitrary pick; Language assets is the language-wide view); Language assets gets a
   one-line pointer to "Check a language" on the activity library. Test first in `LanguageAssetsPage.spec.tsx`
   (review item 3).
-- [ ] T030 Remove the double blank line in `DetailParts.tsx` (review item 6).
+- [X] T030 Remove the double blank line in `DetailParts.tsx` (review item 6).
 - [ ] T031 Update `docs/specs/UISPEC.md` (v0.11): S34's focus note and picker rows, S25's pointer, the attribution
   moved next to "keep a check path" with the pickable-languages limit as the implementation's choice (review item 4).
 - [ ] T032 Update `docs/specs/PRD.md` (v0.10): section 4's attribution (review item 4).
