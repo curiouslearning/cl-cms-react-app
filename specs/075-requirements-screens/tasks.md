@@ -155,7 +155,7 @@ check path (spec.md, Session 2026-12-15). Each task is red first and its own com
   `LanguageAssetsPage.tsx` builds the back link from `engine`, `book` and the language in its address, keeping them
   when the language changes. Tests first in `ActivityLibraryPage.spec.tsx`, `activityLibrary.spec.ts` and
   `LanguageAssetsPage.spec.tsx` (US2 AC4; review nit 3).
-- [ ] T019 Test the editor's dry run in `RequirementsBuilderPage.spec.tsx`: an admin picks a language, runs the dry
+- [X] T019 Test the editor's dry run in `RequirementsBuilderPage.spec.tsx`: an admin picks a language, runs the dry
   run of the unsaved list and reads the per-rule result (FR-013; review nit 4).
 - [ ] T020 `RequirementVersionsPage.spec.tsx`'s `renderPage` passes `requireSession: true` instead of an unused
   `role: 'admin'` (the role comes from the mock's controls) (review nit 6).
