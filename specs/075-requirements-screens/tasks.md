@@ -135,7 +135,7 @@ client while T007 removes `check`.
 The independent review of PR #34 asked for changes, and George Dzavashvili decided in chat on 2026-12-15 to keep a
 check path (spec.md, Session 2026-12-15). Each task is red first and its own commit.
 
-- [ ] T015 [US6] Restore `RequirementsApi.check(scope, language)` in `src/shared/api/CmsApi.ts`,
+- [X] T015 [US6] Restore `RequirementsApi.check(scope, language)` in `src/shared/api/CmsApi.ts`,
   `src/shared/api/http/requirements.ts` (`GET <scope>/check?language=`) and `src/shared/api/mock/requirements.ts`
   (signed-in; 404 for an unknown game, book or language), as it was at `6be477e`. Tests first: the
   `requirements.check` row in `src/shared/api/http/createHttpApi.spec.ts` (149 members, 141 requests), a game's and a

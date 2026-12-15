@@ -200,6 +200,13 @@ export function createMockRequirements(rt: MockRuntime): { readonly api: Require
         return found
       }),
     log: (scope) => rt.call('signed-in', () => log.get(keyOf(scope)) ?? []),
+    check: (scope, language) =>
+      rt.call('signed-in', () => {
+        ensure(scope)
+        const engine = activeOf({ engineSlug: scope.engineSlug, coreSlug: null })
+        const core = scope.coreSlug === null ? undefined : activeOf(scope)
+        return checkOf(scope, language, engine ? listed(engine) : null, core ? listed(core) : null)
+      }),
     dryRun: (scope, language, rules) =>
       rt.call('admin', () => {
         ensure(scope)

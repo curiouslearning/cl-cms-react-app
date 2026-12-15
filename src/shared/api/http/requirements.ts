@@ -155,6 +155,7 @@ export function httpRequirements(transport: Transport): RequirementsApi {
       }),
     activate: (scope, revision) => transport.request('POST', `${base(scope)}/versions/${String(revision)}/activate`, version),
     log: (scope) => transport.request('GET', `${base(scope)}/log`, log).then((body) => body.entries),
+    check: (scope, language) => transport.request('GET', `${base(scope)}/check`, check, { query: { language } }),
     dryRun: (scope, language, rules) =>
       transport.request('POST', `${base(scope)}/dry-run`, check, { body: { language, rules } }),
     importFile: (scope, file) => transport.request('POST', `${base(scope)}/import`, imported, { body: file }),

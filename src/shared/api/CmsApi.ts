@@ -472,6 +472,11 @@ export interface RequirementsApi {
   activate(scope: RequirementScope, revision: number): Promise<RequirementVersion>
   /** Every save and activation, newest first. */
   log(scope: RequirementScope): Promise<RequirementLogEntry[]>
+  /**
+   * Checks a language against the lists in use (the activity library's check path, Git Issue #75). `status` is
+   * `no-requirements` when neither the game nor the book has one; 404 for an unknown game, book or language.
+   */
+  check(scope: RequirementScope, language: string): Promise<RequirementCheck>
   /** Checks an unsaved list in place of the scope's own; stores nothing. */
   dryRun(scope: RequirementScope, language: string, rules: readonly RequirementRule[]): Promise<RequirementCheck>
   /** Imports an `asset-requirements.json` file (already parsed). */

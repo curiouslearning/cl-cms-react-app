@@ -165,6 +165,20 @@ describe('HTTP requirements lists (Git Issue #75)', () => {
     expect(calls(fake)).toEqual(['GET /api/requirements/ftm/log'])
   })
 
+  it("checks a language against the lists in use with GET …/check?language= (the activity library's check path)", async () => {
+    const { fake, requirements } = setup({ 'GET /api/requirements/ftm/check': { json: checkAnswer } })
+    await expect(requirements.check(GAME, 'zu')).resolves.toEqual(checkAnswer)
+    expect(calls(fake)).toEqual(['GET /api/requirements/ftm/check'])
+    expect(fake.calls[0]?.query).toEqual({ language: 'zu' })
+  })
+
+  it("checks a book's lists under …/cores/{book}/check, both slugs encoded", async () => {
+    const answer = { ...checkAnswer, engineSlug: 'crwp', coreSlug: 'my family', coreList: { revision: 1, source: 'admin' } }
+    const { fake, requirements } = setup({ 'GET /api/requirements/crwp/cores/my%20family/check': { json: answer } })
+    await expect(requirements.check(BOOK, 'zu')).resolves.toEqual(answer)
+    expect(fake.calls.map((c) => c.path)).toEqual(['/api/requirements/crwp/cores/my%20family/check'])
+  })
+
   it('dry-runs unsaved rules against a language with POST …/dry-run', async () => {
     const { fake, requirements } = setup({ 'POST /api/requirements/ftm/dry-run': { json: checkAnswer } })
     const rules = [{ ...rule, validations: [] }] as unknown as Parameters<typeof requirements.dryRun>[2]
