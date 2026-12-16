@@ -90,6 +90,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T016 DEVSPEC after the review: section 23 (Reactivate's confirmation, the guard until the reload, the 409 and
   404 reload, the time only when set, focus to the row's action) and the branch's change-log line, in
   `docs/specs/DEVSPEC.md` (still v0.22). The PRD is not affected: R-03's row stays true.
+- [X] T017 TESTSPEC after the review: section 29's count (28 blocks) and cases, the inventory counts (1210 feature
+  blocks, 2400 in all, 161 `it.each`), section 7's verify run at `7f69bf2` and the branch's change-log line, in
+  `docs/specs/TESTSPEC.md` (still v0.22).
 
 ## Dependencies
 
