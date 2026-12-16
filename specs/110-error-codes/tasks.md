@@ -26,7 +26,7 @@ refreshed snapshot, and the two error fixtures fail against the old one without 
 
 ## Phase 1: User Story 1 - fixtures checked against the whole contract (P1)
 
-- [ ] T001 [US1] Refresh `src/test/contract/openapi-schemas.json` with `node scripts/contract/refresh-schemas.mjs --api
+- [X] T001 [US1] Refresh `src/test/contract/openapi-schemas.json` with `node scripts/contract/refresh-schemas.mjs --api
   ../cl-cms-express-api-110` (`98c013e`) and see "sets aside only the error codes the contract leaves out of its enum"
   fail. In `src/test/contractFixtures.spec.ts`, remove `CODES_MISSING_FROM_THE_ENUM`, `errorCodes`, `withoutGapCode`,
   their comment and that case, and check every fixture as it is; run it against the old snapshot and see the two error

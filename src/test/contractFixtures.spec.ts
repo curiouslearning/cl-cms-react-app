@@ -50,21 +50,6 @@ const open = Object.fromEntries(Object.entries(snapshot.schemas as Record<string
 const ajv = new Ajv2020({ strict: false, allErrors: true, validateFormats: false })
 ajv.addSchema({ $id: 'contract', components: { schemas, open } })
 
-/**
- * Error codes the contract's 422 responses name (`ContentInvalid`, `SchemaFetchFailed`) but its `Error` schema's
- * `code` enum leaves out: a gap in the API's document, reported to the API. Those responses have no schema of their
- * own (both answer the plain `Error`), so a fixture with one of these codes is checked as an `Error` with the code set
- * aside; the last case fails once the API adds them, so this list is then removed.
- */
-const CODES_MISSING_FROM_THE_ENUM = ['SCHEMA_FETCH_FAILED', 'CONTENT_INVALID']
-const errorCodes: readonly string[] = snapshot.schemas.Error.properties.error.properties.code.enum
-
-function withoutGapCode(json: unknown): unknown {
-  const envelope = json as { error: { code: string } }
-  if (!CODES_MISSING_FROM_THE_ENUM.includes(envelope.error.code)) return json
-  return { ...envelope, error: { ...envelope.error, code: 'VALIDATION_ERROR' } }
-}
-
 function errorsOf(schema: string, json: unknown): string[] {
   const validate = ajv.compile({ $ref: `contract${REF}${schema}` })
   if (validate(json)) return []
@@ -141,11 +126,7 @@ describe('contract fixtures follow the API contract (spec 076, US2)', () => {
   })
 
   it.each(FIXTURES)('%s is a valid %s', (_, schema, json) => {
-    expect(errorsOf(schema, schema === 'Error' ? withoutGapCode(json) : json)).toEqual([])
-  })
-
-  it('sets aside only the error codes the contract leaves out of its enum', () => {
-    for (const code of CODES_MISSING_FROM_THE_ENUM) expect(errorCodes).not.toContain(code)
+    expect(errorsOf(schema, json)).toEqual([])
   })
 
   it('refuses a fixture that breaks its schema', () => {
