@@ -105,7 +105,7 @@ the breadcrumb.
   page, the mock (27), in `docs/specs/DEVSPEC.md`.
 - [X] T010 UISPEC: a new screen S35 Home (states, parts, wording), the sidebar and breadcrumb (3.2, 3.3), the
   redirects (6.2), the visibility matrix (9), in `docs/specs/UISPEC.md`.
-- [ ] T011 TESTSPEC: inventory counts, the new files and rows, R-51 coverage, the accessibility URL and the
+- [X] T011 TESTSPEC: inventory counts, the new files and rows, R-51 coverage, the accessibility URL and the
   end-of-branch gate numbers, in `docs/specs/TESTSPEC.md`.
 - [X] T012 CHANGELOG: the Home page under `## [Unreleased]`, in `CHANGELOG.md`.
 - [ ] T013 Test plan: `specs/111-home-page/test-plan.md` from `.specify/templates/test-plan-template.md` with the
