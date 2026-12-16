@@ -103,7 +103,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
   tokens, keys and JSON read character by character. Test first in `fonts.spec.ts` (review fix 3).
 - [X] T016 [US4] `ColorSchemeSelect.spec.tsx`: "Match the system" with the operating system in dark mode gives dark,
   and a storage that throws on read still shows the select on "Match the system" (review nit 4).
-- [ ] T017 [US1] [US2] `theme.spec.tsx` adds the unasserted contrast pairs, in both schemes: `primary.dark` as text on
+- [X] T017 [US1] [US2] `theme.spec.tsx` adds the unasserted contrast pairs, in both schemes: `primary.dark` as text on
   every surface; `outline` at 3:1 on page and paper; the `secondary` filled button (`contrastText` on `main` and on its
   hover shade); status labels on the page and on `selectedRow`; the `aria-disabled` button dimmed to 0.7 at 3:1
   (review nit 5).

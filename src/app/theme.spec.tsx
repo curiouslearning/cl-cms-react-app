@@ -96,7 +96,43 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
     [`status ${tone}: error text on its tint`, p.error.main, p.status[tone].bg, AA_TEXT],
     [`status ${tone}: primary link on its tint`, p.primary.main, p.status[tone].bg, AA_TEXT],
   ])
-  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses]
+  // Review of PR #37 (spec 112, T017): the pairs the first pass left unasserted.
+  const page = built.background.default
+  const paper = built.background.paper
+  const darkText = surfaces(scheme).map(([on, bg]): [string, string, string, number] => [`primary.dark on ${on}`, p.primary.dark, bg, AA_TEXT])
+  const outlined = (
+    [
+      ['page', page],
+      ['paper', paper],
+    ] as const
+  ).map(([on, bg]): [string, string, string, number] => [`outline on ${on}`, p.outline, bg, AA_UI])
+  const secondary: [string, string, string, number][] = [
+    ['text on filled secondary', built.secondary.contrastText, built.secondary.main, AA_TEXT],
+    ['text on hovered/pressed filled secondary', built.secondary.contrastText, built.secondary.dark, AA_TEXT],
+  ]
+  const statusOnPage = STATUS_TONES.flatMap((tone): [string, string, string, number][] => [
+    [`status ${tone}: label on page`, p.status[tone].fg, page, AA_TEXT],
+    [`status ${tone}: label on selectedRow`, p.status[tone].fg, p.selectedRow, AA_TEXT],
+  ])
+  // A busy button is `aria-disabled` and dimmed to 0.7 opacity (`src/shared/ui/button.tsx`): its label must still reach
+  // 3:1 against what it sits on, the page or paper for text and outlined buttons, its own dimmed fill for filled ones.
+  // Opacity dims the button as a whole, so the label and the fill are each blended 70/30 with the surface below.
+  const dim = (color: string, bg: string) => over(alpha(color, 0.7), bg)
+  const dimmed = (
+    [
+      ['page', page],
+      ['paper', paper],
+    ] as const
+  ).flatMap(([on, bg]): [string, string, string, number][] => [
+    [`dimmed text/outlined primary button on ${on}`, dim(built.primary.main, bg), bg, AA_UI],
+    ...(['primary', 'error', 'success', 'secondary'] as const).map((name): [string, string, string, number] => [
+      `dimmed filled ${name} button on ${on}`,
+      dim(built[name].contrastText, bg),
+      dim(built[name].main, bg),
+      AA_UI,
+    ]),
+  ])
+  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses, ...darkText, ...outlined, ...secondary, ...statusOnPage, ...dimmed]
 }
 
 describe('theme (US4, FR-003, FR-004)', () => {
