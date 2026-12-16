@@ -71,7 +71,7 @@ Living documents and change log (one commit each):
 - [X] T007 `docs/specs/UISPEC.md`: §2 (colours light and dark, type, shape, fonts, the scheme and its switch), §3.1 to
   §3.3 (the menu, brand block, user card, top bar with "Appearance"), §7.5 (one focus ring); version, date, trace
   targets, change log.
-- [ ] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (the attribute selector,
+- [X] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (the attribute selector,
   `noSsr`, the stored mode), the test table (`fonts.spec.ts`, `theme.spec.tsx`), the accessibility notes; version,
   date, trace targets, change log.
 - [ ] T009 `docs/specs/TESTSPEC.md`: the counts of the specs this branch changed and added (recounted by grep), the
