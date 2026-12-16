@@ -61,7 +61,8 @@ export function StartupFailure({ error }: { readonly error: unknown }) {
     document.title = `${STARTUP_HEADING} · Curious Learning · Content Management`
   }, [])
   return (
-    <ThemeProvider theme={theme}>
+    // noSsr: the stored light/dark choice is applied on the first render, as in `App` (spec 112).
+    <ThemeProvider theme={theme} noSsr>
       <CssBaseline enableColorScheme />
       <FullPage>
         {/* At start-up every failure means the CMS as a whole couldn't be loaded. */}

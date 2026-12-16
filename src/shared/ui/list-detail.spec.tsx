@@ -51,7 +51,7 @@ describe('ListDetailLayout (spec 015, US3 scenario 5)', () => {
     expect(getComputedStyle(grid).gridTemplateColumns).toBe('minmax(0, 3fr) minmax(320px, 1fr)')
     const style = getComputedStyle(aside)
     expect(style.position).toBe('sticky')
-    expect(style.borderRadius).toBe('12px')
+    expect(style.borderRadius).toBe('16px')
   })
 
   it('stacks them below the lg breakpoint (the rule is in the emitted CSS)', () => {

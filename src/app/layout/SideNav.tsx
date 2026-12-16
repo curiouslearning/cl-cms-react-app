@@ -1,7 +1,6 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import KeyOutlined from '@mui/icons-material/KeyOutlined'
-import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import PublishOutlined from '@mui/icons-material/PublishOutlined'
 import SortByAlphaOutlined from '@mui/icons-material/SortByAlphaOutlined'
@@ -17,6 +16,8 @@ import { NavLink, useLocation } from 'react-router'
 
 import { navGroupsFor, useCurrentUser, type NavGroup, type NavItem } from '@/features/auth'
 import { useLeaveGuard } from '@/shared/ui/unsaved-changes-context'
+
+import { HEADING } from '../theme'
 
 /** The id of the navigation drawer's dialog, which the top bar's menu button controls. */
 export const NAV_DRAWER_ID = 'app-nav-drawer'
@@ -36,15 +37,14 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/users': PeopleOutlined,
 }
 
-/** Primary on the dark sidebar is below 3:1, so the focus ring here is the sidebar accent (research R3). */
-const sidebarRing = { outline: '2px solid var(--mui-palette-sidebar-accent)', outlineOffset: 2 } as const
-
+/** The canvas's group labels (spec 112): the heading face, bold capitals, in the secondary text colour. */
 const groupLabelSx = {
+  fontFamily: HEADING,
   fontSize: '0.6875rem',
-  fontWeight: 600,
-  letterSpacing: '0.08em',
+  fontWeight: 700,
+  letterSpacing: '0.06em',
   textTransform: 'uppercase',
-  color: 'sidebar.muted',
+  color: 'text.secondary',
 } as const
 
 function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly onNavigate: (() => void) | undefined }) {
@@ -78,15 +78,21 @@ function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly on
           px: '10px',
           py: '8px',
           borderRadius: '8px',
-          color: 'sidebar.text',
+          color: 'text.primary',
           textDecoration: 'none',
           fontSize: '0.875rem',
           fontWeight: 500,
-          '& svg': { fontSize: 18, color: 'sidebar.muted' },
-          '&:hover': { color: 'sidebar.textStrong' },
-          '&:focus-visible': sidebarRing,
-          // NavLink marks the current section with aria-current="page" and the "active" class.
-          '&.active': { bgcolor: 'sidebar.active', color: 'sidebar.textStrong', fontWeight: 700, boxShadow: 'inset 3px 0 0 var(--mui-palette-sidebar-accent)', '& svg': { color: 'sidebar.accent' } },
+          '& svg': { fontSize: 18, color: 'text.secondary' },
+          '&:hover': { color: 'primary.main' },
+          // NavLink marks the current section with aria-current="page" and the "active" class. Colour is not the only
+          // cue: the bar and the bold text say it too (spec 112, the canvas's menu).
+          '&.active': {
+            bgcolor: 'selectedRow',
+            color: 'primary.main',
+            fontWeight: 700,
+            boxShadow: 'inset 3px 0 0 var(--mui-palette-primary-main)',
+            '& svg': { color: 'primary.main' },
+          },
         }}
       >
         {Icon ? <Icon aria-hidden="true" /> : <Box component="span" aria-hidden="true" sx={{ width: 18, flexShrink: 0 }} />}
@@ -136,12 +142,12 @@ function DisclosureGroup({ group, onNavigate }: { readonly group: NavGroup; read
   }
   const panelId = useId()
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', borderTop: 1, borderColor: 'sidebar.divider', pt: '12px' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '2px', borderTop: 1, borderColor: 'divider', pt: '12px' }}>
       <ButtonBase
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        sx={{ ...groupLabelSx, display: 'flex', alignItems: 'center', gap: '10px', px: '10px', py: '8px', borderRadius: '8px', textAlign: 'left', justifyContent: 'flex-start', '&.Mui-focusVisible, &:focus-visible': sidebarRing }}
+        sx={{ ...groupLabelSx, display: 'flex', alignItems: 'center', gap: '10px', px: '10px', py: '8px', borderRadius: '8px', textAlign: 'left', justifyContent: 'flex-start' }}
       >
         <Box component="span" sx={{ flex: 1 }}>
           {group.label}
@@ -169,23 +175,20 @@ export function SideNavContent({ footer, onNavigate }: { readonly footer?: React
         flexDirection: 'column',
         gap: '18px',
         minHeight: '100%',
-        p: '20px 14px',
-        bgcolor: 'sidebar.bg',
-        color: 'sidebar.text',
+        p: '24px 14px',
+        bgcolor: 'background.paper',
+        color: 'text.primary',
       }}
     >
       <Box component="nav" aria-label="Sections" sx={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', px: 1, pt: 0.5, pb: 1 }}>
-          <Box sx={{ width: 32, height: 32, borderRadius: '9px', bgcolor: 'sidebar.brand', color: 'sidebar.brandGlyph', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <MenuBookOutlined aria-hidden="true" sx={{ fontSize: 18 }} />
+        {/* The brand block (spec 112): the canvas shows the CL logo here; until its file is in the repository, the name
+            stands in for it as text, in the heading face and the logo's magenta, with the canvas's eyebrow under it. */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px', px: '10px', pb: 1 }}>
+          <Box component="span" sx={{ fontFamily: HEADING, fontSize: '1.25rem', lineHeight: 1.2, fontWeight: 700, color: 'primary.main' }}>
+            Curious Learning
           </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 700, color: 'sidebar.textStrong' }}>
-              Curious Learning
-            </Box>
-            <Box component="span" sx={{ fontSize: '0.75rem', color: 'sidebar.muted' }}>
-              Content Management
-            </Box>
+          <Box component="span" sx={{ ...groupLabelSx, fontSize: '0.75rem' }}>
+            Content Management
           </Box>
         </Box>
         {navGroupsFor(user.role).map((group) =>
@@ -216,7 +219,9 @@ export function SideNav({ footer }: { readonly footer?: ReactNode }) {
         top: 0,
         height: '100svh',
         overflowY: 'auto',
-        bgcolor: 'sidebar.bg',
+        bgcolor: 'background.paper',
+        borderRight: 1,
+        borderColor: 'divider',
         // Desktop first (research R6): jsdom has no media queries, so the sidebar is shown unless a max-width query hides it.
         [theme.breakpoints.down('md')]: { display: 'none' },
       })}

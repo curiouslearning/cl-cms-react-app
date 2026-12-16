@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 
+import { inlineAsset } from './src/build/inlineAsset.ts'
 import { prefetchManifest } from './src/build/prefetchManifest.ts'
 
 /**
@@ -50,6 +51,8 @@ export default defineConfig(({ mode }) => {
     server: { port: DEV_SERVER_PORT, strictPort: true, proxy },
     preview: { proxy },
     build: {
+      // Font files stay files, never base64 in the start-up stylesheet (spec 112; src/build/inlineAsset.ts).
+      assetsInlineLimit: inlineAsset,
       rolldownOptions: {
         output: {
           codeSplitting: {

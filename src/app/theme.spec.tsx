@@ -96,24 +96,43 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
     [`status ${tone}: error text on its tint`, p.error.main, p.status[tone].bg, AA_TEXT],
     [`status ${tone}: primary link on its tint`, p.primary.main, p.status[tone].bg, AA_TEXT],
   ])
-  const sb = p.sidebar
-  const sidebar: [string, string, string, number][] = [
-    ['sidebar text on sidebar', sb.text, sb.bg, AA_TEXT],
-    ['sidebar strong text on sidebar', sb.textStrong, sb.bg, AA_TEXT],
-    ['sidebar strong text on the current item', sb.textStrong, sb.active, AA_TEXT],
-    ['sidebar muted on sidebar', sb.muted, sb.bg, AA_TEXT],
-    ['sidebar muted on the user card', sb.muted, sb.card, AA_TEXT],
-    ['sidebar text on the user card', sb.text, sb.card, AA_TEXT],
-    ['sidebar strong text on the user card', sb.textStrong, sb.card, AA_TEXT],
-    ['avatar initials on the avatar', sb.textStrong, sb.avatar, AA_TEXT],
-    ['accent icon on the current item', sb.accent, sb.active, AA_UI],
-    ['accent icon on sidebar', sb.accent, sb.bg, AA_UI],
-    ['sidebar focus ring on sidebar', sb.accent, sb.bg, AA_UI],
-    ['sidebar focus ring on the user card', sb.accent, sb.card, AA_UI],
-    ['sidebar focus ring on the current item', sb.accent, sb.active, AA_UI],
-    ['brand glyph on the brand tile', sb.brandGlyph, sb.brand, AA_UI],
+  // Review of PR #37 (spec 112, T017): the pairs the first pass left unasserted.
+  const page = built.background.default
+  const paper = built.background.paper
+  const darkText = surfaces(scheme).map(([on, bg]): [string, string, string, number] => [`primary.dark on ${on}`, p.primary.dark, bg, AA_TEXT])
+  const outlined = (
+    [
+      ['page', page],
+      ['paper', paper],
+    ] as const
+  ).map(([on, bg]): [string, string, string, number] => [`outline on ${on}`, p.outline, bg, AA_UI])
+  const secondary: [string, string, string, number][] = [
+    ['text on filled secondary', built.secondary.contrastText, built.secondary.main, AA_TEXT],
+    ['text on hovered/pressed filled secondary', built.secondary.contrastText, built.secondary.dark, AA_TEXT],
   ]
-  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses, ...sidebar]
+  const statusOnPage = STATUS_TONES.flatMap((tone): [string, string, string, number][] => [
+    [`status ${tone}: label on page`, p.status[tone].fg, page, AA_TEXT],
+    [`status ${tone}: label on selectedRow`, p.status[tone].fg, p.selectedRow, AA_TEXT],
+  ])
+  // A busy button is `aria-disabled` and dimmed to 0.7 opacity (`src/shared/ui/button.tsx`): its label must still reach
+  // 3:1 against what it sits on, the page or paper for text and outlined buttons, its own dimmed fill for filled ones.
+  // Opacity dims the button as a whole, so the label and the fill are each blended 70/30 with the surface below.
+  const dim = (color: string, bg: string) => over(alpha(color, 0.7), bg)
+  const dimmed = (
+    [
+      ['page', page],
+      ['paper', paper],
+    ] as const
+  ).flatMap(([on, bg]): [string, string, string, number][] => [
+    [`dimmed text/outlined primary button on ${on}`, dim(built.primary.main, bg), bg, AA_UI],
+    ...(['primary', 'error', 'success', 'secondary'] as const).map((name): [string, string, string, number] => [
+      `dimmed filled ${name} button on ${on}`,
+      dim(built[name].contrastText, bg),
+      dim(built[name].main, bg),
+      AA_UI,
+    ]),
+  ])
+  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses, ...darkText, ...outlined, ...secondary, ...statusOnPage, ...dimmed]
 }
 
 describe('theme (US4, FR-003, FR-004)', () => {
@@ -133,10 +152,17 @@ describe('theme (US4, FR-003, FR-004)', () => {
     expect(getComputedStyle(screen.getByText('raised')).backgroundImage).toBe('none')
   })
 
-  it('defines both color schemes and switches them with the OS preference', () => {
+  it('has no palette of its own for the menu: it uses the page\'s tokens (spec 112, US3)', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(palettes[scheme]).not.toHaveProperty('sidebar')
+      expect(theme.colorSchemes[scheme]?.palette).not.toHaveProperty('sidebar')
+    }
+  })
+
+  it('defines both color schemes and switches them with an attribute the Appearance select sets (spec 112, US4)', () => {
     expect(theme).toHaveProperty('colorSchemes.light.palette.success.main', palettes.light.success.main)
     expect(theme).toHaveProperty('colorSchemes.dark.palette.success.main', palettes.dark.success.main)
-    expect(theme).toHaveProperty('colorSchemeSelector', 'media')
+    expect(theme).toHaveProperty('colorSchemeSelector', 'data-mui-color-scheme')
   })
 
   it('exposes the new tokens in both schemes', () => {
@@ -148,22 +174,62 @@ describe('theme (US4, FR-003, FR-004)', () => {
       expect(p?.selectedRow).toBe(palettes[scheme].selectedRow)
       expect(p?.info.main).toBe(palettes[scheme].info.main)
       expect(p?.status.green.bg).toBe(palettes[scheme].status.green.bg)
-      expect(p?.sidebar.bg).toBe(palettes[scheme].sidebar.bg)
     }
-    expect(theme.shape.cardRadius).toBe(12)
+    expect(theme.shape.cardRadius).toBe(16)
     expect(theme.shape.borderRadius).toBe(8)
   })
 
-  it('uses the mockup colours in the light scheme', () => {
-    expect(palettes.light.background.default).toBe('#F6F5F2')
-    expect(palettes.light.primary.main).toBe('#B4410F')
-    expect(palettes.light.controlBorder).toBe('#8C8A84')
-    expect(palettes.light.sidebar.bg).toBe('#1C1E21')
+  it('uses the Curious Learning design in the light scheme (spec 112, US1)', () => {
+    const p = palettes.light
+    expect(p.primary).toMatchObject({ main: '#AA0050', dark: '#8A0042', contrastText: '#FFFFFF' })
+    expect(p.text).toEqual({ primary: '#000000', secondary: '#5C5657' })
+    expect(p.background).toEqual({ default: '#F6F3F1', paper: '#FFFFFF' })
+    expect(p.divider).toBe('#D9D4D3')
+    expect(p.outline).toBe('#8C8584')
+    expect(p.controlBorder).toBe('#8C8584')
+    expect(p.rowDivider).toBe('#ECE8E6')
+    expect(p.selectedRow).toBe('#FBEEF3')
+    expect(p.error.main).toBe('#A2281C')
+    expect(p.success.main).toBe('#1E6B3A')
+    expect(p.warning.main).toBe('#7A5A00')
+    expect(p.info.main).toBe('#176560')
+    expect(p.status).toEqual({
+      green: { bg: '#E2F4E8', fg: '#1E6B3A' },
+      purple: { bg: '#FBEEF3', fg: '#6E0034' },
+      grey: { bg: '#EFEBE9', fg: '#5C5657' },
+      red: { bg: '#FCE8E6', fg: '#A2281C' },
+      amber: { bg: '#FAE3A6', fg: '#7A5A00' },
+      blue: { bg: '#E8F6F5', fg: '#176560' },
+    })
   })
 
-  it('sets the page title (h1) to 28px / 700', () => {
-    expect(theme.typography.h1.fontSize).toBe('1.75rem')
-    expect(theme.typography.h1.fontWeight).toBe(700)
+  it('derives the dark scheme from the design: its hues on warm dark surfaces (spec 112, US2)', () => {
+    const p = palettes.dark
+    expect(p.primary).toMatchObject({ main: '#F27BAE', dark: '#F7A6C8', contrastText: '#1E1B1C' })
+    expect(p.text).toEqual({ primary: '#F6F3F1', secondary: '#B8B0B1' })
+    expect(p.background).toEqual({ default: '#141213', paper: '#1E1B1C' })
+    expect(p.divider).toBe('#3A3536')
+    expect(p.outline).toBe('#857D7E')
+    expect(p.controlBorder).toBe('#857D7E')
+    expect(p.rowDivider).toBe('#2C2829')
+    expect(p.selectedRow).toBe('#3A1A28')
+    expect(p.error.main).toBe('#FF8A80')
+    expect(p.success.main).toBe('#6FD18F')
+    expect(p.warning).toMatchObject({ main: '#F4BF3B', dark: '#F7CF6B' })
+    expect(p.info).toMatchObject({ main: '#5CC4BC', dark: '#86D4CE' })
+    expect(p.status).toEqual({
+      green: { bg: '#17331F', fg: '#7FD69B' },
+      purple: { bg: '#3A1A28', fg: '#F5A3C5' },
+      grey: { bg: '#2C2829', fg: '#C9C1C2' },
+      red: { bg: '#3D1B18', fg: '#FF9F96' },
+      amber: { bg: '#3A2D0E', fg: '#F4BF3B' },
+      blue: { bg: '#123432', fg: '#6FD0C8' },
+    })
+  })
+
+  it('sets the page title (h1) to 36px / 42px / 700 and section titles (h2) to 18px / 700, as the canvas', () => {
+    expect(theme.typography.h1).toMatchObject({ fontSize: '2.25rem', lineHeight: '2.625rem', fontWeight: 700 })
+    expect(theme.typography.h2).toMatchObject({ fontSize: '1.125rem', fontWeight: 700 })
   })
 
   it('keeps button labels as written (no upper-casing)', () => {
@@ -183,8 +249,8 @@ describe('theme (US4, FR-003, FR-004)', () => {
         .replaceAll(' ', '')
 
     it('gives buttons 8px corners and a 40px height, outlined ones the outline border', () => {
-      // The outline border (#D6D3CB, about 1.5:1) is deliberately not the `controlBorder` (3:1): a button's text label
-      // identifies it, so WCAG 1.4.11 is met through the text; only text fields and selects need the 3:1 boundary.
+      // The outline border follows the canvas (border-strong, spec 112). It stays a token of its own: a button's text
+      // label identifies it, so WCAG 1.4.11 does not need its border; only text fields and selects need the 3:1 boundary.
       styled(<Button variant="outlined">Go</Button>)
       const style = getComputedStyle(screen.getByRole('button', { name: 'Go' }))
       expect(style.borderRadius).toBe('8px')
@@ -214,9 +280,9 @@ describe('theme (US4, FR-003, FR-004)', () => {
       expect(getComputedStyle(screen.getByText('Pill').parentElement as HTMLElement).borderRadius).toBe('999px')
     })
 
-    it('draws outlined Paper with the card radius and the divider border', () => {
+    it('draws outlined Paper with the card radius (16px, the canvas) and the divider border', () => {
       styled(<Paper variant="outlined">Card</Paper>)
-      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('12px')
+      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('16px')
       expect(emittedCss()).toContain('border-color:var(--mui-palette-divider)')
     })
 

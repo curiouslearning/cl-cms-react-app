@@ -9,6 +9,7 @@ import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 import { renderRoute } from '@/test/render'
 
 import { renderApp } from '../test/renderApp'
+import { HEADING } from '../theme'
 import { SideNavContent } from './SideNav'
 
 const nav = () => within(screen.getByRole('navigation', { name: 'Sections' }))
@@ -68,23 +69,45 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(current.map((a) => a.textContent)).toEqual(['Game library'])
   })
 
-  it('gives the current item a non-colour cue: a 3px accent bar on the left and bold text', async () => {
+  it('gives the current item a non-colour cue: a 3px magenta bar on the left and bold text', async () => {
     await shell('user', '/library')
     const link = nav().getByRole('link', { name: 'Library' })
     expect(link).toHaveAttribute('aria-current', 'page')
-    expect(getComputedStyle(link).boxShadow).toBe('inset 3px 0 0 var(--mui-palette-sidebar-accent)')
+    expect(getComputedStyle(link).boxShadow).toBe('inset 3px 0 0 var(--mui-palette-primary-main)')
     expect(getComputedStyle(link).fontWeight).toBe('700')
     const other = nav().getByRole('link', { name: 'Languages' })
     expect(getComputedStyle(other).boxShadow).toBe('')
     expect(getComputedStyle(other).fontWeight).toBe('500')
   })
 
-  it('draws the current item on the active tint with the accent icon', async () => {
+  it('draws the current item on the selected tint (magenta-50) with magenta text and icon (spec 112, US3)', async () => {
     await shell('user', '/library')
     const link = nav().getByRole('link', { name: 'Library' })
-    expect(getComputedStyle(link).backgroundColor).toBe('var(--mui-palette-sidebar-active)')
-    expect(getComputedStyle(link.querySelector('svg') as Element).color).toBe('var(--mui-palette-sidebar-accent)')
+    expect(getComputedStyle(link).backgroundColor).toBe('var(--mui-palette-selectedRow)')
+    expect(getComputedStyle(link).color).toBe('var(--mui-palette-primary-main)')
+    expect(getComputedStyle(link.querySelector('svg') as Element).color).toBe('var(--mui-palette-primary-main)')
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    const other = nav().getByRole('link', { name: 'Languages' })
+    expect(getComputedStyle(other).color).toBe('var(--mui-palette-text-primary)')
+    expect(getComputedStyle(other.querySelector('svg') as Element).color).toBe('var(--mui-palette-text-secondary)')
+  })
+
+  it('is a white panel with a right border, as the canvas\'s menu (spec 112, US3)', async () => {
+    await shell('user')
+    const content = screen.getByRole('navigation', { name: 'Sections' }).parentElement as HTMLElement
+    expect(getComputedStyle(content).backgroundColor).toBe('var(--mui-palette-background-paper)')
+    expect(getComputedStyle(content).color).toBe('var(--mui-palette-text-primary)')
+    const panel = content.parentElement as HTMLElement
+    expect(getComputedStyle(panel).borderRightWidth).toBe('1px')
+    expect(getComputedStyle(panel).borderRightStyle).toBe('solid')
+  })
+
+  it('labels the groups in the heading face, in capitals and the secondary text colour', async () => {
+    await shell('user')
+    const label = nav().getByText('Language library')
+    expect(getComputedStyle(label).fontFamily).toBe(HEADING)
+    expect(getComputedStyle(label).textTransform).toBe('uppercase')
+    expect(getComputedStyle(label).color).toBe('var(--mui-palette-text-secondary)')
   })
 
   it('opens "Advanced" from the keyboard (Enter, then Space) and reaches its items with Tab', async () => {
@@ -108,10 +131,16 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(nav().getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('shows the brand block', async () => {
+  it('shows the brand block as text: the name in the heading face and magenta, then "Content Management"', async () => {
     await shell('user')
-    expect(screen.getByText('Curious Learning')).toBeInTheDocument()
-    expect(screen.getByText('Content Management')).toBeInTheDocument()
+    const name = screen.getByText('Curious Learning')
+    expect(getComputedStyle(name).fontFamily).toBe(HEADING)
+    expect(getComputedStyle(name).color).toBe('var(--mui-palette-primary-main)')
+    const eyebrow = screen.getByText('Content Management')
+    expect(getComputedStyle(eyebrow).textTransform).toBe('uppercase')
+    expect(getComputedStyle(eyebrow).color).toBe('var(--mui-palette-text-secondary)')
+    // No orange tile with a book icon any more.
+    expect(name.parentElement?.querySelector('svg')).toBeNull()
   })
 
   it('has no accessibility violations, with "Advanced" open and closed', async () => {

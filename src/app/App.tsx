@@ -15,7 +15,8 @@ interface AppProps {
 
 export function App({ api, children }: AppProps) {
   return (
-    <ThemeProvider theme={theme}>
+    // noSsr: the stored light/dark choice is read and applied on the first render, before the first paint (spec 112).
+    <ThemeProvider theme={theme} noSsr>
       {/* enableColorScheme: native controls and scrollbars follow the light or dark scheme too. */}
       <CssBaseline enableColorScheme />
       <ApiProvider api={api}>

@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react'
 import { createTheme } from '@mui/material/styles'
 
 /**
- * The CMS theme (Constitution V): every color, font and radius the UI uses. Palettes carry the former design tokens
- * (the former `src/index.css`, OKLCH converted to sRGB; specs/004-mui-migration/research.md §R4) and switch with the operating
- * system's `prefers-color-scheme` through CSS variables, so there is no flash on load. Text colors are checked for
- * WCAG AA in `theme.spec.tsx`.
+ * The CMS theme (Constitution V): every color, font and radius the UI uses. The light palette, the type and the shape
+ * are the Curious Learning design system (spec 112: the design canvas's tokens and, where they differ, the canvas); the
+ * dark palette is derived from the same colours. Both are CSS variables. Text colors are checked for WCAG AA in
+ * `theme.spec.tsx`.
  */
 
 // The theme uses CSS variables (MUI's documented typing switch), so `theme.vars` and `theme.colorSchemes` are typed.
@@ -17,19 +17,6 @@ declare module '@mui/material/styles' {
     bg: string
     fg: string
   }
-  interface SidebarColors {
-    bg: string
-    text: string
-    textStrong: string
-    muted: string
-    active: string
-    accent: string
-    card: string
-    avatar: string
-    divider: string
-    brand: string
-    brandGlyph: string
-  }
   interface Palette {
     /** Button and chip border. */
     outline: string
@@ -38,7 +25,6 @@ declare module '@mui/material/styles' {
     rowDivider: string
     selectedRow: string
     status: Record<'green' | 'purple' | 'grey' | 'red' | 'amber' | 'blue', StatusColors>
-    sidebar: SidebarColors
   }
   interface PaletteOptions {
     outline?: string
@@ -46,7 +32,6 @@ declare module '@mui/material/styles' {
     rowDivider?: string
     selectedRow?: string
     status?: Palette['status']
-    sidebar?: SidebarColors
   }
   interface TypographyVariants {
     /** Ids, snapshot names and code: the monospace stack. */
@@ -65,94 +50,79 @@ declare module '@mui/material/Typography' {
 
 declare module '@mui/system' {
   interface Shape {
-    /** Radius of cards and panels (the mockup's 12px); `borderRadius` stays the 8px of controls. */
+    /** Radius of cards and panels (the canvas's 16px, radius-lg); `borderRadius` stays the 8px of controls. */
     cardRadius: number
   }
 }
 
-// "Noto Sans" and "Noto Sans Arabic" are installed-font names only (nothing is downloaded): where a machine has them,
-// Arabic, Devanagari and other scripts the first fonts lack get a matching face instead of a mismatched fallback.
-export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif'
-export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
+// The design's faces (spec 112): Fira Sans for text, Jost for headings, JetBrains Mono for ids and codes, self-hosted
+// (`src/main.tsx` loads them), each followed by the design's fallbacks. "Noto Sans" and "Noto Sans Arabic" are
+// installed-font names only (nothing is downloaded): where a machine has them, Arabic, Devanagari and other scripts the
+// first fonts lack get a matching face instead of a mismatched fallback.
+export const SANS = '"Fira Sans", "Trebuchet MS", "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif'
+export const HEADING = 'Jost, "Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif'
+export const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
-/** Light and dark palettes, exported for the contrast test. Values: specs/015-ux-visual-design/research.md R1, R3, R4. */
+/** Light and dark palettes, exported for the contrast test. Values: specs/112-design-system/spec.md, Clarifications. */
 export const palettes = {
   light: {
-    primary: { main: '#B4410F', dark: '#8A300A', contrastText: '#FFFFFF' },
-    secondary: { main: '#EEECE7', contrastText: '#1C1E21' },
+    // The Curious Learning design (spec 112): the tokens of the design canvas, and the canvas's own values where they
+    // differ (page, selected row, row divider, the semantic and status colours the tokens lack).
+    primary: { main: '#AA0050', dark: '#8A0042', contrastText: '#FFFFFF' },
+    secondary: { main: '#EFEBE9', contrastText: '#000000' },
     error: { main: '#A2281C', contrastText: '#FFFFFF' },
     success: { main: '#1E6B3A', contrastText: '#FFFFFF' },
-    warning: { main: '#7A4F00', contrastText: '#FFFFFF' },
-    info: { main: '#2B4C8C', contrastText: '#FFFFFF' },
-    text: { primary: '#1C1E21', secondary: '#5E6168' },
-    background: { default: '#F6F5F2', paper: '#FFFFFF' },
-    divider: '#E4E2DC',
-    // Button border; the boundary of a text field or select must reach 3:1 (WCAG 1.4.11), hence `controlBorder`.
-    outline: '#D6D3CB',
-    controlBorder: '#8C8A84',
-    rowDivider: '#EEECE7',
-    selectedRow: '#FFF4EE',
+    warning: { main: '#7A5A00', contrastText: '#FFFFFF' },
+    info: { main: '#176560', contrastText: '#FFFFFF' },
+    text: { primary: '#000000', secondary: '#5C5657' },
+    background: { default: '#F6F3F1', paper: '#FFFFFF' },
+    divider: '#D9D4D3',
+    // Button border (border-strong, as the canvas draws outlined buttons); the boundary of a text field or select must
+    // reach 3:1 (WCAG 1.4.11), hence `controlBorder`, the same value today but a token of its own.
+    outline: '#8C8584',
+    controlBorder: '#8C8584',
+    rowDivider: '#ECE8E6',
+    selectedRow: '#FBEEF3',
     // Tints for hovered/selected and tinted areas, light enough for every text color to stay AA (theme.spec).
     action: { hover: 'rgba(0, 0, 0, 0.04)', hoverOpacity: 0.04, selected: 'rgba(0, 0, 0, 0.06)', selectedOpacity: 0.06 },
     status: {
       green: { bg: '#E2F4E8', fg: '#1E6B3A' },
-      purple: { bg: '#F0E9FB', fg: '#5B3A99' },
-      grey: { bg: '#EEEEEC', fg: '#4A4D52' },
+      // The canvas's "Flagged by AI" (magenta-50 / magenta-900); the design has no purple.
+      purple: { bg: '#FBEEF3', fg: '#6E0034' },
+      grey: { bg: '#EFEBE9', fg: '#5C5657' },
       red: { bg: '#FCE8E6', fg: '#A2281C' },
-      amber: { bg: '#FFF1D6', fg: '#7A4F00' },
-      blue: { bg: '#E8EEF9', fg: '#2B4C8C' },
-    },
-    sidebar: {
-      bg: '#1C1E21',
-      text: '#C9CCD1',
-      textStrong: '#FFFFFF',
-      muted: '#8B9098',
-      active: '#2E3238',
-      accent: '#FF8A5C',
-      card: '#26292D',
-      avatar: '#3A3E44',
-      divider: '#2E3136',
-      brand: '#FF6B35',
-      brandGlyph: '#1C1E21',
+      amber: { bg: '#FAE3A6', fg: '#7A5A00' },
+      // Teal, as the canvas's info notices and "In setup" chips.
+      blue: { bg: '#E8F6F5', fg: '#176560' },
     },
   },
   dark: {
-    // `dark` is the hovered/pressed shade of a filled button. On a dark page it is lighter than `main`, so the button's
-    // dark text keeps AA contrast (MUI's default, a darker shade, gave 3.64:1 on error, QA T057).
-    primary: { main: '#FF8A5C', dark: '#FFA37F', contrastText: '#1C1E21' },
-    secondary: { main: '#2E3136', contrastText: '#F2F1EE' },
-    error: { main: '#FF8A80', dark: '#FFA8A0', contrastText: '#1C1E21' },
-    success: { main: '#6FD18F', dark: '#8FDDA8', contrastText: '#1C1E21' },
-    warning: { main: '#F0B64A', dark: '#F5C877', contrastText: '#1C1E21' },
-    info: { main: '#8FB0F0', dark: '#A9C3F4', contrastText: '#1C1E21' },
-    text: { primary: '#F2F1EE', secondary: '#A9ACB3' },
-    background: { default: '#121315', paper: '#1C1E21' },
-    divider: '#2E3136',
-    outline: '#3A3E44',
-    controlBorder: '#7C8088',
-    rowDivider: '#26292D',
-    selectedRow: '#2A2420',
+    // Derived from the design (spec 112; the design defines a light theme only): its magenta, yellow and teal lightened
+    // for warm dark surfaces. `dark` is the hovered/pressed shade of a filled button. On a dark page it is lighter than
+    // `main`, so the button's dark text keeps AA contrast (MUI's default, a darker shade, gave 3.64:1 on error, QA T057).
+    primary: { main: '#F27BAE', dark: '#F7A6C8', contrastText: '#1E1B1C' },
+    secondary: { main: '#2C2829', contrastText: '#F6F3F1' },
+    error: { main: '#FF8A80', dark: '#FFA8A0', contrastText: '#1E1B1C' },
+    success: { main: '#6FD18F', dark: '#8FDDA8', contrastText: '#1E1B1C' },
+    // The brand yellow (yellow-500), readable as text on dark surfaces.
+    warning: { main: '#F4BF3B', dark: '#F7CF6B', contrastText: '#1E1B1C' },
+    info: { main: '#5CC4BC', dark: '#86D4CE', contrastText: '#1E1B1C' },
+    text: { primary: '#F6F3F1', secondary: '#B8B0B1' },
+    background: { default: '#141213', paper: '#1E1B1C' },
+    divider: '#3A3536',
+    outline: '#857D7E',
+    controlBorder: '#857D7E',
+    rowDivider: '#2C2829',
+    // Magenta on dark: the selected row and the current menu item.
+    selectedRow: '#3A1A28',
     action: { hover: 'rgba(255, 255, 255, 0.05)', hoverOpacity: 0.05, selected: 'rgba(255, 255, 255, 0.1)', selectedOpacity: 0.1 },
     status: {
       green: { bg: '#17331F', fg: '#7FD69B' },
-      purple: { bg: '#2A2140', fg: '#C2A8F0' },
-      grey: { bg: '#2A2C30', fg: '#C3C6CC' },
+      purple: { bg: '#3A1A28', fg: '#F5A3C5' },
+      grey: { bg: '#2C2829', fg: '#C9C1C2' },
       red: { bg: '#3D1B18', fg: '#FF9F96' },
-      amber: { bg: '#3A2D0E', fg: '#F0C36A' },
-      blue: { bg: '#1B2A47', fg: '#9DB8F2' },
-    },
-    sidebar: {
-      bg: '#0E0F11',
-      text: '#C9CCD1',
-      textStrong: '#FFFFFF',
-      muted: '#8B9098',
-      active: '#2E3238',
-      accent: '#FF8A5C',
-      card: '#1A1C1F',
-      avatar: '#3A3E44',
-      divider: '#2E3136',
-      brand: '#FF6B35',
-      brandGlyph: '#0E0F11',
+      amber: { bg: '#3A2D0E', fg: '#F4BF3B' },
+      blue: { bg: '#123432', fg: '#6FD0C8' },
     },
   },
 } as const
@@ -165,16 +135,18 @@ export const palettes = {
 const focusRing = { outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 } as const
 
 export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: 'media' },
+  // `data`: the scheme is the `data-mui-color-scheme` attribute MUI sets on <html> from the chosen mode (the Appearance
+  // select, spec 112); "system", the default, follows the operating system.
+  cssVariables: { colorSchemeSelector: 'data-mui-color-scheme' },
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
-  shape: { borderRadius: 8, cardRadius: 12 },
+  shape: { borderRadius: 8, cardRadius: 16 },
   typography: {
-    // Free system stacks only (spec 015, research R2): no web font, no request, no dependency.
     fontFamily: SANS,
-    mono: { fontFamily: MONO },
-    h1: { fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2 },
-    h2: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-    h3: { fontSize: '1rem', fontWeight: 600 },
+    // No coding ligatures: tokens, keys and JSON must read character by character (`!=`, `->`, `www` stay as typed).
+    mono: { fontFamily: MONO, fontVariantLigatures: 'none' },
+    h1: { fontFamily: HEADING, fontSize: '2.25rem', fontWeight: 700, lineHeight: '2.625rem' },
+    h2: { fontFamily: HEADING, fontSize: '1.125rem', fontWeight: 700, lineHeight: 1.4 },
+    h3: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600 },
     h4: { fontSize: '1rem', fontWeight: 600 },
     h5: { fontSize: '1.125rem', fontWeight: 600 },
     h6: { fontSize: '1rem', fontWeight: 600 },
@@ -225,7 +197,7 @@ export const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
-        outlined: ({ theme }) => ({ borderRadius: 12, borderColor: theme.vars.palette.divider }),
+        outlined: ({ theme }) => ({ borderRadius: theme.shape.cardRadius, borderColor: theme.vars.palette.divider }),
       },
     },
     MuiTableCell: {
@@ -255,12 +227,12 @@ export const theme = createTheme({
         }),
       },
     },
-    // The temporary navigation drawer is the sidebar (spec 015): it takes the sidebar's colours.
+    // The temporary navigation drawer is the sidebar (spec 015): the light menu of the design, on paper (spec 112).
     MuiDrawer: {
       styleOverrides: {
         paper: ({ theme }) => ({
-          backgroundColor: theme.vars.palette.sidebar.bg,
-          color: theme.vars.palette.sidebar.text,
+          backgroundColor: theme.vars.palette.background.paper,
+          color: theme.vars.palette.text.primary,
           backgroundImage: 'none',
         }),
       },

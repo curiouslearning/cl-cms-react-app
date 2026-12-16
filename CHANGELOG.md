@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Light and dark switch** ([spec](specs/112-design-system/spec.md), Git Issue #112): an "Appearance" select in the
+  top bar of every signed-in page, with "Match the system" (the default), "Light" and "Dark". A choice applies at
+  once and is remembered on the device; a remembered choice applies from the first paint.
+- **The design system's fonts** ([spec](specs/112-design-system/spec.md), Git Issue #112): Fira Sans for text, Jost
+  for headings and JetBrains Mono for ids, served by the app itself, so no font host is contacted.
+- Dependencies: `@fontsource/jost`, `@fontsource/fira-sans` and `@fontsource/jetbrains-mono` 5.3.1, pinned exactly.
+  They carry font files and their CSS only (OFL-1.1 fonts, no JavaScript), imported in `src/main.tsx`; a browser
+  downloads only the weights and scripts a page uses. Font files are never inlined into the start-up stylesheet
+  (`build.assetsInlineLimit`; `npm run size` fails a build that inlines one), which is 1.74 kB gzip with every
+  `@font-face` rule (33.86 kB raw and 15.08 kB gzip while six small subsets were inlined). Justified in the spec's plan.
+
 - **Check any language against a game's requirements** ([spec](specs/075-requirements-screens/spec.md), Git Issue
   #75): on the activity library, a game's or a book's details have "Check a language". Any role picks any language
   offered in the app's pickers, also one with no versions of the game yet (for example a new language being
@@ -337,6 +348,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run verify`, which runs lint, typecheck, test and build.
 
 ### Changed
+
+- **The Curious Learning design system** ([spec](specs/112-design-system/spec.md), Git Issue #112): the app takes the
+  design's colours (magenta primary, ink text, warm surfaces, teal info, the design's status tints), a dark scheme
+  derived from them, a larger page heading (36px) and 16px card corners. The sidebar is the design's light menu: the
+  current item on a magenta tint with a magenta bar and bold text, the name "Curious Learning" in place of the orange
+  tile (the logo file is not in the repository yet), and one focus ring everywhere. Every text colour still reaches
+  4.5:1 on every surface in both schemes, and the focus ring and field borders 3:1.
 
 - **Contract fixtures checked with every error code** ([spec](specs/110-error-codes/spec.md), Git Issue #110): the
   snapshot of the API contract's schemas is refreshed from the API that lists every error code it sends (v0.4.0, API

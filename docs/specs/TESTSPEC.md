@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.17 (contract fixtures with every error code) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.11 · DEVSPEC v0.17 · UISPEC v0.12
+**Status:** v0.19 (the design system's review fixes) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.13 · DEVSPEC v0.19 · UISPEC v0.14
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -63,15 +63,15 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
 grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 146 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 149 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
 | Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 114 | 1165 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 209 |
-| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 12 | 83 |
-| Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 215 |
+| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 97 |
+| Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 287 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
@@ -79,7 +79,7 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Shared UI building blocks | `src/shared/ui/` | 23 | 123 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **244** | **2313** |
+| **Total** | | **246** | **2336** |
 
 Checks outside Jest:
 
@@ -88,7 +88,7 @@ Checks outside Jest:
 | Lint | oxlint | `npm run lint` |
 | Types (app, tests, config) | `tsc -b` | `npm run typecheck` |
 | Production build | `tsc -b && vite build` | `npm run build` |
-| Chunk graph and start-up size (≤ 150 kB gzip) | `scripts/initial-js.mjs` using `src/build/chunkGraph.ts` | `npm run size` |
+| Chunk graph, start-up size (≤ 150 kB gzip) and no font inlined into a stylesheet | `scripts/initial-js.mjs` using `src/build/chunkGraph.ts` | `npm run size` |
 | CI scripts: syntax, shellcheck, self-test (42 case lines by grep), both environment builds | bash, shellcheck, `scripts/ci/test-ci.sh`, `scripts/ci/build.sh` | `ci-scripts` job |
 | Workflows: actionlint, zizmor | pinned tools via `scripts/ci/install-ci-tools.sh` | `workflows` job |
 | Web image builds | `docker build` (`BUILD_MODE=cms-test`) | `image` job |
@@ -166,19 +166,29 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in the
-gate container (`node:22-bookworm-slim`, Linux): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
-two workers, build and size) on the branch's final head, the head that holds this section and the test plan, all
-passing:
+Gates on the review fixes of the Curious Learning design system (Git Issue #112, `specs/112-design-system`, T013 to
+T023), on 2026-12-16, on the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
+two workers, build and size) after the last code and document commit (`0245231`, T023), all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 244 passed, 244 total |
-| Tests | 5461 passed, 5461 total |
-| Coverage (floor 80%) | statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15% |
-| Initial JS | 138.34 kB gzip (budget 150 kB) |
+| Test suites | 246 passed, 246 total |
+| Tests | 5541 passed, 5541 total |
+| Coverage (floor 80%) | statements 94.33%, branches 87.16%, functions 96.74%, lines 96.15% |
+| Initial JS | 138.29 kB gzip (budget 150 kB) |
 
-One test fewer than `develop`: the fixture check's removed guard case.
+84 tests more than the design system's first run: `theme.spec.tsx` runs 66 more (the new contrast pairs, 33 per
+scheme), the new `inlineAsset.spec.ts` 7, the new cases of `fonts.spec.ts`, `ColorSchemeSelect.spec.tsx` and
+`RouteErrorPage.spec.tsx` 5, and the per-file scans 6 for the two new files. None removed. The start-up stylesheet is
+1.74 kB gzip (15.08 kB while font files were inlined).
+
+Before that, the design system's first run (on 2026-12-16, after `23da596`, T011) passed the same steps with 245 suites
+and 5457 tests (statements 94.33%, branches 87.15%, functions 96.74%, lines 96.15%; 138.27 kB): four fewer than
+`develop`, as `theme.spec.tsx` lost 26 menu-palette rows and the new and changed specs added 22.
+
+Before that, the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in
+the gate container (`node:22-bookworm-slim`, Linux), passed the same steps with 244 suites and 5461 tests (statements
+94.32%, branches 87.15%, functions 96.74%, lines 96.15%; 138.34 kB).
 
 Before that, the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
 T027 to T030), on 2026-12-15, on macOS, passed the same steps after the last code commit (`9494e8c`, T030) with 244
@@ -253,16 +263,17 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google), a late 401 from a previous session |
-| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
+| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
-| `src/app/layout/SideNav.spec.tsx` | 16 | Menu groups and items per role; a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
-| `src/app/layout/NavDrawer.spec.tsx` | 12 | Narrow-screen drawer, widening, skip link |
-| `src/app/layout/TopBar.spec.tsx` | 6 | Top bar |
-| `src/app/layout/SidebarUserCard.spec.tsx` | 9 | User card, role in words |
+| `src/app/layout/SideNav.spec.tsx` | 18 | Menu groups and items per role; the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
+| `src/app/layout/NavDrawer.spec.tsx` | 13 | Narrow-screen drawer on the paper colour, widening, skip link |
+| `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
+| `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
+| `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
 | `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
-| `src/app/pages/RouteErrorPage.spec.tsx` | 9 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title |
+| `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
 | `src/app/pages/routeError.spec.ts` | 4 | `describeRouteError` |
 | `src/app/pages/reload.spec.ts` | 2 | `reloadPage` |
@@ -275,8 +286,8 @@ Many feature specs also end with a "has no accessibility violations" case for th
 |---|---|---|
 | `src/app/architecture.spec.ts` | 13 | Every source file imports other features only through their `index.ts`, dynamic imports included (also with a comment before the specifier); `shared/` imports neither `features/` nor `app/`; a feature's `model/` holds no `.tsx` file, exports no `use…` hook, and imports no React, React DOM, React Router, MUI, shared hooks or its feature's `components/`, and from `shared/ui` types only; the `model/` scans must find the `model/` files (spec 076) |
 | `src/app/styling.spec.ts` | 7 | MUI only: no Tailwind, `cn()`, lucide or Radix; no former styling packages or files |
-| `src/app/fonts.spec.ts` | 4 | System font stacks; no web font request; no `@fontsource` |
-| `src/app/theme.spec.tsx` | 15 | Theme tokens, light and dark schemes, WCAG AA contrast, component overrides (supports R-46) |
+| `src/app/fonts.spec.ts` | 8 | The design's stacks (Fira Sans, Jost on h1 to h3, JetBrains Mono with its ligatures off); exactly the expected weights imported in `src/main.tsx`, and `@fontsource` named in no other source file; the three `@fontsource` dependencies; no font host or own `@font-face` in any file (spec 112) |
+| `src/app/theme.spec.tsx` | 17 | Theme tokens, the design's light values and the derived dark ones, WCAG AA contrast in both (`primary.dark`, the secondary button and status labels on the page and the selected row included), the ring, field borders, outline and 0.7-dimmed busy button at 3:1, no menu palette, the attribute scheme selector, component overrides (supports R-46) |
 | `src/app/docs.spec.ts` | 7 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077) |
 | `src/app/indexHtml.spec.ts` | 5 | Loading placeholder in `index.html`, product name in the tab title and README |
 | `src/app/startup.spec.ts` | 5 | Start-up import graph: declarative router, no screen-specific MUI component, Firebase SDK only behind `import()` |
@@ -290,6 +301,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/prefetch.spec.ts` | 4 | Idle-time `<link rel="prefetch">` hints; never imports code |
 | `src/build/chunkGraph.spec.ts` | 4 | Chunk parsing, cycle and lazy-import detection |
 | `src/build/prefetchManifest.spec.ts` | 2 | Prefetch manifest |
+| `src/build/inlineAsset.spec.ts` | 3 | Font files are never inlined; other assets keep Vite's limit; `vite.config.ts` uses the rule (spec 112) |
 | `scripts/initial-js.mjs` | n/a | Gate 5 of `verify`, see section 3 |
 
 ## 12. Delivery: workflows, web image, CI scripts (no R-id; R-45 is the API's) [auto]
@@ -448,7 +460,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console, Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
@@ -590,6 +602,7 @@ of these checks has a matching R-id.
 | Web image behaviour | `docs/deploy.md` steps: `caddy validate` and `caddy fmt --diff`, build and run read-only, wait for healthy, `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` (25 checks from 12 `check(` calls, some in loops; grep finds 13 because it also matches the definition), then `curl` spot checks | When the image or Caddyfile changes |
 | Feature walk-throughs | `specs/<###>/quickstart.md` (for example `specs/025-publish-history/quickstart.md`): `npm run dev` on the mock, sign in per role, follow the numbered steps | When a feature is built or reviewed |
 | Manual and exploratory checklists | Section "Manual & Exploratory Checklist" in each `specs/<###>/test-plan.md` (screen reader, visual, cross-browser). Spec 025's were run on the mock on 2026-12-11 (`specs/076-web-test-gates/manual-checks.md`): keyboard only, focus, the amber banner's and problems' contrast in light and dark (at least 6.24:1) and the 360px layout pass; a screen reader, "Show more revisions" (the mock has under a page) and the deployed test API were not run | Per feature, by hand |
+| The design system in a real browser | `npm run dev` on the mock: the three fonts load from the app's own origin (network panel, no other host), the light menu, the Appearance select switches at once, survives a reload with no flash, and "Match the system" follows the OS setting live; light and dark at 360px | When the theme or the shell changes (spec 112); not yet run |
 | Mock failure controls | `cmsMock.failNext()`, `failNextNetwork()`, `setOffline()`, `expireSession()`, `setProvider('firebase')`, `nextGoogleSignIn()`, `reset()` in the browser console (`README.md`) | Manual QA of error states |
 | Against the real API | `VITE_API_MODE=http`, `npm run dev` on 5712 with the API on 5713 (`README.md`) | By hand only; no automated test runs the web app against the API |
 
@@ -605,6 +618,8 @@ of these checks has a matching R-id.
 - **Removing superseded versions** (R-19): no web screen or test found.
 - **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
+- **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and
+  the absence of a flash on reload are checked by hand only (section 34).
 - **Screen readers, real browsers, narrow screens on devices**: by hand only, per feature test plans.
 - **Lint warnings** do not fail `verify`.
 
@@ -632,3 +647,6 @@ of these checks has a matching R-id.
 - 2026-12-15 — George Dzavashvili — Section 35's requirements gap (Git Issue #75): no longer names where the screens live as an open question; they stay as standing screens (decided by George Dzavashvili on 2026-12-15). No test or count changes.
 - 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 13's check has 5 blocks and checks the error fixtures with their own codes, the snapshot coming from the API at `98c013e`, whose `Error` enum lists every code the API sends (the case that guarded the two codes set aside is removed with them); the inventory recounted by grep (244 files, 2313 blocks, 146 `it.each`; `src/test/` 10, section 15's `contractFixtures.spec.ts` 5).
 - 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on its final head (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.
+- 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the counts of the specs it changed and the new `ColorSchemeSelect.spec.tsx` (245 files, 2328 blocks), section 9 and 10 rows, a hand-run check for the fonts and the switch in a real browser, and the gap it leaves.
+- 2026-12-16 — George Dzavashvili — Section 7 (Git Issue #112): the design system's full run, 245 suites and 5457 tests; #110's run moves to the history.
+- 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): the counts of the specs it changed and the new `inlineAsset.spec.ts` (246 files, 2336 blocks, 149 `it.each`), the section 9 to 11 and 23 rows, the size check's font rule, and section 7 with the full run (246 suites, 5541 tests); the first run moves to the history.

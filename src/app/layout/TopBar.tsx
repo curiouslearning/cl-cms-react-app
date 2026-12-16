@@ -7,13 +7,15 @@ import { LanguageSelector } from '@/features/current-language'
 import { useLocation } from 'react-router'
 
 import { breadcrumbFor } from './breadcrumbs'
+import { ColorSchemeSelect } from './ColorSchemeSelect'
 import { NAV_DRAWER_ID } from './SideNav'
 
 /** Pages whose header carries the language picker, so the bar leaves its own out (two pickers read as two settings). */
 const OWN_PICKER_PAGES = ['/library', '/ui-text'] as const
 
 /**
- * The page banner (spec 015): the breadcrumb for the current route and the language picker, on a white bar. No global
+ * The page banner (spec 015): the breadcrumb for the current route, the language picker and the Appearance select
+ * (spec 112), on a white bar. No global
  * search, and below `md` the button that opens the navigation drawer. Group crumbs are plain text (a group has no page); the last crumb is the current page.
  */
 export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => void; readonly menuOpen: boolean }) {
@@ -51,7 +53,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
             key={`${String(index)}-${crumb}`}
             component="span"
             {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
-            sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 600 : 400 }}
+            sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 700 : 400 }}
           >
             {crumb}
           </Box>
@@ -59,6 +61,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
       </Breadcrumbs>
       {/* These pages' headers carry their own picker (spec 016; Git Issue #43), so the bar leaves it out there. */}
       {hasOwnPicker ? null : <LanguageSelector />}
+      <ColorSchemeSelect />
     </Box>
   )
 }

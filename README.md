@@ -21,13 +21,15 @@ They are the source of truth for behaviour, and every pull request that changes 
 
 ## Design system
 
-The look comes from one MUI theme, `src/app/theme.ts`: the design tokens (page, paper, outline and control borders, the six
-status tones, the dark sidebar), light and dark following the operating system, and the type scale. Fonts are free
-**system font** stacks (Arial or Helvetica, falling back to Liberation Sans; a monospace stack for ids), so nothing is
-downloaded and no font host is contacted. The signed-in shell lives in `src/app/layout/` (dark sidebar with grouped
-navigation, top bar with breadcrumb and language picker, a drawer on narrow screens, a skip link). New screens compose
-the shared building blocks in `src/shared/ui`: `PageHeader`, `StatusChip`, `SectionCard`, `FilterBar` and
-`ListDetailLayout` ([specs/015-ux-visual-design](specs/015-ux-visual-design/spec.md)).
+The look is the Curious Learning design system, in one MUI theme, `src/app/theme.ts`: the design tokens (page, paper,
+outline and control borders, the six status tones), a light scheme and a dark one derived from it, and the type scale.
+The fonts are Fira Sans for text, Jost for headings and JetBrains Mono for ids, self-hosted from the `@fontsource`
+packages (`src/main.tsx` imports them), so no font host is contacted. The signed-in shell lives in `src/app/layout/`
+(a light menu with grouped navigation, a top bar with breadcrumb, language picker and the Appearance select, which
+follows the operating system until someone picks Light or Dark and remembers that on the device, a drawer on narrow
+screens, a skip link). New screens compose the shared building blocks in `src/shared/ui`: `PageHeader`, `StatusChip`,
+`SectionCard`, `FilterBar` and `ListDetailLayout` ([specs/015-ux-visual-design](specs/015-ux-visual-design/spec.md),
+[specs/112-design-system](specs/112-design-system/spec.md)).
 
 ## Running it
 

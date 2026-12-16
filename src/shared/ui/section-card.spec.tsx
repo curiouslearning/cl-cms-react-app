@@ -35,7 +35,7 @@ describe('SectionCard (spec 015, US3 scenario 1)', () => {
 
   it('is an outlined card with the card radius', () => {
     renderThemed(<SectionCard title="Languages">content</SectionCard>)
-    expect(getComputedStyle(screen.getByRole('region')).borderRadius).toBe('12px')
+    expect(getComputedStyle(screen.getByRole('region')).borderRadius).toBe('16px')
   })
 
   it('shows the action at the end of the header row', () => {

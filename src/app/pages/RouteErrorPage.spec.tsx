@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -127,5 +129,24 @@ describe('StartupFailure (spec 077, US1)', () => {
     expect(screen.getByRole('heading', { level: 1, name: "The CMS couldn't be loaded" })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Boom at start-up')
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
+  })
+
+  it('applies a stored dark choice on its first render, before the first paint (spec 112)', () => {
+    localStorage.setItem('mui-mode', 'dark')
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    // One synchronous render and commit outside act(): only what the first render applies is on <html> afterwards.
+    const reactActEnvironment = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false)
+    try {
+      flushSync(() => root.render(<StartupFailure error={chunkError()} />))
+      expect(document.documentElement.getAttribute('data-mui-color-scheme')).toBe('dark')
+    } finally {
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', reactActEnvironment)
+      act(() => root.unmount())
+      container.remove()
+      localStorage.clear()
+      document.documentElement.removeAttribute('data-mui-color-scheme')
+    }
   })
 })
