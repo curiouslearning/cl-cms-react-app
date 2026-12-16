@@ -104,6 +104,8 @@ task and seen failing, then pass on the task's tree.
 - [X] T028 TESTSPEC for the review fixes: the inventory recounted (2386 blocks), the Home, home words, table, docs and
   breadcrumb rows, the smoke row's Home heading (review 2), and the gates at `c7a3e40` (5660 tests); v0.21.
 
+- [X] T029 `test-plan.md` for the review fixes: the new edge cases and the gates at `c7a3e40`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and

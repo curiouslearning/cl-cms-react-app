@@ -80,6 +80,12 @@
 | The session ended | mock `home.spec.ts` "needs a session" | ✅ |
 | A long language code | "keeps a language code on one line, however long" | ✅ |
 | Two problems that read the same | keyed by place in `AttentionList.tsx` (no duplicate-key warning) | ✅ (by construction) |
+| Two apps of one language with the same title | "adds the app id to the link names of two apps with the same title in one language" (T020) | ✅ |
+| A publish running while changes wait | "leaves out the waiting publish while a publish is running, …" (T019) | ✅ |
+| 29, 57 or 58 of 100 (floating point) | "rounds percentages down, …" (T016) | ✅ |
+| A count link read by a screen reader | the count links' accessible descriptions in `HomePage.spec.tsx` (T022) | ✅ |
+| A readiness row read across | the row header in `HomePage.spec.tsx`; `table.spec.tsx` "makes a cell the row header when asked, …" (T021) | ✅ |
+| The empty path | `breadcrumbs.spec.ts` "Not found" `''` (T025) | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -92,28 +98,29 @@ as contributor; the server was stopped afterwards.
 - [x] Found and fixed: a long code (`haitian-creole`) broke one letter per line (T015).
 - [ ] Not checked: a screen reader; widths of 360px and 768px; Firefox, Safari, Edge; the failure state in the
   browser (the dev hook `failNext` was taken by another request first; the jsdom test covers it).
+- [ ] Not checked in the browser after the review fixes (T016 to T025); their jsdom tests cover them.
 - [ ] Not checked against the real API (no API was run; the live server is not to be touched).
 
 ## 6. Results
 
 ### Latest `npm run verify`
 
-`CI=true npm run verify` at `86f0926` (T015, the last code commit), on macOS, Node 22:
+`CI=true npm run verify` at `c7a3e40` (T025, the last code commit of the review fixes of PR #38), on macOS, Node 22:
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, no findings |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 5655/5655 tests, 250/250 suites | two workers |
-| build       | ✅ initial JS 138.40 kB gzip | budget 150 kB; sound chunk graph |
+| test        | ✅ 5660/5660 tests, 250/250 suites | two workers; 5 more than at `86f0926` (5655) |
+| build       | ✅ initial JS 138.39 kB gzip | budget 150 kB; sound chunk graph |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope                         | Statements | Branches | Functions | Lines |
 | ----------------------------- | ---------- | -------- | --------- | ----- |
-| All files                     | 94.35%     | 87.26%   | 96.8%     | 96.13% |
+| All files                     | 94.36%     | 87.26%   | 96.8%     | 96.14% |
 | `src/features/home/components/` | 100%     | 95.83%   | 100%      | 100%  |
-| `src/features/home/model/`    | 97.01%     | 96.55%   | 100%      | 96.66% |
+| `src/features/home/model/`    | 97.33%     | 95.78%   | 100%      | 97.01% |
 | `src/shared/api/http/home.ts` | 100%       | 100%     | 100%      | 100%  |
 | `src/shared/api/mock/home.ts` | 91.07%     | 81.25%   | 100%      | 89.79% |
 
