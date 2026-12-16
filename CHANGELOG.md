@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for headings and JetBrains Mono for ids, served by the app itself, so no font host is contacted.
 - Dependencies: `@fontsource/jost`, `@fontsource/fira-sans` and `@fontsource/jetbrains-mono` 5.3.1, pinned exactly.
   They carry font files and their CSS only (OFL-1.1 fonts, no JavaScript), imported in `src/main.tsx`; a browser
-  downloads only the weights and scripts a page uses. Justified in the spec's plan.
+  downloads only the weights and scripts a page uses. Font files are never inlined into the start-up stylesheet
+  (`build.assetsInlineLimit`; `npm run size` fails a build that inlines one), which is 1.74 kB gzip with every
+  `@font-face` rule (33.86 kB raw and 15.08 kB gzip while six small subsets were inlined). Justified in the spec's plan.
 
 - **Check any language against a game's requirements** ([spec](specs/075-requirements-screens/spec.md), Git Issue
   #75): on the activity library, a game's or a book's details have "Check a language". Any role picks any language

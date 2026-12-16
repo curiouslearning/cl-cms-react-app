@@ -91,7 +91,7 @@ After `CI=true npm run verify` on the final head:
 
 The independent review of PR #37 asked for three fixes and five nits. Each task is red first and its own commit.
 
-- [ ] T013 [US1] Font files are never inlined into the start-up stylesheet: `inlineAsset` in
+- [X] T013 [US1] Font files are never inlined into the start-up stylesheet: `inlineAsset` in
   `src/build/inlineAsset.ts` refuses `.woff`/`.woff2` and `vite.config.ts` passes it as `build.assetsInlineLimit`;
   `scripts/initial-js.mjs` fails a build whose CSS carries a `data:font/` URL. Test first in
   `src/build/inlineAsset.spec.ts` (fonts refused, other assets left to Vite's default, the config uses it). The

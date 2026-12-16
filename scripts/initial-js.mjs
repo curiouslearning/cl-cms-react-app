@@ -6,6 +6,7 @@
 // 2. Initial JS (the entry chunk plus every chunk it imports statically) is within the budget, in the gzip sizes
 //    Vite's build report prints (Rolldown computes them; Node's zlib reads slightly lower, so they are not
 //    recomputed).
+// 3. No stylesheet carries a font file inlined as base64 (spec 112).
 // Usage: node scripts/initial-js.mjs [budgetKb]. Exits 1 on any problem. Node runs the TypeScript checker directly
 // (type stripping, Node 22.18+).
 import { spawnSync } from 'node:child_process'
@@ -41,6 +42,15 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(`Chunk graph: ${String(chunks.size)} chunks, no cycles, lazy chunks only loaded lazily.`)
+
+// No font file inlined as base64 into a stylesheet (spec 112): it would block the first paint (src/build/inlineAsset.ts).
+const inlinedFonts = readdirSync(assets).filter(
+  (file) => file.endsWith('.css') && /url\(\s*["']?data:(font\/|application\/(x-)?font)/.test(readFileSync(join(assets, file), 'utf8')),
+)
+if (inlinedFonts.length > 0) {
+  console.error(`Font files inlined as base64 in: ${inlinedFonts.join(', ')}`)
+  process.exit(1)
+}
 
 /** gzip kB per asset, as Vite printed it: `dist/assets/<file>  125.70 kB │ gzip: 41.31 kB`. */
 const gzip = new Map()

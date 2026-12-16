@@ -109,7 +109,8 @@ Run on the mock (`npx vite --host 127.0.0.1 --port 5721`), signed in as admin, i
 - The logo: a text brand block until the file is added (follow-up).
 - The font packages are OFL-1.1, a licence outside AGENTS.md's code list (MIT, Apache-2.0, BSD, ISC); the issue's
   decision of 16 Dec 2026 chose them. The plan records the justification.
-- The production CSS grows by about 15 kB gzip (the fonts' `@font-face` rules); it is not JS and not in the budget.
+- The start-up stylesheet is 15.69 kB, 1.74 kB gzip, with the fonts' `@font-face` rules; font files are never inlined
+  into it (it was 15.08 kB gzip while six small subsets were inlined as base64). It is CSS, not in the JS budget.
 - jsdom paints nothing: the faces' look and the first paint are checked by hand only (§5, TESTSPEC section 35).
 
 ## 8. Sign-off
