@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.20 (the Home page, R-51) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.14 · DEVSPEC v0.20 · UISPEC v0.15
+**Status:** v0.21 (the Home page's review fixes) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.14 · DEVSPEC v0.21 · UISPEC v0.16
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -68,18 +68,18 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1196 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 215 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1198 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 292 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 27 | 315 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 123 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 124 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2382** |
+| **Total** | | **250** | **2386** |
 
 Checks outside Jest:
 
@@ -168,19 +168,21 @@ and concurrency above (section 12).
 
 Gates on the Home page (Git Issue #111, `specs/111-home-page`), on 2026-12-16, on the host (macOS, Node 22):
 `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) after the last code
-commit (`86f0926`, T015), all passing:
+commit of the review fixes (`c7a3e40`, T025), all passing:
 
 | Measure | Result |
 |---|---|
 | Test suites | 250 passed, 250 total |
-| Tests | 5655 passed, 5655 total |
-| Coverage (floor 80%) | statements 94.35%, branches 87.26%, functions 96.8%, lines 96.13% |
-| Initial JS | 138.40 kB gzip (budget 150 kB) |
+| Tests | 5660 passed, 5660 total |
+| Coverage (floor 80%) | statements 94.36%, branches 87.26%, functions 96.8%, lines 96.14% |
+| Initial JS | 138.39 kB gzip (budget 150 kB) |
 
 114 tests more than the design system's review run: four new spec files (`HomePage.spec.tsx`, `homeWords.spec.ts`,
 `http/home.spec.ts`, mock `home.spec.ts`), Home's URL in `a11y.spec.tsx` for each role, the new menu, breadcrumb and
 `createHttpApi.spec.ts` cases, and the per-file source scans for the new files. None removed; the landing tests now
-expect Home at `/`. The run before T015 (after `f109a6c`) passed the same steps with 5654 tests.
+expect Home at `/`. The review of PR #38 (T016 to T025) added 5 tests (4 blocks, and the empty path back as an
+`it.each` row) and removed none; the run before it, at `86f0926`, passed with 5655 tests, and the one before T015
+(after `f109a6c`) with 5654.
 
 Before that, the gates on the review fixes of the Curious Learning design system (Git Issue #112, `specs/112-design-system`, T013 to
 T023), on 2026-12-16, on the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
@@ -287,7 +289,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
 | `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
-| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail; `/` is the single crumb "Home" |
+| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail; `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
 | `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
@@ -304,7 +306,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/styling.spec.ts` | 7 | MUI only: no Tailwind, `cn()`, lucide or Radix; no former styling packages or files |
 | `src/app/fonts.spec.ts` | 8 | The design's stacks (Fira Sans, Jost on h1 to h3, JetBrains Mono with its ligatures off); exactly the expected weights imported in `src/main.tsx`, and `@fontsource` named in no other source file; the three `@fontsource` dependencies; no font host or own `@font-face` in any file (spec 112) |
 | `src/app/theme.spec.tsx` | 17 | Theme tokens, the design's light values and the derived dark ones, WCAG AA contrast in both (`primary.dark`, the secondary button and status labels on the page and the selected row included), the ring, field borders, outline and 0.7-dimmed busy button at 3:1, no menu palette, the attribute scheme selector, component overrides (supports R-46) |
-| `src/app/docs.spec.ts` | 7 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077) |
+| `src/app/docs.spec.ts` | 8 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077), with `/` as Home (Git Issue #111) |
 | `src/app/indexHtml.spec.ts` | 5 | Loading placeholder in `index.html`, product name in the tab title and README |
 | `src/app/startup.spec.ts` | 5 | Start-up import graph: declarative router, no screen-specific MUI component, Firebase SDK only behind `import()` |
 | `src/app/devServer.spec.ts` | 2 | Dev server on port 5712; `/api` and `/health` proxied to 5713 unless `CMS_API_PROXY_TARGET` is set |
@@ -382,9 +384,9 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 120 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
+- `src/shared/ui/` (23 files, 124 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
   `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
-  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 3, `textarea` 1, `toaster` 4,
+  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 4 (a cell as the row header), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 3.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
@@ -555,8 +557,8 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | File (`src/features/home/`) | Blocks | Checks |
 |---|---|---|
-| `components/HomePage.spec.tsx` | 14 | The heading, description and header links for every role with no data-changing button; loading; the failure with "Try again"; no languages; the four counts and their links; the attention list, each link's own name and href, nothing to attend to; the Publish card (live, rollback, next publish; nothing live, a running publish, the preview unavailable with the rest shown); the readiness table's cells in words, a long code on one line, every language retired; axe loaded, empty, and in the light and dark schemes (R-51, R-02, R-46) |
-| `model/homeWords.spec.ts` | 17 | `countCards` (the unread languages named), `attentionItems` (order, words, links, no publish item without one, a first publish, UI text gaps, a check without a reason, empty), `problemWords` for every code, `publishWords` (live, missing time and size, nothing live, running, nothing to publish, the preview unavailable), `readinessRows` (words for failed parts, English, left out of the audit, zero totals; percentages rounded down), `checksCell` |
+| `components/HomePage.spec.tsx` | 14 | The heading, description and header links for every role with no data-changing button; loading; the failure with "Try again"; no languages; the four counts and their links, each described by its number and note; the attention list, each link's own name and href, nothing to attend to; the Publish card (live, rollback, next publish; nothing live, a running publish, the preview unavailable with the rest shown); the readiness table's cells in words with the language as the row header, a long code on one line, every language retired; axe loaded, empty, and in the light and dark schemes (R-51, R-02, R-46) |
+| `model/homeWords.spec.ts` | 19 | `countCards` (the unread languages named), `attentionItems` (order, words, links, no publish item without one or while a publish runs, the app id in link names when a title repeats in a language, a first publish, UI text gaps, a check without a reason, empty), `problemWords` for every code, `publishWords` (live, missing time and size, nothing live, running, nothing to publish, the preview unavailable), `readinessRows` (words for failed parts, English, left out of the audit, zero totals; percentages rounded down, 29, 57 and 58 of 100 exact), `checksCell` |
 
 The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
 `breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`.
@@ -628,7 +630,7 @@ of these checks has a matching R-id.
 
 | Check | Procedure | When |
 |---|---|---|
-| Production smoke | `npm run smoke:prod`: mock-mode build, `vite preview` on 4179, headless Edge or Chrome; `/sign-in` heading, "Sign in as admin", Languages heading and the "Sections" navigation, at least one prefetch hint, no uncaught page errors | Before handing over a build (`README.md`); not in `verify` or CI |
+| Production smoke | `npm run smoke:prod`: mock-mode build, `vite preview` on 4179, headless Edge or Chrome; `/sign-in` heading, "Sign in as admin", the Home heading and the "Sections" navigation, at least one prefetch hint, no uncaught page errors | Before handing over a build (`README.md`); not in `verify` or CI |
 | Web image behaviour | `docs/deploy.md` steps: `caddy validate` and `caddy fmt --diff`, build and run read-only, wait for healthy, `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` (25 checks from 12 `check(` calls, some in loops; grep finds 13 because it also matches the definition), then `curl` spot checks | When the image or Caddyfile changes |
 | Feature walk-throughs | `specs/<###>/quickstart.md` (for example `specs/025-publish-history/quickstart.md`): `npm run dev` on the mock, sign in per role, follow the numbered steps | When a feature is built or reviewed |
 | Manual and exploratory checklists | Section "Manual & Exploratory Checklist" in each `specs/<###>/test-plan.md` (screen reader, visual, cross-browser). Spec 025's were run on the mock on 2026-12-11 (`specs/076-web-test-gates/manual-checks.md`): keyboard only, focus, the amber banner's and problems' contrast in light and dark (at least 6.24:1) and the 360px layout pass; a screen reader, "Show more revisions" (the mock has under a page) and the deployed test API were not run | Per feature, by hand |
@@ -681,3 +683,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — Section 7 (Git Issue #112): the design system's full run, 245 suites and 5457 tests; #110's run moves to the history.
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): the counts of the specs it changed and the new `inlineAsset.spec.ts` (246 files, 2336 blocks, 149 `it.each`), the section 9 to 11 and 23 rows, the size check's font rule, and section 7 with the full run (246 suites, 5541 tests); the first run moves to the history.
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
+- 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
