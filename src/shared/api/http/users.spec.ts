@@ -24,6 +24,8 @@ describe('HTTP users (US2)', () => {
         note: null,
         addedBy: 'admin@curiouslearning.org',
         createdAt: fx.T,
+        status: 'active',
+        deactivatedAt: null,
       },
     ])
   })

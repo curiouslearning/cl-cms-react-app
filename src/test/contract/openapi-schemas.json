@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at f158e78",
+  "source": "cl-cms-express-api docs/openapi.yaml at e5078d5",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -6700,7 +6700,9 @@
         "note",
         "addedBy",
         "autoAddManifest",
-        "createdAt"
+        "createdAt",
+        "status",
+        "deactivatedAt"
       ],
       "properties": {
         "id": {
@@ -6737,6 +6739,22 @@
         },
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "deactivated"
+          ],
+          "description": "`active` while on the allowlist; `deactivated` once removed (only `GET /api/users?status=deactivated|all` lists those)."
+        },
+        "deactivatedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the user was removed; null while active."
         }
       }
     }

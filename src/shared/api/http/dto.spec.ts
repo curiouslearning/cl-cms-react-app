@@ -141,11 +141,19 @@ describe('contract DTO decoders', () => {
       note: null,
       addedBy: 'admin@curiouslearning.org',
       createdAt: fx.T,
+      status: 'active',
+      deactivatedAt: null,
     })
+  })
+
+  it('reads a user without a status, from an API before #117, as active', () => {
+    const { status: _status, deactivatedAt: _at, ...older } = fx.deactivatedUserJson
+    expect(decode(dto.allowedUser, older)).toMatchObject({ status: 'active', deactivatedAt: null })
   })
 
   it.each<[string, Decoder<unknown>, unknown, string]>([
     ['a user without a stable id (spec 047)', dto.allowedUser, { ...fx.userJson, id: undefined }, '$.id'],
+    ['a user with an unknown status (#117)', dto.allowedUser, { ...fx.userJson, status: 'removed' }, '$.status'],
     ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],

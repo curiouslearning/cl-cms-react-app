@@ -80,6 +80,7 @@ const SCHEMA_OF: Readonly<Record<string, string | { readonly notAFixture: string
   tokenJson: 'McpToken',
   createdTokenJson: 'CreatedMcpToken',
   userJson: 'User',
+  deactivatedUserJson: 'User',
   phonemeJson: 'Phoneme',
   soundJson: 'Sound',
   graphemeJson: 'Grapheme',

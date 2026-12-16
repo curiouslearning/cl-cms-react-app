@@ -69,6 +69,8 @@ export function mockUsers(rt: MockRuntime): UsersApi {
           note: input.note.trim() || null,
           addedBy: rt.actor(),
           createdAt: rt.nowIso(),
+          status: 'active' as const,
+          deactivatedAt: null,
         }
         rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
         rt.db.users = [...rt.db.users, user]
@@ -91,7 +93,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (!user) throw notFound('User not found')
         if (email === rt.actor()) throw badRequest('You cannot remove yourself')
         rt.db.users = rt.db.users.filter((u) => u.email !== email)
-        rt.db.removedUsers = [...rt.db.removedUsers, user]
+        rt.db.removedUsers = [...rt.db.removedUsers, { ...user, status: 'deactivated', deactivatedAt: rt.nowIso() }]
         rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
       }),
   }

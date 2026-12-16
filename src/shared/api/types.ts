@@ -236,6 +236,9 @@ export interface CreatedToken {
   readonly record: McpToken
 }
 
+/** Whether a user can sign in (`active`) or was deactivated (#117). */
+export type UserStatus = 'active' | 'deactivated'
+
 export interface AllowedUser {
   /** Stable id (API spec 037-user-ids); a deactivated user who is added again keeps it. */
   readonly id: string
@@ -245,6 +248,10 @@ export interface AllowedUser {
   readonly addedBy: string | null
   /** When this allowlist entry was made (or made again). */
   readonly createdAt: string
+  /** A deactivated user keeps the role and note of their last entry (#117). */
+  readonly status: UserStatus
+  /** When the user was deactivated; null while active. */
+  readonly deactivatedAt: string | null
 }
 
 export interface NewAllowedUser {

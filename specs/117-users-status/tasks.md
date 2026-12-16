@@ -23,21 +23,24 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 [US1, US2] Client, mock and contract: `UserStatus` and `AllowedUser.status`, `deactivatedAt` in
-  `src/shared/api/types.ts`; the `allowedUser` decoder in `src/shared/api/http/dto.ts` (absent → `active`, null);
-  `list()` reads `GET /api/users?status=all` in `src/shared/api/http/users.ts`; the mock (`db.ts`, `seed.ts`,
-  `curation.ts`) lists active and deactivated users by email, a deactivation keeps the user with its time, a re-add
-  makes them active again; one deactivated user seeded; `userJson` in `src/test/contractFixtures.ts` and the snapshot
-  `src/test/contract/openapi-schemas.json` refreshed from the API branch. Specs first: `http/users.spec.ts`,
-  `http/dto.spec.ts`, `mock/curation.spec.ts`, `src/test/contractFixtures.spec.ts`.
+- [X] T001 [US1, US2] Client types, decoder, mock records and contract: `UserStatus` and `AllowedUser.status`,
+  `deactivatedAt` in `src/shared/api/types.ts`; the `allowedUser` decoder in `src/shared/api/http/dto.ts` (absent →
+  `active`, null); the mock's users carry both (`db.ts`, `seed.ts`, `curation.ts`: a deactivation keeps the time, a
+  re-add makes the user active again; one deactivated user seeded); `userJson` and a new `deactivatedUserJson` in
+  `src/test/contractFixtures.ts` and the snapshot `src/test/contract/openapi-schemas.json` refreshed from the API
+  branch. Who is listed does not change yet. Specs first: `http/dto.spec.ts`, `http/users.spec.ts`,
+  `src/test/contractFixtures.spec.ts`.
 
 ## Phase 2: User Stories 1 and 2 - Status on each row, Reactivate (P1)
 
-- [ ] T002 [US1, US2] `src/features/users/components/UsersPage.tsx`: a "Status" column (green "Active", grey
+- [ ] T002 [US1, US2] Every user listed, on the page: `list()` reads `GET /api/users?status=all`
+  (`src/shared/api/http/users.ts`) and the mock lists active and deactivated users by email (`curation.ts`);
+  `src/features/users/components/UsersPage.tsx`: a "Status" column (green "Active", grey
   "Deactivated" with the local time), card "All users", the "Add user" note, a deactivated row's role as text and its
   "Reactivate" (re-add with the row's role and note; "Reactivating…"; toast "Reactivated"; one change at a time across
-  Deactivate and Reactivate; focus to "All users" after). Specs first in `UsersPage.spec.tsx`, with a jest-axe check
-  with a deactivated row.
+  Deactivate and Reactivate; focus to "All users" after). Specs first in `http/users.spec.ts`, `mock/curation.spec.ts`
+  and `UsersPage.spec.tsx`, with a jest-axe check with a deactivated row. (One task, because listing deactivated users
+  without the status column and Reactivate would offer Deactivate on rows the API answers 404 for.)
 
 ## Phase 3: Documents (one commit each)
 

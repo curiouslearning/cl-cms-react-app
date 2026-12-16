@@ -40,7 +40,7 @@ sees every user, active or deactivated). R-02 (admin only) and R-46 (accessibili
 
 ### Session 2026-12-16 (analyze, answered by the agent)
 
-- Q: Every FR has a task? → A: FR-009 in T001; FR-001 to FR-008 in T002 (FR-008's jest-axe case with a deactivated
+- Q: Every FR has a task? → A: FR-009 in T001 (fields, decoder, mock records) and T002 (the `status=all` read and the mock's list); FR-001 to FR-008 in T002 (FR-008's jest-axe case with a deactivated
   row); the documents in T003 to T008. No contradiction with the living documents: UISPEC S29's "never shows
   deactivated users (the API does not return them)" and the "Add user" note are exactly what this change replaces
   (T005), and DEVSPEC section 23's "the page cannot list them" likewise (T004).
