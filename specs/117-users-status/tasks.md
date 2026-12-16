@@ -70,6 +70,13 @@ task and seen failing, then pass on the task's tree.
   the user) or Deactivate answers 404 (already deactivated), `UsersPage.tsx` shows the error and reloads the list, so
   the row shows the user's current status and the action that fits; any other failure leaves the row as it was, with
   no reload. Specs first in `UsersPage.spec.tsx`: the 409, the 404, and a 500-like failure with no reload.
+- [X] T012 Fix T002: Reactivate asks for confirmation (George's decision, 16 Dec 2026: always confirm), and focus
+  returns to the row. `UsersPage.tsx` asks with the shared confirm dialog: title `Reactivate user "<email>"?`, body
+  "They will be able to sign in again as <Role>.", a non-destructive "Reactivate" and "Cancel". After a successful
+  reactivation or deactivation focus goes to that row's action button once the list has reloaded (was: the "All
+  users" heading); a cancelled confirmation returns focus to the button that opened it. The Clarifications answer,
+  US1/US2, FR-004 to FR-006 and SC-002 in `spec.md` record the decision. Specs first in `UsersPage.spec.tsx`: the
+  dialog, cancel (both actions), the focus after each, and a jest-axe check with the dialog open.
 
 ## Dependencies
 

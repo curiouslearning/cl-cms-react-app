@@ -91,14 +91,32 @@ describe('UsersPage (US8)', () => {
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
   })
 
-  it('moves focus to the "All users" title once a user is deactivated (their button is replaced)', async () => {
+  it('returns focus to the row\'s action once a user is deactivated (the row stays) (Git Issue 117, review)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
-    await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'All users' })).toHaveFocus())
+    const reactivate = await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
+    await waitFor(() => expect(reactivate).toHaveFocus())
   })
+
+  it.each(['Deactivate reviewer@partner.org', 'Reactivate former@partner.org'])(
+    'sends nothing and returns focus to "%s" when its confirmation is cancelled (Git Issue 117, review)',
+    async (name) => {
+      const { api } = createMockApi({ signedInAs: 'admin' })
+      const add = jest.spyOn(api.users, 'add')
+      const remove = jest.spyOn(api.users, 'remove')
+      renderAppWithApi(api, { url: '/users' })
+      await (await region('All users')).findByRole('table')
+      const button = screen.getByRole('button', { name })
+      await userEvent.click(button)
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      await waitFor(() => expect(button).toHaveFocus())
+      expect(add).not.toHaveBeenCalled()
+      expect(remove).not.toHaveBeenCalled()
+    },
+  )
 
   it('lists deactivated users with their status in words and when, and their role as text (Git Issue 117, US1)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
@@ -117,6 +135,11 @@ describe('UsersPage (US8)', () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    // George's decision (16 Dec 2026): Reactivate always asks first, naming the user and the role it restores.
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reactivate user "former@partner.org"?' })
+    expect(dialog).toHaveTextContent('They will be able to sign in again as User.')
+    expect(controls.db.users.some((u) => u.email === 'former@partner.org')).toBe(false)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reactivate' }))
     expect(await within(screen.getByRole('status')).findByText('Reactivated')).toBeInTheDocument()
     expect(await rowOf('former@partner.org').findByText('Active')).toBeInTheDocument()
     expect(rowOf('former@partner.org').getByRole('combobox', { name: 'Role of former@partner.org' })).toHaveValue('user')
@@ -126,7 +149,8 @@ describe('UsersPage (US8)', () => {
       note: 'Former reviewer',
       status: 'active',
     })
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'All users' })).toHaveFocus())
+    // Focus goes back to the row's action, now Deactivate.
+    await waitFor(() => expect(rowOf('former@partner.org').getByRole('button', { name: 'Deactivate former@partner.org' })).toHaveFocus())
   })
 
   it('sends one reactivation at a time, and keeps the row deactivated when it fails (Git Issue 117, US2)', async () => {
@@ -136,6 +160,8 @@ describe('UsersPage (US8)', () => {
     renderAppWithApi(api, { url: '/users' })
     await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     const busy = rowOf('former@partner.org').getByRole('button', { name: 'Reactivating former@partner.org' })
     expect(busy).toHaveAttribute('aria-disabled', 'true')
     expect(busy).toHaveTextContent('Reactivating…')
@@ -161,7 +187,9 @@ describe('UsersPage (US8)', () => {
     const list = jest.spyOn(api.users, 'list').mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(original()))))
     const add = jest.spyOn(api.users, 'add')
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
     await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     // The add has answered but the list has not: the row still reads "Deactivated", and pressing again sends nothing.
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: /^Reactivat/ }))
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
@@ -201,6 +229,7 @@ describe('UsersPage (US8)', () => {
     controls.db.removedUsers = controls.db.removedUsers.filter((u) => u !== former)
     controls.db.users = [...controls.db.users, { ...former, status: 'active', deactivatedAt: null }]
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
     expect(await screen.findByText('former@partner.org is already on the allowlist')).toBeInTheDocument()
     expect(await rowOf('former@partner.org').findByRole('button', { name: 'Deactivate former@partner.org' })).toBeInTheDocument()
     expect(rowOf('former@partner.org').getByText('Active')).toBeInTheDocument()
@@ -238,6 +267,14 @@ describe('UsersPage (US8)', () => {
     const { container } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with the Reactivate confirmation open (Git Issue 117, review)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    await screen.findByRole('alertdialog', { name: 'Reactivate user "former@partner.org"?' })
+    expect(await axe(document.body)).toHaveNoViolations()
   })
 
   it('sends one add while one is in flight, however often "Add user" is pressed', async () => {

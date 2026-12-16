@@ -106,16 +106,18 @@ export function UsersPage() {
   const me = useCurrentUser().email
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
-  // After a deactivation or a reactivation the row's button is replaced: focus goes to the list's title at once (the
-  // list keeps showing while it reloads, so the title is there).
-  const title = useRef<HTMLHeadingElement>(null)
-  const [changes, setChanges] = useState(0)
-  const focused = useRef(0)
+  // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
+  // focus goes back to that row's action button.
+  const actions = useRef(new Map<string, HTMLButtonElement>())
+  const actionRef = (email: string) => (button: HTMLButtonElement | null) => {
+    if (button) actions.current.set(email, button)
+    else actions.current.delete(email)
+  }
+  const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
   useEffect(() => {
-    if (result.status !== 'ready' || focused.current === changes) return
-    focused.current = changes
-    title.current?.focus()
-  }, [result.status, changes])
+    if (result.status !== 'ready' || !changed) return
+    actions.current.get(changed.email)?.focus()
+  }, [result.status, changed])
 
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
     try {
@@ -149,23 +151,36 @@ export function UsersPage() {
       changing.current = false
     }
   }
-  // Reactivating re-adds the email with the role and note the row shows: the API brings back the same account (Git Issue 117).
   const reactivate = async (user: AllowedUser) => {
     if (changing.current) return
     changing.current = true
+    try {
+      await confirmAndReactivate(user)
+    } finally {
+      changing.current = false
+    }
+  }
+  // Reactivating re-adds the email with the role and note the row shows: the API brings back the same account (Git Issue
+  // 117). It asks first, like Deactivate (George's decision, 16 Dec 2026).
+  const confirmAndReactivate = async (user: AllowedUser) => {
+    const ok = await confirm({
+      title: `Reactivate user "${user.email}"?`,
+      description: `They will be able to sign in again as ${roleLabel(user.role)}.`,
+      confirmLabel: 'Reactivate',
+    })
+    if (!ok) return
     setBusy(user.email)
     try {
       await api.users.add({ email: user.email, note: user.note ?? '', role: user.role })
       toast.show('Reactivated')
-      setChanges((n) => n + 1)
       // Awaited, so the guard holds until the row shows the new status: a second press before that sends nothing.
       await result.reload()
+      setChanged({ email: user.email })
     } catch (e) {
       toast.show(errorMessage(e), 'error')
       await reloadIfStale(e)
     } finally {
       setBusy(null)
-      changing.current = false
     }
   }
   const confirmAndDeactivate = async (user: AllowedUser) => {
@@ -180,8 +195,8 @@ export function UsersPage() {
     try {
       await api.users.remove(user.email)
       toast.show('Deactivated')
-      setChanges((n) => n + 1)
       await result.reload()
+      setChanged({ email: user.email })
     } catch (e) {
       toast.show(errorMessage(e), 'error')
       await reloadIfStale(e)
@@ -195,9 +210,7 @@ export function UsersPage() {
       <PageHeader title="Users" />
       <AddUserCard onAdded={result.reload} />
       <Card aria-label="All users">
-        <CardTitle ref={title} tabIndex={-1}>
-          All users
-        </CardTitle>
+        <CardTitle>All users</CardTitle>
         {result.status === 'ready' ? (
           <Table>
             <TableHeader>
@@ -259,6 +272,7 @@ export function UsersPage() {
                       <Button
                         variant="outline"
                         size="sm"
+                        ref={actionRef(u.email)}
                         aria-label={busy === u.email ? `Reactivating ${u.email}` : `Reactivate ${u.email}`}
                         aria-disabled={busy !== null || undefined}
                         onClick={() => void reactivate(u)}
@@ -269,6 +283,7 @@ export function UsersPage() {
                       <Button
                         variant="destructive"
                         size="sm"
+                        ref={actionRef(u.email)}
                         aria-label={busy === u.email ? `Deactivating ${u.email}` : `Deactivate ${u.email}`}
                         aria-disabled={busy !== null || undefined}
                         onClick={() => void deactivate(u)}

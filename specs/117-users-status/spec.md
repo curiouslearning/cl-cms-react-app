@@ -21,8 +21,10 @@ sees every user, active or deactivated). R-02 (admin only) and R-46 (accessibili
 
 ### Session 2026-12-16 (clarify, answered by the agent from the issue, the code and the living documents)
 
-- Q: Does "Reactivate" ask for confirmation first? → A: **No.** It is not destructive, it is undone by "Deactivate"
-  (which does ask), and it is what the admin pressed the row's button for. One press, then "Reactivated".
+- Q: Does "Reactivate" ask for confirmation first? → A: **Yes, always** (George's decision, 16 Dec 2026, after the
+  independent review of #39; the agent had first answered no). Like Deactivate, it asks: title `Reactivate user
+  "<email>"?`, body "They will be able to sign in again as <Role>.", a non-destructive "Reactivate" button and
+  "Cancel". Cancel sends nothing and returns focus to the row's "Reactivate".
 - Q: Which role and note does a reactivated user get? → A: **The ones the row shows**, the user's last entry (the API
   keeps them on the deactivated row). The client re-adds the email (`POST /api/users`, which brings back the same
   account) with that role and note. To bring someone back with another role, the admin changes it on the active row
@@ -70,7 +72,7 @@ the others "Active".
 1. **Given** active users and one deactivated user, **When** the page opens, **Then** every user is listed, each row
    shows "Active" or "Deactivated", and the deactivated row shows when it was deactivated.
 2. **Given** an admin deactivates a user, **When** the deactivation answers, **Then** the user stays in the list,
-   now "Deactivated", and focus moves to the list's heading.
+   now "Deactivated", and focus returns to the row's action (now "Reactivate").
 3. **Given** a deactivated row, **Then** its role is shown as text, not as a select (a deactivated user's role cannot
    be changed), and it offers "Reactivate" instead of "Deactivate".
 
@@ -78,18 +80,20 @@ the others "Active".
 
 ### User Story 2 - Bring a deactivated user back from the row (Priority: P1)
 
-The admin presses "Reactivate" on a deactivated row. The same account comes back (same id and history), with the role
-and note it had, and the row reads "Active" again.
+The admin presses "Reactivate" on a deactivated row and confirms. The same account comes back (same id and history),
+with the role and note it had, and the row reads "Active" again.
 
 **Why this priority**: the issue asks for it; until now the admin had to type the email into "Add user".
 
-**Independent Test**: reactivate a deactivated user: "Reactivated" shows, the row reads "Active" with the same role,
+**Independent Test**: reactivate a deactivated user and confirm: "Reactivated" shows, the row reads "Active" with the same role,
 and the account's id is unchanged.
 
 **Acceptance Scenarios**:
 
-1. **Given** a deactivated user, **When** the admin presses "Reactivate", **Then** "Reactivated" shows and the row is
-   "Active" with the role and note it had and the same id.
+1. **Given** a deactivated user, **When** the admin presses "Reactivate", **Then** a confirmation names the user and
+   the role it restores; **When** they confirm, **Then** "Reactivated" shows, the row is "Active" with the role and
+   note it had and the same id, and focus returns to the row's action (now "Deactivate"). Cancel sends nothing and
+   returns focus to "Reactivate".
 2. **Given** a reactivation in flight, **When** "Reactivate" (or "Deactivate") is pressed again, **Then** nothing more
    is sent; the busy row reads "Reactivating…".
 3. **Given** the reactivation fails, **When** it answers, **Then** the error shows as a toast and the row stays
@@ -113,11 +117,12 @@ and the account's id is unchanged.
   it alone. A deactivated row MUST also show when the user was deactivated.
 - **FR-003**: A deactivated row MUST show the role as text and offer "Reactivate"; an active row keeps the role select
   and "Deactivate"; the admin's own row keeps the role as text and "You".
-- **FR-004**: "Reactivate" MUST bring back the same account with the role and note the row shows, then show
-  "Reactivated" and the row as "Active".
-- **FR-005**: One deactivation or reactivation at a time: from the press (after the confirmation for Deactivate) to the
-  answer, the busy row's button says "Deactivating…" or "Reactivating…" and every row action is `aria-disabled`.
-- **FR-006**: After a deactivation or a reactivation, focus MUST move to the list's heading.
+- **FR-004**: "Reactivate" MUST ask for confirmation (naming the user and the role it restores), then bring back the
+  same account with the role and note the row shows, then show "Reactivated" and the row as "Active".
+- **FR-005**: One deactivation or reactivation at a time: from the press (after the confirmation) until the list has
+  reloaded, the busy row's button says "Deactivating…" or "Reactivating…" and every row action is `aria-disabled`.
+- **FR-006**: After a deactivation or a reactivation, focus MUST return to that row's action button (the row stays);
+  after a cancelled confirmation, to the button that opened it.
 - **FR-007**: The "Add user" card's note MUST no longer say deactivated users are not listed; it says they stay listed
   and can be reactivated from their row.
 - **FR-008**: The page MUST pass the `jest-axe` check with deactivated rows present, and use theme tokens only.
@@ -134,8 +139,8 @@ and the account's id is unchanged.
 
 - **SC-001**: An admin can tell, for every person who was ever given access, whether they can sign in now, from one
   page, without typing anything.
-- **SC-002**: Bringing a deactivated person back takes one press on their row (was: typing their email, role and note
-  into "Add user").
+- **SC-002**: Bringing a deactivated person back takes one press on their row and a confirmation (was: typing their
+  email, role and note into "Add user").
 - **SC-003**: Every status is readable without colour (words on each row), and the page has no `jest-axe` violation.
 
 ## Assumptions
