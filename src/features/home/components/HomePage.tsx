@@ -8,6 +8,9 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
+import { countCards } from '../model/homeWords'
+import { HomeCounts } from './HomeCounts'
+
 /**
  * Git Issue 111 (R-51): what needs attention across the language library, games and the next publish, in one read
  * (`GET /api/home/summary`). Read only, for every role: every action happens on the page a link opens.
@@ -57,5 +60,5 @@ function HomeContent({ summary }: { readonly summary: HomeSummary }) {
       </Muted>
     )
   }
-  return null
+  return <HomeCounts cards={countCards(summary)} />
 }

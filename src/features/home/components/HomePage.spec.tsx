@@ -91,3 +91,24 @@ describe('HomePage: the page (Git Issue 111, US5)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('HomePage: the four counts (Git Issue 111, US2)', () => {
+  it('shows each count with its note, linked to the page that holds it', async () => {
+    render({ summary: FIXTURE })
+    await loaded()
+    const counts = within(screen.getByRole('list', { name: 'Counts' }))
+    const items = counts.getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Languages42 active · 1 in setup · 1 retired',
+      "Library items missing audio41Hausa not counted: its library couldn't be read",
+      'UI text not yet approved7Strings missing, in draft or out of date',
+      "Apps that can't be published1Switched on in an active language, with a problem",
+    ])
+    expect(counts.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Languages', '/languages'],
+      ['Library items missing audio', '/library'],
+      ['UI text not yet approved', '/ui-text?tab=audit'],
+      ["Apps that can't be published", '/publish'],
+    ])
+  })
+})

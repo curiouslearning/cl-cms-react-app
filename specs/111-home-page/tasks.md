@@ -69,7 +69,7 @@ the breadcrumb.
 
 ## Phase 3: User Story 2 - The four counts (P1)
 
-- [ ] T004 [US2] Show the four counts with their notes and links (`model/homeWords.ts` `countCards`,
+- [X] T004 [US2] Show the four counts with their notes and links (`model/homeWords.ts` `countCards`,
   `components/HomeCounts.tsx`); a language whose library couldn't be read is said in the missing-audio note. Tests:
   `model/homeWords.spec.ts`, `components/HomePage.spec.tsx`.
 
