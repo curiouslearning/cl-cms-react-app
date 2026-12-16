@@ -63,6 +63,38 @@ describe('the light/dark switch (spec 112, US4)', () => {
     expect(scheme()).toBe('dark')
   })
 
+  it('follows an operating system in dark mode while "Match the system" is chosen', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      const { select } = await appearance()
+      expect(select).toHaveValue('system')
+      expect(scheme()).toBe('dark')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('shows "Match the system", and still switches, when the device refuses to read the stored choice', async () => {
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    })
+    const { select } = await appearance()
+    expect(select).toHaveValue('system')
+    await userEvent.selectOptions(select, 'Dark')
+    expect(select).toHaveValue('dark')
+    expect(scheme()).toBe('dark')
+  })
+
   it('is in the top bar on every page, those with their own language picker too', async () => {
     await appearance('/library')
   })
