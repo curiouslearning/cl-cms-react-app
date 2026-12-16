@@ -97,7 +97,7 @@ the breadcrumb.
 
 - [X] T008 PRD: R-51 delivered by the new `home` feature (section 4 table and range), trace targets, version, change
   log, in `docs/specs/PRD.md`.
-- [ ] T009 DEVSPEC: route `/` and the menu (sections 7, 7.1), `CmsApi.home` (8.1, 8.6), a new section for the Home
+- [X] T009 DEVSPEC: route `/` and the menu (sections 7, 7.1), `CmsApi.home` (8.1, 8.6), a new section for the Home
   page, the mock (27), in `docs/specs/DEVSPEC.md`.
 - [ ] T010 UISPEC: a new screen S35 Home (states, parts, wording), the sidebar and breadcrumb (3.2, 3.3), the
   redirects (6.2), the visibility matrix (9), in `docs/specs/UISPEC.md`.

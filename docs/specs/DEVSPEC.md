@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.19 (the design system's review fixes) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.13 (R-01…R-49) · UISPEC v0.14 · TESTSPEC v0.19
+**Status:** v0.20 (the Home page, R-51) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.14 (R-01…R-51) · UISPEC v0.15 · TESTSPEC v0.20
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -65,7 +65,7 @@ src/
   test/                  Jest environment, setup, render helpers, fakes
 ```
 
-Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`,
+Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
 `library`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted
 `manifests`.
 
@@ -201,7 +201,7 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
      `/`; `unavailable` → `ServerUnavailable`.
 6. Once signed in, the lazy `SignedInShell` mounts: `ToastProvider`, `ConfirmProvider`, `CurrentLanguageProvider`
    (section 11), then `AppLayout` with the side navigation, top bar and the section outlet. It schedules the idle prefetch (section 3.4).
-7. `/` redirects to `/languages`.
+7. `/` shows Home (section 7.3); it no longer redirects to `/languages` (Git Issue #111).
 
 ### 5.1 Session changes after start-up
 
@@ -247,7 +247,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Path | Component (feature) | Guard |
 |---|---|---|
 | `/sign-in` | `SignInPage` (auth) | `RedirectIfSignedIn` |
-| `/` | redirect to `/languages` (replace) | session |
+| `/` | `HomePage` (home), section 7.3 | All |
 | `/languages` | `LanguagesPage` (languages) | All |
 | `/languages/new` | `LanguageForm`, a page of its own | editor |
 | `/languages/:code/edit` | `LanguageForm`, a page of its own | editor |
@@ -287,13 +287,16 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 
 | Group | Items (path) | Visible to |
 |---|---|---|
+| Home (no label shown: `labelled: false`) | Home (`/`) | All |
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
 
-A group with no visible item is dropped. Manifests has no item. The breadcrumb picks the item whose path is the
-longest whole-segment prefix of the current path; an unknown path shows only "Not found". Below the `md` breakpoint
+A group with no visible item is dropped. Manifests has no item. The sidebar shows the Home group's one link above
+the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
+is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
+an unknown path shows only "Not found". Below the `md` breakpoint
 the sidebar becomes a modal drawer that closes on every route change and when the window widens.
 
 ### 7.2 Colour scheme (spec 112)
@@ -307,21 +310,46 @@ refuses to write, MUI ignores the error and the mode still changes for the visit
 has its own `prefers-color-scheme` rule, since no script has run yet. No inline script is needed: the attribute is set
 in a layout effect on the first render, before the first paint.
 
+### 7.3 Home page (R-51)
+
+`src/features/home`, at `/`, every role, read only (Git Issue #111). A lazy section like the others
+(`lazyPages.ts`, `sectionLoaders.ts`, prefetch key `/`).
+
+- One read, `home.summary()` (`GET /api/home/summary`, API DEVSPEC section 38), through `useAsync`: the loading
+  state, then the reason with "Try again: load the home page" on failure.
+- The page's words come from `model/homeWords.ts` (pure): `countCards`, `attentionItems` (with `problemWords` for an
+  app's problems), `publishWords`, `readinessRows` and `checksCell`. Home keeps its own words for app problems and
+  language status rather than importing the languages or publish features' internals.
+- With no languages at all (the three status counts are zero), one line pointing to Languages replaces the parts;
+  the header's links "Upload content" and "Go to Publish" stay. Nothing on the page changes data.
+- The links: the counts open `/languages`, `/library`, `/ui-text?tab=audit` and `/publish`; an app that can't be
+  published opens `/languages/<code>`; a short or failed check opens
+  `/inventory/requirements/language-assets?language=<code>`; a UI text gap opens `/ui-text?tab=audit`; the publish
+  item and "See the preview" open `/publish`; a readiness row's name opens `/languages/<code>`. Each item's link
+  has an `aria-label` that starts with its visible text and names its item.
+- Failed parts are said in words, never left blank: a row whose `library` is null, `failed` containing `checks`,
+  `uiText` null (English is the source language; another language is not in the audit), zero totals, the preview
+  unavailable (`pending` null, with `pendingError`'s message), nothing live (`live` null), and a live revision
+  without its time or summary. An item's language that the rows don't list shows its code. Percentages round down.
+- The readiness bars repeat the percentage beside them, so they are hidden from assistive technology
+  (`aria-hidden`); they use `info.main` on `rowDivider`.
+
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 23 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
 fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a committed snapshot of that contract's
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
-rewrites from an API checkout (spec 076; refreshed for Git Issue #110 from the API at `98c013e`, whose `Error` enum
-lists every code the API sends, so no fixture's code is set aside). The check derives its list from the fixture module's exports through a name-to-schema map,
+rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the API at `f158e78`, which adds `HomeSummary` and
+`HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
+set aside). The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
@@ -393,6 +421,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
@@ -859,7 +888,10 @@ API's spec 043; the mock's library snapshots leave UI text out. The activity lib
 is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
 `child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
-for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044).
+for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044). The Home
+summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
+audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
+the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -1005,3 +1037,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — Bernhard Cena — Contract snapshot (Git Issue #110): section 8.1 names the snapshot's new source, the API at `98c013e`, whose `Error` enum lists every code the API sends, so the fixture check sets no code aside.
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the stack lists the three `@fontsource` packages, start-up says `ThemeProvider` takes `noSsr`, new section 7.2 describes the attribute colour scheme and the Appearance select, and the test table and section 29 follow (self-hosted fonts, one focus ring).
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
+- 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
