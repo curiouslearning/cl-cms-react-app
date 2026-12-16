@@ -110,6 +110,11 @@ describe('HomePage: the four counts (Git Issue 111, US2)', () => {
       ['UI text not yet approved', '/ui-text?tab=audit'],
       ["Apps that can't be published", '/publish'],
     ])
+    // The number and its note describe the link, so a screen reader announces the count with it.
+    expect(counts.getByRole('link', { name: 'Languages' })).toHaveAccessibleDescription('4 2 active · 1 in setup · 1 retired')
+    expect(counts.getByRole('link', { name: "Apps that can't be published" })).toHaveAccessibleDescription(
+      '1 Switched on in an active language, with a problem',
+    )
   })
 })
 

@@ -82,6 +82,9 @@ task and seen failing, then pass on the task's tree.
   new `rowHeader` prop on the shared `TableCell` (other tables unchanged). Tests: `src/shared/ui/table.spec.tsx`,
   `components/HomePage.spec.tsx`.
 
+- [X] T022 Fix T004 (review 7): each count link has `aria-describedby` pointing at its number and note, so the count
+  is announced with the label. Test: `components/HomePage.spec.tsx`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
