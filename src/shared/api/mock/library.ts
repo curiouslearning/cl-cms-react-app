@@ -401,7 +401,7 @@ function forReader<T extends { readonly createdBy: string | null }>(rt: MockRunt
   return rt.user?.role === 'contributor' ? { ...snapshot, createdBy: null } : snapshot
 }
 
-/** A language's items and those missing audio, per type (the library summary's counts; Git Issue #111 reads them too). */
+/** A language's items and those missing audio, per type (the library summary's counts; Git Issue 111 reads them too). */
 export function libraryCounts(db: MockDb, language: string): LibrarySummary['counts'] {
   const count = (type: AssetType) => {
     const list = entries(db, language, type)

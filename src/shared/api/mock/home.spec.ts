@@ -12,7 +12,7 @@ const rule = (key: string, minCount: number): RequirementRule => ({
   validations: [],
 })
 
-describe('mock home summary (Git Issue #111, API DEVSPEC section 38)', () => {
+describe('mock home summary (Git Issue 111, API DEVSPEC section 38)', () => {
   it('counts the languages by status and lists every language that is not retired, in code order', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'contributor' })
     const summary = await api.home.summary()

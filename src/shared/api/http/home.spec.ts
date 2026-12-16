@@ -10,7 +10,7 @@ const setup = (routes: Parameters<typeof fakeFetch>[0]) => {
   return { fake, home: httpHome(createTransport({ baseUrl: '', fetch: fake.fetch })) }
 }
 
-describe('HTTP home summary (Git Issue #111)', () => {
+describe('HTTP home summary (Git Issue 111)', () => {
   it('reads the summary from GET /api/home/summary, field for field, failed parts and null parts included', async () => {
     const { home, fake } = setup({ 'GET /api/home/summary': { json: homeSummaryJson } })
     await expect(home.summary()).resolves.toEqual(homeSummaryJson)

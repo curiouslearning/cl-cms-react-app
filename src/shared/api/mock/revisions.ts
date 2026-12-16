@@ -41,7 +41,7 @@ function toRevision({ error: _error, ...revision }: RevisionListItem): Revision 
   return revision
 }
 
-/** The live revision: the published one with the highest number (Git Issue #111 reads it too). */
+/** The live revision: the published one with the highest number (Git Issue 111 reads it too). */
 export function liveOf(db: MockDb): RevisionListItem | null {
   return db.revisions.list.reduce<RevisionListItem | null>(
     (best, r) => (r.state === 'published' && (best === null || r.number > best.number) ? r : best),
@@ -120,7 +120,7 @@ function filesOf(number: number, apps: readonly MockRevisionApp[]) {
  * game in production; a language counts when it is Active and has one. Publishing is instant; a test sets `running`,
  * `nextFailure` or a staged `preview` to see the other outcomes.
  */
-/** What a publish now would change (spec 025), or the staged preview; Git Issue #111 reads it too. */
+/** What a publish now would change (spec 025), or the staged preview; Git Issue 111 reads it too. */
 export function previewOf(db: MockDb): RevisionPreview {
   if (db.revisions.preview) return db.revisions.preview
   const live = liveOf(db)

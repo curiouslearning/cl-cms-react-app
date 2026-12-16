@@ -1666,7 +1666,7 @@ export interface ActivityLangDetail {
 }
 
 /*
- * Git Issue #111 (R-51): the Home page summary, `GET /api/home/summary` (the API's `src/features/home/home.types.ts`,
+ * Git Issue 111 (R-51): the Home page summary, `GET /api/home/summary` (the API's `src/features/home/home.types.ts`,
  * DEVSPEC section 38). A read model: nothing here is stored.
  */
 

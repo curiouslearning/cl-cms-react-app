@@ -437,7 +437,7 @@ export const revisionPreviewJson = {
   ],
 }
 
-/** Git Issue #111: `GET /api/home/summary`, with a failed part, a language the audit leaves out and a rollback live. */
+/** Git Issue 111: `GET /api/home/summary`, with a failed part, a language the audit leaves out and a rollback live. */
 export const homeSummaryJson = {
   counts: { languages: { draft: 1, active: 2, retired: 1 }, missingAudio: 41, uiTextNotApproved: 7, appsThatCannotPublish: 1 },
   attention: {

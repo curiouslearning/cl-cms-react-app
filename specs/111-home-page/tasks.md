@@ -46,6 +46,12 @@ task and seen failing, then pass on the task's tree.
     `src/test/contract/openapi-schemas.json` from the API's `develop` (research R6).
   - Tests: new `http/home.spec.ts` and `mock/home.spec.ts`; `contractFixtures.spec.ts` maps the fixture.
 
+### Fixes
+
+- [X] T014 Fix T001: no issue number that reads as a hex colour in source files. `styling.spec.ts` refuses
+  `#` and three to eight hex digits after a quote or space, so " #111" and " #126" in comments failed it; the comments
+  say "Git Issue 111" and "126".
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and

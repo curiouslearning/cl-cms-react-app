@@ -56,7 +56,7 @@ const summary = object({
   ),
 })
 
-/** Git Issue #111 (R-51): the Home page's one read (cl-cms-express-api `GET /api/home/summary`). */
+/** Git Issue 111 (R-51): the Home page's one read (cl-cms-express-api `GET /api/home/summary`). */
 export function httpHome(transport: Transport): HomeApi {
   return { summary: () => transport.request('GET', '/api/home/summary', summary) }
 }

@@ -111,7 +111,7 @@ function planImport(db: MockDb, entries: readonly [string, string][]) {
   return { report, rest }
 }
 
-/** The UI text audit (Git Issue #43; Git Issue #111 reads it too): every language but English and retired ones, in code order. */
+/** The UI text audit (Git Issue #43; Git Issue 111 reads it too): every language but English and retired ones, in code order. */
 export function uiTextAudit(db: MockDb): UiTextAudit {
   const english = englishInOrder(db)
   const languages = db.languages

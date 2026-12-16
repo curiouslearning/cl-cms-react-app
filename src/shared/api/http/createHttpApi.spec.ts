@@ -198,7 +198,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['activityLibrary.tree', 'GET /api/activity-library', (a) => a.activityLibrary.tree()],
   ['activityLibrary.engine', 'GET /api/activity-library/wg', (a) => a.activityLibrary.engine('wg')],
   ['activityLibrary.language', 'GET /api/activity-library/wg/languages/sw', (a) => a.activityLibrary.language('wg', 'sw', null)],
-  // Git Issue #111: the Home page summary.
+  // Git Issue 111: the Home page summary.
   ['home.summary', 'GET /api/home/summary', (a) => a.home.summary()],
 ]
 

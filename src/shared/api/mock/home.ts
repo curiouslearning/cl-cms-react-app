@@ -39,7 +39,7 @@ function countOf(status: LanguageAppCheckStatus): keyof HomeCheckCounts {
 }
 
 /**
- * Git Issue #111: the Home page summary, built as the API's section 38 builds it, from the mock's languages, library,
+ * Git Issue 111: the Home page summary, built as the API's section 38 builds it, from the mock's languages, library,
  * UI text audit, language apps, the requirements lists' checks and revisions. The mock never fails a part, so `failed`
  * is always empty and the preview is always there.
  */
@@ -135,7 +135,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
   }
 }
 
-/** Git Issue #111 (R-51): `GET /api/home/summary`, in memory, for every signed-in role. */
+/** Git Issue 111 (R-51): `GET /api/home/summary`, in memory, for every signed-in role. */
 export function mockHome(rt: MockRuntime, lists: MockRequirementLists): HomeApi {
   return { summary: () => rt.call('signed-in', () => summaryOf(rt.db, lists)) }
 }
