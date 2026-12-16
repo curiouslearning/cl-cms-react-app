@@ -436,3 +436,59 @@ export const revisionPreviewJson = {
     { langCode: 'es', appId: 'w::es', problem: { code: 'missing-icon', pack: { id: 'p4', kind: 'lang', version: 2 } } },
   ],
 }
+
+/** Git Issue 111: `GET /api/home/summary`, with a failed part, a language the audit leaves out and a rollback live. */
+export const homeSummaryJson = {
+  counts: { languages: { draft: 1, active: 2, retired: 1 }, missingAudio: 41, uiTextNotApproved: 7, appsThatCannotPublish: 1 },
+  attention: {
+    appProblems: [
+      {
+        langCode: 'ha',
+        appId: 'story-reader:the-cat::ha',
+        title: 'The Cat',
+        problems: [
+          { code: 'missing-book-pack', bookSlug: 'the-cat' },
+          { code: 'missing-icon', pack: { id: 'p9', kind: 'lang', version: 3 } },
+        ],
+      },
+    ],
+    shortChecks: [
+      { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster', status: 'blocking', message: null },
+      { langCode: 'ha', appId: 'sight-words::ha', title: 'Sight Words', status: 'check-failed', message: 'The library check of this language could not run; the error is in the server log' },
+    ],
+    uiText: [{ langCode: 'ha', displayName: 'Hausa', missing: 5, outOfDate: 2 }],
+  },
+  publish: {
+    live: { number: 41, publishedAt: T, publishedBy: 'editor@curiouslearning.org', rollbackOf: 39, summary: { languageCount: 2, appCount: 5 } },
+    running: null,
+    pending: {
+      comparedTo: { number: 41, rollbackOf: 39 },
+      summary: { languageCount: 2, appCount: 6 },
+      anythingToPublish: true,
+      changes: [{ langCode: 'sw', change: 'changed', reason: null, apps: 1 }],
+    },
+    pendingError: null,
+  },
+  languages: [
+    {
+      code: 'en',
+      displayName: 'English',
+      status: 'active',
+      library: { items: 120, missingAudio: 0 },
+      uiText: null,
+      apps: { published: 3, total: 3 },
+      checks: { complete: 3, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 0 },
+      failed: [],
+    },
+    {
+      code: 'ha',
+      displayName: 'Hausa',
+      status: 'draft',
+      library: null,
+      uiText: { total: 20, approved: 13, draft: 0, missing: 5, outOfDate: 2 },
+      apps: { published: 0, total: 2 },
+      checks: { complete: 0, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 1 },
+      failed: ['library', 'checks'],
+    },
+  ],
+}

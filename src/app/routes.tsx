@@ -12,6 +12,7 @@ import {
   AppFormPage,
   AppListPage,
   ContentFormPage,
+  HomePage,
   InventoryPage,
   LanguageAssetsPage,
   LanguageForm,
@@ -37,7 +38,8 @@ import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 /** The sections, shown inside the signed-in layout. */
 function sectionRoutes(): RouteObject[] {
   return [
-    { index: true, element: <Navigate to="/languages" replace /> },
+    // Git Issue 111 (R-51): Home, what needs attention, opens at `/` (it used to redirect to `/languages`).
+    { index: true, element: <HomePage /> },
     { path: 'languages', element: <LanguagesPage /> },
     // Spec 077 (US3): the add and edit forms are pages of their own, not children drawn under the list, so each address
     // has one page heading (the form's, or "Not authorized").

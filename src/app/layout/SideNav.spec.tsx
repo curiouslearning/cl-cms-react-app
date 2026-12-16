@@ -21,6 +21,24 @@ async function shell(role: Role, url = '/languages') {
 }
 
 describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
+  it.each(['admin', 'user', 'contributor'] as const)('puts Home first for a %s, in a list with no group label (Git Issue 111)', async (role) => {
+    await shell(role)
+    const home = nav().getByRole('list', { name: 'Home' })
+    expect(home).toHaveTextContent(/^Home$/)
+    expect(nav().getAllByRole('link')[0]).toHaveAttribute('href', '/')
+    // No group label is shown for Home: the only text "Home" in the menu is its link.
+    expect(nav().getAllByText('Home')).toHaveLength(1)
+  })
+
+  it('marks Home current only at the root address (Git Issue 111)', async () => {
+    const { unmount } = await shell('user', '/')
+    expect(nav().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(nav().getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page')).toHaveLength(1)
+    unmount()
+    await shell('user', '/languages')
+    expect(nav().getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  })
+
   it('groups a user\'s links under the group labels and collapses "Advanced"', async () => {
     await shell('user')
     expect(nav().getByRole('list', { name: 'Language library' })).toHaveTextContent('LanguagesLibraryUI text')
@@ -36,7 +54,7 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(nav().getByText('Language library')).toBeVisible()
     expect(nav().queryByText('Review')).not.toBeInTheDocument()
     const hrefs = nav().queryAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/languages', '/library', '/ui-text', '/activity-library', '/apps', '/inventory', '/upload', '/publish'])
+    expect(hrefs).toEqual(['/', '/languages', '/library', '/ui-text', '/activity-library', '/apps', '/inventory', '/upload', '/publish'])
   })
 
   it.each(['admin', 'user', 'contributor'] as const)('shows exactly the links navItemsFor gives a %s (Advanced opened)', async (role) => {

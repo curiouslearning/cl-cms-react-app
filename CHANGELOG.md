@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Home: what needs attention** ([spec](specs/111-home-page/spec.md), Git Issue #111): a new page at `/`, first in
+  the menu for every role, where the CMS now starts (`/` used to open Languages). In one read it shows four counts
+  (languages by status, library items missing audio, UI text not yet approved, apps that can't be published), a
+  "Needs attention" list (changes waiting to be published, each app that can't be published and why, library checks
+  that are short or couldn't run, languages with UI text missing or out of date), each with a link to the page that
+  fixes it, a Publish card (what is live, a publish under way, what a publish now would do) and a language readiness
+  table. Read only. A part the server couldn't read is said in words, never left blank.
+
 - **Light and dark switch** ([spec](specs/112-design-system/spec.md), Git Issue #112): an "Appearance" select in the
   top bar of every signed-in page, with "Match the system" (the default), "Light" and "Dark". A choice applies at
   once and is remembered on the device; a remembered choice applies from the first paint.

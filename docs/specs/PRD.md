@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.13 (trace targets for the design system's review) · **Last updated:** 2026-12-16
-**Trace targets:** DEVSPEC v0.19 · UISPEC v0.14 · TESTSPEC v0.19
+**Status:** v0.14 (R-51, the Home page) · **Last updated:** 2026-12-16
+**Trace targets:** DEVSPEC v0.20 · UISPEC v0.15 · TESTSPEC v0.20
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-49) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-51) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -80,6 +80,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-47 | UI text: the app's English file, translations, recordings | `ui-text` |
 | R-48 | UI text review (draft, out of date, approved) and audit | `ui-text` |
 | R-49 | A language's UI text file for the app, to download | `ui-text` |
+| R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -91,6 +92,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   language, also one with no versions of it yet (limiting it to the pickable languages is the implementation's
   choice). Versions and activation, editing, dry runs and import (R-26), and a language's asset set (R-28), stay on
   the requirements screens (`requirements`), kept as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15).
+- R-51: the Home page (Git Issue #111) shows the API's summary read only; the "manifest failing its cross-check" row
+  waits for the Manifests page (#116).
 
 ## 5. Requirements with no web part
 
@@ -108,6 +111,7 @@ Notes on what is partly built in the web app, as found while writing these specs
 | R-42 | Who and when recorded on writes |
 | R-44 | PostgreSQL with reversible, expand/contract migrations |
 | R-45 | Operability (health, rate limits, logs, shutdown, CI deploy to test) |
+| R-50 | Copy an environment's content into an empty environment (export, load, verify) |
 
 R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
 until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
@@ -149,3 +153,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-15 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's note records that the three requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15), so #75's open question is settled.
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.18, UISPEC v0.13 and TESTSPEC v0.18, which take the Curious Learning design system; no requirement changes.
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.19, UISPEC v0.14 and TESTSPEC v0.19, which take the design system's review fixes; no requirement changes.
+- 2026-12-16 — George Dzavashvili — R-51 (the Home page, Git Issue #111) delivered by the new `home` feature; R-50 (content copy, API only) listed with the requirements that have no web part; trace targets DEVSPEC v0.20, UISPEC v0.15 and TESTSPEC v0.20.

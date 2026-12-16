@@ -94,11 +94,10 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/sign-in` · `/` (Home, where the CMS starts) · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
 `/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
 `/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
-`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). `/` goes to
-`/languages`. The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
+`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
 with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
 language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;
 `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit` and `/users` for admins.
@@ -142,7 +141,7 @@ language chosen in the header's picker. The `/new` and `/edit` addresses of lang
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
-| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
+| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Home in the installed Edge or Chrome |
 
 ## Project structure (feature-driven)
 
@@ -216,7 +215,7 @@ and secrets, and the web image are in [docs/deploy.md](docs/deploy.md)
 
 `npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
 Microsoft Edge (or Google Chrome) headless through `playwright-core`: `/sign-in` must show its heading, signing in as
-admin must load the signed-in shell and Languages, and the page must report no uncaught errors. It is not part of
+admin must load the signed-in shell and Home, and the page must report no uncaught errors. It is not part of
 `npm run verify` (it needs a desktop browser); run it before handing over a build. It catches failures only a real
 browser running the built files shows, such as the chunk cycle that once crashed the production build.
 

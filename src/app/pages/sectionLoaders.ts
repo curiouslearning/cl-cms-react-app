@@ -12,3 +12,5 @@ export const loadApps = () => import('@/features/apps')
 export const loadActivityLibrary = () => import('@/features/activity-library')
 // Game asset requirements: versions, the editor and language assets (Git Issue #75).
 export const loadRequirements = () => import('@/features/requirements')
+// Git Issue 111: Home, what needs attention.
+export const loadHome = () => import('@/features/home')

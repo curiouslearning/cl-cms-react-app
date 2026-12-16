@@ -60,5 +60,11 @@ describe('the README describes the app as it is (spec 077, US6)', () => {
     const readme = read('README.md')
     for (const route of ['/:code', '/library', '/ui-text', '/inventory/requirements']) expect(readme).toContain(`\`${route}\``)
   })
+
+  it('says `/` opens Home, not Languages (Git Issue 111)', () => {
+    const readme = read('README.md')
+    expect(readme).toContain('`/` (Home')
+    expect(readme.replace(/\s+/g, ' ')).not.toContain('`/` goes to `/languages`')
+  })
 })
 

@@ -17,6 +17,7 @@ export interface ManifestChunk {
 /** Prefetch keys and the source module (project-relative) whose lazy chunk they warm. */
 export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   confirm: 'src/shared/ui/confirm-dialog.tsx',
+  '/': 'src/features/home/index.ts',
   '/languages': 'src/features/languages/index.ts',
   '/library': 'src/features/library/index.ts',
   '/ui-text': 'src/features/ui-text/index.ts',

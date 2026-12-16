@@ -1,4 +1,5 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
+import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import KeyOutlined from '@mui/icons-material/KeyOutlined'
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
@@ -27,6 +28,7 @@ export const SIDEBAR_WIDTH = 264
 
 /** One decorative icon per section, keyed by path (kept here so the navigation model stays pure TypeScript). */
 const ICONS: Record<string, SvgIconComponent> = {
+  '/': HomeOutlined,
   '/languages': TranslateOutlined,
   '/library': SortByAlphaOutlined,
   '/apps': SportsEsportsOutlined,
@@ -70,6 +72,8 @@ function NavItemLink({ item, onNavigate }: { readonly item: NavItem; readonly on
       <Box
         component={NavLink}
         to={item.path}
+        // Home (`/`) is current only at the root address, never on the pages under it.
+        end={item.path === '/'}
         onClick={choose}
         sx={{
           display: 'flex',
@@ -192,7 +196,9 @@ export function SideNavContent({ footer, onNavigate }: { readonly footer?: React
           </Box>
         </Box>
         {navGroupsFor(user.role).map((group) =>
-          group.collapsible ? (
+          group.labelled === false ? (
+            <ItemList key={group.id} items={group.items} label={group.label} onNavigate={onNavigate} />
+          ) : group.collapsible ? (
             <DisclosureGroup key={group.id} group={group} onNavigate={onNavigate} />
           ) : (
             <PlainGroup key={group.id} group={group} onNavigate={onNavigate} />

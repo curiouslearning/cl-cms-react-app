@@ -1664,3 +1664,134 @@ export interface ActivityLangDetail {
   /** The library check of the app in the language; null when the language is unknown or has no app entry. */
   readonly library: LanguageAppAssetCheck | null
 }
+
+/*
+ * Git Issue 111 (R-51): the Home page summary, `GET /api/home/summary` (the API's `src/features/home/home.types.ts`,
+ * DEVSPEC section 38). A read model: nothing here is stored.
+ */
+
+/** The four numbers at the top of the Home page. */
+export interface HomeCounts {
+  readonly languages: Readonly<Record<LanguageStatus, number>>
+  /** Library items (the five game types) without a recording, over the languages that are not retired. */
+  readonly missingAudio: number
+  /** UI text strings missing, draft or out of date, over the UI text audit's languages. */
+  readonly uiTextNotApproved: number
+  /** Apps switched on in an Active language that have at least one problem. */
+  readonly appsThatCannotPublish: number
+}
+
+/** An app switched on in an Active language that cannot be published, and why. */
+export interface HomeAppProblem {
+  readonly langCode: string
+  readonly appId: string
+  readonly title: string
+  readonly problems: readonly AppProblem[]
+}
+
+/** A visible app whose library check is short (`blocking`) or could not run (`check-failed`). */
+export interface HomeShortCheck {
+  readonly langCode: string
+  readonly appId: string
+  readonly title: string
+  readonly status: 'blocking' | 'check-failed'
+  /** Why the check could not run; null otherwise. */
+  readonly message: string | null
+}
+
+/** A language with UI text strings missing or out of date. */
+export interface HomeUiTextGap {
+  readonly langCode: string
+  readonly displayName: string
+  readonly missing: number
+  readonly outOfDate: number
+}
+
+export interface HomeAttention {
+  readonly appProblems: readonly HomeAppProblem[]
+  readonly shortChecks: readonly HomeShortCheck[]
+  readonly uiText: readonly HomeUiTextGap[]
+}
+
+/** The live revision as the publish card shows it. */
+export interface HomeLiveRevision {
+  readonly number: number
+  /** When the Publish (or rollback) finished. */
+  readonly publishedAt: string | null
+  /** The email of the person who started it. */
+  readonly publishedBy: string
+  readonly rollbackOf: number | null
+  readonly summary: RevisionSummary | null
+}
+
+export interface HomeRunningPublish {
+  readonly number: number
+  readonly startedBy: string
+  readonly startedAt: string
+}
+
+/** One language a Publish now would add, drop or change, with the number of its app changes. */
+export interface HomePendingChange {
+  readonly langCode: string
+  readonly change: RevisionChangeKind
+  readonly reason: RevisionDropReason | null
+  readonly apps: number
+}
+
+export interface HomePending {
+  readonly comparedTo: { readonly number: number; readonly rollbackOf: number | null } | null
+  readonly summary: RevisionSummary
+  readonly anythingToPublish: boolean
+  readonly changes: readonly HomePendingChange[]
+}
+
+export interface HomePublish {
+  readonly live: HomeLiveRevision | null
+  readonly running: HomeRunningPublish | null
+  /** Null when the preview failed with an API error; `pendingError` says why. */
+  readonly pending: HomePending | null
+  readonly pendingError: { readonly code: string; readonly message: string } | null
+}
+
+/** The number of a language's visible apps' checks in each status. */
+export interface HomeCheckCounts {
+  readonly complete: number
+  readonly warnings: number
+  readonly blocking: number
+  readonly noRequirements: number
+  readonly checkFailed: number
+}
+
+/** A part of a language's row that could not be read (the error is in the server log). */
+export type HomeLanguagePart = 'library' | 'checks'
+export const HOME_LANGUAGE_PARTS: readonly HomeLanguagePart[] = ['library', 'checks']
+
+/** One row of the language readiness table: a language that is not retired. */
+export interface HomeLanguageReadiness {
+  readonly code: string
+  readonly displayName: string
+  readonly status: LanguageStatus
+  /** Null when the language's library summary could not be read (`failed` names `library`). */
+  readonly library: { readonly items: number; readonly missingAudio: number } | null
+  /** Null for English (the source) and any language the UI text audit leaves out. */
+  readonly uiText: {
+    readonly total: number
+    readonly approved: number
+    readonly draft: number
+    readonly missing: number
+    readonly outOfDate: number
+  } | null
+  /** `published`: apps in the language's file of the live revision; `total`: its apps that are not removed. */
+  readonly apps: { readonly published: number; readonly total: number }
+  /** When `failed` names `checks`, the visible apps are counted as `checkFailed`. */
+  readonly checks: HomeCheckCounts
+  readonly failed: readonly HomeLanguagePart[]
+}
+
+/** `GET /api/home/summary`. */
+export interface HomeSummary {
+  readonly counts: HomeCounts
+  readonly attention: HomeAttention
+  readonly publish: HomePublish
+  readonly languages: readonly HomeLanguageReadiness[]
+}

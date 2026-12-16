@@ -5,6 +5,7 @@ import { httpActivityLibrary } from './activityLibrary'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGraphemes } from './graphemes'
+import { httpHome } from './home'
 import { httpLanguages } from './languages'
 import { httpLibrary } from './library'
 import { httpPhonemes } from './phonemes'
@@ -65,5 +66,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     revisions: httpRevisions(transport),
     languageApps: httpLanguageApps(transport),
     activityLibrary: httpActivityLibrary(transport),
+    home: httpHome(transport),
   }
 }

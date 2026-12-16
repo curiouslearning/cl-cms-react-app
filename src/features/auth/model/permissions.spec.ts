@@ -29,6 +29,7 @@ describe('permissions', () => {
   it('shows Users only to admins, under the labels a content editor knows (spec 015, R9)', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
     expect(labels('admin')).toEqual([
+      'Home',
       'Languages',
       'Library',
       'UI text',
@@ -41,7 +42,7 @@ describe('permissions', () => {
       'Users',
     ])
     expect(labels('user')).not.toContain('Users')
-    expect(labels('contributor')).toHaveLength(9)
+    expect(labels('contributor')).toHaveLength(10)
   })
 })
 
@@ -56,13 +57,16 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
     navGroupsFor(role).map((g) => [g.label, g.items.map((i) => i.label)] as const)
 
   it('declares the groups in a fixed order', () => {
-    expect(NAV_GROUPS.map((g) => g.id)).toEqual(['language-library', 'games', 'release', 'advanced'])
-    expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Language library', 'Games', 'Release', 'Advanced'])
+    expect(NAV_GROUPS.map((g) => g.id)).toEqual(['home', 'language-library', 'games', 'release', 'advanced'])
+    expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Home', 'Language library', 'Games', 'Release', 'Advanced'])
+    // Git Issue 111: the Home group shows no label; its one link says it.
+    expect(NAV_GROUPS.filter((g) => g.labelled === false).map((g) => g.id)).toEqual(['home'])
     expect(NAV_GROUPS.filter((g) => g.collapsible).map((g) => g.id)).toEqual(['advanced'])
   })
 
   it('groups an admin\'s links', () => {
     expect(view('admin')).toEqual([
+      ['Home', ['Home']],
       ['Language library', ['Languages', 'Library', 'UI text']],
       ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
       ['Release', ['Publish']],
@@ -71,8 +75,8 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
   })
 
   it('drops Users for a non-admin, and keeps the group while it still has a link', () => {
-    expect(view('user')[3]).toEqual(['Advanced', ['MCP & developer tools']])
-    expect(view('contributor')[3]).toEqual(['Advanced', ['MCP & developer tools']])
+    expect(view('user')[4]).toEqual(['Advanced', ['MCP & developer tools']])
+    expect(view('contributor')[4]).toEqual(['Advanced', ['MCP & developer tools']])
   })
 
   it.each(ROLES)('lists every link navItemsFor gives %s, once, and no group without links', (role) => {

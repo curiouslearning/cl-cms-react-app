@@ -16,10 +16,10 @@ describe('App shell and routing (US1)', () => {
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
   })
 
-  it('opens the Languages section at the root address', async () => {
+  it('opens Home at the root address, without a redirect (Git Issue 111)', async () => {
     const { router } = renderApp({ url: '/', signedInAs: 'admin' })
-    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('navigates by address and marks the current section', async () => {
@@ -182,8 +182,8 @@ describe('Keyboard-only main flows (US4)', () => {
     const { router } = renderApp()
     await tabTo(user, await screen.findByRole('button', { name: 'Sign in as admin' }))
     await user.keyboard('{Enter}')
-    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('moves between sections with the keyboard and marks the current one', async () => {

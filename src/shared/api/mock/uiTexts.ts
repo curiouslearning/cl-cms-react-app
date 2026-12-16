@@ -1,5 +1,5 @@
 import type { UiTextsApi } from '../CmsApi'
-import type { UiText, UiTextAuditLanguage, UiTextImport, UiTextState, UiTextStrings } from '../types'
+import type { UiText, UiTextAudit, UiTextAuditLanguage, UiTextImport, UiTextState, UiTextStrings } from '../types'
 import { findLanguage, newUuid, type MockDb, type UiTextRecord } from './db'
 import { conflict, listLanguage, requireLanguage, withUpload } from './lexicon'
 import { badRequest, notFound, type MockRuntime } from './runtime'
@@ -109,6 +109,30 @@ function planImport(db: MockDb, entries: readonly [string, string][]) {
   const notInFile = rest.map((t) => ({ uiKey: t.uiKey, text: t.text }))
   const report: UiTextImport = { languageCode: SOURCE, total: entries.length, added, changed, unchanged, notInFile, applied: false }
   return { report, rest }
+}
+
+/** The UI text audit (Git Issue #43; Git Issue 111 reads it too): every language but English and retired ones, in code order. */
+export function uiTextAudit(db: MockDb): UiTextAudit {
+  const english = englishInOrder(db)
+  const languages = db.languages
+    .filter((l) => l.code !== SOURCE && l.status !== 'retired')
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+  return {
+    sourceLanguage: SOURCE,
+    total: english.length,
+    languages: languages.map((language): UiTextAuditLanguage => {
+      const own = new Map(db.uiTexts.filter((t) => t.languageCode === language.code).map((t) => [t.uiKey, t]))
+      const counts = { missing: 0, draft: 0, outOfDate: 0, approved: 0 }
+      const keys = { missing: [] as string[], draft: [] as string[], outOfDate: [] as string[] }
+      english.forEach((source) => {
+        const translation = own.get(source.uiKey)
+        const state = translation ? (stateOf(db, translation) ?? 'draft') : 'missing'
+        counts[state] += 1
+        if (state !== 'approved') keys[state].push(source.uiKey)
+      })
+      return { languageCode: language.code, displayName: language.displayName, counts, keys }
+    }),
+  }
 }
 
 export function mockUiTexts(rt: MockRuntime): UiTextsApi {
@@ -233,29 +257,7 @@ export function mockUiTexts(rt: MockRuntime): UiTextsApi {
         record.sourceText = source.text
         return toUiText(rt.db, record)
       }),
-    audit: () =>
-      rt.call('signed-in', () => {
-        const english = englishInOrder(rt.db)
-        const languages = rt.db.languages
-          .filter((l) => l.code !== SOURCE && l.status !== 'retired')
-          .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
-        return {
-          sourceLanguage: SOURCE,
-          total: english.length,
-          languages: languages.map((language): UiTextAuditLanguage => {
-            const own = new Map(rt.db.uiTexts.filter((t) => t.languageCode === language.code).map((t) => [t.uiKey, t]))
-            const counts = { missing: 0, draft: 0, outOfDate: 0, approved: 0 }
-            const keys = { missing: [] as string[], draft: [] as string[], outOfDate: [] as string[] }
-            english.forEach((source) => {
-              const translation = own.get(source.uiKey)
-              const state = translation ? (stateOf(rt.db, translation) ?? 'draft') : 'missing'
-              counts[state] += 1
-              if (state !== 'approved') keys[state].push(source.uiKey)
-            })
-            return { languageCode: language.code, displayName: language.displayName, counts, keys }
-          }),
-        }
-      }),
+    audit: () => rt.call('signed-in', () => uiTextAudit(rt.db)),
     exportFile: (languageCode) =>
       rt.call('signed-in', () => {
         if (!findLanguage(rt.db, languageCode)) throw badRequest(`language: Unknown language "${languageCode}"`)

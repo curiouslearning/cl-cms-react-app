@@ -32,6 +32,8 @@ async function sectionReady(title: string) {
 }
 
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
+  // Git Issue 111: Home, what needs attention.
+  ['/', 'Home'],
   ['/languages', 'Languages'],
   // Spec 024: a language's page (Apps tab).
   ['/languages/sw', 'Swahili'],
