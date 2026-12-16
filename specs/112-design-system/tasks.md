@@ -108,7 +108,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
   hover shade); status labels on the page and on `selectedRow`; the `aria-disabled` button dimmed to 0.7 at 3:1
   (review nit 5).
 - [X] T018 `src/shared/ui/button.tsx`: the dimmed-button comment quotes the current palette's ratios (review nit 6).
-- [ ] T019 [US1] `fonts.spec.ts`: `src/main.tsx`'s `@fontsource` imports are exactly the expected weights, and no
+- [X] T019 [US1] `fonts.spec.ts`: `src/main.tsx`'s `@fontsource` imports are exactly the expected weights, and no
   other source file names `@fontsource` (review nit 7).
 - [ ] T020 `PreviewDialog.tsx`: the console's "Waiting for the game to boot…" line is not italic, as no italic mono
   face is loaded (review nit 8). Test first in `PreviewDialog.spec.tsx`.

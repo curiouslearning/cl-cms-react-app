@@ -54,9 +54,17 @@ describe('fonts are the design faces, self-hosted (spec 112, US1)', () => {
     expect(theme.typography.mono.fontVariantLigatures).toBe('none')
   })
 
-  it('loads the weights the theme uses from the packages, in the entry module', () => {
+  it('loads exactly the weights the theme uses from the packages, in the entry module', () => {
     const entry = readFileSync(join(root, 'src/main.tsx'), 'utf8')
-    for (const weight of WEIGHTS) expect(entry).toContain(`import '${weight}'`)
+    const imported = [...entry.matchAll(/^import ['"](@fontsource\/[^'"]+)['"]/gm)].map((match) => match[1])
+    expect(imported).toEqual(WEIGHTS)
+    expect(entry.match(/@fontsource/g)).toHaveLength(WEIGHTS.length)
+  })
+
+  it('loads fonts nowhere else: no other source file names @fontsource', () => {
+    const others = FILES.filter((file) => file !== 'src/main.tsx' && !/\.spec\.tsx?$/.test(file))
+    expect(others).toContain('src/app/theme.ts')
+    expect(others.filter((file) => readFileSync(join(root, file), 'utf8').includes('@fontsource'))).toEqual([])
   })
 
   it('depends on the three font packages', () => {
