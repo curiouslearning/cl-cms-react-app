@@ -48,6 +48,15 @@ describe('narrow screens: the navigation drawer (spec 015, US2 scenarios 8 and 9
     expect(drawer).toContainElement(document.activeElement as HTMLElement)
   })
 
+  it('is the light menu of the design, on paper (spec 112, US3)', async () => {
+    await shell()
+    await userEvent.click(menuButton())
+    // The dialog is the drawer's paper itself.
+    const drawer = await screen.findByRole('dialog', { name: 'Navigation menu' })
+    expect(getComputedStyle(drawer).backgroundColor).toBe('var(--mui-palette-background-paper)')
+    expect(getComputedStyle(drawer).color).toBe('var(--mui-palette-text-primary)')
+  })
+
   it('closes on Escape and returns focus to the menu button', async () => {
     await shell()
     await userEvent.click(menuButton())

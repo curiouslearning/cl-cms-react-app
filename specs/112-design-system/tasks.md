@@ -46,7 +46,7 @@ missing tokens or control), then implements until green.
 
 ## Phase 3: User Story 3 - the shell as on the canvas (P2)
 
-- [ ] T004 [US3] Light menu, user card, drawer and top bar. Specs first: `SideNav.spec.tsx` (the sidebar on paper with
+- [X] T004 [US3] Light menu, user card, drawer and top bar. Specs first: `SideNav.spec.tsx` (the sidebar on paper with
   a right border; the current item on `selectedRow` with `primary.main` text and icon and a 3px `primary.main` bar;
   the brand block as text), `SidebarUserCard.spec.tsx` (the card on `background.default`, initials on `primary.main`,
   "Sign out" outlined in `primary.main`), `focus.spec.tsx` (one ring, `primary.main`, everywhere: no sidebar ring),

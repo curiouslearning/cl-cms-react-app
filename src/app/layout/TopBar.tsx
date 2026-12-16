@@ -51,7 +51,7 @@ export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => 
             key={`${String(index)}-${crumb}`}
             component="span"
             {...(index === crumbs.length - 1 ? { 'aria-current': 'page' as const } : {})}
-            sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 600 : 400 }}
+            sx={{ fontSize: '0.8125rem', color: index === crumbs.length - 1 ? 'text.primary' : 'text.secondary', fontWeight: index === crumbs.length - 1 ? 700 : 400 }}
           >
             {crumb}
           </Box>

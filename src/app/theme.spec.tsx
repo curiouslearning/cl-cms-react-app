@@ -96,24 +96,7 @@ function pairs(scheme: Scheme): [string, string, string, number][] {
     [`status ${tone}: error text on its tint`, p.error.main, p.status[tone].bg, AA_TEXT],
     [`status ${tone}: primary link on its tint`, p.primary.main, p.status[tone].bg, AA_TEXT],
   ])
-  const sb = p.sidebar
-  const sidebar: [string, string, string, number][] = [
-    ['sidebar text on sidebar', sb.text, sb.bg, AA_TEXT],
-    ['sidebar strong text on sidebar', sb.textStrong, sb.bg, AA_TEXT],
-    ['sidebar strong text on the current item', sb.textStrong, sb.active, AA_TEXT],
-    ['sidebar muted on sidebar', sb.muted, sb.bg, AA_TEXT],
-    ['sidebar muted on the user card', sb.muted, sb.card, AA_TEXT],
-    ['sidebar text on the user card', sb.text, sb.card, AA_TEXT],
-    ['sidebar strong text on the user card', sb.textStrong, sb.card, AA_TEXT],
-    ['avatar initials on the avatar', sb.textStrong, sb.avatar, AA_TEXT],
-    ['accent icon on the current item', sb.accent, sb.active, AA_UI],
-    ['accent icon on sidebar', sb.accent, sb.bg, AA_UI],
-    ['sidebar focus ring on sidebar', sb.accent, sb.bg, AA_UI],
-    ['sidebar focus ring on the user card', sb.accent, sb.card, AA_UI],
-    ['sidebar focus ring on the current item', sb.accent, sb.active, AA_UI],
-    ['brand glyph on the brand tile', sb.brandGlyph, sb.brand, AA_UI],
-  ]
-  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses, ...sidebar]
+  return [...onSurfaces, ...filled, ...states, ...focus, ...bordered, ...statuses]
 }
 
 describe('theme (US4, FR-003, FR-004)', () => {
@@ -133,6 +116,13 @@ describe('theme (US4, FR-003, FR-004)', () => {
     expect(getComputedStyle(screen.getByText('raised')).backgroundImage).toBe('none')
   })
 
+  it('has no palette of its own for the menu: it uses the page\'s tokens (spec 112, US3)', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(palettes[scheme]).not.toHaveProperty('sidebar')
+      expect(theme.colorSchemes[scheme]?.palette).not.toHaveProperty('sidebar')
+    }
+  })
+
   it('defines both color schemes and switches them with the OS preference', () => {
     expect(theme).toHaveProperty('colorSchemes.light.palette.success.main', palettes.light.success.main)
     expect(theme).toHaveProperty('colorSchemes.dark.palette.success.main', palettes.dark.success.main)
@@ -148,7 +138,6 @@ describe('theme (US4, FR-003, FR-004)', () => {
       expect(p?.selectedRow).toBe(palettes[scheme].selectedRow)
       expect(p?.info.main).toBe(palettes[scheme].info.main)
       expect(p?.status.green.bg).toBe(palettes[scheme].status.green.bg)
-      expect(p?.sidebar.bg).toBe(palettes[scheme].sidebar.bg)
     }
     expect(theme.shape.cardRadius).toBe(16)
     expect(theme.shape.borderRadius).toBe(8)

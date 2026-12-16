@@ -17,19 +17,6 @@ declare module '@mui/material/styles' {
     bg: string
     fg: string
   }
-  interface SidebarColors {
-    bg: string
-    text: string
-    textStrong: string
-    muted: string
-    active: string
-    accent: string
-    card: string
-    avatar: string
-    divider: string
-    brand: string
-    brandGlyph: string
-  }
   interface Palette {
     /** Button and chip border. */
     outline: string
@@ -38,7 +25,6 @@ declare module '@mui/material/styles' {
     rowDivider: string
     selectedRow: string
     status: Record<'green' | 'purple' | 'grey' | 'red' | 'amber' | 'blue', StatusColors>
-    sidebar: SidebarColors
   }
   interface PaletteOptions {
     outline?: string
@@ -46,7 +32,6 @@ declare module '@mui/material/styles' {
     rowDivider?: string
     selectedRow?: string
     status?: Palette['status']
-    sidebar?: SidebarColors
   }
   interface TypographyVariants {
     /** Ids, snapshot names and code: the monospace stack. */
@@ -110,19 +95,6 @@ export const palettes = {
       // Teal, as the canvas's info notices and "In setup" chips.
       blue: { bg: '#E8F6F5', fg: '#176560' },
     },
-    sidebar: {
-      bg: '#1C1E21',
-      text: '#C9CCD1',
-      textStrong: '#FFFFFF',
-      muted: '#8B9098',
-      active: '#2E3238',
-      accent: '#FF8A5C',
-      card: '#26292D',
-      avatar: '#3A3E44',
-      divider: '#2E3136',
-      brand: '#FF6B35',
-      brandGlyph: '#1C1E21',
-    },
   },
   dark: {
     // Derived from the design (spec 112; the design defines a light theme only): its magenta, yellow and teal lightened
@@ -151,19 +123,6 @@ export const palettes = {
       red: { bg: '#3D1B18', fg: '#FF9F96' },
       amber: { bg: '#3A2D0E', fg: '#F4BF3B' },
       blue: { bg: '#123432', fg: '#6FD0C8' },
-    },
-    sidebar: {
-      bg: '#0E0F11',
-      text: '#C9CCD1',
-      textStrong: '#FFFFFF',
-      muted: '#8B9098',
-      active: '#2E3238',
-      accent: '#FF8A5C',
-      card: '#1A1C1F',
-      avatar: '#3A3E44',
-      divider: '#2E3136',
-      brand: '#FF6B35',
-      brandGlyph: '#0E0F11',
     },
   },
 } as const
@@ -265,12 +224,12 @@ export const theme = createTheme({
         }),
       },
     },
-    // The temporary navigation drawer is the sidebar (spec 015): it takes the sidebar's colours.
+    // The temporary navigation drawer is the sidebar (spec 015): the light menu of the design, on paper (spec 112).
     MuiDrawer: {
       styleOverrides: {
         paper: ({ theme }) => ({
-          backgroundColor: theme.vars.palette.sidebar.bg,
-          color: theme.vars.palette.sidebar.text,
+          backgroundColor: theme.vars.palette.background.paper,
+          color: theme.vars.palette.text.primary,
           backgroundImage: 'none',
         }),
       },
