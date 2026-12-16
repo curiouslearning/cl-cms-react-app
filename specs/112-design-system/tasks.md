@@ -77,7 +77,7 @@ Living documents and change log (one commit each):
 - [X] T009 `docs/specs/TESTSPEC.md`: the counts of the specs this branch changed and added (recounted by grep), the
   totals; the manual check list (fonts and the switch in a real browser); version, date, trace targets, change log.
   Section 7 follows the full run.
-- [ ] T010 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
+- [X] T010 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
   change log.
 - [ ] T011 `CHANGELOG.md`: an entry under `[Unreleased]` (Added: the switch, the fonts and the three dependencies;
   Changed: the palette, type, shape and shell) with a link to this folder.
