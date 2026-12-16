@@ -50,7 +50,7 @@ task and seen failing, then pass on the task's tree.
 
 - [X] T003 PRD: R-03's row says the page lists deactivated users and reactivates them, trace targets, version, change
   log, in `docs/specs/PRD.md`.
-- [ ] T004 DEVSPEC: section 23 (the list with `status=all`, the fields and their absence, Reactivate) and the mock,
+- [X] T004 DEVSPEC: section 23 (the list with `status=all`, the fields and their absence, Reactivate) and the mock,
   in `docs/specs/DEVSPEC.md`.
 - [ ] T005 UISPEC: S29 (status column, "All users", the note, Reactivate, acceptance criteria), in
   `docs/specs/UISPEC.md`.

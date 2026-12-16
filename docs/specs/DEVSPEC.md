@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.21 (the Home page's review fixes) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.14 (R-01…R-51) · UISPEC v0.16 · TESTSPEC v0.21
+**Status:** v0.22 (deactivated users listed) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.15 (R-01…R-51) · UISPEC v0.17 · TESTSPEC v0.22
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -839,24 +839,31 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 
 `src/features/users`. `/users`, admins only.
 
-- `GET /api/users`; add with email, note and role (`POST /api/users`); change role in place
+- `GET /api/users?status=all` (every user, active and deactivated, by email; Git Issue #117); add with email, note and role (`POST /api/users`); change role in place
   (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); deactivate with
   a confirmation (`DELETE /api/users/:email`). Users are addressed by email.
 - Roles are shown in words by `roleLabel` (`src/features/auth/model/permissions.ts`): "Admin", "User", "Contributor",
   here and on the sidebar's account card; the values sent stay `admin`, `user`, `contributor`.
 - Every `AllowedUser` carries the stable `id` and `createdAt` of the contract's `User` (v0.4.0); the decoder refuses an
   answer without them. Rows are keyed by `id`; the page does not show it (`specs/047-user-deactivation`).
-- Removing a user deactivates them (API spec 037-user-ids): they leave the list and can no longer sign in, but the
-  account and its id stay. Adding the email again brings back the same account; adding an active email answers 409,
-  shown as a toast. The API does not return deactivated users, so the page cannot list them; the "Add user" card says
-  so.
+- Every `AllowedUser` also carries `status` (`active` or `deactivated`) and `deactivatedAt` (null while active) from
+  the contract's `User` (Git Issue #117, `specs/117-users-status`). An API from before #117 leaves both out and ignores
+  `status=all`: the decoder then reads the user as `active` with no time, so the page lists the active users as before.
+  An unknown `status` is refused.
+- Removing a user deactivates them (API spec 037-user-ids): they can no longer sign in, but the account and its id
+  stay, and they stay in the list as "Deactivated" with the time (Git Issue #117). A deactivated row shows its role as
+  text and a "Reactivate" button, which calls `users.add` with the row's email, role and note: the API (and the mock)
+  bring back the same account. Adding the email through "Add user" still does the same with the form's role and note;
+  adding an active email answers 409, shown as a toast. The "Add user" card says deactivated users stay listed.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
-  to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
+  to `db.removedUsers` with `status: 'deactivated'` and the time, `list()` answers both by email, the seed has one
+  deactivated user (`former@partner.org`), a re-add restores the old id as `active`, and unknown or deactivated emails answer 404 (an admin removing
   themselves, or changing their own role away from admin, 400).
-- The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add and
-  one deactivation at a time (a ref guard; "Add user" is `aria-disabled` while adding; once a deactivation is
-  confirmed its button reads "Deactivating…" and every Deactivate is `aria-disabled` until the answer). After an add the form resets
-  (role `user`); after a deactivation focus moves to the "Allowed users" heading.
+- The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add, and
+  one deactivation or reactivation, at a time (ref guards; "Add user" is `aria-disabled` while adding; once a
+  deactivation is confirmed, or a reactivation pressed, its button reads "Deactivating…" or "Reactivating…" and every
+  row action is `aria-disabled` until the answer). After an add the form resets (role `user`); after a deactivation or
+  a reactivation focus moves to the "All users" heading.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1043,3 +1050,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
 - 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users.
