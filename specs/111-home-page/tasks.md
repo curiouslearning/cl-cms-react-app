@@ -85,6 +85,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T022 Fix T004 (review 7): each count link has `aria-describedby` pointing at its number and note, so the count
   is announced with the label. Test: `components/HomePage.spec.tsx`.
 
+- [X] T023 Fix T001 (review 8): a comment in `src/shared/api/mock/home.ts` says the mock's Language assets answers no
+  app checks while Home's mock does, so the two disagree in mock mode (the requirements mock is not reworked).
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
