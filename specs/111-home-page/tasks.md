@@ -52,6 +52,10 @@ task and seen failing, then pass on the task's tree.
   `#` and three to eight hex digits after a quote or space, so " #111" and " #126" in comments failed it; the comments
   say "Git Issue 111" and "126".
 
+- [X] T015 Fix T007: a long language code (for example `haitian-creole`) broke one letter per line in the readiness
+  table, as the shared `Code` may break anywhere; the code now stays on one line and the name wraps instead (found
+  in the browser check against the mock). Test: `components/HomePage.spec.tsx`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and

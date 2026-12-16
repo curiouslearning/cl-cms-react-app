@@ -210,6 +210,12 @@ describe('HomePage: language readiness (Git Issue 111, US4)', () => {
     expect(table().getByRole('link', { name: 'All languages' })).toHaveAttribute('href', '/languages')
   })
 
+  it('keeps a language code on one line, however long (found in the browser check)', async () => {
+    render({ summary: { ...FIXTURE, languages: FIXTURE.languages.map((l) => ({ ...l, code: `${l.code}-long-code` })) } })
+    await loaded()
+    for (const code of table().getAllByText(/-long-code$/)) expect(getComputedStyle(code).whiteSpace).toBe('nowrap')
+  })
+
   it('says no language is in setup or active when every language is retired', async () => {
     render({
       summary: {

@@ -46,7 +46,8 @@ export function ReadinessTable({ rows }: { readonly rows: readonly ReadinessRow[
             {rows.map((row) => (
               <TableRow key={row.code}>
                 <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {/* The code never breaks inside itself (the shared Code may break anywhere); the name wraps instead. */}
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, '& code': { whiteSpace: 'nowrap' } }}>
                     <RouterLink to={row.to} underline="hover">
                       {row.name}
                     </RouterLink>
