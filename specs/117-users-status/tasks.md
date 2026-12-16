@@ -132,6 +132,8 @@ task and seen failing, then pass on the task's tree.
 - [X] T028 Fix T024's scope: the last real sleep. "does not ask again or send a second deactivation while one is in
   flight" in `UsersPage.spec.tsx` asserts that the pressed button is `aria-disabled` before pressing it again, in place
   of a 50 ms wait. No code change.
+- [X] T029 DEVSPEC: section 23 says focus moves to the row's action once per change, and only if focus is on the body
+  or that row's own button (T020, T021), in `docs/specs/DEVSPEC.md` (still v0.22; the branch's change-log line says so).
 
 ## Dependencies
 
