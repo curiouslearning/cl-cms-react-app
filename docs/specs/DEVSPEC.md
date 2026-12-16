@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.16 (requirements screens kept as standing screens) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.11 (R-01…R-49) · UISPEC v0.12 · TESTSPEC v0.16
+**Status:** v0.17 (contract snapshot with every error code) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.11 (R-01…R-49) · UISPEC v0.12 · TESTSPEC v0.17
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -303,8 +303,8 @@ Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API)
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
 fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a committed snapshot of that contract's
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
-rewrites from an API checkout (spec 076; refreshed for the review fixes from the API at `e776301`, where `McpToken`
-requires `expiresAt`). The check derives its list from the fixture module's exports through a name-to-schema map,
+rewrites from an API checkout (spec 076; refreshed for Git Issue #110 from the API at `98c013e`, whose `Error` enum
+lists every code the API sends, so no fixture's code is set aside). The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
@@ -983,3 +983,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the check path (section 17.1: "Check a language" on an engine or a book, a node with no versions or no app checked through `GET scope/check`, which is back in the client table), Language assets' link carrying and returning to the tier, the redirect of a language-only link to Language assets, section 19's Check note, and section 29's 23 axe URLs.
 - 2026-12-15 — George Dzavashvili — Activity library (Git Issue #75, second review of PR #34): "Check <language>" marks a pick like the tree (PendingPick.mark) and replaces the history entry, a language node with no versions (NoVersions) has a heading, and a failed language list shows "Try again".
 - 2026-12-15 — George Dzavashvili — Section 19 (Git Issue #75): the requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15); the open question is removed.
+- 2026-12-16 — Bernhard Cena — Contract snapshot (Git Issue #110): section 8.1 names the snapshot's new source, the API at `98c013e`, whose `Error` enum lists every code the API sends, so the fixture check sets no code aside.

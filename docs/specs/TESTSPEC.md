@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.16 (requirements screens' open question settled) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.11 · DEVSPEC v0.16 · UISPEC v0.12
+**Status:** v0.17 (contract fixtures with every error code) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.11 · DEVSPEC v0.17 · UISPEC v0.12
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -78,8 +78,8 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 307 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 123 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
-| Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **244** | **2314** |
+| Test environment and contract fixtures | `src/test/` | 2 | 10 |
+| **Total** | | **244** | **2313** |
 
 Checks outside Jest:
 
@@ -166,16 +166,23 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
-T027 to T030), on 2026-12-15, on macOS: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
-workers, build and size) after the last code commit (`9494e8c`, T030), all passing:
+Gates on the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in the
+gate container (`node:22-bookworm-slim`, Linux): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
+two workers, build and size) on the branch's final head, the head that holds this section and the test plan, all
+passing:
 
 | Measure | Result |
 |---|---|
 | Test suites | 244 passed, 244 total |
-| Tests | 5462 passed, 5462 total |
+| Tests | 5461 passed, 5461 total |
 | Coverage (floor 80%) | statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15% |
 | Initial JS | 138.34 kB gzip (budget 150 kB) |
+
+One test fewer than `develop`: the fixture check's removed guard case.
+
+Before that, the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
+T027 to T030), on 2026-12-15, on macOS, passed the same steps after the last code commit (`9494e8c`, T030) with 244
+suites and 5462 tests (statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15%; 138.34 kB).
 
 Before that, the check path (2026-12-15, after `5b025e9`, T021) passed the same steps with 244 suites and 5452 tests
 (statements 94.33%, branches 87.17%, functions 96.76%, lines 96.15%; 138.33 kB).
@@ -297,16 +304,16 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks; 39 fixtures) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 39 fixtures) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
 module's exports through a name-to-schema map; an export the map does not name fails the check. The contract's 422
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
-refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`. Two error codes the API
-answers, `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID`, are missing from the contract's `Error` enum; the check sets
-them aside and fails once the API adds them (spec 076).
+refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API at
+`98c013e` (Git Issue #110), whose `Error` enum lists every code the API sends, so the error fixtures
+(`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
@@ -352,7 +359,7 @@ references, versions). They test the mock, not the API.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
 - `src/shared/lib/` (5 files, 25): `format` 9, `media` 9 (R-11 limits), `stateConfig` 3, `text` 3, `fileText` 1.
-- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (6) is in section 13.
+- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (5) is in section 13.
 
 ## 16. Feature `auth` (R-01, R-02, R-46) [auto]
 
@@ -623,3 +630,5 @@ of these checks has a matching R-id.
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the inventory recounted by grep (244 files, 2299 blocks, 134 `it.each`), the check path's cases in the activity library, HTTP and mock requirements, redirect, Language assets and builder (dry run) rows, R-26 and R-27 (fully met for every role), section 26 marked partial again (download and rule fields untested), a11y at 23 URLs, and the pass count of the review changes' gates.
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): the counting pattern widened to blocks with a type argument (`it.each<Role>(`) and the inventory recounted (244 files, 2314 blocks, 146 `it.each`), with the rows it changes (a11y, apps pages, contents table, publish model, requirement versions); the activity library row (focus after "Check <language>", the failed language list) and the Language assets row (pointer); the pass count of these gates.
 - 2026-12-15 — George Dzavashvili — Section 35's requirements gap (Git Issue #75): no longer names where the screens live as an open question; they stay as standing screens (decided by George Dzavashvili on 2026-12-15). No test or count changes.
+- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 13's check has 5 blocks and checks the error fixtures with their own codes, the snapshot coming from the API at `98c013e`, whose `Error` enum lists every code the API sends (the case that guarded the two codes set aside is removed with them); the inventory recounted by grep (244 files, 2313 blocks, 146 `it.each`; `src/test/` 10, section 15's `contractFixtures.spec.ts` 5).
+- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on its final head (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.
