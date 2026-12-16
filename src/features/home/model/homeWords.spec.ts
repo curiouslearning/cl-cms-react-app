@@ -1,7 +1,7 @@
 import type { HomeSummary } from '@/shared/api'
 import { homeSummaryJson } from '@/test/contractFixtures'
 
-import { attentionItems, countCards, problemWords, publishWords } from './homeWords'
+import { attentionItems, checksCell, countCards, problemWords, publishWords, readinessRows } from './homeWords'
 
 /** Justified cast: the fixture is checked against the contract's `HomeSummary` (`contractFixtures.spec.ts`). */
 const FIXTURE = homeSummaryJson as HomeSummary
@@ -211,5 +211,70 @@ describe('publishWords (Git Issue 111, US3)', () => {
     const unavailable = { ...FIXTURE.publish, pending: null, pendingError: { code: 'V2_INVALID_FILE', message: 'A file is invalid' } }
     expect(publishWords(unavailable).next).toEqual({ tone: 'error', lines: ["The preview isn't available: A file is invalid."] })
     expect(publishWords({ ...unavailable, pendingError: null }).next).toEqual({ tone: 'error', lines: ["The preview isn't available."] })
+  })
+})
+
+describe('readinessRows (Git Issue 111, US4)', () => {
+  const [english, hausa] = FIXTURE.languages
+  if (!english || !hausa) throw new Error('the fixture has two languages')
+
+  it('gives each language its cells, in words where there is no number', () => {
+    expect(readinessRows(FIXTURE.languages)).toEqual([
+      {
+        code: 'en',
+        name: 'English',
+        to: '/languages/en',
+        status: { label: 'Active', tone: 'green' },
+        items: '120',
+        audio: { text: '100%', percent: 100 },
+        uiText: { text: 'Source language', percent: null },
+        apps: '3 of 3',
+        checks: { text: '3 complete', tone: 'green' },
+      },
+      {
+        code: 'ha',
+        name: 'Hausa',
+        to: '/languages/ha',
+        status: { label: 'In setup', tone: 'amber' },
+        items: "Couldn't be read",
+        audio: { text: "Couldn't be read", percent: null },
+        uiText: { text: '65%', percent: 65 },
+        apps: '0 of 2',
+        checks: { text: "Checks couldn't run", tone: 'amber' },
+      },
+    ])
+  })
+
+  it('rounds percentages down, so only a complete share reads 100%', () => {
+    const [row] = readinessRows([
+      { ...english, library: { items: 3, missingAudio: 1 }, uiText: { total: 3, approved: 2, draft: 1, missing: 0, outOfDate: 0 } },
+    ])
+    expect(row?.audio).toEqual({ text: '66%', percent: 66 })
+    expect(row?.uiText).toEqual({ text: '66%', percent: 66 })
+    const [almost] = readinessRows([{ ...english, library: { items: 1000, missingAudio: 1 } }])
+    expect(almost?.audio.text).toBe('99%')
+  })
+
+  it('says when there are no items, no strings, or the audit leaves a language out', () => {
+    const [row] = readinessRows([
+      { ...hausa, failed: [], library: { items: 0, missingAudio: 0 }, uiText: { total: 0, approved: 0, draft: 0, missing: 0, outOfDate: 0 } },
+    ])
+    expect([row?.items, row?.audio.text, row?.uiText.text]).toEqual(['No items', 'No items', 'No strings'])
+    const [left] = readinessRows([{ ...hausa, code: 'fr', uiText: null }])
+    expect(left?.uiText).toEqual({ text: 'Not in the audit', percent: null })
+  })
+})
+
+describe('checksCell (Git Issue 111, US4)', () => {
+  const none = { complete: 0, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 0 }
+  it.each([
+    [{ ...none, blocking: 1, checkFailed: 2, warnings: 1 }, [], { text: "1 short, 2 couldn't run, 1 with warnings", tone: 'amber' }],
+    [{ ...none, warnings: 2, complete: 1 }, [], { text: '2 with warnings', tone: 'amber' }],
+    [{ ...none, complete: 2, noRequirements: 1 }, [], { text: '2 complete, 1 with no requirements', tone: 'green' }],
+    [{ ...none, noRequirements: 3 }, [], { text: 'No requirements set', tone: 'grey' }],
+    [none, [], { text: 'No apps to check', tone: 'grey' }],
+    [{ ...none, checkFailed: 2 }, ['checks'], { text: "Checks couldn't run", tone: 'amber' }],
+  ] as const)('words %j (failed %j) as %j', (checks, failed, cell) => {
+    expect(checksCell(checks, failed)).toEqual(cell)
   })
 })

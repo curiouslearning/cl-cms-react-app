@@ -186,3 +186,52 @@ describe('HomePage: the next publish (Git Issue 111, US3)', () => {
   })
 })
 
+describe('HomePage: language readiness (Git Issue 111, US4)', () => {
+  const table = () => within(screen.getByRole('region', { name: 'Language readiness' }))
+
+  it('shows one row per language, with its link, status and cells in words', async () => {
+    render({ summary: FIXTURE })
+    await loaded()
+    expect(table().getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Language',
+      'Status',
+      'Library items',
+      'Audio linked',
+      'UI text approved',
+      'Apps published',
+      'Library checks',
+    ])
+    const rows = table().getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+      ['Englishen', 'Active', '120', '100%', 'Source language', '3 of 3', '3 complete'],
+      ['Hausaha', 'In setup', "Couldn't be read", "Couldn't be read", '65%', '0 of 2', "Checks couldn't run"],
+    ])
+    expect(table().getByRole('link', { name: 'Hausa' })).toHaveAttribute('href', '/languages/ha')
+    expect(table().getByRole('link', { name: 'All languages' })).toHaveAttribute('href', '/languages')
+  })
+
+  it('says no language is in setup or active when every language is retired', async () => {
+    render({
+      summary: {
+        ...FIXTURE,
+        counts: { ...FIXTURE.counts, languages: { draft: 0, active: 0, retired: 2 } },
+        languages: [],
+      },
+    })
+    await loaded()
+    expect(table().getByText('No language is in setup or active.')).toBeInTheDocument()
+    expect(table().queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it.each(['light', 'dark'] as const)('has no accessibility violations in the %s scheme', async (mode) => {
+    localStorage.setItem('mui-mode', mode)
+    try {
+      const { container } = render({ summary: FIXTURE })
+      await loaded()
+      expect(await axe(container)).toHaveNoViolations()
+    } finally {
+      localStorage.removeItem('mui-mode')
+    }
+  })
+})
+

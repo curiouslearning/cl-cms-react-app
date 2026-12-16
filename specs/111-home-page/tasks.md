@@ -88,7 +88,7 @@ the breadcrumb.
 
 ## Phase 6: User Story 4 - Language readiness (P2)
 
-- [ ] T007 [US4] Show the readiness table with its cells in words where there is no number (failed parts, English,
+- [X] T007 [US4] Show the readiness table with its cells in words where there is no number (failed parts, English,
   left out of the audit, zero totals, no apps to check), percentages rounded down with a bar hidden from assistive
   tech, and "All languages" (`model/homeWords.ts` `readinessCells`, `components/ReadinessTable.tsx`). Tests:
   `model/homeWords.spec.ts`, `components/HomePage.spec.tsx` (jest-axe in light and dark).

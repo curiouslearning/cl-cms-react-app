@@ -1,4 +1,15 @@
-import type { AppProblem, HomeLanguageReadiness, HomePendingChange, HomePublish, HomeSummary, ItemKind, RevisionSummary } from '@/shared/api'
+import type {
+  AppProblem,
+  HomeCheckCounts,
+  HomeLanguagePart,
+  HomeLanguageReadiness,
+  HomePendingChange,
+  HomePublish,
+  HomeSummary,
+  ItemKind,
+  LanguageStatus,
+  RevisionSummary,
+} from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-chip'
 
 /**
@@ -232,4 +243,83 @@ export function publishWords(publish: HomePublish): PublishWords {
     running: running && { text: `Revision ${String(running.number)} is being published, started by ${running.startedBy}`, startedAt: running.startedAt },
     next,
   }
+}
+
+/** The UI text audit's source language: it has no translations, so no share to show. */
+const SOURCE_LANGUAGE = 'en'
+
+/** The languages list's words and tones for a status (Home can't import the languages feature's internals). */
+const STATUS: Record<LanguageStatus, { readonly label: string; readonly tone: StatusTone }> = {
+  draft: { label: 'In setup', tone: 'amber' },
+  active: { label: 'Active', tone: 'green' },
+  retired: { label: 'Retired', tone: 'grey' },
+}
+
+/** A share as a percentage, or why there is none. `percent` drives the bar; `null` draws none. */
+export interface ShareCell {
+  readonly text: string
+  readonly percent: number | null
+}
+
+/** Rounded down, so only a complete share reads 100%. */
+function share(part: number, total: number): ShareCell {
+  const percent = Math.floor((part / total) * 100)
+  return { text: `${String(percent)}%`, percent }
+}
+
+/** A language's library checks in words, from its visible apps' check counts. */
+export function checksCell(checks: HomeCheckCounts, failed: readonly HomeLanguagePart[]): { readonly text: string; readonly tone: StatusTone } {
+  if (failed.includes('checks')) return { text: "Checks couldn't run", tone: 'amber' }
+  const problems = [
+    ...(checks.blocking > 0 ? [`${String(checks.blocking)} short`] : []),
+    ...(checks.checkFailed > 0 ? [`${String(checks.checkFailed)} couldn't run`] : []),
+    ...(checks.warnings > 0 ? [`${String(checks.warnings)} with warnings`] : []),
+  ]
+  if (problems.length > 0) return { text: problems.join(', '), tone: 'amber' }
+  if (checks.complete > 0) {
+    const rest = checks.noRequirements > 0 ? `, ${String(checks.noRequirements)} with no requirements` : ''
+    return { text: `${String(checks.complete)} complete${rest}`, tone: 'green' }
+  }
+  return { text: checks.noRequirements > 0 ? 'No requirements set' : 'No apps to check', tone: 'grey' }
+}
+
+export interface ReadinessRow {
+  readonly code: string
+  readonly name: string
+  readonly to: string
+  readonly status: { readonly label: string; readonly tone: StatusTone }
+  readonly items: string
+  readonly audio: ShareCell
+  readonly uiText: ShareCell
+  readonly apps: string
+  readonly checks: { readonly text: string; readonly tone: StatusTone }
+}
+
+/** The readiness table (US4): one row per language the summary lists, each cell a number or the reason there is none. */
+export function readinessRows(languages: readonly HomeLanguageReadiness[]): ReadinessRow[] {
+  return languages.map((language) => {
+    const { library, uiText } = language
+    const unread = "Couldn't be read"
+    return {
+      code: language.code,
+      name: language.displayName,
+      to: `/languages/${encodeURIComponent(language.code)}`,
+      status: STATUS[language.status],
+      items: library === null ? unread : library.items === 0 ? 'No items' : String(library.items),
+      audio:
+        library === null
+          ? { text: unread, percent: null }
+          : library.items === 0
+            ? { text: 'No items', percent: null }
+            : share(library.items - library.missingAudio, library.items),
+      uiText:
+        uiText === null
+          ? { text: language.code === SOURCE_LANGUAGE ? 'Source language' : 'Not in the audit', percent: null }
+          : uiText.total === 0
+            ? { text: 'No strings', percent: null }
+            : share(uiText.approved, uiText.total),
+      apps: `${String(language.apps.published)} of ${String(language.apps.total)}`,
+      checks: checksCell(language.checks, language.failed),
+    }
+  })
 }

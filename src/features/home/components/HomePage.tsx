@@ -9,10 +9,11 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
-import { attentionItems, countCards, publishWords } from '../model/homeWords'
+import { attentionItems, countCards, publishWords, readinessRows } from '../model/homeWords'
 import { AttentionList } from './AttentionList'
 import { HomeCounts } from './HomeCounts'
 import { PublishCard } from './PublishCard'
+import { ReadinessTable } from './ReadinessTable'
 
 /**
  * Git Issue 111 (R-51): what needs attention across the language library, games and the next publish, in one read
@@ -79,6 +80,7 @@ function HomeContent({ summary }: { readonly summary: HomeSummary }) {
         <AttentionList items={attentionItems(summary)} />
         <PublishCard words={publishWords(summary.publish)} />
       </Box>
+      <ReadinessTable rows={readinessRows(summary.languages)} />
     </>
   )
 }
