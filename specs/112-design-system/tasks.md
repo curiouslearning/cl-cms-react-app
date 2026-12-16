@@ -110,7 +110,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
 - [X] T018 `src/shared/ui/button.tsx`: the dimmed-button comment quotes the current palette's ratios (review nit 6).
 - [X] T019 [US1] `fonts.spec.ts`: `src/main.tsx`'s `@fontsource` imports are exactly the expected weights, and no
   other source file names `@fontsource` (review nit 7).
-- [ ] T020 `PreviewDialog.tsx`: the console's "Waiting for the game to boot…" line is not italic, as no italic mono
+- [X] T020 `PreviewDialog.tsx`: the console's "Waiting for the game to boot…" line is not italic, as no italic mono
   face is loaded (review nit 8). Test first in `PreviewDialog.spec.tsx`.
 
 Living documents (one commit each):
