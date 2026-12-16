@@ -115,11 +115,6 @@ function filesOf(number: number, apps: readonly MockRevisionApp[]) {
   ]
 }
 
-/**
- * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a language's
- * game in production; a language counts when it is Active and has one. Publishing is instant; a test sets `running`,
- * `nextFailure` or a staged `preview` to see the other outcomes.
- */
 /** What a publish now would change (spec 025), or the staged preview; Git Issue 111 reads it too. */
 export function previewOf(db: MockDb): RevisionPreview {
   if (db.revisions.preview) return db.revisions.preview
@@ -136,6 +131,11 @@ export function previewOf(db: MockDb): RevisionPreview {
   }
 }
 
+/**
+ * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a language's
+ * game in production; a language counts when it is Active and has one. Publishing is instant; a test sets `running`,
+ * `nextFailure` or a staged `preview` to see the other outcomes.
+ */
 export function mockRevisions(rt: MockRuntime): RevisionsApi {
   const fail = (status: number, code: string, message: string, details: Readonly<Record<string, unknown>>): never => {
     throw new ApiError(message, status, { code, details })

@@ -88,6 +88,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T023 Fix T001 (review 8): a comment in `src/shared/api/mock/home.ts` says the mock's Language assets answers no
   app checks while Home's mock does, so the two disagree in mock mode (the requirements mock is not reworked).
 
+- [X] T024 Fix T001 (review 9): the "v2 Publish, in memory" doc comment in `src/shared/api/mock/revisions.ts` is back
+  above `mockRevisions` (extracting `previewOf` had left it above the new helper).
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
