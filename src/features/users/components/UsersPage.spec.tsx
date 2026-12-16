@@ -192,6 +192,48 @@ describe('UsersPage (US8)', () => {
     expect(await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })).toBeInTheDocument()
   })
 
+  it('refreshes the list when the user was already reactivated elsewhere (409), so the row is not a dead end (Git Issue 117, review)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    // Another admin reactivates the user after this page loaded.
+    const former = controls.db.removedUsers.find((u) => u.email === 'former@partner.org')
+    if (!former) throw new Error('no deactivated user in the seed')
+    controls.db.removedUsers = controls.db.removedUsers.filter((u) => u !== former)
+    controls.db.users = [...controls.db.users, { ...former, status: 'active', deactivatedAt: null }]
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    expect(await screen.findByText('former@partner.org is already on the allowlist')).toBeInTheDocument()
+    expect(await rowOf('former@partner.org').findByRole('button', { name: 'Deactivate former@partner.org' })).toBeInTheDocument()
+    expect(rowOf('former@partner.org').getByText('Active')).toBeInTheDocument()
+  })
+
+  it('refreshes the list when the user was already deactivated elsewhere (404), so the row is not a dead end (Git Issue 117, review)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    // Another admin deactivates the user after this page loaded.
+    const reviewer = controls.db.users.find((u) => u.email === 'reviewer@partner.org')
+    if (!reviewer) throw new Error('no reviewer in the seed')
+    controls.db.users = controls.db.users.filter((u) => u !== reviewer)
+    controls.db.removedUsers = [...controls.db.removedUsers, { ...reviewer, status: 'deactivated', deactivatedAt: '2026-12-01T10:00:00.000Z' }]
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    expect(await screen.findByText('User not found')).toBeInTheDocument()
+    expect(await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })).toBeInTheDocument()
+    expect(rowOf('reviewer@partner.org').getByText('Deactivated')).toBeInTheDocument()
+  })
+
+  it('does not reload the list after any other failure: the row stays as it was (Git Issue 117, review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const list = jest.spyOn(api.users, 'list')
+    jest.spyOn(api.users, 'remove').mockRejectedValueOnce(new Error('The server is busy'))
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    expect(await screen.findByText('The server is busy')).toBeInTheDocument()
+    expect(list).not.toHaveBeenCalled()
+    expect(rowOf('reviewer@partner.org').getByText('Active')).toBeInTheDocument()
+  })
+
   it('has no accessibility violations with active and deactivated users listed (Git Issue 117)', async () => {
     const { container } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')

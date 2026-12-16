@@ -66,6 +66,10 @@ task and seen failing, then pass on the task's tree.
   `confirmAndDeactivate` in `UsersPage.tsx` await `result.reload()` inside the `try`, so a second press before the
   GET settles sends nothing (was: a second add, 409 after "Reactivated", or a second removal, 404). Specs first in
   `UsersPage.spec.tsx`: the list held open after a successful add, and after a successful removal.
+- [X] T011 Fix T002: a stale row is no dead end. When Reactivate answers 409 (another admin already reactivated
+  the user) or Deactivate answers 404 (already deactivated), `UsersPage.tsx` shows the error and reloads the list, so
+  the row shows the user's current status and the action that fits; any other failure leaves the row as it was, with
+  no reload. Specs first in `UsersPage.spec.tsx`: the 409, the 404, and a 500-like failure with no reload.
 
 ## Dependencies
 

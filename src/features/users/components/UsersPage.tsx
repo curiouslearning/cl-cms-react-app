@@ -2,7 +2,7 @@ import Stack from '@mui/material/Stack'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { roleLabel, useCurrentUser } from '@/features/auth'
-import { errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
+import { ApiError, errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -135,6 +135,11 @@ export function UsersPage() {
   // The email being deactivated (once confirmed) or reactivated: its button says "Deactivating…" or "Reactivating…" and
   // every row action is aria-disabled.
   const [busy, setBusy] = useState<string | null>(null)
+  // A 409 (already active) or a 404 (already deactivated) means another admin changed the user since the list loaded:
+  // reload, so the row shows where they are now and offers the action that fits. Any other failure changed nothing.
+  const reloadIfStale = async (error: unknown) => {
+    if (error instanceof ApiError && (error.status === 409 || error.status === 404)) await result.reload()
+  }
   const deactivate = async (user: AllowedUser) => {
     if (changing.current) return
     changing.current = true
@@ -157,6 +162,7 @@ export function UsersPage() {
       await result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
+      await reloadIfStale(e)
     } finally {
       setBusy(null)
       changing.current = false
@@ -178,6 +184,7 @@ export function UsersPage() {
       await result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
+      await reloadIfStale(e)
     } finally {
       setBusy(null)
     }
