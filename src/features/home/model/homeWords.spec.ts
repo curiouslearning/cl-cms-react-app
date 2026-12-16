@@ -253,6 +253,11 @@ describe('readinessRows (Git Issue 111, US4)', () => {
     expect(row?.uiText).toEqual({ text: '66%', percent: 66 })
     const [almost] = readinessRows([{ ...english, library: { items: 1000, missingAudio: 1 } }])
     expect(almost?.audio.text).toBe('99%')
+    // Floating point: 29 / 100 * 100 is 28.999…, which a floor after the division turns into 28 (review of PR #38).
+    for (const part of [29, 57, 58]) {
+      const [row2] = readinessRows([{ ...english, library: { items: 100, missingAudio: 100 - part } }])
+      expect(row2?.audio).toEqual({ text: `${String(part)}%`, percent: part })
+    }
   })
 
   it('says when there are no items, no strings, or the audit leaves a language out', () => {

@@ -263,7 +263,8 @@ export interface ShareCell {
 
 /** Rounded down, so only a complete share reads 100%. */
 function share(part: number, total: number): ShareCell {
-  const percent = Math.floor((part / total) * 100)
+  // Multiply first: `29 / 100 * 100` is 28.999… in floating point, so dividing first would floor 29% to 28%.
+  const percent = Math.floor((part * 100) / total)
   return { text: `${String(percent)}%`, percent }
 }
 

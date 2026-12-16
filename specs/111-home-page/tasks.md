@@ -56,6 +56,12 @@ task and seen failing, then pass on the task's tree.
   table, as the shared `Code` may break anywhere; the code now stays on one line and the name wraps instead (found
   in the browser check against the mock). Test: `components/HomePage.spec.tsx`.
 
+### Review of PR #38 (changes requested, 2026-12-16)
+
+- [X] T016 Fix T007 (review 1): percentages floored after dividing showed 28% for 29 of 100 (also 57, 58), as
+  `29 / 100 * 100` is 28.999… in floating point; `share()` in `model/homeWords.ts` multiplies first. Test:
+  `model/homeWords.spec.ts` ("rounds percentages down", 29, 57 and 58 of 100).
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
