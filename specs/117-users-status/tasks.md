@@ -42,6 +42,10 @@ task and seen failing, then pass on the task's tree.
   and `UsersPage.spec.tsx`, with a jest-axe check with a deactivated row. (One task, because listing deactivated users
   without the status column and Reactivate would offer Deactivate on rows the API answers 404 for.)
 
+- [X] T009 Fix T001: no issue number that reads as a hex colour in source files. `styling.spec.ts` refuses
+  `#` followed by three to eight hex digits after a space or a quote, and " #117" is one; the T001 files say
+  "Git Issue 117" instead (`contractFixtures.ts`, `types.ts`, `db.ts`, `seed.ts`, `dto.ts`, `dto.spec.ts`).
+
 ## Phase 3: Documents (one commit each)
 
 - [ ] T003 PRD: R-03's row says the page lists deactivated users and reactivates them, trace targets, version, change

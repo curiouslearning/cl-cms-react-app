@@ -130,7 +130,7 @@ export const userJson = {
   deactivatedAt: null,
 }
 
-/** A deactivated user, as `GET /api/users?status=all` lists them (#117). */
+/** A deactivated user, as `GET /api/users?status=all` lists them (Git Issue 117). */
 export const deactivatedUserJson = {
   ...userJson,
   id: '6f1c2b0e-4a5d-4c8e-9b7a-2d3e4f5a6b7d',

@@ -369,7 +369,7 @@ export function defaultSeed(): MockDb {
       { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3), status: 'active', deactivatedAt: null },
       { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4), status: 'active', deactivatedAt: null },
     ],
-    // #117: one deactivated user, so the Users page shows both states.
+    // Git Issue 117: one deactivated user, so the Users page shows both states.
     removedUsers: [
       { id: '00000000-0000-4000-8000-000000000005', email: 'former@partner.org', role: 'user', note: 'Former reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(5), status: 'deactivated', deactivatedAt: at(9) },
     ],

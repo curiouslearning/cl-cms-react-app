@@ -290,7 +290,7 @@ export interface MockDb {
   users: AllowedUser[]
   /**
    * Deactivated users (spec 047): kept so adding the email again brings back the same id, and listed with their
-   * status and when they were deactivated (#117).
+   * status and when they were deactivated (Git Issue 117).
    */
   removedUsers: AllowedUser[]
   tokens: McpToken[]

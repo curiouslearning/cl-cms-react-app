@@ -228,7 +228,7 @@ export const allowedUser: Decoder<AllowedUser> = object({
   note: optionalString,
   addedBy: optionalString,
   createdAt: string,
-  // An API from before #117 sends neither, and lists active users only.
+  // An API from before Git Issue 117 sends neither, and lists active users only.
   status: withDefault(oneOf<UserStatus>(['active', 'deactivated']), 'active'),
   deactivatedAt: withDefault(optionalString, null),
 })
