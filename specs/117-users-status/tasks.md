@@ -84,6 +84,9 @@ task and seen failing, then pass on the task's tree.
   by" becomes the reactivating admin, the creation time is reset and the earlier deactivation time is cleared. One
   sentence in `docs/specs/UISPEC.md` S29 and one in `docs/specs/DEVSPEC.md` section 23; their change-log lines for
   this branch say so. The dialog's body stays as decided (T012).
+- [X] T015 UISPEC after the review: S29 (Reactivate's confirmation, focus to the row's action, the guard until the
+  list has reloaded, a stale row reloads the list, the time only when known), AC9, AC10, the focus rule in the
+  accessibility section and the branch's change-log line, in `docs/specs/UISPEC.md` (still v0.17).
 
 ## Dependencies
 
