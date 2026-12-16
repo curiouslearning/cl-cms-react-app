@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.12 (requirements screens kept as standing screens) · **Last updated:** 2026-12-15
-**Trace targets:** PRD v0.11 (R-01 to R-49) · DEVSPEC v0.17 · TESTSPEC v0.17
+**Status:** v0.13 (the Curious Learning design system) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.12 (R-01 to R-49) · DEVSPEC v0.18 · TESTSPEC v0.18
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -27,51 +27,56 @@ The CMS shows content, language assets and staff accounts only. No screen shows 
 
 ## 2. Visual baseline
 
-Defined in `src/app/theme.ts` (MUI theme with CSS variables). The colour scheme follows the operating system's
-`prefers-color-scheme`; there is no in-app toggle. Contrast of every text colour is checked for WCAG AA in
-`src/app/theme.spec.tsx`.
+Defined in `src/app/theme.ts` (MUI theme with CSS variables): the Curious Learning design system (spec 112), from the
+design canvas "CL CMS UI" and its tokens; where the two differ, the canvas is followed. The design defines a light
+theme only; the dark scheme is derived from its colours. The scheme follows the operating system until the person
+picks one with the "Appearance" select in the top bar (§3.3); the choice is kept on the device. Contrast of every text
+colour, the focus ring and the field borders is checked in both schemes in `src/app/theme.spec.tsx`.
 
 ### 2.1 Colours
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `primary.main` | `#B4410F` | `#FF8A5C` | Filled buttons, links, selected tab, focus ring |
-| `primary.dark` | `#8A300A` | `#FFA37F` | Hovered link and button |
+| `primary.main` | `#AA0050` (magenta-500) | `#F27BAE` | Filled buttons, links, selected tab, current menu item, focus ring |
+| `primary.dark` | `#8A0042` (magenta-700) | `#F7A6C8` | Hovered link and button |
 | `error.main` | `#A2281C` | `#FF8A80` | Destructive buttons, error text |
 | `success.main` | `#1E6B3A` | `#6FD18F` | Success badges |
-| `warning.main` | `#7A4F00` | `#F0B64A` | Warning badges |
-| `info.main` | `#2B4C8C` | `#8FB0F0` | Info notices |
-| `text.primary` / `text.secondary` | `#1C1E21` / `#5E6168` | `#F2F1EE` / `#A9ACB3` | Body text / muted text |
-| `background.default` / `background.paper` | `#F6F5F2` / `#FFFFFF` | `#121315` / `#1C1E21` | Page / cards, top bar, dialogs |
-| `divider` | `#E4E2DC` | `#2E3136` | Card and bar borders |
-| `outline` | `#D6D3CB` | `#3A3E44` | Outlined button and chip border |
-| `controlBorder` | `#8C8A84` | `#7C8088` | Text field and select border (3:1, WCAG 1.4.11) |
-| `rowDivider` / `selectedRow` | `#EEECE7` / `#FFF4EE` | `#26292D` / `#2A2420` | Table rows |
+| `warning.main` | `#7A5A00` (yellow-700) | `#F4BF3B` (yellow-500) | Warning badges |
+| `info.main` | `#176560` (teal-700) | `#5CC4BC` | Info notices |
+| `text.primary` / `text.secondary` | `#000000` / `#5C5657` | `#F6F3F1` / `#B8B0B1` | Body text / muted text |
+| `background.default` / `background.paper` | `#F6F3F1` / `#FFFFFF` | `#141213` / `#1E1B1C` | Page and account card / cards, menu, top bar, dialogs |
+| `divider` | `#D9D4D3` | `#3A3536` | Card, menu and bar borders |
+| `outline` | `#8C8584` | `#857D7E` | Outlined button and chip border |
+| `controlBorder` | `#8C8584` | `#857D7E` | Text field and select border (3:1, WCAG 1.4.11) |
+| `rowDivider` / `selectedRow` | `#ECE8E6` / `#FBEEF3` | `#2C2829` / `#3A1A28` | Table rows; `selectedRow` is also the current menu item |
 
-Status chips (`status.<tone>.bg` / `.fg`, light): green `#E2F4E8`/`#1E6B3A`, purple `#F0E9FB`/`#5B3A99`, grey
-`#EEEEEC`/`#4A4D52`, red `#FCE8E6`/`#A2281C`, amber `#FFF1D6`/`#7A4F00`, blue `#E8EEF9`/`#2B4C8C`. Dark values are
-in the theme file.
+Status chips (`status.<tone>.bg` / `.fg`): green `#E2F4E8`/`#1E6B3A` (dark `#17331F`/`#7FD69B`), purple, the
+design's magenta, `#FBEEF3`/`#6E0034` (dark `#3A1A28`/`#F5A3C5`), grey `#EFEBE9`/`#5C5657` (dark
+`#2C2829`/`#C9C1C2`), red `#FCE8E6`/`#A2281C` (dark `#3D1B18`/`#FF9F96`), amber `#FAE3A6`/`#7A5A00` (dark
+`#3A2D0E`/`#F4BF3B`), blue, the design's teal, `#E8F6F5`/`#176560` (dark `#123432`/`#6FD0C8`).
 
-Sidebar (same in both schemes except where noted): background `#1C1E21` (dark `#0E0F11`), text `#C9CCD1`, strong
-text `#FFFFFF`, muted `#8B9098`, active item `#2E3238`, accent `#FF8A5C`, user card `#26292D` (dark `#1A1C1F`), brand
-tile `#FF6B35`.
+The menu has no colours of its own (the former dark sidebar palette is gone): it uses the tokens above.
 
 ### 2.2 Type, shape and spacing
 
 | Item | Value |
 |---|---|
-| Font | System stack `Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif`; no web font is downloaded |
-| Monospace (ids, keys, codes) | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace` |
-| Page heading (`h1`) | 1.75rem, weight 700 |
-| Card and section titles (`h2` to `h6`) | 1rem to 1.125rem, weight 600 |
+| Font (text) | Fira Sans, then `"Trebuchet MS", "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif`; self-hosted (weights 400 to 700) |
+| Headings (`h1` to `h3`), menu group labels, brand name | Jost, then `"Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif`; self-hosted (600, 700) |
+| Monospace (ids, keys, codes) | JetBrains Mono, then `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`; self-hosted (400, 500) |
+| Fonts | Served by the app itself from the `@fontsource` packages; no font host is contacted |
+| Page heading (`h1`) | 2.25rem (36px), line height 42px, weight 700 |
+| Section titles (`h2`) | 1.125rem (18px), weight 700 |
+| Card titles (`h3` to `h6`) | 1rem to 1.125rem, weight 600 |
 | Body / small / caption | 0.875rem / 0.8125rem / 0.75rem |
 | Buttons | No uppercase, weight 600, min height 40px (small 36px), radius 8px, no ripple, no elevation |
 | Chips | Pill radius, 0.75rem, weight 600 |
-| Cards and outlined panels | Radius 12px (`shape.cardRadius`); controls radius 8px |
+| Cards and outlined panels | Radius 16px (`shape.cardRadius`); controls radius 8px |
 | Table header cells | Muted colour, weight 500, 0.75rem |
 | Tabs | Weight 600; selected tab and its 2px indicator in `primary.main` |
-| Focus ring | 2px solid `primary.main`, offset 2px, on every focusable element; on the sidebar the ring is the sidebar accent |
+| Focus ring | 2px solid `primary.main`, offset 2px, on every focusable element, the menu included |
 | Layout | Sidebar 264px; main content max width 1296px, padding 28px; top bar padding 12px × 28px |
+| Spacing | MUI's 8px unit (the design's 4px steps fall on its halves) |
 | Breakpoint | Below MUI `md` (900px) the sidebar becomes a drawer |
 
 ## 3. App shell (R-02, R-13, R-46)
@@ -83,8 +88,8 @@ language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand af
 
 1. **Skip link** (`SkipLink.tsx`): "Skip to content". Off screen until focused; it is the first Tab stop and moves
    focus to `main#main-content`.
-2. **Sidebar** (`SideNav.tsx`), left, sticky, full height, from `md` up. Below `md` the same content is in a
-   temporary drawer (dialog named "Navigation menu") opened by the top bar's menu button. The drawer closes when the
+2. **Sidebar** (`SideNav.tsx`), left, sticky, full height, from `md` up: the design's light menu, on the paper colour
+   with a divider on its right. Below `md` the same content is in a temporary drawer, on the paper colour too (dialog named "Navigation menu") opened by the top bar's menu button. The drawer closes when the
    route changes or the window widens.
 3. **Top bar** (`TopBar.tsx`), a `header` on the paper colour with a bottom border.
 4. **Main** (`main#main-content`): the page.
@@ -92,7 +97,9 @@ language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand af
 
 ### 3.2 Sidebar
 
-Brand block: an orange tile with a book icon, "Curious Learning" and, below it, "Content Management". Then a
+Brand block: "Curious Learning" in Jost, bold, in `primary.main` and, below it, "Content Management" in Jost bold
+capitals in the muted colour. The canvas shows the Curious Learning logo here; the logo file is not in the repository,
+so the name stands in for it as text. Group labels are Jost bold capitals in the muted colour. Then a
 navigation landmark named "Sections" with the groups below, in this order. Labels come from `NAV_GROUPS` and
 `NAV_ITEMS` in `src/features/auth/model/permissions.ts`.
 
@@ -111,12 +118,14 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 
 - "Advanced" is a disclosure button (`aria-expanded`) with a chevron. It starts closed, and opens by itself when the
   current page is inside it (on load or on arrival by link).
-- The current item (longest matching path prefix, so nested pages count) has `aria-current="page"`, bold white text,
-  the active tint, a 3px accent bar on its left and an accent-coloured icon.
+- Items are in the text colour with a muted icon. The current item (longest matching path prefix, so nested pages
+  count) has `aria-current="page"`, bold text in `primary.main`, the `selectedRow` tint, a 3px `primary.main` bar on
+  its left and a `primary.main` icon.
 - A group with no visible item is not shown (none today, since every group has an all-roles item).
 - **User card** (`SidebarUserCard.tsx`), in a region named "Account" at the bottom: the Google picture (or up to two
-  initials on a grey circle), the name (or the email when there is no name), the role in words ("Admin", "User" or
-  "Contributor"), and a "Sign out" button. While signing out the button stays focusable with `aria-disabled`. A failed
+  initials on a `primary.main` circle), the name (or the email when there is no name), the role in words ("Admin",
+  "User" or "Contributor"), and a "Sign out" button outlined in `outline` on the paper colour with `primary.main` text.
+  The card sits on the page colour. While signing out the button stays focusable with `aria-disabled`. A failed
   sign-out shows the toast "Couldn't sign out: <message>"; an already-ended session goes to sign-in instead.
 
 ### 3.3 Top bar
@@ -128,6 +137,11 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). A path that matches no item shows the single crumb "Not found".
 - **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
   their own.
+- **Appearance** (spec 112), after it, on every signed-in page: a labelled select with "Match the system" (the
+  default), "Light" and "Dark". A choice applies at once, to the whole app, and is kept on this device (the browser's
+  local storage); a stored choice applies from the first paint. "Match the system" follows the operating system's
+  setting, live. A value it cannot read counts as "Match the system". The loading placeholder shown before the app
+  starts follows the operating system.
 - There is no global search.
 
 ### 3.4 Delivery banner (old model, R-37)
@@ -1158,7 +1172,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
   form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
   region "Account".
-- Visible focus ring on every keyboard stop (§2.2). A skip link comes first.
+- Visible focus ring on every keyboard stop, one ring in `primary.main` everywhere, the menu included (§2.2). A skip
+  link comes first.
 - Busy buttons use `aria-disabled` rather than `disabled`, so keyboard focus stays on them; a guard ignores repeat
   clicks. The "Can be played offline" switch is the exception: it uses `disabled` while busy.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
@@ -1287,3 +1302,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): S34 checks any pickable language ("Check a language" on an engine or a book; a language with no versions, or a tier with no app, shows the library check) and no longer records a narrowing; S25's link carries and returns to the tier; §6.1 and §6.2 (a language-only old link opens S25); S24 says the sidebar and Back ask and the breadcrumb is not a link; §7.5 counts 23 URLs; §7.6 lists S34's select.
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): S34's "Check <language>" is a pick (focus moves to the node's h2 and the history entry is replaced), a language with no versions has an h2, the picker's failed language list has "Try again", and the S34 note credits the owner with keeping a check path and the implementation with the pickable-languages limit; S25 points to "Check a language"; §6.2 gives the true reason a language-only old link opens S25.
 - 2026-12-15 — George Dzavashvili — S34's note (Git Issue #75): S23 to S25 stay as standing screens reached from S34 (decided by George Dzavashvili on 2026-12-15), in place of #75's open question.
+- 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): §2 takes the design's colours, a dark scheme derived from them, the self-hosted Jost, Fira Sans and JetBrains Mono, the new type scale and 16px cards, and drops the sidebar palette; §3 the light menu, the text brand block, the account card and the top bar's "Appearance" select; §7.5 one focus ring everywhere.

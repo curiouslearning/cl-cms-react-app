@@ -68,7 +68,7 @@ Living documents and change log (one commit each):
 
 - [X] T006 `AGENTS.md` (§3 UI: the design system's tokens, the self-hosted fonts, no `palette.sidebar`), `README.md`
   (the design system paragraph) and `src/app/docs.spec.ts` (they name the self-hosted fonts instead of system fonts).
-- [ ] T007 `docs/specs/UISPEC.md`: §2 (colours light and dark, type, shape, fonts, the scheme and its switch), §3.1 to
+- [X] T007 `docs/specs/UISPEC.md`: §2 (colours light and dark, type, shape, fonts, the scheme and its switch), §3.1 to
   §3.3 (the menu, brand block, user card, top bar with "Appearance"), §7.5 (one focus ring); version, date, trace
   targets, change log.
 - [ ] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (the attribute selector,
