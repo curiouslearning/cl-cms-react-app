@@ -40,13 +40,15 @@
 | Story | Acceptance criterion (Given/When/Then) | Spec file → test name | Target file | Status |
 | ----- | -------------------------------------- | --------------------- | ----------- | ------ |
 | US1 | Every user listed; each row "Active" or "Deactivated", a deactivated one with its time | `UsersPage.spec.tsx` → "lists deactivated users with their status in words and when, and their role as text (Git Issue 117, US1)"; "shows the columns Email, Status, Role, Note, Added by and the actions" | `UsersPage.tsx` | ✅ Pass |
-| US1 | A deactivation leaves the user listed as "Deactivated", focus on "All users" | "deactivates a user after confirmation (spec 047, US1)"; "moves focus to the \"All users\" title once a user is deactivated …" | `UsersPage.tsx` | ✅ Pass |
+| US1 | A deactivation leaves the user listed as "Deactivated", focus on the row's "Reactivate" | "deactivates a user after confirmation (spec 047, US1)"; "returns focus to the row's action once a user is deactivated …" | `UsersPage.tsx` | ✅ Pass |
 | US1 | A deactivated row: role as text, "Reactivate" instead of "Deactivate" | "lists deactivated users with their status …" | `UsersPage.tsx` | ✅ Pass |
-| US2 | "Reactivate" → "Reactivated", the row "Active", same id, role and note; focus on "All users" | "reactivates a deactivated user from the row, with the same account, role and note (Git Issue 117, US2)" | `UsersPage.tsx` | ✅ Pass |
+| US2 | "Reactivate" asks (title, body with the role); confirmed → "Reactivated", the row "Active", same id, role and note; focus on the row's "Deactivate" | "reactivates a deactivated user from the row, with the same account, role and note (Git Issue 117, US2)" | `UsersPage.tsx` | ✅ Pass |
+| US2 | Cancel sends nothing and returns focus to the button that opened the dialog (both actions) | "sends nothing and returns focus to \"%s\" when its confirmation is cancelled …" (`it.each`, 2) | `UsersPage.tsx` | ✅ Pass |
+| FR-005 | The guard holds until the list has reloaded | "sends nothing more until the list has reloaded after a reactivation …", "… after a deactivation …"; "does not ask again or send a second deactivation while one is in flight" | `UsersPage.tsx` | ✅ Pass |
 | US2 | One change at a time; "Reactivating…"; every row action `aria-disabled` | "sends one reactivation at a time, and keeps the row deactivated when it fails (Git Issue 117, US2)" | `UsersPage.tsx` | ✅ Pass |
 | US2 | A failed reactivation shows the error; the row stays "Deactivated" | same | `UsersPage.tsx` | ✅ Pass |
 | FR-007 | The "Add user" note says deactivated users stay listed | "says deactivated users stay listed and can be reactivated (Git Issue 117)" | `UsersPage.tsx` | ✅ Pass |
-| FR-008 | No axe violation with both states; theme tokens only | "has no accessibility violations with active and deactivated users listed (Git Issue 117)"; `a11y.spec.tsx` `/users`; `styling.spec.ts` | `UsersPage.tsx` | ✅ Pass |
+| FR-008 | No axe violation with both states, nor with the Reactivate confirmation open; theme tokens only | "has no accessibility violations with active and deactivated users listed (Git Issue 117)"; "… with the Reactivate confirmation open …"; `a11y.spec.tsx` `/users`; `styling.spec.ts` | `UsersPage.tsx` | ✅ Pass |
 | FR-009 | The client reads `GET /api/users?status=all` and decodes `status`, `deactivatedAt` | `http/users.spec.ts` → "lists every user, active and deactivated, …"; `http/dto.spec.ts` → "reads allowed users with their stable id", "rejects … a user with an unknown status" | `http/users.ts`, `http/dto.ts` | ✅ Pass |
 | FR-009 | The mock lists both states by email; a deactivation keeps its time; a re-add is active | mock `curation.spec.ts` → "lists active and deactivated users together by email, …"; "deactivates a user and brings the same account back …" | `mock/curation.ts` | ✅ Pass |
 | FR-009 | The fixtures answer as the API's `User` | `contractFixtures.spec.ts` (`userJson`, `deactivatedUserJson`) | `contractFixtures.ts` | ✅ Pass |
@@ -61,6 +63,10 @@
 | An active email added again | "shows the error and changes nothing when an active email is added again" | ✅ |
 | The admin's own row | "offers no role change or deactivation on the signed-in admin's own row …" | ✅ |
 | A Deactivate pressed while a reactivation runs | "sends one reactivation at a time, …" (no confirmation opens) | ✅ |
+| Reactivate answered 409 (already active elsewhere): error, then the list reloads | "refreshes the list when the user was already reactivated elsewhere (409) …" | ✅ |
+| Deactivate answered 404 (already deactivated elsewhere): error, then the list reloads | "refreshes the list when the user was already deactivated elsewhere (404) …" | ✅ |
+| Any other failure: no reload, the row as it was | "does not reload the list after any other failure …" | ✅ |
+| A deactivated user without `deactivatedAt`: no empty `<time>` | "shows no time on a deactivated row whose deactivation time is unknown …" | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -68,7 +74,13 @@ Done on 2026-12-16 against the mock (Vite on port 5799, Chromium in the browser 
 the server was stopped afterwards.
 
 - [x] "All users" lists `former@partner.org` as "Deactivated" with its time, role as text and "Reactivate".
-- [x] "Reactivate" shows "Reactivated", the row reads "Active" with the role select, and focus is on "All users".
+- [x] "Reactivate" shows "Reactivated", the row reads "Active" with the role select, and focus is on "All users"
+  (first run, before the review).
+- [x] After the review (T010 to T013), same set-up, dark then light: "Reactivate" opens 'Reactivate user
+  "former@partner.org"?' with "They will be able to sign in again as User.", Cancel and a non-destructive (primary)
+  "Reactivate"; Cancel and Escape close it with focus back on the opener; confirming shows "Reactivated", the row
+  "Active" with "Added by" the admin, and focus on the row's "Deactivate"; deactivating it again (after its
+  confirmation) leaves focus on the row's "Reactivate" with the new time. Both dialogs read clearly in both schemes.
 - [x] Deactivating `reviewer@partner.org` (after the confirmation) leaves it listed as "Deactivated" with the time.
 - [x] Dark and Light schemes: the chips and the time read clearly (by eye).
 - [ ] Not checked: a screen reader; widths below 1024px (at the pane's 800px the table scrolls sideways, as it did
@@ -79,21 +91,21 @@ the server was stopped afterwards.
 
 ### Latest `npm run verify`
 
-`CI=true npm run verify` at `f85c22b` (T002, the last code commit), on macOS, Node 22:
+`CI=true npm run verify` at `7f69bf2` (T013, the last code commit, after the review of #39), on macOS, Node 22:
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, no findings |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 5668/5668 tests, 250/250 suites | two workers; 8 more than the Home page's run (5660) |
-| build       | ✅ initial JS 138.40 kB gzip | budget 150 kB; sound chunk graph |
+| test        | ✅ 5677/5677 tests, 250/250 suites | two workers; 17 more than the Home page's run (5660), 9 of them from the review |
+| build       | ✅ initial JS 138.41 kB gzip | budget 150 kB; sound chunk graph |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope                              | Statements | Branches | Functions | Lines  |
 | ---------------------------------- | ---------- | -------- | --------- | ------ |
-| All files                          | 94.36%     | 87.27%   | 96.8%     | 96.14% |
-| `src/features/users/components/UsersPage.tsx` | 98.01% | 94.23% | 100% | 98.87% |
+| All files                          | 94.39%     | 87.32%   | 96.8%     | 96.16% |
+| `src/features/users/components/UsersPage.tsx` | 100% | 96.82% | 100% | 100% |
 | `src/shared/api/http/users.ts`     | 100%       | 100%     | 100%      | 100%   |
 | `src/shared/api/http/dto.ts`       | 100%       | 100%     | 100%      | 100%   |
 | `src/shared/api/mock/curation.ts`  | 98.68%     | 91.89%   | 100%      | 100%   |

@@ -95,6 +95,9 @@ task and seen failing, then pass on the task's tree.
   `docs/specs/TESTSPEC.md` (still v0.22).
 - [X] T018 CHANGELOG after the review: the entry under `## [Unreleased]` says Reactivate confirms, "Added by" changes,
   focus returns to the row, the guard until the reload and the refresh of a stale row, in `CHANGELOG.md`.
+- [X] T019 Test plan after the review: the traceability rows (confirmation, cancel, focus, the guard until the
+  reload), the new edge cases (409, 404, other failures, no time), the browser check after the review and the verify
+  run at `7f69bf2`, in `specs/117-users-status/test-plan.md`.
 
 ## Dependencies
 
