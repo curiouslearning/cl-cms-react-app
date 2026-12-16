@@ -87,6 +87,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T015 UISPEC after the review: S29 (Reactivate's confirmation, focus to the row's action, the guard until the
   list has reloaded, a stale row reloads the list, the time only when known), AC9, AC10, the focus rule in the
   accessibility section and the branch's change-log line, in `docs/specs/UISPEC.md` (still v0.17).
+- [X] T016 DEVSPEC after the review: section 23 (Reactivate's confirmation, the guard until the reload, the 409 and
+  404 reload, the time only when set, focus to the row's action) and the branch's change-log line, in
+  `docs/specs/DEVSPEC.md` (still v0.22). The PRD is not affected: R-03's row stays true.
 
 ## Dependencies
 

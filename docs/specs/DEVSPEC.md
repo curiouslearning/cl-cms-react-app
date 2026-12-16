@@ -852,19 +852,24 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   An unknown `status` is refused.
 - Removing a user deactivates them (API spec 037-user-ids): they can no longer sign in, but the account and its id
   stay, and they stay in the list as "Deactivated" with the time (Git Issue #117). A deactivated row shows its role as
-  text and a "Reactivate" button, which calls `users.add` with the row's email, role and note: the API (and the mock)
+  text and a "Reactivate" button, which asks for confirmation (the shared confirm dialog, not destructive; George's
+  decision, 16 Dec 2026) and then calls `users.add` with the row's email, role and note: the API (and the mock)
   bring back the same account. A reactivation is a re-add, so the API (and the mock) set `addedBy` to the reactivating
   admin, reset `createdAt` to the time of the reactivation and clear `deactivatedAt`. Adding the email through "Add user" still does the same with the form's role and note;
   adding an active email answers 409, shown as a toast. The "Add user" card says deactivated users stay listed.
+  A Reactivate answered 409, or a Deactivate answered 404, means another admin changed the user since the list loaded:
+  the error shows and the list reloads, so the row shows the current status. Other failures do not reload (a failed
+  reload would replace the table). The deactivation time is rendered only when `deactivatedAt` is set.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
   to `db.removedUsers` with `status: 'deactivated'` and the time, `list()` answers both by email, the seed has one
   deactivated user (`former@partner.org`), a re-add restores the old id as `active`, and unknown or deactivated emails answer 404 (an admin removing
   themselves, or changing their own role away from admin, 400).
 - The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add, and
   one deactivation or reactivation, at a time (ref guards; "Add user" is `aria-disabled` while adding; once a
-  deactivation is confirmed, or a reactivation pressed, its button reads "Deactivating…" or "Reactivating…" and every
-  row action is `aria-disabled` until the answer). After an add the form resets (role `user`); after a deactivation or
-  a reactivation focus moves to the "All users" heading.
+  deactivation or a reactivation is confirmed, its button reads "Deactivating…" or "Reactivating…" and every row
+  action is `aria-disabled` until the list has reloaded: the handlers await `reload()`). After an add the form resets
+  (role `user`); after a deactivation or a reactivation, once the list has reloaded, focus returns to that row's action
+  button (kept in a ref map by email); a cancelled confirmation returns focus to the opener (the dialog restores it).
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1051,4 +1056,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
 - 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.
-- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation resets `addedBy` and `createdAt` and clears `deactivatedAt`.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation asks for confirmation, resets `addedBy` and `createdAt` and clears `deactivatedAt`; the guard holds until the list has reloaded, a stale row (409, 404) reloads it, and focus returns to the row's action.
