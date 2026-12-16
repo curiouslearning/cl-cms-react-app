@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.12 (trace targets for the design system) · **Last updated:** 2026-12-16
-**Trace targets:** DEVSPEC v0.18 · UISPEC v0.13 · TESTSPEC v0.18
+**Status:** v0.13 (trace targets for the design system's review) · **Last updated:** 2026-12-16
+**Trace targets:** DEVSPEC v0.19 · UISPEC v0.14 · TESTSPEC v0.19
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -148,3 +148,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-15 — George Dzavashvili — Section 4's R-26/R-27 note (Git Issue #75, second review of PR #34): the owner's decision is keeping a check path; checking only pickable languages is marked as the implementation's choice.
 - 2026-12-15 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's note records that the three requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15), so #75's open question is settled.
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.18, UISPEC v0.13 and TESTSPEC v0.18, which take the Curious Learning design system; no requirement changes.
+- 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.19, UISPEC v0.14 and TESTSPEC v0.19, which take the design system's review fixes; no requirement changes.

@@ -119,7 +119,7 @@ Living documents (one commit each):
   takes `noSsr`, the test table (`inlineAsset.spec.ts`, `fonts.spec.ts`, `RouteErrorPage.spec.tsx`); version, date,
   trace targets, change log.
 - [X] T022 `docs/specs/UISPEC.md`: §2 the monospace face without ligatures; version, date, trace targets, change log.
-- [ ] T023 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
+- [X] T023 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
   change log.
 
 After `CI=true npm run verify` on the final head:
