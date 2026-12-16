@@ -284,8 +284,12 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
     expect(await screen.findByText('former@partner.org is already on the allowlist')).toBeInTheDocument()
-    expect(await rowOf('former@partner.org').findByRole('button', { name: 'Deactivate former@partner.org' })).toBeInTheDocument()
+    const deactivate = await rowOf('former@partner.org').findByRole('button', { name: 'Deactivate former@partner.org' })
     expect(rowOf('former@partner.org').getByText('Active')).toBeInTheDocument()
+    // The row offers the action that fits, with focus on it, and the actions are usable again.
+    await waitFor(() => expect(deactivate).toHaveFocus())
+    expect(deactivate).not.toHaveAttribute('aria-disabled')
+    expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('refreshes the list when the user was already deactivated elsewhere (404), so the row is not a dead end (Git Issue 117, review)', async () => {
@@ -299,8 +303,11 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
     expect(await screen.findByText('User not found')).toBeInTheDocument()
-    expect(await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })).toBeInTheDocument()
+    const reactivate = await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
     expect(rowOf('reviewer@partner.org').getByText('Deactivated')).toBeInTheDocument()
+    await waitFor(() => expect(reactivate).toHaveFocus())
+    expect(reactivate).not.toHaveAttribute('aria-disabled')
+    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('does not reload the list after any other failure: the row stays as it was (Git Issue 117, review)', async () => {

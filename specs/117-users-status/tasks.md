@@ -112,6 +112,9 @@ task and seen failing, then pass on the task's tree.
   `UsersPage.tsx` takes the status that means "changed elsewhere" for its action: 409 for Reactivate, 404 for
   Deactivate (was: either status for either action). The specs stay as written. Specs first in `UsersPage.spec.tsx`:
   a 404 on Reactivate and a 409 on Deactivate show the error and do not reload.
+- [X] T023 Fix T011's specs: the 409 and 404 cases in `UsersPage.spec.tsx` also check that the swapped button has
+  focus and that the row actions are no longer `aria-disabled` once the list has reloaded. No code change (they pass
+  on T022's tree).
 
 ## Dependencies
 
