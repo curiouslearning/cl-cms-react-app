@@ -198,6 +198,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['activityLibrary.tree', 'GET /api/activity-library', (a) => a.activityLibrary.tree()],
   ['activityLibrary.engine', 'GET /api/activity-library/wg', (a) => a.activityLibrary.engine('wg')],
   ['activityLibrary.language', 'GET /api/activity-library/wg/languages/sw', (a) => a.activityLibrary.language('wg', 'sw', null)],
+  // Git Issue #111: the Home page summary.
+  ['home.summary', 'GET /api/home/summary', (a) => a.home.summary()],
 ]
 
 /** Members that send no request of their own. */
@@ -220,12 +222,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 149 CmsApi members: 141 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 150 CmsApi members: 142 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(149)
+    expect(names).toHaveLength(150)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(141)
+    expect(REQUESTS).toHaveLength(142)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

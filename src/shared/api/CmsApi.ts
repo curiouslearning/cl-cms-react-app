@@ -98,6 +98,7 @@ import type {
   ActivityEngineDetail,
   ActivityLangDetail,
   ActivityLibrary,
+  HomeSummary,
 } from './types'
 
 /**
@@ -137,6 +138,8 @@ export interface CmsApi {
   readonly languageApps: LanguageAppsApi
   /** Git Issue #46 (F6): the activity library, three reads. */
   readonly activityLibrary: ActivityLibraryApi
+  /** Git Issue #111 (R-51): the Home page summary, one read. */
+  readonly home: HomeApi
 }
 
 export interface SessionApi {
@@ -543,4 +546,10 @@ export interface ActivityLibraryApi {
    * null for a game's. 404 for a tier with no version or an unknown engine.
    */
   language(engineSlug: string, langCode: string, bookSlug: string | null): Promise<ActivityLangDetail>
+}
+
+/** Git Issue #111 (R-51): the Home page (cl-cms-express-api `/api/home`). Reads only, for every signed-in role. */
+export interface HomeApi {
+  /** What needs attention, in one read: counts, attention, publish and one row per language that is not retired. */
+  summary(): Promise<HomeSummary>
 }

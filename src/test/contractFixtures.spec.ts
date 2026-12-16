@@ -103,6 +103,7 @@ const SCHEMA_OF: Readonly<Record<string, string | { readonly notAFixture: string
   revisionListJson: 'RevisionList',
   revisionDetailJson: 'RevisionDetail',
   revisionPreviewJson: 'RevisionPreview',
+  homeSummaryJson: 'HomeSummary',
 }
 
 const fixtureModule: Readonly<Record<string, unknown>> = fx

@@ -32,7 +32,7 @@ task and seen failing, then pass on the task's tree.
 
 **Purpose**: the one read, for every story.
 
-- [ ] T001 Add the Home summary API client and mock:
+- [X] T001 Add the Home summary API client and mock:
   - Types in `src/shared/api/types.ts` (data-model.md: `HomeSummary` and its parts; `library`, `uiText`, `live`,
     `running`, `pending`, `pendingError`, `publishedAt`, `rollbackOf`, `summary`, `comparedTo`, `reason`, `message`
     nullable as the API says; `failed: ('library' | 'checks')[]`).
