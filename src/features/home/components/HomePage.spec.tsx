@@ -112,3 +112,43 @@ describe('HomePage: the four counts (Git Issue 111, US2)', () => {
     ])
   })
 })
+
+describe('HomePage: what needs attention (Git Issue 111, US1)', () => {
+  const attention = () => within(screen.getByRole('region', { name: 'Needs attention' }))
+
+  it('lists each item with its tag, title, words and a link of its own to the page that fixes it', async () => {
+    render({ summary: FIXTURE })
+    await loaded()
+    const items = attention().getAllByRole('listitem')
+    expect(items).toHaveLength(5)
+    expect(items[1]).toHaveTextContent("App problemThe Cat can't be published in Hausa")
+    expect(items[1]).toHaveTextContent('Its book "the-cat" has no uploaded ZIP.')
+    const links = attention().getAllByRole('link')
+    expect(links.map((a) => [a.getAttribute('aria-label') ?? a.textContent, a.getAttribute('href')])).toEqual([
+      ['Go to Publish: the waiting changes', '/publish'],
+      ["Fix on the language's page: The Cat in Hausa", '/languages/ha'],
+      ['See the library check: Feed The Monster in sw', '/inventory/requirements/language-assets?language=sw'],
+      ['See the library check: Sight Words in Hausa', '/inventory/requirements/language-assets?language=ha'],
+      ['Open the UI text audit: Hausa', '/ui-text?tab=audit'],
+    ])
+    // Every link has a name of its own (FR-004).
+    const names = links.map((a) => a.getAttribute('aria-label'))
+    expect(new Set(names).size).toBe(names.length)
+  })
+
+  it('says so when nothing needs attention', async () => {
+    const pending = FIXTURE.publish.pending
+    if (!pending) throw new Error('the fixture has a preview')
+    render({
+      summary: {
+        ...FIXTURE,
+        attention: { appProblems: [], shortChecks: [], uiText: [] },
+        publish: { ...FIXTURE.publish, pending: { ...pending, anythingToPublish: false, changes: [] } },
+      },
+    })
+    await loaded()
+    expect(attention().getByText('Nothing needs attention right now.')).toBeInTheDocument()
+    expect(attention().queryByRole('list')).not.toBeInTheDocument()
+  })
+})
+

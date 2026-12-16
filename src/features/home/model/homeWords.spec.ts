@@ -1,7 +1,7 @@
 import type { HomeSummary } from '@/shared/api'
 import { homeSummaryJson } from '@/test/contractFixtures'
 
-import { countCards } from './homeWords'
+import { attentionItems, countCards, problemWords } from './homeWords'
 
 /** Justified cast: the fixture is checked against the contract's `HomeSummary` (`contractFixtures.spec.ts`). */
 const FIXTURE = homeSummaryJson as HomeSummary
@@ -21,5 +21,136 @@ describe('countCards (Git Issue 111, US2)', () => {
     expect(audio?.note).toBe("Hausa not counted: its library couldn't be read")
     const two = countCards({ ...FIXTURE, languages: FIXTURE.languages.map((l) => ({ ...l, library: null })) })
     expect(two[1]?.note).toBe("English and Hausa not counted: their library couldn't be read")
+  })
+})
+
+describe('attentionItems (Git Issue 111, US1)', () => {
+  it('lists the publish item, then each app, each check and each UI text gap, each with its own link', () => {
+    expect(attentionItems(FIXTURE)).toEqual([
+      {
+        key: 'publish',
+        tag: 'Publish',
+        tone: 'blue',
+        title: 'Changes are waiting to be published',
+        lines: ['1 language changed since revision 41.'],
+        link: { to: '/publish', text: 'Go to Publish', name: 'Go to Publish: the waiting changes' },
+      },
+      {
+        key: 'app:story-reader:the-cat::ha',
+        tag: 'App problem',
+        tone: 'red',
+        title: "The Cat can't be published in Hausa",
+        lines: ['Its book "the-cat" has no uploaded ZIP.', 'Its language pack v3 has no icon.'],
+        link: { to: '/languages/ha', text: "Fix on the language's page", name: "Fix on the language's page: The Cat in Hausa" },
+      },
+      {
+        key: 'check:feed-the-monster::sw',
+        tag: 'Library check',
+        tone: 'amber',
+        title: 'Feed The Monster in sw: the library is short',
+        lines: ["The language's library doesn't have enough of what this game needs."],
+        link: {
+          to: '/inventory/requirements/language-assets?language=sw',
+          text: 'See the library check',
+          name: 'See the library check: Feed The Monster in sw',
+        },
+      },
+      {
+        key: 'check:sight-words::ha',
+        tag: 'Library check',
+        tone: 'amber',
+        title: "Sight Words in Hausa: the library check couldn't run",
+        lines: ['The library check of this language could not run; the error is in the server log.'],
+        link: {
+          to: '/inventory/requirements/language-assets?language=ha',
+          text: 'See the library check',
+          name: 'See the library check: Sight Words in Hausa',
+        },
+      },
+      {
+        key: 'ui-text:ha',
+        tag: 'UI text',
+        tone: 'amber',
+        title: 'Hausa: UI text needs translating',
+        lines: ['5 strings missing and 2 out of date.'],
+        link: { to: '/ui-text?tab=audit', text: 'Open the UI text audit', name: 'Open the UI text audit: Hausa' },
+      },
+    ])
+  })
+
+  it('leaves out the publish item when there is nothing to publish, or no preview', () => {
+    const pending = FIXTURE.publish.pending
+    if (!pending) throw new Error('the fixture has a preview')
+    const none = { ...FIXTURE, publish: { ...FIXTURE.publish, pending: { ...pending, anythingToPublish: false, changes: [] } } }
+    expect(attentionItems(none).map((i) => i.key)).not.toContain('publish')
+    const unavailable = { ...FIXTURE, publish: { ...FIXTURE.publish, pending: null, pendingError: { code: 'X', message: 'Boom' } } }
+    expect(attentionItems(unavailable).map((i) => i.key)).not.toContain('publish')
+  })
+
+  it('words the publish item for a first publish and for several kinds of change', () => {
+    const pending = FIXTURE.publish.pending
+    if (!pending) throw new Error('the fixture has a preview')
+    const first = {
+      ...FIXTURE,
+      publish: {
+        ...FIXTURE.publish,
+        pending: {
+          ...pending,
+          comparedTo: null,
+          changes: [
+            { langCode: 'en', change: 'added', reason: null, apps: 3 },
+            { langCode: 'sw', change: 'added', reason: null, apps: 1 },
+            { langCode: 'ha', change: 'dropped', reason: 'not-active', apps: 0 },
+          ],
+        },
+      },
+    } satisfies HomeSummary
+    expect(attentionItems(first)[0]?.lines).toEqual(['2 languages added and 1 dropped; nothing is live yet.'])
+  })
+
+  it('words UI text gaps with only what is there, and a check with no reason', () => {
+    const summary: HomeSummary = {
+      ...FIXTURE,
+      attention: {
+        appProblems: [],
+        shortChecks: [{ langCode: 'ha', appId: 'x::ha', title: 'X', status: 'check-failed', message: null }],
+        uiText: [
+          { langCode: 'ha', displayName: 'Hausa', missing: 1, outOfDate: 0 },
+          { langCode: 'sw', displayName: 'Swahili', missing: 0, outOfDate: 3 },
+        ],
+      },
+    }
+    expect(attentionItems(summary).map((i) => i.lines)).toEqual([
+      ['1 language changed since revision 41.'],
+      ["The check couldn't run."],
+      ['1 string missing.'],
+      ['3 strings out of date.'],
+    ])
+  })
+
+  it('says nothing needs attention with an empty list', () => {
+    const pending = FIXTURE.publish.pending
+    if (!pending) throw new Error('the fixture has a preview')
+    expect(
+      attentionItems({
+        ...FIXTURE,
+        attention: { appProblems: [], shortChecks: [], uiText: [] },
+        publish: { ...FIXTURE.publish, pending: { ...pending, anythingToPublish: false, changes: [] } },
+      }),
+    ).toEqual([])
+  })
+})
+
+describe('problemWords (Git Issue 111, US1)', () => {
+  it.each([
+    [{ code: 'missing-runtime', missing: 'engine-pack' }, 'Its engine has no uploaded ZIP.'],
+    [{ code: 'missing-runtime', missing: 'engine-record' }, 'Its engine is not set up in the CMS.'],
+    [{ code: 'invalid-engine-settings', field: 'userType', reason: 'is not allowed' }, 'Its engine setting "userType" needs fixing: is not allowed.'],
+    [{ code: 'missing-book-pack', bookSlug: 'b' }, 'Its book "b" has no uploaded ZIP.'],
+    [{ code: 'missing-icon', pack: { id: 'p', kind: 'core', version: 2 } }, 'Its book pack v2 has no icon.'],
+    [{ code: 'pack-not-ready', pack: { id: 'p', kind: 'engine', version: 4 } }, 'Its engine pack v4 is not ready yet.'],
+    [{ code: 'other', unknownCode: 'future-thing' }, "It can't be published (future-thing)."],
+  ] as const)('words %j', (problem, words) => {
+    expect(problemWords(problem)).toBe(words)
   })
 })

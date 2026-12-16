@@ -75,7 +75,7 @@ the breadcrumb.
 
 ## Phase 4: User Story 1 - What needs attention (P1)
 
-- [ ] T005 [US1] Show "Needs attention": the publish item, each app that can't be published with its problems in
+- [X] T005 [US1] Show "Needs attention": the publish item, each app that can't be published with its problems in
   words, each short or failed check, each language's UI text gaps, or "Nothing needs attention right now."; each with
   a link of its own name to the page that fixes it (spec clarifications) (`model/homeWords.ts` `attentionItems`,
   `components/AttentionList.tsx`). Tests: `model/homeWords.spec.ts`, `components/HomePage.spec.tsx`.

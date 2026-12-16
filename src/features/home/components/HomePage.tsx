@@ -8,7 +8,8 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
-import { countCards } from '../model/homeWords'
+import { attentionItems, countCards } from '../model/homeWords'
+import { AttentionList } from './AttentionList'
 import { HomeCounts } from './HomeCounts'
 
 /**
@@ -60,5 +61,10 @@ function HomeContent({ summary }: { readonly summary: HomeSummary }) {
       </Muted>
     )
   }
-  return <HomeCounts cards={countCards(summary)} />
+  return (
+    <>
+      <HomeCounts cards={countCards(summary)} />
+      <AttentionList items={attentionItems(summary)} />
+    </>
+  )
 }
