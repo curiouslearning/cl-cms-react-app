@@ -62,7 +62,7 @@ the breadcrumb.
   languages); `src/app/routes.tsx` drops the `/` redirect; `lazyPages.ts`, `sectionLoaders.ts` and
   `src/build/prefetchManifest.ts` list it; `a11y.spec.tsx` checks `/` for each role; the landing tests in
   `App.spec.tsx` and `signInLanding.spec.tsx` expect Home at `/`. Tests: `components/HomePage.spec.tsx`.
-- [ ] T003 [US5] Add "Home" to the menu: an unlabelled first group in `src/features/auth/model/permissions.ts`
+- [X] T003 [US5] Add "Home" to the menu: an unlabelled first group in `src/features/auth/model/permissions.ts`
   (research R3), shown without a label by `src/app/layout/SideNav.tsx` and matched only at `/`; the breadcrumb is the
   single crumb "Home" (`breadcrumbs.ts`); prefetch lists `/`. Tests: `permissions.spec.ts`, `SideNav.spec.tsx`,
   `breadcrumbs.spec.ts`, `navLabels.spec.tsx`, `prefetch.spec.ts`.

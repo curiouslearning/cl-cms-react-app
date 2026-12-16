@@ -2,6 +2,8 @@ import { breadcrumbFor } from './breadcrumbs'
 
 describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
   it.each([
+    // Git Issue 111: Home is the only entry in its group, which has no label, so its crumb stands alone.
+    ['/', ['Home']],
     ['/languages', ['Language library', 'Languages']],
     ['/languages/new', ['Language library', 'Languages']],
     ['/library', ['Language library', 'Library']],
@@ -26,7 +28,7 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     expect(breadcrumbFor('/library/')).toEqual(['Language library', 'Library'])
   })
 
-  it.each(['/', '/nowhere', ''])('shows only "Not found" for the unknown path %j', (path) => {
+  it.each(['/nowhere', '//'])('shows only "Not found" for the unknown path %j', (path) => {
     expect(breadcrumbFor(path)).toEqual(['Not found'])
   })
 })
