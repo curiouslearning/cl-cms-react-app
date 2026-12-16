@@ -48,7 +48,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 3: Documents (one commit each)
 
-- [ ] T003 PRD: R-03's row says the page lists deactivated users and reactivates them, trace targets, version, change
+- [X] T003 PRD: R-03's row says the page lists deactivated users and reactivates them, trace targets, version, change
   log, in `docs/specs/PRD.md`.
 - [ ] T004 DEVSPEC: section 23 (the list with `status=all`, the fields and their absence, Reactivate) and the mock,
   in `docs/specs/DEVSPEC.md`.

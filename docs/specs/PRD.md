@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.14 (R-51, the Home page) · **Last updated:** 2026-12-16
-**Trace targets:** DEVSPEC v0.20 · UISPEC v0.15 · TESTSPEC v0.20
+**Status:** v0.15 (R-03, deactivated users listed) · **Last updated:** 2026-12-16
+**Trace targets:** DEVSPEC v0.22 · UISPEC v0.17 · TESTSPEC v0.22
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -45,7 +45,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 |---|---|---|
 | R-01 | Google sign-in through Firebase, allowlist re-checked every request | `auth` |
 | R-02 | Role-based access (admin, user, contributor) in the API and the web app | `auth` |
-| R-03 | Admin manages users; removal deactivates and keeps the stable id | `users` |
+| R-03 | Admin manages users; removal deactivates and keeps the stable id; every user is listed, active or deactivated, and a deactivated one can be reactivated | `users` |
 | R-04 | Personal MCP tokens (upload/edit), shown once, capped at the owner's role | `tokens` |
 | R-06 | Language create, list, read and edit, with counts | `languages` |
 | R-07 | Language status machine (draft, active, retired) | `languages`, `current-language` |
@@ -154,3 +154,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.18, UISPEC v0.13 and TESTSPEC v0.18, which take the Curious Learning design system; no requirement changes.
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.19, UISPEC v0.14 and TESTSPEC v0.19, which take the design system's review fixes; no requirement changes.
 - 2026-12-16 — George Dzavashvili — R-51 (the Home page, Git Issue #111) delivered by the new `home` feature; R-50 (content copy, API only) listed with the requirements that have no web part; trace targets DEVSPEC v0.20, UISPEC v0.15 and TESTSPEC v0.20.
+- 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
