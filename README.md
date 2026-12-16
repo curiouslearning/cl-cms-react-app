@@ -94,11 +94,10 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/sign-in` · `/` (Home, where the CMS starts) · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
 `/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
 `/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
-`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). `/` goes to
-`/languages`. The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
+`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
 with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
 language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;
 `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit` and `/users` for admins.

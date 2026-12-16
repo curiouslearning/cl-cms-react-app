@@ -67,6 +67,9 @@ task and seen failing, then pass on the task's tree.
   `README.md`'s two smoke lines say Home. Not run (the reviewer asked for a reading-only change); checked with
   `node --check`.
 
+- [X] T018 Fix T002 (review 3, README part): `README.md`'s routes said `/` goes to `/languages`; they list `/` (Home)
+  first instead. Test: `src/app/docs.spec.ts`. (UISPEC S7's wording is fixed with the UISPEC in T026.)
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
