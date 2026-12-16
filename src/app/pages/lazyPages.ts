@@ -3,6 +3,7 @@ import { lazy } from 'react'
 import {
   loadActivityLibrary,
   loadApps,
+  loadHome,
   loadInventory,
   loadLanguages,
   loadLibrary,
@@ -16,6 +17,8 @@ import {
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
 // shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page is lazy in its own
 // feature entry.
+// Git Issue 111: Home, at `/`.
+export const HomePage = lazy(() => loadHome().then((m) => ({ default: m.HomePage })))
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
 // Spec 024 (CLT-214): a language's page, in the languages chunk.

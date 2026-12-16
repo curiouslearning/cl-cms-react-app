@@ -1,0 +1,93 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { ApiError, type HomeSummary, type Role } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { homeSummaryJson } from '@/test/contractFixtures'
+import { renderSection } from '@/test/renderSection'
+
+import { HomePage } from './HomePage'
+
+const routes = [{ path: '/', element: <HomePage /> }]
+
+/**
+ * The contract fixture, typed: a failed part, English without UI text counts, a rollback live and a pending change.
+ * Justified cast: the fixture is checked against the contract's `HomeSummary` (`contractFixtures.spec.ts`) and decodes
+ * to this type (`http/home.spec.ts`); its literals are only widened to `string` by inference.
+ */
+const FIXTURE = homeSummaryJson as HomeSummary
+
+/** Renders Home against the mock, or against a staged summary. */
+function render({ role = 'contributor', summary }: { readonly role?: Role; readonly summary?: HomeSummary } = {}) {
+  const mock = createMockApi({ signedInAs: role })
+  const staged = summary ? { ...mock, api: { ...mock.api, home: { summary: () => Promise.resolve(summary) } } } : mock
+  return renderSection(routes, { url: '/', role, mock: staged })
+}
+
+async function loaded() {
+  await screen.findByRole('heading', { level: 1, name: 'Home' })
+  await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
+}
+
+describe('HomePage: the page (Git Issue 111, US5)', () => {
+  it('shows its heading, what it is for, and links to Upload content and Publish for every role', async () => {
+    for (const role of ['contributor', 'user', 'admin'] as const) {
+      const view = render({ role })
+      await loaded()
+      expect(screen.getByText('What needs attention across the language library, games and the next publish.')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Upload content' })).toHaveAttribute('href', '/upload')
+      expect(screen.getByRole('link', { name: 'Go to Publish' })).toHaveAttribute('href', '/publish')
+      // Read only: nothing on the page is a button that changes data.
+      expect(screen.queryAllByRole('button')).toEqual([])
+      view.unmount()
+    }
+  })
+
+  it('shows the loading state while the summary loads', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let release: (value: HomeSummary) => void = () => undefined
+    const pending = new Promise<HomeSummary>((resolve) => {
+      release = resolve
+    })
+    renderSection(routes, { url: '/', role: 'user', mock: { ...mock, api: { ...mock.api, home: { summary: () => pending } } } })
+    expect(await screen.findByText('Loading…')).toBeInTheDocument()
+    release(FIXTURE)
+    await loaded()
+  })
+
+  it('shows the reason with "Try again" when the summary fails, and loads it on "Try again"', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let calls = 0
+    const summary = () => {
+      calls += 1
+      return calls === 1 ? Promise.reject(new ApiError('Server unavailable', 500)) : mock.api.home.summary()
+    }
+    renderSection(routes, { url: '/', role: 'user', mock: { ...mock, api: { ...mock.api, home: { summary } } } })
+    expect(await screen.findByText("Couldn't load the home page: Server unavailable")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again: load the home page' }))
+    await waitFor(() => expect(screen.queryByText(/Couldn't load the home page/)).not.toBeInTheDocument())
+    expect(calls).toBe(2)
+  })
+
+  it('says there are no languages yet, with a link to Languages, instead of empty parts', async () => {
+    const summary: HomeSummary = {
+      ...FIXTURE,
+      counts: { ...FIXTURE.counts, languages: { draft: 0, active: 0, retired: 0 } },
+      attention: { appProblems: [], shortChecks: [], uiText: [] },
+      languages: [],
+    }
+    const { container } = render({ summary })
+    await loaded()
+    const empty = screen.getByText(/There are no languages yet/)
+    expect(within(empty).getByRole('link', { name: 'Languages' })).toHaveAttribute('href', '/languages')
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations once loaded', async () => {
+    const { container } = render()
+    await loaded()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

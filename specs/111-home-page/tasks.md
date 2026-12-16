@@ -57,7 +57,7 @@ task and seen failing, then pass on the task's tree.
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
 the breadcrumb.
 
-- [ ] T002 [US5] Add the Home page at `/` (lazy section `src/features/home`, `HomePage` with its heading, header
+- [X] T002 [US5] Add the Home page at `/` (lazy section `src/features/home`, `HomePage` with its heading, header
   links "Upload content" and "Go to Publish", loading, failure with "Try again", and the empty state with no
   languages); `src/app/routes.tsx` drops the `/` redirect; `lazyPages.ts`, `sectionLoaders.ts` and
   `src/build/prefetchManifest.ts` list it; `a11y.spec.tsx` checks `/` for each role; the landing tests in
