@@ -152,3 +152,37 @@ describe('HomePage: what needs attention (Git Issue 111, US1)', () => {
   })
 })
 
+describe('HomePage: the next publish (Git Issue 111, US3)', () => {
+  const card = () => within(screen.getByRole('region', { name: 'Publish' }))
+
+  it('shows the live revision, the next publish and a link to the preview', async () => {
+    render({ summary: FIXTURE })
+    await loaded()
+    expect(card().getByText('Revision 41')).toBeInTheDocument()
+    expect(card().getByText('A rollback to revision 39.')).toBeInTheDocument()
+    expect(card().getByText(/by editor@curiouslearning\.org/)).toBeInTheDocument()
+    expect(card().getByText('2 languages, 5 apps.')).toBeInTheDocument()
+    expect(card().getByText('A publish now: 2 languages and 6 apps will be live.')).toBeInTheDocument()
+    expect(card().getByRole('link', { name: 'See the preview' })).toHaveAttribute('href', '/publish')
+  })
+
+  it('says nothing is live, a publish is running, and the preview is unavailable, with the rest of the page shown', async () => {
+    render({
+      summary: {
+        ...FIXTURE,
+        publish: {
+          live: null,
+          running: { number: 42, startedBy: 'a@b.org', startedAt: '2026-12-16T10:00:00.000Z' },
+          pending: null,
+          pendingError: { code: 'V2_INVALID_FILE', message: 'A file is invalid' },
+        },
+      },
+    })
+    await loaded()
+    expect(card().getByText('Nothing is live yet: no revision has been published.')).toBeInTheDocument()
+    expect(card().getByText(/Revision 42 is being published, started by a@b\.org/)).toBeInTheDocument()
+    expect(card().getByText("The preview isn't available: A file is invalid.")).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Needs attention' })).toBeInTheDocument()
+  })
+})
+

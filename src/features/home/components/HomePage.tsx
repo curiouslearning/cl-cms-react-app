@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import { Link } from 'react-router'
 
 import { errorMessage, useApi, type HomeSummary } from '@/shared/api'
@@ -8,9 +9,10 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
-import { attentionItems, countCards } from '../model/homeWords'
+import { attentionItems, countCards, publishWords } from '../model/homeWords'
 import { AttentionList } from './AttentionList'
 import { HomeCounts } from './HomeCounts'
+import { PublishCard } from './PublishCard'
 
 /**
  * Git Issue 111 (R-51): what needs attention across the language library, games and the next publish, in one read
@@ -64,7 +66,19 @@ function HomeContent({ summary }: { readonly summary: HomeSummary }) {
   return (
     <>
       <HomeCounts cards={countCards(summary)} />
-      <AttentionList items={attentionItems(summary)} />
+      {/* The canvas puts the list and the Publish card side by side; one column on narrow screens. */}
+      <Box
+        sx={(theme) => ({
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
+          columnGap: 2,
+          alignItems: 'start',
+          [theme.breakpoints.down('md')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+        })}
+      >
+        <AttentionList items={attentionItems(summary)} />
+        <PublishCard words={publishWords(summary.publish)} />
+      </Box>
     </>
   )
 }

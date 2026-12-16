@@ -82,7 +82,7 @@ the breadcrumb.
 
 ## Phase 5: User Story 3 - The next publish (P2)
 
-- [ ] T006 [US3] Show the Publish card: the live revision (or nothing live), a running publish, the pending line or
+- [X] T006 [US3] Show the Publish card: the live revision (or nothing live), a running publish, the pending line or
   why the preview isn't available, and "See the preview" (`model/homeWords.ts` `publishLines`,
   `components/PublishCard.tsx`). Tests: `model/homeWords.spec.ts`, `components/HomePage.spec.tsx`.
 

@@ -1,7 +1,7 @@
 import type { HomeSummary } from '@/shared/api'
 import { homeSummaryJson } from '@/test/contractFixtures'
 
-import { attentionItems, countCards, problemWords } from './homeWords'
+import { attentionItems, countCards, problemWords, publishWords } from './homeWords'
 
 /** Justified cast: the fixture is checked against the contract's `HomeSummary` (`contractFixtures.spec.ts`). */
 const FIXTURE = homeSummaryJson as HomeSummary
@@ -152,5 +152,64 @@ describe('problemWords (Git Issue 111, US1)', () => {
     [{ code: 'other', unknownCode: 'future-thing' }, "It can't be published (future-thing)."],
   ] as const)('words %j', (problem, words) => {
     expect(problemWords(problem)).toBe(words)
+  })
+})
+
+describe('publishWords (Git Issue 111, US3)', () => {
+  const pending = FIXTURE.publish.pending
+  if (!pending) throw new Error('the fixture has a preview')
+
+  it('describes the live revision, a rollback, and what a publish now would do', () => {
+    expect(publishWords(FIXTURE.publish)).toEqual({
+      live: {
+        title: 'Revision 41',
+        rollback: 'A rollback to revision 39.',
+        publishedAt: FIXTURE.publish.live?.publishedAt,
+        by: 'editor@curiouslearning.org',
+        size: '2 languages, 5 apps.',
+      },
+      running: null,
+      next: { tone: 'info', lines: ['A publish now: 2 languages and 6 apps will be live.', '1 language changed since revision 41.'] },
+    })
+  })
+
+  it('says what the live revision does not record, in words', () => {
+    const live = { number: 3, publishedAt: null, publishedBy: 'a@b.org', rollbackOf: null, summary: null }
+    expect(publishWords({ ...FIXTURE.publish, live }).live).toEqual({
+      title: 'Revision 3',
+      rollback: null,
+      publishedAt: null,
+      by: 'a@b.org',
+      size: "Its languages and apps weren't recorded.",
+    })
+  })
+
+  it('says nothing is live before the first publish, and words a running publish', () => {
+    const words = publishWords({
+      ...FIXTURE.publish,
+      live: null,
+      running: { number: 42, startedBy: 'a@b.org', startedAt: '2026-12-16T10:00:00.000Z' },
+    })
+    expect(words.live).toBeNull()
+    expect(words.running).toEqual({ text: 'Revision 42 is being published, started by a@b.org', startedAt: '2026-12-16T10:00:00.000Z' })
+  })
+
+  it('says when there is nothing to publish', () => {
+    const none = { ...pending, anythingToPublish: false, changes: [] }
+    expect(publishWords({ ...FIXTURE.publish, pending: none }).next).toEqual({
+      tone: 'muted',
+      lines: ['Nothing to publish: the live revision is up to date.'],
+    })
+    const empty = { ...none, summary: { languageCount: 0, appCount: 0 } }
+    expect(publishWords({ ...FIXTURE.publish, pending: empty }).next).toEqual({
+      tone: 'muted',
+      lines: ['Nothing to publish: no language has an app to publish yet.'],
+    })
+  })
+
+  it('says the preview is not available, with the reason', () => {
+    const unavailable = { ...FIXTURE.publish, pending: null, pendingError: { code: 'V2_INVALID_FILE', message: 'A file is invalid' } }
+    expect(publishWords(unavailable).next).toEqual({ tone: 'error', lines: ["The preview isn't available: A file is invalid."] })
+    expect(publishWords({ ...unavailable, pendingError: null }).next).toEqual({ tone: 'error', lines: ["The preview isn't available."] })
   })
 })

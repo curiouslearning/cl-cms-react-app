@@ -1,4 +1,4 @@
-import type { AppProblem, HomeLanguageReadiness, HomePendingChange, HomeSummary, ItemKind } from '@/shared/api'
+import type { AppProblem, HomeLanguageReadiness, HomePendingChange, HomePublish, HomeSummary, ItemKind, RevisionSummary } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-chip'
 
 /**
@@ -177,4 +177,59 @@ export function attentionItems(summary: HomeSummary): AttentionItem[] {
     })
   }
   return items
+}
+
+export interface PublishWords {
+  /** `null` before the first publish. `publishedAt` is shown as a local time; `null` when it wasn't recorded. */
+  readonly live: {
+    readonly title: string
+    readonly rollback: string | null
+    readonly publishedAt: string | null
+    readonly by: string
+    readonly size: string
+  } | null
+  readonly running: { readonly text: string; readonly startedAt: string } | null
+  /** What a publish now would do: `info` when something would change, `muted` when nothing, `error` with no preview. */
+  readonly next: { readonly tone: 'info' | 'muted' | 'error'; readonly lines: readonly string[] }
+}
+
+/** "2 languages and 6 apps". */
+function sizeOf(summary: RevisionSummary): string {
+  return `${count(summary.languageCount, 'language', 'languages')} and ${count(summary.appCount, 'app', 'apps')}`
+}
+
+/** The Publish card (US3): the live revision, a running publish, and the one line on what a publish now would do. */
+export function publishWords(publish: HomePublish): PublishWords {
+  const { live, running, pending, pendingError } = publish
+  const next: PublishWords['next'] = pending
+    ? pending.anythingToPublish
+      ? {
+          tone: 'info',
+          lines: [
+            `A publish now: ${sizeOf(pending.summary)} will be live.`,
+            `${changeWords(pending.changes)}${pending.comparedTo ? ` since revision ${String(pending.comparedTo.number)}.` : '; nothing is live yet.'}`,
+          ],
+        }
+      : {
+          tone: 'muted',
+          lines: [
+            pending.summary.languageCount === 0
+              ? 'Nothing to publish: no language has an app to publish yet.'
+              : 'Nothing to publish: the live revision is up to date.',
+          ],
+        }
+    : { tone: 'error', lines: [pendingError ? sentence(`The preview isn't available: ${pendingError.message}`) : "The preview isn't available."] }
+  return {
+    live: live && {
+      title: `Revision ${String(live.number)}`,
+      rollback: live.rollbackOf === null ? null : `A rollback to revision ${String(live.rollbackOf)}.`,
+      publishedAt: live.publishedAt,
+      by: live.publishedBy,
+      size: live.summary
+        ? `${count(live.summary.languageCount, 'language', 'languages')}, ${count(live.summary.appCount, 'app', 'apps')}.`
+        : "Its languages and apps weren't recorded.",
+    },
+    running: running && { text: `Revision ${String(running.number)} is being published, started by ${running.startedBy}`, startedAt: running.startedAt },
+    next,
+  }
 }
