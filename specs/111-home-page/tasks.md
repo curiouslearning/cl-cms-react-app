@@ -107,7 +107,7 @@ the breadcrumb.
   redirects (6.2), the visibility matrix (9), in `docs/specs/UISPEC.md`.
 - [ ] T011 TESTSPEC: inventory counts, the new files and rows, R-51 coverage, the accessibility URL and the
   end-of-branch gate numbers, in `docs/specs/TESTSPEC.md`.
-- [ ] T012 CHANGELOG: the Home page under `## [Unreleased]`, in `CHANGELOG.md`.
+- [X] T012 CHANGELOG: the Home page under `## [Unreleased]`, in `CHANGELOG.md`.
 - [ ] T013 Test plan: `specs/111-home-page/test-plan.md` from `.specify/templates/test-plan-template.md` with the
   traceability matrix and the gate results.
 
