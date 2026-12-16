@@ -235,9 +235,12 @@ export function UsersPage() {
                     ) : (
                       <Row>
                         <StatusChip tone="grey">Deactivated</StatusChip>
-                        <Muted>
-                          <LocalTime value={u.deactivatedAt} />
-                        </Muted>
+                        {/* The decoder lets a deactivated user come without the time (null): then no empty time is shown. */}
+                        {u.deactivatedAt ? (
+                          <Muted>
+                            <LocalTime value={u.deactivatedAt} />
+                          </Muted>
+                        ) : null}
                       </Row>
                     )}
                   </TableCell>

@@ -77,6 +77,9 @@ task and seen failing, then pass on the task's tree.
   users" heading); a cancelled confirmation returns focus to the button that opened it. The Clarifications answer,
   US1/US2, FR-004 to FR-006 and SC-002 in `spec.md` record the decision. Specs first in `UsersPage.spec.tsx`: the
   dialog, cancel (both actions), the focus after each, and a jest-axe check with the dialog open.
+- [X] T013 Fix T002: a deactivated row without a deactivation time shows no empty `<time>`. The decoder in
+  `src/shared/api/http/dto.ts` allows `deactivatedAt` to be absent or null; `UsersPage.tsx` renders the time only when
+  it is set. Spec first in `UsersPage.spec.tsx`: a deactivated user with `deactivatedAt` null.
 
 ## Dependencies
 

@@ -131,6 +131,20 @@ describe('UsersPage (US8)', () => {
     expect(rowOf('reviewer@partner.org').queryByRole('time')).not.toBeInTheDocument()
   })
 
+  it('shows no time on a deactivated row whose deactivation time is unknown (Git Issue 117, review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const original = api.users.list
+    jest.spyOn(api.users, 'list').mockImplementation(async () =>
+      (await original()).map((u) => (u.email === 'former@partner.org' ? { ...u, deactivatedAt: null } : u)),
+    )
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const former = rowOf('former@partner.org')
+    expect(former.getByText('Deactivated')).toBeInTheDocument()
+    expect(former.queryByRole('time')).not.toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'former@partner.org' }).closest('tr')?.querySelector('time')).toBeNull()
+  })
+
   it('reactivates a deactivated user from the row, with the same account, role and note (Git Issue 117, US2)', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')
