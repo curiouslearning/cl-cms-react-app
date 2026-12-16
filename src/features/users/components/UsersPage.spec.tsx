@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
 import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
@@ -10,7 +11,7 @@ const rowOf = (email: string) => within(screen.getByRole('cell', { name: email }
 describe('UsersPage (US8)', () => {
   it('lists allowed users with role, note and who added them', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    const users = await region('Allowed users')
+    const users = await region('All users')
     await users.findByRole('table')
     const reviewer = rowOf('reviewer@partner.org')
     expect(reviewer.getByRole('combobox', { name: 'Role of reviewer@partner.org' })).toHaveValue('user')
@@ -18,11 +19,11 @@ describe('UsersPage (US8)', () => {
     expect(reviewer.getByText('admin@curiouslearning.org')).toBeInTheDocument()
   })
 
-  it('shows the columns Email, Role, Note, Added by and the actions', async () => {
+  it('shows the columns Email, Status, Role, Note, Added by and the actions', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    const users = await region('Allowed users')
+    const users = await region('All users')
     await users.findByRole('table')
-    expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Role', 'Note', 'Added by', 'Actions'])
+    expect(users.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Email', 'Status', 'Role', 'Note', 'Added by', 'Actions'])
   })
 
   it('adds a user, and asks for an email first', async () => {
@@ -44,7 +45,7 @@ describe('UsersPage (US8)', () => {
 
   it('offers no role change or deactivation on the signed-in admin\'s own row (the API refuses both)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     // The admin's email is also in the "Added by" column: their own row is the one it starts.
     const ownRow = screen.getAllByRole('row').find((row) => row.querySelector('td')?.textContent === 'admin@curiouslearning.org')
     if (!ownRow) throw new Error('no row for the signed-in admin')
@@ -59,7 +60,7 @@ describe('UsersPage (US8)', () => {
 
   it('changes a role', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     await userEvent.selectOptions(rowOf('reviewer@partner.org').getByRole('combobox', { name: /Role of/ }), 'contributor')
     expect(await screen.findByText('Role updated')).toBeInTheDocument()
     expect(controls.db.users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ role: 'contributor' })
@@ -67,7 +68,7 @@ describe('UsersPage (US8)', () => {
 
   it('puts the previous value back when saving fails', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     controls.failNext('Database is read-only')
     const role = rowOf('reviewer@partner.org').getByRole('combobox', { name: /Role of/ })
     await userEvent.selectOptions(role, 'admin')
@@ -77,23 +78,84 @@ describe('UsersPage (US8)', () => {
 
   it('deactivates a user after confirmation (spec 047, US1)', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Deactivate user "reviewer@partner.org"?' })
     expect(dialog).toHaveTextContent('They will no longer be able to sign in. Adding the email again brings back the same account.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
-    expect(await screen.findByText('Deactivated')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
+    // The toast, in the page's one live region (a row's status chip says "Deactivated" too).
+    expect(await within(screen.getByRole('status')).findByText('Deactivated')).toBeInTheDocument()
+    // The user stays listed (Git Issue 117), now deactivated, with Reactivate in place of Deactivate.
+    expect(await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })).toBeInTheDocument()
+    expect(rowOf('reviewer@partner.org').getByText('Deactivated')).toBeInTheDocument()
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
   })
 
-  it('moves focus to the "Allowed users" title once a user is deactivated (their row and its button are gone)', async () => {
+  it('moves focus to the "All users" title once a user is deactivated (their button is replaced)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
-    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Allowed users' })).toHaveFocus())
+    await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'All users' })).toHaveFocus())
+  })
+
+  it('lists deactivated users with their status in words and when, and their role as text (Git Issue 117, US1)', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    const former = rowOf('former@partner.org')
+    expect(former.getByText('Deactivated')).toBeInTheDocument()
+    expect(former.getByRole('time')).toHaveAttribute('datetime', expect.stringMatching(/^2026-/))
+    expect(former.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(former.getByRole('cell', { name: 'User' })).toBeInTheDocument()
+    expect(former.queryByRole('button', { name: /^Deactivate/ })).not.toBeInTheDocument()
+    expect(rowOf('reviewer@partner.org').getByText('Active')).toBeInTheDocument()
+    expect(rowOf('reviewer@partner.org').queryByRole('time')).not.toBeInTheDocument()
+  })
+
+  it('reactivates a deactivated user from the row, with the same account, role and note (Git Issue 117, US2)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    expect(await within(screen.getByRole('status')).findByText('Reactivated')).toBeInTheDocument()
+    expect(await rowOf('former@partner.org').findByText('Active')).toBeInTheDocument()
+    expect(rowOf('former@partner.org').getByRole('combobox', { name: 'Role of former@partner.org' })).toHaveValue('user')
+    expect(controls.db.users.find((u) => u.email === 'former@partner.org')).toMatchObject({
+      id: '00000000-0000-4000-8000-000000000005',
+      role: 'user',
+      note: 'Former reviewer',
+      status: 'active',
+    })
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'All users' })).toHaveFocus())
+  })
+
+  it('sends one reactivation at a time, and keeps the row deactivated when it fails (Git Issue 117, US2)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    let fail: (e: Error) => void = () => undefined
+    const add = jest.spyOn(api.users, 'add').mockImplementation(() => new Promise<void>((_, reject) => (fail = reject)))
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    const busy = rowOf('former@partner.org').getByRole('button', { name: 'Reactivating former@partner.org' })
+    expect(busy).toHaveAttribute('aria-disabled', 'true')
+    expect(busy).toHaveTextContent('Reactivating…')
+    const other = rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })
+    expect(other).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(busy)
+    await userEvent.click(other)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(add).toHaveBeenCalledWith({ email: 'former@partner.org', note: 'Former reviewer', role: 'user' })
+    fail(new Error('The server is busy'))
+    expect(await screen.findByText('The server is busy')).toBeInTheDocument()
+    expect(rowOf('former@partner.org').getByText('Deactivated')).toBeInTheDocument()
+    expect(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' })).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('has no accessibility violations with active and deactivated users listed (Git Issue 117)', async () => {
+    const { container } = renderApp({ url: '/users', signedInAs: 'admin' })
+    await (await region('All users')).findByRole('table')
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   it('sends one add while one is in flight, however often "Add user" is pressed', async () => {
@@ -118,7 +180,7 @@ describe('UsersPage (US8)', () => {
     let finish: () => void = () => undefined
     const remove = jest.spyOn(api.users, 'remove').mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
     renderAppWithApi(api, { url: '/users' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     const button = rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })
     await userEvent.click(button)
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
@@ -133,37 +195,37 @@ describe('UsersPage (US8)', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(remove).toHaveBeenCalledTimes(1)
     finish()
-    expect(await screen.findByText('Deactivated')).toBeInTheDocument()
+    expect(await within(screen.getByRole('status')).findByText('Deactivated')).toBeInTheDocument()
     expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('never says "Remove" (spec 047, US1)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/remove/i)).not.toBeInTheDocument()
   })
 
-  it('says deactivated users are not listed and can be added again (spec 047, US2)', async () => {
+  it('says deactivated users stay listed and can be reactivated (Git Issue 117)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     const add = await region('Add user')
-    expect(
-      add.getByText('Deactivated users are not listed. Adding the email of a deactivated user brings back the same account and its history.'),
-    ).toBeInTheDocument()
+    expect(add.getByText('Deactivated users stay listed. Reactivate brings back the same account and its history.')).toBeInTheDocument()
+    expect(screen.queryByText(/not listed/)).not.toBeInTheDocument()
   })
 
   it('brings back the same account when a deactivated email is added again (spec 047, US2)', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
     const id = controls.db.users.find((u) => u.email === 'reviewer@partner.org')?.id
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
-    await waitFor(() => expect(screen.queryByRole('cell', { name: 'reviewer@partner.org' })).not.toBeInTheDocument())
+    await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
     const add = await region('Add user')
     await userEvent.type(add.getByLabelText('Email'), 'reviewer@partner.org')
     await userEvent.type(add.getByLabelText('Note'), 'Back again')
     await userEvent.click(add.getByRole('button', { name: 'Add user' }))
-    expect(await screen.findByRole('cell', { name: 'reviewer@partner.org' })).toBeInTheDocument()
+    expect(await rowOf('reviewer@partner.org').findByText('Active')).toBeInTheDocument()
+    expect(screen.getAllByRole('cell', { name: 'reviewer@partner.org' })).toHaveLength(1)
     expect(controls.db.users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ id, note: 'Back again' })
   })
 
@@ -183,13 +245,13 @@ describe('UsersPage (US8)', () => {
     renderAppWithApi(api, { url: '/users' })
     expect(await screen.findByText('Users are unavailable')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again loading the users' }))
-    expect(await (await region('Allowed users')).findByRole('table')).toBeInTheDocument()
+    expect(await (await region('All users')).findByRole('table')).toBeInTheDocument()
     expect(screen.queryByText('Users are unavailable')).not.toBeInTheDocument()
   })
 
   it('shows each role in words in the role select, saving the same values (spec 077, US4)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
-    await (await region('Allowed users')).findByRole('table')
+    await (await region('All users')).findByRole('table')
     const role = rowOf('reviewer@partner.org').getByRole('combobox', { name: 'Role of reviewer@partner.org' })
     expect(within(role).getAllByRole('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
       ['admin', 'Admin'],

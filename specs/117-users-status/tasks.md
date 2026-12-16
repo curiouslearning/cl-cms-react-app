@@ -33,7 +33,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 2: User Stories 1 and 2 - Status on each row, Reactivate (P1)
 
-- [ ] T002 [US1, US2] Every user listed, on the page: `list()` reads `GET /api/users?status=all`
+- [X] T002 [US1, US2] Every user listed, on the page: `list()` reads `GET /api/users?status=all`
   (`src/shared/api/http/users.ts`) and the mock lists active and deactivated users by email (`curation.ts`);
   `src/features/users/components/UsersPage.tsx`: a "Status" column (green "Active", grey
   "Deactivated" with the local time), card "All users", the "Add user" note, a deactivated row's role as text and its

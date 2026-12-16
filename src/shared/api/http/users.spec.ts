@@ -14,8 +14,8 @@ const email = 'contributor@curiouslearning.org'
 const encoded = encodeURIComponent(email)
 
 describe('HTTP users (US2)', () => {
-  it('lists allowed users, each with its stable id, from GET /api/users', async () => {
-    const { users } = setup({ 'GET /api/users': { json: [fx.userJson] } })
+  it('lists every user, active and deactivated, each with its stable id and status, from GET /api/users?status=all (Git Issue 117)', async () => {
+    const { fake, users } = setup({ 'GET /api/users': { json: [fx.userJson, fx.deactivatedUserJson] } })
     await expect(users.list()).resolves.toEqual([
       {
         id: fx.userJson.id,
@@ -27,7 +27,9 @@ describe('HTTP users (US2)', () => {
         status: 'active',
         deactivatedAt: null,
       },
+      expect.objectContaining({ email: fx.deactivatedUserJson.email, status: 'deactivated', deactivatedAt: fx.T }),
     ])
+    expect(fake.only().url).toBe('/api/users?status=all')
   })
 
   it('adds a user with POST /api/users {email, note, role}', async () => {

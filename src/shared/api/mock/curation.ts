@@ -54,7 +54,8 @@ export function mockTokens(rt: MockRuntime): TokensApi {
 
 export function mockUsers(rt: MockRuntime): UsersApi {
   return {
-    list: () => rt.call('admin', () => [...rt.db.users].sort((a, b) => a.email.localeCompare(b.email))),
+    // Every user, active and deactivated, by email (Git Issue 117, as GET /api/users?status=all).
+    list: () => rt.call('admin', () => [...rt.db.users, ...rt.db.removedUsers].sort((a, b) => a.email.localeCompare(b.email))),
     add: (input) =>
       rt.call('admin', () => {
         const email = input.email.trim().toLowerCase()

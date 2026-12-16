@@ -12,7 +12,9 @@ import { Label } from '@/shared/ui/label'
 import { Field, FieldGrid, Muted, Row, VisuallyHidden } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadFailure } from '@/shared/ui/load-failure'
+import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -89,9 +91,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           </Button>
         </Row>
         <CardDescription>Only users listed here can sign in. Roles come solely from this list.</CardDescription>
-        <CardDescription>
-          Deactivated users are not listed. Adding the email of a deactivated user brings back the same account and its history.
-        </CardDescription>
+        <CardDescription>Deactivated users stay listed. Reactivate brings back the same account and its history.</CardDescription>
       </Stack>
     </Card>
   )
@@ -106,16 +106,16 @@ export function UsersPage() {
   const me = useCurrentUser().email
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
-  // After a deactivation the row and its button are gone: focus goes to the list's title at once (the list keeps
-  // showing while it reloads, so the title is there).
+  // After a deactivation or a reactivation the row's button is replaced: focus goes to the list's title at once (the
+  // list keeps showing while it reloads, so the title is there).
   const title = useRef<HTMLHeadingElement>(null)
-  const [deactivations, setDeactivations] = useState(0)
+  const [changes, setChanges] = useState(0)
   const focused = useRef(0)
   useEffect(() => {
-    if (result.status !== 'ready' || focused.current === deactivations) return
-    focused.current = deactivations
+    if (result.status !== 'ready' || focused.current === changes) return
+    focused.current = changes
     title.current?.focus()
-  }, [result.status, deactivations])
+  }, [result.status, changes])
 
   const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
     try {
@@ -129,17 +129,36 @@ export function UsersPage() {
   }
 
   // Removing deactivates (API spec 037-user-ids): the account and its id stay, and adding the email again brings it back.
-  // One deactivation at a time, from the question to the answer: a second press while one is in flight does nothing.
-  const deactivating = useRef(false)
-  // The email being deactivated once confirmed: its button says "Deactivating…" and every Deactivate is aria-disabled.
+  // One deactivation or reactivation at a time, from the press to the answer: a second press while one is in flight
+  // does nothing.
+  const changing = useRef(false)
+  // The email being deactivated (once confirmed) or reactivated: its button says "Deactivating…" or "Reactivating…" and
+  // every row action is aria-disabled.
   const [busy, setBusy] = useState<string | null>(null)
   const deactivate = async (user: AllowedUser) => {
-    if (deactivating.current) return
-    deactivating.current = true
+    if (changing.current) return
+    changing.current = true
     try {
       await confirmAndDeactivate(user)
     } finally {
-      deactivating.current = false
+      changing.current = false
+    }
+  }
+  // Reactivating re-adds the email with the role and note the row shows: the API brings back the same account (Git Issue 117).
+  const reactivate = async (user: AllowedUser) => {
+    if (changing.current) return
+    changing.current = true
+    setBusy(user.email)
+    try {
+      await api.users.add({ email: user.email, note: user.note ?? '', role: user.role })
+      toast.show('Reactivated')
+      setChanges((n) => n + 1)
+      result.reload()
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    } finally {
+      setBusy(null)
+      changing.current = false
     }
   }
   const confirmAndDeactivate = async (user: AllowedUser) => {
@@ -154,7 +173,7 @@ export function UsersPage() {
     try {
       await api.users.remove(user.email)
       toast.show('Deactivated')
-      setDeactivations((n) => n + 1)
+      setChanges((n) => n + 1)
       result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
@@ -167,15 +186,16 @@ export function UsersPage() {
     <>
       <PageHeader title="Users" />
       <AddUserCard onAdded={result.reload} />
-      <Card aria-label="Allowed users">
+      <Card aria-label="All users">
         <CardTitle ref={title} tabIndex={-1}>
-          Allowed users
+          All users
         </CardTitle>
         {result.status === 'ready' ? (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Note</TableHead>
                 <TableHead>Added by</TableHead>
@@ -189,7 +209,19 @@ export function UsersPage() {
                 <TableRow key={u.id}>
                   <TableCell>{u.email}</TableCell>
                   <TableCell>
-                    {u.email === me ? (
+                    {u.status === 'active' ? (
+                      <StatusChip tone="green">Active</StatusChip>
+                    ) : (
+                      <Row>
+                        <StatusChip tone="grey">Deactivated</StatusChip>
+                        <Muted>
+                          <LocalTime value={u.deactivatedAt} />
+                        </Muted>
+                      </Row>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {u.email === me || u.status === 'deactivated' ? (
                       roleLabel(u.role)
                     ) : (
                       <NativeSelect
@@ -215,6 +247,16 @@ export function UsersPage() {
                   <TableCell>
                     {u.email === me ? (
                       <Muted>You</Muted>
+                    ) : u.status === 'deactivated' ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={busy === u.email ? `Reactivating ${u.email}` : `Reactivate ${u.email}`}
+                        aria-disabled={busy !== null || undefined}
+                        onClick={() => void reactivate(u)}
+                      >
+                        {busy === u.email ? 'Reactivating…' : 'Reactivate'}
+                      </Button>
                     ) : (
                       <Button
                         variant="destructive"
