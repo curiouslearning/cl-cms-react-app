@@ -79,7 +79,7 @@ Living documents and change log (one commit each):
   Section 7 follows the full run.
 - [X] T010 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
   change log.
-- [ ] T011 `CHANGELOG.md`: an entry under `[Unreleased]` (Added: the switch, the fonts and the three dependencies;
+- [X] T011 `CHANGELOG.md`: an entry under `[Unreleased]` (Added: the switch, the fonts and the three dependencies;
   Changed: the palette, type, shape and shell) with a link to this folder.
 
 After `CI=true npm run verify` on the final head:
