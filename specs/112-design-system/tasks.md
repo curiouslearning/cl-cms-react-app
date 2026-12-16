@@ -96,7 +96,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
   `scripts/initial-js.mjs` fails a build whose CSS carries a `data:font/` URL. Test first in
   `src/build/inlineAsset.spec.ts` (fonts refused, other assets left to Vite's default, the config uses it). The
   CHANGELOG entry and the test plan's CSS figure give the measured size (review fix 1).
-- [ ] T014 [US4] `StartupFailure`'s own `ThemeProvider` takes `noSsr`, so a stored dark choice is applied on its first
+- [X] T014 [US4] `StartupFailure`'s own `ThemeProvider` takes `noSsr`, so a stored dark choice is applied on its first
   render. Test first in `RouteErrorPage.spec.tsx` (`mui-mode=dark` stored: `data-mui-color-scheme="dark"` right after
   a synchronous first render) (review fix 2).
 - [ ] T015 [US1] The `mono` variant turns JetBrains Mono's coding ligatures off (`fontVariantLigatures: 'none'`), so
