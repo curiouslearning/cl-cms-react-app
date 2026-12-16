@@ -115,7 +115,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
 
 Living documents (one commit each):
 
-- [ ] T021 `docs/specs/DEVSPEC.md`: fonts are never inlined (the build setting and the size check), `StartupFailure`
+- [X] T021 `docs/specs/DEVSPEC.md`: fonts are never inlined (the build setting and the size check), `StartupFailure`
   takes `noSsr`, the test table (`inlineAsset.spec.ts`, `fonts.spec.ts`, `RouteErrorPage.spec.tsx`); version, date,
   trace targets, change log.
 - [ ] T022 `docs/specs/UISPEC.md`: §2 the monospace face without ligatures; version, date, trace targets, change log.

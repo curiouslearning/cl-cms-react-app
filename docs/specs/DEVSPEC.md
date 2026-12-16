@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.18 (the Curious Learning design system) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.12 (R-01…R-49) · UISPEC v0.13 · TESTSPEC v0.18
+**Status:** v0.19 (the design system's review fixes) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.13 (R-01…R-49) · UISPEC v0.14 · TESTSPEC v0.19
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -93,8 +93,9 @@ and `words` (their forms); `inventory` uses `preview`.
 |---|---|
 | `src/app/startup.spec.ts` | Walks the start-up import graph; fails on screen-specific MUI components in it. The Firebase SDK is imported only by `src/shared/api/firebase/sdk.ts`, and only through `import()` |
 | `src/app/styling.spec.ts` | Styling uses MUI only; no former styling packages; no Tailwind plugin |
-| `src/app/fonts.spec.ts` | Theme fonts are the design's stacks (Fira Sans text, Jost h1 to h3, JetBrains Mono `mono`), loaded from the three `@fontsource` packages in `src/main.tsx`; no file asks a font host or declares its own `@font-face` |
-| `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark; the focus ring and field borders reach 3:1; the design's values; no `palette.sidebar`; the attribute colour-scheme selector |
+| `src/app/fonts.spec.ts` | Theme fonts are the design's stacks (Fira Sans text, Jost h1 to h3, JetBrains Mono `mono`, its ligatures off), loaded from the three `@fontsource` packages in `src/main.tsx`, which imports exactly the expected weights; no other source file names `@fontsource`; no file asks a font host or declares its own `@font-face` |
+| `src/build/inlineAsset.spec.ts` | The build never inlines `.woff`/`.woff2` files and `vite.config.ts` uses that rule as `build.assetsInlineLimit` |
+| `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark (`primary.dark`, the secondary button and status labels on the page and the selected row included); the focus ring, field borders, the outline and the 0.7-dimmed busy button reach 3:1; the design's values; no `palette.sidebar`; the attribute colour-scheme selector |
 | `src/app/gates.spec.ts` | `npm run verify` runs lint, typecheck, test with coverage, build, size in that order; the coverage floor is 80% on every measure; budget is 150 kB |
 | `src/app/devServer.spec.ts` | Dev server on port 5712, `strictPort`; proxy to 5713 unless `CMS_API_PROXY_TARGET` |
 | `src/app/workflows.spec.ts`, `src/app/webImage.spec.ts` | CI workflow shape and web image config (section 30) |
@@ -112,7 +113,10 @@ and `words` (their forms); `inventory` uses `preview`.
 - Gate 5 (`npm run size` → `scripts/initial-js.mjs 150`) runs `vite build` and fails when initial JS (the entry chunk
   plus every chunk it imports statically) exceeds **150 kB gzip** as Vite reports it, or when the chunk graph is
   unsound: an import cycle between chunks, or a chunk statically importing a lazily loaded one
-  (`src/build/chunkGraph.ts`).
+  (`src/build/chunkGraph.ts`). It also fails when a stylesheet carries a font file inlined as base64 (`data:font/`).
+- Font files are never inlined (spec 112): `build.assetsInlineLimit` is `inlineAsset` (`src/build/inlineAsset.ts`),
+  which refuses `.woff` and `.woff2` and leaves every other asset to Vite's 4 kB default. The start-up stylesheet keeps
+  only the `@font-face` rules (about 1.7 kB gzip); a browser fetches a font file only when a page uses it.
 - Manual chunk groups are set in `vite.config.ts` (`build.rolldownOptions.output.codeSplitting.groups`): `react`
   (React and its CommonJS helpers), `file-text` (`src/shared/lib/fileText.ts`), `reference-issues`
   (`src/features/apps/model/referenceIssues.ts`) and `list-icons` (four MUI icons shared by the schema builder and the
@@ -172,7 +176,7 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
      `sessionStorage` (`cms.mock.role`), and in development only the mock sign-in provider (`cms.mock.provider`).
    - In development with the mock, `window.cmsMock` is set to the mock controls (section 27).
    - If the promise rejects (for example the data layer's chunk fails to download), `boot()` renders
-     `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme and no router) in place of the
+     `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme, `noSsr` as in `App`, and no router) in place of the
      placeholder: "The CMS couldn't be loaded", the reason, and "Reload page" (UISPEC S3). Its heading takes focus
      and it sets `document.title`.
 3. Otherwise `boot()` renders `<App>` (`src/app/App.tsx`): `ThemeProvider` (with `noSsr`, so the stored light/dark
@@ -1000,3 +1004,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-15 — George Dzavashvili — Section 19 (Git Issue #75): the requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15); the open question is removed.
 - 2026-12-16 — Bernhard Cena — Contract snapshot (Git Issue #110): section 8.1 names the snapshot's new source, the API at `98c013e`, whose `Error` enum lists every code the API sends, so the fixture check sets no code aside.
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the stack lists the three `@fontsource` packages, start-up says `ThemeProvider` takes `noSsr`, new section 7.2 describes the attribute colour scheme and the Appearance select, and the test table and section 29 follow (self-hosted fonts, one focus ring).
+- 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
