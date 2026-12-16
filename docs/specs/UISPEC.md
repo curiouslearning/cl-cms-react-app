@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.14 (the design system's review fixes) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.13 (R-01 to R-49) · DEVSPEC v0.19 · TESTSPEC v0.19
+**Status:** v0.15 (S35 Home, R-51) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.14 (R-01 to R-51) · DEVSPEC v0.20 · TESTSPEC v0.20
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -105,6 +105,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 
 | Group (label shown in capitals) | Item | Route | Icon | Shown to |
 |---|---|---|---|---|
+| (none: Home stands above the groups with no label) | Home | `/` | Home | all roles |
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | none (a blank space) | all roles |
@@ -118,6 +119,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 
 - "Advanced" is a disclosure button (`aria-expanded`) with a chevron. It starts closed, and opens by itself when the
   current page is inside it (on load or on arrival by link).
+- Home is the first link, above "Language library", with no group label; it is a list named "Home". It is the
+  current item only at `/`, never on another page.
 - Items are in the text colour with a muted icon. The current item (longest matching path prefix, so nested pages
   count) has `aria-current="page"`, bold text in `primary.main`, the `selectedRow` tint, a 3px `primary.main` bar on
   its left and a `primary.main` icon.
@@ -134,7 +137,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 - **Breadcrumb** (navigation named "Breadcrumb", from `breadcrumbs.ts`): the group label, then the item label; the
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
   section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements/<engine>/versions`
-  shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). A path that matches no item shows the single crumb "Not found".
+  shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). `/` shows the single crumb "Home", as its group has no label. A path that matches no item shows the single crumb "Not found".
 - **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
   their own.
 - **Appearance** (spec 112), after it, on every signed-in page: a labelled select with "Match the system" (the
@@ -158,7 +161,7 @@ have the error colour and border. Toasts never take focus.
 ### S1. Sign in (`src/features/auth/components/SignInPage.tsx`)
 
 **Route:** `/sign-in`. **Who:** signed-out visitors; a signed-in visitor is sent on to the page they asked for, or
-`/` (which redirects to `/languages`). **Serves:** R-01, R-46.
+`/` (Home, S35). **Serves:** R-01, R-46.
 
 Heading (h1): "Curious Learning · Content Management". Body: "Sign in with your Curious Learning Google account to
 manage content." The method (Google or mock) is the one the API reports (DEVSPEC, Sign-in).
@@ -277,6 +280,41 @@ It is the page's only heading, also at `/languages/new` and `/languages/:code/ed
 - AC1. Given a user (not admin), when they open `/users`, then they see "Not authorized" and no user list.
 - AC2. Given a contributor, when they open `/languages/new`, then "Not authorized" is the only page heading, with no
   Languages list and no form.
+
+### S35. Home (`src/features/home/components/HomePage.tsx` and siblings)
+
+**Route:** `/`. **Who:** all roles, read only. **Serves:** R-51; shows figures of R-07, R-13, R-28, R-29, R-33, R-34
+and R-48 read only. Git Issue #111 (F24). It is where the CMS starts: `/` and a sign-in with no page to return to
+open it.
+
+Header: h1 "Home", description "What needs attention across the language library, games and the next publish.",
+links "Upload content" (outlined, to S26) and "Go to Publish" (to S27) for every role. The top bar keeps its
+language picker; the page does not use it. Below: the four counts; "Needs attention" beside the "Publish" card (one
+column below `md`); "Language readiness".
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the home page: <message>" with "Try again" (named "Try again: load the home page") |
+| No languages | "There are no languages yet. They are added and listed on Languages." (a link to S7) in place of every part below; the header's links stay |
+| Counts | A list named "Counts" of four cards, each a link of its label over the whole card: "Languages" (the total; "<a> active · <d> in setup · <r> retired"), "Library items missing audio" ("Across the languages in setup or active", or "<names> not counted: its (their) library couldn't be read"), "UI text not yet approved" ("Strings missing, in draft or out of date"), "Apps that can't be published" ("Switched on in an active language, with a problem"). They open S7, S10, S31's audit and S27 |
+| Needs attention | A card (h2 "Needs attention"), a list of items, each with a tag chip, a bold title, its lines and a link: **Publish** (blue) "Changes are waiting to be published", "<n> language(s) added, <n> changed and <n> dropped since revision <n>." (or "; nothing is live yet."), link "Go to Publish"; **App problem** (red) "<app> can't be published in <language>", one line per problem ("Its book "<slug>" has no uploaded ZIP.", "Its <kind> pack v<n> has no icon." or "is not ready yet.", "Its engine has no uploaded ZIP.", "Its engine is not set up in the CMS.", "Its engine setting "<field>" needs fixing: <reason>.", an unknown code "It can't be published (<code>)."), link "Fix on the language's page" (S9); **Library check** (amber) "<app> in <language>: the library is short" ("The language's library doesn't have enough of what this game needs.") or "…: the library check couldn't run" (the server's reason), link "See the library check" (S25 for that language); **UI text** (amber) "<language>: UI text needs translating", "<n> strings missing and <n> out of date.", link "Open the UI text audit" (S31, audit tab). Each link is named "<its text>: <what the item is about>". In that order: the publish item, the apps, the checks, the UI text; no cap. A language not in the readiness rows shows its code |
+| Nothing needs attention | "Nothing needs attention right now." |
+| Publish | A card (h2 "Publish", link "See the preview" to S27): "Live now", "Revision <n>", "A rollback to revision <n>." when it is one, "Published <local time> by <email>" ("(the time wasn't recorded)" without one), "<l> languages, <a> apps." ("Its languages and apps weren't recorded." without them); or "Nothing is live yet: no revision has been published." A running publish: "Revision <n> is being published, started by <email> at <local time>." Then a tinted line: "A publish now: <l> languages and <a> apps will be live." with the changes line under it; or "Nothing to publish: the live revision is up to date." ("…: no language has an app to publish yet."); or, outlined in the error colour, "The preview isn't available: <reason>." |
+| Language readiness | A card (h2 "Language readiness", link "All languages" to S7) with a table: "Language" (name, a link to S9, and the code), "Status" ("In setup" amber, "Active" green), "Library items", "Audio linked" and "UI text approved" (a percentage, rounded down, after a bar hidden from assistive technology), "Apps published" ("<published> of <total>"), "Library checks" (a chip: "<n> short, <n> couldn't run, <n> with warnings" amber, "<n> complete[, <n> with no requirements]" green, "No requirements set" or "No apps to check" grey, "Checks couldn't run" amber). Cells without a number say why: "Couldn't be read" (library), "No items", "No strings", "Source language" (English), "Not in the audit" |
+| Every language retired | "No language is in setup or active." in place of the table |
+
+- No control changes anything: the page's only button is "Try again". Fixes happen on the pages its links open.
+
+**Acceptance criteria**
+
+- AC1. Given anyone signed in, when they open `/` or sign in with no page to return to, then Home shows with "Home"
+  current in the menu and in the breadcrumb.
+- AC2. Given the summary, then the four counts, each item that needs attention with a link to the page that fixes it,
+  the Publish card and one readiness row per language in setup or active show.
+- AC3. Given a part the server couldn't read (a language's library or checks, the publish preview), then that part
+  says so in words and the rest of the page shows.
+- AC4. Given any role, then the page has no control that changes data.
 
 ### S7. Languages (`src/features/languages/components/LanguagesPage.tsx`)
 
@@ -1095,7 +1133,6 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 
 | Old route | Goes to (history entry replaced) |
 |---|---|
-| `/` | `/languages` |
 | `/graphemes`, `/graphemes/new` | `/library?tab=letters` |
 | `/graphemes/:id` | `/library?tab=letters&asset=<id>` |
 | `/words`, `/words/new` | `/library?tab=words` |
@@ -1211,6 +1248,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
+| `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
 
@@ -1225,6 +1263,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 |---|---|---|---|---|
 | S1 Sign in | No (redirected) | No (redirected) | No (redirected) | Yes |
 | S2 Server unavailable | When the check fails | When the check fails | When the check fails | When the check fails |
+| S35 Home | View | View | View | No |
 | S7 Languages | Yes | Yes | View | No |
 | S8 Language form | Yes | Yes | S6 | No |
 | S9 Language page | Yes | Yes | View | No |
@@ -1304,3 +1343,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-15 — George Dzavashvili — S34's note (Git Issue #75): S23 to S25 stay as standing screens reached from S34 (decided by George Dzavashvili on 2026-12-15), in place of #75's open question.
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): §2 takes the design's colours, a dark scheme derived from them, the self-hosted Jost, Fira Sans and JetBrains Mono, the new type scale and 16px cards, and drops the sidebar palette; §3 the light menu, the text brand block, the account card and the top bar's "Appearance" select; §7.5 one focus ring everywhere.
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): §2.2 says the monospace face is upright only with its coding ligatures off; §3.3 says a stored scheme applies from the first paint on the start-up failure page too.
+- 2026-12-16 — George Dzavashvili — Home (Git Issue #111): new screen S35 (states, parts and wording); §3.2 Home first in the menu with no group label, §3.3 the single crumb "Home", S1's landing, §6.2 `/` no longer redirects, §8 `homeWords.ts`, §9.1 S35 read only for every role.

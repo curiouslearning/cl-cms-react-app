@@ -99,7 +99,7 @@ the breadcrumb.
   log, in `docs/specs/PRD.md`.
 - [X] T009 DEVSPEC: route `/` and the menu (sections 7, 7.1), `CmsApi.home` (8.1, 8.6), a new section for the Home
   page, the mock (27), in `docs/specs/DEVSPEC.md`.
-- [ ] T010 UISPEC: a new screen S35 Home (states, parts, wording), the sidebar and breadcrumb (3.2, 3.3), the
+- [X] T010 UISPEC: a new screen S35 Home (states, parts, wording), the sidebar and breadcrumb (3.2, 3.3), the
   redirects (6.2), the visibility matrix (9), in `docs/specs/UISPEC.md`.
 - [ ] T011 TESTSPEC: inventory counts, the new files and rows, R-51 coverage, the accessibility URL and the
   end-of-branch gate numbers, in `docs/specs/TESTSPEC.md`.
