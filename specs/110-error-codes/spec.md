@@ -47,7 +47,8 @@ Answered by the implementing agent (no human review stop, per `AGENTS.md`).
   tested, as the constitution asks.
 - Q: Which living documents change? → A: The TESTSPEC (section 13's paragraph and block count, section 3's and 15's
   counts, and section 7 after the branch's one `verify`) and the DEVSPEC (8.1 names the snapshot's source commit),
-  plus `CHANGELOG.md` and this folder's `test-plan.md`. The PRD and the UISPEC are unchanged.
+  plus `CHANGELOG.md` and this folder's `test-plan.md`. The PRD and the UISPEC are unchanged apart from their trace
+  lines, which name the DEVSPEC's and the TESTSPEC's new versions (independent review).
 
 ### Analysis (speckit-analyze, 2026-12-16)
 
@@ -95,7 +96,8 @@ two error fixtures are checked with their codes swapped for another, so a wrong 
   code it tested.
 - **FR-004**: No fixture, decoder or product file changes unless the refreshed snapshot refuses a fixture (none does).
 - **FR-005**: The TESTSPEC (3, 13, 15; 7 after the full run) and the DEVSPEC (8.1) MUST describe the result, and
-  `CHANGELOG.md` MUST have an entry under `[Unreleased]`; the PRD and the UISPEC are unchanged.
+  `CHANGELOG.md` MUST have an entry under `[Unreleased]`; the PRD and the UISPEC are unchanged apart from their trace
+  lines.
 
 ## Success Criteria *(mandatory)*
 

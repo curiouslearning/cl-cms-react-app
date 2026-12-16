@@ -41,6 +41,10 @@ refreshed snapshot, and the two error fixtures fail against the old one without 
   5), recounted by grep; version, date, trace targets, change log. Section 7 follows the full run.
 - [X] T004 `CHANGELOG.md`: an entry under `[Unreleased]` → Changed, with a link to this folder.
 
+## Independent review findings (2026-12-16)
+
+- [X] T005 Fix T002 and T003 (finding 1): the PRD's and the UISPEC's trace lines name DEVSPEC and TESTSPEC v0.17.
+
 ## Phase 3: Polish
 
 Run after the merge of the latest `develop`, the independent review and its fixes, and `CI=true npm run verify` on the
