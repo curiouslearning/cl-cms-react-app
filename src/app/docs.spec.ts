@@ -25,17 +25,22 @@ describe('current docs name the current stack (spec 015, US4)', () => {
   it('AGENTS.md (UI conventions and key paths) names the theme tokens, the fonts and the shared building blocks', () => {
     const agents = read('AGENTS.md')
     expect(agents).toMatch(/src\/app\/theme\.ts/)
-    expect(agents).toMatch(/system font/i)
+    expect(agents).toMatch(/self-hosted/i)
+    expect(agents).toMatch(/@fontsource/)
+    expect(agents).not.toMatch(/palette\.sidebar/)
     for (const block of ['PageHeader', 'StatusChip', 'SectionCard', 'FilterBar', 'ListDetailLayout']) {
       expect(agents).toContain(block)
     }
     expect(agents).toMatch(/palette\.status|status tones/)
   })
 
-  it('README.md describes the design system: tokens, system fonts and the shared building blocks', () => {
+  it('README.md describes the design system: tokens, the self-hosted fonts, the switch and the shared building blocks', () => {
     const readme = read('README.md')
     expect(readme).toMatch(/src\/app\/theme\.ts/)
-    expect(readme).toMatch(/system font/i)
+    expect(readme).toMatch(/Curious Learning design system/)
+    expect(readme).toMatch(/self-hosted/i)
+    expect(readme).toMatch(/Appearance/)
+    expect(readme).not.toMatch(/dark sidebar/)
     expect(readme).toContain('src/shared/ui')
   })
 })
