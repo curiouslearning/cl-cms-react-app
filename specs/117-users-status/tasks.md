@@ -104,6 +104,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T020 Fix T012: focus moves to the row's action once. `UsersPage.tsx` consumes `changed` once (a ref keeps the change already focused), so a later
   failed reload and "Try again" do not pull focus back to the button of the user changed earlier. Spec first in
   `UsersPage.spec.tsx`: deactivate, a failing reload, "Try again", focus not on that row's button.
+- [X] T021 Fix T012: focus moves to the row's action only if the admin has not moved on. When the list lands,
+  `UsersPage.tsx` focuses the row's button only if `document.activeElement` is the body or that button, so an admin
+  typing in "Add user" while a slow reload runs keeps their place. Spec first in `UsersPage.spec.tsx`: the reload
+  held, typing in the email field, focus still there once the row has changed.
 
 ## Dependencies
 

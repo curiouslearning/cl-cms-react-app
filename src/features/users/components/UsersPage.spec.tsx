@@ -120,6 +120,24 @@ describe('UsersPage (US8)', () => {
     expect(again).not.toHaveFocus()
   })
 
+  it('leaves focus where the user moved it while the list was reloading (Git Issue 117, second review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const original = api.users.list
+    let release: () => void = () => undefined
+    jest.spyOn(api.users, 'list').mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(original()))))
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // The list is slow to answer: meanwhile the admin starts typing the next email.
+    const email = (await region('Add user')).getByLabelText('Email')
+    await userEvent.type(email, 'next@partner.org')
+    release()
+    await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
+    expect(email).toHaveFocus()
+  })
+
   it.each(['Deactivate reviewer@partner.org', 'Reactivate former@partner.org'])(
     'sends nothing and returns focus to "%s" when its confirmation is cancelled (Git Issue 117, review)',
     async (name) => {
