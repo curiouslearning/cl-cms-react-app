@@ -134,6 +134,9 @@ task and seen failing, then pass on the task's tree.
   of a 50 ms wait. No code change.
 - [X] T029 DEVSPEC: section 23 says focus moves to the row's action once per change, and only if focus is on the body
   or that row's own button (T020, T021), in `docs/specs/DEVSPEC.md` (still v0.22; the branch's change-log line says so).
+- [X] T030 UISPEC: S29 and the focus rule in the accessibility section say focus moves to the row's action once per
+  change, and only if focus is on the body or still on that button, in `docs/specs/UISPEC.md` (still v0.17; the
+  branch's change-log line says so).
 
 ## Dependencies
 

@@ -1086,7 +1086,8 @@ afterwards the user stays listed as "Deactivated". "Reactivate" (named "Reactiva
 decision, 16 Dec 2026) "Reactivate user "<email>"?" with "They will be able to sign in again as <Role>." and a
 non-destructive "Reactivate"; it brings back the same account with the role and note the row shows, then
 "Reactivated" shows and the row reads "Active". After either change, once the list has reloaded, focus returns to that
-row's action button, now the opposite action; "Cancel" sends nothing and returns focus to the button that opened the
+row's action button, now the opposite action, once per change and only if focus is on the page body or still on that
+button (an admin who moved on during the reload, for example to "Add user", keeps their place); "Cancel" sends nothing and returns focus to the button that opened the
 dialog. A failure shows the error and the row stays as it was; when the answer says the row was stale (409 on
 Reactivate: already active; 404 on Deactivate: already deactivated, by another admin) the list also reloads, so the
 row shows the current status and its action. A reactivation is a
@@ -1234,7 +1235,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
   be closed.
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
   the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the row's
-  action button after a deactivation or a reactivation, as the row stays). Picking a node in S34 moves focus to its detail heading.
+  action button after a deactivation or a reactivation, as the row stays, once and only if focus has not moved elsewhere). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
 - Content text in a language's own script is rendered with its `lang` (`src/shared/ui/content-text.tsx`). Times use
@@ -1362,4 +1363,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): §2.2 says the monospace face is upright only with its coding ligatures off; §3.3 says a stored scheme applies from the first paint on the start-up failure page too.
 - 2026-12-16 — George Dzavashvili — Home (Git Issue #111): new screen S35 (states, parts and wording); §3.2 Home first in the menu with no group label, §3.3 the single crumb "Home", S1's landing, §6.2 `/` no longer redirects, §8 `homeWords.ts`, §9.1 S35 read only for every role.
 - 2026-12-16 — George Dzavashvili — S35's review (Git Issue #111, PR #38): no waiting-publish item while a publish runs, the app id in repeated link names, each count announced with its link, the Language cell as the row header; S7 no longer says `/` redirects to it.
-- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new; Reactivate asks for confirmation, focus returns to the row's action, a stale row (409, 404) reloads the list, and a reactivation sets "Added by" to the reactivating admin.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new; Reactivate asks for confirmation, focus returns to the row's action once, only if the admin has not moved on, a stale row (409, 404) reloads the list, and a reactivation sets "Added by" to the reactivating admin.
