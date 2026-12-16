@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.20 (the Home page, R-51) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.14 (R-01…R-51) · UISPEC v0.15 · TESTSPEC v0.20
+**Status:** v0.21 (the Home page's review fixes) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.14 (R-01…R-51) · UISPEC v0.16 · TESTSPEC v0.21
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -326,11 +326,14 @@ in a layout effect on the first render, before the first paint.
   published opens `/languages/<code>`; a short or failed check opens
   `/inventory/requirements/language-assets?language=<code>`; a UI text gap opens `/ui-text?tab=audit`; the publish
   item and "See the preview" open `/publish`; a readiness row's name opens `/languages/<code>`. Each item's link
-  has an `aria-label` that starts with its visible text and names its item.
+  has an `aria-label` that starts with its visible text and names its item; when two apps of one language share a
+  title, the name also gives the app id. Each count's link is described (`aria-describedby`) by its number and note.
+- The waiting-publish item is left out while a publish is running (`publish.running`); the Publish card says so.
+- The readiness table's Language cell is its row header (`TableCell rowHeader`: `th scope="row"`).
 - Failed parts are said in words, never left blank: a row whose `library` is null, `failed` containing `checks`,
   `uiText` null (English is the source language; another language is not in the audit), zero totals, the preview
   unavailable (`pending` null, with `pendingError`'s message), nothing live (`live` null), and a live revision
-  without its time or summary. An item's language that the rows don't list shows its code. Percentages round down.
+  without its time or summary. An item's language that the rows don't list shows its code. Percentages round down (`Math.floor(part * 100 / total)`, multiplied first so that 29 of 100 is 29%).
 - The readiness bars repeat the percentage beside them, so they are hidden from assistive technology
   (`aria-hidden`); they use `info.main` on `rowDivider`.
 
@@ -891,7 +894,8 @@ to it by the requirements mock (which keeps them) and the app from the language-
 for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044). The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
 audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
-the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null.
+the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
+lists' app check, while the mock's Language assets answers no app checks, so the two disagree in mock mode.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -957,7 +961,7 @@ editor; the sidebar leaves the same way.
 | `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
 | `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
 | `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
-| `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Languages loads, no uncaught errors. Not part of `verify` |
+| `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Home loads, no uncaught errors. Not part of `verify` |
 | `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`. `test:coverage` (what `verify` runs) fails below 80% statements, branches, functions or lines; spec files and test helpers (`src/test/`, any `test/` folder, `testHosts.tsx`) are not counted |
 
 ### 30.2 CI (`.github/workflows/ci.yml`)
@@ -1038,3 +1042,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the stack lists the three `@fontsource` packages, start-up says `ThemeProvider` takes `noSsr`, new section 7.2 describes the attribute colour scheme and the Appearance select, and the test table and section 29 follow (self-hosted fonts, one focus ring).
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
+- 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.

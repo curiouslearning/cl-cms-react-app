@@ -94,6 +94,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T025 Fix T003 (review 10): `src/app/layout/breadcrumbs.spec.ts` checks the empty path `''` again among the
   "Not found" cases (T003 had dropped it with `/`).
 
+- [X] T026 DEVSPEC for the review fixes: section 7.3 (no waiting item while a publish runs, app ids in repeated link
+  names, the counts' descriptions, the row header, the percentage), section 27 (the mock's Home and Language assets
+  differ), the smoke check's "Home loads"; v0.21.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
