@@ -32,7 +32,9 @@ refreshed snapshot, and the two error fixtures fail against the old one without 
   their comment and that case, and check every fixture as it is; run it against the old snapshot and see the two error
   fixtures fail on the enum, then against the refreshed one and see it pass.
 
-## Phase 2: Living documents and change log
+## Phase 2: Polish
+
+Living documents and change log:
 
 - [X] T002 Update `docs/specs/DEVSPEC.md` 8.1: the snapshot's source (the API at `98c013e`, whose `Error` enum lists
   every code the API sends); version, date, trace targets, change log.
@@ -41,15 +43,28 @@ refreshed snapshot, and the two error fixtures fail against the old one without 
   5), recounted by grep; version, date, trace targets, change log. Section 7 follows the full run.
 - [X] T004 `CHANGELOG.md`: an entry under `[Unreleased]` → Changed, with a link to this folder.
 
-## Independent review findings (2026-12-16)
+Independent review findings (2026-12-16; the review of the branch at `cc52b92` by a separate agent, read only:
+nothing blocking). Each finding to fix is a task with its own commit:
 
 - [X] T005 Fix T002 and T003 (finding 1): the PRD's and the UISPEC's trace lines name DEVSPEC and TESTSPEC v0.17.
+- [X] T006 Fix this list (finding 2): the living documents, the change log and the review findings sit under Polish,
+  followed by the pass count and `test-plan.md`.
+- Not taken here: finding 4. HTTP spec files build error envelopes with codes the API never sends (`'VALIDATION'` in
+  `http/words.spec.ts` and `http/graphemes.spec.ts`, `'RATE_LIMITED'` in `http/session.spec.ts`, `'X'` in
+  `http/uploads.spec.ts`), and the fixture check sees only the fixture module's exports. That was so on `develop`
+  before this branch and is outside this issue's web part (FR-004); it is a follow-up of its own.
+- Finding 6 (T002 to T004's subjects are not in the imperative) needs no task: commits are not rewritten; the later
+  subjects are imperative.
 
-## Phase 3: Polish
+After `CI=true npm run verify` on the final head:
 
-Run after the merge of the latest `develop`, the independent review and its fixes, and `CI=true npm run verify` on the
-final head; their tasks are added here when they happen.
+- [ ] T008 Update `docs/specs/TESTSPEC.md` section 7 with that run, and drop the change-log sentence "Section 7 follows
+  the branch's one full `verify`" (finding 7).
+- [ ] T009 Generate `specs/110-error-codes/test-plan.md` from `.specify/templates/test-plan-template.md` with the run's
+  results (last task). Criteria without a case of their own give their reason in the matrix (finding 3): AS2's count
+  and source line (the refresh is byte-identical to the script's output; the version case and AS1's two cases),
+  AS3's red (a one-off run, recorded in T001's commit), AS4's absence (read in the source).
 
 ## Dependencies
 
-T001 → T002 → T003 → T004. One at a time (the team's load rule).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → `verify` → T008 → T009. One at a time (the team's load rule).
