@@ -119,6 +119,9 @@ task and seen failing, then pass on the task's tree.
   `UsersPage.spec.tsx` assert that the pressed button (and, after a reactivation, the other row's) is
   `aria-disabled` before pressing it, in place of a 50 ms wait, and wait for the confirmation to finish closing first,
   so no "not wrapped in act" warning prints. No code change.
+- [X] T025 DEVSPEC: one sentence in section 23 that a list reload that never answers keeps the row actions disabled
+  until the page is left (the HTTP client has no timeout), in `docs/specs/DEVSPEC.md` (still v0.22; the branch's
+  change-log line stays as it is and true). No code change.
 
 ## Dependencies
 

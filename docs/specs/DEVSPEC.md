@@ -867,7 +867,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add, and
   one deactivation or reactivation, at a time (ref guards; "Add user" is `aria-disabled` while adding; once a
   deactivation or a reactivation is confirmed, its button reads "Deactivating…" or "Reactivating…" and every row
-  action is `aria-disabled` until the list has reloaded: the handlers await `reload()`). After an add the form resets
+  action is `aria-disabled` until the list has reloaded: the handlers await `reload()`). A list reload that never
+  answers keeps the row actions disabled until the page is left, as the HTTP client has no timeout. After an add the form resets
   (role `user`); after a deactivation or a reactivation, once the list has reloaded, focus returns to that row's action
   button (kept in a ref map by email); a cancelled confirmation returns focus to the opener (the dialog restores it).
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
