@@ -38,7 +38,7 @@ for fonts; no inline script (none is needed: MUI reads the stored choice synchro
 
 ## Design decisions
 
-1. **Colour-scheme selector `data`** (was `media`): MUI puts the light variables on `:root` and the dark ones on
+1. **Colour-scheme selector `data-mui-color-scheme`** (was `media`): MUI puts the light variables on `:root` and the dark ones on
    `[data-mui-color-scheme="dark"]`, and sets the attribute on `<html>` from the mode ("system" follows
    `prefers-color-scheme` through `matchMedia`, live). `ThemeProvider noSsr` makes the first render use the stored mode,
    so `useColorScheme().mode` is defined at once for the select, and the attribute is set in a layout effect, before

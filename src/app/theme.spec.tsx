@@ -123,10 +123,10 @@ describe('theme (US4, FR-003, FR-004)', () => {
     }
   })
 
-  it('defines both color schemes and switches them with the OS preference', () => {
+  it('defines both color schemes and switches them with an attribute the Appearance select sets (spec 112, US4)', () => {
     expect(theme).toHaveProperty('colorSchemes.light.palette.success.main', palettes.light.success.main)
     expect(theme).toHaveProperty('colorSchemes.dark.palette.success.main', palettes.dark.success.main)
-    expect(theme).toHaveProperty('colorSchemeSelector', 'media')
+    expect(theme).toHaveProperty('colorSchemeSelector', 'data-mui-color-scheme')
   })
 
   it('exposes the new tokens in both schemes', () => {

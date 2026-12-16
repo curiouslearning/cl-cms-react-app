@@ -135,7 +135,9 @@ export const palettes = {
 const focusRing = { outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 } as const
 
 export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: 'media' },
+  // `data`: the scheme is the `data-mui-color-scheme` attribute MUI sets on <html> from the chosen mode (the Appearance
+  // select, spec 112); "system", the default, follows the operating system.
+  cssVariables: { colorSchemeSelector: 'data-mui-color-scheme' },
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
   shape: { borderRadius: 8, cardRadius: 16 },
   typography: {

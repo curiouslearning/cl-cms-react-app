@@ -55,11 +55,11 @@ missing tokens or control), then implements until green.
 
 ## Phase 4: User Story 4 - the light/dark switch (P2)
 
-- [ ] T005 [US4] "Appearance" in the top bar. Specs first: `ColorSchemeSelect.spec.tsx` (label "Appearance", the
+- [X] T005 [US4] "Appearance" in the top bar. Specs first: `ColorSchemeSelect.spec.tsx` (label "Appearance", the
   three choices, "Match the system" by default, picking "Dark" sets `data-mui-color-scheme="dark"` on `<html>` and
   stores `dark`, a stored choice is shown and applied on a fresh render, an unknown stored value reads as "Match the
   system", a storage that throws on write still lets the scheme change, axe), `TopBar.spec.tsx` (the select is in the banner on every page, `/library` included), `theme.spec.tsx`
-  (selector `data`). Then `colorSchemeSelector: 'data'` in `theme.ts`, `noSsr` on the `ThemeProvider` in `App.tsx`,
+  (selector `data-mui-color-scheme`). Then `colorSchemeSelector: 'data-mui-color-scheme'` in `theme.ts`, `noSsr` on the `ThemeProvider` in `App.tsx`,
   the new `src/app/layout/ColorSchemeSelect.tsx` and its place in `TopBar.tsx`.
 
 ## Phase 5: Polish
@@ -71,7 +71,7 @@ Living documents and change log (one commit each):
 - [ ] T007 `docs/specs/UISPEC.md`: §2 (colours light and dark, type, shape, fonts, the scheme and its switch), §3.1 to
   §3.3 (the menu, brand block, user card, top bar with "Appearance"), §7.5 (one focus ring); version, date, trace
   targets, change log.
-- [ ] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (selector `data`,
+- [ ] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (the attribute selector,
   `noSsr`, the stored mode), the test table (`fonts.spec.ts`, `theme.spec.tsx`), the accessibility notes; version,
   date, trace targets, change log.
 - [ ] T009 `docs/specs/TESTSPEC.md`: the counts of the specs this branch changed and added (recounted by grep), the
