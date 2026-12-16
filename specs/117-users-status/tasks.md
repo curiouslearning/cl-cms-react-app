@@ -80,6 +80,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T013 Fix T002: a deactivated row without a deactivation time shows no empty `<time>`. The decoder in
   `src/shared/api/http/dto.ts` allows `deactivatedAt` to be absent or null; `UsersPage.tsx` renders the time only when
   it is set. Spec first in `UsersPage.spec.tsx`: a deactivated user with `deactivatedAt` null.
+- [X] T014 Fix T004 and T005: say what a reactivation changes. It is a re-add: against the API (and the mock) "Added
+  by" becomes the reactivating admin, the creation time is reset and the earlier deactivation time is cleared. One
+  sentence in `docs/specs/UISPEC.md` S29 and one in `docs/specs/DEVSPEC.md` section 23; their change-log lines for
+  this branch say so. The dialog's body stays as decided (T012).
 
 ## Dependencies
 

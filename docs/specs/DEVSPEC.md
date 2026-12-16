@@ -853,7 +853,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - Removing a user deactivates them (API spec 037-user-ids): they can no longer sign in, but the account and its id
   stay, and they stay in the list as "Deactivated" with the time (Git Issue #117). A deactivated row shows its role as
   text and a "Reactivate" button, which calls `users.add` with the row's email, role and note: the API (and the mock)
-  bring back the same account. Adding the email through "Add user" still does the same with the form's role and note;
+  bring back the same account. A reactivation is a re-add, so the API (and the mock) set `addedBy` to the reactivating
+  admin, reset `createdAt` to the time of the reactivation and clear `deactivatedAt`. Adding the email through "Add user" still does the same with the form's role and note;
   adding an active email answers 409, shown as a toast. The "Add user" card says deactivated users stay listed.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
   to `db.removedUsers` with `status: 'deactivated'` and the time, `list()` answers both by email, the seed has one
@@ -1050,4 +1051,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
 - 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.
-- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation resets `addedBy` and `createdAt` and clears `deactivatedAt`.

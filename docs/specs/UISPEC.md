@@ -1085,7 +1085,8 @@ no longer be able to sign in. Adding the email again brings back the same accoun
 afterwards the user stays listed as "Deactivated" and focus moves to the "All users" heading. "Reactivate" (named
 "Reactivate <email>") asks nothing: it brings back the same account with the role and note the row shows, reads
 "Reactivating…" (every row action `aria-disabled`) until the answer, then "Reactivated" shows, the row reads "Active" and
-focus moves to the "All users" heading; a failure shows the error and the row stays "Deactivated". A failed role change
+focus moves to the "All users" heading; a failure shows the error and the row stays "Deactivated". A reactivation is a
+re-add: "Added by" becomes the admin who reactivated and the deactivation time is cleared. A failed role change
 puts the previous value back. The page never says "Remove", and never shows user ids.
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
@@ -1355,4 +1356,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): §2.2 says the monospace face is upright only with its coding ligatures off; §3.3 says a stored scheme applies from the first paint on the start-up failure page too.
 - 2026-12-16 — George Dzavashvili — Home (Git Issue #111): new screen S35 (states, parts and wording); §3.2 Home first in the menu with no group label, §3.3 the single crumb "Home", S1's landing, §6.2 `/` no longer redirects, §8 `homeWords.ts`, §9.1 S35 read only for every role.
 - 2026-12-16 — George Dzavashvili — S35's review (Git Issue #111, PR #38): no waiting-publish item while a publish runs, the app id in repeated link names, each count announced with its link, the Language cell as the row header; S7 no longer says `/` redirects to it.
-- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new; a reactivation sets "Added by" to the reactivating admin.
