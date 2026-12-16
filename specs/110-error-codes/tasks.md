@@ -36,7 +36,7 @@ refreshed snapshot, and the two error fixtures fail against the old one without 
 
 - [X] T002 Update `docs/specs/DEVSPEC.md` 8.1: the snapshot's source (the API at `98c013e`, whose `Error` enum lists
   every code the API sends); version, date, trace targets, change log.
-- [ ] T003 Update `docs/specs/TESTSPEC.md`: section 13 (5 blocks; the two error fixtures checked with their own codes,
+- [X] T003 Update `docs/specs/TESTSPEC.md`: section 13 (5 blocks; the two error fixtures checked with their own codes,
   in place of the gap sentence), section 3 (`src/test/` 10 blocks, total 2313) and section 15 (`contractFixtures.spec.ts`
   5), recounted by grep; version, date, trace targets, change log. Section 7 follows the full run.
 - [ ] T004 `CHANGELOG.md`: an entry under `[Unreleased]` → Changed, with a link to this folder.
