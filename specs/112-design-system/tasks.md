@@ -74,7 +74,7 @@ Living documents and change log (one commit each):
 - [X] T008 `docs/specs/DEVSPEC.md`: the stack table (fonts), the theme and start-up section (the attribute selector,
   `noSsr`, the stored mode), the test table (`fonts.spec.ts`, `theme.spec.tsx`), the accessibility notes; version,
   date, trace targets, change log.
-- [ ] T009 `docs/specs/TESTSPEC.md`: the counts of the specs this branch changed and added (recounted by grep), the
+- [X] T009 `docs/specs/TESTSPEC.md`: the counts of the specs this branch changed and added (recounted by grep), the
   totals; the manual check list (fonts and the switch in a real browser); version, date, trace targets, change log.
   Section 7 follows the full run.
 - [ ] T010 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
