@@ -168,8 +168,8 @@ and concurrency above (section 12).
 
 Gates on the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in the
 gate container (`node:22-bookworm-slim`, Linux): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
-two workers, build and size) on `b05d908`, the branch's head after the independent review's fixes (its one code commit
-is T001, `5b9b787`; the others, and the two after the run, change documents only), all passing in about 6½ minutes:
+two workers, build and size) on the branch's final head, the head that holds this section and the test plan, all
+passing:
 
 | Measure | Result |
 |---|---|
@@ -631,4 +631,4 @@ of these checks has a matching R-id.
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): the counting pattern widened to blocks with a type argument (`it.each<Role>(`) and the inventory recounted (244 files, 2314 blocks, 146 `it.each`), with the rows it changes (a11y, apps pages, contents table, publish model, requirement versions); the activity library row (focus after "Check <language>", the failed language list) and the Language assets row (pointer); the pass count of these gates.
 - 2026-12-15 — George Dzavashvili — Section 35's requirements gap (Git Issue #75): no longer names where the screens live as an open question; they stay as standing screens (decided by George Dzavashvili on 2026-12-15). No test or count changes.
 - 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 13's check has 5 blocks and checks the error fixtures with their own codes, the snapshot coming from the API at `98c013e`, whose `Error` enum lists every code the API sends (the case that guarded the two codes set aside is removed with them); the inventory recounted by grep (244 files, 2313 blocks, 146 `it.each`; `src/test/` 10, section 15's `contractFixtures.spec.ts` 5).
-- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on `b05d908` (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.
+- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on its final head (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.

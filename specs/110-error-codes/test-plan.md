@@ -49,7 +49,7 @@
 | Another fixture refused by the refreshed schemas | "%s is a valid %s": none refused (43 of 43) | ✅ |
 | The contract version moved | "name the contract version of the snapshot they are checked against": still `0.4.0` | ✅ |
 | A fixture that breaks its schema, or carries a property its schema does not declare | "refuses a fixture that breaks its schema", "refuses a property the schema does not declare, at the top, nested, and in a composed object" (unchanged) | ✅ |
-| The API branch changes its contract before merging | By hand: `git log 98c013e..` on the API branch touches no `docs/openapi.yaml` (checked at its pushed head `3b57be4`); otherwise the snapshot is refreshed again as a new task | ✅ (checked) |
+| The API branch changes its contract before merging | By hand: `git log 98c013e..` on the API branch touches no `docs/openapi.yaml` (checked at the API branch's final head); otherwise the snapshot is refreshed again as a new task | ✅ (checked) |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -61,8 +61,8 @@
 
 ### Latest `npm run verify`
 
-`CI=true npm run verify` on `b05d908` (the branch's head after the independent review's fixes; T008 and T009 change
-only documents), 2026-12-16, in the gate container, about 6½ minutes:
+`CI=true npm run verify` on the branch's final head, the head that holds this test plan, 2026-12-16, in the gate
+container:
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |

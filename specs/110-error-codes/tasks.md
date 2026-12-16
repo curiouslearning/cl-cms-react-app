@@ -65,7 +65,10 @@ After `CI=true npm run verify` on the final head:
   results (last task). Criteria without a case of their own give their reason in the matrix (finding 3): AS2's count
   and source line (the refresh is byte-identical to the script's output; the version case and AS1's two cases),
   AS3's red (a one-off run, recorded in T001's commit), AS4's absence (read in the source).
+- [X] T010 Fix T008 and T009 (Bernhard's rule: the full test runs on the exact head that is pushed): TESTSPEC section 7,
+  its change-log line and `test-plan.md` give the final verify's counts with no commit id. The full `verify` then runs
+  on the head with this commit, and that head is pushed.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → `verify` → T008 → T009. One at a time (the team's load rule).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → `verify` on that head → push. One at a time (the team's load rule).
