@@ -21,6 +21,6 @@ describe('Card (spec 004, T006)', () => {
 
   it('takes the theme\'s card radius (spec 015, US1 scenario 5)', () => {
     renderThemed(<Card aria-label="Add user">content</Card>)
-    expect(getComputedStyle(screen.getByRole('region', { name: 'Add user' })).borderRadius).toBe('12px')
+    expect(getComputedStyle(screen.getByRole('region', { name: 'Add user' })).borderRadius).toBe('16px')
   })
 })

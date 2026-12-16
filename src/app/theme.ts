@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react'
 import { createTheme } from '@mui/material/styles'
 
 /**
- * The CMS theme (Constitution V): every color, font and radius the UI uses. Palettes carry the former design tokens
- * (the former `src/index.css`, OKLCH converted to sRGB; specs/004-mui-migration/research.md §R4) and switch with the operating
- * system's `prefers-color-scheme` through CSS variables, so there is no flash on load. Text colors are checked for
- * WCAG AA in `theme.spec.tsx`.
+ * The CMS theme (Constitution V): every color, font and radius the UI uses. The light palette, the type and the shape
+ * are the Curious Learning design system (spec 112: the design canvas's tokens and, where they differ, the canvas); the
+ * dark palette is derived from the same colours. Both are CSS variables. Text colors are checked for WCAG AA in
+ * `theme.spec.tsx`.
  */
 
 // The theme uses CSS variables (MUI's documented typing switch), so `theme.vars` and `theme.colorSchemes` are typed.
@@ -65,7 +65,7 @@ declare module '@mui/material/Typography' {
 
 declare module '@mui/system' {
   interface Shape {
-    /** Radius of cards and panels (the mockup's 12px); `borderRadius` stays the 8px of controls. */
+    /** Radius of cards and panels (the canvas's 16px, radius-lg); `borderRadius` stays the 8px of controls. */
     cardRadius: number
   }
 }
@@ -78,32 +78,37 @@ export const SANS = '"Fira Sans", "Trebuchet MS", "Segoe UI", "Noto Sans", "Noto
 export const HEADING = 'Jost, "Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif'
 export const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
-/** Light and dark palettes, exported for the contrast test. Values: specs/015-ux-visual-design/research.md R1, R3, R4. */
+/** Light and dark palettes, exported for the contrast test. Values: specs/112-design-system/spec.md, Clarifications. */
 export const palettes = {
   light: {
-    primary: { main: '#B4410F', dark: '#8A300A', contrastText: '#FFFFFF' },
-    secondary: { main: '#EEECE7', contrastText: '#1C1E21' },
+    // The Curious Learning design (spec 112): the tokens of the design canvas, and the canvas's own values where they
+    // differ (page, selected row, row divider, the semantic and status colours the tokens lack).
+    primary: { main: '#AA0050', dark: '#8A0042', contrastText: '#FFFFFF' },
+    secondary: { main: '#EFEBE9', contrastText: '#000000' },
     error: { main: '#A2281C', contrastText: '#FFFFFF' },
     success: { main: '#1E6B3A', contrastText: '#FFFFFF' },
-    warning: { main: '#7A4F00', contrastText: '#FFFFFF' },
-    info: { main: '#2B4C8C', contrastText: '#FFFFFF' },
-    text: { primary: '#1C1E21', secondary: '#5E6168' },
-    background: { default: '#F6F5F2', paper: '#FFFFFF' },
-    divider: '#E4E2DC',
-    // Button border; the boundary of a text field or select must reach 3:1 (WCAG 1.4.11), hence `controlBorder`.
-    outline: '#D6D3CB',
-    controlBorder: '#8C8A84',
-    rowDivider: '#EEECE7',
-    selectedRow: '#FFF4EE',
+    warning: { main: '#7A5A00', contrastText: '#FFFFFF' },
+    info: { main: '#176560', contrastText: '#FFFFFF' },
+    text: { primary: '#000000', secondary: '#5C5657' },
+    background: { default: '#F6F3F1', paper: '#FFFFFF' },
+    divider: '#D9D4D3',
+    // Button border (border-strong, as the canvas draws outlined buttons); the boundary of a text field or select must
+    // reach 3:1 (WCAG 1.4.11), hence `controlBorder`, the same value today but a token of its own.
+    outline: '#8C8584',
+    controlBorder: '#8C8584',
+    rowDivider: '#ECE8E6',
+    selectedRow: '#FBEEF3',
     // Tints for hovered/selected and tinted areas, light enough for every text color to stay AA (theme.spec).
     action: { hover: 'rgba(0, 0, 0, 0.04)', hoverOpacity: 0.04, selected: 'rgba(0, 0, 0, 0.06)', selectedOpacity: 0.06 },
     status: {
       green: { bg: '#E2F4E8', fg: '#1E6B3A' },
-      purple: { bg: '#F0E9FB', fg: '#5B3A99' },
-      grey: { bg: '#EEEEEC', fg: '#4A4D52' },
+      // The canvas's "Flagged by AI" (magenta-50 / magenta-900); the design has no purple.
+      purple: { bg: '#FBEEF3', fg: '#6E0034' },
+      grey: { bg: '#EFEBE9', fg: '#5C5657' },
       red: { bg: '#FCE8E6', fg: '#A2281C' },
-      amber: { bg: '#FFF1D6', fg: '#7A4F00' },
-      blue: { bg: '#E8EEF9', fg: '#2B4C8C' },
+      amber: { bg: '#FAE3A6', fg: '#7A5A00' },
+      // Teal, as the canvas's info notices and "In setup" chips.
+      blue: { bg: '#E8F6F5', fg: '#176560' },
     },
     sidebar: {
       bg: '#1C1E21',
@@ -170,12 +175,12 @@ const focusRing = { outline: '2px solid var(--mui-palette-primary-main)', outlin
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'media' },
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
-  shape: { borderRadius: 8, cardRadius: 12 },
+  shape: { borderRadius: 8, cardRadius: 16 },
   typography: {
     fontFamily: SANS,
     mono: { fontFamily: MONO },
-    h1: { fontFamily: HEADING, fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2 },
-    h2: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
+    h1: { fontFamily: HEADING, fontSize: '2.25rem', fontWeight: 700, lineHeight: '2.625rem' },
+    h2: { fontFamily: HEADING, fontSize: '1.125rem', fontWeight: 700, lineHeight: 1.4 },
     h3: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600 },
     h4: { fontSize: '1rem', fontWeight: 600 },
     h5: { fontSize: '1.125rem', fontWeight: 600 },
@@ -227,7 +232,7 @@ export const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
-        outlined: ({ theme }) => ({ borderRadius: 12, borderColor: theme.vars.palette.divider }),
+        outlined: ({ theme }) => ({ borderRadius: theme.shape.cardRadius, borderColor: theme.vars.palette.divider }),
       },
     },
     MuiTableCell: {

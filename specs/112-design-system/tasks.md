@@ -31,7 +31,7 @@ missing tokens or control), then implements until green.
   (`fonts.googleapis.com`, `fonts.gstatic.com`) or declares its own `@font-face`. Then `npm install` the three
   packages (exact 5.3.1), import the weights in `src/main.tsx`, and set the stacks in `src/app/theme.ts` (`SANS`,
   `HEADING`, `MONO`).
-- [ ] T002 [US1] [US2] Light palette, type and shape. Specs first: `src/app/theme.spec.tsx` pins the design's light
+- [X] T002 [US1] [US2] Light palette, type and shape. Specs first: `src/app/theme.spec.tsx` pins the design's light
   values (primary `#AA0050`/`#8A0042`, text `#000000`/`#5C5657`, page `#F6F3F1`, divider `#D9D4D3`, outline and
   control border `#8C8584`, row divider `#ECE8E6`, selected row `#FBEEF3`, warning `#7A5A00`, info `#176560`, the six
   status tones), h1 36px/42px/700, h2 18px/700, card radius 16px, and keeps every contrast pair;

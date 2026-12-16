@@ -150,20 +150,37 @@ describe('theme (US4, FR-003, FR-004)', () => {
       expect(p?.status.green.bg).toBe(palettes[scheme].status.green.bg)
       expect(p?.sidebar.bg).toBe(palettes[scheme].sidebar.bg)
     }
-    expect(theme.shape.cardRadius).toBe(12)
+    expect(theme.shape.cardRadius).toBe(16)
     expect(theme.shape.borderRadius).toBe(8)
   })
 
-  it('uses the mockup colours in the light scheme', () => {
-    expect(palettes.light.background.default).toBe('#F6F5F2')
-    expect(palettes.light.primary.main).toBe('#B4410F')
-    expect(palettes.light.controlBorder).toBe('#8C8A84')
-    expect(palettes.light.sidebar.bg).toBe('#1C1E21')
+  it('uses the Curious Learning design in the light scheme (spec 112, US1)', () => {
+    const p = palettes.light
+    expect(p.primary).toMatchObject({ main: '#AA0050', dark: '#8A0042', contrastText: '#FFFFFF' })
+    expect(p.text).toEqual({ primary: '#000000', secondary: '#5C5657' })
+    expect(p.background).toEqual({ default: '#F6F3F1', paper: '#FFFFFF' })
+    expect(p.divider).toBe('#D9D4D3')
+    expect(p.outline).toBe('#8C8584')
+    expect(p.controlBorder).toBe('#8C8584')
+    expect(p.rowDivider).toBe('#ECE8E6')
+    expect(p.selectedRow).toBe('#FBEEF3')
+    expect(p.error.main).toBe('#A2281C')
+    expect(p.success.main).toBe('#1E6B3A')
+    expect(p.warning.main).toBe('#7A5A00')
+    expect(p.info.main).toBe('#176560')
+    expect(p.status).toEqual({
+      green: { bg: '#E2F4E8', fg: '#1E6B3A' },
+      purple: { bg: '#FBEEF3', fg: '#6E0034' },
+      grey: { bg: '#EFEBE9', fg: '#5C5657' },
+      red: { bg: '#FCE8E6', fg: '#A2281C' },
+      amber: { bg: '#FAE3A6', fg: '#7A5A00' },
+      blue: { bg: '#E8F6F5', fg: '#176560' },
+    })
   })
 
-  it('sets the page title (h1) to 28px / 700', () => {
-    expect(theme.typography.h1.fontSize).toBe('1.75rem')
-    expect(theme.typography.h1.fontWeight).toBe(700)
+  it('sets the page title (h1) to 36px / 42px / 700 and section titles (h2) to 18px / 700, as the canvas', () => {
+    expect(theme.typography.h1).toMatchObject({ fontSize: '2.25rem', lineHeight: '2.625rem', fontWeight: 700 })
+    expect(theme.typography.h2).toMatchObject({ fontSize: '1.125rem', fontWeight: 700 })
   })
 
   it('keeps button labels as written (no upper-casing)', () => {
@@ -183,8 +200,8 @@ describe('theme (US4, FR-003, FR-004)', () => {
         .replaceAll(' ', '')
 
     it('gives buttons 8px corners and a 40px height, outlined ones the outline border', () => {
-      // The outline border (#D6D3CB, about 1.5:1) is deliberately not the `controlBorder` (3:1): a button's text label
-      // identifies it, so WCAG 1.4.11 is met through the text; only text fields and selects need the 3:1 boundary.
+      // The outline border follows the canvas (border-strong, spec 112). It stays a token of its own: a button's text
+      // label identifies it, so WCAG 1.4.11 does not need its border; only text fields and selects need the 3:1 boundary.
       styled(<Button variant="outlined">Go</Button>)
       const style = getComputedStyle(screen.getByRole('button', { name: 'Go' }))
       expect(style.borderRadius).toBe('8px')
@@ -214,9 +231,9 @@ describe('theme (US4, FR-003, FR-004)', () => {
       expect(getComputedStyle(screen.getByText('Pill').parentElement as HTMLElement).borderRadius).toBe('999px')
     })
 
-    it('draws outlined Paper with the card radius and the divider border', () => {
+    it('draws outlined Paper with the card radius (16px, the canvas) and the divider border', () => {
       styled(<Paper variant="outlined">Card</Paper>)
-      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('12px')
+      expect(getComputedStyle(screen.getByText('Card')).borderRadius).toBe('16px')
       expect(emittedCss()).toContain('border-color:var(--mui-palette-divider)')
     })
 
