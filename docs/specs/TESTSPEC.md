@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.21 (the Home page's review fixes) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.14 · DEVSPEC v0.21 · UISPEC v0.16
+**Status:** v0.22 (deactivated users listed) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.15 · DEVSPEC v0.22 · UISPEC v0.17
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -68,18 +68,18 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1198 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1202 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 292 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 293 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 27 | 315 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 27 | 316 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 124 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2386** |
+| **Total** | | **250** | **2392** |
 
 Checks outside Jest:
 
@@ -166,7 +166,25 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the Home page (Git Issue #111, `specs/111-home-page`), on 2026-12-16, on the host (macOS, Node 22):
+Gates on the Users page's active and deactivated users (Git Issue #117, `specs/117-users-status`), on 2026-12-16, on
+the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and
+size) after the last code commit (`f85c22b`, T002), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 250 passed, 250 total |
+| Tests | 5668 passed, 5668 total |
+| Coverage (floor 80%) | statements 94.36%, branches 87.27%, functions 96.8%, lines 96.14% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+8 tests more than the Home page's run: `UsersPage.spec.tsx` 16 to 20 blocks (a deactivated row's status, time and
+role, Reactivate, one change at a time and a failed reactivation, jest-axe with both states; the columns, deactivate,
+its focus, the note and re-adding rewritten for a list that keeps deactivated users), `http/dto.spec.ts` one block (a
+user without a status reads as active) and one `it.each` row (an unknown status), mock `curation.spec.ts` one block
+(both states listed by email), and the new `deactivatedUserJson` fixture in `contractFixtures.spec.ts`. None removed.
+
+Before that, the
+gates on the Home page (Git Issue #111, `specs/111-home-page`), on 2026-12-16, on the host (macOS, Node 22):
 `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) after the last code
 commit of the review fixes (`c7a3e40`, T025), all passing:
 
@@ -334,7 +352,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 40 fixtures) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 41 fixtures) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -350,7 +368,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 19, 3 | R-41 (error envelope, network errors, 401, request ids) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
@@ -375,7 +393,7 @@ references, versions). They test the mock, not the API.
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
 | `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
-| `curation.spec.ts` (12) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, no change to one's own role; 6 cases) |
+| `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (5) | R-28; R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
@@ -537,7 +555,7 @@ its individual rule fields have no case of their own. The Asset requirements pag
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/users/components/UsersPage.spec.tsx` | 16 | Load failure with retry, the columns, list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation with focus on "Allowed users" after, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
+| `src/features/users/components/UsersPage.spec.tsx` | 20 | Load failure with retry, the columns (with Status), list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation (the user stays listed as "Deactivated" with Reactivate) with focus on "All users" after, a deactivated row's status in words, time and role as text, Reactivate (same account, role and note; focus on "All users"), one reactivation at a time and a failed one (the row stays deactivated), jest-axe with active and deactivated users, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
@@ -571,7 +589,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 |---|---|
 | R-01 | `auth` (§16), `signInLanding.spec.tsx`, `App.spec.tsx` (§9), `http/session.spec.ts`, Google sign-in specs (§13) |
 | R-02 | `auth/model/permissions.spec.ts`, `guards.spec.tsx`, `SideNav.spec.tsx`, role cases in feature specs, not-authorized screens in `a11y.spec.tsx` |
-| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts`, `http/dto.spec.ts` (the user id), mock `curation.spec.ts` (deactivation, no change to one's own role) |
+| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts` (`status=all`), `http/dto.spec.ts` (the user id, the status and its absence), mock `curation.spec.ts` (deactivation, both states listed, no change to one's own role), `contractFixtures.spec.ts` (`userJson`, `deactivatedUserJson`) |
 | R-04 | `TokensPage.spec.tsx` (§28), `http/tokens.spec.ts` |
 | R-05 | Not served (web hides these actions by role; the 403 for bearer tokens is API-side) |
 | R-06 | `LanguagesPage`, `LanguageForm`, `LanguagePage` specs (§18), `http/languages.spec.ts` |
@@ -684,3 +702,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): the counts of the specs it changed and the new `inlineAsset.spec.ts` (246 files, 2336 blocks, 149 `it.each`), the section 9 to 11 and 23 rows, the size check's font rule, and section 7 with the full run (246 suites, 5541 tests); the first run moves to the history.
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
 - 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 20 blocks (status, Reactivate, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2392 blocks) and the pass count of the branch's verify run at `f85c22b`.
