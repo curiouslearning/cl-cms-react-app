@@ -50,6 +50,10 @@ describe('fonts are the design faces, self-hosted (spec 112, US1)', () => {
     expect(theme.typography.mono.fontFamily).toBe(MONO)
   })
 
+  it('turns JetBrains Mono’s coding ligatures off, so tokens, keys and JSON read character by character', () => {
+    expect(theme.typography.mono.fontVariantLigatures).toBe('none')
+  })
+
   it('loads the weights the theme uses from the packages, in the entry module', () => {
     const entry = readFileSync(join(root, 'src/main.tsx'), 'utf8')
     for (const weight of WEIGHTS) expect(entry).toContain(`import '${weight}'`)

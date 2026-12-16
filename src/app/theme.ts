@@ -142,7 +142,8 @@ export const theme = createTheme({
   shape: { borderRadius: 8, cardRadius: 16 },
   typography: {
     fontFamily: SANS,
-    mono: { fontFamily: MONO },
+    // No coding ligatures: tokens, keys and JSON must read character by character (`!=`, `->`, `www` stay as typed).
+    mono: { fontFamily: MONO, fontVariantLigatures: 'none' },
     h1: { fontFamily: HEADING, fontSize: '2.25rem', fontWeight: 700, lineHeight: '2.625rem' },
     h2: { fontFamily: HEADING, fontSize: '1.125rem', fontWeight: 700, lineHeight: 1.4 },
     h3: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600 },

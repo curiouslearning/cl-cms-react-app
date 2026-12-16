@@ -99,7 +99,7 @@ The independent review of PR #37 asked for three fixes and five nits. Each task 
 - [X] T014 [US4] `StartupFailure`'s own `ThemeProvider` takes `noSsr`, so a stored dark choice is applied on its first
   render. Test first in `RouteErrorPage.spec.tsx` (`mui-mode=dark` stored: `data-mui-color-scheme="dark"` right after
   a synchronous first render) (review fix 2).
-- [ ] T015 [US1] The `mono` variant turns JetBrains Mono's coding ligatures off (`fontVariantLigatures: 'none'`), so
+- [X] T015 [US1] The `mono` variant turns JetBrains Mono's coding ligatures off (`fontVariantLigatures: 'none'`), so
   tokens, keys and JSON read character by character. Test first in `fonts.spec.ts` (review fix 3).
 - [ ] T016 [US4] `ColorSchemeSelect.spec.tsx`: "Match the system" with the operating system in dark mode gives dark,
   and a storage that throws on read still shows the select on "Match the system" (review nit 4).
