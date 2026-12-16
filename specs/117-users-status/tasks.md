@@ -99,6 +99,13 @@ task and seen failing, then pass on the task's tree.
   reload), the new edge cases (409, 404, other failures, no time), the browser check after the review and the verify
   run at `7f69bf2`, in `specs/117-users-status/test-plan.md`.
 
+## Phase 5: Second independent review of #39 (one commit each)
+
+- [X] T020 Fix T012: focus moves to the row's action once. `UsersPage.tsx` consumes `changed` once (a ref keeps the change already focused), so a later
+  failed reload and "Try again" do not pull focus back to the button of the user changed earlier. Spec first in
+  `UsersPage.spec.tsx`: deactivate, a failing reload, "Try again", focus not on that row's button.
+
 ## Dependencies
 
 T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify). T010 onwards after T009, in order.
+T020 onwards after T019, in order.

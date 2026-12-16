@@ -100,6 +100,26 @@ describe('UsersPage (US8)', () => {
     await waitFor(() => expect(reactivate).toHaveFocus())
   })
 
+  it('moves focus to the row\'s action once only: a later failed load and "Try again" leave it alone (Git Issue 117, second review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    const reactivate = await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
+    await waitFor(() => expect(reactivate).toHaveFocus())
+    // Adding a user reloads the list, which fails this time; "Try again" then loads it.
+    jest.spyOn(api.users, 'list').mockRejectedValueOnce(new Error('Users are unavailable'))
+    const add = await region('Add user')
+    await userEvent.type(add.getByLabelText('Email'), 'new@partner.org')
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again loading the users' }))
+    const again = await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })
+    await screen.findByRole('cell', { name: 'new@partner.org' })
+    expect(again).not.toHaveFocus()
+  })
+
   it.each(['Deactivate reviewer@partner.org', 'Reactivate former@partner.org'])(
     'sends nothing and returns focus to "%s" when its confirmation is cancelled (Git Issue 117, review)',
     async (name) => {

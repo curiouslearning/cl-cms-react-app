@@ -107,15 +107,17 @@ export function UsersPage() {
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
   // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
-  // focus goes back to that row's action button.
+  // focus goes back to that row's action button. Once only: a later load (after "Try again") leaves focus alone.
   const actions = useRef(new Map<string, HTMLButtonElement>())
   const actionRef = (email: string) => (button: HTMLButtonElement | null) => {
     if (button) actions.current.set(email, button)
     else actions.current.delete(email)
   }
   const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
+  const focused = useRef<{ readonly email: string } | null>(null)
   useEffect(() => {
-    if (result.status !== 'ready' || !changed) return
+    if (result.status !== 'ready' || !changed || focused.current === changed) return
+    focused.current = changed
     actions.current.get(changed.email)?.focus()
   }, [result.status, changed])
 
