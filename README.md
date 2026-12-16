@@ -142,7 +142,7 @@ language chosen in the header's picker. The `/new` and `/edit` addresses of lang
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
-| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
+| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Home in the installed Edge or Chrome |
 
 ## Project structure (feature-driven)
 
@@ -216,7 +216,7 @@ and secrets, and the web image are in [docs/deploy.md](docs/deploy.md)
 
 `npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
 Microsoft Edge (or Google Chrome) headless through `playwright-core`: `/sign-in` must show its heading, signing in as
-admin must load the signed-in shell and Languages, and the page must report no uncaught errors. It is not part of
+admin must load the signed-in shell and Home, and the page must report no uncaught errors. It is not part of
 `npm run verify` (it needs a desktop browser); run it before handing over a build. It catches failures only a real
 browser running the built files shows, such as the chunk cycle that once crashed the production build.
 

@@ -62,6 +62,11 @@ task and seen failing, then pass on the task's tree.
   `29 / 100 * 100` is 28.999… in floating point; `share()` in `model/homeWords.ts` multiplies first. Test:
   `model/homeWords.spec.ts` ("rounds percentages down", 29, 57 and 58 of 100).
 
+- [X] T017 Fix T002 (review 2): `scripts/smoke-prod.mjs` waited for the h1 "Languages" after sign-in, which now lands
+  on Home, so `npm run smoke:prod` would time out; it waits for "Home" (its comment and message follow), and
+  `README.md`'s two smoke lines say Home. Not run (the reviewer asked for a reading-only change); checked with
+  `node --check`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
