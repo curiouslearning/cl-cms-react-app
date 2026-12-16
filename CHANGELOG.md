@@ -338,6 +338,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Contract fixtures checked with every error code** ([spec](specs/110-error-codes/spec.md), Git Issue #110): the
+  snapshot of the API contract's schemas is refreshed from the API that lists every error code it sends (v0.4.0, API
+  at `98c013e`), so the fixture check no longer sets `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID` aside and checks the
+  error fixtures with their own codes. The refresh also brings in `PUBLISH_NOT_RECORDED` and the reworded description
+  of an app's schema fetch time. Needs the API's change for #110 merged first. No change in the app itself.
 - **Requirements screens stay** (Git Issue #75): Requirement versions, Edit requirements and Language assets stay as
   standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15). The specs no
   longer list where they live as an open question.
