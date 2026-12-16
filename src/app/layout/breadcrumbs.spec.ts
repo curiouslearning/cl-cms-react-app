@@ -28,7 +28,7 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     expect(breadcrumbFor('/library/')).toEqual(['Language library', 'Library'])
   })
 
-  it.each(['/nowhere', '//'])('shows only "Not found" for the unknown path %j', (path) => {
+  it.each(['/nowhere', '//', ''])('shows only "Not found" for the unknown path %j', (path) => {
     expect(breadcrumbFor(path)).toEqual(['Not found'])
   })
 })

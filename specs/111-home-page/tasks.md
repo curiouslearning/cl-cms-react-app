@@ -91,6 +91,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T024 Fix T001 (review 9): the "v2 Publish, in memory" doc comment in `src/shared/api/mock/revisions.ts` is back
   above `mockRevisions` (extracting `previewOf` had left it above the new helper).
 
+- [X] T025 Fix T003 (review 10): `src/app/layout/breadcrumbs.spec.ts` checks the empty path `''` again among the
+  "Not found" cases (T003 had dropped it with `/`).
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
