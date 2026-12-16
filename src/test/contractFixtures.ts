@@ -126,6 +126,17 @@ export const userJson = {
   // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
   autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
+  status: 'active',
+  deactivatedAt: null,
+}
+
+/** A deactivated user, as `GET /api/users?status=all` lists them (Git Issue 117). */
+export const deactivatedUserJson = {
+  ...userJson,
+  id: '6f1c2b0e-4a5d-4c8e-9b7a-2d3e4f5a6b7d',
+  email: 'former@curiouslearning.org',
+  status: 'deactivated',
+  deactivatedAt: T,
 }
 
 /** The contract's error envelope. */

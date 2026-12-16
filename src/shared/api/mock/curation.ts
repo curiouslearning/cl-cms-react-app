@@ -54,7 +54,8 @@ export function mockTokens(rt: MockRuntime): TokensApi {
 
 export function mockUsers(rt: MockRuntime): UsersApi {
   return {
-    list: () => rt.call('admin', () => [...rt.db.users].sort((a, b) => a.email.localeCompare(b.email))),
+    // Every user, active and deactivated, by email (Git Issue 117, as GET /api/users?status=all).
+    list: () => rt.call('admin', () => [...rt.db.users, ...rt.db.removedUsers].sort((a, b) => a.email.localeCompare(b.email))),
     add: (input) =>
       rt.call('admin', () => {
         const email = input.email.trim().toLowerCase()
@@ -69,6 +70,8 @@ export function mockUsers(rt: MockRuntime): UsersApi {
           note: input.note.trim() || null,
           addedBy: rt.actor(),
           createdAt: rt.nowIso(),
+          status: 'active' as const,
+          deactivatedAt: null,
         }
         rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
         rt.db.users = [...rt.db.users, user]
@@ -91,7 +94,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (!user) throw notFound('User not found')
         if (email === rt.actor()) throw badRequest('You cannot remove yourself')
         rt.db.users = rt.db.users.filter((u) => u.email !== email)
-        rt.db.removedUsers = [...rt.db.removedUsers, user]
+        rt.db.removedUsers = [...rt.db.removedUsers, { ...user, status: 'deactivated', deactivatedAt: rt.nowIso() }]
         rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
       }),
   }

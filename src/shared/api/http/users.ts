@@ -8,7 +8,8 @@ const path = (email: string) => `/api/users/${encodeURIComponent(email)}`
 /** Who may sign in (contract: `/api/users`, admin and session only). */
 export function httpUsers(transport: Transport): UsersApi {
   return {
-    list: () => transport.request('GET', '/api/users', array(allowedUser)),
+    // Every user, active and deactivated (Git Issue 117).
+    list: () => transport.request('GET', '/api/users?status=all', array(allowedUser)),
     add: (input) =>
       transport.send('POST', '/api/users', { body: { email: input.email, note: input.note, role: input.role } }),
     update: (email, patch) =>

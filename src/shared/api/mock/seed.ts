@@ -364,12 +364,15 @@ export function defaultSeed(): MockDb {
     ],
     items: ITEMS.map(item),
     users: [
-      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', note: 'CMS owner', addedBy: null, createdAt: at(1) },
-      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2) },
-      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3) },
-      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4) },
+      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', note: 'CMS owner', addedBy: null, createdAt: at(1), status: 'active', deactivatedAt: null },
+      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2), status: 'active', deactivatedAt: null },
+      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3), status: 'active', deactivatedAt: null },
+      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4), status: 'active', deactivatedAt: null },
     ],
-    removedUsers: [],
+    // Git Issue 117: one deactivated user, so the Users page shows both states.
+    removedUsers: [
+      { id: '00000000-0000-4000-8000-000000000005', email: 'former@partner.org', role: 'user', note: 'Former reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(5), status: 'deactivated', deactivatedAt: at(9) },
+    ],
     tokens: [
       { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10), expiresAt: tokenExpiry(at(10)) },
       { id: 'tok-2', ownerEmail: MOCK_EMAILS.admin, name: 'nightly checks', permission: 'upload', last4: '1c07', createdAt: at(18), expiresAt: tokenExpiry(at(18)) },

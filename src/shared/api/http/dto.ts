@@ -10,6 +10,7 @@ import {
   ORIENTATIONS,
   ROLES,
   type AllowedUser,
+  type UserStatus,
   type App,
   type AppContent,
   type AppSummary,
@@ -227,6 +228,9 @@ export const allowedUser: Decoder<AllowedUser> = object({
   note: optionalString,
   addedBy: optionalString,
   createdAt: string,
+  // An API from before Git Issue 117 sends neither, and lists active users only.
+  status: withDefault(oneOf<UserStatus>(['active', 'deactivated']), 'active'),
+  deactivatedAt: withDefault(optionalString, null),
 })
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
