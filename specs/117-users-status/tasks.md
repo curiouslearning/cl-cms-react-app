@@ -52,7 +52,7 @@ task and seen failing, then pass on the task's tree.
   log, in `docs/specs/PRD.md`.
 - [X] T004 DEVSPEC: section 23 (the list with `status=all`, the fields and their absence, Reactivate) and the mock,
   in `docs/specs/DEVSPEC.md`.
-- [ ] T005 UISPEC: S29 (status column, "All users", the note, Reactivate, acceptance criteria), in
+- [X] T005 UISPEC: S29 (status column, "All users", the note, Reactivate, acceptance criteria), in
   `docs/specs/UISPEC.md`.
 - [ ] T006 TESTSPEC: section 29's count and cases, the R-03 row, inventory counts and the end-of-branch gate numbers,
   in `docs/specs/TESTSPEC.md`.

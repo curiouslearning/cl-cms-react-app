@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.16 (S35 Home's review fixes) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.14 (R-01 to R-51) · DEVSPEC v0.21 · TESTSPEC v0.21
+**Status:** v0.17 (S29 lists deactivated users) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.15 (R-01 to R-51) · DEVSPEC v0.22 · TESTSPEC v0.22
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1069,30 +1069,40 @@ immediately."; toast "Token deleted".
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
-"Only users listed here can sign in. Roles come solely from this list." and "Deactivated users are not listed. Adding
-the email of a deactivated user brings back the same account and its history." Card "Allowed users": table "Email",
-"Role" (a select showing "Admin", "User", "Contributor", saving `admin`, `user`, `contributor` on change), "Note",
-"Added by", "Deactivate". The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
+"Only users listed here can sign in. Roles come solely from this list." and "Deactivated users stay listed. Reactivate
+brings back the same account and its history." Card "All users" (Git Issue #117): every user, active and deactivated,
+by email; table "Email", "Status" (a chip "Active", green, or "Deactivated", grey, followed by the local time of the
+deactivation: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor",
+saving `admin`, `user`, `contributor` on change; text on a deactivated row), "Note", "Added by", and the row's action:
+"Deactivate" on an active row, "Reactivate" on a deactivated one. The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
 nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
 change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
 message when an add fails (an email already on the list). After an add the form empties ("Permission level" back to
 "User"). "Add user" is `aria-disabled` while an add is in flight, and a second press sends nothing; a "Deactivate"
 pressed while a deactivation is in flight neither asks nor sends: from the confirmation to the answer the busy row's
-button reads "Deactivating…" and every "Deactivate" is `aria-disabled`. Deactivate asks "Deactivate user "<email>"?" with "They will
+button reads "Deactivating…" and every row action is `aria-disabled`. Deactivate asks "Deactivate user "<email>"?" with "They will
 no longer be able to sign in. Adding the email again brings back the same account." and a destructive "Deactivate";
-afterwards focus moves to the "Allowed users" heading. A failed role change puts the previous value back. The page never says "Remove", and never shows user ids or
-deactivated users (the API does not return them).
+afterwards the user stays listed as "Deactivated" and focus moves to the "All users" heading. "Reactivate" (named
+"Reactivate <email>") asks nothing: it brings back the same account with the role and note the row shows, reads
+"Reactivating…" (every row action `aria-disabled`) until the answer, then "Reactivated" shows, the row reads "Active" and
+focus moves to the "All users" heading; a failure shows the error and the row stays "Deactivated". A failed role change
+puts the previous value back. The page never says "Remove", and never shows user ids.
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
 - AC3. Given a role change that fails, when it answers, then the previous role is shown again.
-- AC4. Given a user, when the admin confirms "Deactivate", then "Deactivated" shows and the user leaves the list.
+- AC4. Given a user, when the admin confirms "Deactivate", then "Deactivated" shows and the user stays listed as
+  "Deactivated", with "Reactivate".
 - AC5. Given a deactivated user, when the admin adds the same email, then the same account (same id) is listed again
   with the new role and note.
 - AC6. Given an active user, when the admin adds their email again, then the error shows and nothing changes.
 - AC7. Given the admin's own row, then it shows the role as text and "You", with no role select and no "Deactivate".
 - AC8. Given an add in flight, when "Add user" is pressed again, then nothing more is sent; when the add succeeds, the
   form is empty again.
+- AC9. Given a deactivated user, when the page opens, then their row says "Deactivated" with the time, shows the role
+  as text and offers "Reactivate" (Git Issue #117).
+- AC10. Given a deactivated user, when the admin presses "Reactivate", then "Reactivated" shows and the row is "Active"
+  with the same account, role and note; while it runs, no other row action sends anything.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1216,8 +1226,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
   be closed.
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
-  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the "Allowed
-  users" heading after a deactivation). Picking a node in S34 moves focus to its detail heading.
+  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the "All
+  users" heading after a deactivation or a reactivation). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
 - Content text in a language's own script is rendered with its `lang` (`src/shared/ui/content-text.tsx`). Times use
@@ -1345,3 +1355,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): §2.2 says the monospace face is upright only with its coding ligatures off; §3.3 says a stored scheme applies from the first paint on the start-up failure page too.
 - 2026-12-16 — George Dzavashvili — Home (Git Issue #111): new screen S35 (states, parts and wording); §3.2 Home first in the menu with no group label, §3.3 the single crumb "Home", S1's landing, §6.2 `/` no longer redirects, §8 `homeWords.ts`, §9.1 S35 read only for every role.
 - 2026-12-16 — George Dzavashvili — S35's review (Git Issue #111, PR #38): no waiting-publish item while a publish runs, the app id in repeated link names, each count announced with its link, the Language cell as the row header; S7 no longer says `/` redirects to it.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new.
