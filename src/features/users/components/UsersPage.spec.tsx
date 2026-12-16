@@ -391,9 +391,9 @@ describe('UsersPage (US8)', () => {
     expect(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivating reviewer@partner.org' })).toHaveAttribute('aria-disabled', 'true')
     expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' }))
-    // The first is still in flight: pressing again neither asks nor sends.
+    // The first is still in flight: the pressed button is aria-disabled, and pressing it again neither asks nor sends.
+    expect(button).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(button)
-    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(remove).toHaveBeenCalledTimes(1)
     finish()

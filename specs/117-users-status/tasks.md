@@ -129,6 +129,10 @@ task and seen failing, then pass on the task's tree.
   moved on), the edge cases (the swapped button focused after a 409 or 404, the other action's status not reloading)
   and the verify run at `505a62a`, in `specs/117-users-status/test-plan.md`.
 
+- [X] T028 Fix T024's scope: the last real sleep. "does not ask again or send a second deactivation while one is in
+  flight" in `UsersPage.spec.tsx` asserts that the pressed button is `aria-disabled` before pressing it again, in place
+  of a 50 ms wait. No code change.
+
 ## Dependencies
 
 T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify). T010 onwards after T009, in order.
