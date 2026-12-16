@@ -125,8 +125,11 @@ task and seen failing, then pass on the task's tree.
 - [X] T026 TESTSPEC after the second review: section 29's count (31 blocks) and cases, the inventory counts (1213
   feature blocks, 2403 in all, 162 `it.each`), section 7's verify run at `505a62a` and the branch's change-log line,
   in `docs/specs/TESTSPEC.md` (still v0.22).
+- [X] T027 Test plan after the second review: the traceability row for focus (once, and only if the admin has not
+  moved on), the edge cases (the swapped button focused after a 409 or 404, the other action's status not reloading)
+  and the verify run at `505a62a`, in `specs/117-users-status/test-plan.md`.
 
 ## Dependencies
 
 T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify). T010 onwards after T009, in order.
-T020 onwards after T019, in order.
+T020 onwards after T019, in order (T026 and T027 after the full verify).

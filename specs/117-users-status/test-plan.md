@@ -43,6 +43,7 @@
 | US1 | A deactivation leaves the user listed as "Deactivated", focus on the row's "Reactivate" | "deactivates a user after confirmation (spec 047, US1)"; "returns focus to the row's action once a user is deactivated …" | `UsersPage.tsx` | ✅ Pass |
 | US1 | A deactivated row: role as text, "Reactivate" instead of "Deactivate" | "lists deactivated users with their status …" | `UsersPage.tsx` | ✅ Pass |
 | US2 | "Reactivate" asks (title, body with the role); confirmed → "Reactivated", the row "Active", same id, role and note; focus on the row's "Deactivate" | "reactivates a deactivated user from the row, with the same account, role and note (Git Issue 117, US2)" | `UsersPage.tsx` | ✅ Pass |
+| US1, US2 | Focus moves to the row's action once (not again after a failed load and "Try again"), and only if the admin has not moved on during the reload | "moves focus to the row's action once only: …"; "leaves focus where the user moved it while the list was reloading …" | `UsersPage.tsx` | ✅ Pass |
 | US2 | Cancel sends nothing and returns focus to the button that opened the dialog (both actions) | "sends nothing and returns focus to \"%s\" when its confirmation is cancelled …" (`it.each`, 2) | `UsersPage.tsx` | ✅ Pass |
 | FR-005 | The guard holds until the list has reloaded | "sends nothing more until the list has reloaded after a reactivation …", "… after a deactivation …"; "does not ask again or send a second deactivation while one is in flight" | `UsersPage.tsx` | ✅ Pass |
 | US2 | One change at a time; "Reactivating…"; every row action `aria-disabled` | "sends one reactivation at a time, and keeps the row deactivated when it fails (Git Issue 117, US2)" | `UsersPage.tsx` | ✅ Pass |
@@ -63,8 +64,9 @@
 | An active email added again | "shows the error and changes nothing when an active email is added again" | ✅ |
 | The admin's own row | "offers no role change or deactivation on the signed-in admin's own row …" | ✅ |
 | A Deactivate pressed while a reactivation runs | "sends one reactivation at a time, …" (no confirmation opens) | ✅ |
-| Reactivate answered 409 (already active elsewhere): error, then the list reloads | "refreshes the list when the user was already reactivated elsewhere (409) …" | ✅ |
-| Deactivate answered 404 (already deactivated elsewhere): error, then the list reloads | "refreshes the list when the user was already deactivated elsewhere (404) …" | ✅ |
+| Reactivate answered 409 (already active elsewhere): error, then the list reloads; "Deactivate" focused, actions usable | "refreshes the list when the user was already reactivated elsewhere (409) …" | ✅ |
+| Deactivate answered 404 (already deactivated elsewhere): error, then the list reloads; "Reactivate" focused, actions usable | "refreshes the list when the user was already deactivated elsewhere (404) …" | ✅ |
+| Reactivate answered 404, or Deactivate answered 409: error, no reload | "does not reload the list when \"%s\" answers the other action's stale status …" (`it.each`, 2) | ✅ |
 | Any other failure: no reload, the row as it was | "does not reload the list after any other failure …" | ✅ |
 | A deactivated user without `deactivatedAt`: no empty `<time>` | "shows no time on a deactivated row whose deactivation time is unknown …" | ✅ |
 
@@ -91,21 +93,21 @@ the server was stopped afterwards.
 
 ### Latest `npm run verify`
 
-`CI=true npm run verify` at `7f69bf2` (T013, the last code commit, after the review of #39), on macOS, Node 22:
+`CI=true npm run verify` at `505a62a` (T025, after the second review of #39), on macOS, Node 22:
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, no findings |
 | typecheck   | ✅      | `tsc -b` |
-| test        | ✅ 5677/5677 tests, 250/250 suites | two workers; 17 more than the Home page's run (5660), 9 of them from the review |
-| build       | ✅ initial JS 138.41 kB gzip | budget 150 kB; sound chunk graph |
+| test        | ✅ 5681/5681 tests, 250/250 suites | two workers; 21 more than the Home page's run (5660), 9 of them from the review and 4 from the second review |
+| build       | ✅ initial JS 138.40 kB gzip | budget 150 kB; sound chunk graph |
 
 ### Coverage (`npm run test:coverage`)
 
 | Scope                              | Statements | Branches | Functions | Lines  |
 | ---------------------------------- | ---------- | -------- | --------- | ------ |
-| All files                          | 94.39%     | 87.32%   | 96.8%     | 96.16% |
-| `src/features/users/components/UsersPage.tsx` | 100% | 96.82% | 100% | 100% |
+| All files                          | 94.39%     | 87.33%   | 96.8%     | 96.16% |
+| `src/features/users/components/UsersPage.tsx` | 100% | 97.01% | 100% | 100% |
 | `src/shared/api/http/users.ts`     | 100%       | 100%     | 100%      | 100%   |
 | `src/shared/api/http/dto.ts`       | 100%       | 100%     | 100%      | 100%   |
 | `src/shared/api/mock/curation.ts`  | 98.68%     | 91.89%   | 100%      | 100%   |
