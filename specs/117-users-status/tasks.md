@@ -108,6 +108,10 @@ task and seen failing, then pass on the task's tree.
   `UsersPage.tsx` focuses the row's button only if `document.activeElement` is the body or that button, so an admin
   typing in "Add user" while a slow reload runs keeps their place. Spec first in `UsersPage.spec.tsx`: the reload
   held, typing in the email field, focus still there once the row has changed.
+- [X] T022 Fix T011: the stale status per action, as UISPEC S29 and DEVSPEC section 23 say. `reloadIfStale` in
+  `UsersPage.tsx` takes the status that means "changed elsewhere" for its action: 409 for Reactivate, 404 for
+  Deactivate (was: either status for either action). The specs stay as written. Specs first in `UsersPage.spec.tsx`:
+  a 404 on Reactivate and a 409 on Deactivate show the error and do not reload.
 
 ## Dependencies
 

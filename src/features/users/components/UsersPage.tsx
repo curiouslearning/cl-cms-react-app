@@ -141,10 +141,11 @@ export function UsersPage() {
   // The email being deactivated (once confirmed) or reactivated: its button says "Deactivating…" or "Reactivating…" and
   // every row action is aria-disabled.
   const [busy, setBusy] = useState<string | null>(null)
-  // A 409 (already active) or a 404 (already deactivated) means another admin changed the user since the list loaded:
-  // reload, so the row shows where they are now and offers the action that fits. Any other failure changed nothing.
-  const reloadIfStale = async (error: unknown) => {
-    if (error instanceof ApiError && (error.status === 409 || error.status === 404)) await result.reload()
+  // A 409 on Reactivate (already active) or a 404 on Deactivate (already deactivated) means another admin changed the
+  // user since the list loaded: reload, so the row shows where they are now and offers the action that fits. Any other
+  // failure changed nothing.
+  const reloadIfStale = async (error: unknown, stale: 404 | 409) => {
+    if (error instanceof ApiError && error.status === stale) await result.reload()
   }
   const deactivate = async (user: AllowedUser) => {
     if (changing.current) return
@@ -182,7 +183,7 @@ export function UsersPage() {
       setChanged({ email: user.email })
     } catch (e) {
       toast.show(errorMessage(e), 'error')
-      await reloadIfStale(e)
+      await reloadIfStale(e, 409)
     } finally {
       setBusy(null)
     }
@@ -203,7 +204,7 @@ export function UsersPage() {
       setChanged({ email: user.email })
     } catch (e) {
       toast.show(errorMessage(e), 'error')
-      await reloadIfStale(e)
+      await reloadIfStale(e, 404)
     } finally {
       setBusy(null)
     }

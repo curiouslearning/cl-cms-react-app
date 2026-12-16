@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
+import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 const region = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
@@ -313,6 +314,22 @@ describe('UsersPage (US8)', () => {
     expect(await screen.findByText('The server is busy')).toBeInTheDocument()
     expect(list).not.toHaveBeenCalled()
     expect(rowOf('reviewer@partner.org').getByText('Active')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Reactivate former@partner.org', 'Reactivate', 'add', 404],
+    ['Deactivate reviewer@partner.org', 'Deactivate', 'remove', 409],
+  ] as const)('does not reload the list when "%s" answers the other action\'s stale status (Git Issue 117, second review)', async (name, confirmLabel, method, status) => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const list = jest.spyOn(api.users, 'list')
+    jest.spyOn(api.users, method).mockRejectedValueOnce(new ApiError('Not what this action expects', status))
+    await userEvent.click(screen.getByRole('button', { name }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirmLabel }))
+    expect(await screen.findByText('Not what this action expects')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-disabled'))
+    expect(list).not.toHaveBeenCalled()
   })
 
   it('has no accessibility violations with active and deactivated users listed (Git Issue 117)', async () => {
