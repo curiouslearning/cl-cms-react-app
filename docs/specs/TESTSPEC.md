@@ -63,12 +63,12 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
 grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 161 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 162 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1210 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1213 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
@@ -79,7 +79,7 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Shared UI building blocks | `src/shared/ui/` | 23 | 124 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2400** |
+| **Total** | | **250** | **2403** |
 
 Checks outside Jest:
 
@@ -168,21 +168,24 @@ and concurrency above (section 12).
 
 Gates on the Users page's active and deactivated users (Git Issue #117, `specs/117-users-status`), on 2026-12-16, on
 the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and
-size) after the last code commit of the review fixes (`7f69bf2`, T013), all passing:
+size) after the second review's fixes (`505a62a`, T025), all passing:
 
 | Measure | Result |
 |---|---|
 | Test suites | 250 passed, 250 total |
-| Tests | 5677 passed, 5677 total |
-| Coverage (floor 80%) | statements 94.39%, branches 87.32%, functions 96.8%, lines 96.16% |
-| Initial JS | 138.41 kB gzip (budget 150 kB) |
+| Tests | 5681 passed, 5681 total |
+| Coverage (floor 80%) | statements 94.39%, branches 87.33%, functions 96.8%, lines 96.16% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
 
-17 tests more than the Home page's run: `UsersPage.spec.tsx` 16 to 28 blocks (a deactivated row's status, time and
+21 tests more than the Home page's run: `UsersPage.spec.tsx` 16 to 31 blocks (a deactivated row's status, time and
 role, Reactivate, one change at a time and a failed reactivation, jest-axe with both states; the columns, deactivate,
 its focus, the note and re-adding rewritten for a list that keeps deactivated users; after the review of PR #39 (T010
 to T013), 8 blocks and 9 tests more: the guard held until the list reloads after a reactivation and a deactivation,
 a 409 and a 404 reload the list and another failure does not, Cancel on either confirmation (an `it.each` of two),
-jest-axe with the Reactivate confirmation open, and no time when the deactivation time is unknown), `http/dto.spec.ts` one block (a
+jest-axe with the Reactivate confirmation open, and no time when the deactivation time is unknown; after the second
+review (T020 to T024), 3 blocks and 4 tests more: focus moves to the row once, not again after a failed load and
+"Try again", focus stays where the admin moved it during a slow reload, and a 404 on Reactivate or a 409 on Deactivate
+does not reload (an `it.each` of two)), `http/dto.spec.ts` one block (a
 user without a status reads as active) and one `it.each` row (an unknown status), mock `curation.spec.ts` one block
 (both states listed by email), and the new `deactivatedUserJson` fixture in `contractFixtures.spec.ts`. None removed.
 
@@ -558,7 +561,7 @@ its individual rule fields have no case of their own. The Asset requirements pag
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/users/components/UsersPage.spec.tsx` | 28 | Load failure with retry, the columns (with Status), list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation (the user stays listed as "Deactivated" with Reactivate) with focus on the row's Reactivate after, a deactivated row's status in words, time and role as text, Reactivate after its confirmation (same account, role and note; focus on the row's Deactivate), Cancel on either confirmation sends nothing and returns focus, the guard held until the list has reloaded (reactivate and deactivate), a 409 or 404 reloads the list and another failure does not, no time when it is unknown, jest-axe with the Reactivate confirmation open, one reactivation at a time and a failed one (the row stays deactivated), jest-axe with active and deactivated users, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
+| `src/features/users/components/UsersPage.spec.tsx` | 31 | Load failure with retry, the columns (with Status), list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation (the user stays listed as "Deactivated" with Reactivate) with focus on the row's Reactivate after, a deactivated row's status in words, time and role as text, Reactivate after its confirmation (same account, role and note; focus on the row's Deactivate), Cancel on either confirmation sends nothing and returns focus, the guard held until the list has reloaded (reactivate and deactivate), a 409 on Reactivate or a 404 on Deactivate reloads the list (the swapped button focused, the actions usable again) and another failure, or the other action's status, does not, focus moves to the row once and only if the admin has not moved on, no time when it is unknown, jest-axe with the Reactivate confirmation open, one reactivation at a time and a failed one (the row stays deactivated), jest-axe with active and deactivated users, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
@@ -705,4 +708,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): the counts of the specs it changed and the new `inlineAsset.spec.ts` (246 files, 2336 blocks, 149 `it.each`), the section 9 to 11 and 23 rows, the size check's font rule, and section 7 with the full run (246 suites, 5541 tests); the first run moves to the history.
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
 - 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
-- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 28 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2400 blocks, 161 `it.each`) and the pass count of the branch's verify run at `7f69bf2`.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.

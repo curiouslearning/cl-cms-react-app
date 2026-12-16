@@ -122,6 +122,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T025 DEVSPEC: one sentence in section 23 that a list reload that never answers keeps the row actions disabled
   until the page is left (the HTTP client has no timeout), in `docs/specs/DEVSPEC.md` (still v0.22; the branch's
   change-log line stays as it is and true). No code change.
+- [X] T026 TESTSPEC after the second review: section 29's count (31 blocks) and cases, the inventory counts (1213
+  feature blocks, 2403 in all, 162 `it.each`), section 7's verify run at `505a62a` and the branch's change-log line,
+  in `docs/specs/TESTSPEC.md` (still v0.22).
 
 ## Dependencies
 
