@@ -166,19 +166,24 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in the
-gate container (`node:22-bookworm-slim`, Linux): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
-two workers, build and size) on the branch's final head, the head that holds this section and the test plan, all
-passing:
+Gates on the Curious Learning design system (Git Issue #112, `specs/112-design-system`), on 2026-12-16, on the host
+(macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size)
+after the last code and document commit (`23da596`, T011), and again on the head that holds this section and the test
+plan, all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 244 passed, 244 total |
-| Tests | 5461 passed, 5461 total |
-| Coverage (floor 80%) | statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15% |
-| Initial JS | 138.34 kB gzip (budget 150 kB) |
+| Test suites | 245 passed, 245 total |
+| Tests | 5457 passed, 5457 total |
+| Coverage (floor 80%) | statements 94.33%, branches 87.15%, functions 96.74%, lines 96.15% |
+| Initial JS | 138.27 kB gzip (budget 150 kB) |
 
-One test fewer than `develop`: the fixture check's removed guard case.
+Four tests fewer than `develop`: `theme.spec.tsx` runs 26 fewer (the menu palette's contrast rows went with the
+palette), and the new and changed specs and the per-file scans add 22.
+
+Before that, the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in
+the gate container (`node:22-bookworm-slim`, Linux), passed the same steps with 244 suites and 5461 tests (statements
+94.32%, branches 87.15%, functions 96.74%, lines 96.15%; 138.34 kB).
 
 Before that, the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
 T027 to T030), on 2026-12-15, on macOS, passed the same steps after the last code commit (`9494e8c`, T030) with 244
@@ -637,3 +642,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 13's check has 5 blocks and checks the error fixtures with their own codes, the snapshot coming from the API at `98c013e`, whose `Error` enum lists every code the API sends (the case that guarded the two codes set aside is removed with them); the inventory recounted by grep (244 files, 2313 blocks, 146 `it.each`; `src/test/` 10, section 15's `contractFixtures.spec.ts` 5).
 - 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on its final head (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the counts of the specs it changed and the new `ColorSchemeSelect.spec.tsx` (245 files, 2328 blocks), section 9 and 10 rows, a hand-run check for the fonts and the switch in a real browser, and the gap it leaves.
+- 2026-12-16 — George Dzavashvili — Section 7 (Git Issue #112): the design system's full run, 245 suites and 5457 tests; #110's run moves to the history.

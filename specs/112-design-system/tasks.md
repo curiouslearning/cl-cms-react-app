@@ -84,7 +84,7 @@ Living documents and change log (one commit each):
 
 After `CI=true npm run verify` on the final head:
 
-- [ ] T012 `docs/specs/TESTSPEC.md` section 7 with that run's counts, and `specs/112-design-system/test-plan.md` from
+- [X] T012 `docs/specs/TESTSPEC.md` section 7 with that run's counts, and `specs/112-design-system/test-plan.md` from
   `.specify/templates/test-plan-template.md` (last task).
 
 ## Dependencies
