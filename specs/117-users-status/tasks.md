@@ -56,7 +56,7 @@ task and seen failing, then pass on the task's tree.
   `docs/specs/UISPEC.md`.
 - [X] T006 TESTSPEC: section 29's count and cases, the R-03 row, inventory counts and the end-of-branch gate numbers,
   in `docs/specs/TESTSPEC.md`.
-- [ ] T007 CHANGELOG: the change under `## [Unreleased]`, in `CHANGELOG.md`.
+- [X] T007 CHANGELOG: the change under `## [Unreleased]`, in `CHANGELOG.md`.
 - [ ] T008 Test plan: `specs/117-users-status/test-plan.md` from `.specify/templates/test-plan-template.md` with the
   traceability matrix and the gate results.
 

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Users: who is active and who is deactivated** ([spec](specs/117-users-status/spec.md), Git Issue #117): the Users
+  page lists every user, deactivated ones included, in one list now called "All users". A new Status column says
+  "Active" or "Deactivated" in words (with the time of the deactivation), and a deactivated row offers "Reactivate",
+  which brings back the same account with the role and note it had. Deactivating no longer hides the user. Reads
+  `GET /api/users?status=all` (the API's half of #117); an API without it still shows the active users.
+
 - **Home: what needs attention** ([spec](specs/111-home-page/spec.md), Git Issue #111): a new page at `/`, first in
   the menu for every role, where the CMS now starts (`/` used to open Languages). In one read it shows four counts
   (languages by status, library items missing audio, UI text not yet approved, apps that can't be published), a
