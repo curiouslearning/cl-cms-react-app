@@ -95,7 +95,7 @@ the breadcrumb.
 
 ## Phase 7: Documents (one commit each)
 
-- [ ] T008 PRD: R-51 delivered by the new `home` feature (section 4 table and range), trace targets, version, change
+- [X] T008 PRD: R-51 delivered by the new `home` feature (section 4 table and range), trace targets, version, change
   log, in `docs/specs/PRD.md`.
 - [ ] T009 DEVSPEC: route `/` and the menu (sections 7, 7.1), `CmsApi.home` (8.1, 8.6), a new section for the Home
   page, the mock (27), in `docs/specs/DEVSPEC.md`.
