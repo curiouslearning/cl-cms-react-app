@@ -87,6 +87,12 @@ describe('attentionItems (Git Issue 111, US1)', () => {
     expect(attentionItems(unavailable).map((i) => i.key)).not.toContain('publish')
   })
 
+  it('leaves out the waiting publish while a publish is running, which the Publish card says', () => {
+    const running = { ...FIXTURE, publish: { ...FIXTURE.publish, running: { number: 42, startedBy: 'a@b.org', startedAt: '2026-12-16T10:00:00.000Z' } } }
+    expect(attentionItems(running).map((i) => i.key)).not.toContain('publish')
+    expect(attentionItems(running)).toHaveLength(attentionItems(FIXTURE).length - 1)
+  })
+
   it('words the publish item for a first publish and for several kinds of change', () => {
     const pending = FIXTURE.publish.pending
     if (!pending) throw new Error('the fixture has a preview')

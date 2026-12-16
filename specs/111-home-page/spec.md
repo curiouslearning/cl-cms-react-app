@@ -68,6 +68,10 @@ assumption a reviewer can overturn.
   The same links for every role: "Upload content" and "Go to Publish" open pages every role may open (the menu shows
   both to every role); each page says what the person may do there. Nothing on Home changes data.
 
+- Q: Does "Changes are waiting to be published" show while a publish is running? → A: No (review of PR #38): while
+  `publish.running` is set the attention list leaves the waiting item out, as the Publish card already says a publish
+  is under way and "waiting" would read as if nobody had started it; it comes back once the run ends.
+
 ### Analysis (speckit-analyze, 2026-12-16)
 
 - Coverage: FR-001 → T002 (route) and T003 (menu, breadcrumb); FR-002 and FR-007 → T002; FR-003 → T004; FR-004 →
@@ -211,7 +215,7 @@ Home is the first item in the menu for every role, and `/` opens it, after sign-
   with "Try again" when it fails.
 - **FR-003**: The page MUST show the four counts with a line under each and a link to the page that holds them.
 - **FR-004**: The page MUST list what needs attention: changes waiting to be published (when there is anything to
-  publish), each app that can't be published with its problems in words, each short or failed library check, and each
+  publish and no publish is running), each app that can't be published with its problems in words, each short or failed library check, and each
   language with missing or out-of-date UI text; each item MUST link to the page that fixes it, with a distinct
   accessible name; an empty list MUST say nothing needs attention.
 - **FR-005**: The Publish card MUST show the live revision (number, when, by whom, its languages and apps, a

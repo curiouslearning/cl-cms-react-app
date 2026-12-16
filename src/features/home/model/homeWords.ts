@@ -127,8 +127,9 @@ export function attentionItems(summary: HomeSummary): AttentionItem[] {
   // A language the readiness rows don't list shows its code.
   const nameOf = (code: string) => names.get(code) ?? code
   const items: AttentionItem[] = []
-  const { pending } = summary.publish
-  if (pending?.anythingToPublish) {
+  const { pending, running } = summary.publish
+  // While a publish runs, the Publish card says so; "waiting" would read as if nobody had started it.
+  if (pending?.anythingToPublish && running === null) {
     const since = pending.comparedTo ? ` since revision ${String(pending.comparedTo.number)}.` : '; nothing is live yet.'
     items.push({
       key: 'publish',

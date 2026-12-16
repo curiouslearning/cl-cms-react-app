@@ -70,6 +70,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T018 Fix T002 (review 3, README part): `README.md`'s routes said `/` goes to `/languages`; they list `/` (Home)
   first instead. Test: `src/app/docs.spec.ts`. (UISPEC S7's wording is fixed with the UISPEC in T026.)
 
+- [X] T019 Fix T005 (review 4): "Changes are waiting to be published" showed while a publish was running;
+  `attentionItems` leaves it out while `publish.running` is set (the Publish card says a publish is under way).
+  Recorded as a clarification and in FR-004 in `spec.md`. Test: `model/homeWords.spec.ts`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
