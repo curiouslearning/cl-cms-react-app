@@ -243,10 +243,14 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
     await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-    // The add has answered but the list has not: the row still reads "Deactivated", and pressing again sends nothing.
-    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: /^Reactivat/ }))
-    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // The add has answered but the list has not: the row still reads "Deactivated", every row action is aria-disabled,
+    // and pressing again sends nothing.
+    const pressed = rowOf('former@partner.org').getByRole('button', { name: /^Reactivat/ })
+    const other = rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' })
+    expect(pressed).toHaveAttribute('aria-disabled', 'true')
+    expect(other).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(pressed)
+    await userEvent.click(other)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(add).toHaveBeenCalledTimes(1)
     release()
@@ -264,9 +268,12 @@ describe('UsersPage (US8)', () => {
     await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
     await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
-    // The row is still listed as active until the list answers: pressing Deactivate again neither asks nor sends.
-    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: /^Deactivat/ }))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // The row is still listed as active until the list answers: its button is aria-disabled, and pressing it again
+    // neither asks nor sends.
+    const pressed = rowOf('reviewer@partner.org').getByRole('button', { name: /^Deactivat/ })
+    expect(pressed).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(pressed)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(remove).toHaveBeenCalledTimes(1)
     release()

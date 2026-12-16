@@ -115,6 +115,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T023 Fix T011's specs: the 409 and 404 cases in `UsersPage.spec.tsx` also check that the swapped button has
   focus and that the row actions are no longer `aria-disabled` once the list has reloaded. No code change (they pass
   on T022's tree).
+- [X] T024 Fix T010's specs: no real sleeps. The two "sends nothing more until the list has reloaded" cases in
+  `UsersPage.spec.tsx` assert that the pressed button (and, after a reactivation, the other row's) is
+  `aria-disabled` before pressing it, in place of a 50 ms wait, and wait for the confirmation to finish closing first,
+  so no "not wrapped in act" warning prints. No code change.
 
 ## Dependencies
 
