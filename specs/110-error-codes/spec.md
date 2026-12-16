@@ -74,7 +74,7 @@ two error fixtures are checked with their codes swapped for another, so a wrong 
    valid against its schema and `schemaFetchFailedJson` and `contentInvalidJson` are checked with their own codes.
 2. **Given** the refreshed snapshot, **When** it is read, **Then** its `Error` code enum lists the 44 codes, among them
    `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID`, and it names its source commit (`98c013e`) and version `0.4.0`.
-3. **Given** the old snapshot (25 codes) and no workaround, **When** the fixture check runs, **Then** the two error
+3. **Given** the old snapshot (24 codes) and no workaround, **When** the fixture check runs, **Then** the two error
    fixtures fail on the enum (the red of this change).
 4. **Given** the fixture check, **When** its source is read, **Then** no code is set aside: `CODES_MISSING_FROM_THE_ENUM`,
    `withoutGapCode` and the case that guarded them are gone.

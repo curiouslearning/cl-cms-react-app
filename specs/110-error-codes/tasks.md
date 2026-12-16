@@ -49,6 +49,7 @@ nothing blocking). Each finding to fix is a task with its own commit:
 - [X] T005 Fix T002 and T003 (finding 1): the PRD's and the UISPEC's trace lines name DEVSPEC and TESTSPEC v0.17.
 - [X] T006 Fix this list (finding 2): the living documents, the change log and the review findings sit under Polish,
   followed by the pass count and `test-plan.md`.
+- [X] T007 Fix the spec (finding 5): the old snapshot (`e776301`) had 24 codes, not 25.
 - Not taken here: finding 4. HTTP spec files build error envelopes with codes the API never sends (`'VALIDATION'` in
   `http/words.spec.ts` and `http/graphemes.spec.ts`, `'RATE_LIMITED'` in `http/session.spec.ts`, `'X'` in
   `http/uploads.spec.ts`), and the fixture check sees only the fixture module's exports. That was so on `develop`
