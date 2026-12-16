@@ -178,6 +178,30 @@ describe('theme (US4, FR-003, FR-004)', () => {
     })
   })
 
+  it('derives the dark scheme from the design: its hues on warm dark surfaces (spec 112, US2)', () => {
+    const p = palettes.dark
+    expect(p.primary).toMatchObject({ main: '#F27BAE', dark: '#F7A6C8', contrastText: '#1E1B1C' })
+    expect(p.text).toEqual({ primary: '#F6F3F1', secondary: '#B8B0B1' })
+    expect(p.background).toEqual({ default: '#141213', paper: '#1E1B1C' })
+    expect(p.divider).toBe('#3A3536')
+    expect(p.outline).toBe('#857D7E')
+    expect(p.controlBorder).toBe('#857D7E')
+    expect(p.rowDivider).toBe('#2C2829')
+    expect(p.selectedRow).toBe('#3A1A28')
+    expect(p.error.main).toBe('#FF8A80')
+    expect(p.success.main).toBe('#6FD18F')
+    expect(p.warning).toMatchObject({ main: '#F4BF3B', dark: '#F7CF6B' })
+    expect(p.info).toMatchObject({ main: '#5CC4BC', dark: '#86D4CE' })
+    expect(p.status).toEqual({
+      green: { bg: '#17331F', fg: '#7FD69B' },
+      purple: { bg: '#3A1A28', fg: '#F5A3C5' },
+      grey: { bg: '#2C2829', fg: '#C9C1C2' },
+      red: { bg: '#3D1B18', fg: '#FF9F96' },
+      amber: { bg: '#3A2D0E', fg: '#F4BF3B' },
+      blue: { bg: '#123432', fg: '#6FD0C8' },
+    })
+  })
+
   it('sets the page title (h1) to 36px / 42px / 700 and section titles (h2) to 18px / 700, as the canvas', () => {
     expect(theme.typography.h1).toMatchObject({ fontSize: '2.25rem', lineHeight: '2.625rem', fontWeight: 700 })
     expect(theme.typography.h2).toMatchObject({ fontSize: '1.125rem', fontWeight: 700 })

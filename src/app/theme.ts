@@ -125,29 +125,32 @@ export const palettes = {
     },
   },
   dark: {
-    // `dark` is the hovered/pressed shade of a filled button. On a dark page it is lighter than `main`, so the button's
-    // dark text keeps AA contrast (MUI's default, a darker shade, gave 3.64:1 on error, QA T057).
-    primary: { main: '#FF8A5C', dark: '#FFA37F', contrastText: '#1C1E21' },
-    secondary: { main: '#2E3136', contrastText: '#F2F1EE' },
-    error: { main: '#FF8A80', dark: '#FFA8A0', contrastText: '#1C1E21' },
-    success: { main: '#6FD18F', dark: '#8FDDA8', contrastText: '#1C1E21' },
-    warning: { main: '#F0B64A', dark: '#F5C877', contrastText: '#1C1E21' },
-    info: { main: '#8FB0F0', dark: '#A9C3F4', contrastText: '#1C1E21' },
-    text: { primary: '#F2F1EE', secondary: '#A9ACB3' },
-    background: { default: '#121315', paper: '#1C1E21' },
-    divider: '#2E3136',
-    outline: '#3A3E44',
-    controlBorder: '#7C8088',
-    rowDivider: '#26292D',
-    selectedRow: '#2A2420',
+    // Derived from the design (spec 112; the design defines a light theme only): its magenta, yellow and teal lightened
+    // for warm dark surfaces. `dark` is the hovered/pressed shade of a filled button. On a dark page it is lighter than
+    // `main`, so the button's dark text keeps AA contrast (MUI's default, a darker shade, gave 3.64:1 on error, QA T057).
+    primary: { main: '#F27BAE', dark: '#F7A6C8', contrastText: '#1E1B1C' },
+    secondary: { main: '#2C2829', contrastText: '#F6F3F1' },
+    error: { main: '#FF8A80', dark: '#FFA8A0', contrastText: '#1E1B1C' },
+    success: { main: '#6FD18F', dark: '#8FDDA8', contrastText: '#1E1B1C' },
+    // The brand yellow (yellow-500), readable as text on dark surfaces.
+    warning: { main: '#F4BF3B', dark: '#F7CF6B', contrastText: '#1E1B1C' },
+    info: { main: '#5CC4BC', dark: '#86D4CE', contrastText: '#1E1B1C' },
+    text: { primary: '#F6F3F1', secondary: '#B8B0B1' },
+    background: { default: '#141213', paper: '#1E1B1C' },
+    divider: '#3A3536',
+    outline: '#857D7E',
+    controlBorder: '#857D7E',
+    rowDivider: '#2C2829',
+    // Magenta on dark: the selected row and the current menu item.
+    selectedRow: '#3A1A28',
     action: { hover: 'rgba(255, 255, 255, 0.05)', hoverOpacity: 0.05, selected: 'rgba(255, 255, 255, 0.1)', selectedOpacity: 0.1 },
     status: {
       green: { bg: '#17331F', fg: '#7FD69B' },
-      purple: { bg: '#2A2140', fg: '#C2A8F0' },
-      grey: { bg: '#2A2C30', fg: '#C3C6CC' },
+      purple: { bg: '#3A1A28', fg: '#F5A3C5' },
+      grey: { bg: '#2C2829', fg: '#C9C1C2' },
       red: { bg: '#3D1B18', fg: '#FF9F96' },
-      amber: { bg: '#3A2D0E', fg: '#F0C36A' },
-      blue: { bg: '#1B2A47', fg: '#9DB8F2' },
+      amber: { bg: '#3A2D0E', fg: '#F4BF3B' },
+      blue: { bg: '#123432', fg: '#6FD0C8' },
     },
     sidebar: {
       bg: '#0E0F11',

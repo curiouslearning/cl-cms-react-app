@@ -40,7 +40,7 @@ missing tokens or control), then implements until green.
 
 ## Phase 2: User Story 2 - the derived dark palette (P1)
 
-- [ ] T003 [US2] Dark palette. Specs first: `theme.spec.tsx` pins the derived dark values of the spec (page
+- [X] T003 [US2] Dark palette. Specs first: `theme.spec.tsx` pins the derived dark values of the spec (page
   `#141213`, paper `#1E1B1C`, primary `#F27BAE`, warning `#F4BF3B`, info `#5CC4BC`, selected row `#3A1A28`, the status
   tones) and runs every contrast pair on them. Then change `palettes.dark` and the boot screen's dark colours.
 
