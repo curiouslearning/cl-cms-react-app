@@ -87,7 +87,49 @@ After `CI=true npm run verify` on the final head:
 - [X] T012 `docs/specs/TESTSPEC.md` section 7 with that run's counts, and `specs/112-design-system/test-plan.md` from
   `.specify/templates/test-plan-template.md` (last task).
 
+## Phase 6: Review changes of 2026-12-16
+
+The independent review of PR #37 asked for three fixes and five nits. Each task is red first and its own commit.
+
+- [ ] T013 [US1] Font files are never inlined into the start-up stylesheet: `inlineAsset` in
+  `src/build/inlineAsset.ts` refuses `.woff`/`.woff2` and `vite.config.ts` passes it as `build.assetsInlineLimit`;
+  `scripts/initial-js.mjs` fails a build whose CSS carries a `data:font/` URL. Test first in
+  `src/build/inlineAsset.spec.ts` (fonts refused, other assets left to Vite's default, the config uses it). The
+  CHANGELOG entry and the test plan's CSS figure give the measured size (review fix 1).
+- [ ] T014 [US4] `StartupFailure`'s own `ThemeProvider` takes `noSsr`, so a stored dark choice is applied on its first
+  render. Test first in `RouteErrorPage.spec.tsx` (`mui-mode=dark` stored: `data-mui-color-scheme="dark"` right after
+  a synchronous first render) (review fix 2).
+- [ ] T015 [US1] The `mono` variant turns JetBrains Mono's coding ligatures off (`fontVariantLigatures: 'none'`), so
+  tokens, keys and JSON read character by character. Test first in `fonts.spec.ts` (review fix 3).
+- [ ] T016 [US4] `ColorSchemeSelect.spec.tsx`: "Match the system" with the operating system in dark mode gives dark,
+  and a storage that throws on read still shows the select on "Match the system" (review nit 4).
+- [ ] T017 [US1] [US2] `theme.spec.tsx` adds the unasserted contrast pairs, in both schemes: `primary.dark` as text on
+  every surface; `outline` at 3:1 on page and paper; the `secondary` filled button (`contrastText` on `main` and on its
+  hover shade); status labels on the page and on `selectedRow`; the `aria-disabled` button dimmed to 0.7 at 3:1
+  (review nit 5).
+- [ ] T018 `src/shared/ui/button.tsx`: the dimmed-button comment quotes the current palette's ratios (review nit 6).
+- [ ] T019 [US1] `fonts.spec.ts`: `src/main.tsx`'s `@fontsource` imports are exactly the expected weights, and no
+  other source file names `@fontsource` (review nit 7).
+- [ ] T020 `PreviewDialog.tsx`: the console's "Waiting for the game to boot…" line is not italic, as no italic mono
+  face is loaded (review nit 8). Test first in `PreviewDialog.spec.tsx`.
+
+Living documents (one commit each):
+
+- [ ] T021 `docs/specs/DEVSPEC.md`: fonts are never inlined (the build setting and the size check), `StartupFailure`
+  takes `noSsr`, the test table (`inlineAsset.spec.ts`, `fonts.spec.ts`, `RouteErrorPage.spec.tsx`); version, date,
+  trace targets, change log.
+- [ ] T022 `docs/specs/UISPEC.md`: §2 the monospace face without ligatures; version, date, trace targets, change log.
+- [ ] T023 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
+  change log.
+
+After `CI=true npm run verify` on the final head:
+
+- [ ] T024 `docs/specs/TESTSPEC.md`: the counts of the specs this phase changed and added, section 7 with that run's
+  counts; `specs/112-design-system/test-plan.md` follows; version, date, trace targets, change log (last task).
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 → `verify` → T012 → `verify` on that head
 → push. One at a time (the team's load rule).
+
+Review: T013 → … → T023 → `verify` → T024 → push.
