@@ -58,6 +58,8 @@ function TableRow({ children, onActivate, selected = false }: RowProps) {
 interface CellProps {
   readonly children?: ReactNode
   readonly colSpan?: number | undefined
+  /** The cell names its row (`<th scope="row">`), so each other cell is announced with it. Absent: a data cell. */
+  readonly rowHeader?: boolean | undefined
 }
 
 /** A header cell (`<th>`), inside `TableHeader`. */
@@ -69,7 +71,14 @@ function TableHead({ children }: Pick<CellProps, 'children'>) {
   )
 }
 
-function TableCell({ children, colSpan }: CellProps) {
+function TableCell({ children, colSpan, rowHeader = false }: CellProps) {
+  if (rowHeader) {
+    return (
+      <MuiTableCell component="th" scope="row" colSpan={colSpan}>
+        {children}
+      </MuiTableCell>
+    )
+  }
   return (
     <MuiTableCell colSpan={colSpan}>
       {children}

@@ -78,6 +78,10 @@ task and seen failing, then pass on the task's tree.
   repeats within a language (among app problems, or among checks), the link's accessible name also gives the app id.
   Test: `model/homeWords.spec.ts` (a colliding pair of each).
 
+- [X] T021 Fix T007 (review 6): the readiness table's Language cell is a row header (`th scope="row"`), through a
+  new `rowHeader` prop on the shared `TableCell` (other tables unchanged). Tests: `src/shared/ui/table.spec.tsx`,
+  `components/HomePage.spec.tsx`.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and

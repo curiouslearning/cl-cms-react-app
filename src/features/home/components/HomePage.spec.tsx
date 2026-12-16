@@ -202,9 +202,11 @@ describe('HomePage: language readiness (Git Issue 111, US4)', () => {
       'Library checks',
     ])
     const rows = table().getAllByRole('row').slice(1)
+    // The language names its row: a row header, so each cell is announced with it.
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual(['Englishen', 'Hausaha'])
     expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-      ['Englishen', 'Active', '120', '100%', 'Source language', '3 of 3', '3 complete'],
-      ['Hausaha', 'In setup', "Couldn't be read", "Couldn't be read", '65%', '0 of 2', "Checks couldn't run"],
+      ['Active', '120', '100%', 'Source language', '3 of 3', '3 complete'],
+      ['In setup', "Couldn't be read", "Couldn't be read", '65%', '0 of 2', "Checks couldn't run"],
     ])
     expect(table().getByRole('link', { name: 'Hausa' })).toHaveAttribute('href', '/languages/ha')
     expect(table().getByRole('link', { name: 'All languages' })).toHaveAttribute('href', '/languages')
