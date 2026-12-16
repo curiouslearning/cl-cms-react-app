@@ -129,8 +129,8 @@ export function UsersPage() {
   }
 
   // Removing deactivates (API spec 037-user-ids): the account and its id stay, and adding the email again brings it back.
-  // One deactivation or reactivation at a time, from the press to the answer: a second press while one is in flight
-  // does nothing.
+  // One deactivation or reactivation at a time, from the press until the list has reloaded: a second press while one is
+  // in flight does nothing.
   const changing = useRef(false)
   // The email being deactivated (once confirmed) or reactivated: its button says "Deactivating…" or "Reactivating…" and
   // every row action is aria-disabled.
@@ -153,7 +153,8 @@ export function UsersPage() {
       await api.users.add({ email: user.email, note: user.note ?? '', role: user.role })
       toast.show('Reactivated')
       setChanges((n) => n + 1)
-      result.reload()
+      // Awaited, so the guard holds until the row shows the new status: a second press before that sends nothing.
+      await result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     } finally {
@@ -174,7 +175,7 @@ export function UsersPage() {
       await api.users.remove(user.email)
       toast.show('Deactivated')
       setChanges((n) => n + 1)
-      result.reload()
+      await result.reload()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
     } finally {

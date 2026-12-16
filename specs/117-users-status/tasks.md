@@ -60,6 +60,13 @@ task and seen failing, then pass on the task's tree.
 - [X] T008 Test plan: `specs/117-users-status/test-plan.md` from `.specify/templates/test-plan-template.md` with the
   traceability matrix and the gate results.
 
+## Phase 4: Independent review of #39 (one commit each)
+
+- [X] T010 Fix T002: hold the one-at-a-time guard until the list has reloaded. `reactivate` and
+  `confirmAndDeactivate` in `UsersPage.tsx` await `result.reload()` inside the `try`, so a second press before the
+  GET settles sends nothing (was: a second add, 409 after "Reactivated", or a second removal, 404). Specs first in
+  `UsersPage.spec.tsx`: the list held open after a successful add, and after a successful removal.
+
 ## Dependencies
 
-T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify).
+T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify). T010 onwards after T009, in order.

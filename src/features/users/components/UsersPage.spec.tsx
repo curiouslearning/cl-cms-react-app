@@ -152,6 +152,46 @@ describe('UsersPage (US8)', () => {
     expect(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' })).not.toHaveAttribute('aria-disabled')
   })
 
+  it('sends nothing more until the list has reloaded after a reactivation (Git Issue 117, review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const original = api.users.list
+    let release: () => void = () => undefined
+    const list = jest.spyOn(api.users, 'list').mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(original()))))
+    const add = jest.spyOn(api.users, 'add')
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: 'Reactivate former@partner.org' }))
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    // The add has answered but the list has not: the row still reads "Deactivated", and pressing again sends nothing.
+    await userEvent.click(rowOf('former@partner.org').getByRole('button', { name: /^Reactivat/ }))
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(add).toHaveBeenCalledTimes(1)
+    release()
+    expect(await rowOf('former@partner.org').findByText('Active')).toBeInTheDocument()
+  })
+
+  it('sends nothing more until the list has reloaded after a deactivation (Git Issue 117, review)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    renderAppWithApi(api, { url: '/users' })
+    await (await region('All users')).findByRole('table')
+    const original = api.users.list
+    let release: () => void = () => undefined
+    const list = jest.spyOn(api.users, 'list').mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(original()))))
+    const remove = jest.spyOn(api.users, 'remove')
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: 'Deactivate reviewer@partner.org' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    // The row is still listed as active until the list answers: pressing Deactivate again neither asks nor sends.
+    await userEvent.click(rowOf('reviewer@partner.org').getByRole('button', { name: /^Deactivat/ }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(remove).toHaveBeenCalledTimes(1)
+    release()
+    expect(await rowOf('reviewer@partner.org').findByRole('button', { name: 'Reactivate reviewer@partner.org' })).toBeInTheDocument()
+  })
+
   it('has no accessibility violations with active and deactivated users listed (Git Issue 117)', async () => {
     const { container } = renderApp({ url: '/users', signedInAs: 'admin' })
     await (await region('All users')).findByRole('table')
@@ -196,7 +236,10 @@ describe('UsersPage (US8)', () => {
     expect(remove).toHaveBeenCalledTimes(1)
     finish()
     expect(await within(screen.getByRole('status')).findByText('Deactivated')).toBeInTheDocument()
-    expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled')
+    // The actions come back once the list has reloaded.
+    await waitFor(() =>
+      expect(rowOf('editor@curiouslearning.org').getByRole('button', { name: 'Deactivate editor@curiouslearning.org' })).not.toHaveAttribute('aria-disabled'),
+    )
   })
 
   it('never says "Remove" (spec 047, US1)', async () => {
