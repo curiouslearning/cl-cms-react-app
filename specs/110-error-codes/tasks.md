@@ -59,7 +59,7 @@ nothing blocking). Each finding to fix is a task with its own commit:
 
 After `CI=true npm run verify` on the final head:
 
-- [ ] T008 Update `docs/specs/TESTSPEC.md` section 7 with that run, and drop the change-log sentence "Section 7 follows
+- [X] T008 Update `docs/specs/TESTSPEC.md` section 7 with that run, and drop the change-log sentence "Section 7 follows
   the branch's one full `verify`" (finding 7).
 - [ ] T009 Generate `specs/110-error-codes/test-plan.md` from `.specify/templates/test-plan-template.md` with the run's
   results (last task). Criteria without a case of their own give their reason in the matrix (finding 3): AS2's count
