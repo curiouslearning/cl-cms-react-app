@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.13 (the Curious Learning design system) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.12 (R-01 to R-49) · DEVSPEC v0.18 · TESTSPEC v0.18
+**Status:** v0.14 (the design system's review fixes) · **Last updated:** 2026-12-16
+**Trace targets:** PRD v0.13 (R-01 to R-49) · DEVSPEC v0.19 · TESTSPEC v0.19
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -63,7 +63,7 @@ The menu has no colours of its own (the former dark sidebar palette is gone): it
 |---|---|
 | Font (text) | Fira Sans, then `"Trebuchet MS", "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif`; self-hosted (weights 400 to 700) |
 | Headings (`h1` to `h3`), menu group labels, brand name | Jost, then `"Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif`; self-hosted (600, 700) |
-| Monospace (ids, keys, codes) | JetBrains Mono, then `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`; self-hosted (400, 500) |
+| Monospace (ids, keys, codes) | JetBrains Mono, then `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace`; self-hosted (400, 500), upright only; coding ligatures off, so `!=`, `->` and `www` show character by character |
 | Fonts | Served by the app itself from the `@fontsource` packages; no font host is contacted |
 | Page heading (`h1`) | 2.25rem (36px), line height 42px, weight 700 |
 | Section titles (`h2`) | 1.125rem (18px), weight 700 |
@@ -139,9 +139,9 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   their own.
 - **Appearance** (spec 112), after it, on every signed-in page: a labelled select with "Match the system" (the
   default), "Light" and "Dark". A choice applies at once, to the whole app, and is kept on this device (the browser's
-  local storage); a stored choice applies from the first paint. "Match the system" follows the operating system's
-  setting, live. A value it cannot read counts as "Match the system". The loading placeholder shown before the app
-  starts follows the operating system.
+  local storage); a stored choice applies from the first paint, on the start-up failure page (S3) too. "Match the
+  system" follows the operating system's setting, live. A value it cannot read counts as "Match the system". The
+  loading placeholder shown before the app starts follows the operating system.
 - There is no global search.
 
 ### 3.4 Delivery banner (old model, R-37)
@@ -1303,3 +1303,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): S34's "Check <language>" is a pick (focus moves to the node's h2 and the history entry is replaced), a language with no versions has an h2, the picker's failed language list has "Try again", and the S34 note credits the owner with keeping a check path and the implementation with the pickable-languages limit; S25 points to "Check a language"; §6.2 gives the true reason a language-only old link opens S25.
 - 2026-12-15 — George Dzavashvili — S34's note (Git Issue #75): S23 to S25 stay as standing screens reached from S34 (decided by George Dzavashvili on 2026-12-15), in place of #75's open question.
 - 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): §2 takes the design's colours, a dark scheme derived from them, the self-hosted Jost, Fira Sans and JetBrains Mono, the new type scale and 16px cards, and drops the sidebar palette; §3 the light menu, the text brand block, the account card and the top bar's "Appearance" select; §7.5 one focus ring everywhere.
+- 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): §2.2 says the monospace face is upright only with its coding ligatures off; §3.3 says a stored scheme applies from the first paint on the start-up failure page too.

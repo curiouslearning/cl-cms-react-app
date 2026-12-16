@@ -118,7 +118,7 @@ Living documents (one commit each):
 - [X] T021 `docs/specs/DEVSPEC.md`: fonts are never inlined (the build setting and the size check), `StartupFailure`
   takes `noSsr`, the test table (`inlineAsset.spec.ts`, `fonts.spec.ts`, `RouteErrorPage.spec.tsx`); version, date,
   trace targets, change log.
-- [ ] T022 `docs/specs/UISPEC.md`: §2 the monospace face without ligatures; version, date, trace targets, change log.
+- [X] T022 `docs/specs/UISPEC.md`: §2 the monospace face without ligatures; version, date, trace targets, change log.
 - [ ] T023 `docs/specs/PRD.md`: the trace line names the new UISPEC, DEVSPEC and TESTSPEC versions; version, date,
   change log.
 
