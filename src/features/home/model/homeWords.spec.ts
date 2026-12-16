@@ -87,6 +87,33 @@ describe('attentionItems (Git Issue 111, US1)', () => {
     expect(attentionItems(unavailable).map((i) => i.key)).not.toContain('publish')
   })
 
+  it('adds the app id to the link names of two apps with the same title in one language', () => {
+    const [app] = FIXTURE.attention.appProblems
+    if (!app) throw new Error('the fixture has an app problem')
+    const twin = { ...app, appId: 'story-reader:the-cat-2::ha' }
+    const check = { langCode: 'ha', title: 'Sight Words', status: 'blocking', message: null } as const
+    const summary: HomeSummary = {
+      ...FIXTURE,
+      attention: {
+        appProblems: [app, twin],
+        shortChecks: [
+          { ...check, appId: 'sight-words::ha' },
+          { ...check, appId: 'sight-words-2::ha' },
+        ],
+        uiText: [],
+      },
+    }
+    const names = attentionItems(summary).map((i) => i.link.name)
+    expect(names).toEqual([
+      'Go to Publish: the waiting changes',
+      "Fix on the language's page: The Cat in Hausa (story-reader:the-cat::ha)",
+      "Fix on the language's page: The Cat in Hausa (story-reader:the-cat-2::ha)",
+      'See the library check: Sight Words in Hausa (sight-words::ha)',
+      'See the library check: Sight Words in Hausa (sight-words-2::ha)',
+    ])
+    expect(new Set(names).size).toBe(names.length)
+  })
+
   it('leaves out the waiting publish while a publish is running, which the Publish card says', () => {
     const running = { ...FIXTURE, publish: { ...FIXTURE.publish, running: { number: 42, startedBy: 'a@b.org', startedAt: '2026-12-16T10:00:00.000Z' } } }
     expect(attentionItems(running).map((i) => i.key)).not.toContain('publish')

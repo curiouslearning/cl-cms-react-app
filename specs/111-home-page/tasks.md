@@ -74,6 +74,10 @@ task and seen failing, then pass on the task's tree.
   `attentionItems` leaves it out while `publish.running` is set (the Publish card says a publish is under way).
   Recorded as a clarification and in FR-004 in `spec.md`. Test: `model/homeWords.spec.ts`.
 
+- [X] T020 Fix T005 (review 5): two apps with the same title in one language got the same link name; when a title
+  repeats within a language (among app problems, or among checks), the link's accessible name also gives the app id.
+  Test: `model/homeWords.spec.ts` (a colliding pair of each).
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and

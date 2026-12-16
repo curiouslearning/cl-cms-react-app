@@ -126,6 +126,15 @@ export function attentionItems(summary: HomeSummary): AttentionItem[] {
   const names = new Map(summary.languages.map((l) => [l.code, l.displayName]))
   // A language the readiness rows don't list shows its code.
   const nameOf = (code: string) => names.get(code) ?? code
+  // Two apps of one language may share a title; their links then also name the app id, so each name is its own.
+  const shared = (list: readonly { readonly langCode: string; readonly title: string }[]) => {
+    const seen = new Map<string, number>()
+    for (const app of list) seen.set(`${app.langCode}\u0000${app.title}`, (seen.get(`${app.langCode}\u0000${app.title}`) ?? 0) + 1)
+    return (app: { readonly langCode: string; readonly title: string; readonly appId: string }) =>
+      (seen.get(`${app.langCode}\u0000${app.title}`) ?? 0) > 1 ? ` (${app.appId})` : ''
+  }
+  const appSuffix = shared(summary.attention.appProblems)
+  const checkSuffix = shared(summary.attention.shortChecks)
   const items: AttentionItem[] = []
   const { pending, running } = summary.publish
   // While a publish runs, the Publish card says so; "waiting" would read as if nobody had started it.
@@ -148,7 +157,7 @@ export function attentionItems(summary: HomeSummary): AttentionItem[] {
       tone: 'red',
       title: `${app.title} can't be published in ${nameOf(app.langCode)}`,
       lines: app.problems.map(problemWords),
-      link: { to: `/languages/${encodeURIComponent(app.langCode)}`, text, name: `${text}: ${app.title} in ${nameOf(app.langCode)}` },
+      link: { to: `/languages/${encodeURIComponent(app.langCode)}`, text, name: `${text}: ${app.title} in ${nameOf(app.langCode)}${appSuffix(app)}` },
     })
   }
   for (const check of summary.attention.shortChecks) {
@@ -169,7 +178,7 @@ export function attentionItems(summary: HomeSummary): AttentionItem[] {
       link: {
         to: `/inventory/requirements/language-assets?language=${encodeURIComponent(check.langCode)}`,
         text,
-        name: `${text}: ${check.title} in ${nameOf(check.langCode)}`,
+        name: `${text}: ${check.title} in ${nameOf(check.langCode)}${checkSuffix(check)}`,
       },
     })
   }
