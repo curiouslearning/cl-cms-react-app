@@ -93,6 +93,8 @@ task and seen failing, then pass on the task's tree.
 - [X] T017 TESTSPEC after the review: section 29's count (28 blocks) and cases, the inventory counts (1210 feature
   blocks, 2400 in all, 161 `it.each`), section 7's verify run at `7f69bf2` and the branch's change-log line, in
   `docs/specs/TESTSPEC.md` (still v0.22).
+- [X] T018 CHANGELOG after the review: the entry under `## [Unreleased]` says Reactivate confirms, "Added by" changes,
+  focus returns to the row, the guard until the reload and the refresh of a stale row, in `CHANGELOG.md`.
 
 ## Dependencies
 

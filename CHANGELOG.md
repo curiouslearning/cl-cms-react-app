@@ -11,8 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Users: who is active and who is deactivated** ([spec](specs/117-users-status/spec.md), Git Issue #117): the Users
   page lists every user, deactivated ones included, in one list now called "All users". A new Status column says
-  "Active" or "Deactivated" in words (with the time of the deactivation), and a deactivated row offers "Reactivate",
-  which brings back the same account with the role and note it had. Deactivating no longer hides the user. Reads
+  "Active" or "Deactivated" in words (with the time of the deactivation, when known), and a deactivated row offers
+  "Reactivate", which asks for confirmation and brings back the same account with the role and note it had ("Added
+  by" becomes the admin who reactivated). Deactivating no longer hides the user. After either change focus returns to
+  the row's button, nothing more can be sent until the list has reloaded, and a row another admin already changed
+  refreshes instead of failing again. Reads
   `GET /api/users?status=all` (the API's half of #117); an API without it still shows the active users.
 
 - **Home: what needs attention** ([spec](specs/111-home-page/spec.md), Git Issue #111): a new page at `/`, first in
