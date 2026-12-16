@@ -124,7 +124,7 @@ Living documents (one commit each):
 
 After `CI=true npm run verify` on the final head:
 
-- [ ] T024 `docs/specs/TESTSPEC.md`: the counts of the specs this phase changed and added, section 7 with that run's
+- [X] T024 `docs/specs/TESTSPEC.md`: the counts of the specs this phase changed and added, section 7 with that run's
   counts; `specs/112-design-system/test-plan.md` follows; version, date, trace targets, change log (last task).
 
 ## Dependencies

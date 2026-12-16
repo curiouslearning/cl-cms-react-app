@@ -57,6 +57,12 @@
 | US4 | A choice applies at once and is stored | "switches to dark at once and remembers it on this device" | `ColorSchemeSelect.tsx`, `theme.ts` | ✅ Pass |
 | US4 | A stored choice applies from the first render | "shows and applies a stored choice from the first render"; in a browser, Light survived a reload (§5) | `App.tsx` (`noSsr`) | ✅ Pass |
 | US4 | On every signed-in page | "is in the top bar on every page …" (`/library`); `TopBar.spec.tsx` → "holds the language picker, the Appearance select and no search" | `TopBar.tsx` | ✅ Pass |
+| US1 | Mono shows no coding ligatures (review) | `fonts.spec.ts` → "turns JetBrains Mono’s coding ligatures off …" | `src/app/theme.ts` | ✅ Pass |
+| US1 | Exactly the expected weights, imported in `src/main.tsx` only (review) | `fonts.spec.ts` → "loads exactly the weights …", "loads fonts nowhere else …" | `src/main.tsx` | ✅ Pass |
+| US1 | Font files are never inlined into the start-up stylesheet (review) | `inlineAsset.spec.ts` → "never inlines the font file %s …", "is the build’s inline rule"; `npm run size` fails on a `data:font/` URL | `src/build/inlineAsset.ts`, `vite.config.ts` | ✅ Pass |
+| US1, US2 | The pairs the review found unasserted: `primary.dark` text, outline 3:1, secondary button, status labels on page and selected row, the dimmed busy button | `theme.spec.tsx` → the contrast `it.each` | `src/app/theme.ts` | ✅ Pass |
+| US4 | The start-up failure page applies a stored dark choice on its first render (review) | `RouteErrorPage.spec.tsx` → "applies a stored dark choice on its first render …" | `RouteErrorPage.tsx` (`noSsr`) | ✅ Pass |
+| US4 | "Match the system" follows a dark operating system (review) | `ColorSchemeSelect.spec.tsx` → "follows an operating system in dark mode …" | `ColorSchemeSelect.tsx` | ✅ Pass |
 | FR-011 | Zero axe violations | `ColorSchemeSelect.spec.tsx` → "has no accessibility violations"; `a11y.spec.tsx` (all URLs, every role) | | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
@@ -65,6 +71,9 @@
 | ---- | ---------- | ------ |
 | An unknown stored value | "reads an unknown stored value as \"Match the system\" and puts that back" | ✅ |
 | Storage refuses to write | "still switches for the visit when the device refuses to store the choice" | ✅ |
+| Storage refuses to read | "shows \"Match the system\", and still switches, when the device refuses to read the stored choice" | ✅ |
+| A font file small enough for Vite to inline | `inlineAsset.spec.ts`; `npm run size` over the built CSS | ✅ |
+| Text in the mono face set in italic, which has no face loaded | `PreviewDialog.spec.tsx` (the console's waiting line is upright) | ✅ |
 | A font host or a hand-written `@font-face` sneaks in | "%s asks no font host and declares no font of its own" over `index.html` and every source file | ✅ |
 | The boot placeholder before any script | `indexHtml.spec.ts` (its colours, from the palettes, ≥ 4.5:1 in both schemes) | ✅ |
 | A colour outside the theme | `styling.spec.ts` (no hex outside `theme.ts`) | ✅ |
@@ -87,22 +96,22 @@ Run on the mock (`npx vite --host 127.0.0.1 --port 5721`), signed in as admin, i
 
 ### Latest `npm run verify`
 
-`CI=true npm run verify` on the host (macOS, Node 22), 2026-12-16, after the last code and document commit (T011,
-`23da596`); run again on the head that holds this plan (TESTSPEC section 7):
+`CI=true npm run verify` on the host (macOS, Node 22), 2026-12-16, after the review's last code and document commit
+(T023, `0245231`; TESTSPEC section 7):
 
 | Gate        | Result | Notes |
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint: no warnings, no errors |
 | typecheck   | ✅      |       |
-| test        | ✅ 5457/5457 tests passed, 245/245 suites | `develop`: 5461 in 244. `theme.spec.tsx` runs 26 fewer (the menu palette's contrast rows went with it); the new and changed specs and the per-file scans add 22 |
-| build       | ✅      | 42 woff2 and 44 woff files from the three packages; a browser fetches only the woff2 of the scripts a page uses |
-| size        | ✅ 138.27 kB gzip initial JS (budget 150 kB) | `develop`: 138.34 kB; fonts are CSS and assets, not JS |
+| test        | ✅ 5541/5541 tests passed, 246/246 suites | First run 5457 in 245 (`develop`: 5461 in 244). The review adds 84: 66 contrast rows, 7 in `inlineAsset.spec.ts`, 5 new cases, 6 per-file scans |
+| build       | ✅      | 46 woff2 and 46 woff files from the three packages, none inlined; the start-up stylesheet is 15.69 kB, 1.74 kB gzip; a browser fetches only the woff2 of the scripts a page uses |
+| size        | ✅ 138.29 kB gzip initial JS (budget 150 kB) | `develop`: 138.34 kB; fonts are CSS and assets, not JS; no font inlined in any stylesheet |
 
 ### Coverage (`npm run test:coverage`, within `verify`)
 
 | Scope        | Statements | Branches | Functions | Lines  |
 | ------------ | ---------- | -------- | --------- | ------ |
-| All files    | 94.33%     | 87.15%   | 96.74%    | 96.15% |
+| All files    | 94.33%     | 87.16%   | 96.74%    | 96.15% |
 
 ## 7. Known Gaps & Risks
 
