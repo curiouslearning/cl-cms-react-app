@@ -70,10 +70,13 @@ declare module '@mui/system' {
   }
 }
 
-// "Noto Sans" and "Noto Sans Arabic" are installed-font names only (nothing is downloaded): where a machine has them,
-// Arabic, Devanagari and other scripts the first fonts lack get a matching face instead of a mismatched fallback.
-export const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif'
-export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
+// The design's faces (spec 112): Fira Sans for text, Jost for headings, JetBrains Mono for ids and codes, self-hosted
+// (`src/main.tsx` loads them), each followed by the design's fallbacks. "Noto Sans" and "Noto Sans Arabic" are
+// installed-font names only (nothing is downloaded): where a machine has them, Arabic, Devanagari and other scripts the
+// first fonts lack get a matching face instead of a mismatched fallback.
+export const SANS = '"Fira Sans", "Trebuchet MS", "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif'
+export const HEADING = 'Jost, "Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif'
+export const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
 
 /** Light and dark palettes, exported for the contrast test. Values: specs/015-ux-visual-design/research.md R1, R3, R4. */
 export const palettes = {
@@ -169,12 +172,11 @@ export const theme = createTheme({
   colorSchemes: { light: { palette: palettes.light }, dark: { palette: palettes.dark } },
   shape: { borderRadius: 8, cardRadius: 12 },
   typography: {
-    // Free system stacks only (spec 015, research R2): no web font, no request, no dependency.
     fontFamily: SANS,
     mono: { fontFamily: MONO },
-    h1: { fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2 },
-    h2: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-    h3: { fontSize: '1rem', fontWeight: 600 },
+    h1: { fontFamily: HEADING, fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2 },
+    h2: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
+    h3: { fontFamily: HEADING, fontSize: '1rem', fontWeight: 600 },
     h4: { fontSize: '1rem', fontWeight: 600 },
     h5: { fontSize: '1.125rem', fontWeight: 600 },
     h6: { fontSize: '1rem', fontWeight: 600 },

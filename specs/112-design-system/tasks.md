@@ -25,7 +25,7 @@ missing tokens or control), then implements until green.
 
 ## Phase 1: User Story 1 - the design's fonts, palette, type and shape (P1)
 
-- [ ] T001 [US1] Fonts. Specs first: `src/app/fonts.spec.ts` asserts the three stacks (Fira Sans body, Jost h1 to h3,
+- [X] T001 [US1] Fonts. Specs first: `src/app/fonts.spec.ts` asserts the three stacks (Fira Sans body, Jost h1 to h3,
   JetBrains Mono `mono`, each with its fallbacks and the Noto faces), that `src/main.tsx` imports the `@fontsource`
   weights of the plan, that `package.json` depends on the three packages, and that no file requests a font host
   (`fonts.googleapis.com`, `fonts.gstatic.com`) or declares its own `@font-face`. Then `npm install` the three
