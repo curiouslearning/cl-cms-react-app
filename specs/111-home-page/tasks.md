@@ -98,6 +98,9 @@ task and seen failing, then pass on the task's tree.
   names, the counts' descriptions, the row header, the percentage), section 27 (the mock's Home and Language assets
   differ), the smoke check's "Home loads"; v0.21.
 
+- [X] T027 UISPEC for the review fixes: S35 (no waiting item while a publish runs, app ids in repeated link names,
+  counts announced, the Language row header) and S7's route line (review 3); v0.16.
+
 ## Phase 2: User Story 5 - Home is where the CMS starts (P1)
 
 **Goal**: `/` shows Home; Home is the first menu item. **Independent test**: sign in; check the address, the menu and
