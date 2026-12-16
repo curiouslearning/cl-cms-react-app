@@ -1,0 +1,58 @@
+---
+
+description: "Tasks for spec 117, the Users page's active and deactivated users (React)"
+---
+
+# Tasks: Users page, active and deactivated users (Git Issue #117)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+**Prerequisites**: branch `117-users-status` from `origin/develop` (`e182484`); the API half of #117 (the API's
+`specs/117-users-status`, `GET /api/users?status=all` and `status`, `deactivatedAt` on `User`), in its own pull request.
+
+**Tests**: MANDATORY (Constitution III). Each task's `it(...)` cases are written first, run on the tree before the
+task and seen failing, then pass on the task's tree.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here: `<type>(117-users-status): <TaskID> <summary>`,
+  body `Spec: specs/117-users-status/tasks.md#<TaskID>`, then the `Co-Authored-By` trailer.
+- Fast mode: each task commit runs typecheck, lint and the spec files for the files it touches, and says so in a
+  `Gates (fast mode): …` body line. One full `CI=true npm run verify` runs at the end of the branch, before the
+  documents' counts are written.
+
+## Phase 1: Foundational (client and mock)
+
+- [ ] T001 [US1, US2] Client, mock and contract: `UserStatus` and `AllowedUser.status`, `deactivatedAt` in
+  `src/shared/api/types.ts`; the `allowedUser` decoder in `src/shared/api/http/dto.ts` (absent → `active`, null);
+  `list()` reads `GET /api/users?status=all` in `src/shared/api/http/users.ts`; the mock (`db.ts`, `seed.ts`,
+  `curation.ts`) lists active and deactivated users by email, a deactivation keeps the user with its time, a re-add
+  makes them active again; one deactivated user seeded; `userJson` in `src/test/contractFixtures.ts` and the snapshot
+  `src/test/contract/openapi-schemas.json` refreshed from the API branch. Specs first: `http/users.spec.ts`,
+  `http/dto.spec.ts`, `mock/curation.spec.ts`, `src/test/contractFixtures.spec.ts`.
+
+## Phase 2: User Stories 1 and 2 - Status on each row, Reactivate (P1)
+
+- [ ] T002 [US1, US2] `src/features/users/components/UsersPage.tsx`: a "Status" column (green "Active", grey
+  "Deactivated" with the local time), card "All users", the "Add user" note, a deactivated row's role as text and its
+  "Reactivate" (re-add with the row's role and note; "Reactivating…"; toast "Reactivated"; one change at a time across
+  Deactivate and Reactivate; focus to "All users" after). Specs first in `UsersPage.spec.tsx`, with a jest-axe check
+  with a deactivated row.
+
+## Phase 3: Documents (one commit each)
+
+- [ ] T003 PRD: R-03's row says the page lists deactivated users and reactivates them, trace targets, version, change
+  log, in `docs/specs/PRD.md`.
+- [ ] T004 DEVSPEC: section 23 (the list with `status=all`, the fields and their absence, Reactivate) and the mock,
+  in `docs/specs/DEVSPEC.md`.
+- [ ] T005 UISPEC: S29 (status column, "All users", the note, Reactivate, acceptance criteria), in
+  `docs/specs/UISPEC.md`.
+- [ ] T006 TESTSPEC: section 29's count and cases, the R-03 row, inventory counts and the end-of-branch gate numbers,
+  in `docs/specs/TESTSPEC.md`.
+- [ ] T007 CHANGELOG: the change under `## [Unreleased]`, in `CHANGELOG.md`.
+- [ ] T008 Test plan: `specs/117-users-status/test-plan.md` from `.specify/templates/test-plan-template.md` with the
+  traceability matrix and the gate results.
+
+## Dependencies
+
+T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify).
