@@ -45,7 +45,7 @@ result in its commit body.
   issue, git missing, git seeing no repository, the UTC date, an untracked spec file not counted, the npm scripts.
 - [X] T004 [US4] Two branches that each change the DEVSPEC and TESTSPEC bodies, add a spec file and fragments with a
   section 7 entry merge one after the other with no conflict (`src/build/specsScript.spec.ts`).
-- [ ] T005 [US5] CI: the `verify` job checks the spec documents before `npm run verify`, against the base, with
+- [X] T005 [US5] CI: the `verify` job checks the spec documents before `npm run verify`, against the base, with
   `--require-stamped` into `main` and on a push to `main` (`.github/workflows/ci.yml`); test first in
   `src/app/workflows.spec.ts`.
 - [ ] T006 [US5] `docs/specs/changes/README.md` (the fragment format, section 7) and `env.README.md` ("Full local run
