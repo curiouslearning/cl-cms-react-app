@@ -80,6 +80,9 @@ task and seen failing, then pass on the task's tree.
   (the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's), change log, in `docs/specs/DEVSPEC.md`.
 - [X] T015 UISPEC after the review: S19's "CMS items not ready" state (the note and alert wording, "No options"),
   change log, in `docs/specs/UISPEC.md`.
+- [X] T016 TESTSPEC after the review: the counts of the specs the fixes touched, R-28 (a referenced syllable or
+  sentence in a language's asset set is covered by the API's tests: the mock's asset set is always empty), and
+  section 7 with the verify run after the fixes, change log, in `docs/specs/TESTSPEC.md`.
 
 ## Dependencies
 

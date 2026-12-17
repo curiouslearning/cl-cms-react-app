@@ -1,6 +1,6 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.24 (syllable and sentence references) · **Last updated:** 2026-12-17
+**Status:** v0.24 (syllable and sentence references) · **Last updated:** 2026-12-18
 **Trace targets:** PRD v0.16 · DEVSPEC v0.23 · UISPEC v0.18
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
@@ -63,23 +63,23 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
 grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 162 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 163 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1224 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1227 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 294 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 66) | 27 | 321 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 27 | 322 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2421** |
+| **Total** | | **250** | **2425** |
 
 Checks outside Jest:
 
@@ -170,14 +170,19 @@ and concurrency above (section 12).
 
 Gates on syllable and sentence references (Git Issue #114, `specs/114-reference-kinds`), on 2026-12-17, in the gate
 container (`node:22-bookworm-slim`, arm64): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
-workers, build and size) at `1c016f1` (T005), all passing:
+workers, build and size) after the independent review's fixes, at `ffdb859` (T015), all passing:
 
 | Measure | Result |
 |---|---|
 | Test suites | 250 passed, 250 total |
-| Tests | 5700 passed, 5700 total |
-| Coverage (floor 80%) | statements 94.38%, branches 87.35%, functions 96.79%, lines 96.15% |
+| Tests | 5705 passed, 5705 total |
+| Coverage (floor 80%) | statements 94.39%, branches 87.36%, functions 96.79%, lines 96.15% |
 | Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+The review's fixes added 4 blocks (5 tests): mock `schema/checks.spec.ts` 1 (the API's reference kinds messages),
+`cmsOptions.spec.tsx` 2 (a references-only form's error note; a failed syllables or sentences list, an `it.each` of
+two), `CmsRefField.spec.tsx` 1 (a language with no syllables or sentences), and removed none. The run before them, at
+`1c016f1` (T005), passed with 5700 tests.
 
 19 tests more than the Users page's run: 18 blocks (mock `schema/compile.spec.ts` 1, `schema/references.spec.ts` 3,
 `usages.spec.ts` 1; `http/apps.spec.ts` 1; `NodeEditor.spec.tsx` 1, `cmsRefs.spec.ts` 1, `contentFlags.spec.ts` 1,
@@ -415,9 +420,9 @@ references, versions). They test the mock, not the API.
 | Files (blocks) | R-ids |
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
-| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal) | R-10 to R-14 |
+| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 66; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (5) | R-28; R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -542,11 +547,11 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
 | Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
-| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 14, `editor/cmsOptions` 14, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
+| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
 | Models | `appRules` 4, `engineLink` 4, `cmsRefs` 5, `cmsSources` 13, `contentFlags` 3, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-38 files, 340 blocks.
+38 files, 343 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 
@@ -639,7 +644,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-25 | Not served |
 | R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
 | R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
-| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx` |
+| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx`. Referenced syllables and sentences in a language's asset set (Git Issue #114) are covered by the API's tests only: the mock's asset set is always empty (it publishes no app) |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
 | R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
 | R-31 | Not served |
@@ -730,3 +735,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.
 - 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened only when a person asks for it, meant once each working day.
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): the counts of the specs it changed (2421 blocks in all, 1224 in features, 321 in the mock), 42 contract fixtures and the snapshot from the API's `develop` at `692e2af`, the R-12 row, and section 7 with the branch's verify run at `1c016f1` (250 suites, 5700 tests).
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): the counts after the review's fixes (2425 blocks in all, 1227 in features, 322 in the mock, 163 `it.each`), the `usages.spec.ts` and section 25 rows, the R-28 row saying the API's tests cover referenced syllables and sentences in an asset set, and section 7 with the verify run at `ffdb859` (250 suites, 5705 tests).
