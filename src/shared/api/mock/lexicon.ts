@@ -308,7 +308,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
       rt.call('editor', () => {
         const record = findGrapheme(rt.db, id)
         const soundIds = soundsOf(rt.db, id).map((s) => s.id)
-        refuseIfReferenced(rt.db, graphemeTargets(rt.db, id), `Grapheme "${record.text}"`)
+        refuseIfReferenced(rt.db, graphemeTargets(rt.db, id), 'This grapheme')
         const users = wordsUsing(rt.db, soundIds)
         if (users.length) throw conflict(`Grapheme "${record.text}" is used by ${usedBy(users)} and cannot be deleted`)
         rt.db.sounds = rt.db.sounds.filter((s) => s.graphemeId !== id)
@@ -516,8 +516,8 @@ export function mockWords(rt: MockRuntime): WordsApi {
       }),
     remove: (id) =>
       rt.call('editor', () => {
-        const record = findWord(rt.db, id)
-        refuseIfReferenced(rt.db, [{ type: 'word', id }], `Word "${record.text}"`)
+        findWord(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'word', id }], 'This word')
         rt.db.words = rt.db.words.filter((w) => w.id !== id)
       }),
     usages: (id) =>

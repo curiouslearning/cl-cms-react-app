@@ -1,6 +1,6 @@
-import type { Grapheme, ReferenceKind, Word } from '@/shared/api'
+import { REFERENCE_KINDS, type Grapheme, type ReferenceKind, type Word } from '@/shared/api'
 
-import { refOptions, type Reference, type RefOption } from './cmsRefs'
+import { NO_PHRASES, refOptions, type Phrases, type Reference, type RefOption } from './cmsRefs'
 
 /**
  * The CMS pickers' model (spec 009, contract v3 §5; data-model.md): which fields pick from the CMS, and the options a
@@ -61,10 +61,12 @@ export interface PickerOption {
   readonly previewUrl: string | null
 }
 
-/** The CMS's own addresses of recordings (`api.graphemes.soundAudioUrl`, `api.words.audioUrl`). */
+/** The CMS's own addresses of recordings (`api.graphemes.soundAudioUrl`, `api.words.audioUrl`, and the syllables' and sentences'). */
 export interface PreviewUrls {
   sound(graphemeId: string, soundId: string, version: string): string
   word(wordId: string, version: string): string
+  syllable(syllableId: string, version: string): string
+  sentence(sentenceId: string, version: string): string
 }
 
 /** A language's options, built once per combination of sources (research R2). */
@@ -122,8 +124,11 @@ function sourceOptions(source: CmsSource, graphemes: readonly Grapheme[], words:
   }
 }
 
-/** The options of a language's graphemes and words. Nothing is built until a field asks, then once per source set. */
-export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Word[], urls: PreviewUrls): CmsCatalog {
+/**
+ * The options of a language's graphemes and words (and, for reference fields, its syllables and sentences). Nothing is
+ * built until a field asks, then once per source set.
+ */
+export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Word[], urls: PreviewUrls, phrases: Phrases = NO_PHRASES): CmsCatalog {
   const built = new Map<string, { readonly options: readonly PickerOption[]; readonly byValue: ReadonlyMap<string, PickerOption> }>()
   const entry = (sources: readonly CmsSource[]) => {
     const ordered = SOURCES.filter((s) => sources.includes(s))
@@ -140,7 +145,7 @@ export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Wor
   }
   // References (spec 013): built once per language, then once per combination of kinds.
   let byKind: Readonly<Record<ReferenceKind, readonly RefOption[]>> | null = null
-  const kinds = () => (byKind ??= refOptions(graphemes, words, urls))
+  const kinds = () => (byKind ??= refOptions(graphemes, words, urls, phrases))
   const combos = new Map<string, readonly RefOption[]>()
   return {
     options: (sources) => entry(sources).options,
@@ -159,7 +164,7 @@ export function buildCatalog(graphemes: readonly Grapheme[], words: readonly Wor
   }
 }
 
-const REF_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+const REF_KINDS: readonly ReferenceKind[] = REFERENCE_KINDS
 
 /**
  * The options whose **label** contains `typed` (ignoring case); all of them for an empty text. The list narrows on what

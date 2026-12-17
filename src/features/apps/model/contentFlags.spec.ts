@@ -1,4 +1,6 @@
-import { contentFlags, launchBlocked } from './contentFlags'
+import { REFERENCE_KINDS } from '@/shared/api'
+
+import { contentFlags, KIND_NAMES, launchBlocked } from './contentFlags'
 
 const base = { schemaOutdated: false, referencesOutdated: false, previousReleaseEdit: false, publicStatus: 'served' } as const
 
@@ -20,5 +22,9 @@ describe('content flags (spec 013, US6; contract v5 §9, §6.6)', () => {
     expect(launchBlocked('legacy')).toBeNull()
     expect(launchBlocked('missing-version')).toMatch(/no version for the active schema version/)
     expect(launchBlocked('not-resolved')).toMatch(/never resolved/)
+  })
+
+  it('names every reference kind in words, syllables and sentences included (Git Issue 114)', () => {
+    expect(REFERENCE_KINDS.map((kind) => KIND_NAMES[kind])).toEqual(['Grapheme', 'Word', 'Sound', 'Syllable', 'Sentence'])
   })
 })

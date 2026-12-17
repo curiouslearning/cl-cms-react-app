@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.15 (R-03, deactivated users listed) · **Last updated:** 2026-12-16
-**Trace targets:** DEVSPEC v0.22 · UISPEC v0.17 · TESTSPEC v0.22
+**Status:** v0.16 (R-23, R-24, syllable and sentence references) · **Last updated:** 2026-12-17
+**Trace targets:** DEVSPEC v0.23 · UISPEC v0.18 · TESTSPEC v0.24
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -53,7 +53,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-09 | Delete a language only when it is empty | `languages` |
 | R-10 | Library assets CRUD with stable keys | `library`, `graphemes`, `words` |
 | R-11 | Library media (pictures, recordings) and public media URLs | `library`, `graphemes`, `words` |
-| R-12 | Asset usages, and refusing to delete referenced assets | `library` |
+| R-12 | Asset usages, and refusing to delete referenced assets (syllables and sentences included) | `library` |
 | R-13 | Browse the library (summary, filters, detail, current language) | `library`, `current-language` |
 | R-14 | Library snapshots | `library` |
 | R-16 | Engine and core slug reservation | `upload` |
@@ -63,8 +63,8 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
 | R-20 | Pack preview through a capability URL | `preview`, `inventory` |
 | R-22 | Schema apps linked to an engine | `apps` |
-| R-23 | Schema builder, versions, import and activation | `apps` |
-| R-24 | Gameplay documents with validated content versions and resolved references | `apps` |
+| R-23 | Schema builder (references to graphemes, words, sounds, syllables and sentences), versions, import and activation | `apps` |
+| R-24 | Gameplay documents with validated content versions and resolved references (syllables and sentences picked like words) | `apps` |
 | R-26 | Asset requirement lists, with versions, activation and log | `requirements`; `activity-library` (the list in force, read only) |
 | R-27 | Check a language against requirements | `activity-library` (any pickable language, with or without versions of the game, for every role); `requirements` (an unsaved list's dry run, admins) |
 | R-28 | Language asset set and per-app checks | `requirements`; `activity-library` (one app's check) |
@@ -155,3 +155,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.19, UISPEC v0.14 and TESTSPEC v0.19, which take the design system's review fixes; no requirement changes.
 - 2026-12-16 — George Dzavashvili — R-51 (the Home page, Git Issue #111) delivered by the new `home` feature; R-50 (content copy, API only) listed with the requirements that have no web part; trace targets DEVSPEC v0.20, UISPEC v0.15 and TESTSPEC v0.20.
 - 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
+- 2026-12-17 — George Dzavashvili — R-12, R-23 and R-24 (Git Issue #114, F9): reference fields may point at syllables and sentences, the content form picks them and their usages block deletes; trace targets DEVSPEC v0.23, UISPEC v0.18 and TESTSPEC v0.24.

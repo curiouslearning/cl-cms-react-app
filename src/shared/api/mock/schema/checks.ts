@@ -169,11 +169,13 @@ class Checker {
         this.range(node.minItems, node.maxItems, 'number of items', place)
         this.node(node.items, { path: place.path === null ? null : child(place.path, '[]'), at: `${place.at}/items` })
         return
-      case 'reference':
-        if (node.to.length === 0 || new Set(node.to).size !== node.to.length) {
-          this.error('REFERENCE_TYPES_INVALID', 'A reference must allow at least one of grapheme, word and sound, each once.', place)
-        }
+      case 'reference': {
+        // The API's own messages (its `apps.definition.ts`); an unknown kind can't reach the mock (`ReferenceKind`).
+        if (node.to.length === 0) this.error('REFERENCE_TYPES_INVALID', 'A reference must allow at least one kind', place)
+        const repeated = node.to.find((kind, i) => node.to.indexOf(kind) !== i)
+        if (repeated !== undefined) this.error('REFERENCE_TYPES_INVALID', `The reference kind "${repeated}" is listed more than once`, place)
         return
+      }
       case 'ref': {
         if (this.definition.definitions[node.definition] === undefined) {
           this.error('DEFINITION_UNKNOWN', `There is no definition named "${node.definition}".`, place)

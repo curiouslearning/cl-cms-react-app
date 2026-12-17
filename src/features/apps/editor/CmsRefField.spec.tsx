@@ -24,6 +24,7 @@ const definition: Definition = {
       { key: 'PromptText', required: false, node: { type: 'reference', to: ['grapheme', 'word'], title: 'Prompt text' } },
       { key: 'PromptAudio', required: false, node: { type: 'reference', to: ['sound'], title: 'Prompt recording' } },
       { key: 'hint', required: false, node: { type: 'string', title: 'Hint', pickFrom: ['word'] } },
+      { key: 'Line', required: false, node: { type: 'reference', to: ['syllable', 'sentence'], title: 'Line' } },
     ],
   },
   definitions: {},
@@ -174,6 +175,75 @@ describe('CmsRefField: strict references in the content form (spec 013, US5)', (
   it('has no accessibility violations, with the list open', async () => {
     const { container } = setup()
     await userEvent.click(await picker('Stone text'))
+    await screen.findByRole('listbox')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('CmsRefField: syllables and sentences (Git Issue 114)', () => {
+  const syllableId = (mock: ReturnType<typeof createMockApi>, text: string) => mock.controls.db.syllables.find((s) => s.text === text)?.id ?? ''
+  const sentenceId = (mock: ReturnType<typeof createMockApi>, text: string) => mock.controls.db.sentences.find((s) => s.text === text)?.id ?? ''
+
+  it('offers the language’s syllables and sentences in two groups, by text, and writes { type, id } for the one chosen', async () => {
+    const { mock } = setup()
+    await userEvent.click(await picker('Line'))
+    const groups = within(await screen.findByRole('listbox')).getAllByRole('group')
+    expect(groups.map((g) => within(g).getByText(/^(Syllables|Sentences)$/).textContent)).toEqual(['Syllables', 'Sentences'])
+    expect(within(groups[0] ?? document.body).getAllByRole('option').map((o) => o.textContent)).toEqual(['ca', 'do', 'ma'])
+    expect(within(groups[1] ?? document.body).getAllByRole('option').map((o) => o.textContent)).toEqual(['The cat sat.', 'Where is the dog?'])
+    expect(screen.getByText('Pick a syllable or sentence of the content’s language.')).toBeInTheDocument()
+    await userEvent.click(within(groups[1] ?? document.body).getByRole('option', { name: 'Where is the dog?' }))
+    expect(latest).toMatchObject({ Line: { type: 'sentence', id: sentenceId(mock, 'Where is the dog?') } })
+    expect(screen.getByRole('combobox', { name: 'Line' })).toHaveValue('Where is the dog?')
+    expect(screen.queryByRole('button', { name: 'Play Where is the dog?' })).not.toBeInTheDocument()
+  })
+
+  it('offers Play for a chosen syllable with a recording', async () => {
+    setup({
+      prepare: (mock) => {
+        const ca = mock.controls.db.syllables.find((s) => s.text === 'ca')
+        if (ca) ca.audio = { dataUrl: 'data:audio/ogg;base64,AA==', type: 'audio/ogg' }
+      },
+    })
+    const line = await picker('Line')
+    await userEvent.type(line, 'ca')
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'ca' }))
+    expect(screen.getByRole('button', { name: 'Play ca' })).toBeInTheDocument()
+  })
+
+  it('flags a stored sentence the language doesn’t have, and shows a stored syllable read-only', async () => {
+    const missing = '80000000-0000-4000-8000-000000000999'
+    const { unmount } = setup({ initial: { StoneText: { type: 'grapheme', id: C }, Line: { type: 'sentence', id: missing } } })
+    expect(await screen.findByText(`Unknown sentence ${missing}: the content’s language has no such item. Choose another.`)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Line' })).toHaveAttribute('aria-invalid', 'true')
+    unmount()
+    const probe = createMockApi({ signedInAs: 'contributor' })
+    setup({ initial: { StoneText: { type: 'grapheme', id: C }, Line: { type: 'syllable', id: syllableId(probe, 'do') } }, readonly: true, role: 'contributor' })
+    expect(await screen.findByText('do')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Line' })).not.toBeInTheDocument()
+  })
+
+  it('shows "No options" for a language with no syllables or sentences, and writes nothing (review of #114)', async () => {
+    setup({
+      prepare: (mock) => {
+        mock.controls.db.syllables = mock.controls.db.syllables.filter((s) => s.languageCode !== 'en')
+        mock.controls.db.sentences = mock.controls.db.sentences.filter((s) => s.languageCode !== 'en')
+      },
+    })
+    const line = await picker('Line')
+    await userEvent.click(line)
+    expect(await screen.findByText('No options')).toBeInTheDocument()
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    expect(screen.getByText('Pick a syllable or sentence of the content’s language.')).toBeInTheDocument()
+    await userEvent.type(line, 'ca')
+    await userEvent.tab()
+    expect(latest).not.toHaveProperty('Line')
+    expect(line).toHaveValue('')
+  })
+
+  it('has no accessibility violations, with the syllables and sentences open', async () => {
+    const { container } = setup()
+    await userEvent.click(await picker('Line'))
     await screen.findByRole('listbox')
     expect(await axe(container)).toHaveNoViolations()
   })

@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.17 (S29 lists deactivated users) · **Last updated:** 2026-12-16
-**Trace targets:** PRD v0.15 (R-01 to R-51) · DEVSPEC v0.22 · TESTSPEC v0.22
+**Status:** v0.18 (S16, S19 syllable and sentence references) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.16 (R-01 to R-51) · DEVSPEC v0.23 · TESTSPEC v0.24
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -744,7 +744,9 @@ saved". A refused schema shows "The server refused the schema: fix the problems 
 h1 "Game library"; card "Schema of <app>" with "Import" and "Back to app". A start line says which revision the
 builder opened, with "Active"/"Not active" and "Latest" badges, or "This app has no schema version yet: the builder
 starts from an empty document, version 1.0.0." Panels: "Fields" (tree), the selected row's editor, "Problems"
-("The server found no problem." when clean), a content-form preview, and "Version".
+("The server found no problem." when clean), a content-form preview, and "Version". The type select names the
+reference type "Reference (grapheme, word, sound, syllable, sentence)"; a reference's editor has the checkboxes "Can
+point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ticked one disabled.
 
 | State | Visible |
 |---|---|
@@ -771,6 +773,8 @@ then save a version."
   the start line names its revision.
 - AC2. Given an edit, when the check has not answered, then "Checking…" shows.
 - AC3. Given `?import=1`, when the page opens, then the Import dialog is open.
+- AC4. Given a reference field, when its editor shows, then "Can point at" offers Grapheme, Word, Sound, Syllable and
+  Sentence, and ticking Sentence alone makes the field point at sentences only.
 
 ### S17. Schema versions (`src/features/apps/components/SchemaVersionsPage.tsx`, `versions/ActivationHistory.tsx`)
 
@@ -827,7 +831,9 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | Too large (413) | "The document is too large to save: the server accepts at most <size>." |
 | No schema | "This app has no schema yet: an admin has to build or import its first version before contents can be saved." |
 | Copy for another version | "The copy is valid for <v> and can be saved as is." or "The copy has <n> problems for <v>: fix them, then save." |
-| Outdated references | A list "Outdated references" and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
+| Reference field | One picker labelled by the field's title; groups "Graphemes", "Words", "Sounds", "Syllables", "Sentences" (those the field allows); help "Pick a <kinds> of the content’s language."; "Play <label>" for a chosen item with a recording; a stored item the language lacks: "Unknown <kind> <id>: the content’s language has no such item. Choose another." |
+| CMS items not ready | Reference pickers disabled. No language: the note "Choose the content language to pick the CMS’s items." Lists failed: the alert "Couldn't load the CMS's items: <message>." (plus " Fields with suggestions accept any text meanwhile." when the form has such fields) with "Retry". A language with none of the field's kinds: the open picker says "No options" |
+| Outdated references | A list "Outdated references" ("<Kind> <id> at <path>: <reason>.", the kind in words, Syllable and Sentence included) and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
 | Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded; opening one shows it read-only ("Live and served: the app receives it." etc.) with "Close" |
 
 Buttons: "Create content" or "Save" and, for editors on an existing content, "Delete" ("Saving…", "Deleting…").
@@ -838,6 +844,8 @@ Toasts "Content "<name>" created", "Content saved", "Version for <v> saved".
   their fields.
 - AC3. Given a new content, when it is created, then the app's page opens.
 - AC4. Given the server answers 413, when saving, then the too-large message shows.
+- AC5. Given a field allowing syllables and sentences, when its picker opens, then the language's syllables and
+  sentences are listed by text under "Syllables" and "Sentences", and choosing one stores `{ type, id }`.
 
 ### S20. Content versions (`src/features/inventory/components/InventoryPage.tsx` and siblings)
 
@@ -1364,3 +1372,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-16 — George Dzavashvili — Home (Git Issue #111): new screen S35 (states, parts and wording); §3.2 Home first in the menu with no group label, §3.3 the single crumb "Home", S1's landing, §6.2 `/` no longer redirects, §8 `homeWords.ts`, §9.1 S35 read only for every role.
 - 2026-12-16 — George Dzavashvili — S35's review (Git Issue #111, PR #38): no waiting-publish item while a publish runs, the app id in repeated link names, each count announced with its link, the Language cell as the row header; S7 no longer says `/` redirects to it.
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new; Reactivate asks for confirmation, focus returns to the row's action once, only if the admin has not moved on, a stale row (409, 404) reloads the list, and a reactivation sets "Added by" to the reactivating admin.
+- 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): S16's "Can point at" and type label name the five kinds (AC4), S19's reference picker offers "Syllables" and "Sentences" and names them in outdated references (AC5).
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): S19 gains the "CMS items not ready" state (disabled pickers, the note and alert naming the CMS's items, the free-text clause only for fields with suggestions, "No options" for a language without the field's kinds).

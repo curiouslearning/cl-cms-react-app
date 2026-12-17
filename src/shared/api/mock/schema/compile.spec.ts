@@ -120,6 +120,23 @@ describe('compiled schemas (contract §5)', () => {
     expect(Object.keys(Reflect.get(soundOnly, '$defs') ?? {})).toEqual(['cms-sound'])
   })
 
+  it('emits cms-syllable and cms-sentence exactly as the API, after cms-grapheme-sound (Git Issue 114)', () => {
+    const contract = readFileSync(join(process.cwd(), 'specs/114-reference-kinds/contracts/reference-kinds.md'), 'utf8')
+    const section = contract.slice(contract.indexOf('## 4. Reserved public definitions'))
+    const start = section.indexOf('```json\n') + '```json\n'.length
+    const expected = section.slice(start, section.indexOf('```', start))
+    const both = compileDefinition(withRoot([{ key: 'x', required: false, node: { type: 'reference', to: ['sentence', 'syllable'] } }]))
+    const defs = Reflect.get(both.publicSchema, '$defs') as Record<string, unknown> // built by compileDefinition as an object
+    expect(JSON.stringify(defs, null, 2) + '\n').toBe(expected)
+    expect(Reflect.get(Reflect.get(both.publicSchema, 'properties') as object, 'x')).toEqual({ anyOf: [{ $ref: '#/$defs/cms-syllable' }, { $ref: '#/$defs/cms-sentence' }] })
+    expect(Reflect.get(Reflect.get(both.compiled, 'properties') as object, 'x')).toMatchObject({ 'x-cms-ref': ['syllable', 'sentence'], properties: { type: { enum: ['syllable', 'sentence'] } } })
+    const all = compileDefinition(withRoot([{ key: 'x', required: false, node: { type: 'reference', to: ['sentence', 'sound', 'syllable', 'word', 'grapheme'] } }]))
+    expect(Object.keys(Reflect.get(all.publicSchema, '$defs') ?? {})).toEqual(['cms-grapheme', 'cms-word', 'cms-sound', 'cms-grapheme-sound', 'cms-syllable', 'cms-sentence'])
+    const resolved = publicAjv().compile(both.publicSchema)
+    expect(resolved({ x: { type: 'sentence', id: ID, text: 'The cat sat.', audioUrl: null } })).toBe(true)
+    expect(resolved({ x: { type: 'sentence', id: ID } })).toBe(false)
+  })
+
   it('writes every schema in the contract’s key order (§5.1), so compiled schemas compare byte for byte', () => {
     const { compiled } = compileDefinition(
       withRoot(

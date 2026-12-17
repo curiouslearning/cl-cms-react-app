@@ -72,6 +72,12 @@ describe('definition checks (contract §3, §7.1)', () => {
     expect(codes(def([f('a', { type: 'string', pickFrom: [] }), f('b', { type: 'ref', definition: 'box', pickFrom: ['audio'] })], { box: { type: 'object', fields: [] } }))).toEqual(['PICK_FROM_INVALID', 'PICK_FROM_INVALID'])
   })
 
+  it('words a reference’s kinds problems as the API does (review of #114)', () => {
+    const messages = (to: Extract<DefinitionNode, { type: 'reference' }>['to']) => checkDefinition(def([f('a', { type: 'reference', to })])).errors.map((e) => e.message)
+    expect(messages([])).toEqual(['A reference must allow at least one kind'])
+    expect(messages(['syllable', 'sentence', 'syllable'])).toEqual(['The reference kind "syllable" is listed more than once'])
+  })
+
   it('reports invalid and unsafe patterns, also in union options and raw fragments', () => {
     expect(codes(def([f('a', { type: 'string', pattern: '(' }), f('b', { type: 'union', options: [{ type: 'string', pattern: '(a+)+' }, { type: 'number' }] }), f('c', { type: 'raw', schema: { type: 'object', patternProperties: { '(x|xy)*': { type: 'string' } } } })]))).toEqual(['PATTERN_INVALID', 'PATTERN_UNSAFE', 'PATTERN_UNSAFE'])
   })

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.23 (review before the pull request; daily release) · **Last updated:** 2026-12-17
-**Trace targets:** PRD v0.15 · DEVSPEC v0.22 · UISPEC v0.17
+**Status:** v0.24 (syllable and sentence references) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.16 · DEVSPEC v0.23 · UISPEC v0.18
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -63,23 +63,23 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
 grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 162 of the
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 163 of the
 blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1213 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1227 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 293 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 294 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 27 | 316 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 124 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 27 | 322 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2403** |
+| **Total** | | **250** | **2425** |
 
 Checks outside Jest:
 
@@ -168,7 +168,28 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the Users page's active and deactivated users (Git Issue #117, `specs/117-users-status`), on 2026-12-16, on
+Gates on syllable and sentence references (Git Issue #114, `specs/114-reference-kinds`), on 2026-12-17, in the gate
+container (`node:22-bookworm-slim`, arm64): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
+workers, build and size) after the independent review's fixes, at `ffdb859` (T015), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 250 passed, 250 total |
+| Tests | 5705 passed, 5705 total |
+| Coverage (floor 80%) | statements 94.39%, branches 87.36%, functions 96.79%, lines 96.15% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+The review's fixes added 4 blocks (5 tests): mock `schema/checks.spec.ts` 1 (the API's reference kinds messages),
+`cmsOptions.spec.tsx` 2 (a references-only form's error note; a failed syllables or sentences list, an `it.each` of
+two), `CmsRefField.spec.tsx` 1 (a language with no syllables or sentences), and removed none. The run before them, at
+`1c016f1` (T005), passed with 5700 tests.
+
+19 tests more than the Users page's run: 18 blocks (mock `schema/compile.spec.ts` 1, `schema/references.spec.ts` 3,
+`usages.spec.ts` 1; `http/apps.spec.ts` 1; `NodeEditor.spec.tsx` 1, `cmsRefs.spec.ts` 1, `contentFlags.spec.ts` 1,
+`ContentVersionStatus.spec.tsx` 1, `cmsOptions.spec.tsx` 3, `CmsRefField.spec.tsx` 4; `usage-list.spec.tsx` 1) and
+the new `outdatedSentenceContentJson` fixture in `contractFixtures.spec.ts`. None removed.
+
+Before that, the gates on the Users page's active and deactivated users (Git Issue #117, `specs/117-users-status`), on 2026-12-16, on
 the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and
 size) after the second review's fixes (`505a62a`, T025), all passing:
 
@@ -360,15 +381,16 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 41 fixtures) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 42 fixtures, among them `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
 module's exports through a name-to-schema map; an export the map does not name fails the check. The contract's 422
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
-refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API at
-`98c013e` (Git Issue #110), whose `Error` enum lists every code the API sends, so the error fixtures
+refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
+`develop` at `692e2af` (Git Issue #114: the five reference kinds in `OutdatedReference` and usages; it also carries
+the schemas of Git Issue #121), whose `Error` enum lists every code the API sends, so the error fixtures
 (`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
 
 | File (`src/shared/api/`) | Blocks | R-ids |
@@ -383,7 +405,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 21, 6, 5 | R-22 to R-24 (R-22: the engine link) |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 6, 5 | R-22 to R-24 (R-22: the engine link) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 17 | R-32 to R-34 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
@@ -398,9 +420,9 @@ references, versions). They test the mock, not the API.
 | Files (blocks) | R-ids |
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
-| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
+| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
 | `requirements.spec.ts` (5) | R-28; R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -413,7 +435,7 @@ references, versions). They test the mock, not the API.
 - `src/shared/ui/` (23 files, 124 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
   `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 4 (a cell as the row header), `textarea` 1, `toaster` 4,
-  `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 3.
+  `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
 - `src/shared/lib/` (5 files, 25): `format` 9, `media` 9 (R-11 limits), `stateConfig` 3, `text` 3, `fileText` 1.
@@ -523,13 +545,13 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
 | Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
-| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
-| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
-| Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 5, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
-| Models | `appRules` 4, `engineLink` 4, `cmsRefs` 4, `cmsSources` 13, `contentFlags` 2, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
+| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
+| Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
+| Models | `appRules` 4, `engineLink` 4, `cmsRefs` 5, `cmsSources` 13, `contentFlags` 3, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-38 files, 329 blocks.
+38 files, 343 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 
@@ -606,7 +628,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-09 | `LanguagesPage.spec.tsx` (delete, disabled with games, the reason and confirmation wording), `languageRules.spec.ts` |
 | R-10 | `library`, `graphemes`, `words` (§19 to §21), HTTP library specs |
 | R-11 | `AssetAudio`, `PlayButton`, `GraphemeImage`, `SoundsSection`, `shared/lib/media.spec.ts`, `shared/ui/media-file.spec.tsx` |
-| R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` |
+| R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` (syllables and sentences included), `usage-list.spec.tsx` |
 | R-13 | `LibraryPage`, `AssetFilterBar`, `libraryParams`, `LanguageSelector`, `LibraryRedirect` |
 | R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
@@ -622,7 +644,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-25 | Not served |
 | R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
 | R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
-| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx` |
+| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx`. Referenced syllables and sentences in a language's asset set (Git Issue #114) are covered by the API's tests only: the mock's asset set is always empty (it publishes no app) |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
 | R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
 | R-31 | Not served |
@@ -712,3 +734,5 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.
 - 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened only when a person asks for it, meant once each working day.
+- 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): the counts of the specs it changed (2421 blocks in all, 1224 in features, 321 in the mock), 42 contract fixtures and the snapshot from the API's `develop` at `692e2af`, the R-12 row, and section 7 with the branch's verify run at `1c016f1` (250 suites, 5700 tests).
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): the counts after the review's fixes (2425 blocks in all, 1227 in features, 322 in the mock, 163 `it.each`), the `usages.spec.ts` and section 25 rows, the R-28 row saying the API's tests cover referenced syllables and sentences in an asset set, and section 7 with the verify run at `ffdb859` (250 suites, 5705 tests).

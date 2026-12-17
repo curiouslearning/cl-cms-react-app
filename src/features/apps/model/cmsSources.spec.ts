@@ -49,6 +49,8 @@ function word(text: string, withAudio: boolean): Word {
 const urls: PreviewUrls = {
   sound: (g, s, version) => `cms:sound/${g}/${s}?v=${version}`,
   word: (w, version) => `cms:word/${w}?v=${version}`,
+  syllable: (id, version) => `cms:syllable/${id}?v=${version}`,
+  sentence: (id, version) => `cms:sentence/${id}?v=${version}`,
 }
 
 const ga = grapheme('a', (g) => [sound(g, '/a/', true)])

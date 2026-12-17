@@ -63,7 +63,7 @@ describe('NodeEditor: every type and its options (spec 013, US1 scenario 2)', ()
       'Map (any keys)',
       'List',
       'One of several types',
-      'Reference (grapheme, word, sound)',
+      'Reference (grapheme, word, sound, syllable, sentence)',
       'Named definition',
     ])
   })
@@ -141,11 +141,22 @@ describe('NodeEditor: every type and its options (spec 013, US1 scenario 2)', ()
   })
 
   it('edits a reference’s kinds in any non-empty combination', async () => {
-    await chooseType('Reference (grapheme, word, sound)')
+    await chooseType('Reference (grapheme, word, sound, syllable, sentence)')
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sound' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Grapheme' }))
     expect(x()).toEqual({ type: 'reference', to: ['sound'] })
     expect(screen.getByRole('checkbox', { name: 'Sound' })).toBeDisabled()
+  })
+
+  it('offers syllables and sentences after the other kinds, in canonical order (Git Issue 114)', async () => {
+    await chooseType('Reference (grapheme, word, sound, syllable, sentence)')
+    const group = screen.getByRole('group', { name: 'Can point at' })
+    expect(within(group).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Grapheme', 'Word', 'Sound', 'Syllable', 'Sentence'])
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Sentence' }))
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Grapheme' }))
+    expect(x()).toEqual({ type: 'reference', to: ['sentence'] })
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Syllable' }))
+    expect(x()).toEqual({ type: 'reference', to: ['syllable', 'sentence'] })
   })
 
   it('uses a named definition with a picker hint, keeping the title on a type change', async () => {

@@ -96,6 +96,7 @@ const SCHEMA_OF: Readonly<Record<string, string | { readonly notAFixture: string
   contentSummaryJson: 'AppContentSummary',
   contentVersionSummaryJson: 'ContentVersionSummary',
   appContentJson: 'AppContent',
+  outdatedSentenceContentJson: 'AppContent',
   schemaFetchFailedJson: 'Error',
   contentInvalidJson: 'Error',
   revisionJson: 'Revision',

@@ -273,4 +273,59 @@ describe('references (contract §2.8, §6, §9)', () => {
       expect(outdatedReferences(d, { definition: levels, data: { Levels: [] }, langCode: 'en', references: [], resolvedAt: null, updatedAt: 'x' })).toEqual([])
     })
   })
+
+  describe('syllables and sentences (Git Issue 114; the API’s spec 114, contract §3)', () => {
+    const phrases = def([f('Beat', { type: 'reference', to: ['syllable'] }), f('Line', { type: 'reference', to: ['syllable', 'sentence'] })])
+    const ids = (d: MockDb) => {
+      const syllable = d.syllables.find((s) => s.text === 'ca')
+      const sentence = d.sentences.find((s) => s.text === 'The cat sat.')
+      if (!syllable || !sentence) throw new Error('no seed')
+      return { syllable, sentence }
+    }
+
+    it('collects them and resolves each to { type, id, text, audioUrl }, with the public audio URL when recorded', () => {
+      const d = db()
+      const { syllable, sentence } = ids(d)
+      sentence.audio = { dataUrl: 'data:audio/ogg;base64,AA==', type: 'audio/ogg' }
+      const data = { Beat: { type: 'syllable', id: syllable.id }, Line: { type: 'sentence', id: sentence.id } }
+      expect(collectReferences(phrases, data)).toEqual([
+        { path: '/Beat', type: 'syllable', id: syllable.id },
+        { path: '/Line', type: 'sentence', id: sentence.id },
+      ])
+      const resolution = resolveDocument(d, phrases, data, 'en', absolute)
+      if (!resolution.ok) throw new Error('expected a resolution')
+      expect(resolution.resolved).toEqual({
+        Beat: { type: 'syllable', id: syllable.id, text: 'ca', audioUrl: null },
+        Line: { type: 'sentence', id: sentence.id, text: 'The cat sat.', audioUrl: `${BASE}/api/public/sentences/${sentence.id}/audio` },
+      })
+      expect(fingerprint(d, { type: 'sentence', id: sentence.id }, 'en')).toBe(
+        `{"audioUrl":"/api/public/sentences/${sentence.id}/audio","id":"${sentence.id}","text":"The cat sat.","type":"sentence"}`,
+      )
+    })
+
+    it('refuses a missing one and one of another language', () => {
+      const d = db()
+      const { syllable } = ids(d)
+      expect(lookupReference(d, { type: 'sentence', id: MISSING }, 'en', absolute)).toEqual({ status: 'missing' })
+      expect(lookupReference(d, { type: 'syllable', id: syllable.id }, 'sw', absolute)).toEqual({ status: 'wrong-language' })
+      const resolution = resolveDocument(d, phrases, { Line: { type: 'syllable', id: MISSING } }, 'en', absolute)
+      expect(resolution.ok ? [] : resolution.issues.map((i) => [i.path, i.code])).toEqual([['/Line', 'REFERENCE_NOT_FOUND']])
+    })
+
+    it('flags a changed sentence as outdated, and a recording added to a syllable', () => {
+      const d = db()
+      const { syllable, sentence } = ids(d)
+      const data = { Beat: { type: 'syllable', id: syllable.id }, Line: { type: 'sentence', id: sentence.id } }
+      const resolution = resolveDocument(d, phrases, data, 'en', absolute)
+      if (!resolution.ok) throw new Error('expected a resolution')
+      const state: ResolvedState = { definition: phrases, data, langCode: 'en', references: resolution.references, resolvedAt: 'x', updatedAt: 'x' }
+      expect(outdatedReferences(d, state)).toEqual([])
+      sentence.text = 'The cat sat down.'
+      syllable.audio = { dataUrl: 'data:audio/ogg;base64,AA==', type: 'audio/ogg' }
+      expect(outdatedReferences(d, state)).toEqual([
+        { path: '/Beat', type: 'syllable', id: syllable.id, reason: 'changed' },
+        { path: '/Line', type: 'sentence', id: sentence.id, reason: 'changed' },
+      ])
+    })
+  })
 })
