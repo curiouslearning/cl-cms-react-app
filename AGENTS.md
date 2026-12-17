@@ -9,8 +9,8 @@ If the two conflict, the constitution wins.
 All feature work goes through **Spec Kit**. Do not write feature code until the spec, plan and task list exist. You
 may run the steps straight through to implement without stopping for a routine human review. Answer the clarify and
 analyze questions yourself and record the answers in `spec.md`; stop and ask only on a real product decision (a gap or
-contradiction the specs can't settle). Reviewability comes from per-task commits, an independent review of every pull
-request, and human review of the PR or branch before merge (constitution Principle VIII).
+contradiction the specs can't settle). Reviewability comes from per-task commits, an independent review of every branch
+before its pull request, and human review of the PR before merge (constitution Principle VIII).
 
 | Step | Skill                  | Output                                   | Required? |
 | ---- | ---------------------- | ---------------------------------------- | --------- |
@@ -24,22 +24,33 @@ request, and human review of the PR or branch before merge (constitution Princip
 | 6    | `/speckit-analyze`     | Cross-artifact consistency report; you answer its questions in `spec.md` | Recommended before implementing |
 | 7    | `/speckit-implement`   | Code + tests, **one commit per task**    | ✅ |
 | 8    | `/speckit-converge`    | Adds any remaining work to `tasks.md` as new tasks | Optional, after implementing |
-| 9    | Independent review     | Before the pull request merges into `develop`, a reviewer separate from the author (started by the session that started the work) checks every acceptance criterion and re-runs `npm run verify`; each finding becomes a task with its own commit | ✅ |
+| 9    | Independent review     | Once the branch's full gates pass, and before it is pushed and its pull request opened, a reviewer separate from the author (started by the session that started the work) reviews the branch locally, checks every acceptance criterion and re-runs `npm run verify`; each finding becomes a task with its own commit, and the pull request description lists the findings and the commits that fixed them. Then the branch is pushed once and CI runs | ✅ |
 | 10   | Human review           | A human reviews the PR or branch before merge | ✅ (the only required human stop) |
 
 ### Order of work and branches
 
-- Roadmap feature → GitHub issue → read the four spec documents → Spec Kit plan → Spec Kit implement → update the spec
-  documents → pull request into `develop` → review, then merge → pull request from `develop` into `main` → feature map
-  updated. Assign the issue when work starts; it closes when the work is on `main`. Update the feature map at every
-  merge. Ask the user when you cannot reach the roadmap or the feature map.
+- Each issue names its workflow before work starts: the CMS flow for code that ships, the exploration workflow for a
+  question.
+- CMS flow, nine steps, ending at the merge into `develop`: roadmap feature → GitHub issue → read the four spec
+  documents → Spec Kit plan → Spec Kit implement → update the spec documents → review and fix → pull request into
+  `develop` → merge. Assign the issue when work starts. Update the feature map at the merge: the card says merged,
+  waiting for release. Ask the user when you cannot reach the roadmap or the feature map.
+- CMS release workflow, five steps, once each working day that `develop` is green and has merged work since the last
+  release: (1) open a pull request from `develop` into `main` that lists the issues it carries; (2) it gets a light
+  final review, and CI runs again; (3) a person says yes or no, and no is a valid answer;
+  (4) merge it into `main` with a merge commit, which deploys to the live server, then confirm the server came up;
+  (5) close the carried issues and update the feature map. An issue closes only when its work is on `main`.
+- Every part is releasable: split a multi-part issue only into parts that are each safe to release alone. When that is
+  not possible, write the hold and its reason on the feature map; no release opens until it lifts.
+- Exploration workflow, six steps, for an issue that asks a question and ships no code: question → investigate (reads
+  and measures only) → findings → check by a second agent → a person decides (choosing nothing is valid) → record (the
+  findings on the issue, one new issue per chosen option, the feature map, then close the issue). No branch, no
+  feature folder, no code change.
 - Cut each work branch from `develop`, in its own git worktree, named `<issue number>-<short-name>`. Spec Kit creates no
   branch, so make the branch and worktree first and run Spec Kit inside the worktree. The pull request targets
   `develop`; only `develop` is merged into `main`. Merge commits only; no squash, no rebase.
 - CI runs on pull requests into `develop` and into `main`. A pull request merges only when its checks are green (a rule
   we follow; GitHub does not enforce it on either branch). Nothing is published or deployed from `develop`.
-- The pull request from `develop` into `main` gets a light final review and runs CI again. It merges only when the
-  checks are green and a person says so.
 - Merging several branches: one at a time. Merge `develop` into the branch, resolve the spec documents by keeping both
   sides (higher version, every change-log line), let CI run again, then merge.
 - Machine load: at most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
