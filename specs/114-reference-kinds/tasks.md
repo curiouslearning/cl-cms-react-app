@@ -48,7 +48,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 3: Documents (one commit each)
 
-- [ ] T003 PRD: R-12, R-23 and R-24 rows name syllables and sentences, trace targets, version, change log, in
+- [X] T003 PRD: R-12, R-23 and R-24 rows name syllables and sentences, trace targets, version, change log, in
   `docs/specs/PRD.md`.
 - [ ] T004 DEVSPEC: section 20.2 and 20.3 (the kinds, the picker's lists and groups), section 14 (the mock follows the
   API's spec 114), version, change log, in `docs/specs/DEVSPEC.md`.
