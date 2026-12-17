@@ -33,7 +33,7 @@ result in its commit body.
   fragment, another issue's fragments refused, idempotent, nothing written on a problem), the check (counts unless a
   TESTSPEC fragment is pending, `requireStamped`, hand edits against a base on a branch with fragments). Tests first
   in `src/build/specDocs.spec.ts` on an in-memory repository.
-- [ ] T002 [US1] Settings `src/build/specDocsConfig.ts`: the documents, `docs/specs/changes`, section 7, section 3's
+- [X] T002 [US1] Settings `src/build/specDocsConfig.ts`: the documents, `docs/specs/changes`, section 7, section 3's
   rows (11 layers with their Where cells, the mock's `schema/` sub-count, Total, `it.each`), the git messages. Tests
   first in `src/build/specDocsConfig.spec.ts`: the rows on a small repository, the block pattern with a type
   argument, every tracked spec file of this repository in exactly one layer.
