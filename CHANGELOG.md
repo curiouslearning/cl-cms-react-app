@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Game schemas: syllable and sentence references** ([spec](specs/114-reference-kinds/spec.md), Git Issue #114,
+  F9): in the schema builder a reference field can now point at syllables and sentences of the language library, as
+  well as graphemes, words and sounds ("Can point at" lists all five). In the content form such a field offers the
+  content language's syllables and sentences in their own groups, by text, with Play for a recorded one; outdated
+  references and "Used by" lists name them, and a syllable or sentence a content uses can no longer be deleted. Needs
+  the API's half of #114 (released first).
+
 - **Users: who is active and who is deactivated** ([spec](specs/117-users-status/spec.md), Git Issue #117): the Users
   page lists every user, deactivated ones included, in one list now called "All users". A new Status column says
   "Active" or "Deactivated" in words (with the time of the deactivation, when known), and a deactivated row offers
