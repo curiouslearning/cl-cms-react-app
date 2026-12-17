@@ -373,6 +373,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Constitution 4.6.0: spec numbers at merge, fast mode by default, CI the one full run**
+  ([spec](specs/143-spec-numbers-fast-flow/spec.md), curiouslearning/cl-cms-express-api#137 and #143): a branch no
+  longer edits a spec document's version, date or change log, or the TESTSPEC's section 3 counts; it adds change-log
+  fragments in `docs/specs/changes/`, and `npm run specs:stamp`, run as the branch's last commit after merging
+  `develop`, writes them all (so parallel branches no longer conflict on them). `npm run specs:check` runs first in
+  CI's `verify` and, into `main`, refuses any fragment left. Fast mode is the default: each commit runs lint,
+  typecheck and the touched folders' own specs (never `--findRelatedTests`, measured too broad here); CI on the pull
+  request is the branch's one full run, a red check is fixed one commit per failure, and the release's check step runs
+  the gates once locally in the gate container (`env.README.md` section 5). Up to five agents, at most two heavy jobs.
+  Principles IV and VIII (item 2) keep their wording until a person approves the new one.
+
 - **Constitution 4.5.0: review before the pull request, and a daily release** (curiouslearning/cl-cms-express-api#136):
   the CMS flow is nine steps and ends at the merge into `develop`. The independent review runs on the branch once its
   gates pass, before it is pushed, and the pull request lists the findings and the commits that fixed them. A CMS
