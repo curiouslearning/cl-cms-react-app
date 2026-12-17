@@ -7,6 +7,11 @@ Sync Impact Report
     before it merges into `develop`"); the rest of the principle is unchanged. A person (George Dzavashvili)
     approved this rewording on 2026-12-17. The guarantee is unchanged: nothing merges unreviewed. Still MINOR under
     Governance: the principle is not redefined in a backward-incompatible way.
+  - IV. Green Build & Tests (NON-NEGOTIABLE): in fast mode the full run happens at the end of the branch, before the
+    review, and again after the review's last fix, before the push; one run is enough when the review has no findings
+    (was: once at the end of the branch, before the pull request is opened). The rest of the principle is unchanged.
+    A person (George Dzavashvili) approved this rewording on 2026-12-17. The guarantee is kept: nothing is pushed
+    without a full run. Still MINOR under Governance.
 - Added sections: none (Development Workflow gains the paragraphs Each issue names its workflow, CMS release workflow,
   Every part is releasable and Exploration workflow; Order of work becomes CMS flow, nine steps ending at the merge
   into `develop`; the `main` paragraph is folded into the CMS release workflow)
@@ -298,8 +303,8 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
 A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
-Spec Kit", each commit runs a narrower set and the full run happens once at the end of the branch, before its pull
-request is opened):
+Spec Kit", each commit runs a narrower set and the full run happens at the end of the branch, before the review, and
+again after the review's last fix, before the push; when the review has no findings, one run is enough):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
