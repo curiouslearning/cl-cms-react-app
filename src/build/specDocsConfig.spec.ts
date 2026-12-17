@@ -84,6 +84,16 @@ describe("spec documents' settings for this repository (Git Issue #137)", () => 
     expect(EACH.test("it('a', () => {})")).toBe(false)
   })
 
+  it('counts in the it.each row only the .each lines the block pattern counts, so the row is a part of the Total (Fix T002)', () => {
+    const repo = memoryRepo({
+      'src/features/a/model/a.spec.ts': "it.each([1])('each %s', () => {})\nit.each<[string, () => Promise<unknown>]>([\n",
+    })
+    expect(new Map(countedValues(repo, specDocsConfig)).get('**Total**')).toBe('| **1** | **1**')
+    expect(new Map(countedValues(repo, specDocsConfig)).get('Of these, `it.each` and `test.each` blocks (each expands at run time)')).toBe(
+      '| | 1',
+    )
+  })
+
   it('puts every spec file git tracks in this repository in exactly one layer', () => {
     const tracked = execFileSync('git', ['ls-files', '-z', '--', 'src'], { encoding: 'utf8' })
       .split('\0')

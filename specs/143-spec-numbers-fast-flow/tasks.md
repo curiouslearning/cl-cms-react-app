@@ -75,6 +75,11 @@ result in its commit body.
 - [ ] T014 Full gates (`CI=true npm run verify` in the gate container, arm64); section 7 entry
   `docs/specs/changes/143-testspec-7.md`; `specs/143-spec-numbers-fast-flow/test-plan.md`.
 
+## Phase 4: Fixes
+
+- [X] T015 Fix T002: the `it.each` row counts only the `.each` lines section 3's block pattern counts, so it is a part
+  of the Total (8 `it.each<…>(` lines whose type argument holds a `>` match `EACH` but not `BLOCK`).
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 after T003; T007 → T008 → T009; T011 and T012 after T001 to T009; T013, then
