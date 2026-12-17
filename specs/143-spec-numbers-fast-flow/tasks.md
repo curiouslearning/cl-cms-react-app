@@ -54,7 +54,7 @@ result in its commit body.
 
 ## Phase 2: The rules (#137 and #143)
 
-- [ ] T007 [US6] Constitution 4.6.0: Development Workflow (step 5 review once the commits are in, CI on every pull
+- [X] T007 [US6] Constitution 4.6.0: Development Workflow (step 5 review once the commits are in, CI on every pull
   request is the one full run, red CI, the release check step and its results, merging stamps), Delivery Artifacts
   (fast mode the default), Living Specs (document updates by fragment, Numbers at merge, Fast mode, full local mode,
   Machine load); Sync Impact Report with the pending wordings. NON-NEGOTIABLE principles untouched.
