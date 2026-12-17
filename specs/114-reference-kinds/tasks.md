@@ -71,6 +71,8 @@ task and seen failing, then pass on the task's tree.
 - [X] T011 Fix T001: the mock's 409 `REFERENCED` message is the API's for every kind ("This <kind> is used by N
   content(s); see its usages"), in `mock/usages.ts`, `mock/lexicon.ts` and `mock/phrases.ts`. Spec first in
   `usages.spec.ts` (grapheme, sound, word, syllable and sentence).
+- [X] T012 Fix T001: `editor/CmsRefField.tsx`'s doc comment names the five kinds and says a chosen syllable or
+  sentence with a recording plays too. Comment only: no behaviour, so no new spec; `CmsRefField.spec.tsx` still passes.
 
 ## Dependencies
 

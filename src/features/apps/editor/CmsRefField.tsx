@@ -26,8 +26,9 @@ interface RefFieldProps extends FieldProps {
 
 /**
  * A strict reference (spec 013, US5 scenarios 1–5; contract §10): one picker over the content language's items of the
- * field's kinds, grouped, writing `{ type, id }`. Typing filters; text that matches nothing is never kept. A stored
- * reference the language doesn't have shows as unknown and is flagged. A chosen sound or word with a recording plays.
+ * field's kinds (graphemes, words, sounds, and since Git Issue 114 syllables and sentences), grouped, writing
+ * `{ type, id }`. Typing filters; text that matches nothing is never kept. A stored reference the language doesn't
+ * have shows as unknown and is flagged. A chosen sound, word, syllable or sentence with a recording plays.
  */
 export function CmsRefField({ fieldPathId, schema, name, formData, onChange, required, readonly, disabled, errorSchema, rawErrors, kinds }: RefFieldProps) {
   const state = useCmsOptions()
