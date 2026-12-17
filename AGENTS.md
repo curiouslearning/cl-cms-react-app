@@ -24,7 +24,7 @@ before its pull request, and human review of the PR before merge (constitution P
 | 6    | `/speckit-analyze`     | Cross-artifact consistency report; you answer its questions in `spec.md` | Recommended before implementing |
 | 7    | `/speckit-implement`   | Code + tests, **one commit per task**    | ✅ |
 | 8    | `/speckit-converge`    | Adds any remaining work to `tasks.md` as new tasks | Optional, after implementing |
-| 9    | Independent review     | Once the branch's full gates pass, and before it is pushed and its pull request opened, a reviewer separate from the author (started by the session that started the work) reviews the branch locally, checks every acceptance criterion and re-runs `npm run verify`; each finding becomes a task with its own commit, and the pull request description lists the findings and the commits that fixed them. Then the branch is pushed once and CI runs | ✅ |
+| 9    | Independent review     | Once the branch's full gates pass, and before it is pushed and its pull request opened, a reviewer separate from the author (started by the session that started the work) reviews the branch locally, checks every acceptance criterion and re-runs `npm run verify`; each finding becomes a task with its own commit, and the pull request description lists the findings and the commits that fixed them. Then the branch is pushed, once rather than before and after the review, and CI runs. Findings from the person's review of the pull request also become tasks with their own commits on the same branch, are added to the description's list, and are pushed together | ✅ |
 | 10   | Human review           | A human reviews the PR or branch before merge | ✅ (the only required human stop) |
 
 ### Order of work and branches

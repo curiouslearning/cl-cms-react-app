@@ -23,6 +23,8 @@ Sync Impact Report
 - Review fixes (same version, after the independent review of the #136 branch):
   - A merge into `main` does not deploy directly: it publishes the image and opens a pin pull request on
     cl-cms-infra-tofu, whose merge deploys the live (test) server (docs/deploy.md).
+  - "Pushed once" means once rather than before and after the review, not a ban on later pushes: findings from the
+    person's review become task commits, join the description's list and are pushed together.
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
@@ -442,8 +444,10 @@ commits only; no squash, no rebase.
    `develop` is opened, a reviewer separate from the author, started by the session that started the work, reviews the
    branch locally: it checks that every acceptance criterion in `spec.md` is met and has a test case, re-runs
    `npm run verify`, and reports any gap. Each finding becomes a task with its own commit on the same branch. The pull
-   request description lists the findings and the commits that fixed them. Then the branch is pushed once and CI
-   runs.
+   request description lists the findings and the commits that fixed them. Then the branch is pushed, once rather
+   than before and after the review, and CI runs. Findings from the person's review of the pull request (step 6)
+   also become tasks with their own commits on the same branch, are added to the description's list, and are pushed
+   together.
 6. **Review**: a human reviews the PR or branch before it merges, checking that feature boundaries are respected,
    that no strictness was relaxed, that every acceptance criterion has a test case, that each commit maps to exactly
    one task, and that `test-plan.md` and `CHANGELOG.md` are up to date.
