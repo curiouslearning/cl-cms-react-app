@@ -46,7 +46,8 @@ before its pull request, and human review of the PR or branch before merge (cons
   cl-cms-infra-tofu; when that pull request merges, the live (test) server is deployed. Then confirm the pin pull
   request merged and the server came up; (5) the carried issues close on the merge into `main`, through their `Closes`
   lines; update the feature map. An issue closes only when its work is on `main`. At most one release pull request per
-  repo is open at a time.
+  repo is open at a time. Each repo releases on its own. When a web change needs an unreleased API change, the API
+  releases first, or the hold is written on the feature map.
 - Every part is releasable: split a multi-part issue only into parts that are each safe to release alone. When that is
   not possible, write the hold and its reason on the feature map; no release opens until it lifts.
 - Exploration workflow, six steps, for an issue that asks a question and ships no code: question → investigate (reads

@@ -374,7 +374,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   written on the feature map. An exploration workflow answers a question without code, and each issue names its workflow
   before work starts. `AGENTS.md`, `CLAUDE.md` and the TESTSPEC follow.
 
-
 - **The Curious Learning design system** ([spec](specs/112-design-system/spec.md), Git Issue #112): the app takes the
   design's colours (magenta primary, ink text, warm surfaces, teal info, the design's status tints), a dark scheme
   derived from them, a larger page heading (36px) and 16px card corners. The sidebar is the design's light menu: the
