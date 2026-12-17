@@ -33,9 +33,12 @@ describe('mock usages and delete guards (spec 013, contract v5 §8.5)', () => {
   it('refuses deleting a referenced grapheme or sound with 409 REFERENCED and the content count', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     const grapheme = await caught(api.graphemes.remove(C))
-    expect(grapheme).toMatchObject({ status: 409, code: 'REFERENCED', message: 'Grapheme "c" is used by 2 contents and cannot be deleted' })
+    // The API's wording for every kind (its ReferencedError): "This <kind> is used by N content(s); see its usages".
+    expect(grapheme).toMatchObject({ status: 409, code: 'REFERENCED', message: 'This grapheme is used by 2 contents; see its usages' })
     expect(referencedCountOf(grapheme)).toBe(2)
-    expect(referencedCountOf(await caught(api.graphemes.removeSound(C, C_SOUND)))).toBe(2)
+    const sound = await caught(api.graphemes.removeSound(C, C_SOUND))
+    expect(sound).toMatchObject({ message: 'This sound is used by 2 contents; see its usages' })
+    expect(referencedCountOf(sound)).toBe(2)
   })
 
   it('refuses deleting a word a content references', async () => {
@@ -51,7 +54,9 @@ describe('mock usages and delete guards (spec 013, contract v5 §8.5)', () => {
     expect((await api.words.usages(cat)).map((u) => [u.contentId, u.references])).toEqual([
       [PREVIEW_SEED_IDS.moved, [{ path: '/Levels/0/Puzzles/0/prompt/PromptText', type: 'word', id: cat }]],
     ])
-    expect(referencedCountOf(await caught(api.words.remove(cat)))).toBe(1)
+    const refused = await caught(api.words.remove(cat))
+    expect(refused).toMatchObject({ status: 409, code: 'REFERENCED', message: 'This word is used by 1 content; see its usages' })
+    expect(referencedCountOf(refused)).toBe(1)
   })
 
   it('lists a syllable’s and a sentence’s usages and refuses their delete while a content references them (Git Issue 114)', async () => {
@@ -86,8 +91,10 @@ describe('mock usages and delete guards (spec 013, contract v5 §8.5)', () => {
     expect((await api.library.asset(sentence.id)).usedBy.map((u) => u.appName)).toEqual(['Phrases game'])
     expect((await api.library.usages(syllable.id)).map((u) => u.contentId)).toEqual([content.id])
     const refused = await caught(api.syllables.remove(syllable.id))
-    expect(refused).toMatchObject({ status: 409, code: 'REFERENCED', message: 'Syllable "ca" is used by 1 content and cannot be deleted' })
-    expect(referencedCountOf(await caught(api.sentences.remove(sentence.id)))).toBe(1)
+    expect(refused).toMatchObject({ status: 409, code: 'REFERENCED', message: 'This syllable is used by 1 content; see its usages' })
+    const sentenceRefused = await caught(api.sentences.remove(sentence.id))
+    expect(sentenceRefused).toMatchObject({ message: 'This sentence is used by 1 content; see its usages' })
+    expect(referencedCountOf(sentenceRefused)).toBe(1)
     expect((await api.syllables.list('en')).map((s) => s.id)).toContain(syllable.id)
     await api.appContents.remove(app.id, content.id)
     await expect(api.syllables.usages(syllable.id)).resolves.toEqual([])

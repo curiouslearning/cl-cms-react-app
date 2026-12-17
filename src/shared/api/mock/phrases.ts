@@ -97,8 +97,8 @@ export function mockSyllables(rt: MockRuntime): SyllablesApi {
       }),
     remove: (id) =>
       rt.call('editor', () => {
-        const record = findSyllable(rt.db, id)
-        refuseIfReferenced(rt.db, [{ type: 'syllable', id }], `Syllable "${record.text}"`)
+        findSyllable(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'syllable', id }], 'This syllable')
         rt.db.syllables = rt.db.syllables.filter((s) => s.id !== id)
       }),
     usages: (id) =>
@@ -162,8 +162,8 @@ export function mockSentences(rt: MockRuntime): SentencesApi {
       }),
     remove: (id) =>
       rt.call('editor', () => {
-        const record = findSentence(rt.db, id)
-        refuseIfReferenced(rt.db, [{ type: 'sentence', id }], `Sentence "${record.text}"`)
+        findSentence(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'sentence', id }], 'This sentence')
         rt.db.sentences = rt.db.sentences.filter((s) => s.id !== id)
       }),
     usages: (id) =>

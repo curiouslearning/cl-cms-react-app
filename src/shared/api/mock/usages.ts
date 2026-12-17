@@ -48,11 +48,14 @@ export function usagesOf(db: MockDb, targets: readonly Target[]): Usage[] {
   )
 }
 
-/** 409 `REFERENCED` (contract §7.2) when live content versions use any of `targets`: `what` names the item. */
+/**
+ * 409 `REFERENCED` (contract §7.2) when live content versions use any of `targets`: `what` names the item ("This
+ * word"), worded as the API's `ReferencedError`.
+ */
 export function refuseIfReferenced(db: MockDb, targets: readonly Target[], what: string): void {
   const contentCount = new Set(usagesOf(db, targets).map((u) => u.contentId)).size
   if (contentCount) {
-    throw new ApiError(`${what} is used by ${String(contentCount)} content${contentCount === 1 ? '' : 's'} and cannot be deleted`, 409, {
+    throw new ApiError(`${what} is used by ${String(contentCount)} content${contentCount === 1 ? '' : 's'}; see its usages`, 409, {
       code: 'REFERENCED',
       details: { contentCount },
     })

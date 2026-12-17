@@ -68,6 +68,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T010 Fix T001: the mock's `REFERENCE_TYPES_INVALID` messages are the API's two ("A reference must allow at least
   one kind", "The reference kind "<kind>" is listed more than once"), in `mock/schema/checks.ts`. Spec first in
   `checks.spec.ts`.
+- [X] T011 Fix T001: the mock's 409 `REFERENCED` message is the API's for every kind ("This <kind> is used by N
+  content(s); see its usages"), in `mock/usages.ts`, `mock/lexicon.ts` and `mock/phrases.ts`. Spec first in
+  `usages.spec.ts` (grapheme, sound, word, syllable and sentence).
 
 ## Dependencies
 
