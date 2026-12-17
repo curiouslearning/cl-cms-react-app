@@ -16,7 +16,7 @@ import { asReference, matchRefOptions, refKindsOf, type RefOption } from '../mod
 import { useCmsOptions } from './cmsOptionsContext'
 
 const NO_OPTIONS: readonly RefOption[] = []
-const KIND_WORDS: Readonly<Record<ReferenceKind, string>> = { grapheme: 'grapheme', word: 'word', sound: 'sound' }
+const KIND_WORDS: Readonly<Record<ReferenceKind, string>> = { grapheme: 'grapheme', word: 'word', sound: 'sound', syllable: 'syllable', sentence: 'sentence' }
 /** rjsf's own object field, for every object that is not a reference (always in rjsf's default registry). */
 const DefaultObjectField = getDefaultRegistry().fields['ObjectField']
 

@@ -7,10 +7,10 @@ import { contentHref } from './content-href'
 import { Muted } from './layout'
 import { RouterLink } from './link'
 
-const NAMES: Readonly<Record<string, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound' }
+const NAMES: Readonly<Record<string, string>> = { grapheme: 'the grapheme', word: 'the word', sound: 'a sound', syllable: 'the syllable', sentence: 'the sentence' }
 
 /**
- * Where a grapheme, sound or word is used (spec 013, US7; contract v5 §8.5): one entry per live content version (app,
+ * Where a grapheme, sound, word, syllable or sentence is used (spec 013, US7; contract v5 §8.5): one entry per live content version (app,
  * content, language, schema version and whether it is active), linked to the content, with the paths of its
  * references and what each names. Versions of inactive schema versions are listed too: they block deleting.
  */

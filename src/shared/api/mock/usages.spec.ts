@@ -53,4 +53,46 @@ describe('mock usages and delete guards (spec 013, contract v5 §8.5)', () => {
     ])
     expect(referencedCountOf(await caught(api.words.remove(cat)))).toBe(1)
   })
+
+  it('lists a syllable’s and a sentence’s usages and refuses their delete while a content references them (Git Issue 114)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const [syllable] = await api.syllables.list('en')
+    const [sentence] = await api.sentences.list('en')
+    if (!syllable || !sentence) throw new Error('no seed')
+    const definition = {
+      format: 'cms-definition/1',
+      schemaVersion: '1.0.0',
+      root: {
+        type: 'object',
+        fields: [
+          { key: 'Beat', required: true, node: { type: 'reference', to: ['syllable'] } },
+          { key: 'Line', required: true, node: { type: 'reference', to: ['syllable', 'sentence'] } },
+        ],
+      },
+      definitions: {},
+    } as const
+    const app = await api.apps.create({ name: 'Phrases game', url: 'https://games.example.org/phrases/', definition })
+    const content = await api.appContents.create(app.id, {
+      name: 'English phrases',
+      langCode: 'en',
+      data: { Beat: { type: 'syllable', id: syllable.id }, Line: { type: 'sentence', id: sentence.id } },
+    })
+    expect((await api.syllables.usages(syllable.id)).map((u) => [u.contentId, u.references])).toEqual([
+      [content.id, [{ path: '/Beat', type: 'syllable', id: syllable.id }]],
+    ])
+    expect((await api.sentences.usages(sentence.id)).map((u) => [u.appName, u.references])).toEqual([
+      ['Phrases game', [{ path: '/Line', type: 'sentence', id: sentence.id }]],
+    ])
+    expect((await api.library.asset(sentence.id)).usedBy.map((u) => u.appName)).toEqual(['Phrases game'])
+    expect((await api.library.usages(syllable.id)).map((u) => u.contentId)).toEqual([content.id])
+    const refused = await caught(api.syllables.remove(syllable.id))
+    expect(refused).toMatchObject({ status: 409, code: 'REFERENCED', message: 'Syllable "ca" is used by 1 content and cannot be deleted' })
+    expect(referencedCountOf(await caught(api.sentences.remove(sentence.id)))).toBe(1)
+    expect((await api.syllables.list('en')).map((s) => s.id)).toContain(syllable.id)
+    await api.appContents.remove(app.id, content.id)
+    await expect(api.syllables.usages(syllable.id)).resolves.toEqual([])
+    await api.syllables.remove(syllable.id)
+    await api.sentences.remove(sentence.id)
+    expect((await api.sentences.list('en')).map((s) => s.id)).not.toContain(sentence.id)
+  })
 })

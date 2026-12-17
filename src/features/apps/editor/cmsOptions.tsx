@@ -52,6 +52,8 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
         buildCatalog(graphemes, words, {
           sound: (graphemeId, soundId, version) => api.graphemes.soundAudioUrl(graphemeId, soundId, version),
           word: (wordId, version) => api.words.audioUrl(wordId, version),
+          syllable: (syllableId, version) => api.syllables.audioUrl(syllableId, version),
+          sentence: (sentenceId, version) => api.sentences.audioUrl(sentenceId, version),
         }),
       )
       cache.current.set(langCode, loading)

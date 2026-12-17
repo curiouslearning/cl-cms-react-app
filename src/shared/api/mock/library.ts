@@ -165,9 +165,9 @@ function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
             createdAt: s.createdAt,
             updatedAt: s.updatedAt,
           },
-          [],
+          [{ type: 'syllable', id: s.id }],
         ),
-        targets: [],
+        targets: [{ type: 'syllable', id: s.id }],
         audio: [s.audio],
       })
     }
@@ -225,9 +225,9 @@ function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
             createdAt: s.createdAt,
             updatedAt: s.updatedAt,
           },
-          [],
+          [{ type: 'sentence', id: s.id }],
         ),
-        targets: [],
+        targets: [{ type: 'sentence', id: s.id }],
         audio: [s.audio],
       })
     }

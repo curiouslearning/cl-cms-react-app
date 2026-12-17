@@ -1,11 +1,11 @@
 import type { Definition, DefinitionNode, Field, OutdatedReference, ReferenceKind, ValidationIssue } from '../../types'
-import type { GraphemeRecord, MockDb, SoundRecord, WordRecord } from '../db'
+import type { GraphemeRecord, MockDb, SentenceRecord, SoundRecord, SyllableRecord, WordRecord } from '../db'
 import { canonical } from './canonical'
 import { child, segments } from './pointer'
 
 /**
  * References in content documents (contract §2.8, §6, §9): collecting them by walking the definition and the document
- * together, the public projections of graphemes, words and sounds, the fingerprints that detect changes, the resolved
+ * together, the public projections of graphemes, words, sounds, syllables and sentences, the fingerprints that detect changes, the resolved
  * document stored on save, and the reasons a content's references are outdated.
  */
 
@@ -60,7 +60,15 @@ export interface PublicSound {
   readonly grapheme: { readonly id: string; readonly text: string }
 }
 
-export type Projection = PublicGrapheme | PublicWord | PublicSound
+/** A syllable or a sentence (`cms-syllable`, `cms-sentence`; Git Issue 114): its text and recording. */
+export interface PublicPhrase {
+  readonly type: 'syllable' | 'sentence'
+  readonly id: string
+  readonly text: string
+  readonly audioUrl: string | null
+}
+
+export type Projection = PublicGrapheme | PublicWord | PublicSound | PublicPhrase
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -134,6 +142,8 @@ const soundAudioPath = (s: SoundRecord) =>
   `/api/public/graphemes/${encodeURIComponent(s.graphemeId)}/sounds/${encodeURIComponent(s.id)}/audio`
 const wordAudioPath = (w: WordRecord) => `/api/public/words/${encodeURIComponent(w.id)}/audio`
 
+const phraseAudioPath = (type: PublicPhrase['type'], id: string) => `/api/public/${type === 'syllable' ? 'syllables' : 'sentences'}/${encodeURIComponent(id)}/audio`
+
 function phonemeOf(db: MockDb, sound: SoundRecord): PublicPhoneme {
   const phoneme = db.phonemes.find((p) => p.id === sound.phonemeId)
   return { label: phoneme?.label ?? '?', ipa: phoneme?.ipa ?? null }
@@ -169,6 +179,10 @@ export function projectSound(db: MockDb, sound: SoundRecord, grapheme: GraphemeR
   return { type: 'sound', id, phoneme, audioUrl, grapheme: { id: grapheme.id, text: grapheme.text } }
 }
 
+export function projectPhrase(type: PublicPhrase['type'], record: SyllableRecord | SentenceRecord, url: PublicUrl): PublicPhrase {
+  return { type, id: record.id, text: record.text, audioUrl: record.audio ? url(phraseAudioPath(type, record.id)) : null }
+}
+
 /** What a reference points at now: its projection, or why it cannot be resolved for a content in `langCode`. */
 export type Lookup =
   | { readonly status: 'ok'; readonly projection: Projection }
@@ -192,6 +206,14 @@ export function lookupReference(db: MockDb, ref: Pick<CollectedReference, 'type'
       const sound = db.sounds.find((s) => s.id === ref.id)
       const grapheme = sound && db.graphemes.find((g) => g.id === sound.graphemeId)
       return sound && grapheme ? ok(grapheme.languageCode, () => projectSound(db, sound, grapheme, url)) : { status: 'missing' }
+    }
+    case 'syllable': {
+      const syllable = db.syllables.find((s) => s.id === ref.id)
+      return syllable ? ok(syllable.languageCode, () => projectPhrase('syllable', syllable, url)) : { status: 'missing' }
+    }
+    case 'sentence': {
+      const sentence = db.sentences.find((s) => s.id === ref.id)
+      return sentence ? ok(sentence.languageCode, () => projectPhrase('sentence', sentence, url)) : { status: 'missing' }
     }
     default: {
       const unknown: never = ref.type

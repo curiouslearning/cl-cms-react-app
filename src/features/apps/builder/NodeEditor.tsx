@@ -21,7 +21,7 @@ import { changeType, CHOOSABLE_TYPES, replaceNode, TYPE_LABELS, type ChoosableTy
 import { Checks, NumberField, ScalarInput, TextField } from './inputs'
 
 const PICK_LABELS: Readonly<Record<PickFrom, string>> = { grapheme: 'Graphemes', word: 'Words', audio: 'Recordings' }
-const KIND_LABELS: Readonly<Record<ReferenceKind, string>> = { grapheme: 'Grapheme', word: 'Word', sound: 'Sound' }
+const KIND_LABELS: Readonly<Record<ReferenceKind, string>> = { grapheme: 'Grapheme', word: 'Word', sound: 'Sound', syllable: 'Syllable', sentence: 'Sentence' }
 const OPTION_TYPES = ['string', 'integer', 'number', 'boolean'] as const
 type OptionType = (typeof OPTION_TYPES)[number]
 const OPTION_LABELS: Readonly<Record<OptionType, string>> = { string: 'Text', integer: 'Whole number', number: 'Number', boolean: 'Yes / no' }

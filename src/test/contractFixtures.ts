@@ -333,6 +333,15 @@ export const appContentJson = {
   outdatedReferences: [],
 }
 
+/** A content whose sentence reference changed since it was resolved (Git Issue 114: the new kinds in outdated references). */
+export const outdatedSentenceContentJson = {
+  ...appContentJson,
+  referencesOutdated: true,
+  version: { ...contentVersionSummaryJson, hasReferences: true, resolvedAt: T },
+  resolvedAt: T,
+  outdatedReferences: [{ path: '/Line', type: 'sentence', id: '6f1c2a3b-0000-4000-8000-000000000901', reason: 'changed' }],
+}
+
 /** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
 export const schemaFetchFailedJson = {
   error: {

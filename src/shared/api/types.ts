@@ -814,12 +814,16 @@ export interface ContentPatch {
 
 // ── Schema definitions and versions (spec 013, contract v4 §2–§9) ────────────
 
-/** What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`. */
-export type ReferenceKind = 'grapheme' | 'word' | 'sound'
+/**
+ * What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`; syllables and sentences
+ * since Git Issue 114 (the API's spec 114). UI text is not a kind.
+ */
+export type ReferenceKind = 'grapheme' | 'word' | 'sound' | 'syllable' | 'sentence'
 /** Rows per page of the library's list: the contract's default `limit`, sent explicitly. */
 export const LIBRARY_PAGE_SIZE = 50
 
-export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+/** The canonical order (the API's `REFERENCE_KINDS`): compiled schemas, the builder and the picker follow it. */
+export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound', 'syllable', 'sentence']
 
 /** A free-text string's picker hint (contract §2.4, v3's `x-cms-source`). */
 export type PickFrom = 'grapheme' | 'word' | 'audio'

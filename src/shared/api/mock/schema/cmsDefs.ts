@@ -1,7 +1,8 @@
 /**
  * The reserved public definitions of contract §5.3, verbatim (key order included): the API compiler and ftm-cms emit
- * exactly this JSON, and `compile.spec.ts` checks it byte for byte against the contract. Do not edit by hand; copy the
- * contract's block instead.
+ * exactly this JSON, and `compile.spec.ts` checks it byte for byte against the contract. `cms-syllable` and
+ * `cms-sentence` are Git Issue 114's (`specs/114-reference-kinds/contracts/reference-kinds.md`, section 4). Do not edit
+ * by hand; copy the contract's block instead.
  */
 export const CMS_DEFS = {
   "cms-grapheme": {
@@ -263,6 +264,90 @@ export const CMS_DEFS = {
             ]
           }
         }
+      },
+      "audioUrl": {
+        "title": "Recording URL",
+        "description": "Absolute URL of the recording (a CMS public audio link), or null when there is no recording yet. The game plays nothing for null.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "cms-syllable": {
+    "title": "Syllable",
+    "description": "A syllable picked in the CMS, resolved when the content was saved: its text and recording. Open: the CMS may add keys; readers ignore unknown keys.",
+    "type": "object",
+    "required": [
+      "type",
+      "id",
+      "text",
+      "audioUrl"
+    ],
+    "properties": {
+      "type": {
+        "title": "Kind",
+        "enum": [
+          "syllable"
+        ]
+      },
+      "id": {
+        "title": "Syllable id",
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "text": {
+        "title": "Text",
+        "description": "The syllable, e.g. \"ka\".",
+        "type": "string",
+        "minLength": 1
+      },
+      "audioUrl": {
+        "title": "Recording URL",
+        "description": "Absolute URL of the recording (a CMS public audio link), or null when there is no recording yet. The game plays nothing for null.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "cms-sentence": {
+    "title": "Sentence",
+    "description": "A sentence picked in the CMS, resolved when the content was saved: its text and recording. Open: the CMS may add keys; readers ignore unknown keys.",
+    "type": "object",
+    "required": [
+      "type",
+      "id",
+      "text",
+      "audioUrl"
+    ],
+    "properties": {
+      "type": {
+        "title": "Kind",
+        "enum": [
+          "sentence"
+        ]
+      },
+      "id": {
+        "title": "Sentence id",
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      },
+      "text": {
+        "title": "Text",
+        "description": "The sentence, e.g. \"The cat sat.\".",
+        "type": "string",
+        "minLength": 1
       },
       "audioUrl": {
         "title": "Recording URL",

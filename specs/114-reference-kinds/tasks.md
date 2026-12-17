@@ -23,7 +23,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 1: Foundational (kinds, mock, contract, names, builder)
 
-- [ ] T001 [US1, US3] The two kinds in the client and the mock. Widening `ReferenceKind` reaches every map keyed by it,
+- [X] T001 [US1, US3] The two kinds in the client and the mock. Widening `ReferenceKind` reaches every map keyed by it,
   so one commit carries them all: `ReferenceKind` and `REFERENCE_KINDS` in `src/shared/api/types.ts`; `cms-syllable`
   and `cms-sentence` in `mock/schema/cmsDefs.ts` and the API's order of reserved definitions in
   `mock/schema/compile.ts`; projections and lookup in `mock/schema/references.ts`; usages and the `REFERENCED` delete

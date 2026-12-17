@@ -20,7 +20,7 @@ export const TYPE_LABELS: Readonly<Record<NodeType, string>> = {
   map: 'Map (any keys)',
   array: 'List',
   union: 'One of several types',
-  reference: 'Reference (grapheme, word, sound)',
+  reference: 'Reference (grapheme, word, sound, syllable, sentence)',
   ref: 'Named definition',
   raw: 'As-is fragment (imported)',
 }
