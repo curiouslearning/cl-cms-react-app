@@ -1,6 +1,6 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.18 (S16, S19 syllable and sentence references) · **Last updated:** 2026-12-17
+**Status:** v0.18 (S16, S19 syllable and sentence references) · **Last updated:** 2026-12-18
 **Trace targets:** PRD v0.16 (R-01 to R-51) · DEVSPEC v0.23 · TESTSPEC v0.24
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
@@ -832,6 +832,7 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | No schema | "This app has no schema yet: an admin has to build or import its first version before contents can be saved." |
 | Copy for another version | "The copy is valid for <v> and can be saved as is." or "The copy has <n> problems for <v>: fix them, then save." |
 | Reference field | One picker labelled by the field's title; groups "Graphemes", "Words", "Sounds", "Syllables", "Sentences" (those the field allows); help "Pick a <kinds> of the content’s language."; "Play <label>" for a chosen item with a recording; a stored item the language lacks: "Unknown <kind> <id>: the content’s language has no such item. Choose another." |
+| CMS items not ready | Reference pickers disabled. No language: the note "Choose the content language to pick the CMS’s items." Lists failed: the alert "Couldn't load the CMS's items: <message>." (plus " Fields with suggestions accept any text meanwhile." when the form has such fields) with "Retry". A language with none of the field's kinds: the open picker says "No options" |
 | Outdated references | A list "Outdated references" ("<Kind> <id> at <path>: <reason>.", the kind in words, Syllable and Sentence included) and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
 | Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded; opening one shows it read-only ("Live and served: the app receives it." etc.) with "Close" |
 
@@ -1372,3 +1373,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-16 — George Dzavashvili — S35's review (Git Issue #111, PR #38): no waiting-publish item while a publish runs, the app id in repeated link names, each count announced with its link, the Language cell as the row header; S7 no longer says `/` redirects to it.
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): S29's list is "All users", with a Status column ("Active" or "Deactivated" with the time), a deactivated user stays listed with "Reactivate", the "Add user" note says so, and AC4 changes and AC9 and AC10 are new; Reactivate asks for confirmation, focus returns to the row's action once, only if the admin has not moved on, a stale row (409, 404) reloads the list, and a reactivation sets "Added by" to the reactivating admin.
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): S16's "Can point at" and type label name the five kinds (AC4), S19's reference picker offers "Syllables" and "Sentences" and names them in outdated references (AC5).
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): S19 gains the "CMS items not ready" state (disabled pickers, the note and alert naming the CMS's items, the free-text clause only for fields with suggestions, "No options" for a language without the field's kinds).

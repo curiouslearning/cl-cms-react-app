@@ -78,6 +78,8 @@ task and seen failing, then pass on the task's tree.
   (no free-text promise for a references-only form) and Retry loads it. Tests only: the behaviour was already there.
 - [X] T014 DEVSPEC after the review: section 20.3 (the pickers wait for the lists; the note's wording) and section 27
   (the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's), change log, in `docs/specs/DEVSPEC.md`.
+- [X] T015 UISPEC after the review: S19's "CMS items not ready" state (the note and alert wording, "No options"),
+  change log, in `docs/specs/UISPEC.md`.
 
 ## Dependencies
 
