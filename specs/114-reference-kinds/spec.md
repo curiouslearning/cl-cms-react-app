@@ -51,9 +51,10 @@ are served by the API alone.
   kinds (`cmsRefs.ts`, `cmsSources.ts`, `compile.ts`) read `REFERENCE_KINDS`; the label maps are
   `Record<ReferenceKind, string>`, so TypeScript refuses a missing kind. `usage-list.tsx` is keyed by string and gets
   the two names explicitly, with a case.
-- Q: Is each task green alone? → A: Yes. T001 widens the kind and gives the mock everything it needs (compiler,
-  resolution, usages, delete guard) in one commit, so no commit accepts a kind it cannot resolve; T002 (builder) and
-  T003 (content form) then build on it.
+- Q: Is each task green alone? → A: Yes. Widening `ReferenceKind` reaches every map keyed by it (label maps, the
+  picker's options by kind), so T001 carries the kind, the mock (compiler, resolution, usages, delete guard), the names
+  and the picker's model in one commit; no commit accepts a kind it cannot resolve or name. T002 then loads the lists
+  in the content form.
 - Q: The contract snapshot (`src/test/contract/openapi-schemas.json`) still lists three kinds. → A: T001 refreshes it
   from the API's `develop` with the refresh script, and a fixture with a `sentence` outdated reference proves it.
 
