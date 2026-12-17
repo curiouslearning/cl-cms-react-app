@@ -37,7 +37,7 @@ result in its commit body.
   rows (11 layers with their Where cells, the mock's `schema/` sub-count, Total, `it.each`), the git messages. Tests
   first in `src/build/specDocsConfig.spec.ts`: the rows on a small repository, the block pattern with a type
   argument, every tracked spec file of this repository in exactly one layer.
-- [ ] T003 [US2] [US3] Entry `scripts/specs.mjs` and the npm scripts `specs:stamp`, `specs:check`. Tests first in
+- [X] T003 [US2] [US3] Entry `scripts/specs.mjs` and the npm scripts `specs:stamp`, `specs:check`. Tests first in
   `src/build/specsScript.spec.ts`, the entry spawned in temporary git repositories: usage, dry run, stamp then check,
   a wrong count, a malformed fragment, hand edits against a base (Status version, Status note, change log, in a
   document with and without a fragment), the old rule passing, an unknown base, `--require-stamped` (a fragment left,
