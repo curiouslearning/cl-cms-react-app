@@ -337,3 +337,63 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     })
   })
 })
+
+describe('two branches merged one after the other (Git Issue #137, User Story 4)', () => {
+  const merges: SpawnSyncReturns<string>[] = []
+
+  /** A branch from `develop` that changes one section of the DEVSPEC and the TESTSPEC, adds a spec file and fragments. */
+  function branch(name: string, line: string): void {
+    const issue = name.split('-')[0] ?? ''
+    git(['checkout', '-q', '-b', name, 'develop'])
+    for (const document of ['DEVSPEC', 'TESTSPEC'] as const) {
+      write(doc(document), read(doc(document)).replace(line, `${line} Issue ${issue} changed it.`))
+      write(fragment(`${issue}-${document.toLowerCase()}.md`), `- A Person — Issue ${issue} changes the line "${line}".\n`)
+    }
+    write(`src/features/b${issue}/components/B.spec.tsx`, "it('b', () => {})\n")
+    write(fragment(`${issue}-testspec-7.md`), `**The full gates of issue ${issue}.** All pass.\n`)
+    git(['add', '-A'])
+    git(['commit', '-q', '-m', `issue ${issue}`])
+  }
+
+  /** As the rules say: merge `develop` into the branch, stamp in its last commit, then a merge commit into `develop`. */
+  function mergeInTurn(name: string, date: string): void {
+    git(['checkout', '-q', name])
+    merges.push(spawnSync('git', ['merge', '-q', '--no-edit', 'develop'], { cwd: root, encoding: 'utf8', env }))
+    expect(specs(`stamp --date ${date}`).status).toBe(0)
+    git(['add', '-A'])
+    git(['commit', '-q', '-m', `docs: stamp the spec documents (${name})`])
+    git(['checkout', '-q', 'develop'])
+    merges.push(spawnSync('git', ['merge', '-q', '--no-ff', '--no-edit', name], { cwd: root, encoding: 'utf8', env }))
+  }
+
+  it('merges with no conflict, each document two versions up with both lines, both section 7 entries and both files counted', () => {
+    commit('develop')
+    branch('150-one', 'Section 1 says what the app is.')
+    branch('151-two', 'Section 2 says nothing yet.')
+    mergeInTurn('150-one', '2026-12-18')
+    mergeInTurn('151-two', '2026-12-19')
+
+    // Git may print "Auto-merging <file>" (a clean three-way merge of a file both sides changed); never "CONFLICT".
+    expect(merges.map((merge) => [merge.status, /CONFLICT/.test(`${merge.stdout}${merge.stderr}`)])).toEqual(merges.map(() => [0, false]))
+    expect(git(['status', '--porcelain']).stdout).toBe('')
+    const devspec = read(doc('DEVSPEC'))
+    const testspec = read(doc('TESTSPEC'))
+    expect(devspec).toContain('**Status:** v0.25 (Git Issue #151) · **Last updated:** 2026-12-19\n')
+    expect(testspec).toContain('**Status:** v0.26 (Git Issue #151) · **Last updated:** 2026-12-19\n')
+    expect(devspec).toContain(
+      '- 2026-12-18 — A Person — Issue 150 changes the line "Section 1 says what the app is.".\n- 2026-12-19 — A Person — Issue 151 changes the line "Section 2 says nothing yet.".',
+    )
+    for (const text of [devspec, testspec]) {
+      expect(text).toContain('Section 1 says what the app is. Issue 150 changed it.')
+      expect(text).toContain('Section 2 says nothing yet. Issue 151 changed it.')
+    }
+    expect(testspec).toContain(
+      '## 7. Current pass count\n\n**The full gates of issue 151, 2026-12-19.** All pass.\n\n**The full gates of issue 150, 2026-12-18.** All pass.\n\n**An earlier run, 2026-12-17.** All pass.',
+    )
+    expect(testspec).toContain('| **Total** | | **4** | **5** |')
+    expect(devspec).toContain('**Trace targets:** PRD v0.16 · UISPEC v0.18 · TESTSPEC v0.26')
+    expect(read(doc('PRD'))).toContain('**Trace targets:** DEVSPEC v0.23 · UISPEC v0.18 · TESTSPEC v0.24')
+    expect(readdirSync(file('docs/specs/changes'))).toEqual([])
+    expect(specs('check --require-stamped')).toEqual({ status: 0, output: expect.stringContaining('spec documents: ok') as unknown })
+  })
+})

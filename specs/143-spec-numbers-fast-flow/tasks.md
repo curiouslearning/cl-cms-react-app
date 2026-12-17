@@ -43,7 +43,7 @@ result in its commit body.
   document with and without a fragment), the old rule passing, an unknown base, `--require-stamped` (a fragment left,
   counts with a fragment pending, the README alone), another issue's fragment and `--all`, a branch name with no
   issue, git missing, git seeing no repository, the UTC date, an untracked spec file not counted, the npm scripts.
-- [ ] T004 [US4] Two branches that each change the DEVSPEC and TESTSPEC bodies, add a spec file and fragments with a
+- [X] T004 [US4] Two branches that each change the DEVSPEC and TESTSPEC bodies, add a spec file and fragments with a
   section 7 entry merge one after the other with no conflict (`src/build/specsScript.spec.ts`).
 - [ ] T005 [US5] CI: the `verify` job checks the spec documents before `npm run verify`, against the base, with
   `--require-stamped` into `main` and on a push to `main` (`.github/workflows/ci.yml`); test first in
