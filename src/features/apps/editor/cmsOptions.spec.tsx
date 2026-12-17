@@ -123,7 +123,7 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     const graphemes = jest.spyOn(api.graphemes, 'list').mockRejectedValueOnce(new Error('Graphemes unavailable'))
     const words = jest.spyOn(api.words, 'list')
     render(<Tree api={api} langCode="en" />)
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the CMS's graphemes and words: Graphemes unavailable.")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the CMS's items: Graphemes unavailable.")
     expect(options()[0]).toHaveTextContent('error')
     expect(words).toHaveBeenCalledTimes(1)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -168,7 +168,7 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     const { graphemes } = setup({ langCode: '' })
     expect(options()[0]).toHaveTextContent('no-language')
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Choose the content language to pick graphemes, words and recordings from the CMS.',
+      'Choose the content language to pick the CMS’s items.',
     )
     expect(graphemes).not.toHaveBeenCalled()
   })
@@ -179,7 +179,7 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     const { container } = render(<Tree api={api} langCode="en" />)
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(
-      "Couldn't load the CMS's graphemes and words: Server unavailable. The fields accept any text meanwhile.",
+      "Couldn't load the CMS's items: Server unavailable. Fields with suggestions accept any text meanwhile.",
     )
     expect(options()[0]).toHaveTextContent('error')
     expect(await axe(container)).toHaveNoViolations()
@@ -187,6 +187,15 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     expect(await screen.findByText(/^ready: a,/)).toBeInTheDocument()
     expect(list).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('promises no free text when only reference fields wait for the lists: they stay disabled (review of #114)', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(api.graphemes, 'list').mockRejectedValueOnce(new Error('Server unavailable'))
+    const refsOnly: JsonObject = { type: 'object', properties: { Letter: { type: 'object', 'x-cms-ref': ['grapheme'] } } }
+    render(<Tree api={api} langCode="en" schema={refsOnly} />)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/^Couldn't load the CMS's items: Server unavailable\.$/)
   })
 
   it('builds preview addresses from the API’s own audio addresses', async () => {

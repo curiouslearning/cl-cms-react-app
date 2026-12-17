@@ -37,7 +37,8 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
   // Git Issue 114: syllables and sentences only for a reference that allows them.
   const needsSyllables = refs.has('syllable')
   const needsSentences = refs.has('sentence')
-  const enabled = (used.size > 0 && !readOnly) || refs.size > 0
+  const freeText = used.size > 0 && !readOnly
+  const enabled = freeText || refs.size > 0
   // Per editor, so the lists are as fresh as the page (and don't outlive the signed-in user).
   const cache = useRef(new Map<string, Promise<CmsCatalog>>())
   const [settled, setSettled] = useState<{ readonly langCode: string; readonly outcome: Outcome } | null>(null)
@@ -85,8 +86,8 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
     const { outcome } = settled
     return outcome.ok
       ? { status: 'ready', catalog: outcome.catalog }
-      : { status: 'error', message: outcome.message, retry: () => setAttempt((n) => n + 1) }
-  }, [enabled, langCode, settled])
+      : { status: 'error', message: outcome.message, retry: () => setAttempt((n) => n + 1), freeText }
+  }, [enabled, freeText, langCode, settled])
 
   return <CmsOptionsContext value={state}>{children}</CmsOptionsContext>
 }
@@ -102,14 +103,14 @@ export function CmsOptionsNote() {
     case 'no-language':
       return (
         <Box role="note" sx={{ mb: 1 }}>
-          <Muted>Choose the content language to pick graphemes, words and recordings from the CMS.</Muted>
+          <Muted>Choose the content language to pick the CMS’s items.</Muted>
         </Box>
       )
     case 'error':
       return (
         <Box sx={{ mb: 1, display: 'grid', gap: 1, justifyItems: 'start' }}>
           <Notice tone="error" role="alert">
-            Couldn't load the CMS's graphemes and words: {state.message}. The fields accept any text meanwhile.
+            Couldn't load the CMS's items: {state.message}.{state.freeText ? ' Fields with suggestions accept any text meanwhile.' : ''}
           </Notice>
           <Button type="button" variant="outline" size="sm" onClick={state.retry}>
             Retry

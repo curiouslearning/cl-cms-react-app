@@ -60,6 +60,12 @@ task and seen failing, then pass on the task's tree.
 - [X] T008 Test plan: `specs/114-reference-kinds/test-plan.md` from `.specify/templates/test-plan-template.md` with the
   traceability matrix and the gate results.
 
+## Phase 4: Independent review (APPROVE WITH NITS, head `25d5837`; one commit each)
+
+- [X] T009 Fix T002: the form's note names "the CMS's items", not only graphemes and words, and says "Fields with
+  suggestions accept any text meanwhile" only when the form has such fields (reference fields stay disabled until the
+  lists load), in `editor/cmsOptions.tsx` and `editor/cmsOptionsContext.ts`. Specs first in `cmsOptions.spec.tsx`.
+
 ## Dependencies
 
 T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify).

@@ -9,7 +9,8 @@ export type CmsOptionsState =
   | { readonly status: 'no-language' }
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly catalog: CmsCatalog }
-  | { readonly status: 'error'; readonly message: string; readonly retry: () => void }
+  /** `freeText`: the form has fields with suggestions, which take any text meanwhile (reference fields wait). */
+  | { readonly status: 'error'; readonly message: string; readonly retry: () => void; readonly freeText: boolean }
 
 export const OFF: CmsOptionsState = { status: 'off' }
 export const NO_LANGUAGE: CmsOptionsState = { status: 'no-language' }
