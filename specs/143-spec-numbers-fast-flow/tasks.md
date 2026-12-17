@@ -27,7 +27,7 @@ result in its commit body.
 
 ## Phase 1: The spec-documents script (#137)
 
-- [ ] T001 [US1] [US2] [US3] Engine `src/build/specDocs.ts` (no imports): fragments read and refused (name, document,
+- [X] T001 [US1] [US2] [US3] Engine `src/build/specDocs.ts` (no imports): fragments read and refused (name, document,
   empty, line form, date, CRLF, `?`), section 7 entries, the stamp (next version, Status note, the date it is given,
   change log in issue order, trace targets, only documents with a fragment, counts refused without a TESTSPEC
   fragment, another issue's fragments refused, idempotent, nothing written on a problem), the check (counts unless a
