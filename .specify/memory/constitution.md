@@ -1,5 +1,60 @@
 <!--
 Sync Impact Report
+- Version change: 4.4.0 → 4.5.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
+- Modified principles:
+  - VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE): item 2 now reads "An independent review of every
+    branch before its pull request into `develop` is opened (so before it merges)" (was: "of every pull request
+    before it merges into `develop`"); the rest of the principle is unchanged. A person (George Dzavashvili)
+    approved this rewording on 2026-12-17. The guarantee is unchanged: nothing merges unreviewed. Still MINOR under
+    Governance: the principle is not redefined in a backward-incompatible way.
+  - IV. Green Build & Tests (NON-NEGOTIABLE): in fast mode the full run happens at the end of the branch, before the
+    review, and again after the review's last fix, before the push; one run is enough when the review has no findings
+    (was: once at the end of the branch, before the pull request is opened). The rest of the principle is unchanged.
+    A person (George Dzavashvili) approved this rewording on 2026-12-17. The guarantee is kept: nothing is pushed
+    without a full run. Still MINOR under Governance.
+- Added sections: none (Development Workflow gains the paragraphs Each issue names its workflow, CMS release workflow,
+  Every part is releasable and Exploration workflow; Order of work becomes CMS flow, nine steps ending at the merge
+  into `develop`; the `main` paragraph is folded into the CMS release workflow)
+- Removed sections: none
+- Other changes: Development Workflow step 5 (independent review) reviews the branch locally once its full gates pass,
+  before it is pushed; the pull request description lists the findings and the commits that fixed them; the branch is
+  pushed once. The feature map card says merged, waiting for release, at the merge into `develop`. The pull request
+  from `develop` into `main` is opened once each working day, carries several issues, and closes them at the merge.
+- Templates: tasks-template.md, spec-template.md, plan-template.md, checklist-template.md, test-plan-template.md ✅ no
+  change needed (none states the order of work or the release)
+- Runtime guidance: AGENTS.md ✅ updated (§1) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ no change needed (it
+  says only that pull requests target `develop` and only `develop` is merged into `main`) · CHANGELOG.md ✅ updated ·
+  docs/specs/TESTSPEC.md ✅ updated (section 6, v0.23)
+- Migration: none needed (process rules only; no code changes).
+- Reason: issue curiouslearning/cl-cms-express-api#136: review before the pull request, and a daily release workflow.
+- Deferred TODOs: none
+- Review fixes (same version, after the independent review of the #136 branch):
+  - A merge into `main` does not deploy directly: it publishes the image and opens a pin pull request on
+    cl-cms-infra-tofu, whose merge deploys the live (test) server (docs/deploy.md).
+  - "Pushed once" means once rather than before and after the review, not a ban on later pushes: findings from the
+    person's review become task commits, join the description's list and are pushed together.
+  - Fast mode (Living Specs): `verify` runs before the review and again after its last fix, before the push (one run
+    when the review has no findings).
+  - The release no longer waits for "`develop` is green", which cannot be checked (CI does not run on pushes to
+    `develop`); its checks run in step 2.
+  - At most one release pull request per repo is open at a time; on no, it is closed with the reason and the next
+    working day starts again.
+  - AGENTS.md's "the only required human stop" is scoped to the CMS flow; the release and exploration workflows each
+    have their own human decision. This constitution has no such sentence.
+  - Nits: the issue body names its workflow; small changes follow the CMS flow without the Spec Kit steps; the
+    release pull request lists its issues as `Closes curiouslearning/cl-cms-express-api#n` lines, so they close on the
+    merge into `main`, the default branch.
+  - Who starts a release (decided by the user on 2026-12-17): only the person, when they ask; no agent opens a release
+    pull request on its own. The session says, at most once a working day, when `develop` has merged work since the
+    last release and no hold is recorded, and waits.
+  - Two repos (decided by the user on 2026-12-17): each repo releases on its own; when a web change needs an unreleased
+    API change, the API releases first, or the hold is written on the feature map.
+
+Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
+-->
+
+<!--
+Sync Impact Report (4.4.0, kept for history)
 - Version change: 4.3.0 → 4.4.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
 - Modified principles:
   - II. Feature-Driven Architecture: the folder tree puts hooks in `components/` and says `model/` is pure TypeScript
@@ -248,8 +303,8 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
 A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
-Spec Kit", each commit runs a narrower set and the full run happens once at the end of the branch, before its pull
-request is opened):
+Spec Kit", each commit runs a narrower set and the full run happens at the end of the branch, before the review, and
+again after the review's last fix, before the push; when the review has no findings, one run is enough):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
@@ -316,8 +371,8 @@ request is opened):
   from the living documents and the feature's spec. Agents MUST NOT invent product decisions to avoid stopping.
 - Reviewability comes from three things, and all three are required:
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
-  2. **An independent review of every pull request** before it merges into `develop`: a reviewer separate from the
-     author, started by the session that started the work, checks every acceptance criterion against the code and
+  2. **An independent review of every branch** before its pull request into `develop` is opened (so before it
+     merges): a reviewer separate from the author, started by the session that started the work, checks every acceptance criterion against the code and
      tests and re-runs the quality gates (Principle IV). Each finding becomes a task with its own commit on the same
      branch.
   3. **Human review of the PR or branch before it merges.** Nothing merges without it.
@@ -360,11 +415,41 @@ Principle IX.
 
 ## Development Workflow & Quality Gates
 
-**Order of work.** Roadmap feature → GitHub issue → read the four living documents → Spec Kit plan → Spec Kit
-implement → update the living documents → pull request into `develop` → review, then merge → pull request from
-`develop` into `main` → feature map updated. The issue is assigned when work starts and closes when the work is on
-`main`. The feature map is updated at every merge. The agent asks the user when it cannot reach the roadmap or the
-feature map.
+**Each issue names its workflow** in the issue body before work starts: the CMS flow for code that ships, the
+exploration workflow for a question.
+
+**CMS flow (order of work).** Nine steps, ending at the merge into `develop`: roadmap feature → GitHub issue → read the
+four living documents → Spec Kit plan → Spec Kit implement → update the living documents → review and fix → pull
+request into `develop` → merge. The issue is assigned when work starts. The feature map is updated at the merge: the
+card says merged, waiting for release. The agent asks the user when it cannot reach the roadmap or the feature map.
+Small changes follow the CMS flow without the Spec Kit steps.
+
+**CMS release workflow.** Five steps, meant to run once each working day. A release starts only when the person asks
+for it: no agent opens a release pull request on its own. When `develop` has merged work since the last release and no
+hold is recorded, the session says so, at most once a working day, and waits. Step 2 is where the release's checks run:
+
+1. Open a pull request from `develop` into `main` that lists the issues it carries as
+   `Closes curiouslearning/cl-cms-express-api#n` lines.
+2. It gets a light final review, and CI runs again.
+3. A person says yes or no. No is a valid answer: on no, the pull request is closed with the reason, and the next
+   working day starts again.
+4. It merges into `main` with a merge commit. This publishes the image and opens a pin pull request on
+   cl-cms-infra-tofu; when that pull request merges, the live (test) server is deployed. Then someone confirms the pin
+   pull request merged and the server came up.
+5. The carried issues close on the merge into `main`, through their `Closes` lines (`main` is the default branch), and
+   the feature map is updated.
+
+An issue closes only when its work is on `main`. At most one release pull request per repo is open at a time. Each
+repo releases on its own. When a web change needs an unreleased API change, the API releases first, or the hold is
+written on the feature map.
+
+**Every part is releasable.** A multi-part issue is split only into parts that are each safe to release alone. When
+that is not possible, the hold and its reason are written on the feature map, and no release opens until it lifts.
+
+**Exploration workflow.** Six steps, for an issue that asks a question and ships no code: question → investigate
+(reads and measures only) → findings → check by a second agent → a person decides (choosing nothing is valid) → record
+(the findings on the issue, one new issue per chosen option, the feature map, then the issue is closed). No branch, no
+feature folder, no code change.
 
 **Branches.** A work branch is cut from `develop`, in its own git worktree, and named `<issue number>-<short-name>`.
 Spec Kit creates no branch and assumes the main checkout, so the branch and its worktree are made first and Spec Kit
@@ -386,10 +471,14 @@ commits only; no squash, no rebase.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
    Finish with `npm run verify`. Implementation may start as soon as tasks (and analyze, if run) are done; no human
    review stop is required (Principle VIII).
-5. **Independent review**: before a pull request merges into `develop`, a reviewer separate from the author, started
-   by the session that started the work, checks that every acceptance criterion in `spec.md` is met and has a test
-   case, re-runs `npm run verify`, and reports any gap. Each finding becomes a task with its own commit on the same
-   branch.
+5. **Independent review**: once the branch's full gates pass, and before it is pushed and its pull request into
+   `develop` is opened, a reviewer separate from the author, started by the session that started the work, reviews the
+   branch locally: it checks that every acceptance criterion in `spec.md` is met and has a test case, re-runs
+   `npm run verify`, and reports any gap. Each finding becomes a task with its own commit on the same branch. The pull
+   request description lists the findings and the commits that fixed them. Then the branch is pushed, once rather
+   than before and after the review, and CI runs. Findings from the person's review of the pull request (step 6)
+   also become tasks with their own commits on the same branch, are added to the description's list, and are pushed
+   together.
 6. **Review**: a human reviews the PR or branch before it merges, checking that feature boundaries are respected,
    that no strictness was relaxed, that every acceptance criterion has a test case, that each commit maps to exactly
    one task, and that `test-plan.md` and `CHANGELOG.md` are up to date.
@@ -397,9 +486,6 @@ commits only; no squash, no rebase.
 **CI on every pull request.** CI runs on pull requests into `develop` as well as into `main`. A pull request merges
 only when its checks (`verify`, `ci-scripts`, `workflows`, `image`) are green on its head. This is a rule people
 follow: GitHub does not enforce it on either branch. Nothing is published or deployed from `develop`.
-
-**`main`.** The pull request from `develop` into `main` gets a light final review and runs CI again. It merges only
-when the checks are green and a person says so.
 
 **Merging several branches.** One at a time: merge `develop` into the branch, resolve the living documents by keeping
 both sides (the higher version, every change-log line), let CI run again, then merge.
@@ -491,7 +577,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   issue has one folder per repository. Folders up to `025` were numbered in sequence.
 - **Fast mode.** Used only when the user asks for it for the work at hand. Before each commit: lint, typecheck and
   the spec files for the files the commit touches, with the line `Gates (fast mode): <what was run>` in the commit
-  body. `npm run verify` runs once at the end of the branch, before its pull request is opened. A commit that changes
+  body. `npm run verify` runs at the end of the branch, before the review, and again after the review's last fix,
+  before the push; when the review has no findings, one run is enough. A commit that changes
   only documents runs lint and the tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds. Without that
   instruction, `npm run verify` passes locally before every commit.
 - **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example
@@ -511,4 +598,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.4.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-14
+**Version**: 4.5.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-17
