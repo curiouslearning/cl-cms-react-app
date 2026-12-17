@@ -263,6 +263,27 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
       expect(graphemeOnly.sentences).not.toHaveBeenCalled()
     })
 
+    it.each(['syllables', 'sentences'] as const)('says when the %s list can’t be loaded, and Retry loads it (review of #114)', async (list) => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const failing = jest.spyOn(api[list], 'list').mockRejectedValueOnce(new Error('Server unavailable'))
+      render(
+        <ThemeProvider theme={theme}>
+          <ApiProvider api={api}>
+            <CmsOptionsProvider schema={refSchema(['syllable', 'sentence'])} langCode="en">
+              <CmsOptionsNote />
+              <Refs kinds={['syllable', 'sentence']} />
+            </CmsOptionsProvider>
+          </ApiProvider>
+        </ThemeProvider>,
+      )
+      expect(await screen.findByRole('alert')).toHaveTextContent(/^Couldn't load the CMS's items: Server unavailable\.$/)
+      expect(screen.getByRole('status', { name: 'Refs' })).toHaveTextContent('error')
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findByText(/^ready: Syllables\/ca/)).toBeInTheDocument()
+      expect(failing).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
     it('gives a recorded syllable the CMS’s own audio address as its preview', async () => {
       const { api } = createMockApi({ signedInAs: 'user' })
       const [ca] = await api.syllables.list('en')

@@ -223,6 +223,24 @@ describe('CmsRefField: syllables and sentences (Git Issue 114)', () => {
     expect(screen.queryByRole('combobox', { name: 'Line' })).not.toBeInTheDocument()
   })
 
+  it('shows "No options" for a language with no syllables or sentences, and writes nothing (review of #114)', async () => {
+    setup({
+      prepare: (mock) => {
+        mock.controls.db.syllables = mock.controls.db.syllables.filter((s) => s.languageCode !== 'en')
+        mock.controls.db.sentences = mock.controls.db.sentences.filter((s) => s.languageCode !== 'en')
+      },
+    })
+    const line = await picker('Line')
+    await userEvent.click(line)
+    expect(await screen.findByText('No options')).toBeInTheDocument()
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    expect(screen.getByText('Pick a syllable or sentence of the content’s language.')).toBeInTheDocument()
+    await userEvent.type(line, 'ca')
+    await userEvent.tab()
+    expect(latest).not.toHaveProperty('Line')
+    expect(line).toHaveValue('')
+  })
+
   it('has no accessibility violations, with the syllables and sentences open', async () => {
     const { container } = setup()
     await userEvent.click(await picker('Line'))

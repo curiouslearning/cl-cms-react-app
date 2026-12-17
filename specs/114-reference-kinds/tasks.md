@@ -73,6 +73,9 @@ task and seen failing, then pass on the task's tree.
   `usages.spec.ts` (grapheme, sound, word, syllable and sentence).
 - [X] T012 Fix T001: `editor/CmsRefField.tsx`'s doc comment names the five kinds and says a chosen syllable or
   sentence with a recording plays too. Comment only: no behaviour, so no new spec; `CmsRefField.spec.tsx` still passes.
+- [X] T013 Fix T002: the two missing specs. `CmsRefField.spec.tsx`: a language with no syllables or sentences shows
+  "No options" and writes nothing; `cmsOptions.spec.tsx`: a failed syllables or sentences list shows the error note
+  (no free-text promise for a references-only form) and Retry loads it. Tests only: the behaviour was already there.
 
 ## Dependencies
 
