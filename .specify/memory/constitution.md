@@ -1,9 +1,12 @@
 <!--
 Sync Impact Report
 - Version change: 4.4.0 → 4.5.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
-- Modified principles: none. VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE) is kept as written: its
-  "independent review of every pull request before it merges into `develop`" still holds, as the review now happens
-  on the branch before its pull request is opened, which is before the merge.
+- Modified principles:
+  - VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE): item 2 now reads "An independent review of every
+    branch before its pull request into `develop` is opened (so before it merges)" (was: "of every pull request
+    before it merges into `develop`"); the rest of the principle is unchanged. A person (George Dzavashvili)
+    approved this rewording on 2026-12-17. The guarantee is unchanged: nothing merges unreviewed. Still MINOR under
+    Governance: the principle is not redefined in a backward-incompatible way.
 - Added sections: none (Development Workflow gains the paragraphs Each issue names its workflow, CMS release workflow,
   Every part is releasable and Exploration workflow; Order of work becomes CMS flow, nine steps ending at the merge
   into `develop`; the `main` paragraph is folded into the CMS release workflow)
@@ -358,8 +361,8 @@ request is opened):
   from the living documents and the feature's spec. Agents MUST NOT invent product decisions to avoid stopping.
 - Reviewability comes from three things, and all three are required:
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
-  2. **An independent review of every pull request** before it merges into `develop`: a reviewer separate from the
-     author, started by the session that started the work, checks every acceptance criterion against the code and
+  2. **An independent review of every branch** before its pull request into `develop` is opened (so before it
+     merges): a reviewer separate from the author, started by the session that started the work, checks every acceptance criterion against the code and
      tests and re-runs the quality gates (Principle IV). Each finding becomes a task with its own commit on the same
      branch.
   3. **Human review of the PR or branch before it merges.** Nothing merges without it.
