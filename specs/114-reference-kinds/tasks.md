@@ -65,6 +65,9 @@ task and seen failing, then pass on the task's tree.
 - [X] T009 Fix T002: the form's note names "the CMS's items", not only graphemes and words, and says "Fields with
   suggestions accept any text meanwhile" only when the form has such fields (reference fields stay disabled until the
   lists load), in `editor/cmsOptions.tsx` and `editor/cmsOptionsContext.ts`. Specs first in `cmsOptions.spec.tsx`.
+- [X] T010 Fix T001: the mock's `REFERENCE_TYPES_INVALID` messages are the API's two ("A reference must allow at least
+  one kind", "The reference kind "<kind>" is listed more than once"), in `mock/schema/checks.ts`. Spec first in
+  `checks.spec.ts`.
 
 ## Dependencies
 
