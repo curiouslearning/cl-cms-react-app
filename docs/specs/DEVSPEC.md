@@ -996,21 +996,22 @@ editor; the sidebar leaves the same way.
 |---|---|
 | `npm run dev` | Vite dev server on 5712 with the `/api` and `/health` proxy |
 | `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
-| `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
+| `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates: CI's `verify` job, the branch's one full run; locally in the release check and in full local mode; each commit runs fast mode, TESTSPEC section 6) |
 | `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
 | `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Home loads, no uncaught errors. Not part of `verify` |
+| `npm run specs:stamp`, `specs:check` | `scripts/specs.mjs` (section 30.4) |
 | `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`. `test:coverage` (what `verify` runs) fails below 80% statements, branches, functions or lines; spec files and test helpers (`src/test/`, any `test/` folder, `testHosts.tsx`) are not counted |
 
 ### 30.2 CI (`.github/workflows/ci.yml`)
 
 On pull requests into `main` or `develop` and pushes to `main`; workflow permissions `{}`; Node `22.23.3`. A pull request
 into `develop` runs the same checks as one into `main`. The four checks must be green before a merge into `main` or
-`develop` (constitution, fast mode; Git Issue #38); GitHub does not enforce it on either branch today. No image is published and no deploy is
+`develop` (constitution, "CI on every pull request"; Git Issue #38), and CI is the branch's one full run (Git Issue #143); GitHub does not enforce it on either branch today. No image is published and no deploy is
 requested from a pull request or from `develop`.
 
 | Job | Runs | When |
 |---|---|---|
-| `verify` | `npm ci`, `npm run verify` | always (required) |
+| `verify` | `npm ci`, `npm run specs:check` (section 30.4), `npm run verify` | always (required) |
 | `ci-scripts` | `bash -n` and shellcheck on `scripts/ci/*.sh`, `scripts/ci/test-ci.sh`, `build.sh test` and `build.sh prod` | always (required) |
 | `workflows` | actionlint, zizmor | always (required) |
 | `image` | `docker build --build-arg BUILD_MODE=cms-test`, not pushed | always (required) |
@@ -1039,6 +1040,31 @@ On the test VM an edge Caddy terminates TLS, sends `/api/*` to the API container
 container, so the app and the API share one origin (session cookie first-party, no CORS, previews framable under
 `frame-ancestors 'self'`). The prod build file still names a separate API origin; prod is not deployed.
 `docs/deploy.md` is the operator guide.
+
+### 30.4 Spec documents' numbers (Git Issue #137)
+
+A branch does not edit a living document's `**Status:**` version, `**Last updated:**` date, `**Trace targets:**`,
+change log, the TESTSPEC's section 3 counts or its section 7. It writes its change-log lines as fragments in
+`docs/specs/changes/` (`<issue>-<prd|devspec|uispec|testspec>.md`, lines `- <author> — <sentence>.`; a section 7
+entry `<issue>-testspec-7.md`, `**<title>.** <text>`; format in that folder's `README.md`). `scripts/specs.mjs` runs,
+by Node's type stripping, `src/build/specDocs.ts` (the engine, no imports, the API's `specs` engine without its
+scenario tables) with this repository's settings in `src/build/specDocsConfig.ts`:
+
+- **`npm run specs:stamp`**, in the branch's last commit after merging `develop`: each document with fragments gets
+  the next minor version, today's date in UTC (`--date` to set it), the fragments' lines in its change log and its
+  section 7 entries at the top of section 7, dated; every document's trace targets follow the versions; the TESTSPEC's
+  section 3 table is rewritten from the files git tracks; the fragments are removed. It takes only the fragments of the
+  issue the branch name starts with and refuses others unless `--all`; `--dry-run` prints the changes.
+- **`npm run specs:check`**: fails on a malformed fragment, on section 3 counts that differ from the code (unless a
+  TESTSPEC fragment is pending), with `--base <ref>` and a fragment on the branch on a Status line or change log edited
+  by hand, and with `--require-stamped` on any fragment left. CI's `verify` passes `--base` the pull request's base,
+  and `--require-stamped` into `main` and on a push to `main`.
+- **What it counts** (section 3 of the TESTSPEC): per layer, the tracked `*.spec.ts(x)` files and their `it(`/`test(`
+  blocks (`it.each`/`test.each` counted once each, as written), the Total, and the number of `.each` blocks. The mock
+  layer's file count in its Where cell is computed too. The per-section counts (sections 8 onwards) stay by hand: their
+  cells carry notes and inline counts no pattern can read.
+- Git is needed (`git ls-files`, `git show`); without it, or when git sees no repository (a worktree's `.git` outside
+  a container's mount), the script says how to fix it (`env.README.md` section 5).
 
 ## 31. Out of scope
 

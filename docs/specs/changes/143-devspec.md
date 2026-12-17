@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 30 adds `npm run specs:stamp` and `specs:check` (new 30.4: change-log fragments, numbers set at merge, what the script counts), CI's `verify` runs `specs:check` first, and `verify` is the branch's one full run in CI (Git Issues #137 and #143).

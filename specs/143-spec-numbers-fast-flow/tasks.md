@@ -67,7 +67,7 @@ result in its commit body.
 
 ## Phase 3: Living documents and close
 
-- [ ] T011 DEVSPEC: section 30 (scripts, CI, a new 30.4 "Spec documents' numbers"), fragment
+- [X] T011 DEVSPEC: section 30 (scripts, CI, a new 30.4 "Spec documents' numbers"), fragment
   `docs/specs/changes/143-devspec.md`.
 - [ ] T012 TESTSPEC: sections 2 to 6, 11 and 12 (commands, CI, passing, the new spec files, the layer label and the
   `it.each` row in section 3), fragment `docs/specs/changes/143-testspec.md`; counts left to the stamp.
