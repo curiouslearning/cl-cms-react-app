@@ -10,7 +10,7 @@ PRD.md (the same ids as the product PRD in `cl-cms-express-api/docs/specs/PRD.md
 
 Written from reading the code at `4614e2f` (`main`); not checked by running the app or the tests, except the pass
 count in section 7, which comes from a real run. Test counts are from grep (see section 3) and were not checked by
-running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from the code at `3300107`: sections 3, 7,
+running Jest; section 3's table is written by `npm run specs:stamp` from the files git tracks (Git Issue #137). UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from the code at `3300107`: sections 3, 7,
 8, 13, 14, 31 and 32 give the counts there, taken the same way.
 
 ---
@@ -39,6 +39,7 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 | Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx` and per-page specs |
 | Type check | `tsc -b`; tests are type-checked through `tsconfig.test.json` (types `vite/client`, `jest`, `node`) | `tsconfig*.json` |
 | Lint | oxlint with plugins react, typescript, oxc; `react/rules-of-hooks` is an error, `react/only-export-components` a warning | `.oxlintrc.json` |
+| Spec documents' numbers | `scripts/specs.mjs` (Node type stripping) running `src/build/specDocs.ts` with `src/build/specDocsConfig.ts`; needs `git` (section 3) | `npm run specs:stamp`, `npm run specs:check` |
 | Real browser (optional) | `playwright-core` driving an installed Edge or Chrome; downloads no browser | `scripts/smoke-prod.mjs` |
 
 ### 2.1 Render helpers and fakes
@@ -63,15 +64,23 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
 grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 163 of the
-blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts; the table's
+last row gives how many of the blocks are `it.each` or `test.each`. The pattern misses an `it.each<…>(` whose type
+argument holds a `>` (8 on 2026-12-18); the Total and that row both leave them out. No `.skip`, `.only`, `.todo`,
+`xit` or `xdescribe` was found in `src/`.
+
+This table is written by `npm run specs:stamp` at merge time and checked by `npm run specs:check` in CI's `verify`
+(Git Issue #137; DEVSPEC section 30.4): each layer's Where cell (the mock row's file count and blocks in `schema/`
+included), spec files and blocks, over the spec files git tracks, the Total and the `.each` row. Do not edit its
+numbers by hand. The other counts in this document (sections 8 onwards, the "42 case lines" of `test-ci.sh` below)
+are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
 | Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1227 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
-| Build output analysis (chunk graph, prefetch manifest, inline rule) | `src/build/` | 3 | 9 |
+| Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 3 | 9 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 294 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
@@ -80,6 +89,7 @@ blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was fou
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
 | **Total** | | **250** | **2425** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 156 |
 
 Checks outside Jest:
 
@@ -108,12 +118,15 @@ needed for any Jest spec: every spec runs on the mock or the fake `fetch`.
 | `npm run test:coverage` | Jest with a coverage report (`collectCoverageFrom`: `src/**/*.{ts,tsx}` except specs, `src/test/**`, any `test/` folder, `testHosts.tsx` and `src/main.tsx`, which only calls `boot()` in `src/app/boot.tsx`; `gates.spec.ts` holds this list exactly); fails below 80% statements, branches, functions or lines |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Each gate alone |
 | `npm run size` | Runs `vite build` again, then checks the chunk graph and the 150 kB initial-JS budget (the argument in `package.json`) |
-| `npm run verify` | lint → typecheck → test with coverage (`test:coverage`) → build → size, stopping at the first failure; run before every commit, fast mode excepted (section 6; `CLAUDE.md`, `AGENTS.md`) |
+| `npm run verify` | lint → typecheck → test with coverage (`test:coverage`) → build → size, stopping at the first failure; CI's `verify` job runs it on every pull request (the branch's one full run); locally in the release check and in full local mode (section 6; `CLAUDE.md`, `AGENTS.md`) |
+| `npm run specs:check` / `npm run specs:stamp` | Check, or write at merge time, the spec documents' numbers and section 3's table (section 3; DEVSPEC section 30.4) |
+| `npx jest --maxWorkers=2 <folder>` | Fast mode: the spec files of the folder a commit touches (section 6) |
 | `bash scripts/ci/test-ci.sh` | The CI scripts' self-test (needs `npm ci`; imports Vite) |
 | `npm run smoke:prod` | Optional real-browser check (needs Edge or Chrome installed; port 4179) |
 | `node scripts/web-image/check-server.mjs --url <base>` | Against a running web container only |
 
-Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests whatever the machine's zone.
+Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests whatever the machine's zone. The full
+local run goes in the gate container, `node:22-bookworm-slim` with `git` installed (`env.README.md` section 5).
 
 ## 5. CI jobs and triggers
 
@@ -124,7 +137,7 @@ or from `develop`. A newer push to the same pull request cancels the older run; 
 
 | Job | Trigger | Does | Required check |
 |---|---|---|---|
-| `verify` | every run | `npm ci`, then `npm run verify` with `CI=true` (Node 22.23.3, 20 min) | yes |
+| `verify` | every run | `npm ci`, then `npm run specs:check` (with `--base` the pull request's base; `--require-stamped` into `main` and on a push to `main`), then `npm run verify` with `CI=true` (Node 22.23.3, 20 min) | yes |
 | `ci-scripts` | every run | `bash -n` and `shellcheck -x` on `scripts/ci/*.sh`, `scripts/ci/test-ci.sh`, `scripts/ci/build.sh test` and `prod` | yes |
 | `workflows` | every run | actionlint and zizmor (offline, min severity low) on `.github` | yes |
 | `image` | every run | builds the web image in `cms-test` mode, not pushed | yes |
@@ -137,28 +150,39 @@ and concurrency above (section 12).
 
 ## 6. What counts as passing
 
-- **Before a commit:** `npm run verify` exits 0. That means: oxlint reports no error (warnings, such as
+- **Before a commit:** fast mode passes (below). **On the pull request:** CI's `verify` (`npm run verify`) exits 0,
+  the branch's one full run; it runs every gate below, the `jest-axe` checks and the size budget included, so no gate
+  runs only locally. `npm run verify` exiting 0 means: oxlint reports no error (warnings, such as
   `react/only-export-components`, do not fail it); `tsc -b` reports no error; every Jest spec passes with none
   skipped or focused (`AGENTS.md` forbids `.skip` and `.only`) and coverage is at least 80% on statements, branches,
   functions and lines; `vite build` succeeds; the chunk graph has no cycle
   and no chunk statically imports a lazy one; initial JS is at most 150 kB gzip as Vite reports it.
 - **Accessibility:** zero axe violations on every page and dialog checked (section 8). A new page or dialog is
   expected to get a `jest-axe` check (`AGENTS.md` §3).
-- **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the one exception to running `verify` before a
-  commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
-  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs at the end of the
-  branch, before the review, and again after the review's last fix, before the push; when the review has no
-  findings, one run is enough. A commit that changes only documents runs lint and the tests that read
-  those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`).
+- **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the default: the commit runs lint, typecheck
+  and the spec files of the folders it touches (`npx jest --maxWorkers=2 <folder>`: each `src/features/<name>`, or the
+  file's own folder; `src/app/workflows.spec.ts` for `.github/workflows/`, `src/app/webImage.spec.ts` for the image,
+  `src/app/gates.spec.ts` for `package.json` and `jest.config.js`), and its body carries the line
+  `Gates (fast mode): <what was run>`. Not `--findRelatedTests`: measured on 2026-12-18, a change to a shared file
+  pulls in 78 to 131 of the 250 spec files (`src/shared/ui/page`, `button`, `src/app/theme`, `createMockApi`,
+  `transport`), while a folder's own specs are 1 to 38 (specs/143-spec-numbers-fast-flow, research R2). There is no
+  full local run at the end of the branch: CI is the full run. A commit that changes only documents runs lint and the
+  tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). **Full
+  local mode**, when a person asks for it, runs `CI=true npm run verify` before every commit.
+- **A red CI check** is fixed on the branch, one commit per failure, and pushed again; after two fix pushes on the same
+  check, or on a flaky or infrastructure failure, the agent stops and tells the person.
+- **Spec documents' numbers:** `npm run specs:check` passes (in CI's `verify`): fragments well formed, section 3 as
+  counted unless a TESTSPEC fragment is pending, and into `main` no fragment left.
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A branch is
   reviewed by a reviewer separate from its author before it is pushed and its pull request into `develop` is opened; the
   release pull request from `develop` into `main`, opened only when a person asks for it (meant once each working day),
-  gets a light final review, runs the checks again, and merges only when a person says so (constitution, "Development
-  Workflow & Quality Gates").
+  gets a light final review, runs CI again (with `specs:check --require-stamped`) and one full local run of `develop`
+  in the gate container, both results in its description, and merges only when a person says so (constitution,
+  "Development Workflow & Quality Gates").
 - **Removed code:** a change that removes code removes that code's tests in the same commit; its pull request says how
-  many tests it added and removed, and this document's counts are updated to match.
+  many tests it added and removed, and this document's counts are updated to match (section 3's by the stamp).
 - **Coverage:** at least 80% on statements, branches, functions and lines, the API's floor (spec 076). The floor is
   in `jest.config.js` and applies whenever coverage is collected, so `npm run test:coverage` and `verify` fail below
   it; `npm test` and a partial run with no coverage are not held to it. The figures are also recorded in each
@@ -367,13 +391,17 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/build/chunkGraph.spec.ts` | 4 | Chunk parsing, cycle and lazy-import detection |
 | `src/build/prefetchManifest.spec.ts` | 2 | Prefetch manifest |
 | `src/build/inlineAsset.spec.ts` | 3 | Font files are never inlined; other assets keep Vite's limit; `vite.config.ts` uses the rule (spec 112) |
+| `src/build/specDocs.spec.ts` | 29 (47 tests at run time) | The spec-documents engine on an in-memory repository: fragment format and refusals (date, no full stop, CRLF, unknown document, section 7 entry without a TESTSPEC line), next versions, change logs, trace targets, section 7 entries dated at the top, section 3's rows rewritten, `--base` refusing hand edits, another issue's fragments refused without `--all`, `--require-stamped` |
+| `src/build/specDocsConfig.spec.ts` | 5 | This repository's settings: the four documents and section 7, each layer row (the mock's Where cell computed), the Total, the `.each` row a part of the Total, the block pattern, every tracked spec file in exactly one layer |
+| `src/build/specsScript.spec.ts` | 21 (28 tests at run time) | `scripts/specs.mjs` in temporary git repositories: usage, dry run, stamp then check, wrong counts, hand edits against a base, the old rule, `--require-stamped`, another issue and `--all`, the branch's issue, git missing, outside a repository, untracked files not counted, the date in UTC, the npm scripts, and two branches merged in turn with no conflict |
 | `scripts/initial-js.mjs` | n/a | Gate 5 of `verify`, see section 3 |
+| `scripts/specs.mjs` | n/a | `npm run specs:stamp` and `specs:check`, see section 3 |
 
 ## 12. Delivery: workflows, web image, CI scripts (no R-id; R-45 is the API's) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/workflows.spec.ts` | 25 (40 tests at run time) | Only `ci.yml` and `dev.yml` exist; triggers, required checks, `publish-image` and `request-test-deploy` permissions, Environments and concurrency; `dev.yml` fails closed; Firebase Hosting and CircleCI retired; the YAML reader itself |
+| `src/app/workflows.spec.ts` | 26 (41 tests at run time) | Only `ci.yml` and `dev.yml` exist; triggers, required checks, `verify`'s spec-documents step (`--base`, `--require-stamped` into `main` and on a push to `main`), `publish-image` and `request-test-deploy` permissions, Environments and concurrency; `dev.yml` fails closed; Firebase Hosting and CircleCI retired; the YAML reader itself |
 | `src/app/webImage.spec.ts` | 19 | `docker/web/Caddyfile` (port 8080, security headers, `/healthz`, `/api` refused, cache rules), `Dockerfile` (pinned digests, Node version matches CI, non-root, health check), `.dockerignore` evaluated as Docker does, `.gitattributes` LF |
 | `scripts/ci/test-ci.sh` | 42 case lines | Settings reader matches Vite's `loadEnv`, prod guard, VM path scripts against fakes |
 
