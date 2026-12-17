@@ -27,6 +27,8 @@ Sync Impact Report
     person's review become task commits, join the description's list and are pushed together.
   - Fast mode (Living Specs): `verify` runs before the review and again after its last fix, before the push (one run
     when the review has no findings).
+  - The release no longer waits for "`develop` is green", which cannot be checked (CI does not run on pushes to
+    `develop`); its checks run in step 2.
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
@@ -401,8 +403,8 @@ four living documents → Spec Kit plan → Spec Kit implement → update the li
 request into `develop` → merge. The issue is assigned when work starts. The feature map is updated at the merge: the
 card says merged, waiting for release. The agent asks the user when it cannot reach the roadmap or the feature map.
 
-**CMS release workflow.** Five steps, once each working day that `develop` is green and has merged work since the last
-release:
+**CMS release workflow.** Five steps, once each working day that `develop` has merged work since the last release;
+step 2 is where its checks run:
 
 1. Open a pull request from `develop` into `main` that lists the issues it carries.
 2. It gets a light final review, and CI runs again.

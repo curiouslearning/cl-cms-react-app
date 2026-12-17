@@ -154,8 +154,8 @@ and concurrency above (section 12).
   gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A branch is
   reviewed by a reviewer separate from its author before it is pushed and its pull request into `develop` is opened;
-  the release pull request from `develop` into `main`, opened once each working day that `develop` is green and has
-  merged work, gets a light final review, runs the checks again, and merges only when a person says so
+  the release pull request from `develop` into `main`, opened once each working day that `develop` has merged work
+  since the last release, gets a light final review, runs the checks again, and merges only when a person says so
   (constitution, "Development Workflow & Quality Gates").
 - **Removed code:** a change that removes code removes that code's tests in the same commit; its pull request says how
   many tests it added and removed, and this document's counts are updated to match.

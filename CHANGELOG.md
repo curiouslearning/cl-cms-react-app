@@ -369,7 +369,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Constitution 4.5.0: review before the pull request, and a daily release** (curiouslearning/cl-cms-express-api#136):
   the CMS flow is nine steps and ends at the merge into `develop`. The independent review runs on the branch once its
   gates pass, before it is pushed, and the pull request lists the findings and the commits that fixed them. A CMS
-  release workflow takes `develop` into `main` once each working day that `develop` is green and has merged work, and
+  release workflow takes `develop` into `main` once each working day that `develop` has merged work, and
   closes the issues it carries. Every part of a multi-part issue must be safe to release alone, or the hold is written
   on the feature map. An exploration workflow answers a question without code, and each issue names its workflow
   before work starts. `AGENTS.md`, `CLAUDE.md` and the TESTSPEC follow.
