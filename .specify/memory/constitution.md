@@ -39,6 +39,9 @@ Sync Impact Report
   - Nits: the issue body names its workflow; small changes follow the CMS flow without the Spec Kit steps; the
     release pull request lists its issues as `Closes curiouslearning/cl-cms-express-api#n` lines, so they close on the
     merge into `main`, the default branch.
+  - Who starts a release (decided by the user on 2026-12-17): only the person, when they ask; no agent opens a release
+    pull request on its own. The session says, at most once a working day, when `develop` has merged work since the
+    last release and no hold is recorded, and waits.
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
@@ -405,8 +408,8 @@ Principle IX.
 
 ## Development Workflow & Quality Gates
 
-**Each issue names its workflow** in the issue body before work starts: the CMS flow for code that ships, the exploration workflow for
-a question.
+**Each issue names its workflow** in the issue body before work starts: the CMS flow for code that ships, the
+exploration workflow for a question.
 
 **CMS flow (order of work).** Nine steps, ending at the merge into `develop`: roadmap feature → GitHub issue → read the
 four living documents → Spec Kit plan → Spec Kit implement → update the living documents → review and fix → pull
@@ -414,8 +417,9 @@ request into `develop` → merge. The issue is assigned when work starts. The fe
 card says merged, waiting for release. The agent asks the user when it cannot reach the roadmap or the feature map.
 Small changes follow the CMS flow without the Spec Kit steps.
 
-**CMS release workflow.** Five steps, once each working day that `develop` has merged work since the last release;
-step 2 is where its checks run:
+**CMS release workflow.** Five steps, meant to run once each working day. A release starts only when the person asks
+for it: no agent opens a release pull request on its own. When `develop` has merged work since the last release and no
+hold is recorded, the session says so, at most once a working day, and waits. Step 2 is where the release's checks run:
 
 1. Open a pull request from `develop` into `main` that lists the issues it carries as
    `Closes curiouslearning/cl-cms-express-api#n` lines.

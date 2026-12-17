@@ -15,7 +15,7 @@ relevant sections before a task and update them in the same pull request (AGENTS
   before it merges.
 - Each issue names its workflow in the issue body before work starts: the CMS flow (nine steps, ending at the merge into
   `develop`) for code that ships, the exploration workflow for a question. The CMS release workflow takes `develop` into
-  `main` once each working day. Details: AGENTS.md §1.
+  `main`, meant once each working day, and starts only when the person asks for it. Details: AGENTS.md §1.
 - Cut work branches from `develop` in their own worktree (`<issue number>-<short-name>`); pull requests target
   `develop`, and only `develop` merges into `main`. A pull request merges only when its CI checks are green. At most two
   agents at once, one test, typecheck, lint or build process each, in the foreground, Jest at two workers (`CI=true npm run verify`;

@@ -153,10 +153,10 @@ and concurrency above (section 12).
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
 - **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A branch is
-  reviewed by a reviewer separate from its author before it is pushed and its pull request into `develop` is opened;
-  the release pull request from `develop` into `main`, opened once each working day that `develop` has merged work
-  since the last release, gets a light final review, runs the checks again, and merges only when a person says so
-  (constitution, "Development Workflow & Quality Gates").
+  reviewed by a reviewer separate from its author before it is pushed and its pull request into `develop` is opened; the
+  release pull request from `develop` into `main`, opened only when a person asks for it (meant once each working day),
+  gets a light final review, runs the checks again, and merges only when a person says so (constitution, "Development
+  Workflow & Quality Gates").
 - **Removed code:** a change that removes code removes that code's tests in the same commit; its pull request says how
   many tests it added and removed, and this document's counts are updated to match.
 - **Coverage:** at least 80% on statements, branches, functions and lines, the API's floor (spec 076). The floor is
@@ -711,4 +711,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
 - 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.
-- 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened once each working day.
+- 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened only when a person asks for it, meant once each working day.
