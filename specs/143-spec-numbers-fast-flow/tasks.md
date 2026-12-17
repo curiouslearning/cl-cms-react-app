@@ -79,6 +79,8 @@ result in its commit body.
 
 - [X] T015 Fix T002: the `it.each` row counts only the `.each` lines section 3's block pattern counts, so it is a part
   of the Total (8 `it.each<…>(` lines whose type argument holds a `>` match `EACH` but not `BLOCK`).
+- [X] T016 Fix T011: DEVSPEC section 30.4 says only a stamped document's trace targets are rewritten (a document
+  with no fragment is not changed), not every document's.
 
 ## Dependencies
 
