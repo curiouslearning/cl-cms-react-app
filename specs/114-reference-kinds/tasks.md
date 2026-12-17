@@ -52,7 +52,7 @@ task and seen failing, then pass on the task's tree.
   `docs/specs/PRD.md`.
 - [X] T004 DEVSPEC: section 20.2 and 20.3 (the kinds, the picker's lists and groups), section 14 (the mock follows the
   API's spec 114), version, change log, in `docs/specs/DEVSPEC.md`.
-- [ ] T005 UISPEC: S16 (the kinds under "Can point at") and S19 (the picker's groups, play, unknown item), version,
+- [X] T005 UISPEC: S16 (the kinds under "Can point at") and S19 (the picker's groups, play, unknown item), version,
   change log, in `docs/specs/UISPEC.md`.
 - [ ] T006 TESTSPEC: the counts of the touched specs, inventory counts, the R-rows and the end-of-branch gate numbers,
   version, change log, in `docs/specs/TESTSPEC.md`.
