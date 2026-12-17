@@ -33,6 +33,9 @@ Sync Impact Report
     working day starts again.
   - AGENTS.md's "the only required human stop" is scoped to the CMS flow; the release and exploration workflows each
     have their own human decision. This constitution has no such sentence.
+  - Nits: the issue body names its workflow; small changes follow the CMS flow without the Spec Kit steps; the
+    release pull request lists its issues as `Closes curiouslearning/cl-cms-express-api#n` lines, so they close on the
+    merge into `main`, the default branch.
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
@@ -399,25 +402,28 @@ Principle IX.
 
 ## Development Workflow & Quality Gates
 
-**Each issue names its workflow** before work starts: the CMS flow for code that ships, the exploration workflow for
+**Each issue names its workflow** in the issue body before work starts: the CMS flow for code that ships, the exploration workflow for
 a question.
 
 **CMS flow (order of work).** Nine steps, ending at the merge into `develop`: roadmap feature → GitHub issue → read the
 four living documents → Spec Kit plan → Spec Kit implement → update the living documents → review and fix → pull
 request into `develop` → merge. The issue is assigned when work starts. The feature map is updated at the merge: the
 card says merged, waiting for release. The agent asks the user when it cannot reach the roadmap or the feature map.
+Small changes follow the CMS flow without the Spec Kit steps.
 
 **CMS release workflow.** Five steps, once each working day that `develop` has merged work since the last release;
 step 2 is where its checks run:
 
-1. Open a pull request from `develop` into `main` that lists the issues it carries.
+1. Open a pull request from `develop` into `main` that lists the issues it carries as
+   `Closes curiouslearning/cl-cms-express-api#n` lines.
 2. It gets a light final review, and CI runs again.
 3. A person says yes or no. No is a valid answer: on no, the pull request is closed with the reason, and the next
    working day starts again.
 4. It merges into `main` with a merge commit. This publishes the image and opens a pin pull request on
    cl-cms-infra-tofu; when that pull request merges, the live (test) server is deployed. Then someone confirms the pin
    pull request merged and the server came up.
-5. The carried issues are closed and the feature map is updated.
+5. The carried issues close on the merge into `main`, through their `Closes` lines (`main` is the default branch), and
+   the feature map is updated.
 
 An issue closes only when its work is on `main`. At most one release pull request per repo is open at a time.
 
