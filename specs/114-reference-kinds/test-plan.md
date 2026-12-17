@@ -63,6 +63,10 @@
 | Unknown kind (`ui_text`) in `x-cms-ref` ignored; mixed kinds in canonical order | `cmsRefs.spec.ts` → "reads a field’s kinds in canonical order…" | ✅ |
 | Existing schemas compile as before (four reserved definitions unchanged) | `compile.spec.ts` → "emits the reserved cms-* definitions exactly as contract §5.3…" | ✅ |
 | Accessibility with the new groups open | `CmsRefField.spec.tsx` → "has no accessibility violations, with the syllables and sentences open" | ✅ |
+| A language with no syllables or sentences: "No options", nothing written (review) | `CmsRefField.spec.tsx` → "shows "No options" for a language with no syllables or sentences, and writes nothing (review of #114)" | ✅ |
+| A failed syllables or sentences list: the error note, Retry loads it (review) | `cmsOptions.spec.tsx` → "says when the %s list can’t be loaded, and Retry loads it (review of #114)" (both lists) | ✅ |
+| A references-only form's error note promises no free text (review) | `cmsOptions.spec.tsx` → "promises no free text when only reference fields wait for the lists…" | ✅ |
+| The mock's builder and `REFERENCED` messages are the API's (review) | `checks.spec.ts` → "words a reference’s kinds problems as the API does (review of #114)"; `usages.spec.ts` (all five kinds) | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -72,13 +76,13 @@
 
 ## 6. Results
 
-### Latest `npm run verify` (`CI=true`, at `1c016f1`, gate container)
+### Latest `npm run verify` (`CI=true`, at `ffdb859` after the review's fixes, gate container; before them at `1c016f1`, 5700 tests)
 
 | Gate      | Result | Notes |
 | --------- | ------ | ----- |
 | lint      | ✅ | 0 warnings, 0 errors |
 | typecheck | ✅ | |
-| test      | ✅ 5700/5700 tests, 250 suites | |
+| test      | ✅ 5705/5705 tests, 250 suites | |
 | build     | ✅ | |
 | size      | ✅ 138.40 kB gzip initial JS | budget 150 kB |
 
@@ -86,14 +90,15 @@
 
 | Scope     | Statements | Branches | Functions | Lines |
 | --------- | ---------- | -------- | --------- | ----- |
-| All files | 94.38% | 87.35% | 96.79% | 96.15% |
+| All files | 94.39% | 87.36% | 96.79% | 96.15% |
 
-Tests added: 18 blocks and 1 fixture (19 tests); removed: none.
+Tests added: 22 blocks and 1 fixture (24 tests; the independent review's fixes 4 blocks, 5 tests); removed: none.
 
 ## 7. Known Gaps & Risks
 
 - Release order: the released API refuses the new kinds, so the API's half (#134) must be released before this one.
-- The mock's language asset set stays empty, so R-28's new members are checked only in the API.
+- The mock's language asset set stays empty, so R-28's new members are checked only in the API (recorded in the
+  TESTSPEC's R-28 row).
 
 ## 8. Sign-off
 

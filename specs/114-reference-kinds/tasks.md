@@ -83,7 +83,10 @@ task and seen failing, then pass on the task's tree.
 - [X] T016 TESTSPEC after the review: the counts of the specs the fixes touched, R-28 (a referenced syllable or
   sentence in a language's asset set is covered by the API's tests: the mock's asset set is always empty), and
   section 7 with the verify run after the fixes, change log, in `docs/specs/TESTSPEC.md`.
+- [X] T017 Test plan after the review: the review's cases in section 4, the verify run after the fixes in section 6,
+  in `specs/114-reference-kinds/test-plan.md`.
 
 ## Dependencies
 
-T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify).
+T001 before T002; T003 to T008 after T002 (T006 and T008 after the full verify). T009 to T013 in order; T014 to T017
+after them (T016 and T017 after the full verify).
