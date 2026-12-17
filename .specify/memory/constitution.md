@@ -31,6 +31,8 @@ Sync Impact Report
     `develop`); its checks run in step 2.
   - At most one release pull request per repo is open at a time; on no, it is closed with the reason and the next
     working day starts again.
+  - AGENTS.md's "the only required human stop" is scoped to the CMS flow; the release and exploration workflows each
+    have their own human decision. This constitution has no such sentence.
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
