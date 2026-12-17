@@ -41,7 +41,7 @@ task and seen failing, then pass on the task's tree.
 
 ## Phase 2: User Story 2 - The content form picks them (P1)
 
-- [ ] T002 [US2] `editor/cmsOptions.tsx` loads `api.syllables.list` / `api.sentences.list` only for a schema with a
+- [X] T002 [US2] `editor/cmsOptions.tsx` loads `api.syllables.list` / `api.sentences.list` only for a schema with a
   reference allowing the kind, once per language, and hands them to the catalog. Specs first in `cmsOptions.spec.tsx`
   (requests made and not made) and `CmsRefField.spec.tsx` (pick a sentence, play a syllable, unknown sentence,
   read-only, jest-axe with the new groups).

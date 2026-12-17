@@ -209,4 +209,66 @@ describe('CmsOptionsProvider: the CMS’s options, once per language (spec 009, 
     expect(await screen.findByText('cms-audio')).toBeInTheDocument()
     expect(api.words.audioUrl).toHaveBeenCalledWith(seedIds.word('cat'), word.updatedAt)
   })
+
+  describe('syllables and sentences for reference fields (Git Issue 114)', () => {
+    const refSchema = (kinds: readonly string[]): JsonObject => ({ type: 'object', properties: { Line: { type: 'object', 'x-cms-ref': [...kinds] } } })
+    function Refs({ kinds }: { readonly kinds: readonly ('syllable' | 'sentence' | 'grapheme')[] }) {
+      const state = useCmsOptions()
+      return <output aria-label="Refs">{state.status === 'ready' ? `ready: ${state.catalog.references(kinds).map((o) => `${o.group}/${o.label}/${o.previewUrl ?? '-'}`).join(',')}` : state.status}</output>
+    }
+    function load(kinds: readonly ('syllable' | 'sentence' | 'grapheme')[]) {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const spies = {
+        graphemes: jest.spyOn(api.graphemes, 'list'),
+        words: jest.spyOn(api.words, 'list'),
+        syllables: jest.spyOn(api.syllables, 'list'),
+        sentences: jest.spyOn(api.sentences, 'list'),
+      }
+      render(
+        <ApiProvider api={api}>
+          <CmsOptionsProvider schema={refSchema(kinds)} langCode="en">
+            <Refs kinds={kinds} />
+          </CmsOptionsProvider>
+        </ApiProvider>,
+      )
+      return spies
+    }
+
+    it('loads the language’s syllables and sentences once for a schema that allows them, and offers them grouped', async () => {
+      const { graphemes, words, syllables, sentences } = load(['syllable', 'sentence'])
+      expect(await screen.findByText(/^ready: /)).toHaveTextContent(
+        'ready: Syllables/ca/-,Syllables/do/-,Syllables/ma/-,Sentences/The cat sat./-,Sentences/Where is the dog?/-',
+      )
+      expect(syllables).toHaveBeenCalledWith('en')
+      expect(sentences).toHaveBeenCalledWith('en')
+      expect(syllables).toHaveBeenCalledTimes(1)
+      expect(sentences).toHaveBeenCalledTimes(1)
+      expect(graphemes).not.toHaveBeenCalled()
+      expect(words).not.toHaveBeenCalled()
+    })
+
+    it('asks for neither list when no reference allows them', async () => {
+      const graphemeOnly = load(['grapheme'])
+      expect(await screen.findByText(/^ready: /)).toBeInTheDocument()
+      expect(graphemeOnly.syllables).not.toHaveBeenCalled()
+      expect(graphemeOnly.sentences).not.toHaveBeenCalled()
+    })
+
+    it('gives a recorded syllable the CMS’s own audio address as its preview', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const [ca] = await api.syllables.list('en')
+      if (!ca) throw new Error('no seed')
+      jest.spyOn(api.syllables, 'list').mockResolvedValue([{ ...ca, hasAudio: true }])
+      jest.spyOn(api.syllables, 'audioUrl').mockReturnValue('cms-syllable-audio')
+      render(
+        <ApiProvider api={api}>
+          <CmsOptionsProvider schema={refSchema(['syllable'])} langCode="en">
+            <Refs kinds={['syllable']} />
+          </CmsOptionsProvider>
+        </ApiProvider>,
+      )
+      expect(await screen.findByText('ready: Syllables/ca/cms-syllable-audio')).toBeInTheDocument()
+      expect(api.syllables.audioUrl).toHaveBeenCalledWith(ca.id, ca.updatedAt)
+    })
+  })
 })
