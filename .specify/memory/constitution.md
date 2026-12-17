@@ -25,6 +25,8 @@ Sync Impact Report
     cl-cms-infra-tofu, whose merge deploys the live (test) server (docs/deploy.md).
   - "Pushed once" means once rather than before and after the review, not a ban on later pushes: findings from the
     person's review become task commits, join the description's list and are pushed together.
+  - Fast mode (Living Specs): `verify` runs before the review and again after its last fix, before the push (one run
+    when the review has no findings).
 
 Previous: 4.4.0 (2026-12-14), the workflow rules of issue #38 (record kept as written)
 -->
@@ -546,7 +548,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   issue has one folder per repository. Folders up to `025` were numbered in sequence.
 - **Fast mode.** Used only when the user asks for it for the work at hand. Before each commit: lint, typecheck and
   the spec files for the files the commit touches, with the line `Gates (fast mode): <what was run>` in the commit
-  body. `npm run verify` runs once at the end of the branch, before its pull request is opened. A commit that changes
+  body. `npm run verify` runs at the end of the branch, before the review, and again after the review's last fix,
+  before the push; when the review has no findings, one run is enough. A commit that changes
   only documents runs lint and the tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds. Without that
   instruction, `npm run verify` passes locally before every commit.
 - **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example

@@ -146,8 +146,9 @@ and concurrency above (section 12).
   expected to get a `jest-axe` check (`AGENTS.md` §3).
 - **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the one exception to running `verify` before a
   commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
-  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs once at the end of the
-  branch, before its pull request is opened. A commit that changes only documents runs lint and the tests that read
+  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs at the end of the
+  branch, before the review, and again after the review's last fix, before the push; when the review has no
+  findings, one run is enough. A commit that changes only documents runs lint and the tests that read
   those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`).
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
@@ -710,4 +711,4 @@ of these checks has a matching R-id.
 - 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
 - 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.
-- 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, and calls the pull request from `develop` into `main` a release opened once each working day.
+- 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened once each working day.

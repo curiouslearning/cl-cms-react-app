@@ -29,8 +29,8 @@ relevant sections before a task and update them in the same pull request (AGENTS
 - When a feature is finished, update the `docs/specs/` documents it affects (one task and commit each), update
   `CHANGELOG.md` and generate `specs/<###-feature>/test-plan.md`.
 - The feature folder takes its GitHub issue's number (`specs/044-…` for issue #44). Small changes (typos, dependency
-  patches, config, docs only) need no feature folder. Fast mode (targeted checks per commit, full `verify` once
-  before the pull request) only when the user asks for it. Details: AGENTS.md §6.
+  patches, config, docs only) need no feature folder. Fast mode (targeted checks per commit, full `verify` before
+  the review and again before the push) only when the user asks for it. Details: AGENTS.md §6.
 - Add a library only when it's necessary, and justify it in `plan.md` (AGENTS.md §2).
 - Use strict TypeScript, organize code by feature under `src/features/`, write Jest `*.spec.tsx` tests next to the file they test,
   and build UI from MUI with the theme in `src/app/theme.ts` (accessibility checked with `jest-axe`).
