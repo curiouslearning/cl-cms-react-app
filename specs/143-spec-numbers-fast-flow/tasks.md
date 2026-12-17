@@ -58,7 +58,7 @@ result in its commit body.
   request is the one full run, red CI, the release check step and its results, merging stamps), Delivery Artifacts
   (fast mode the default), Living Specs (document updates by fragment, Numbers at merge, Fast mode, full local mode,
   Machine load); Sync Impact Report with the pending wordings. NON-NEGOTIABLE principles untouched.
-- [ ] T008 [US6] `AGENTS.md` (§1 step 9, order of work, release, machine load, rules 4 and 5; §4 commands; §6) and
+- [X] T008 [US6] `AGENTS.md` (§1 step 9, order of work, release, machine load, rules 4 and 5; §4 commands; §6) and
   `CLAUDE.md` (Essentials).
 - [ ] T009 [US6] `README.md` (scripts table) and `.specify/templates/tasks-template.md` (the documents' tasks by
   fragment, the gates line).
