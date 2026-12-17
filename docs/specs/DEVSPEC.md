@@ -1,6 +1,6 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.23 (syllable and sentence references) · **Last updated:** 2026-12-17
+**Status:** v0.23 (syllable and sentence references) · **Last updated:** 2026-12-18
 **Trace targets:** PRD v0.16 (R-01…R-51) · UISPEC v0.18 · TESTSPEC v0.24
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
@@ -801,7 +801,10 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   not shown) and loaded with `GET /api/syllables?language=` and `GET /api/sentences?language=` only when a reference
   of the schema allows that kind, once per language with the graphemes and words. A chosen sound, word, syllable or
   sentence with a recording plays through the signed-in audio route. A stored reference the language lacks shows as
-  "Unknown <kind> <id>". Outdated references are listed with the kind in words (`KIND_NAMES`).
+  "Unknown <kind> <id>". Outdated references are listed with the kind in words (`KIND_NAMES`). The pickers are
+  disabled until the lists load; the form's one note (`CmsOptionsNote`) asks for a content language first, or says the
+  CMS's items couldn't be loaded, with Retry, and adds that fields with suggestions accept any text meanwhile only when
+  the form has `x-cms-source` fields.
 - **Content versions** (`versions/`): switch between a content's live versions per schema version; "Create version
   for X" calls `POST …/versions/prepare` and edits the prepared copy until saved (with `schemaRevision` and
   `basedOnVersionId`) or discarded; version history (`GET …/versions`, one version read-only); Re-resolve
@@ -927,7 +930,9 @@ Syllable and sentence references follow the API's spec 114: the compiler appends
 after `cms-grapheme-sound` (`mock/schema/cmsDefs.ts`, pinned by `specs/114-reference-kinds/contracts/`), a reference
 resolves to `{ type, id, text, audioUrl }` with a `/api/public/{syllables,sentences}/:id/audio` URL, usages
 (`mock/usages.ts`) list them for the per-item routes and the library's "Used by", and a referenced one's delete is
-refused with 409 `REFERENCED`.
+refused with 409 `REFERENCED`. The mock words that refusal as the API does for every kind ("This <kind> is used by N
+content(s); see its usages") and a reference's `REFERENCE_TYPES_INVALID` problems with the API's two messages (no
+kind, a kind listed twice).
 
 ## 28. Error handling (R-41, R-46)
 
@@ -1077,3 +1082,4 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation asks for confirmation, resets `addedBy` and `createdAt` and clears `deactivatedAt`; the guard holds until the list has reloaded, a stale row (409, 404) reloads it, and focus returns to the row's action once per change, only if the admin has not moved on.
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): section 20.2 lists the five reference kinds the builder offers, section 20.3 the picker's syllables and sentences, and section 27 the mock following the API's spec 114.
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): section 20.3 says the reference pickers wait for the lists and what the form's note says, and section 27 that the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's.

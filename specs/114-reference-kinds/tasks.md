@@ -76,6 +76,8 @@ task and seen failing, then pass on the task's tree.
 - [X] T013 Fix T002: the two missing specs. `CmsRefField.spec.tsx`: a language with no syllables or sentences shows
   "No options" and writes nothing; `cmsOptions.spec.tsx`: a failed syllables or sentences list shows the error note
   (no free-text promise for a references-only form) and Retry loads it. Tests only: the behaviour was already there.
+- [X] T014 DEVSPEC after the review: section 20.3 (the pickers wait for the lists; the note's wording) and section 27
+  (the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's), change log, in `docs/specs/DEVSPEC.md`.
 
 ## Dependencies
 
