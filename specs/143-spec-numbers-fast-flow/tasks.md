@@ -60,7 +60,7 @@ result in its commit body.
   Machine load); Sync Impact Report with the pending wordings. NON-NEGOTIABLE principles untouched.
 - [X] T008 [US6] `AGENTS.md` (§1 step 9, order of work, release, machine load, rules 4 and 5; §4 commands; §6) and
   `CLAUDE.md` (Essentials).
-- [ ] T009 [US6] `README.md` (scripts table) and `.specify/templates/tasks-template.md` (the documents' tasks by
+- [X] T009 [US6] `README.md` (scripts table) and `.specify/templates/tasks-template.md` (the documents' tasks by
   fragment, the gates line).
 - [ ] T010 [US6] Principles IV and VIII (item 2): new wording as `plan.md` "Pending approval" gives. **Awaiting a
   person's approval; not done on this branch.**
