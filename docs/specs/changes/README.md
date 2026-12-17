@@ -1,0 +1,26 @@
+# Change-log fragments
+
+A branch does not append to a spec document's change log or pick its `**Status:**` version (Git Issue #137). For each
+document it changes it adds one file here, `<issue>-<document>.md` (`<document>` is `prd`, `devspec`, `uispec` or
+`testspec`), holding one or more lines:
+
+```text
+- <author> — <one sentence>.
+```
+
+Each sentence ends with a full stop (write a question as a statement); the file has LF line endings.
+
+A TESTSPEC section 7 entry (a branch's full gates, "Current pass count") is a fragment too, `<issue>-testspec-7.md`,
+one entry with a bold title and no date (its text may go on with a table), next to a line in the same issue's
+`testspec` fragment:
+
+```text
+**<title>.** <text>
+```
+
+The stamp writes it at the top of section 7 as `**<title>, YYYY-MM-DD.** <text>`.
+
+No date: `npm run specs:stamp`, run in the branch's last commit after merging `develop`, adds the date (today in UTC),
+gives the document its next version, joins the lines into its change log, writes the TESTSPEC's section 3 counts and
+removes the files. `npm run specs:check` (CI's `verify` job) refuses a malformed fragment. The rules are in `AGENTS.md`
+§6 and the constitution ("Living Specs (SDAD) and Spec Kit").

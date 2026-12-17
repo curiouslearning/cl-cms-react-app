@@ -48,7 +48,7 @@ result in its commit body.
 - [X] T005 [US5] CI: the `verify` job checks the spec documents before `npm run verify`, against the base, with
   `--require-stamped` into `main` and on a push to `main` (`.github/workflows/ci.yml`); test first in
   `src/app/workflows.spec.ts`.
-- [ ] T006 [US5] `docs/specs/changes/README.md` (the fragment format, section 7) and `env.README.md` ("Full local run
+- [X] T006 [US5] `docs/specs/changes/README.md` (the fragment format, section 7) and `env.README.md` ("Full local run
   in Docker": git in the slim image, a worktree's `.git` mounted, `safe.directory`, the `node_modules` volume, the
   container name and the heavy-job count).
 
