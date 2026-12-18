@@ -264,3 +264,19 @@ describe('ManifestPage: removing a game (Git Issue 123, US5)', () => {
     expect(screen.getByRole('rowheader', { name: /Sight Words/ })).toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: read only for contributors (Git Issue 123, US5)', () => {
+  it('says contributors have read-only access and shows no control', async () => {
+    await renderEnglish('contributor')
+    expect(screen.getByText('Contributors have read-only access to manifests.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: / version of / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Game to add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Add a game')).not.toBeInTheDocument()
+  })
+
+  it('shows editors no read-only line', async () => {
+    await renderEnglish('admin')
+    expect(screen.queryByText('Contributors have read-only access to manifests.')).not.toBeInTheDocument()
+  })
+})

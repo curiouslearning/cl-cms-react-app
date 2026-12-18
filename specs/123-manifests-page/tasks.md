@@ -74,7 +74,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 6: User Story 5 - Read only (P1)
 
-- [ ] T008 [US5] Contributors: the read-only line on both pages and no control. Tests: `ManifestsPage.spec.tsx`,
+- [X] T008 [US5] Contributors: the read-only line on both pages and no control. Tests: `ManifestsPage.spec.tsx`,
   `ManifestPage.spec.tsx`.
 
 ## Phase 7: User Story 6 - Pinned versions on Content versions (P2)

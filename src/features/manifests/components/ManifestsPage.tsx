@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box'
+
+import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type GameManifestSummary } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
@@ -18,10 +21,16 @@ import { gamesText, personText, purposeLabel } from '../model/manifestWords'
  */
 export function ManifestsPage() {
   const api = useApi()
+  const user = useCurrentUser()
   const result = useAsync(() => api.gameManifests.list(), [api])
   return (
     <>
       <PageHeader title="Manifests" description="The games each manifest lists, and the version of each part it pins. A language's manifest is what Publish ships." />
+      {canEdit(user.role) ? null : (
+        <Box sx={{ mb: 2 }}>
+          <Muted>Contributors have read-only access to manifests.</Muted>
+        </Box>
+      )}
       {result.status === 'loading' ? (
         <LoadState />
       ) : result.status === 'error' ? (

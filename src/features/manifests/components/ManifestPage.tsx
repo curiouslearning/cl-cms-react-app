@@ -185,6 +185,7 @@ function ManifestView({
         actions={BACK}
       />
       <Box sx={{ display: 'grid', gap: 1.5, mb: 2 }}>
+        {editable ? null : <Muted>Contributors have read-only access to manifests.</Muted>}
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}
         <Notice tone="info" role="note">
           {manifest.purpose === 'language' ? (

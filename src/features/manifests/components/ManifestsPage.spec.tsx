@@ -58,4 +58,16 @@ describe('ManifestsPage (Git Issue 123, US1)', () => {
     expect(screen.getByText(/Each language gets its language manifest when it is added on/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Languages' })).toHaveAttribute('href', '/languages')
   })
+
+  it('says contributors have read-only access (US5)', async () => {
+    render()
+    await loaded()
+    expect(screen.getByText('Contributors have read-only access to manifests.')).toBeInTheDocument()
+  })
+
+  it('shows editors no read-only line (US5)', async () => {
+    render(undefined, 'user')
+    await loaded()
+    expect(screen.queryByText('Contributors have read-only access to manifests.')).not.toBeInTheDocument()
+  })
 })
