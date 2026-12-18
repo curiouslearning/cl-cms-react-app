@@ -1,5 +1,49 @@
 <!--
 Sync Impact Report
+- Version change: 4.5.0 → 5.0.0 (MAJOR: NON-NEGOTIABLE Principle IV is redefined: a change is complete when its gates
+  succeed in CI on its pull request, no longer also locally at the end of the branch; Principle VIII item 2 changes
+  with it)
+- Reason: curiouslearning/cl-cms-express-api#137 (spec documents' numbers set at merge, by script) and #143 (fast mode
+  by default, CI the one full run, more agents), the API's rules (its constitution 1.9.0 and 1.10.0) in this
+  repository's words (specs/143-spec-numbers-fast-flow T007, T010).
+- Modified principles (both approved by the maintainer on 2026-12-18; T010):
+  - IV. Green Build & Tests (NON-NEGOTIABLE): the opening sentence of the gate list now says the gates succeed in CI
+    on the pull request, the branch's full run; each commit runs fast mode, the default; full local mode on request;
+    the release's check step runs them all locally once, on `develop`. It no longer has a full local run at the end of
+    the branch, before the review and again before the push.
+  - VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE), item 2: the reviewer runs the fast-mode checks for
+    what it reads (Principle IV's full run is CI's, on the pull request), instead of re-running the quality gates; a
+    commit that only fixes a red CI check lands after the review without a second review.
+  Principle III's "the TESTSPEC counts are updated to match" stays true: the stamp writes section 3's counts.
+- Added sections: none (Living Specs gains the bullet Numbers at merge).
+- Other changes:
+  - Development Workflow: the CMS flow's merge step stamps; the release's step 1 has a place for the two check
+    results, step 2 runs CI (with `specs:check --require-stamped`) and one full local run of `develop` in Docker, step
+    3 decides with both results; step 4 runs fast mode with no full local run at the end of the branch; step 5 reviews
+    once the commits are in, runs the fast-mode checks, and "pushed once" is one push for the reviewed work (further
+    pushes only fix CI, carry the person's findings, or are the stamp push); CI on every pull request is the one full
+    run, `verify` runs every gate (nothing runs only locally), a red check is fixed one commit per failure, and the
+    agent stops and tells the person after two fix pushes on the same check or a flaky or infrastructure failure;
+    Merging several branches stamps instead of resolving the documents by hand, with the stamp commit's rules.
+  - Delivery Artifacts: a task commit passes lint, typecheck and its folders' specs (fast mode); the gates are green
+    in CI on the pull request; the stamp commit has no TaskID; `test-plan.md` gives the latest full run's results.
+  - Living Specs: document updates are a body and a fragment; Numbers at merge; Fast mode is the default, with "the
+    spec files for the files the commit touches" defined as the touched folder's own (never `--findRelatedTests`,
+    measured in specs/143-spec-numbers-fast-flow research R2) and full local mode on request; Machine load allows five
+    agents and two heavy jobs, counted by their gate containers; documents-only work never waits.
+- Templates: tasks-template.md ✅ updated (the documents' tasks by fragment, the gates line); spec-template.md,
+  plan-template.md, checklist-template.md, test-plan-template.md ✅ no change needed.
+- Runtime guidance: AGENTS.md ✅ updated (§1, §4, §6) · CLAUDE.md ✅ updated (Essentials) · README.md ✅ updated (scripts) ·
+  env.README.md ✅ updated (section 5) · CHANGELOG.md ✅ updated · docs/specs/DEVSPEC.md and TESTSPEC.md ✅ updated by
+  fragments (stamped at merge).
+- Migration: a branch in flight under the old numbers rule finishes under it (Numbers at merge). No code migration.
+- Deferred TODOs: none.
+
+Previous: 4.5.0 (2026-12-17), the workflow rules of issue #136 (record kept as written)
+-->
+
+<!--
+Sync Impact Report (4.5.0, kept for history)
 - Version change: 4.4.0 → 4.5.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
 - Modified principles:
   - VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE): item 2 now reads "An independent review of every
@@ -302,9 +346,10 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
-A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
-Spec Kit", each commit runs a narrower set and the full run happens at the end of the branch, before the review, and
-again after the review's last fix, before the push; when the review has no findings, one run is enough):
+A change is complete only when all of these succeed in CI on its pull request, the branch's full run (each commit
+runs a narrower set locally in fast mode, the default, see "Living Specs (SDAD) and Spec Kit"; in full local mode, when
+a person asks for it, all of them also pass locally at every commit; the release's check step runs them all locally
+once, on `develop`):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
@@ -373,8 +418,9 @@ again after the review's last fix, before the push; when the review has no findi
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
   2. **An independent review of every branch** before its pull request into `develop` is opened (so before it
      merges): a reviewer separate from the author, started by the session that started the work, checks every acceptance criterion against the code and
-     tests and re-runs the quality gates (Principle IV). Each finding becomes a task with its own commit on the same
-     branch.
+     tests and runs the fast-mode checks for what it reads (Principle IV's full run is CI's, on the pull request); a
+     commit that only fixes a red CI check lands after the review without a second review. Each finding becomes a task
+     with its own commit on the same branch.
   3. **Human review of the PR or branch before it merges.** Nothing merges without it.
 
 **Rationale**: specs make AI-generated work traceable and reproducible. Small, revertable commits plus an
@@ -420,19 +466,26 @@ exploration workflow for a question.
 
 **CMS flow (order of work).** Nine steps, ending at the merge into `develop`: roadmap feature → GitHub issue → read the
 four living documents → Spec Kit plan → Spec Kit implement → update the living documents → review and fix → pull
-request into `develop` → merge. The issue is assigned when work starts. The feature map is updated at the merge: the
+request into `develop` → merge (bring the branch up to date with `develop`, stamp with `npm run specs:stamp` when the
+branch has fragments, let CI run, merge; see "Merging several branches"). The issue is assigned when work starts. The
+feature map is updated at the merge: the
 card says merged, waiting for release. The agent asks the user when it cannot reach the roadmap or the feature map.
 Small changes follow the CMS flow without the Spec Kit steps.
 
 **CMS release workflow.** Five steps, meant to run once each working day. A release starts only when the person asks
 for it: no agent opens a release pull request on its own. When `develop` has merged work since the last release and no
-hold is recorded, the session says so, at most once a working day, and waits. Step 2 is where the release's checks run:
+hold is recorded, the session says so, at most once a working day, and waits. Step 2 is where the release's checks run,
+in full, once for the whole release:
 
 1. Open a pull request from `develop` into `main` that lists the issues it carries as
-   `Closes curiouslearning/cl-cms-express-api#n` lines.
-2. It gets a light final review, and CI runs again.
-3. A person says yes or no. No is a valid answer: on no, the pull request is closed with the reason, and the next
-   working day starts again.
+   `Closes curiouslearning/cl-cms-express-api#n` lines and has a place for the two check results of step 2.
+2. It gets a light final review, and its checks run: (a) CI on the release pull request, whose `verify` job runs
+   `npm run specs:check -- --require-stamped`, so a fragment not stamped or a count that differs from the code cannot
+   reach `main`; (b) one full local run of `develop` in Docker (`CI=true npm run verify` in the gate container,
+   `env.README.md` section 5), started when the pull request opens. The session that opened the release pull request
+   runs (b) and writes both results in its description.
+3. A person says yes or no, with the two results in front of them. No is a valid answer: on no, the pull request is
+   closed with the reason, and the next working day starts again.
 4. It merges into `main` with a merge commit. This publishes the image and opens a pin pull request on
    cl-cms-infra-tofu; when that pull request merges, the live (test) server is deployed. Then someone confirms the pin
    pull request merged and the server came up.
@@ -469,26 +522,41 @@ commits only; no squash, no rebase.
    `/speckit-analyze` to check consistency; the agent answers its questions itself and records the answers in
    `spec.md`.
 4. **Implement** (`/speckit-implement`): Red → Green → Refactor, **one commit per task** (see Delivery Artifacts).
-   Finish with `npm run verify`. Implementation may start as soon as tasks (and analyze, if run) are done; no human
-   review stop is required (Principle VIII).
-5. **Independent review**: once the branch's full gates pass, and before it is pushed and its pull request into
-   `develop` is opened, a reviewer separate from the author, started by the session that started the work, reviews the
-   branch locally: it checks that every acceptance criterion in `spec.md` is met and has a test case, re-runs
-   `npm run verify`, and reports any gap. Each finding becomes a task with its own commit on the same branch. The pull
-   request description lists the findings and the commits that fixed them. Then the branch is pushed, once rather
-   than before and after the review, and CI runs. Findings from the person's review of the pull request (step 6)
-   also become tasks with their own commits on the same branch, are added to the description's list, and are pushed
-   together.
+   Each commit runs fast mode (see "Living Specs (SDAD) and Spec Kit"); there is no full local run at the end of the
+   branch: CI on the pull request is its full run. Implementation may start as soon as tasks (and analyze, if run) are
+   done; no human review stop is required (Principle VIII).
+5. **Independent review**: once the branch's commits, living-document updates included, are in, and before it is
+   pushed and its pull request into `develop` is opened, a reviewer separate from the author, started by the session
+   that started the work, reviews the branch locally: it checks that every acceptance criterion in `spec.md` is met
+   and has a test case, runs the fast-mode checks for what it reads, and reports any gap. Each finding becomes a task
+   with its own commit on the same branch. The pull request description lists the findings and the commits that fixed
+   them. Then the branch is pushed, and CI runs: one push for the reviewed work, rather than before and after the
+   review; further pushes only fix CI, carry findings from the person's review, or are the stamp push at merge time
+   (see "Merging several branches"). Findings from the person's review of the pull request (step 6) also become tasks
+   with their own commits on the same branch, are added to the description's list, and are pushed together.
 6. **Review**: a human reviews the PR or branch before it merges, checking that feature boundaries are respected,
    that no strictness was relaxed, that every acceptance criterion has a test case, that each commit maps to exactly
    one task, and that `test-plan.md` and `CHANGELOG.md` are up to date.
 
 **CI on every pull request.** CI runs on pull requests into `develop` as well as into `main`. A pull request merges
-only when its checks (`verify`, `ci-scripts`, `workflows`, `image`) are green on its head. This is a rule people
-follow: GitHub does not enforce it on either branch. Nothing is published or deployed from `develop`.
+only when its checks (`verify`, which first checks the spec documents with `npm run specs:check`, `ci-scripts`,
+`workflows`, `image`) are green on its head. This is a rule people follow: GitHub does not enforce it on either
+branch. Nothing is published or deployed from `develop`. CI on the pull request is the branch's one full run: no full
+local run comes before the push. `verify` runs every gate of Principle IV, the `jest-axe` checks and the size budget
+included, so no gate runs only locally. A red check is fixed on the branch, one commit per failure, and pushed again.
+When the same check is still red after two fix pushes, or the failure is flaky or in the infrastructure, the agent
+stops and tells the person. In full local mode the same gates have also passed locally at every commit.
 
-**Merging several branches.** One at a time: merge `develop` into the branch, resolve the living documents by keeping
-both sides (the higher version, every change-log line), let CI run again, then merge.
+**Merging several branches.** One at a time: merge `develop` into the branch, run `npm run specs:stamp` and commit its
+result as the branch's last commit (see "Numbers at merge"), push, let CI run again, then merge. The stamp commit is
+the one commit allowed after the review, made when the branch is brought up to date for merging. It is not a task
+commit: its subject is `docs(<feature>): stamp the spec documents`, with no TaskID; its diff is mechanical (only what
+the stamp writes) and needs no second review; it runs the gates of a documents-only commit and `npm run specs:check`.
+The stamp takes only the branch's own fragments (the issue its name starts with) and refuses those of another issue
+unless `--all` is passed, so a fragment left by another branch is never relabelled. What the stamp does not write (the
+documents' prose, their tables' rows, the hand-kept counts) can still conflict; it is resolved by keeping both sides.
+If `develop` moves before the merge, revert the stamp commit (`git revert`; no history is rewritten), merge `develop`
+and stamp again.
 
 ## Delivery Artifacts
 
@@ -501,9 +569,10 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Each task commit MUST stand on its own and be revertable: `git revert <sha>` undoes exactly that one task and
   nothing else, and leaves the other tasks intact. Unrelated changes (drive-by refactors, formatting of untouched
   files, other tasks' work) MUST NOT ride along in a task commit.
-- A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. Every quality
-  gate (Principle IV) MUST be green at **every** commit, not only at the branch tip. Fast mode (see "Living Specs
-  (SDAD) and Spec Kit") is the only exception to running every gate locally.
+- A task commit contains the task's code, its tests, and the `[X]` update for that task in `tasks.md`. At **every**
+  commit, lint, typecheck and the spec files of the folders it touches pass (fast mode, the default; see "Living Specs
+  (SDAD) and Spec Kit"). Every quality gate (Principle IV) is green in CI on the branch's pull request, and locally at
+  every commit in full local mode.
 - Task commits MUST NOT be squashed, reordered, amended or otherwise rewritten before human review. Pull requests
   merge with a merge commit; no squash, no rebase.
 - A defect found after a task is committed MUST be fixed as a **new task**: append it to `tasks.md` with the next
@@ -523,7 +592,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   ```
 
   Example: `feat(counter): T014 disable increment at maximum`.
-  Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `build`, `ci`, `perf`, `style`.
+  Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `build`, `ci`, `perf`, `style`. The stamp commit (see
+  "Merging several branches") is not a task commit and has no TaskID.
 - Spec artifacts (`spec.md`, `plan.md`, `tasks.md`) are committed as a `docs(<feature>): ...` commit before the first
   task commit.
 
@@ -534,7 +604,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - It MUST contain: scope and out-of-scope, a traceability matrix (user story → acceptance criterion → spec file →
   test name), test types and environments, manual and exploratory test checklists for anything automation
   doesn't cover (visual, cross-browser, assistive technology), coverage results from `npm run test:coverage`, the
-  results of the latest `npm run verify`, known gaps and risks, and a sign-off.
+  results of the latest full run (CI's `verify` on the pull request, or a full local run), known gaps and risks, and a
+  sign-off.
 - Every acceptance criterion in `spec.md` MUST appear in the traceability matrix. Any criterion without an automated
   test must be justified there.
 
@@ -561,9 +632,25 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   repository's `PRD.md` lists it. Ids, section numbers and screen ids (S1…) are never renumbered; a removed section
   keeps its heading with a one-line note.
 - **Document updates are tasks.** The Polish phase of `tasks.md` has one task per living document the change affects,
-  each its own commit: the body of the document, its `**Status:**` version and `**Last updated:**` date, and one
-  change-log line (`- YYYY-MM-DD — <author> — <one sentence>`). The documents are updated in the same pull request as
-  the code, never in a follow-up.
+  each its own commit: the body of the document and its change-log fragment `docs/specs/changes/<issue>-<document>.md`
+  (lines `- <author> — <one sentence>`, no date); a TESTSPEC section 7 entry (the branch's full run) is the fragment
+  `<issue>-testspec-7.md` (`**<title>.** <text>`, no date). The branch does not edit the `**Status:**` version, the
+  `**Last updated:**` date, the `**Trace targets:**`, the TESTSPEC's section 3 counts, section 7 or the change log by
+  hand. The TESTSPEC's per-section counts (sections 8 onwards) are still written by hand. The documents are updated in
+  the same pull request as the code, never in a follow-up.
+- **Numbers at merge.** When a branch is brought up to date for merging, after `develop` is merged into it, the agent
+  runs `npm run specs:stamp` (`-- --dry-run` shows the changes first) and commits the result as the branch's last
+  commit: each document with fragments gets its next version, the date (today in UTC), and the fragments' lines in
+  its change log (`- YYYY-MM-DD — <author> — <one sentence>`), and its section 7 entries at the top of section 7,
+  dated; its trace targets and, for the TESTSPEC, section 3's counts are written from the documents and the code; the
+  fragments are removed. A document without a fragment is not changed (every change to a living document carries its
+  change-log line), so counts that would change with no TESTSPEC fragment are refused. CI does not write to branches;
+  `verify` runs `npm run specs:check`, which fails on a malformed fragment, on counts that differ from the code (unless
+  a TESTSPEC fragment is pending) and, on a branch with any fragment, on any document whose Status line or change log
+  was edited by hand; into `main` it refuses any fragment left. A branch started before this rule that already edited a
+  version or a change log by hand finishes under the old rule: it resolves the documents by hand when it merges
+  `develop` (the higher version, every change-log line), adds no fragments and does not stamp: it writes the counts by
+  hand, as `npm run specs:check` gives them. The script never renumbers sections or requirement ids.
 - **Pull request description.** It lists the changes per document under **Added** and **Removed** (**Changed** only
   where a rewrite is not a clean add or remove), gives each change-log line, and names every untouched document as
   "unchanged".
@@ -575,18 +662,29 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   for issue #44; pass `--number 44` to `/speckit-specify`). Issues for the API and the web app are both kept in
   `curiouslearning/cl-cms-express-api`, so the two repositories use the same number for the same piece of work. One
   issue has one folder per repository. Folders up to `025` were numbered in sequence.
-- **Fast mode.** Used only when the user asks for it for the work at hand. Before each commit: lint, typecheck and
-  the spec files for the files the commit touches, with the line `Gates (fast mode): <what was run>` in the commit
-  body. `npm run verify` runs at the end of the branch, before the review, and again after the review's last fix,
-  before the push; when the review has no findings, one run is enough. A commit that changes
-  only documents runs lint and the tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds. Without that
-  instruction, `npm run verify` passes locally before every commit.
+- **Fast mode.** The default. Before each commit: lint, typecheck and the spec files for the files the commit touches,
+  with the line `Gates (fast mode): <what was run>` in the commit body. The spec files for the files it touches are
+  the touched folder's own: `npx jest --maxWorkers=2 <folder>` for every `src/features/<name>` touched, and for any
+  other file its own folder (`src/shared/ui`, `src/shared/api/http`, `src/app/layout`, `src/build`, …; Jest takes its
+  subfolders too); a `scripts/*.mjs` file runs the specs of the `src/build` module it runs. A change to
+  `.github/workflows/` also runs `src/app/workflows.spec.ts`; to `Dockerfile`, `docker/` or `.dockerignore`,
+  `src/app/webImage.spec.ts`; to `package.json` or `jest.config.js`, `src/app/gates.spec.ts`. Any change under `src/` also runs the specs that read the whole source tree, whichever folder it is in: `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts` and `indexHtml.spec.ts`. `--findRelatedTests` is
+  not used: a shared file's related specs are half the suite (specs/143-spec-numbers-fast-flow, research R2); effects
+  across folders are CI's to catch. A commit that changes only documents runs lint and the tests that read those
+  documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds.
+  There is no full local run at the end of the branch: CI on the pull request is the full run, and the release's
+  check step runs `npm run verify` locally once (see "CMS release workflow"). **Full local mode** stays available when a
+  person asks for it (for example when CI is down): `CI=true npm run verify` then passes locally before every commit.
 - **Agents.** Plans and task lists live in the feature folder only. Orchestration tools (for example
   oh-my-claudecode) supply the agents that write, review and verify; their own planning workflows and plan files are
   not used in this repository.
-- **Machine load.** At most two agents at once. Each runs one test, typecheck, lint or build process at a time, in the
+- **Machine load.** Up to five agents at once. Each runs one test, typecheck, lint or build process at a time, in the
   foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
-  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run.
+  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
+  check, full local mode) is a heavy job; at most two heavy jobs run on the machine at once. Each runs in the gate
+  container named `cl-cms-gates-web-<issue>` (`env.README.md` section 5); the heavy jobs running are those containers
+  and the API's `cl-cms-gates-pg-*` ones (`docker ps --format '{{.Names}}'`), and a new one waits while two are up.
+  Documents-only work never waits for a heavy-job slot.
 
 ## Governance
 
@@ -598,4 +696,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.5.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-17
+**Version**: 5.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-18

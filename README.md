@@ -142,6 +142,8 @@ language chosen in the header's picker. The `/new` and `/edit` addresses of lang
 | `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
 | `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Home in the installed Edge or Chrome |
+| `npm run specs:stamp`   | At merge time: version, date and change-log lines for the spec documents from `docs/specs/changes/`, and the TESTSPEC's section 3 counts (`-- --dry-run` to preview) |
+| `npm run specs:check`   | Check the change-log fragments and the TESTSPEC's section 3 counts (CI runs it in `verify`) |
 
 ## Project structure (feature-driven)
 
