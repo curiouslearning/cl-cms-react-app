@@ -90,4 +90,4 @@ task and seen failing (the red result goes in the commit body), then pass on the
   §7 and §9; fragment `123-uispec.md`.
 - [X] T013 TESTSPEC: the new specs and their per-section counts; fragment `123-testspec.md`.
 - [X] T014 CHANGELOG under Unreleased.
-- [ ] T015 `test-plan.md` from the template.
+- [X] T015 `test-plan.md` from the template.
