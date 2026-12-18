@@ -1049,6 +1049,9 @@ manifest's language).
   else changed this manifest. It was loaded again, so check it and try again." and the page reads it again. Any
   other refusal: "Couldn't move the pin: <reason>", "Couldn't add the game: <reason>", "Couldn't remove the game:
   <reason>". One change at a time; the controls are `aria-disabled` while one runs.
+- A limit: the select offers every uploaded version of the part, also one whose files are not stored yet (the list
+  can't tell). Choosing it is refused after the confirmation (422 `PACK_NOT_READY`) with "Couldn't move the pin: that
+  version's files are not stored yet. Nothing was changed." (the same for adding a game); the pin stays.
 - Not on this page (Git Issue #123 leaves them out): creating, renaming, describing or deleting a manifest; switching
   a game on or off, retitling, reordering; manifest states and promote (#122); "not native reviewed" (#40); "Open
   worklist" (#41); "Preview on device"; the language's library asset counts and download size (S25 is linked).

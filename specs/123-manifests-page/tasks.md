@@ -97,3 +97,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T016 Fix T004: a switched-off game shows only "Off". Add a muted line under the chip saying the game is switched
   off and can't be switched on from this page yet, with a link to the language's app list for a language manifest;
   UISPEC S37 wording. Tests: `ManifestPage.spec.tsx`.
+- [X] T017 Fix T005: versions whose pack is not stored yet are offered and the API refuses them (422 `PACK_NOT_READY`)
+  after the confirm. Show a specific plain message for that code, keep the pin unchanged, and state the limit in the
+  UISPEC. Tests: `ManifestPage.spec.tsx`.

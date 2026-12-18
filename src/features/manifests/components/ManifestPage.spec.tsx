@@ -184,7 +184,7 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     expect(controls.db.gameManifests.find((m) => m.langCode === 'en')?.version).toBe(1)
   })
 
-  it("shows the API's reason when it refuses the version, and the pin stays", async () => {
+  it("says in plain words that a version's files are not stored yet (PACK_NOT_READY), and the pin stays", async () => {
     await renderEnglish('user', (m) => ({
       ...m,
       api: { ...m.api, gameManifests: { ...m.api.gameManifests, pin: () => Promise.reject(new ApiError('That version is not stored yet.', 422, { code: 'PACK_NOT_READY' })) } },
@@ -192,7 +192,19 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     const select = await engineSelect()
     await userEvent.selectOptions(select, 'item-001')
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
-    expect(await screen.findByText("Couldn't move the pin: That version is not stored yet.")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't move the pin: that version's files are not stored yet. Nothing was changed.")).toBeInTheDocument()
+    expect(select).toHaveValue('item-002')
+  })
+
+  it("shows the API's reason for any other refusal, and the pin stays", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, pin: () => Promise.reject(new ApiError('That slot takes another kind.', 422, { code: 'PIN_WRONG_SLOT' })) } },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText("Couldn't move the pin: That slot takes another kind.")).toBeInTheDocument()
     expect(select).toHaveValue('item-002')
   })
 
