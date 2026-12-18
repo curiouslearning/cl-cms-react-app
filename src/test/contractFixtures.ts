@@ -512,3 +512,83 @@ export const homeSummaryJson = {
     },
   ],
 }
+
+/** Git Issue 123: a language manifest with a game, a book game and a game available to add (`GameManifest`). */
+export const gameManifestJson = {
+  id: '11111111-2222-4333-8444-555555555555',
+  purpose: 'language',
+  langCode: 'sw',
+  name: 'Swahili',
+  description: '',
+  version: 3,
+  entryCount: 2,
+  visibleCount: 1,
+  problemCount: 0,
+  createdAt: '2026-12-17T08:00:00.000Z',
+  createdBy: 'system',
+  updatedAt: '2026-12-18T09:30:00.000Z',
+  updatedBy: 'editor@curiouslearning.org',
+  entries: [
+    {
+      appKey: 'wg',
+      appId: 'wg::sw',
+      engine: 'wg',
+      book: null,
+      position: 1,
+      title: 'Word Garden',
+      defaultTitle: 'Word Garden',
+      isDefaultTitle: true,
+      enabled: true,
+      packs: [
+        { kind: 'engine', pinned: { id: 'item-e1', version: 1, ready: true }, newest: { id: 'item-e2', version: 2 }, newerAvailable: true },
+        { kind: 'lang', pinned: { id: 'item-l1', version: 1, ready: true }, newest: { id: 'item-l1', version: 1 }, newerAvailable: false },
+      ],
+      icon: { path: 'static/icons/item-l1.png', size: 1200, sha256: 'abc' },
+      engineSettings: { orientation: 'portrait', userType: null, cacheable: true, urlTemplate: 'https://g.example/{lang}', url: 'https://g.example/sw' },
+      problems: [],
+      visible: true,
+      check: { status: 'complete', message: null },
+    },
+    {
+      appKey: 'fox:the-fox',
+      appId: 'fox:the-fox::sw',
+      engine: 'fox',
+      book: 'the-fox',
+      position: 2,
+      title: 'Mbweha',
+      defaultTitle: 'The Fox',
+      isDefaultTitle: false,
+      enabled: false,
+      packs: [
+        { kind: 'engine', pinned: { id: 'item-f1', version: 4, ready: true }, newest: { id: 'item-f1', version: 4 }, newerAvailable: false },
+        { kind: 'core', pinned: null, newest: { id: 'item-c2', version: 2 }, newerAvailable: false },
+        { kind: 'lang', pinned: { id: 'item-fl1', version: 1, ready: false }, newest: { id: 'item-fl1', version: 1 }, newerAvailable: false },
+      ],
+      icon: null,
+      engineSettings: null,
+      // The contract's problem items declare only `code` (its description adds `kind` and `itemId` for
+      // `pinned-version-missing`), so the fixture lists none; the HTTP spec reads one with its fields.
+      problems: [],
+      visible: false,
+      check: { status: 'blocking', message: null },
+    },
+  ],
+  available: [{ appKey: 'counting', engine: 'counting', book: null, defaultTitle: 'Counting', newest: [{ kind: 'engine', id: 'item-k1', version: 1 }, { kind: 'lang', id: 'item-kl1', version: 1 }] }],
+}
+
+/** Git Issue 123: the same manifest as a summary (an item of `GET /api/game-manifests`). */
+export const gameManifestSummaryJson = {
+  id: gameManifestJson.id,
+  purpose: gameManifestJson.purpose,
+  langCode: gameManifestJson.langCode,
+  name: gameManifestJson.name,
+  description: gameManifestJson.description,
+  version: gameManifestJson.version,
+  entryCount: gameManifestJson.entryCount,
+  visibleCount: gameManifestJson.visibleCount,
+  problemCount: gameManifestJson.problemCount,
+  createdAt: gameManifestJson.createdAt,
+  createdBy: gameManifestJson.createdBy,
+  updatedAt: gameManifestJson.updatedAt,
+  updatedBy: gameManifestJson.updatedBy,
+}

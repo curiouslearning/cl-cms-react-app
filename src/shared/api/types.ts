@@ -1806,3 +1806,85 @@ export interface HomeSummary {
   readonly publish: HomePublish
   readonly languages: readonly HomeLanguageReadiness[]
 }
+
+// ── Manifests (Git Issue 123; the API's Git Issue 121, `/api/game-manifests`) ──
+
+/** `language`: the one manifest each language has, which Publish ships; the others are for studies and pilots. */
+export type GameManifestPurpose = 'language' | 'study' | 'pilot' | 'other'
+
+export const GAME_MANIFEST_PURPOSES: readonly GameManifestPurpose[] = ['language', 'study', 'pilot', 'other']
+
+/** A manifest without its games. People are emails; `system` for the manifests the CMS made itself. */
+export interface GameManifestSummary {
+  readonly id: string
+  readonly purpose: GameManifestPurpose
+  readonly langCode: string
+  readonly name: string
+  readonly description: string
+  /** Raised by one by every change that changes something; writes send it back as `expectedVersion`. */
+  readonly version: number
+  readonly entryCount: number
+  /** Games that are on and have no problem (they ship). */
+  readonly visibleCount: number
+  /** Games with at least one problem. */
+  readonly problemCount: number
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly updatedAt: string
+  readonly updatedBy: string
+}
+
+/** One part of a game in a manifest: the version it pins and the newest version of that part. */
+export interface ManifestPart {
+  readonly kind: ItemKind
+  /** Null when nothing is pinned or the pinned version is gone. `ready`: its pack is stored. */
+  readonly pinned: { readonly id: string; readonly version: number; readonly ready: boolean } | null
+  readonly newest: { readonly id: string; readonly version: number } | null
+  /** The newest is another version the API's live-version rule prefers to the pinned one. */
+  readonly newerAvailable: boolean
+}
+
+/** An entry's problems: the language app list's, plus a pinned version that no longer exists. */
+export type ManifestProblem = AppProblem | { readonly code: 'pinned-version-missing'; readonly kind: ItemKind; readonly itemId: string }
+
+/** A game's asset check against the language library (`include=checks`). */
+export interface ManifestCheck {
+  readonly status: LanguageAppCheckStatus
+  readonly message: string | null
+}
+
+/** One game of a manifest, in position order. */
+export interface GameManifestEntry {
+  /** `<engine>` or `<engine>:<book>`. */
+  readonly appKey: string
+  readonly appId: string
+  readonly engine: string
+  readonly book: string | null
+  readonly position: number
+  readonly title: string
+  readonly defaultTitle: string
+  readonly isDefaultTitle: boolean
+  readonly enabled: boolean
+  /** Engine, book (book games only) and language pack, in that order (the API's `packs`). */
+  readonly parts: readonly ManifestPart[]
+  readonly hasIcon: boolean
+  readonly problems: readonly ManifestProblem[]
+  /** On and no problem: it ships. */
+  readonly visible: boolean
+  /** Null when the answer carries no check. */
+  readonly check: ManifestCheck | null
+}
+
+/** A game with a ready language pack in the language that the manifest does not list, with what adding would pin. */
+export interface AvailableGame {
+  readonly appKey: string
+  readonly engine: string
+  readonly book: string | null
+  readonly defaultTitle: string
+  readonly newest: readonly { readonly kind: ItemKind; readonly id: string; readonly version: number }[]
+}
+
+export interface GameManifest extends GameManifestSummary {
+  readonly entries: readonly GameManifestEntry[]
+  readonly available: readonly AvailableGame[]
+}

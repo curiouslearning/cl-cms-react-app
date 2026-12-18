@@ -30,7 +30,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Add the manifests API client and mock:
+- [X] T001 Add the manifests API client and mock:
   - Types in `src/shared/api/types.ts` (data-model.md); `GameManifestsApi` and `CmsApi.gameManifests` in
     `CmsApi.ts`; the guard in `sessionGuard.ts`.
   - `src/shared/api/http/gameManifests.ts` (contract), wired in `createHttpApi.ts`; `createHttpApi.spec.ts` lists the
@@ -41,7 +41,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
     `createMockApi.ts`. `mock/catalog.ts`: deleting a pinned version is 409 `VERSION_IS_PINNED` with
     `details.manifests`.
   - Contract snapshot refreshed from the API's `develop` (research R6); fixtures `gameManifestJson` and
-    `gameManifestListJson`, mapped in `contractFixtures.spec.ts`.
+    `gameManifestSummaryJson`, mapped in `contractFixtures.spec.ts`.
   - Tests: new `http/gameManifests.spec.ts`, `mock/gameManifests.spec.ts`; `mock/catalog` delete case.
 
 ## Phase 2: User Story 1 - See the manifests (P1)

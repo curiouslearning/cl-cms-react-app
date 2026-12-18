@@ -20,6 +20,7 @@ import {
 import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
+import { manifestsPinning } from './gameManifests'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -260,6 +261,14 @@ export function mockContent(rt: MockRuntime): ContentApi {
     deleteVersion: (itemId, options = {}) =>
       rt.call('editor', (): DeleteVersionResult => {
         const item = findItem(rt.db, itemId)
+        // Git Issue 123: a version a manifest pins is refused, `force` or not, before the live check (as the API).
+        const manifests = manifestsPinning(rt.db, item.id)
+        if (manifests.length > 0) {
+          throw new ApiError(`Version ${String(item.version)} is pinned by ${manifests.map((m) => m.name).join(', ')}. Move the pin first.`, 409, {
+            code: 'VERSION_IS_PINNED',
+            details: { manifests },
+          })
+        }
         const live = rt.db.revisions.liveItemIds.includes(item.id)
         if (live && !options.force) {
           const liveRevision = liveRevisionNumber(rt.db)

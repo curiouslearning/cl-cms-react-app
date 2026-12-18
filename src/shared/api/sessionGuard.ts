@@ -55,5 +55,6 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     languageApps: guardNamespace(api.languageApps, generation, notify),
     activityLibrary: guardNamespace(api.activityLibrary, generation, notify),
     home: guardNamespace(api.home, generation, notify),
+    gameManifests: guardNamespace(api.gameManifests, generation, notify),
   }
 }

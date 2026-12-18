@@ -4,6 +4,7 @@ import type { GoogleSignIn } from '../googleSignIn'
 import { httpActivityLibrary } from './activityLibrary'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
+import { httpGameManifests } from './gameManifests'
 import { httpGraphemes } from './graphemes'
 import { httpHome } from './home'
 import { httpLanguages } from './languages'
@@ -67,5 +68,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     languageApps: httpLanguageApps(transport),
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
+    gameManifests: httpGameManifests(transport),
   }
 }
