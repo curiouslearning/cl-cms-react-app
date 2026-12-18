@@ -128,9 +128,10 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
 })
 
 /** The mock with its English language manifest made; renders that manifest's page for `role`. */
-async function renderEnglish(role: Role, change: (mock: Mock) => Mock = (m) => m) {
+async function renderEnglish(role: Role, change: (mock: Mock) => Mock = (m) => m, prepare?: (mock: Mock, id: string) => Promise<unknown>) {
   const base = createMockApi({ signedInAs: role })
   const english = (await base.api.gameManifests.list()).find((m) => m.langCode === 'en')
+  if (prepare && english) await prepare(base, english.id)
   const mock = change(base)
   const view = renderSection(routes, { url: `/manifests/${english?.id ?? ''}`, role, mock })
   await loaded('English')
@@ -219,5 +220,25 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     expect(screen.queryByRole('combobox', { name: 'Engine version of Feed The Monster' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again: load the versions to pin' }))
     expect(await engineSelect()).toHaveValue('item-002')
+  })
+})
+
+describe('ManifestPage: adding a game (Git Issue 123, US4)', () => {
+  it('adds a game the language has but the manifest does not list, at the end, with its pins', async () => {
+    await renderEnglish('user', undefined, (m, id) => m.api.gameManifests.removeEntry(id, 'sight-words', 1))
+    expect(screen.queryByRole('rowheader', { name: /Sight Words/ })).not.toBeInTheDocument()
+    const picker = screen.getByRole('combobox', { name: 'Game to add' })
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sight Words (sight-words)'])
+    await userEvent.click(screen.getByRole('button', { name: 'Add game' }))
+    expect(await screen.findByText('Game added')).toBeInTheDocument()
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows.at(-1)).toHaveTextContent('Sight Words')
+    expect(screen.getByText('Every game with a language pack in English is already in this manifest.')).toBeInTheDocument()
+  })
+
+  it('says when there is no game to add', async () => {
+    await renderEnglish('user')
+    expect(screen.getByText('Every game with a language pack in English is already in this manifest.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add game' })).not.toBeInTheDocument()
   })
 })

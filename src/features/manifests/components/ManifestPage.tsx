@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, isNotFound, useApi, type GameManifest, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
+import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
@@ -18,6 +18,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
+import { AddGame } from './AddGame'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
 import { PinSelect } from './PinSelect'
 
@@ -134,6 +135,9 @@ function ManifestView({
     )
   }
 
+  const addGame = (game: AvailableGame) =>
+    write('add the game', 'Game added', (expectedVersion) => api.gameManifests.addEntry(manifest.id, game.appKey, expectedVersion))
+
   const controls: GameRowControls = {
     pin:
       editable && versions.status === 'ready'
@@ -191,6 +195,11 @@ function ManifestView({
         ) : null}
       </Box>
       <ManifestGames manifest={manifest} controls={controls} />
+      {editable ? (
+        <Box sx={{ mt: 2 }}>
+          <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />
+        </Box>
+      ) : null}
     </>
   )
 }
