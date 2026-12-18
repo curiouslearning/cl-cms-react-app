@@ -67,3 +67,8 @@ task and seen failing (the red result goes in the commit body), then pass on the
   `116-testspec.md`.
 - [ ] T013 PRD: R-52 and R-53 delivery notes; fragment `116-prd.md`.
 - [ ] T014 `CHANGELOG.md` and `specs/116-manifests-page/test-plan.md`.
+
+## Phase 7: Fixes
+
+- [X] T015 Fix T002: the list panel shows no games count, so `gamesText` and its test go (a removed piece of code
+  removes its tests).
