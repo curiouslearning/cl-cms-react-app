@@ -1063,7 +1063,10 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   blocks (`it.each`/`test.each` counted once each, as written), the Total, and the number of `.each` blocks. The mock
   layer's file count in its Where cell is computed too. The per-section counts (sections 8 onwards) stay by hand: their
   cells carry notes and inline counts no pattern can read.
-- Git is needed (`git ls-files`, `git show`); without it, or when git sees no repository (a worktree's `.git` outside
+- It reads what git's index holds (`git ls-files`, `git cat-file`), not the working tree: an edit not added, or an
+  untracked fragment, changes neither a check nor a stamp, and the stamp refuses a document whose working copy differs
+  from the index (it would overwrite the edit).
+- Git is needed (`git ls-files`, `git cat-file`, `git show` for the base); without it, or when git sees no repository (a worktree's `.git` outside
   a container's mount), the script says how to fix it (`env.README.md` section 5).
 
 ## 31. Out of scope

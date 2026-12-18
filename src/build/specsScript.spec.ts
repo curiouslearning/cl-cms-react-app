@@ -42,6 +42,11 @@ function write(name: string, text: string): void {
   mkdirSync(path.dirname(file(name)), { recursive: true })
   writeFileSync(file(name), text)
 }
+/** Writes a file and adds it to git's index, as a branch's commit would hold it. */
+function add(name: string, text: string): void {
+  write(name, text)
+  git(['add', name])
+}
 const doc = (name: Doc) => `docs/specs/${name}.md`
 const fragment = (name: string) => `docs/specs/changes/${name}`
 
@@ -156,7 +161,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
 
   it('prints what a dry run would change and writes nothing', () => {
     commit('143-work')
-    write(fragment('143-devspec.md'), '- A Person — A change.\n')
+    add(fragment('143-devspec.md'), '- A Person — A change.\n')
     const run = specs('stamp --dry-run --date 2026-12-18')
     expect(run.status).toBe(0)
     expect(run.output).toContain('would write docs/specs/DEVSPEC.md')
@@ -167,11 +172,12 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
 
   it('stamps, then the check passes', () => {
     commit('143-work')
-    write(fragment('143-devspec.md'), '- A Person — A change.\n')
+    add(fragment('143-devspec.md'), '- A Person — A change.\n')
     expect(specs('stamp --date 2026-12-18')).toEqual({ status: 0, output: expect.stringContaining('wrote docs/specs/DEVSPEC.md') as unknown })
     expect(read(doc('DEVSPEC'))).toContain('**Status:** v0.24 (Git Issue #143) · **Last updated:** 2026-12-18\n')
     expect(read(doc('DEVSPEC'))).toContain('- 2026-12-18 — A Person — A change.')
     expect(existsSync(file(fragment('143-devspec.md')))).toBe(false)
+    git(['add', '-A'])
     expect(specs('check')).toEqual({ status: 0, output: expect.stringContaining('spec documents: ok') as unknown })
     expect(specs('stamp --date 2026-12-19').output).toContain('spec documents: nothing to stamp')
   })
@@ -187,12 +193,42 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
 
   it('refuses a malformed fragment and writes nothing', () => {
     commit('143-work')
-    write(fragment('143-devspec.md'), 'A change.\n')
+    add(fragment('143-devspec.md'), 'A change.\n')
     expect(specs('stamp --date 2026-12-18')).toEqual({
       status: 1,
       output: expect.stringContaining('docs/specs/changes/143-devspec.md:1: expected') as unknown,
     })
     expect(version('DEVSPEC')).toBe('v0.23')
+  })
+
+  describe('reads what git has, not the working tree (review L1)', () => {
+    it('counts the spec files as the index holds them, so an edit not added changes no count', () => {
+      commit('develop')
+      write('src/shared/ui/button.spec.tsx', "it.each([1])('three %s', () => {})\nit('four', () => {})\n")
+      expect(specs('check')).toEqual({ status: 0, output: expect.stringContaining('spec documents: ok') as unknown })
+      git(['add', 'src/shared/ui/button.spec.tsx'])
+      expect(specs('check').output).toContain('docs/specs/TESTSPEC.md: count "**Total**": written "| **2** | **3**", counted "| **2** | **4**"')
+    })
+
+    it('ignores an untracked fragment, in the check and the stamp', () => {
+      commit('143-work')
+      write(fragment('143-devspec.md'), 'not a fragment line\n')
+      expect(specs('check')).toEqual({ status: 0, output: expect.stringContaining('spec documents: ok') as unknown })
+      expect(specs('check --require-stamped').status).toBe(0)
+      expect(specs('stamp --dry-run --date 2026-12-18').output).toContain('spec documents: nothing to stamp')
+    })
+
+    it('refuses to stamp a document whose working copy differs from the index, and writes nothing', () => {
+      commit('143-work')
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
+      write(doc('DEVSPEC'), read(doc('DEVSPEC')).replace('Section 1 says what the app is.', 'Section 1 changed, not added.'))
+      expect(specs('stamp --date 2026-12-18')).toEqual({
+        status: 1,
+        output: expect.stringContaining('docs/specs/DEVSPEC.md: has changes git does not have yet; git add (or commit) them, then stamp') as unknown,
+      })
+      expect(version('DEVSPEC')).toBe('v0.23')
+      expect(existsSync(file(fragment('143-devspec.md')))).toBe(true)
+    })
   })
 
   describe('against the base branch', () => {
@@ -202,8 +238,8 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     })
 
     it('fails on a Status version edited by hand next to fragments', () => {
-      write(doc('PRD'), read(doc('PRD')).replace('v0.16 (', 'v0.17 ('))
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(doc('PRD'), read(doc('PRD')).replace('v0.16 (', 'v0.17 ('))
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('check --base develop')).toEqual({
         status: 1,
         output: expect.stringContaining('docs/specs/PRD.md: the **Status:** version was changed by hand (v0.16 → v0.17) next to fragments') as unknown,
@@ -211,8 +247,8 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     })
 
     it('fails on a change log edited by hand next to fragments', () => {
-      write(doc('DEVSPEC'), `${read(doc('DEVSPEC')).trimEnd()}\n- 2026-12-18 — A Person — A change.\n`)
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(doc('DEVSPEC'), `${read(doc('DEVSPEC')).trimEnd()}\n- 2026-12-18 — A Person — A change.\n`)
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('check --base develop')).toEqual({
         status: 1,
         output: expect.stringContaining('docs/specs/DEVSPEC.md: the change log was edited by hand next to fragments') as unknown,
@@ -220,7 +256,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     })
 
     it('passes a branch under the old rule (hand edits, no fragments)', () => {
-      write(doc('DEVSPEC'), `${read(doc('DEVSPEC')).replace('v0.23 (', 'v0.24 (').trimEnd()}\n- 2026-12-18 — A Person — A change.\n`)
+      add(doc('DEVSPEC'), `${read(doc('DEVSPEC')).replace('v0.23 (', 'v0.24 (').trimEnd()}\n- 2026-12-18 — A Person — A change.\n`)
       expect(specs('check --base develop')).toEqual({ status: 0, output: expect.stringContaining('spec documents: ok') as unknown })
     })
 
@@ -235,7 +271,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
   describe('--require-stamped (a pull request into main, a push to main)', () => {
     it('refuses a fragment that was not stamped', () => {
       commit('develop')
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('check --require-stamped')).toEqual({
         status: 1,
         output: expect.stringContaining(
@@ -265,7 +301,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
   describe("the branch's issue", () => {
     it('refuses a fragment of another issue than the branch\'s, and stamps it with --all', () => {
       commit('150-other')
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('stamp --date 2026-12-18')).toEqual({
         status: 1,
         output: expect.stringContaining(
@@ -279,7 +315,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
 
     it('refuses to stamp on a branch whose name gives no issue, unless --all', () => {
       commit('develop')
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('stamp --date 2026-12-18')).toEqual({
         status: 1,
         output: expect.stringContaining(
@@ -331,7 +367,7 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
 
     it.each(['Etc/GMT-14', 'Etc/GMT+12'])('dates the stamp today in UTC in the time zone %s', (zone) => {
       commit('143-work')
-      write(fragment('143-devspec.md'), '- A Person — A change.\n')
+      add(fragment('143-devspec.md'), '- A Person — A change.\n')
       expect(specs('stamp', { TZ: zone }).status).toBe(0)
       expect(read(doc('DEVSPEC'))).toContain(`**Last updated:** ${new Date().toISOString().slice(0, 10)}\n`)
     })

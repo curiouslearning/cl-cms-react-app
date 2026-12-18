@@ -88,6 +88,7 @@ result in its commit body.
 ## Phase 5: Review findings
 
 - [X] T019 Fix T007, T008 and T012 (review M1): fast mode also runs the whole-tree source-rule specs (`src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`, `indexHtml.spec.ts`) for any change under `src/`: constitution, `AGENTS.md`, `CLAUDE.md`, TESTSPEC section 6 (fragment).
+- [X] T020 Fix T003 (review L1): the entry reads git's index (`git ls-files`, `git cat-file --batch`), so an edit not added or an untracked fragment changes neither a check nor a stamp; the stamp refuses a document whose working copy differs from the index. DEVSPEC 30.4 (fragment).
 
 ## Dependencies
 
