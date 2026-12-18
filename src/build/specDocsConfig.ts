@@ -1,5 +1,5 @@
 /**
- * This repository's settings for the spec-documents script (Git Issue #137; specs/143-spec-numbers-fast-flow; the
+ * This repository's settings for the spec-documents script (Git Issue 137; specs/143-spec-numbers-fast-flow; the
  * engine is `specDocs.ts`, the entry `scripts/specs.mjs`). The stamp writes the TESTSPEC's section 3 table from the
  * spec files git tracks: each layer's spec files and blocks (section 3's grep pattern), the Total and the `it.each`
  * blocks. The per-section counts (sections 8 to 31) are not written: their cells and prose carry notes no pattern
