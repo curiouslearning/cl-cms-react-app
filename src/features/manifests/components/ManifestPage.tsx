@@ -1,7 +1,9 @@
 import Box from '@mui/material/Box'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
-import { errorMessage, isNotFound, useApi, type GameManifest } from '@/shared/api'
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { ApiError, errorMessage, isNotFound, useApi, type GameManifest, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
@@ -11,9 +13,15 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { useConfirm } from '@/shared/ui/confirm-context'
+import { useToast } from '@/shared/ui/toast-context'
 
-import { crossCheckCount, crossCheckText, personText, purposeLabel } from '../model/manifestWords'
-import { ManifestGames } from './ManifestGames'
+import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
+import { versionsOfPart } from '../model/pinVersions'
+import { ManifestGames, type GameRowControls } from './ManifestGames'
+import { PinSelect } from './PinSelect'
+
+const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
 
 const BACK = (
   <Button asChild variant="outline">
@@ -57,14 +65,91 @@ export function ManifestPage() {
       </>
     )
   }
-  return <ManifestView manifest={result.data} />
+  return <ManifestView manifest={result.data} onChanged={(m) => result.setData(() => m)} reload={result.reload} />
 }
 
-function ManifestView({ manifest }: { readonly manifest: GameManifest }) {
+function ManifestView({
+  manifest,
+  onChanged,
+  reload,
+}: {
+  readonly manifest: GameManifest
+  /** Shows the manifest a write answered. */
+  readonly onChanged: (manifest: GameManifest) => void
+  /** Reads the manifest again (after `MANIFEST_CHANGED`). */
+  readonly reload: () => Promise<void>
+}) {
+  const api = useApi()
+  const user = useCurrentUser()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const editable = canEdit(user.role)
+  // The versions a pin may move to, read for editors only (research R2).
+  const versions = useAsync(() => (editable ? api.content.inventory() : Promise.resolve([])), [api, editable])
+  // One write at a time: a second while one runs does nothing.
+  const running = useRef(false)
+  const [busy, setBusy] = useState(false)
   const names = useLanguageNames()
   const language = languageNameOf(names.status === 'ready' ? names.data : null, manifest.langCode)
   const purpose = purposeLabel(manifest.purpose)
   const shortChecks = crossCheckText(crossCheckCount(manifest.entries))
+
+  /**
+   * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version reads
+   * the manifest again with a message; any other refusal shows the API's reason (FR-006).
+   */
+  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest>) => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    try {
+      onChanged(await run(manifest.version))
+      toast.show(done)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'MANIFEST_CHANGED') {
+        toast.show(CHANGED, 'error')
+        void reload()
+      } else {
+        toast.show(`Couldn't ${what}: ${errorMessage(error)}`, 'error')
+      }
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
+  const movePin = async (entry: GameManifestEntry, part: ManifestPart, item: InventoryItem) => {
+    if (running.current) return
+    const from = part.pinned === null ? 'nothing pinned' : `v${String(part.pinned.version)}`
+    const to = `v${String(item.version)}`
+    const ships = manifest.purpose === 'language' ? `The next Publish ships ${to} in ${language}.` : 'This manifest is not published.'
+    const ok = await confirm({
+      title: `Move the pin of ${entry.title}?`,
+      description: `${partLabel(part.kind)} goes from ${from} to ${to}. ${ships}`,
+      confirmLabel: 'Move pin',
+    })
+    if (!ok) return
+    await write('move the pin', `Pin moved to ${to}`, (expectedVersion) =>
+      api.gameManifests.pin(manifest.id, entry.appKey, part.kind, item.id, expectedVersion),
+    )
+  }
+
+  const controls: GameRowControls = {
+    pin:
+      editable && versions.status === 'ready'
+        ? (entry, part) => (
+            <PinSelect
+              entry={entry}
+              part={part}
+              versions={versionsOfPart(versions.data, entry, part.kind, manifest.langCode)}
+              busy={busy}
+              onChoose={(item) => void movePin(entry, part, item)}
+            />
+          )
+        : null,
+    actions: null,
+  }
+
   return (
     <>
       <PageHeader
@@ -97,8 +182,15 @@ function ManifestView({ manifest }: { readonly manifest: GameManifest }) {
             </RouterLink>
           </Notice>
         ) : null}
+        {editable && versions.status === 'error' ? (
+          <LoadFailure
+            message={`Couldn't load the versions to pin: ${errorMessage(versions.error)}`}
+            onRetry={versions.reload}
+            retryLabel="Try again: load the versions to pin"
+          />
+        ) : null}
       </Box>
-      <ManifestGames manifest={manifest} controls={{ pin: null, actions: null }} />
+      <ManifestGames manifest={manifest} controls={controls} />
     </>
   )
 }

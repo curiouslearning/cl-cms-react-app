@@ -126,3 +126,98 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument()
   })
 })
+
+/** The mock with its English language manifest made; renders that manifest's page for `role`. */
+async function renderEnglish(role: Role, change: (mock: Mock) => Mock = (m) => m) {
+  const base = createMockApi({ signedInAs: role })
+  const english = (await base.api.gameManifests.list()).find((m) => m.langCode === 'en')
+  const mock = change(base)
+  const view = renderSection(routes, { url: `/manifests/${english?.id ?? ''}`, role, mock })
+  await loaded('English')
+  return view
+}
+
+const engineSelect = () => screen.findByRole('combobox', { name: 'Engine version of Feed The Monster' })
+
+describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
+  it("offers the part's versions, newest first, asks first, then moves the pin and shows the new version", async () => {
+    const { container } = await renderEnglish('user')
+    const select = await engineSelect()
+    expect(select).toHaveValue('item-002')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['v2 (newest)', 'v1'])
+    await userEvent.selectOptions(select, 'item-001')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Move the pin of Feed The Monster?' })
+    expect(dialog).toHaveTextContent('Engine goes from v2 to v1. The next Publish ships v1 in English.')
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
+    await waitFor(() => expect(select).toHaveValue('item-001'))
+    expect(screen.getByText(/Version 2, changed/)).toBeInTheDocument()
+    expect(within(rowOf('Feed The Monster')).getByText('Newer version available: v2')).toBeInTheDocument()
+  })
+
+  it('changes nothing when the person cancels', async () => {
+    const { controls } = await renderEnglish('user')
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(select).toHaveValue('item-002')
+    expect(controls.db.gameManifests.find((m) => m.langCode === 'en')?.version).toBe(1)
+  })
+
+  it("shows the API's reason when it refuses the version, and the pin stays", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, pin: () => Promise.reject(new ApiError('That version is not stored yet.', 422, { code: 'PACK_NOT_READY' })) } },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText("Couldn't move the pin: That version is not stored yet.")).toBeInTheDocument()
+    expect(select).toHaveValue('item-002')
+  })
+
+  it('says someone else changed the manifest and loads it again on MANIFEST_CHANGED', async () => {
+    let reads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            return m.api.gameManifests.get(id)
+          },
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+
+  it('shows the pins as text and a "Try again" when the versions fail to load', async () => {
+    let calls = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        content: {
+          ...m.api.content,
+          inventory: () => {
+            calls += 1
+            return calls === 1 ? Promise.reject(new ApiError('Boom', 500)) : m.api.content.inventory()
+          },
+        },
+      },
+    }))
+    expect(await screen.findByText("Couldn't load the versions to pin: Boom")).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Engine version of Feed The Monster' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again: load the versions to pin' }))
+    expect(await engineSelect()).toHaveValue('item-002')
+  })
+})

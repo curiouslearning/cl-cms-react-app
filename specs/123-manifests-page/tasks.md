@@ -62,7 +62,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 4: User Story 3 - Move a pin (P1)
 
-- [ ] T005 [US3] Version select per part for editors (versions of the part from the content versions, newest first),
+- [X] T005 [US3] Version select per part for editors (versions of the part from the content versions, newest first),
   the confirmation, the pin call with `expectedVersion`, the answer shown; cancel keeps the pin; a refusal's message;
   `MANIFEST_CHANGED` reads again; the versions failing to load. Tests: `ManifestPage.spec.tsx`,
   `manifestWords.spec.ts`.
