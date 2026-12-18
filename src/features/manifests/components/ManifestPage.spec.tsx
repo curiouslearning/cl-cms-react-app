@@ -457,3 +457,61 @@ describe('ManifestPage: read only for contributors (Git Issue 123, US5)', () => 
     expect(screen.queryByText('Contributors have read-only access to manifests.')).not.toBeInTheDocument()
   })
 })
+
+const panelOf = (name: string) => within(screen.getByRole('region', { name }))
+const listLink = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Manifests list' })).findByRole('link', { name })
+
+describe('ManifestPage: name and description (Git Issue 116, US2)', () => {
+  it('lets an editor rename and describe the manifest; the header and the list follow', async () => {
+    const { container, controls } = await renderEnglish('user')
+    await userEvent.click(panelOf('English').getByRole('button', { name: 'Edit name and description' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Name and description' })
+    const name = within(dialog).getByRole('textbox', { name: 'Name' })
+    expect(name).toHaveValue('English')
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'English main')
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Description (optional)' }), 'All English devices')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await screen.findByRole('heading', { level: 2, name: 'English main' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('All English devices')).toBeInTheDocument()
+    expect(screen.getByText(/Version 2 · changed/)).toBeInTheDocument()
+    expect(await listLink(/^English main/)).toBeInTheDocument()
+    expect(controls.db.gameManifests.find((m) => m.langCode === 'en' && m.purpose === 'language')?.version).toBe(2)
+  })
+
+  it('asks for a name, and sends nothing when nothing changed', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const update = jest.spyOn(mock.api.gameManifests, 'update')
+    await renderEnglish('user', () => mock)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit name and description' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Name and description' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Edit name and description' }))
+    const again = await screen.findByRole('dialog', { name: 'Name and description' })
+    await userEvent.clear(within(again).getByRole('textbox', { name: 'Name' }))
+    await userEvent.click(within(again).getByRole('button', { name: 'Save' }))
+    expect(within(again).getByRole('alert')).toHaveTextContent('Give the manifest a name.')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('reads the manifest again when someone else changed it', async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, update: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED' })) } },
+    }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit name and description' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Name and description' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' 2')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('offers contributors no edit', async () => {
+    await renderEnglish('contributor')
+    expect(screen.queryByRole('button', { name: 'Edit name and description' })).not.toBeInTheDocument()
+  })
+})

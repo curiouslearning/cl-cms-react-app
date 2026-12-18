@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 
-import { errorMessage, useApi, type GameManifest, type GameManifestPurpose } from '@/shared/api'
+import { errorMessage, useApi, type GameManifest, type GameManifestChange, type GameManifestPurpose } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -111,6 +111,87 @@ function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void;
           </Button>
           <Button type="submit" disabled={saving}>
             Create manifest
+          </Button>
+        </DialogFooter>
+      </Stack>
+    </DialogContent>
+  )
+}
+
+/**
+ * Git Issue 116 (US2): "Edit name and description" for editors. Nothing changed closes the dialog without a request; the
+ * save itself runs through the page's write (shown version, conflicts), which closes the dialog when it is done.
+ */
+export function DetailsDialog({
+  manifest,
+  open,
+  onClose,
+  onSave,
+}: {
+  readonly manifest: GameManifest
+  readonly open: boolean
+  readonly onClose: () => void
+  readonly onSave: (change: GameManifestChange) => Promise<void>
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      {open ? <DetailsForm manifest={manifest} onClose={onClose} onSave={onSave} /> : null}
+    </Dialog>
+  )
+}
+
+function DetailsForm({
+  manifest,
+  onClose,
+  onSave,
+}: {
+  readonly manifest: GameManifest
+  readonly onClose: () => void
+  readonly onSave: (change: GameManifestChange) => Promise<void>
+}) {
+  const [name, setName] = useState(manifest.name)
+  const [description, setDescription] = useState(manifest.description)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    const trimmed = name.trim()
+    if (trimmed === '') {
+      setError('Give the manifest a name.')
+      return
+    }
+    if (trimmed === manifest.name && description === manifest.description) {
+      onClose()
+      return
+    }
+    setSaving(true)
+    await onSave({ name: trimmed, description })
+  }
+
+  return (
+    <DialogContent>
+      <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
+        <DialogHeader>
+          <DialogTitle>Name and description</DialogTitle>
+          <DialogDescription>{`Of ${manifest.name}. Saving raises its version by one.`}</DialogDescription>
+        </DialogHeader>
+        <Field>
+          <Label htmlFor="manifest-name">Name</Label>
+          <Input id="manifest-name" value={name} maxLength={NAME_MAX} required onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field>
+          <Label htmlFor="manifest-description">Description (optional)</Label>
+          <Textarea id="manifest-description" value={description} maxLength={DESCRIPTION_MAX} onChange={(e) => setDescription(e.target.value)} />
+        </Field>
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={saving}>
+            Save
           </Button>
         </DialogFooter>
       </Stack>

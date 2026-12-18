@@ -4,7 +4,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
+import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestChange, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
@@ -21,6 +21,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
+import { DetailsDialog } from './ManifestDialogs'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
 import { panelSx } from './panel'
 import { PinSelect } from './PinSelect'
@@ -151,7 +152,7 @@ function ManifestView({
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version reads
    * the manifest again with a message; any other refusal shows the API's reason (FR-006).
    */
-  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest>) => {
+  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest>): Promise<void> => {
     if (running.current) return
     running.current = true
     setBusy(true)
@@ -189,6 +190,12 @@ function ManifestView({
     await write('move the pin', `Pin moved to ${to}`, (expectedVersion) =>
       api.gameManifests.pin(manifest.id, entry.appKey, part.kind, item.id, expectedVersion),
     )
+  }
+
+  const [editingDetails, setEditingDetails] = useState(false)
+  const saveDetails = async (change: GameManifestChange) => {
+    await write('save the name and description', 'Name and description saved', (expectedVersion) => api.gameManifests.update(manifest.id, change, expectedVersion))
+    setEditingDetails(false)
   }
 
   const addGame = (game: AvailableGame) =>
@@ -238,7 +245,15 @@ function ManifestView({
           <LocalTime value={manifest.updatedAt} /> {`by ${personText(manifest.updatedBy)}`}
         </>
       }
+      actions={
+        editable ? (
+          <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
+            Edit name and description
+          </Button>
+        ) : null
+      }
     >
+      {editable ? <DetailsDialog manifest={manifest} open={editingDetails} onClose={() => setEditingDetails(false)} onSave={saveDetails} /> : null}
       <Box sx={{ display: 'grid', gap: 1.5 }}>
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}
         <Notice tone="info" role="note">

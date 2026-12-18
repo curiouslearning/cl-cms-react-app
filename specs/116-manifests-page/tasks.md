@@ -43,7 +43,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 - [X] T003 [US2] "New manifest" for editors (dialog: purpose, language, name, description), opening the new one and
   reading the list again (FR-005).
-- [ ] T004 [US2] "Edit name and description" for editors (FR-006).
+- [X] T004 [US2] "Edit name and description" for editors (FR-006).
 - [ ] T005 [US2] "Delete manifest" for editors on other manifests only, destructive confirmation (FR-007).
 
 ## Phase 4: User Story 3 - Games (P1)
