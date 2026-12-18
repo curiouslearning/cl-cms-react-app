@@ -1,6 +1,6 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.26 (Git Issue #123) · **Last updated:** 2026-12-18
+**Status:** v0.27 (Git Issue #133) · **Last updated:** 2026-12-18
 **Trace targets:** PRD v0.17 · DEVSPEC v0.25 · UISPEC v0.19
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
@@ -825,3 +825,4 @@ of these checks has a matching R-id.
 - 2026-12-18 — George Dzavashvili — Section 3's block pattern reads type arguments nested one level deep and arrow types, so the 8 `it.each<…>(` blocks it missed are counted (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 11 gives the spec-documents spec files' counts after the review of #143 (30, 6 and 25 blocks) and what the new scenarios check.
 - 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new §31.2 for the `manifests` feature (44 blocks), `http/gameManifests.spec.ts` (9) and the mock's `gameManifests.spec.ts` (8), `InventoryPage.spec.tsx`'s pinned-version refusal, `a11y.spec.tsx` with Manifests and a manifest, `App.spec.tsx` without the old redirect's two cases, the contract snapshot from the API at `820e29a` with 44 fixtures, and R-52, R-53 and R-19 in §32.
+- 2026-12-18 — George Dzavashvili — Section 2.2 says where a new test belongs: each rule is tested once, at the lowest layer that can prove it (Git Issue curiouslearning/cl-cms-express-api#133).
