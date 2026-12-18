@@ -83,3 +83,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   what was typed and shows the reason in it.
 - [X] T018 Fix T009 (review M3): the "Language library assets delivered" card reads the asset set again at each new
   version of the manifest, so a game switched, added or removed is counted.
+- [X] T019 Fix T009 (review M4): `deliveredAssets` counts a switched-off game as not checked before matching by
+  `appId`, as the card's line says; the model test covers it.

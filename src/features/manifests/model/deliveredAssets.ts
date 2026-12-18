@@ -33,14 +33,15 @@ export interface DeliveredAssets {
 /**
  * Git Issue 116 (US4): "Language library assets delivered", from what the API gives today. The asset set is the
  * language's (its visible apps), so the counts are per language; what is missing is worked out from the checks of this
- * manifest's own games, matched by `appId`. No download size: the API gives none for a manifest.
+ * manifest's own games that are switched on, matched by `appId`. No download size: the API gives none for a manifest.
  */
-export function deliveredAssets(assets: LanguageAssets, entries: readonly Pick<GameManifestEntry, 'appId' | 'title'>[]): DeliveredAssets {
+export function deliveredAssets(assets: LanguageAssets, entries: readonly Pick<GameManifestEntry, 'appId' | 'title' | 'enabled'>[]): DeliveredAssets {
   const counts = TYPES.map(([type, label]) => ({ type, label, count: assets.assets.filter((a) => a.type === type).length })).filter((c) => c.count > 0)
   let unchecked = 0
   const missing: DeliveredAssets['missing'][number][] = []
   for (const entry of entries) {
-    const app = assets.apps.find((a) => a.appId === entry.appId)
+    // A switched-off game ships nothing, so its check, if the language's app list has one, is not this manifest's.
+    const app = entry.enabled ? assets.apps.find((a) => a.appId === entry.appId) : undefined
     if (!app) {
       unchecked += 1
       continue

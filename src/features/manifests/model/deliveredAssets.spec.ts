@@ -45,10 +45,19 @@ describe('deliveredAssets (Git Issue 116, US4)', () => {
 
   it("lists the short rules of the manifest's own games only, and counts its games the answer does not check", () => {
     const result = deliveredAssets(ASSETS, [
-      { appId: 'wg::sw', title: 'Word Garden' },
-      { appId: 'fox:the-fox::sw', title: 'Mbweha' },
+      { appId: 'wg::sw', title: 'Word Garden', enabled: true },
+      { appId: 'fox:the-fox::sw', title: 'Mbweha', enabled: true },
     ])
     expect(result.missing).toEqual([{ game: 'Word Garden', rule: 'Sentences', type: 'sentence', short: 2, matching: 3, needed: 5 }])
+    expect(result.unchecked).toBe(1)
+  })
+
+  it("counts a switched-off game as not checked, even when the language's app list checks it", () => {
+    const result = deliveredAssets(ASSETS, [
+      { appId: 'wg::sw', title: 'Word Garden', enabled: false },
+      { appId: 'other::sw', title: 'Other', enabled: true },
+    ])
+    expect(result.missing).toEqual([{ game: 'Other', rule: 'Words with audio', type: 'word', short: 4, matching: 10, needed: 10 }])
     expect(result.unchecked).toBe(1)
   })
 })
