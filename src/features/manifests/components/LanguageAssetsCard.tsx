@@ -16,7 +16,8 @@ import { assetTypeText, deliveredAssets } from '../model/deliveredAssets'
  */
 export function LanguageAssetsCard({ manifest, language }: { readonly manifest: GameManifest; readonly language: string }) {
   const api = useApi()
-  const result = useAsync(() => api.requirements.languageAssets(manifest.langCode), [api, manifest.langCode])
+  // Read again at each version: a game switched, added or removed changes what is checked.
+  const result = useAsync(() => api.requirements.languageAssets(manifest.langCode), [api, manifest.langCode, manifest.version])
   return (
     <SectionCard title="Language library assets delivered" sx={{ mb: 0 }}>
       {result.status === 'loading' ? (

@@ -706,6 +706,27 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     expect(card().getByText('Swahili’s asset set has no library items yet.')).toBeInTheDocument()
   })
 
+  it('reads the asset set again after a change to the manifest', async () => {
+    let reads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        requirements: {
+          ...m.api.requirements,
+          languageAssets: (code) => {
+            reads += 1
+            return m.api.requirements.languageAssets(code)
+          },
+        },
+      },
+    }))
+    await waitFor(() => expect(reads).toBe(1))
+    await userEvent.click(within(rowOf('Feed The Monster')).getByRole('button', { name: 'Switch Feed The Monster off' }))
+    expect(await screen.findByText('Feed The Monster switched off')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+
   it('shows the reason with "Try again" when the asset set fails, and keeps the games', async () => {
     let calls = 0
     renderWithAssets(() => {
