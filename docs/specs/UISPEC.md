@@ -113,6 +113,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
+| Release | Manifests | `/manifests` | List | all roles |
 | Release | Publish | `/publish` | Publish | all roles |
 | Advanced (collapsible) | MCP & developer tools | `/tokens` | Key | all roles |
 | Advanced (collapsible) | Users | `/users` | People | admin only |
@@ -872,7 +873,10 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - Delete asks "Delete <label> v<n>?" with the item's description and "This deletes the version and its files. It
   cannot be undone." When the live revision uses it, a second confirm "<label> v<n> is live" explains "App users get
   this version until the next Publish. If you delete it anyway, publish again afterwards so they stop using it." with
-  "Delete anyway". Toast "Version deleted" (or the API's message). Focus moves to the nearest list or summary still
+  "Delete anyway". A version a manifest pins can't be deleted, "Delete anyway" or not: the error toast says
+  "<label> v<n> can't be deleted: the manifest <name> pins it. Move its pin on Manifests first." ("the manifests
+  <A> and <B> pin it. Move their pins …"; "a manifest pins it" when the answer names none), and the version stays
+  (Git Issue #123). Toast "Version deleted" (or the API's message). Focus moves to the nearest list or summary still
   present.
 - There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
 
@@ -992,6 +996,72 @@ forms"), five cards in order:
 - AC3. Given a contributor and an initialized engine, when they pick it, then its settings are locked.
 - AC4. Given the language select, when it lists languages, then retired languages are not offered.
 - AC5. Given the page, when it renders, then it mentions neither a manifest nor the development channel.
+
+### S36. Manifests (`src/features/manifests/components/ManifestsPage.tsx`)
+
+**Route:** `/manifests`. **Who:** all roles; changes happen on S37, for editors. **Serves:** R-52. Git Issue #123 (F12).
+
+Header: h1 "Manifests", description "The games each manifest lists, and the version of each part it pins. A
+language's manifest is what Publish ships." Contributors see "Contributors have read-only access to manifests."
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the manifests: <message>" with "Try again" (named "Try again: load the manifests") |
+| Empty | "There are no manifests yet. Each language gets its language manifest when it is added on Languages." (a link to S7) |
+| Populated | A card "All manifests" with a table, in the API's order (by language, the language manifest first): "Manifest" (the row header, a link to S37), "Language" (name and code), "Purpose" (chip: "Language manifest" blue, "Study" purple, "Pilot" amber, "Other" grey), "Version" ("v<n>"), "Games" ("No games", or "<shipping> of <games> ship", with " · <n> with problems"), "Last changed" (local time, "by <email>", "by the CMS" for the CMS's own changes) |
+
+**Acceptance criteria**
+
+- AC1. Given anyone signed in, when they choose "Manifests" in the Release group, then every manifest is listed with
+  its language, purpose, version, games and last change, and "Manifests" is current in the menu and the breadcrumb.
+- AC2. Given a contributor, then the page says they have read-only access.
+
+### S37. Manifest (`src/features/manifests/components/ManifestPage.tsx`, `ManifestGames.tsx`, `PinSelect.tsx`, `AddGame.tsx`)
+
+**Route:** `/manifests/:id`. **Who:** all roles; changes for editors. **Serves:** R-53 (and R-52's header). Git
+Issue #123 (F12). The menu item "Manifests" stays current.
+
+Header: h1 the manifest's name, the line "<language> (<code>) · <purpose> · Version <n>, changed <local time> by
+<who>", and "All manifests" (outlined, to S36). Below: the description when there is one; contributors' read-only
+line; a note: for a language manifest "This is <language>'s language manifest: the next Publish ships its games that
+ship, with the versions pinned here." with "Go to Publish" (S27), otherwise "This manifest is not published: only a
+language's language manifest is."; and, when games' checks are short or couldn't run, a notice "<n> game(s) need(s)
+library assets this language doesn't have, or couldn't be checked." with "See the language assets" (S25 for the
+manifest's language).
+
+| State | Visible |
+|---|---|
+| Loading | The h1 "Manifest", "All manifests" and "Loading…" |
+| Error | "Couldn't load the manifest: <message>" with "Try again" (named "Try again: load the manifest") |
+| Unknown id | "This manifest doesn't exist." with a link "All manifests"; no "Try again" |
+| No games | A card "Games" with "This manifest has no games yet." |
+| Games | A card "Games" with a table in position order: "#", "Game" (the row header: title and app key), "Pinned versions" (a list named "Pinned versions of <game>": "Engine:", "Book:" (book games), "Language pack:", each with its pin "v<n>" and a "not ready" chip while its pack is not stored, or "Nothing pinned"; a blue chip "Newer version available: v<n>"), "Ships" ("Ships" green, "Off" grey, or "Has problems" red with a list named "Problems of <game>": "Its pinned <part> version no longer exists: pin another version", "No engine version: upload the <engine> engine ZIP", "The engine "<engine>" is not set up in the CMS", "Engine settings need fixing: <field> <reason>", "No book version: upload the "<book>" book ZIP", "Language pack v<n> has no icon", "<Part> v<n> is not ready yet: its files are still being prepared", an unknown code "Can't be shipped (<code>)"), "Asset check" ("Complete" green, "Warnings" amber, "Short" red, "No requirements" grey, "Couldn't run" amber, "Not checked" grey, with the server's message under it) |
+| Editor | Each pin is a select named "<Part> version of <game>": the part's uploaded versions, newest first ("v<n> (newest)"), or first "Nothing pinned" when the pin is gone. A column "Actions" with "Remove" (named "Remove <game>"). Below the games, a card "Add a game": "It is added at the end, pinned to the newest ready version of each part.", the select "Game to add" ("<title> (<key>)") and "Add game"; or "Every game with a language pack in <language> is already in this manifest." |
+| Versions not loaded (editor) | The pins as text, and "Couldn't load the versions to pin: <message>" with "Try again" (named "Try again: load the versions to pin") |
+
+- Moving a pin asks "Move the pin of <game>?" ("<Part> goes from v<a> to v<b>. The next Publish ships v<b> in
+  <language>." or "… This manifest is not published."), "Move pin" and "Cancel". The select keeps the pinned
+  version until the answer; toast "Pin moved to v<n>".
+- Removing asks "Remove <game> from <manifest>?" ("Its pins are dropped. The game stays on Apps and can be added
+  again.", destructive "Remove"); toast "Game removed". Adding asks nothing; toast "Game added".
+- Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
+  else changed this manifest. It was loaded again, so check it and try again." and the page reads it again. Any
+  other refusal: "Couldn't move the pin: <reason>", "Couldn't add the game: <reason>", "Couldn't remove the game:
+  <reason>". One change at a time; the controls are `aria-disabled` while one runs.
+- Not on this page (Git Issue #123 leaves them out): creating, renaming, describing or deleting a manifest; switching
+  a game on or off, retitling, reordering; manifest states and promote (#122); "not native reviewed" (#40); "Open
+  worklist" (#41); "Preview on device"; the language's library asset counts and download size (S25 is linked).
+
+**Acceptance criteria**
+
+- AC1. Given a manifest, then its header and each game's pins, newer versions, shipping state, problems and asset
+  check show.
+- AC2. Given an editor, when they choose another version and confirm, then the pin moves and the version rises;
+  Cancel changes nothing.
+- AC3. Given an editor, when they add or remove a game (removing after a confirm), then the games list follows.
+- AC4. Given a stale page, when an editor changes it, then they are told and the manifest is read again.
+- AC5. Given a contributor, then no control that changes data is rendered.
 
 ### S27. Publish (`src/features/publish/components/PublishPage.tsx` and siblings)
 
@@ -1163,14 +1233,13 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 | `/graphemes/:id` | `/library?tab=letters&asset=<id>` |
 | `/words`, `/words/new` | `/library?tab=words` |
 | `/words/:id` | `/library?tab=words&asset=<id>` |
-| `/manifests/*` | `/languages` |
 | `/inventory/requirements` (`?engine=&book=&language=`) | `/activity-library` with the same `engine`, `book` and `language`, so a language lands on its check (S22 is retired, Git Issue #75) |
 | `/inventory/requirements?language=` (no `engine`) | `/inventory/requirements/language-assets?language=` (S25 for that language; the old page fell back to the first game in its list, an arbitrary pick) |
 
 ### 6.3 Old-model screens (kept in code, not reachable)
 
-Removed by spec 044: the Manifests pages (R-36), the promote and demote controls (R-35) and the delivery banner (R-37)
-are deleted; `/manifests/*` still redirects (§6.2).
+Removed by spec 044: the old model's Manifests pages (R-36), the promote and demote controls (R-35) and the delivery
+banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-53 (Git Issue #123).
 
 ## 7. Cross-screen rules
 
@@ -1185,7 +1254,8 @@ are deleted; `/manifests/*` still redirects (§6.2).
 ### 7.2 Read-only for contributors
 
 Contributors can open every page except the guarded ones and see the same data. Pages say so in muted text:
-"Contributors have read-only access to languages." (S7), "…to the library." (S10), "…to contents." (S14, S19). On
+"Contributors have read-only access to languages." (S7), "…to the library." (S10), "…to contents." (S14, S19),
+"…to manifests." (S36, S37). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
 upload-only tokens. They can reserve slugs and upload on S26.
 
@@ -1195,6 +1265,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
   (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description, "Cancel" (focused first, so Enter never
   confirms by accident) and a confirm button (red when destructive). Escape cancels; a click outside does nothing;
   focus returns to the control that asked.
+- Moving a manifest's pin (S37) asks through the same dialog, not red; removing a game from a manifest is red.
 - Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
   old engine is left without a gameplay data schema.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
@@ -1230,7 +1301,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 23 URLs for each role (S23, S25 and an S34 language with no versions among them), the
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+  for each role, the
   editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
@@ -1274,6 +1346,8 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
+| `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, games counts, parts, game problems, shipping and check chips, the cross-check notice |
+| `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
@@ -1310,6 +1384,8 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S24 Edit requirements | Yes | S6 | S6 | No |
 | S25 Language assets | View | View | View | No |
 | S26 Upload content | Yes | Yes | Yes (engine settings locked once set) | No |
+| S36 Manifests | View | View | View | No |
+| S37 Manifest | Yes | Yes | View | No |
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
@@ -1339,6 +1415,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Check a language against requirements | S34, S25 | Yes | Yes | Yes |
 | Reserve slugs, upload ZIPs | S26 | Yes | Yes | Yes |
 | Change an initialized engine's settings on upload | S26 | Yes | Yes | No |
+| Move a pin, add or remove a game in a manifest | S37 | Yes | Yes | No |
 | Publish, roll back | S27 | Yes | Yes | No |
 | Refresh preview, check again | S27 | Yes | Yes | Yes |
 | Create upload-only token | S28 | Yes | Yes | Yes |
