@@ -2,6 +2,7 @@ export type * from './CmsApi'
 export type * from './types'
 export {
   ASSET_TYPES,
+  GAME_MANIFEST_PURPOSES,
   LANGUAGE_DIRECTIONS,
   LANGUAGE_SCRIPTS,
   LANGUAGE_STATES_PATH,

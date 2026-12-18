@@ -126,6 +126,17 @@ export const userJson = {
   // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
   autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
+  status: 'active',
+  deactivatedAt: null,
+}
+
+/** A deactivated user, as `GET /api/users?status=all` lists them (Git Issue 117). */
+export const deactivatedUserJson = {
+  ...userJson,
+  id: '6f1c2b0e-4a5d-4c8e-9b7a-2d3e4f5a6b7d',
+  email: 'former@curiouslearning.org',
+  status: 'deactivated',
+  deactivatedAt: T,
 }
 
 /** The contract's error envelope. */
@@ -322,6 +333,15 @@ export const appContentJson = {
   outdatedReferences: [],
 }
 
+/** A content whose sentence reference changed since it was resolved (Git Issue 114: the new kinds in outdated references). */
+export const outdatedSentenceContentJson = {
+  ...appContentJson,
+  referencesOutdated: true,
+  version: { ...contentVersionSummaryJson, hasReferences: true, resolvedAt: T },
+  resolvedAt: T,
+  outdatedReferences: [{ path: '/Line', type: 'sentence', id: '6f1c2a3b-0000-4000-8000-000000000901', reason: 'changed' }],
+}
+
 /** The 422 for a schema the API couldn't load from the app (contract v2 §4). */
 export const schemaFetchFailedJson = {
   error: {
@@ -435,4 +455,140 @@ export const revisionPreviewJson = {
     { langCode: 'es', appId: 'z::es', problem: { code: 'missing-book-pack', bookSlug: 'the-cat' } },
     { langCode: 'es', appId: 'w::es', problem: { code: 'missing-icon', pack: { id: 'p4', kind: 'lang', version: 2 } } },
   ],
+}
+
+/** Git Issue 111: `GET /api/home/summary`, with a failed part, a language the audit leaves out and a rollback live. */
+export const homeSummaryJson = {
+  counts: { languages: { draft: 1, active: 2, retired: 1 }, missingAudio: 41, uiTextNotApproved: 7, appsThatCannotPublish: 1 },
+  attention: {
+    appProblems: [
+      {
+        langCode: 'ha',
+        appId: 'story-reader:the-cat::ha',
+        title: 'The Cat',
+        problems: [
+          { code: 'missing-book-pack', bookSlug: 'the-cat' },
+          { code: 'missing-icon', pack: { id: 'p9', kind: 'lang', version: 3 } },
+        ],
+      },
+    ],
+    shortChecks: [
+      { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster', status: 'blocking', message: null },
+      { langCode: 'ha', appId: 'sight-words::ha', title: 'Sight Words', status: 'check-failed', message: 'The library check of this language could not run; the error is in the server log' },
+    ],
+    uiText: [{ langCode: 'ha', displayName: 'Hausa', missing: 5, outOfDate: 2 }],
+  },
+  publish: {
+    live: { number: 41, publishedAt: T, publishedBy: 'editor@curiouslearning.org', rollbackOf: 39, summary: { languageCount: 2, appCount: 5 } },
+    running: null,
+    pending: {
+      comparedTo: { number: 41, rollbackOf: 39 },
+      summary: { languageCount: 2, appCount: 6 },
+      anythingToPublish: true,
+      changes: [{ langCode: 'sw', change: 'changed', reason: null, apps: 1 }],
+    },
+    pendingError: null,
+  },
+  languages: [
+    {
+      code: 'en',
+      displayName: 'English',
+      status: 'active',
+      library: { items: 120, missingAudio: 0 },
+      uiText: null,
+      apps: { published: 3, total: 3 },
+      checks: { complete: 3, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 0 },
+      failed: [],
+    },
+    {
+      code: 'ha',
+      displayName: 'Hausa',
+      status: 'draft',
+      library: null,
+      uiText: { total: 20, approved: 13, draft: 0, missing: 5, outOfDate: 2 },
+      apps: { published: 0, total: 2 },
+      checks: { complete: 0, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 1 },
+      failed: ['library', 'checks'],
+    },
+  ],
+}
+
+/** Git Issue 123: a language manifest with a game, a book game and a game available to add (`GameManifest`). */
+export const gameManifestJson = {
+  id: '11111111-2222-4333-8444-555555555555',
+  purpose: 'language',
+  langCode: 'sw',
+  name: 'Swahili',
+  description: '',
+  version: 3,
+  entryCount: 2,
+  visibleCount: 1,
+  problemCount: 0,
+  createdAt: '2026-12-17T08:00:00.000Z',
+  createdBy: 'system',
+  updatedAt: '2026-12-18T09:30:00.000Z',
+  updatedBy: 'editor@curiouslearning.org',
+  entries: [
+    {
+      appKey: 'wg',
+      appId: 'wg::sw',
+      engine: 'wg',
+      book: null,
+      position: 1,
+      title: 'Word Garden',
+      defaultTitle: 'Word Garden',
+      isDefaultTitle: true,
+      enabled: true,
+      packs: [
+        { kind: 'engine', pinned: { id: 'item-e1', version: 1, ready: true }, newest: { id: 'item-e2', version: 2 }, newerAvailable: true },
+        { kind: 'lang', pinned: { id: 'item-l1', version: 1, ready: true }, newest: { id: 'item-l1', version: 1 }, newerAvailable: false },
+      ],
+      icon: { path: 'static/icons/item-l1.png', size: 1200, sha256: 'abc' },
+      engineSettings: { orientation: 'portrait', userType: null, cacheable: true, urlTemplate: 'https://g.example/{lang}', url: 'https://g.example/sw' },
+      problems: [],
+      visible: true,
+      check: { status: 'complete', message: null },
+    },
+    {
+      appKey: 'fox:the-fox',
+      appId: 'fox:the-fox::sw',
+      engine: 'fox',
+      book: 'the-fox',
+      position: 2,
+      title: 'Mbweha',
+      defaultTitle: 'The Fox',
+      isDefaultTitle: false,
+      enabled: false,
+      packs: [
+        { kind: 'engine', pinned: { id: 'item-f1', version: 4, ready: true }, newest: { id: 'item-f1', version: 4 }, newerAvailable: false },
+        { kind: 'core', pinned: null, newest: { id: 'item-c2', version: 2 }, newerAvailable: false },
+        { kind: 'lang', pinned: { id: 'item-fl1', version: 1, ready: false }, newest: { id: 'item-fl1', version: 1 }, newerAvailable: false },
+      ],
+      icon: null,
+      engineSettings: null,
+      // The contract's problem items declare only `code` (its description adds `kind` and `itemId` for
+      // `pinned-version-missing`), so the fixture lists none; the HTTP spec reads one with its fields.
+      problems: [],
+      visible: false,
+      check: { status: 'blocking', message: null },
+    },
+  ],
+  available: [{ appKey: 'counting', engine: 'counting', book: null, defaultTitle: 'Counting', newest: [{ kind: 'engine', id: 'item-k1', version: 1 }, { kind: 'lang', id: 'item-kl1', version: 1 }] }],
+}
+
+/** Git Issue 123: the same manifest as a summary (an item of `GET /api/game-manifests`). */
+export const gameManifestSummaryJson = {
+  id: gameManifestJson.id,
+  purpose: gameManifestJson.purpose,
+  langCode: gameManifestJson.langCode,
+  name: gameManifestJson.name,
+  description: gameManifestJson.description,
+  version: gameManifestJson.version,
+  entryCount: gameManifestJson.entryCount,
+  visibleCount: gameManifestJson.visibleCount,
+  problemCount: gameManifestJson.problemCount,
+  createdAt: gameManifestJson.createdAt,
+  createdBy: gameManifestJson.createdBy,
+  updatedAt: gameManifestJson.updatedAt,
+  updatedBy: gameManifestJson.updatedBy,
 }

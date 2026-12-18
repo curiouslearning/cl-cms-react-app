@@ -137,3 +137,36 @@ keeps its own sign-in in memory only, and signing out ends it too, so the next p
 For Google sign-in to open, the Firebase project must list the CMS's address as an **authorized domain**: `localhost`
 for local development, and the test and prod sites (the devops Firebase module sets them for test). The browser must
 allow pop-ups for the CMS; when it blocks one, the sign-in screen says so.
+
+## 5. The full local run in Docker
+
+The gates (`CI=true npm run verify`: lint, typecheck, the tests with coverage at two workers, build and size) run in
+the gate container, `node:22-bookworm-slim` on the machine's own platform (arm64 on an Apple Silicon Mac), with the
+repository mounted and its Linux `node_modules` in a volume of its own, so the host's `node_modules` is left alone:
+
+```sh
+docker run --rm --name cl-cms-gates-web-<issue> \
+  -v "$PWD":/app -v cl-cms-gates-nm-web<issue>:/app/node_modules \
+  -v "$(git rev-parse --git-common-dir)":"$(git rev-parse --git-common-dir)" \
+  -w /app -e CI=true node:22-bookworm-slim \
+  bash -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null &&
+    git config --global --add safe.directory "*" && npm ci && npm run verify'
+docker volume rm cl-cms-gates-nm-web<issue>
+```
+
+- **git.** The slim image has no `git`, which the spec-documents tests (`src/build/specsScript.spec.ts`,
+  `specDocsConfig.spec.ts`; Git Issue #137) and `npm run specs:stamp` and `specs:check` run; hence `apt-get install
+  git`. Without it they stop with "the gate container needs git: …", pointing here.
+- **A worktree.** Every work branch is a git worktree, whose `.git` file points into the main repository's `.git`,
+  outside the mount, so git in the container sees no repository; as root, git may also refuse the mounted repository
+  as "dubious ownership". The spec-documents script then stops with "not in a git repository as git sees it …". The
+  third `-v` mounts the main repository's `.git` at the same path, and `safe.directory` trusts the mount.
+  (`git rev-parse --git-common-dir` gives an absolute path from a worktree; from the main checkout leave out that
+  mount.)
+
+This is the full local run. A branch does not need it: each commit runs fast mode, and CI on the pull request is the
+branch's full run (constitution, "Development Workflow & Quality Gates"). It is used for the release check (once on
+`develop`, when the release pull request opens) and when a person asks for full local mode. It is a heavy job: at
+most two run on the machine at once. Its container is named `cl-cms-gates-web-<issue>` (`<issue>` the release's or the
+branch's issue); the heavy jobs running are the `cl-cms-gates-web-*` containers and the API's `cl-cms-gates-pg-*` ones
+in `docker ps --format '{{.Names}}'`, and a new one waits while two are up. Documents-only work never waits.

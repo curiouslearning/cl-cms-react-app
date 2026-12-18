@@ -59,21 +59,38 @@ describe('mock API: users', () => {
     })
     expect(await api.users.update('new@example.org', { role: 'user' })).toMatchObject({ role: 'user' })
     await api.users.remove('new@example.org')
-    expect((await api.users.list()).some((u) => u.email === 'new@example.org')).toBe(false)
+    expect((await api.users.list()).find((u) => u.email === 'new@example.org')).toMatchObject({ status: 'deactivated' })
+  })
+
+  it('lists active and deactivated users together by email, each with its status (Git Issue 117)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const users = await api.users.list()
+    expect(users.map((u) => u.email)).toEqual([...users.map((u) => u.email)].sort((a, b) => a.localeCompare(b)))
+    expect(users.find((u) => u.email === 'former@partner.org')).toMatchObject({ status: 'deactivated', deactivatedAt: expect.any(String) })
+    expect(users.find((u) => u.email === 'reviewer@partner.org')).toMatchObject({ status: 'active', deactivatedAt: null })
   })
 
   it('deactivates a user and brings the same account back when the email is added again (spec 047, US1, US2)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
     const before = (await api.users.list()).find((u) => u.email === 'reviewer@partner.org')
     await api.users.remove('reviewer@partner.org')
-    expect((await api.users.list()).some((u) => u.email === 'reviewer@partner.org')).toBe(false)
+    // Still listed (Git Issue 117), now deactivated with when, and off the allowlist sign-in reads.
+    expect((await api.users.list()).find((u) => u.email === 'reviewer@partner.org')).toMatchObject({
+      id: before?.id,
+      status: 'deactivated',
+      deactivatedAt: expect.any(String),
+    })
     expect(controls.db.users.some((u) => u.email === 'reviewer@partner.org')).toBe(false)
     await api.users.add({ email: 'Reviewer@Partner.org', note: 'Back again', role: 'contributor' })
-    expect((await api.users.list()).find((u) => u.email === 'reviewer@partner.org')).toMatchObject({
+    const back = (await api.users.list()).filter((u) => u.email === 'reviewer@partner.org')
+    expect(back).toHaveLength(1)
+    expect(back[0]).toMatchObject({
       id: before?.id,
       role: 'contributor',
       note: 'Back again',
       addedBy: 'admin@curiouslearning.org',
+      status: 'active',
+      deactivatedAt: null,
     })
   })
 

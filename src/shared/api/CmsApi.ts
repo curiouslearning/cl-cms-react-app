@@ -98,6 +98,10 @@ import type {
   ActivityEngineDetail,
   ActivityLangDetail,
   ActivityLibrary,
+  HomeSummary,
+  ItemKind,
+  GameManifest,
+  GameManifestSummary,
 } from './types'
 
 /**
@@ -129,7 +133,7 @@ export interface CmsApi {
   readonly apps: AppsApi
   readonly schemas: SchemasApi
   readonly appContents: AppContentsApi
-  /** POC (CLT-129): game asset requirements. */
+  /** CLT-129: game asset requirements. */
   readonly requirements: RequirementsApi
   /** Spec 021 (CLT-211): the live revision and the v2 Publish. */
   readonly revisions: RevisionsApi
@@ -137,6 +141,10 @@ export interface CmsApi {
   readonly languageApps: LanguageAppsApi
   /** Git Issue #46 (F6): the activity library, three reads. */
   readonly activityLibrary: ActivityLibraryApi
+  /** Git Issue 111 (R-51): the Home page summary, one read. */
+  readonly home: HomeApi
+  /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
+  readonly gameManifests: GameManifestsApi
 }
 
 export interface SessionApi {
@@ -172,7 +180,8 @@ export interface ContentApi {
   setCacheable(engineSlug: string, cacheable: boolean): Promise<boolean>
   /**
    * Spec 023 (CLT-213): deletes one version. Without `force` a version the live revision uses is refused with 409
-   * `VERSION_IS_LIVE` (`details.liveRevision`).
+   * `VERSION_IS_LIVE` (`details.liveRevision`). A version a manifest pins is refused with 409 `VERSION_IS_PINNED`
+   * (`details.manifests`: `{ id, name, langCode }[]`), `force` or not (Git Issue 123).
    */
   deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
@@ -190,7 +199,7 @@ export interface SlugsApi {
 }
 
 export interface UploadsApi {
-  /** POC (CLT-129): the answer also says what became of the ZIP's asset-requirements.json. */
+  /** CLT-129: the answer also says what became of the ZIP's asset-requirements.json. */
   uploadEngine(upload: EngineUpload): Promise<PackageUploadResult>
   uploadCore(upload: CoreUpload): Promise<PackageUploadResult>
   uploadLanguagePack(upload: LanguagePackUpload): Promise<InventoryItem>
@@ -458,7 +467,7 @@ export interface AppContentsApi {
 }
 
 /**
- * POC (CLT-129): game asset requirements, per engine and per book (cl-cms-express-api `/api/requirements`). Reading and
+ * CLT-129: game asset requirements, per engine and per book (cl-cms-express-api `/api/requirements`). Reading and
  * checking are for anyone signed in; saving, activating, dry runs and imports are for admins.
  */
 export interface RequirementsApi {
@@ -473,8 +482,8 @@ export interface RequirementsApi {
   /** Every save and activation, newest first. */
   log(scope: RequirementScope): Promise<RequirementLogEntry[]>
   /**
-   * Checks a language against the list in use. `status` is `no-requirements` when neither the game nor the book has one;
-   * 404 for an unknown game, book or language.
+   * Checks a language against the lists in use (the activity library's check path, Git Issue #75). `status` is
+   * `no-requirements` when neither the game nor the book has one; 404 for an unknown game, book or language.
    */
   check(scope: RequirementScope, language: string): Promise<RequirementCheck>
   /** Checks an unsaved list in place of the scope's own; stores nothing. */
@@ -543,4 +552,28 @@ export interface ActivityLibraryApi {
    * null for a game's. 404 for a tier with no version or an unknown engine.
    */
   language(engineSlug: string, langCode: string, bookSlug: string | null): Promise<ActivityLangDetail>
+}
+
+/** Git Issue 111 (R-51): the Home page (cl-cms-express-api `/api/home`). Reads only, for every signed-in role. */
+export interface HomeApi {
+  /** What needs attention, in one read: counts, attention, publish and one row per language that is not retired. */
+  summary(): Promise<HomeSummary>
+}
+
+/**
+ * Git Issue 123 (R-52, R-53): manifests (cl-cms-express-api `/api/game-manifests`, its Git Issue 121). Reading is for
+ * anyone signed in; the writes are for editors (403 otherwise). Every write sends the version the page shows
+ * (`expectedVersion`): a stale one is 409 `MANIFEST_CHANGED` (`details.version`). Every write answers the manifest.
+ */
+export interface GameManifestsApi {
+  /** Every manifest, in the API's order: by language, the language manifest first, then by name. */
+  list(): Promise<GameManifestSummary[]>
+  /** One manifest with its games (each with its asset check) and the games available to add; 404 unknown. */
+  get(id: string): Promise<GameManifest>
+  /** Adds a game at the end, pinned to the newest ready version of each part; 409 `ENTRY_EXISTS`, 422 `NO_*_PACK`, `PACK_NOT_READY`. */
+  addEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
+  /** Removes a game; the positions close up. */
+  removeEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
+  /** Moves one part's pin to `itemId`; 422 `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `PACK_NOT_READY`. */
+  pin(id: string, appKey: string, kind: ItemKind, itemId: string, expectedVersion: number): Promise<GameManifest>
 }

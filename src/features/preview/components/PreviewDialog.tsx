@@ -223,7 +223,7 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
               sx={{ minHeight: 0, flex: 1, overflow: 'auto', m: 0, px: 1.5, py: 1, listStyle: 'none', typography: 'mono', fontSize: 11, lineHeight: 1.6 }}
             >
               {log.lines.length === 0 ? (
-                <Box component="li" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                <Box component="li" sx={{ color: 'text.secondary' }}>
                   Waiting for the game to boot…
                 </Box>
               ) : null}

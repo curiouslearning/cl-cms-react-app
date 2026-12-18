@@ -53,10 +53,23 @@ describe('SidebarUserCard (spec 015, US2 scenario 6)', () => {
     expect(button).not.toBeDisabled()
   })
 
-  it('sits on the sidebar card colour', () => {
+  it('sits on the page colour, as the canvas (spec 112, US3)', () => {
     renderThemed(<SidebarUserCard user={ada} onSignOut={() => undefined} signingOut={false} />)
     const card = screen.getByText('Ada Lovelace').parentElement?.parentElement?.parentElement as HTMLElement
-    expect(getComputedStyle(card).backgroundColor).toBe('var(--mui-palette-sidebar-card)')
+    expect(getComputedStyle(card).backgroundColor).toBe('var(--mui-palette-background-default)')
+  })
+
+  it('draws the initials on a magenta circle and "Sign out" as an outlined magenta control', () => {
+    renderThemed(<SidebarUserCard user={ada} onSignOut={() => undefined} signingOut={false} />)
+    const avatar = screen.getByText('AL')
+    expect(getComputedStyle(avatar).backgroundColor).toBe('var(--mui-palette-primary-main)')
+    expect(getComputedStyle(avatar).color).toBe('var(--mui-palette-primary-contrastText)')
+    const button = getComputedStyle(screen.getByRole('button', { name: 'Sign out' }))
+    expect(button.color).toBe('var(--mui-palette-primary-main)')
+    expect(button.backgroundColor).toBe('var(--mui-palette-background-paper)')
+    expect(button.borderWidth).toBe('1px')
+    expect(button.borderStyle).toBe('solid')
+    expect(button.borderColor).toBe('var(--mui-palette-outline)')
   })
 
   it('truncates a very long name with an ellipsis and keeps the full text in its title', () => {

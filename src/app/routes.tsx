@@ -12,15 +12,17 @@ import {
   AppFormPage,
   AppListPage,
   ContentFormPage,
+  HomePage,
   InventoryPage,
   LanguageAssetsPage,
   LanguageForm,
   LanguagePage,
   LanguagesPage,
   LibraryPage,
+  ManifestPage,
+  ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
-  RequirementsPage,
   RequirementVersionsPage,
   SchemaBuilderPage,
   SchemaVersionPage,
@@ -32,12 +34,14 @@ import {
   UsersPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
+import { RequirementsRedirect } from './pages/RequirementsRedirect'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
 /** The sections, shown inside the signed-in layout. */
 function sectionRoutes(): RouteObject[] {
   return [
-    { index: true, element: <Navigate to="/languages" replace /> },
+    // Git Issue 111 (R-51): Home, what needs attention, opens at `/` (it used to redirect to `/languages`).
+    { index: true, element: <HomePage /> },
     { path: 'languages', element: <LanguagesPage /> },
     // Spec 077 (US3): the add and edit forms are pages of their own, not children drawn under the list, so each address
     // has one page heading (the form's, or "Not authorized").
@@ -71,20 +75,27 @@ function sectionRoutes(): RouteObject[] {
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
-    // POC (CLT-129): game asset requirements, in the inventory section until CLT-132's screen exists.
+    // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
+    // library; the versions, the editor and language assets stay here until #75's open question is answered.
     {
       path: 'inventory/requirements',
       children: [
-        { index: true, element: <RequirementsPage /> },
+        { index: true, element: <RequirementsRedirect /> },
         // CLT-130: a language's asset set and its apps' checks.
         { path: 'language-assets', element: <LanguageAssetsPage /> },
         { path: ':engine/versions', element: <RequirementVersionsPage /> },
         { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
       ],
     },
-    // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. Spec 044 deleted the pages.
-    { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
+    // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121, every role; changes for editors. The old
+    // curated manifests' redirect to the languages list (spec 023) is gone.
+    {
+      path: 'manifests',
+      children: [
+        { index: true, element: <ManifestsPage /> },
+        { path: ':id', element: <ManifestPage /> },
+      ],
+    },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
     {

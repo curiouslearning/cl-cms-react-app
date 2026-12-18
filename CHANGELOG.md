@@ -9,6 +9,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Manifests** ([spec](specs/123-manifests-page/spec.md), Git Issue #123, F12): a new "Manifests" item in the
+  Release group, above Publish, for every role. `/manifests` lists every manifest (language, purpose, version, how
+  many games ship, last change) and no longer redirects to Languages; `/manifests/<id>` shows one: its games in order
+  with the version each part pins, "Newer version available", whether each game ships and why not, its asset check,
+  and how many games' checks are short with a link to the language's assets. Editors can move a pin to another
+  uploaded version (after a confirmation), add a game the language has, and remove a game; a change made on an older
+  copy of the manifest is refused, and the page reads it again. Contributors read only. On Content versions,
+  deleting a version a manifest pins now says which manifests pin it. Needs the API's manifests (Git Issue #121).
+
+- **Game schemas: syllable and sentence references** ([spec](specs/114-reference-kinds/spec.md), Git Issue #114,
+  F9): in the schema builder a reference field can now point at syllables and sentences of the language library, as
+  well as graphemes, words and sounds ("Can point at" lists all five). In the content form such a field offers the
+  content language's syllables and sentences in their own groups, by text, with Play for a recorded one; outdated
+  references and "Used by" lists name them, and a syllable or sentence a content uses can no longer be deleted. Needs
+  the API's half of #114 (released first).
+
+- **Users: who is active and who is deactivated** ([spec](specs/117-users-status/spec.md), Git Issue #117): the Users
+  page lists every user, deactivated ones included, in one list now called "All users". A new Status column says
+  "Active" or "Deactivated" in words (with the time of the deactivation, when known), and a deactivated row offers
+  "Reactivate", which asks for confirmation and brings back the same account with the role and note it had ("Added
+  by" becomes the admin who reactivated). Deactivating no longer hides the user. After either change focus returns to
+  the row's button, nothing more can be sent until the list has reloaded, and a row another admin already changed
+  refreshes instead of failing again. Reads
+  `GET /api/users?status=all` (the API's half of #117); an API without it still shows the active users.
+
+- **Home: what needs attention** ([spec](specs/111-home-page/spec.md), Git Issue #111): a new page at `/`, first in
+  the menu for every role, where the CMS now starts (`/` used to open Languages). In one read it shows four counts
+  (languages by status, library items missing audio, UI text not yet approved, apps that can't be published), a
+  "Needs attention" list (changes waiting to be published, each app that can't be published and why, library checks
+  that are short or couldn't run, languages with UI text missing or out of date), each with a link to the page that
+  fixes it, a Publish card (what is live, a publish under way, what a publish now would do) and a language readiness
+  table. Read only. A part the server couldn't read is said in words, never left blank.
+
+- **Light and dark switch** ([spec](specs/112-design-system/spec.md), Git Issue #112): an "Appearance" select in the
+  top bar of every signed-in page, with "Match the system" (the default), "Light" and "Dark". A choice applies at
+  once and is remembered on the device; a remembered choice applies from the first paint.
+- **The design system's fonts** ([spec](specs/112-design-system/spec.md), Git Issue #112): Fira Sans for text, Jost
+  for headings and JetBrains Mono for ids, served by the app itself, so no font host is contacted.
+- Dependencies: `@fontsource/jost`, `@fontsource/fira-sans` and `@fontsource/jetbrains-mono` 5.3.1, pinned exactly.
+  They carry font files and their CSS only (OFL-1.1 fonts, no JavaScript), imported in `src/main.tsx`; a browser
+  downloads only the weights and scripts a page uses. Font files are never inlined into the start-up stylesheet
+  (`build.assetsInlineLimit`; `npm run size` fails a build that inlines one), which is 1.74 kB gzip with every
+  `@font-face` rule (33.86 kB raw and 15.08 kB gzip while six small subsets were inlined). Justified in the spec's plan.
+
+- **Check any language against a game's requirements** ([spec](specs/075-requirements-screens/spec.md), Git Issue
+  #75): on the activity library, a game's or a book's details have "Check a language". Any role picks any language
+  offered in the app's pickers, also one with no versions of the game yet (for example a new language being
+  prepared), and sees per rule what the game (and the book) needs from that language's library and what is missing.
+  A tier whose language has no app shows the same check. Read only. Following "Check <language>" moves focus to the
+  language's heading, as a pick in the tree does, and Language assets points to it.
+- **Tests for the requirements screens** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): Requirement
+  versions has its own spec (versions, rules, activation, roles, the waiting ZIP version, accessibility), every
+  requirements call of the HTTP client is tested, and the app-wide accessibility check now opens Requirement versions
+  for each role, the requirements editor for an admin and a language's check with no versions; the editor's dry run is
+  tested.
 - **An app's engine** ([spec](specs/053-engine-schema-link/spec.md), Git Issue #53, web part): the Game library list
   has an "Engine" column, and an app's page has an "Engine" card saying which engine's gameplay data schema the app
   holds. Admins link the app to an uploaded engine there, move it to another engine or unlink it (both ask first); an
@@ -21,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   node (kept in the address) shows, read only: an engine's settings, versions (newest marked "Next Publish") and the
   requirements list in force; a book's versions and its own list; a language tier's versions, its app (state, whether
   the next Publish ships it, its problems) and the library check per rule with the failing items. Changes stay on
-  Content versions, the language's app list and the requirements screens, which stay until Git Issue #75.
+  Content versions, the language's app list and the requirements screens.
   `CmsApi.activityLibrary` reads the API's `/api/activity-library` routes; the mock answers them.
 - **Test gates and checks** ([spec](specs/076-web-test-gates/spec.md), Git Issue #76): `npm run verify` runs the tests
   with coverage and fails below 80% on statements, branches, functions or lines, the API's floor (test helpers are not
@@ -327,6 +382,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Constitution 5.0.0: spec numbers at merge, fast mode by default, CI the one full run**
+  ([spec](specs/143-spec-numbers-fast-flow/spec.md), curiouslearning/cl-cms-express-api#137 and #143): a branch no
+  longer edits a spec document's version, date or change log, or the TESTSPEC's section 3 counts; it adds change-log
+  fragments in `docs/specs/changes/`, and `npm run specs:stamp`, run as the branch's last commit after merging
+  `develop`, writes them all (so parallel branches no longer conflict on them). `npm run specs:check` runs first in
+  CI's `verify` and, into `main`, refuses any fragment left. Fast mode is the default: each commit runs lint,
+  typecheck and the touched folders' own specs (never `--findRelatedTests`, measured too broad here); CI on the pull
+  request is the branch's one full run, a red check is fixed one commit per failure, and the release's check step runs
+  the gates once locally in the gate container (`env.README.md` section 5). Up to five agents, at most two heavy jobs.
+  Principles IV and VIII (item 2) say so too: a change is complete when its gates pass in CI on its pull request, and
+  the reviewer runs the fast-mode checks (approved by the maintainer on 2026-12-18).
+
+- **Constitution 4.5.0: review before the pull request, and a daily release** (curiouslearning/cl-cms-express-api#136):
+  the CMS flow is nine steps and ends at the merge into `develop`. The independent review runs on the branch once its
+  gates pass, before it is pushed, and the pull request lists the findings and the commits that fixed them. A CMS
+  release workflow takes `develop` into `main`, meant once each working day; it starts only when a person asks for it,
+  and closes the issues it carries. Every part of a multi-part issue must be safe to release alone, or the hold is
+  written on the feature map. An exploration workflow answers a question without code, and each issue names its workflow
+  before work starts. `AGENTS.md`, `CLAUDE.md` and the TESTSPEC follow.
+
+- **The Curious Learning design system** ([spec](specs/112-design-system/spec.md), Git Issue #112): the app takes the
+  design's colours (magenta primary, ink text, warm surfaces, teal info, the design's status tints), a dark scheme
+  derived from them, a larger page heading (36px) and 16px card corners. The sidebar is the design's light menu: the
+  current item on a magenta tint with a magenta bar and bold text, the name "Curious Learning" in place of the orange
+  tile (the logo file is not in the repository yet), and one focus ring everywhere. Every text colour still reaches
+  4.5:1 on every surface in both schemes, and the focus ring and field borders 3:1.
+
+- **Contract fixtures checked with every error code** ([spec](specs/110-error-codes/spec.md), Git Issue #110): the
+  snapshot of the API contract's schemas is refreshed from the API that lists every error code it sends (v0.4.0, API
+  at `98c013e`), so the fixture check no longer sets `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID` aside and checks the
+  error fixtures with their own codes. The refresh also brings in `PUBLISH_NOT_RECORDED` and the reworded description
+  of an app's schema fetch time. Needs the API's change for #110 merged first. No change in the app itself.
+- **Requirements screens stay** (Git Issue #75): Requirement versions, Edit requirements and Language assets stay as
+  standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15). The specs no
+  longer list where they live as an open question.
+
+- **The requirements screens are reached from the activity library** ([spec](specs/075-requirements-screens/spec.md),
+  Git Issue #75): a language tier links to that language's assets ("<name>'s language assets"), and Requirement
+  versions, Edit requirements and Language assets link "Back to the activity library" (Language assets back to the
+  tier it was opened from). Where these screens live for good is still an open product question.
 - **CI on pull requests into `develop`** (Git Issue #38): `.github/workflows/ci.yml` now runs the same checks
   (`verify`, `ci-scripts`, `workflows`, `image`) on pull requests into `develop` as on those into `main`. They must be
   green before a merge into `main` or `develop`, which GitHub does not enforce on either branch today. Pushes still
@@ -578,6 +673,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The Asset requirements page** ([spec](specs/075-requirements-screens/spec.md), Git Issue #75): the trial page
+  that said "POC for CLT-129" is retired into the activity library, which shows the lists in force and checks any
+  language. Its address (`/inventory/requirements`) opens the activity library at the same game, book and language
+  (so on the language's check), or Language assets for a link with only a language; Content versions no longer has
+  an "Asset requirements" button.
 - **The old publishing model** ([spec](specs/044-remove-old-model/spec.md), Git Issue #44): the delivery banner, which
   asked `GET /api/publishing` on every signed-in page, is gone, with the unreachable Manifests pages
   (`src/features/manifests`), the hidden channel button (promote and demote) and the client calls behind them

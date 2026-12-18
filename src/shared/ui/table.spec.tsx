@@ -34,6 +34,24 @@ describe('Table (spec 004, T008)', () => {
     expect(within(table).getByRole('cell', { name: 'No more' })).toHaveAttribute('colspan', '2')
   })
 
+  it('makes a cell the row header when asked, and leaves other cells as data cells', () => {
+    renderThemed(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell rowHeader>Swahili</TableCell>
+            <TableCell>sw</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    const header = screen.getByRole('rowheader', { name: 'Swahili' })
+    expect(header.tagName).toBe('TH')
+    expect(header).toHaveAttribute('scope', 'row')
+    expect(screen.getByRole('cell', { name: 'sw' }).tagName).toBe('TD')
+    expect(screen.getByRole('cell', { name: 'sw' })).not.toHaveAttribute('scope')
+  })
+
   it('activates a row clicked anywhere, but leaves clicks on its link to the link (spec 007)', async () => {
     const onActivate = jest.fn()
     const onLink = jest.fn((event: { preventDefault: () => void }) => event.preventDefault())

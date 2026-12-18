@@ -5,6 +5,7 @@ import type {
   ContentVersionSource,
   Definition,
   Engine,
+  GameManifestPurpose,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -276,6 +277,32 @@ export interface LanguageAppOverrideRecord {
   readonly updatedAt: string
 }
 
+/** Git Issue 123: one game of a manifest, each part pinned to a version id (null: nothing pinned). */
+export interface GameManifestEntryRecord {
+  readonly appKey: string
+  readonly engine: string
+  readonly book: string | null
+  /** Null: the default title. */
+  title: string | null
+  enabled: boolean
+  pins: { engine: string | null; core: string | null; lang: string | null }
+}
+
+/** Git Issue 123: a manifest (the API's `game_manifests` with its games, in position order). */
+export interface GameManifestRecord {
+  readonly id: string
+  readonly purpose: GameManifestPurpose
+  readonly langCode: string
+  name: string
+  description: string
+  version: number
+  entries: GameManifestEntryRecord[]
+  readonly createdAt: string
+  readonly createdBy: string
+  updatedAt: string
+  updatedBy: string
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -288,7 +315,10 @@ export interface MockDb {
   items: ItemRecord[]
   /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
-  /** Deactivated users (spec 047): kept so adding the email again brings back the same id. */
+  /**
+   * Deactivated users (spec 047): kept so adding the email again brings back the same id, and listed with their
+   * status and when they were deactivated (Git Issue 117).
+   */
   removedUsers: AllowedUser[]
   tokens: McpToken[]
   graphemes: GraphemeRecord[]
@@ -312,6 +342,8 @@ export interface MockDb {
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
   languageAppOverrides: LanguageAppOverrideRecord[]
+  /** Git Issue 123: manifests; each language's language manifest is made on the first manifests read. */
+  gameManifests: GameManifestRecord[]
   nextId: number
 }
 

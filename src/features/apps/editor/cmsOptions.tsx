@@ -23,7 +23,7 @@ export interface CmsOptionsProviderProps {
 }
 
 /**
- * Loads the CMS's graphemes and words of the content language once per language and shares them with every picker
+ * Loads the CMS's graphemes and words (and, for reference fields, syllables and sentences) of the content language once per language and shares them with every picker
  * (spec 009, research R2): one request per list and language per page, reused when a language is chosen again, and an
  * answer for a language no longer chosen is ignored.
  */
@@ -34,7 +34,11 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
   const refs = useMemo(() => refKindsUsedBy(schema), [schema])
   const needsGraphemes = used.has('grapheme') || used.has('audio') || refs.has('grapheme') || refs.has('sound')
   const needsWords = used.has('word') || used.has('audio') || refs.has('word')
-  const enabled = (used.size > 0 && !readOnly) || refs.size > 0
+  // Git Issue 114: syllables and sentences only for a reference that allows them.
+  const needsSyllables = refs.has('syllable')
+  const needsSentences = refs.has('sentence')
+  const freeText = used.size > 0 && !readOnly
+  const enabled = freeText || refs.size > 0
   // Per editor, so the lists are as fresh as the page (and don't outlive the signed-in user).
   const cache = useRef(new Map<string, Promise<CmsCatalog>>())
   const [settled, setSettled] = useState<{ readonly langCode: string; readonly outcome: Outcome } | null>(null)
@@ -48,11 +52,15 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
       loading = Promise.all([
         needsGraphemes ? api.graphemes.list(langCode) : Promise.resolve([]),
         needsWords ? api.words.list(langCode) : Promise.resolve([]),
-      ]).then(([graphemes, words]) =>
+        needsSyllables ? api.syllables.list(langCode) : Promise.resolve([]),
+        needsSentences ? api.sentences.list(langCode) : Promise.resolve([]),
+      ]).then(([graphemes, words, syllables, sentences]) =>
         buildCatalog(graphemes, words, {
           sound: (graphemeId, soundId, version) => api.graphemes.soundAudioUrl(graphemeId, soundId, version),
           word: (wordId, version) => api.words.audioUrl(wordId, version),
-        }),
+          syllable: (syllableId, version) => api.syllables.audioUrl(syllableId, version),
+          sentence: (sentenceId, version) => api.sentences.audioUrl(sentenceId, version),
+        }, { syllables, sentences }),
       )
       cache.current.set(langCode, loading)
     }
@@ -69,7 +77,7 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
     return () => {
       current = false
     }
-  }, [api, langCode, enabled, needsGraphemes, needsWords, attempt])
+  }, [api, langCode, enabled, needsGraphemes, needsWords, needsSyllables, needsSentences, attempt])
 
   const state = useMemo<CmsOptionsState>(() => {
     if (!enabled) return OFF
@@ -78,8 +86,8 @@ export function CmsOptionsProvider({ schema, langCode, readOnly = false, childre
     const { outcome } = settled
     return outcome.ok
       ? { status: 'ready', catalog: outcome.catalog }
-      : { status: 'error', message: outcome.message, retry: () => setAttempt((n) => n + 1) }
-  }, [enabled, langCode, settled])
+      : { status: 'error', message: outcome.message, retry: () => setAttempt((n) => n + 1), freeText }
+  }, [enabled, freeText, langCode, settled])
 
   return <CmsOptionsContext value={state}>{children}</CmsOptionsContext>
 }
@@ -95,14 +103,14 @@ export function CmsOptionsNote() {
     case 'no-language':
       return (
         <Box role="note" sx={{ mb: 1 }}>
-          <Muted>Choose the content language to pick graphemes, words and recordings from the CMS.</Muted>
+          <Muted>Choose the content language to pick the CMS’s items.</Muted>
         </Box>
       )
     case 'error':
       return (
         <Box sx={{ mb: 1, display: 'grid', gap: 1, justifyItems: 'start' }}>
           <Notice tone="error" role="alert">
-            Couldn't load the CMS's graphemes and words: {state.message}. The fields accept any text meanwhile.
+            Couldn't load the CMS's items: {state.message}.{state.freeText ? ' Fields with suggestions accept any text meanwhile.' : ''}
           </Notice>
           <Button type="button" variant="outline" size="sm" onClick={state.retry}>
             Retry

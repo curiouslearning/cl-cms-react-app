@@ -236,6 +236,9 @@ export interface CreatedToken {
   readonly record: McpToken
 }
 
+/** Whether a user can sign in (`active`) or was deactivated (Git Issue 117). */
+export type UserStatus = 'active' | 'deactivated'
+
 export interface AllowedUser {
   /** Stable id (API spec 037-user-ids); a deactivated user who is added again keeps it. */
   readonly id: string
@@ -245,6 +248,10 @@ export interface AllowedUser {
   readonly addedBy: string | null
   /** When this allowlist entry was made (or made again). */
   readonly createdAt: string
+  /** A deactivated user keeps the role and note of their last entry (Git Issue 117). */
+  readonly status: UserStatus
+  /** When the user was deactivated; null while active. */
+  readonly deactivatedAt: string | null
 }
 
 export interface NewAllowedUser {
@@ -807,12 +814,16 @@ export interface ContentPatch {
 
 // ── Schema definitions and versions (spec 013, contract v4 §2–§9) ────────────
 
-/** What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`. */
-export type ReferenceKind = 'grapheme' | 'word' | 'sound'
+/**
+ * What a strict reference field may point at (contract §2.8): one grapheme sound is a `sound`; syllables and sentences
+ * since Git Issue 114 (the API's spec 114). UI text is not a kind.
+ */
+export type ReferenceKind = 'grapheme' | 'word' | 'sound' | 'syllable' | 'sentence'
 /** Rows per page of the library's list: the contract's default `limit`, sent explicitly. */
 export const LIBRARY_PAGE_SIZE = 50
 
-export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+/** The canonical order (the API's `REFERENCE_KINDS`): compiled schemas, the builder and the picker follow it. */
+export const REFERENCE_KINDS: readonly ReferenceKind[] = ['grapheme', 'word', 'sound', 'syllable', 'sentence']
 
 /** A free-text string's picker hint (contract §2.4, v3's `x-cms-source`). */
 export type PickFrom = 'grapheme' | 'word' | 'audio'
@@ -1097,13 +1108,13 @@ export interface OutdatedReference {
   readonly reason: OutdatedReason
 }
 
-// --- POC (CLT-129): game asset requirements (cl-cms-express-api `/api/requirements`). ---
+// --- CLT-129: game asset requirements (cl-cms-express-api `/api/requirements`). ---
 
 export type RequirementSeverity = 'blocking' | 'warning'
 
 /**
- * The validation catalogue (D5). PIN A5: no "image required" yet (only letters have an image). `maxStones` is the
- * POC's addition: the most stones (segments) a word may have, for word rules only.
+ * The validation catalogue (D5). PIN A5: no "image required" yet (only letters have an image). `maxStones` was
+ * added by CLT-129: the most stones (segments) a word may have, for word rules only.
  */
 export type RequirementValidation =
   | { readonly type: 'audioRequired'; readonly severity: RequirementSeverity }
@@ -1663,4 +1674,217 @@ export interface ActivityLangDetail {
   readonly app: ActivityLangApp | null
   /** The library check of the app in the language; null when the language is unknown or has no app entry. */
   readonly library: LanguageAppAssetCheck | null
+}
+
+/*
+ * Git Issue 111 (R-51): the Home page summary, `GET /api/home/summary` (the API's `src/features/home/home.types.ts`,
+ * DEVSPEC section 38). A read model: nothing here is stored.
+ */
+
+/** The four numbers at the top of the Home page. */
+export interface HomeCounts {
+  readonly languages: Readonly<Record<LanguageStatus, number>>
+  /** Library items (the five game types) without a recording, over the languages that are not retired. */
+  readonly missingAudio: number
+  /** UI text strings missing, draft or out of date, over the UI text audit's languages. */
+  readonly uiTextNotApproved: number
+  /** Apps switched on in an Active language that have at least one problem. */
+  readonly appsThatCannotPublish: number
+}
+
+/** An app switched on in an Active language that cannot be published, and why. */
+export interface HomeAppProblem {
+  readonly langCode: string
+  readonly appId: string
+  readonly title: string
+  readonly problems: readonly AppProblem[]
+}
+
+/** A visible app whose library check is short (`blocking`) or could not run (`check-failed`). */
+export interface HomeShortCheck {
+  readonly langCode: string
+  readonly appId: string
+  readonly title: string
+  readonly status: 'blocking' | 'check-failed'
+  /** Why the check could not run; null otherwise. */
+  readonly message: string | null
+}
+
+/** A language with UI text strings missing or out of date. */
+export interface HomeUiTextGap {
+  readonly langCode: string
+  readonly displayName: string
+  readonly missing: number
+  readonly outOfDate: number
+}
+
+export interface HomeAttention {
+  readonly appProblems: readonly HomeAppProblem[]
+  readonly shortChecks: readonly HomeShortCheck[]
+  readonly uiText: readonly HomeUiTextGap[]
+}
+
+/** The live revision as the publish card shows it. */
+export interface HomeLiveRevision {
+  readonly number: number
+  /** When the Publish (or rollback) finished. */
+  readonly publishedAt: string | null
+  /** The email of the person who started it. */
+  readonly publishedBy: string
+  readonly rollbackOf: number | null
+  readonly summary: RevisionSummary | null
+}
+
+export interface HomeRunningPublish {
+  readonly number: number
+  readonly startedBy: string
+  readonly startedAt: string
+}
+
+/** One language a Publish now would add, drop or change, with the number of its app changes. */
+export interface HomePendingChange {
+  readonly langCode: string
+  readonly change: RevisionChangeKind
+  readonly reason: RevisionDropReason | null
+  readonly apps: number
+}
+
+export interface HomePending {
+  readonly comparedTo: { readonly number: number; readonly rollbackOf: number | null } | null
+  readonly summary: RevisionSummary
+  readonly anythingToPublish: boolean
+  readonly changes: readonly HomePendingChange[]
+}
+
+export interface HomePublish {
+  readonly live: HomeLiveRevision | null
+  readonly running: HomeRunningPublish | null
+  /** Null when the preview failed with an API error; `pendingError` says why. */
+  readonly pending: HomePending | null
+  readonly pendingError: { readonly code: string; readonly message: string } | null
+}
+
+/** The number of a language's visible apps' checks in each status. */
+export interface HomeCheckCounts {
+  readonly complete: number
+  readonly warnings: number
+  readonly blocking: number
+  readonly noRequirements: number
+  readonly checkFailed: number
+}
+
+/** A part of a language's row that could not be read (the error is in the server log). */
+export type HomeLanguagePart = 'library' | 'checks'
+export const HOME_LANGUAGE_PARTS: readonly HomeLanguagePart[] = ['library', 'checks']
+
+/** One row of the language readiness table: a language that is not retired. */
+export interface HomeLanguageReadiness {
+  readonly code: string
+  readonly displayName: string
+  readonly status: LanguageStatus
+  /** Null when the language's library summary could not be read (`failed` names `library`). */
+  readonly library: { readonly items: number; readonly missingAudio: number } | null
+  /** Null for English (the source) and any language the UI text audit leaves out. */
+  readonly uiText: {
+    readonly total: number
+    readonly approved: number
+    readonly draft: number
+    readonly missing: number
+    readonly outOfDate: number
+  } | null
+  /** `published`: apps in the language's file of the live revision; `total`: its apps that are not removed. */
+  readonly apps: { readonly published: number; readonly total: number }
+  /** When `failed` names `checks`, the visible apps are counted as `checkFailed`. */
+  readonly checks: HomeCheckCounts
+  readonly failed: readonly HomeLanguagePart[]
+}
+
+/** `GET /api/home/summary`. */
+export interface HomeSummary {
+  readonly counts: HomeCounts
+  readonly attention: HomeAttention
+  readonly publish: HomePublish
+  readonly languages: readonly HomeLanguageReadiness[]
+}
+
+// ── Manifests (Git Issue 123; the API's Git Issue 121, `/api/game-manifests`) ──
+
+/** `language`: the one manifest each language has, which Publish ships; the others are for studies and pilots. */
+export type GameManifestPurpose = 'language' | 'study' | 'pilot' | 'other'
+
+export const GAME_MANIFEST_PURPOSES: readonly GameManifestPurpose[] = ['language', 'study', 'pilot', 'other']
+
+/** A manifest without its games. People are emails; `system` for the manifests the CMS made itself. */
+export interface GameManifestSummary {
+  readonly id: string
+  readonly purpose: GameManifestPurpose
+  readonly langCode: string
+  readonly name: string
+  readonly description: string
+  /** Raised by one by every change that changes something; writes send it back as `expectedVersion`. */
+  readonly version: number
+  readonly entryCount: number
+  /** Games that are on and have no problem (they ship). */
+  readonly visibleCount: number
+  /** Games with at least one problem. */
+  readonly problemCount: number
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly updatedAt: string
+  readonly updatedBy: string
+}
+
+/** One part of a game in a manifest: the version it pins and the newest version of that part. */
+export interface ManifestPart {
+  readonly kind: ItemKind
+  /** Null when nothing is pinned or the pinned version is gone. `ready`: its pack is stored. */
+  readonly pinned: { readonly id: string; readonly version: number; readonly ready: boolean } | null
+  readonly newest: { readonly id: string; readonly version: number } | null
+  /** The newest is another version the API's live-version rule prefers to the pinned one. */
+  readonly newerAvailable: boolean
+}
+
+/** An entry's problems: the language app list's, plus a pinned version that no longer exists. */
+export type ManifestProblem = AppProblem | { readonly code: 'pinned-version-missing'; readonly kind: ItemKind; readonly itemId: string }
+
+/** A game's asset check against the language library (`include=checks`). */
+export interface ManifestCheck {
+  readonly status: LanguageAppCheckStatus
+  readonly message: string | null
+}
+
+/** One game of a manifest, in position order. */
+export interface GameManifestEntry {
+  /** `<engine>` or `<engine>:<book>`. */
+  readonly appKey: string
+  readonly appId: string
+  readonly engine: string
+  readonly book: string | null
+  readonly position: number
+  readonly title: string
+  readonly defaultTitle: string
+  readonly isDefaultTitle: boolean
+  readonly enabled: boolean
+  /** Engine, book (book games only) and language pack, in that order (the API's `packs`). */
+  readonly parts: readonly ManifestPart[]
+  readonly hasIcon: boolean
+  readonly problems: readonly ManifestProblem[]
+  /** On and no problem: it ships. */
+  readonly visible: boolean
+  /** Null when the answer carries no check. */
+  readonly check: ManifestCheck | null
+}
+
+/** A game with a ready language pack in the language that the manifest does not list, with what adding would pin. */
+export interface AvailableGame {
+  readonly appKey: string
+  readonly engine: string
+  readonly book: string | null
+  readonly defaultTitle: string
+  readonly newest: readonly { readonly kind: ItemKind; readonly id: string; readonly version: number }[]
+}
+
+export interface GameManifest extends GameManifestSummary {
+  readonly entries: readonly GameManifestEntry[]
+  readonly available: readonly AvailableGame[]
 }

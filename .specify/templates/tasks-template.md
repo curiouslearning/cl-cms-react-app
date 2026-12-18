@@ -157,16 +157,16 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
-- [ ] TXXX Update docs/specs/PRD.md (only if the requirements the web app delivers changed; version, date, change log)
-- [ ] TXXX Update docs/specs/DEVSPEC.md (sections for the changed behaviour, version, date, change log)
-- [ ] TXXX Update docs/specs/UISPEC.md (screens S1… that changed or were added, version, date, change log)
-- [ ] TXXX Update docs/specs/TESTSPEC.md (spec-file counts and sections for the changed tests, version, date, change log)
-- [ ] TXXX Run `npm run verify` and `npm run test:coverage`; all gates green
+- [ ] TXXX Update docs/specs/PRD.md (only if the requirements the web app delivers changed; body, and fragment docs/specs/changes/<issue>-prd.md)
+- [ ] TXXX Update docs/specs/DEVSPEC.md (sections for the changed behaviour, and fragment docs/specs/changes/<issue>-devspec.md)
+- [ ] TXXX Update docs/specs/UISPEC.md (screens S1… that changed or were added, and fragment docs/specs/changes/<issue>-uispec.md)
+- [ ] TXXX Update docs/specs/TESTSPEC.md (the sections for the changed tests and their per-section counts, and fragment docs/specs/changes/<issue>-testspec.md; section 3's counts, the version, date and change log are written by `npm run specs:stamp` at merge time)
+- [ ] TXXX Full run: CI's `verify` on the pull request (fast mode is the default; `CI=true npm run verify` locally only in full local mode); its results in `test-plan.md`
 - [ ] TXXX Update `CHANGELOG.md` under `[Unreleased]` (Keep a Changelog), including any dependency changes
 - [ ] TXXX Generate `specs/[###-feature]/test-plan.md` from `.specify/templates/test-plan-template.md` (final task)
 
 > Constitution: each task above, like every task in this file, is delivered as exactly **one commit**
-> (`<type>(<feature>): <TaskID> <summary>`).
+> (`<type>(<feature>): <TaskID> <summary>`). Fast mode, the default, adds `Gates (fast mode): <what was run>` to each commit body.
 >
 > Living documents (constitution, "Living Specs (SDAD) and Spec Kit"): keep one task per `docs/specs/` document the
 > change affects and drop the others; the pull request description names the dropped ones as "unchanged".

@@ -3,9 +3,11 @@ import { lazy } from 'react'
 import {
   loadActivityLibrary,
   loadApps,
+  loadHome,
   loadInventory,
   loadLanguages,
   loadLibrary,
+  loadManifests,
   loadRequirements,
   loadTokens,
   loadUiText,
@@ -16,6 +18,8 @@ import {
 // Sections load on first visit, keeping the start-up bundle small (Constitution VII). They render inside the signed-in
 // shell, itself lazy (`routes.tsx`, T038), whose Suspense shows the loading state. The sign-in page is lazy in its own
 // feature entry.
+// Git Issue 111: Home, at `/`.
+export const HomePage = lazy(() => loadHome().then((m) => ({ default: m.HomePage })))
 export const LanguagesPage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagesPage })))
 export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m.LanguageForm })))
 // Spec 024 (CLT-214): a language's page, in the languages chunk.
@@ -34,10 +38,12 @@ export const SchemaBuilderPage = lazy(() => loadApps().then((m) => ({ default: m
 export const SchemaVersionPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionPage })))
 export const SchemaVersionsPage = lazy(() => loadApps().then((m) => ({ default: m.SchemaVersionsPage })))
 export const ActivityLibraryPage = lazy(() => loadActivityLibrary().then((m) => ({ default: m.ActivityLibraryPage })))
-export const RequirementsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsPage })))
 export const LanguageAssetsPage = lazy(() => loadRequirements().then((m) => ({ default: m.LanguageAssetsPage })))
 export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsBuilderPage })))
 export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementVersionsPage })))
+// Git Issue 123: the manifests list and one manifest.
+export const ManifestsPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestsPage })))
+export const ManifestPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**

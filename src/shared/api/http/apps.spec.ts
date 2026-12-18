@@ -228,6 +228,13 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     expect(fake.calls.slice(2).map((c) => c.body)).toEqual([{ schemaRevision: 2, fromVersionId: 'v1' }, {}, { schemaRevision: 2 }])
   })
 
+  it('reads an outdated syllable or sentence reference (Git Issue 114)', async () => {
+    const { contents } = setup({ [`GET /api/apps/${A}/contents/${C}`]: { json: fx.outdatedSentenceContentJson } })
+    const read = await contents.get(A, C)
+    expect(read.outdatedReferences).toEqual(fx.outdatedSentenceContentJson.outdatedReferences)
+    expect(read.referencesOutdated).toBe(true)
+  })
+
   it('encodes ids in paths', async () => {
     const { fake, contents } = setup({})
     await contents.get('a/b', 'c d').catch(() => undefined)

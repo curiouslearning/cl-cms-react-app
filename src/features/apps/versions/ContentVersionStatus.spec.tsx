@@ -63,6 +63,23 @@ describe('ContentVersionStatus: flags and re-resolve on the content page (spec 0
     expect(screen.getByRole('list', { name: 'Outdated references' })).toBeInTheDocument()
   })
 
+  it('lists an outdated sentence reference as a sentence (Git Issue 114)', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const [sentence] = await mock.api.sentences.list('en')
+    if (!sentence) throw new Error('no seed')
+    const app = await mock.api.apps.create({
+      name: 'Phrases game',
+      url: 'https://games.example.org/phrases/',
+      definition: { format: 'cms-definition/1', schemaVersion: '1.0.0', root: { type: 'object', fields: [{ key: 'Line', required: true, node: { type: 'reference', to: ['sentence'] } }] }, definitions: {} },
+    })
+    const content = await mock.api.appContents.create(app.id, { name: 'English phrases', langCode: 'en', data: { Line: { type: 'sentence', id: sentence.id } } })
+    await mock.api.sentences.update(sentence.id, { text: 'The cat sat down.' })
+    mock.controls.signInAs('user')
+    renderRoute(<ContentFormPage />, { path: '/apps/:id/contents/:contentId', url: `/apps/${app.id}/contents/${content.id}`, role: 'user', api: mock.api, controls: mock.controls })
+    const list = within(await screen.findByRole('list', { name: 'Outdated references' }))
+    expect(list.getAllByRole('listitem').map((li) => li.textContent)).toEqual([`Sentence ${sentence.id} at /Line: changed since it was resolved.`])
+  })
+
   it('offers contributors no Re-resolve', async () => {
     render(PREVIEW_SEED_IDS.outdated, '?schemaRevision=2', 'contributor')
     await screen.findByRole('list', { name: 'Outdated references' })

@@ -22,7 +22,7 @@ interface SidebarUserCardProps {
 /** The signed-in person at the bottom of the sidebar: picture or initials, name or email, role, and Sign out. */
 export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCardProps) {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: '10px', borderRadius: '10px', bgcolor: 'sidebar.card' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: '10px', borderRadius: '8px', bgcolor: 'background.default' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
         {user.picture ? (
           // Decorative: the name next to it says who it is.
@@ -30,7 +30,7 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
         ) : (
           <Box
             aria-hidden="true"
-            sx={{ width: 30, height: 30, flexShrink: 0, borderRadius: '50%', bgcolor: 'sidebar.avatar', color: 'sidebar.textStrong', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            sx={{ width: 30, height: 30, flexShrink: 0, borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             {initialsOf(user)}
           </Box>
@@ -39,11 +39,11 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
           <Box
             component="span"
             title={user.name?.trim() || user.email}
-            sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'sidebar.textStrong', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            sx={{ fontSize: '0.8125rem', fontWeight: 700, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           >
             {user.name?.trim() || user.email}
           </Box>
-          <Box component="span" sx={{ fontSize: '0.75rem', color: 'sidebar.muted' }}>
+          <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {roleLabel(user.role)}
           </Box>
         </Box>
@@ -57,13 +57,14 @@ export function SidebarUserCard({ user, onSignOut, signingOut }: SidebarUserCard
           justifyContent: 'center',
           py: '6px',
           borderRadius: '8px',
-          border: 1,
-          borderColor: 'sidebar.divider',
-          color: 'sidebar.text',
+          borderWidth: 1,
+          borderStyle: 'solid',
+          borderColor: 'outline',
+          bgcolor: 'background.paper',
+          color: 'primary.main',
           fontSize: '0.8125rem',
           fontWeight: 600,
-          '&:hover': { color: 'sidebar.textStrong' },
-          '&.Mui-focusVisible, &:focus-visible': { outline: '2px solid var(--mui-palette-sidebar-accent)', outlineOffset: 2 },
+          '&:hover': { color: 'primary.dark' },
         }}
       >
         Sign out

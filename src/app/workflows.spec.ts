@@ -12,6 +12,7 @@ interface Step {
   uses?: string
   run?: string
   with?: Record<string, string | number | boolean>
+  env?: Record<string, string>
 }
 
 interface Job {
@@ -82,6 +83,23 @@ describe('GitHub Actions workflows (specs/014-env-pipeline)', () => {
           permissions: { contents: 'read' },
         })
       }
+    })
+
+    it('checks the spec documents in verify before npm run verify: against the base, and every fragment stamped into main and on a push to main (Git Issue #137)', () => {
+      const steps = job('verify').steps ?? []
+      const at = steps.findIndex((step) => step.run?.includes('npm run specs:check') === true)
+      expect(at).toBeGreaterThan(-1)
+      expect(at).toBeLessThan(steps.findIndex((step) => step.run === 'npm run verify'))
+      const step = steps[at]
+      expect(step?.env).toEqual({ BASE_REF: '${{ github.base_ref }}' })
+      expect(step?.run?.split('\n').map((line) => line.trim())).toEqual([
+        'case "$BASE_REF" in',
+        'main) git fetch --no-tags --depth=1 origin main && npm run specs:check -- --base FETCH_HEAD --require-stamped ;;',
+        "'') npm run specs:check -- --require-stamped ;;",
+        '*) git fetch --no-tags --depth=1 origin "$BASE_REF" && npm run specs:check -- --base FETCH_HEAD ;;',
+        'esac',
+        '',
+      ])
     })
   })
 

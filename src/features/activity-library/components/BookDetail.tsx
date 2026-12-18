@@ -6,6 +6,7 @@ import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { CONTENT_VERSIONS_PATH, requirementsText, requirementVersionsPath } from '../model/activityLibrary'
+import { CheckLanguagePicker } from './CheckLanguagePicker'
 import { DetailFailure, DetailHeading, Part } from './DetailParts'
 import { VersionsTable } from './VersionsTable'
 
@@ -41,6 +42,7 @@ export function BookDetail({ engineSlug, bookSlug }: { readonly engineSlug: stri
         </Row>
         <Muted>{`The game’s list: ${requirementsText(engine.requirements)}`}</Muted>
       </Part>
+      <CheckLanguagePicker engineSlug={engine.slug} bookSlug={book.slug} />
       <Part title="Book versions">
         <VersionsTable versions={book.versions} />
       </Part>

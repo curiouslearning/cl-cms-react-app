@@ -113,7 +113,7 @@ interface EngineUploadCardProps {
   readonly onUploaded: () => void
 }
 
-/** POC (CLT-129): what an engine or book upload did with its ZIP's asset-requirements.json; kept until the next upload. */
+/** CLT-129: what an engine or book upload did with its ZIP's asset-requirements.json; kept until the next upload. */
 interface UploadedRequirements {
   readonly notice: RequirementsUploadNotice | null
   readonly engineSlug: string

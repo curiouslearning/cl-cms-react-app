@@ -1,0 +1,456 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { ApiError, type GameManifest, type Role } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { gameManifestJson } from '@/test/contractFixtures'
+import { renderSection } from '@/test/renderSection'
+
+import { ManifestPage } from './ManifestPage'
+
+const routes = [{ path: '/manifests/:id', element: <ManifestPage /> }]
+
+/**
+ * The contract fixture as the client decodes it (`http/gameManifests.spec.ts`): parts for packs, the icon as a flag.
+ * Justified cast: the fixture is checked against the contract's `GameManifest`; only its literals are widened.
+ */
+const FIXTURE = {
+  ...gameManifestJson,
+  entries: gameManifestJson.entries.map(({ packs, icon, engineSettings: _settings, ...rest }) => ({ ...rest, parts: packs, hasIcon: icon !== null })),
+} as unknown as GameManifest
+
+type Mock = ReturnType<typeof createMockApi>
+
+/** Renders a manifest page against the mock, or with `get` staged. */
+function render({ role = 'contributor', get, mock = createMockApi({ signedInAs: role }) }: { readonly role?: Role; readonly get?: Mock['api']['gameManifests']['get']; readonly mock?: Mock } = {}) {
+  const staged = get ? { ...mock, api: { ...mock.api, gameManifests: { ...mock.api.gameManifests, get } } } : mock
+  return renderSection(routes, { url: `/manifests/${FIXTURE.id}`, role, mock: staged })
+}
+
+async function loaded(name = 'Swahili') {
+  await screen.findByRole('heading', { level: 1, name })
+  await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
+}
+
+const rowOf = (title: string) => {
+  const row = screen.getByRole('rowheader', { name: new RegExp(title) }).closest('tr')
+  if (!row) throw new Error(`no row for ${title}`)
+  return row
+}
+
+describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
+  it('shows the header: name, language, purpose, version and the last change, and that the next Publish ships it', async () => {
+    const { container } = render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    expect(screen.getByText(/Swahili \(sw\) · Language manifest · Version 3, changed/)).toBeInTheDocument()
+    expect(screen.getByText(/by editor@curiouslearning.org/)).toBeInTheDocument()
+    expect(screen.getByText(/language manifest: the next Publish ships its games that ship/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Publish' })).toHaveAttribute('href', '/publish')
+    expect(screen.getByRole('link', { name: 'All manifests' })).toHaveAttribute('href', '/manifests')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says a study manifest is not published', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
+    await loaded('Swahili study')
+    expect(screen.getByText(/This manifest is not published/)).toBeInTheDocument()
+  })
+
+  it("shows each game's position, title and key, pins, newer version, shipping state and check", async () => {
+    render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    const wg = within(rowOf('Word Garden'))
+    expect(wg.getAllByRole('cell')[0]).toHaveTextContent('1')
+    expect(wg.getByText('wg')).toBeInTheDocument()
+    expect(wg.getByRole('list', { name: 'Pinned versions of Word Garden' })).toHaveTextContent('Engine:v1Newer version available: v2Language pack:v1')
+    expect(wg.getByText('Ships')).toBeInTheDocument()
+    expect(wg.getByText('Complete')).toBeInTheDocument()
+    const fox = within(rowOf('Mbweha'))
+    expect(fox.getByRole('list', { name: 'Pinned versions of Mbweha' })).toHaveTextContent('Engine:v4Book:Nothing pinnedLanguage pack:v1 not ready')
+    expect(fox.getByText('Off')).toBeInTheDocument()
+    expect(fox.getByText('Short')).toBeInTheDocument()
+  })
+
+  it("says a switched-off game can't be switched on here, and links a language manifest to the language's app list", async () => {
+    render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    const fox = within(rowOf('Mbweha'))
+    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
+    expect(fox.getByRole('link', { name: 'Swahili’s app list' })).toHaveAttribute('href', '/languages/sw')
+    expect(within(rowOf('Word Garden')).queryByText(/switched off/)).not.toBeInTheDocument()
+  })
+
+  it('says it too for a study manifest, with no link to a language', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
+    await loaded('Swahili study')
+    const fox = within(rowOf('Mbweha'))
+    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
+    expect(fox.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('says why a game does not ship, a gone pin included', async () => {
+    const [, fox] = FIXTURE.entries
+    if (!fox) throw new Error('two games')
+    const broken = { ...fox, enabled: true, problems: [{ code: 'pinned-version-missing', kind: 'core', itemId: 'x' }, { code: 'other', unknownCode: 'future' }] } as const
+    render({ get: () => Promise.resolve({ ...FIXTURE, entries: [broken] }) })
+    await loaded()
+    const row = within(rowOf('Mbweha'))
+    expect(row.getByText('Has problems')).toBeInTheDocument()
+    expect(row.getByRole('list', { name: 'Problems of Mbweha' })).toHaveTextContent(
+      "Its pinned book version no longer exists: pin another versionCan't be shipped (future)",
+    )
+  })
+
+  it('says a pinned version that no longer exists is gone, not that nothing is pinned, in the text and in the select', async () => {
+    const [, fox] = FIXTURE.entries
+    if (!fox) throw new Error('two games')
+    const broken = { ...fox, enabled: true, problems: [{ code: 'pinned-version-missing', kind: 'core', itemId: 'x' }] } as const
+    const view = render({ get: () => Promise.resolve({ ...FIXTURE, entries: [broken] }) })
+    await loaded()
+    expect(within(rowOf('Mbweha')).getByRole('list', { name: 'Pinned versions of Mbweha' })).toHaveTextContent('Engine:v4Book:Pinned version is goneLanguage pack:v1 not ready')
+    view.unmount()
+    render({ role: 'user', get: () => Promise.resolve({ ...FIXTURE, entries: [broken] }) })
+    const select = await screen.findByRole('combobox', { name: 'Book version of Mbweha' })
+    expect(within(select).getByRole('option', { name: 'Pinned version is gone' })).toBeInTheDocument()
+    expect(within(select).queryByRole('option', { name: 'Nothing pinned' })).not.toBeInTheDocument()
+  })
+
+  it('counts the games whose check is short or could not run, with a link to the language assets', async () => {
+    render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    expect(screen.getByText(/1 game needs library assets this language doesn't have, or couldn't be checked\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See the language assets' })).toHaveAttribute('href', '/inventory/requirements/language-assets?language=sw')
+  })
+
+  it('says a manifest with no games has none', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, entries: [] }) })
+    await loaded()
+    expect(screen.getByText('This manifest has no games yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/See the language assets/)).not.toBeInTheDocument()
+  })
+
+  it("says an unknown manifest doesn't exist, with a link to all of them", async () => {
+    render({ get: () => Promise.reject(new ApiError('Not found', 404)) })
+    expect(await screen.findByText(/This manifest doesn't exist\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Try again/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the reason with "Try again" when the manifest fails to load, and loads it again', async () => {
+    let calls = 0
+    render({
+      get: () => {
+        calls += 1
+        return calls === 1 ? Promise.reject(new ApiError('Boom', 500)) : Promise.resolve(FIXTURE)
+      },
+    })
+    expect(await screen.findByText("Couldn't load the manifest: Boom")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again: load the manifest' }))
+    await loaded()
+  })
+
+  it("opens the mock's English language manifest with its games", async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const english = (await mock.api.gameManifests.list()).find((m) => m.langCode === 'en')
+    renderSection(routes, { url: `/manifests/${english?.id ?? ''}`, role: 'contributor', mock })
+    await loaded('English')
+    expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument()
+  })
+})
+
+/** The mock with its English language manifest made; renders that manifest's page for `role`. */
+async function renderEnglish(role: Role, change: (mock: Mock) => Mock = (m) => m, prepare?: (mock: Mock, id: string) => Promise<unknown>) {
+  const base = createMockApi({ signedInAs: role })
+  const english = (await base.api.gameManifests.list()).find((m) => m.langCode === 'en')
+  if (prepare && english) await prepare(base, english.id)
+  const mock = change(base)
+  const view = renderSection(routes, { url: `/manifests/${english?.id ?? ''}`, role, mock })
+  await loaded('English')
+  return view
+}
+
+const engineSelect = () => screen.findByRole('combobox', { name: 'Engine version of Feed The Monster' })
+
+describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
+  it("offers the part's versions, newest first, asks first, then moves the pin and shows the new version", async () => {
+    const { container } = await renderEnglish('user')
+    const select = await engineSelect()
+    expect(select).toHaveValue('item-002')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['v2 (newest)', 'v1'])
+    await userEvent.selectOptions(select, 'item-001')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Move the pin of Feed The Monster?' })
+    expect(dialog).toHaveTextContent('Engine goes from v2 to v1. The next Publish ships v1 in English.')
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
+    await waitFor(() => expect(select).toHaveValue('item-001'))
+    expect(screen.getByText(/Version 2, changed/)).toBeInTheDocument()
+    expect(within(rowOf('Feed The Monster')).getByText('Newer version available: v2')).toBeInTheDocument()
+  })
+
+  it('changes nothing when the person cancels', async () => {
+    const { controls } = await renderEnglish('user')
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(select).toHaveValue('item-002')
+    expect(controls.db.gameManifests.find((m) => m.langCode === 'en')?.version).toBe(1)
+  })
+
+  it("says in plain words that a version's files are not stored yet (PACK_NOT_READY), and the pin stays", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, pin: () => Promise.reject(new ApiError('That version is not stored yet.', 422, { code: 'PACK_NOT_READY' })) } },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText("Couldn't move the pin: that version's files are not stored yet. Nothing was changed.")).toBeInTheDocument()
+    expect(select).toHaveValue('item-002')
+  })
+
+  it("shows the API's reason for any other refusal, and the pin stays", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, pin: () => Promise.reject(new ApiError('That slot takes another kind.', 422, { code: 'PIN_WRONG_SLOT' })) } },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText("Couldn't move the pin: That slot takes another kind.")).toBeInTheDocument()
+    expect(select).toHaveValue('item-002')
+  })
+
+  it('says someone else changed the manifest and loads it again on MANIFEST_CHANGED', async () => {
+    let reads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            return m.api.gameManifests.get(id)
+          },
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+
+  it('reads the versions to pin again too on MANIFEST_CHANGED', async () => {
+    let inventoryReads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        content: {
+          ...m.api.content,
+          inventory: () => {
+            inventoryReads += 1
+            return m.api.content.inventory()
+          },
+        },
+        gameManifests: {
+          ...m.api.gameManifests,
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(inventoryReads).toBe(2))
+  })
+
+  it('does not start another change while the manifest is read again after MANIFEST_CHANGED', async () => {
+    let reads = 0
+    let pins = 0
+    let finishRead: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            if (reads === 1) return m.api.gameManifests.get(id)
+            return new Promise((resolve) => {
+              finishRead = () => resolve(m.api.gameManifests.get(id))
+            })
+          },
+          pin: () => {
+            pins += 1
+            return Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } }))
+          },
+        },
+      },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+    expect(select).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.selectOptions(select, 'item-001')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(pins).toBe(1)
+    finishRead()
+    await waitFor(() => expect(select).not.toHaveAttribute('aria-disabled'))
+  })
+
+  it('sends no second request while a change is running', async () => {
+    let pins = 0
+    let removes = 0
+    let finishPin: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          pin: (id, appKey, kind, itemId, expectedVersion) => {
+            pins += 1
+            return new Promise((resolve, reject) => {
+              finishPin = () => m.api.gameManifests.pin(id, appKey, kind, itemId, expectedVersion).then(resolve, reject)
+            })
+          },
+          removeEntry: (id, appKey, expectedVersion) => {
+            removes += 1
+            return m.api.gameManifests.removeEntry(id, appKey, expectedVersion)
+          },
+        },
+      },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    await waitFor(() => expect(pins).toBe(1))
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.selectOptions(select, 'item-001')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(pins).toBe(1)
+    expect(removes).toBe(0)
+    finishPin()
+    expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
+  })
+
+  it('keeps the games on screen while the manifest is read again after MANIFEST_CHANGED', async () => {
+    let reads = 0
+    let finishRead: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            if (reads === 1) return m.api.gameManifests.get(id)
+            return new Promise((resolve) => {
+              finishRead = () => resolve(m.api.gameManifests.get(id))
+            })
+          },
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    await waitFor(() => expect(reads).toBe(2))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+    finishRead()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Engine version of Feed The Monster' })).not.toHaveAttribute('aria-disabled'))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('shows the pins as text and a "Try again" when the versions fail to load', async () => {
+    let calls = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        content: {
+          ...m.api.content,
+          inventory: () => {
+            calls += 1
+            return calls === 1 ? Promise.reject(new ApiError('Boom', 500)) : m.api.content.inventory()
+          },
+        },
+      },
+    }))
+    expect(await screen.findByText("Couldn't load the versions to pin: Boom")).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Engine version of Feed The Monster' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again: load the versions to pin' }))
+    expect(await engineSelect()).toHaveValue('item-002')
+  })
+})
+
+describe('ManifestPage: adding a game (Git Issue 123, US4)', () => {
+  it('adds a game the language has but the manifest does not list, at the end, with its pins', async () => {
+    await renderEnglish('user', undefined, (m, id) => m.api.gameManifests.removeEntry(id, 'sight-words', 1))
+    expect(screen.queryByRole('rowheader', { name: /Sight Words/ })).not.toBeInTheDocument()
+    const picker = screen.getByRole('combobox', { name: 'Game to add' })
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sight Words (sight-words)'])
+    await userEvent.click(screen.getByRole('button', { name: 'Add game' }))
+    expect(await screen.findByText('Game added')).toBeInTheDocument()
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows.at(-1)).toHaveTextContent('Sight Words')
+    expect(screen.getByText('Every game with a language pack in English is already in this manifest.')).toBeInTheDocument()
+  })
+
+  it('says when there is no game to add', async () => {
+    await renderEnglish('user')
+    expect(screen.getByText('Every game with a language pack in English is already in this manifest.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add game' })).not.toBeInTheDocument()
+  })
+})
+
+describe('ManifestPage: removing a game (Git Issue 123, US5)', () => {
+  it('asks first, then removes the game, which can be added again', async () => {
+    const { container } = await renderEnglish('user')
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove Sight Words from English?' })
+    expect(dialog).toHaveTextContent("Its pins are dropped. The game stays on Apps and can be added again.")
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('Game removed')).toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: /Sight Words/ })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('combobox', { name: 'Game to add' })).getByRole('option', { name: 'Sight Words (sight-words)' })).toBeInTheDocument()
+  })
+
+  it('keeps the game when the person cancels', async () => {
+    await renderEnglish('user')
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('rowheader', { name: /Sight Words/ })).toBeInTheDocument()
+  })
+})
+
+describe('ManifestPage: read only for contributors (Git Issue 123, US5)', () => {
+  it('says contributors have read-only access and shows no control', async () => {
+    await renderEnglish('contributor')
+    expect(screen.getByText('Contributors have read-only access to manifests.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: / version of / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Game to add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Add a game')).not.toBeInTheDocument()
+  })
+
+  it('shows editors no read-only line', async () => {
+    await renderEnglish('admin')
+    expect(screen.queryByText('Contributors have read-only access to manifests.')).not.toBeInTheDocument()
+  })
+})

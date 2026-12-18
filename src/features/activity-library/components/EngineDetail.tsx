@@ -7,6 +7,7 @@ import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { CONTENT_VERSIONS_PATH, KIND_LABELS, requirementsText, requirementVersionsPath } from '../model/activityLibrary'
+import { CheckLanguagePicker } from './CheckLanguagePicker'
 import { DetailFailure, DetailHeading, Facts, Part } from './DetailParts'
 import { VersionsTable } from './VersionsTable'
 
@@ -51,6 +52,7 @@ export function EngineDetail({ engineSlug }: { readonly engineSlug: string }) {
           <RouterLink to={requirementVersionsPath(engine.slug, null)}>Requirement versions</RouterLink>
         </Row>
       </Part>
+      <CheckLanguagePicker engineSlug={engine.slug} bookSlug={null} />
       <Part title="Engine versions">
         <VersionsTable versions={engine.versions} />
       </Part>

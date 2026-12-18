@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.12 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** PRD v0.7 (R-01…R-49) · UISPEC v0.8 · TESTSPEC v0.12
+**Status:** v0.25 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.17 (R-01…R-51) · UISPEC v0.19 · TESTSPEC v0.26
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -34,6 +34,7 @@ From `package.json` (ranges as written there) and `.specify/memory/constitution.
 | UI | React `^19.2.8`, React DOM `^19.2.8` |
 | Routing | `react-router` `^7.18.4`, library mode: `BrowserRouter` plus `useRoutes` (no data router) |
 | Components and styling | MUI `@mui/material` and `@mui/icons-material` `^9.4.0`, Emotion `^11.14`; one theme in `src/app/theme.ts` |
+| Fonts | `@fontsource/jost`, `@fontsource/fira-sans`, `@fontsource/jetbrains-mono` `5.3.1` (exact pins; OFL-1.1 fonts, no JavaScript), imported in `src/main.tsx` only |
 | Forms from JSON Schema | `@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8` `^6.11.0`; `ajv` `^8.20.0` (draft 2020-12) |
 | Google sign-in | `@firebase/app` `0.16.2`, `@firebase/auth` `1.13.6` (exact pins), loaded on demand only |
 | Build and dev server | Vite `^8.3.0` (Rolldown), `@vitejs/plugin-react` `^6.1.1` |
@@ -64,9 +65,10 @@ src/
   test/                  Jest environment, setup, render helpers, fakes
 ```
 
-Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `inventory`, `languages`,
-`library`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted
-`manifests`.
+Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
+`library`, `manifests`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`.
+`manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
+name.
 
 ### 3.2 Import rules
 
@@ -92,8 +94,9 @@ and `words` (their forms); `inventory` uses `preview`.
 |---|---|
 | `src/app/startup.spec.ts` | Walks the start-up import graph; fails on screen-specific MUI components in it. The Firebase SDK is imported only by `src/shared/api/firebase/sdk.ts`, and only through `import()` |
 | `src/app/styling.spec.ts` | Styling uses MUI only; no former styling packages; no Tailwind plugin |
-| `src/app/fonts.spec.ts` | Theme fonts are system stacks (sans and a `mono` variant); no web fonts |
-| `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark |
+| `src/app/fonts.spec.ts` | Theme fonts are the design's stacks (Fira Sans text, Jost h1 to h3, JetBrains Mono `mono`, its ligatures off), loaded from the three `@fontsource` packages in `src/main.tsx`, which imports exactly the expected weights; no other source file names `@fontsource`; no file asks a font host or declares its own `@font-face` |
+| `src/build/inlineAsset.spec.ts` | The build never inlines `.woff`/`.woff2` files and `vite.config.ts` uses that rule as `build.assetsInlineLimit` |
+| `src/app/theme.spec.tsx` | Theme text and status colors meet WCAG AA contrast in light and dark (`primary.dark`, the secondary button and status labels on the page and the selected row included); the focus ring, field borders, the outline and the 0.7-dimmed busy button reach 3:1; the design's values; no `palette.sidebar`; the attribute colour-scheme selector |
 | `src/app/gates.spec.ts` | `npm run verify` runs lint, typecheck, test with coverage, build, size in that order; the coverage floor is 80% on every measure; budget is 150 kB |
 | `src/app/devServer.spec.ts` | Dev server on port 5712, `strictPort`; proxy to 5713 unless `CMS_API_PROXY_TARGET` |
 | `src/app/workflows.spec.ts`, `src/app/webImage.spec.ts` | CI workflow shape and web image config (section 30) |
@@ -111,7 +114,10 @@ and `words` (their forms); `inventory` uses `preview`.
 - Gate 5 (`npm run size` → `scripts/initial-js.mjs 150`) runs `vite build` and fails when initial JS (the entry chunk
   plus every chunk it imports statically) exceeds **150 kB gzip** as Vite reports it, or when the chunk graph is
   unsound: an import cycle between chunks, or a chunk statically importing a lazily loaded one
-  (`src/build/chunkGraph.ts`).
+  (`src/build/chunkGraph.ts`). It also fails when a stylesheet carries a font file inlined as base64 (`data:font/`).
+- Font files are never inlined (spec 112): `build.assetsInlineLimit` is `inlineAsset` (`src/build/inlineAsset.ts`),
+  which refuses `.woff` and `.woff2` and leaves every other asset to Vite's 4 kB default. The start-up stylesheet keeps
+  only the `@font-face` rules (about 1.7 kB gzip); a browser fetches a font file only when a page uses it.
 - Manual chunk groups are set in `vite.config.ts` (`build.rolldownOptions.output.codeSplitting.groups`): `react`
   (React and its CommonJS helpers), `file-text` (`src/shared/lib/fileText.ts`), `reference-issues`
   (`src/features/apps/model/referenceIssues.ts`) and `list-icons` (four MUI icons shared by the schema builder and the
@@ -171,10 +177,11 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
      `sessionStorage` (`cms.mock.role`), and in development only the mock sign-in provider (`cms.mock.provider`).
    - In development with the mock, `window.cmsMock` is set to the mock controls (section 27).
    - If the promise rejects (for example the data layer's chunk fails to download), `boot()` renders
-     `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme and no router) in place of the
+     `StartupFailure` (`src/app/pages/RouteErrorPage.tsx`, with its own theme, `noSsr` as in `App`, and no router) in place of the
      placeholder: "The CMS couldn't be loaded", the reason, and "Reload page" (UISPEC S3). Its heading takes focus
      and it sets `document.title`.
-3. Otherwise `boot()` renders `<App>` (`src/app/App.tsx`): `ThemeProvider` + `CssBaseline enableColorScheme`, then `ApiProvider`
+3. Otherwise `boot()` renders `<App>` (`src/app/App.tsx`): `ThemeProvider` (with `noSsr`, so the stored light/dark
+   choice is read on the first render) + `CssBaseline enableColorScheme`, then `ApiProvider`
    (wraps the API with the session guard, section 8.4), then `SessionProvider`, then `BrowserRouter` with
    `AppRoutes` (`useRoutes(createRoutes())`).
 4. `SessionProvider` (`src/features/auth/components/SessionProvider.tsx`) starts in `loading` and calls
@@ -195,7 +202,7 @@ Dev server `5712` (fails if busy, `strictPort`), standalone API `5713`, web imag
      `/`; `unavailable` → `ServerUnavailable`.
 6. Once signed in, the lazy `SignedInShell` mounts: `ToastProvider`, `ConfirmProvider`, `CurrentLanguageProvider`
    (section 11), then `AppLayout` with the side navigation, top bar and the section outlet. It schedules the idle prefetch (section 3.4).
-7. `/` redirects to `/languages`.
+7. `/` shows Home (section 7.3); it no longer redirects to `/languages` (Git Issue #111).
 
 ### 5.1 Session changes after start-up
 
@@ -241,7 +248,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Path | Component (feature) | Guard |
 |---|---|---|
 | `/sign-in` | `SignInPage` (auth) | `RedirectIfSignedIn` |
-| `/` | redirect to `/languages` (replace) | session |
+| `/` | `HomePage` (home), section 7.3 | All |
 | `/languages` | `LanguagesPage` (languages) | All |
 | `/languages/new` | `LanguageForm`, a page of its own | editor |
 | `/languages/:code/edit` | `LanguageForm`, a page of its own | editor |
@@ -254,11 +261,12 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
-| `/inventory/requirements` | `RequirementsPage` (requirements) | All |
+| `/inventory/requirements` | `RequirementsRedirect` (replace): the Asset requirements page is retired (Git Issue #75). With `engine`, → `/activity-library` keeping `engine`, `book`, `language` (so a language lands on its check); with `language` and no `engine`, → `/inventory/requirements/language-assets?language=` | session |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
-| `/manifests/*` | redirect to `/languages` (replace): old bookmarks; the pages are deleted (spec 044) | session |
+| `/manifests` | `ManifestsPage` (manifests), section 7.4 | All |
+| `/manifests/:id` | `ManifestPage` (manifests), section 7.4 | All (changes for editors only) |
 | `/upload` | `UploadPage` (upload) | All |
 | `/publish` | `PublishPage` (publish) | All |
 | `/apps` | `AppListPage` (apps) | All |
@@ -281,30 +289,104 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 
 | Group | Items (path) | Visible to |
 |---|---|---|
+| Home (no label shown: `labelled: false`) | Home (`/`) | All |
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
-| Release | Publish (`/publish`) | All |
+| Release | Manifests (`/manifests`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
 
-A group with no visible item is dropped. Manifests has no item. The breadcrumb picks the item whose path is the
-longest whole-segment prefix of the current path; an unknown path shows only "Not found". Below the `md` breakpoint
+A group with no visible item is dropped. The sidebar shows the Home group's one link above
+the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
+is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
+an unknown path shows only "Not found". Below the `md` breakpoint
 the sidebar becomes a modal drawer that closes on every route change and when the window widens.
+
+### 7.2 Colour scheme (spec 112)
+
+The theme's two schemes are CSS variables switched by the `data-mui-color-scheme` attribute on `<html>`
+(`colorSchemeSelector: 'data-mui-color-scheme'`). MUI's `useColorScheme()` holds the mode: `system` (the default),
+`light` or `dark`, kept in `localStorage` under `mui-mode` (MUI's default key). With `system`, MUI sets the attribute
+from `prefers-color-scheme` and follows its changes. `ColorSchemeSelect` (`src/app/layout/ColorSchemeSelect.tsx`, in
+the top bar) shows and sets the mode; an unknown stored value is shown as, and written back as, `system`. When storage
+refuses to write, MUI ignores the error and the mode still changes for the visit. The boot placeholder in `index.html`
+has its own `prefers-color-scheme` rule, since no script has run yet. No inline script is needed: the attribute is set
+in a layout effect on the first render, before the first paint.
+
+### 7.3 Home page (R-51)
+
+`src/features/home`, at `/`, every role, read only (Git Issue #111). A lazy section like the others
+(`lazyPages.ts`, `sectionLoaders.ts`, prefetch key `/`).
+
+- One read, `home.summary()` (`GET /api/home/summary`, API DEVSPEC section 38), through `useAsync`: the loading
+  state, then the reason with "Try again: load the home page" on failure.
+- The page's words come from `model/homeWords.ts` (pure): `countCards`, `attentionItems` (with `problemWords` for an
+  app's problems), `publishWords`, `readinessRows` and `checksCell`. Home keeps its own words for app problems and
+  language status rather than importing the languages or publish features' internals.
+- With no languages at all (the three status counts are zero), one line pointing to Languages replaces the parts;
+  the header's links "Upload content" and "Go to Publish" stay. Nothing on the page changes data.
+- The links: the counts open `/languages`, `/library`, `/ui-text?tab=audit` and `/publish`; an app that can't be
+  published opens `/languages/<code>`; a short or failed check opens
+  `/inventory/requirements/language-assets?language=<code>`; a UI text gap opens `/ui-text?tab=audit`; the publish
+  item and "See the preview" open `/publish`; a readiness row's name opens `/languages/<code>`. Each item's link
+  has an `aria-label` that starts with its visible text and names its item; when two apps of one language share a
+  title, the name also gives the app id. Each count's link is described (`aria-describedby`) by its number and note.
+- The waiting-publish item is left out while a publish is running (`publish.running`); the Publish card says so.
+- The readiness table's Language cell is its row header (`TableCell rowHeader`: `th scope="row"`).
+- Failed parts are said in words, never left blank: a row whose `library` is null, `failed` containing `checks`,
+  `uiText` null (English is the source language; another language is not in the audit), zero totals, the preview
+  unavailable (`pending` null, with `pendingError`'s message), nothing live (`live` null), and a live revision
+  without its time or summary. An item's language that the rows don't list shows its code. Percentages round down (`Math.floor(part * 100 / total)`, multiplied first so that 29 of 100 is 29%).
+- The readiness bars repeat the percentage beside them, so they are hidden from assistive technology
+  (`aria-hidden`); they use `info.main` on `rowDivider`.
+
+### 7.4 Manifests (R-52, R-53)
+
+`src/features/manifests`, at `/manifests` and `/manifests/:id`, every role; changes for editors only (`canEdit`), and
+contributors see "Contributors have read-only access to manifests." (Git Issue #123). One lazy section for both pages
+(`lazyPages.ts`, `sectionLoaders.ts` `loadManifests`, prefetch key `/manifests`). The API side is its DEVSPEC
+section 39.
+
+- **List** (`ManifestsPage`): `gameManifests.list()` through `useAsync`, in the API's order (by language, the
+  language manifest first): name (a link to `/manifests/<id>`, the row header), language name and code, purpose chip,
+  `v<n>`, "<shipping> of <games> ship" (and "· <n> with problems"), last change (`LocalTime`, "by the CMS" for
+  `system`). Loading, "Couldn't load the manifests" with "Try again", and an empty state pointing to Languages.
+- **One manifest** (`ManifestPage`, `ManifestGames`): `gameManifests.get(id)` (sends `include=checks`). The header
+  gives language, purpose, "Version <n>, changed <time> by <who>"; a note says whether the next Publish ships it
+  (only a language manifest is published). Games in position order: each part's pin ("not ready" while its pack is
+  not stored, "Nothing pinned" when the pin is gone), "Newer version available: v<n>" from the API's
+  `newerAvailable`, Ships / Off / Has problems with each problem in words (`model/manifestWords.ts`; an unknown code
+  is named, a gone pin is `pinned-version-missing`), and the asset check chip. A notice counts the games whose
+  check is `blocking` or `check-failed` and links to `/inventory/requirements/language-assets?language=<code>`. A 404
+  says the manifest doesn't exist, with no retry.
+- **Writes** (editors): a version select per part (`PinSelect`) lists the part's uploaded versions, newest first
+  (`model/pinVersions.ts`: from `content.inventory()`, same kind and engine, same book, and the manifest's
+  language for a language pack); choosing one confirms ("Move the pin of <game>?") and calls `pin`. "Add a game"
+  lists the API's `available` and calls `addEntry`; "Remove" confirms (destructive) and calls `removeEntry`. Every
+  write sends the shown `version` as `expectedVersion`, shows the manifest it answers and a toast; one write runs at a
+  time. 409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it again; any other refusal shows
+  "Couldn't <action>: <reason>". When the versions can't be read the pins stay as text, with "Try again".
+- Not built in the web app (the routes exist): create, rename, describe and delete a manifest; switch a game on or
+  off, retitle, reorder. Not in the API yet: manifest states and promote (#122), "not native reviewed" (#40), the
+  worklist (#41), preview on a device. Home's cross-check row (R-51) is not built.
 
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 22 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 24 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
 fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a committed snapshot of that contract's
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
-rewrites from an API checkout (spec 076; refreshed for the review fixes from the API at `e776301`, where `McpToken`
-requires `expiresAt`). The check derives its list from the fixture module's exports through a name-to-schema map,
+rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the API at `f158e78`, which adds `HomeSummary` and
+`HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
+set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas). Its
+`GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
+(whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
@@ -376,6 +458,8 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }` (each write answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
+| `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
@@ -605,10 +689,12 @@ library.
   ties broken by the greater id). There is no promote or demote control on this page.
 - Editors: set an engine's orientation and offline flag (`PATCH /api/engines/:slug`, R-17), edit version notes in a
   dialog (`PATCH /api/content-items/:id`), delete a version (R-19). Delete confirms first; a 409 `VERSION_IS_LIVE`
-  asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. The deleted line is
-  dropped in place.
+  asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. A 409
+  `VERSION_IS_PINNED` (a manifest pins the version; `force` does not skip it) shows an error toast naming the
+  manifests from `details.manifests` and saying to move their pins on Manifests first (Git Issue #123). The deleted
+  line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
-- A link leads to the asset requirements pages (section 19).
+- No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 
@@ -628,12 +714,23 @@ library.
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
 - A 404, or a 400 for an address the API refuses, says the node isn't there (an unknown engine or book, a tier with no
   versions); any other failure shows the reason with "Try again", for the tree and for the detail.
-- A pick (`onPick` from the tree) sets a pending-pick flag the page holds (`PendingPickContext`,
-  `components/pickCount.ts`). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
+- The check path (R-27, Git Issue #75; keeping one decided 2026-12-15): an engine's and a book's details have "Check
+  a language" (`CheckLanguagePicker`): a select of `loadPickableLanguages` (a failure shows the reason with "Try
+  again") whose choice shows a link to that language's node (choosing alone does not navigate; the link is a pick, as
+  in the tree, and replaces the history entry). A language node with no versions (the tier's 404 or 400; `NoVersions`)
+  has a detail heading, the language's name from `loadPickableLanguages` or its code, says so under it and then shows
+  `LanguageCheck`, which calls `GET /api/requirements/<scope>/check?language=` (`requirements.check`); so does a tier
+  whose `library` is null (no app). `checkFromRequirements` (`model/activityLibrary.ts`) maps the answer to the per-app
+  check's shape, and `LibraryCheck` shows both. The check's 404 or 400 reads "No check: … isn't in the languages list,
+  or the game or book isn't known"; another failure shows the reason with "Try again". Nothing here changes data.
+- A pick (a plain click on a tree link or on "Check <language>") sets a pending-pick flag the page holds
+  (`PendingPickContext`, `components/pickCount.ts`; `mark()` sets it, `take()` reads and clears it). The first detail heading mounted afterwards takes it and focuses (scrolled into view when
   the layout is one column, below `lg`); a heading already on screen does not, and a detail failure takes it and
   leaves focus on the picked link. The first load from the address sets no flag, so focus does not move.
 - Changes stay elsewhere: links to Content versions (section 17), the requirement versions screen (section 19) and
-  the language's app list (section 12.4). The trial requirements screens are unchanged; Git Issue #75 retires them.
+  the language's app list (section 12.4). A language tier also links to the language's asset set on Language assets
+  (`languageAssetsPath(code, engine, book)`, section 19), carrying the tier's game and book so Language assets leads
+  back to it. It took over the Asset requirements check page (Git Issue #75).
 
 ## 18. Preview (R-20)
 
@@ -652,24 +749,31 @@ library.
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 
-`src/features/requirements`. A proof of concept (CLT-129, CLT-130) living under `/inventory/requirements`.
+`src/features/requirements`. Screens first built as trials (CLT-129, CLT-130) under `/inventory/requirements`,
+reached from the activity library (section 17.1) and the upload result. They stay as standing screens reached from the
+activity library (decided by George Dzavashvili on 2026-12-15), which settles Git Issue #75's open question.
 
-- **Check** (`RequirementsPage`, all roles, R-27): pick an engine, an optional uploaded book and a pickable language
-  (starting from the header's language; `?language=` wins). Calls `GET scope/check?language=`. Shows, per rule,
-  needed, matching, passing and missing counts, and failing items behind a toggle; notes when no list is in use.
-  Admins also see a version from an uploaded ZIP waiting to be activated (`waitingVersion`).
+- **Check**: removed (Git Issue #75). The Asset requirements page (`RequirementsPage`) is retired into the activity
+  library, which checks any pickable language through `requirements.check` (`GET scope/check?language=`, section
+  17.1); its address redirects there, or to Language assets for a link with only a language
+  (`src/app/pages/RequirementsRedirect.tsx`).
 - **Versions** (`RequirementVersionsPage`, all roles; Activate for admins): versions and change log
-  (`GET scope/versions`, `GET scope/log`), one version's rules, `POST scope/versions/:n/activate`.
+  (`GET scope/versions`, `GET scope/log`), one version's rules, `POST scope/versions/:n/activate`; a note when a
+  version from an uploaded ZIP waits to be activated (`waitingVersion`). Links "Edit list" (admins) and "Back to the
+  activity library" (`activityLibraryPath`: the game's or the book's node).
 - **Builder** (`RequirementsBuilderPage`, admins, R-26): starts from the latest version, `?from=N`, or the server's
   built-in draft. Rules are edited as strings; number fields are checked before sending (an empty minimum count is an
   error). Dry-run against a language (`POST scope/dry-run`), save as a new version with a note and `baseRevision`
   (`POST scope`), or import an `asset-requirements.json` file (`POST scope/import`; "Import a file" is a button that clicks a hidden file
-  input). Its own "Versions" and "Back to results" links, the
+  input). Its own "Versions" and "Back to the activity library" links, the
   sidebar and browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload`
   warning covers closing or reloading the tab.
 - **Language assets** (`LanguageAssetsPage`, all roles, R-28): `GET /api/languages/:code/assets`: the language's
   asset set, each published app's check, and the estimated download size. Informational only; nothing here blocks
-  Publish.
+  Publish. Reached from a language tier on the activity library (`?language=&engine=[&book=]`); its "Back to the
+  activity library" opens that game's or book's node for the language in the address (`activityLibraryPath(scope,
+  language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
+  `engine` and `book`.
 
 ## 20. Apps: gameplay data and schemas (R-22, R-23, R-24)
 
@@ -700,6 +804,10 @@ library.
   suggestion; breaking and additive changes are listed. Save: `POST …/schema/versions`. Its "Back to app" link, the sidebar and
   browser Back ask before discarding edits (`useUnsavedChanges`, section 28.1), and a `beforeunload` warning covers
   closing or reloading the tab.
+- **Reference kinds** (`ReferenceKind`, `REFERENCE_KINDS` in `src/shared/api/types.ts`): `grapheme`, `word`, `sound`,
+  `syllable`, `sentence`, in that canonical order (the API's; syllables and sentences since Git Issue #114). A reference
+  node's "Can point at" (`builder/NodeEditor.tsx`) offers them in that order, at least one ticked. The client's
+  decoders refuse any other kind in a definition, an outdated reference or a usage. UI text is not a kind.
 - Import (`builder/ImportDialog.tsx`): a JSON file read in the browser (must be a JSON object), or "from the app URL",
   where the server fetches `content-schema.json` once (`POST …/schema/import`). The result opens in the builder;
   nothing is saved until the admin saves.
@@ -724,6 +832,16 @@ library.
   (`grapheme`, `word`, `audio`, or a list) offers the content language's graphemes and words (loaded once per
   language), or for `audio` the public audio links of grapheme sounds and words that have one. Other text is accepted
   and marked "Not in CMS". Contributors see plain values.
+- **Strict references** (`editor/CmsRefField.tsx`, `model/cmsRefs.ts`): an object marked `x-cms-ref` is one picker over
+  the content language's items of its kinds, grouped "Graphemes", "Words", "Sounds", "Syllables", "Sentences" in the
+  canonical order, writing `{ type, id }`. Syllables and sentences are labelled by their text (a sentence's gloss is
+  not shown) and loaded with `GET /api/syllables?language=` and `GET /api/sentences?language=` only when a reference
+  of the schema allows that kind, once per language with the graphemes and words. A chosen sound, word, syllable or
+  sentence with a recording plays through the signed-in audio route. A stored reference the language lacks shows as
+  "Unknown <kind> <id>". Outdated references are listed with the kind in words (`KIND_NAMES`). The pickers are
+  disabled until the lists load; the form's one note (`CmsOptionsNote`) asks for a content language first, or says the
+  CMS's items couldn't be loaded, with Retry, and adds that fields with suggestions accept any text meanwhile only when
+  the form has `x-cms-source` fields.
 - **Content versions** (`versions/`): switch between a content's live versions per schema version; "Create version
   for X" calls `POST …/versions/prepare` and edits the prepared copy until saved (with `schemaRevision` and
   `basedOnVersionId`) or discarded; version history (`GET …/versions`, one version read-only); Re-resolve
@@ -772,24 +890,40 @@ library.
 
 `src/features/users`. `/users`, admins only.
 
-- `GET /api/users`; add with email, note and role (`POST /api/users`); change role in place
+- `GET /api/users?status=all` (every user, active and deactivated, by email; Git Issue #117); add with email, note and role (`POST /api/users`); change role in place
   (`PATCH /api/users/:email`, the row is replaced with the answer; on failure the select snaps back); deactivate with
   a confirmation (`DELETE /api/users/:email`). Users are addressed by email.
 - Roles are shown in words by `roleLabel` (`src/features/auth/model/permissions.ts`): "Admin", "User", "Contributor",
   here and on the sidebar's account card; the values sent stay `admin`, `user`, `contributor`.
 - Every `AllowedUser` carries the stable `id` and `createdAt` of the contract's `User` (v0.4.0); the decoder refuses an
   answer without them. Rows are keyed by `id`; the page does not show it (`specs/047-user-deactivation`).
-- Removing a user deactivates them (API spec 037-user-ids): they leave the list and can no longer sign in, but the
-  account and its id stay. Adding the email again brings back the same account; adding an active email answers 409,
-  shown as a toast. The API does not return deactivated users, so the page cannot list them; the "Add user" card says
-  so.
+- Every `AllowedUser` also carries `status` (`active` or `deactivated`) and `deactivatedAt` (null while active) from
+  the contract's `User` (Git Issue #117, `specs/117-users-status`). An API from before #117 leaves both out and ignores
+  `status=all`: the decoder then reads the user as `active` with no time, so the page lists the active users as before.
+  An unknown `status` is refused.
+- Removing a user deactivates them (API spec 037-user-ids): they can no longer sign in, but the account and its id
+  stay, and they stay in the list as "Deactivated" with the time (Git Issue #117). A deactivated row shows its role as
+  text and a "Reactivate" button, which asks for confirmation (the shared confirm dialog, not destructive; George's
+  decision, 16 Dec 2026) and then calls `users.add` with the row's email, role and note: the API (and the mock)
+  bring back the same account. A reactivation is a re-add, so the API (and the mock) set `addedBy` to the reactivating
+  admin, reset `createdAt` to the time of the reactivation and clear `deactivatedAt`. Adding the email through "Add user" still does the same with the form's role and note;
+  adding an active email answers 409, shown as a toast. The "Add user" card says deactivated users stay listed.
+  A Reactivate answered 409, or a Deactivate answered 404, means another admin changed the user since the list loaded:
+  the error shows and the list reloads, so the row shows the current status. Other failures do not reload (a failed
+  reload would replace the table). The deactivation time is rendered only when `deactivatedAt` is set.
 - The mock follows the same rules: `db.users` is the allowlist (active users, read by sign-in), deactivated users move
-  to `db.removedUsers`, a re-add restores the old id, and unknown or deactivated emails answer 404 (an admin removing
+  to `db.removedUsers` with `status: 'deactivated'` and the time, `list()` answers both by email, the seed has one
+  deactivated user (`former@partner.org`), a re-add restores the old id as `active`, and unknown or deactivated emails answer 404 (an admin removing
   themselves, or changing their own role away from admin, 400).
-- The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add and
-  one deactivation at a time (a ref guard; "Add user" is `aria-disabled` while adding; once a deactivation is
-  confirmed its button reads "Deactivating…" and every Deactivate is `aria-disabled` until the answer). After an add the form resets
-  (role `user`); after a deactivation focus moves to the "Allowed users" heading.
+- The signed-in admin's own row shows the role as text and "You" instead of the select and "Deactivate". One add, and
+  one deactivation or reactivation, at a time (ref guards; "Add user" is `aria-disabled` while adding; once a
+  deactivation or a reactivation is confirmed, its button reads "Deactivating…" or "Reactivating…" and every row
+  action is `aria-disabled` until the list has reloaded: the handlers await `reload()`). A list reload that never
+  answers keeps the row actions disabled until the page is left, as the HTTP client has no timeout. After an add the form resets
+  (role `user`); after a deactivation or a reactivation, once the list has reloaded, focus returns to that row's action
+  button (kept in a ref map by email), once per change (a ref keeps the change already focused, so a later load after
+  "Try again" leaves focus alone) and only if focus is on the body or that row's own button (an admin who moved on,
+  for example to "Add user", keeps their place); a cancelled confirmation returns focus to the opener (the dialog restores it).
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -799,7 +933,8 @@ Removed by spec 044: the delivery banner, its provider and the `publish` client 
 
 ## 25. Manifests, old model (R-36)
 
-Removed by spec 044: the `manifests` feature folder and client namespace are gone; `/manifests/*` still redirects.
+Removed by spec 044: the old model's `manifests` feature folder and client namespace are gone. `/manifests` is now
+the Manifests pages of R-52 and R-53 (section 7.4).
 
 ## 26. Old model and v2 at a glance
 
@@ -824,7 +959,23 @@ API's spec 043; the mock's library snapshots leave UI text out. The activity lib
 is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
 `child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
-for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044).
+for its live-revision rule (spec 021) but has no old-model manifests, delivery state or promote/demote (spec 044).
+Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
+from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
+DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
+Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. The mock's Apps tab does not
+write manifests, and its manifests carry no asset checks. The Home
+summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
+audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
+the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
+lists' app check, while the mock's Language assets answers no app checks, so the two disagree in mock mode.
+Syllable and sentence references follow the API's spec 114: the compiler appends `cms-syllable` and `cms-sentence`
+after `cms-grapheme-sound` (`mock/schema/cmsDefs.ts`, pinned by `specs/114-reference-kinds/contracts/`), a reference
+resolves to `{ type, id, text, audioUrl }` with a `/api/public/{syllables,sentences}/:id/audio` URL, usages
+(`mock/usages.ts`) list them for the per-item routes and the library's "Used by", and a referenced one's delete is
+refused with 409 `REFERENCED`. The mock words that refusal as the API does for every kind ("This <kind> is used by N
+content(s); see its usages") and a reference's `REFERENCE_TYPES_INVALID` problems with the API's two messages (no
+kind, a kind listed twice).
 
 ## 28. Error handling (R-41, R-46)
 
@@ -867,7 +1018,7 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on 19 URLs for each role (not the three requirements screens), the editor forms and Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.spec.tsx` runs axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them), the editor forms (the requirements editor among them) and Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
   notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
@@ -876,7 +1027,9 @@ editor; the sidebar leaves the same way.
   announced in `role="status"` regions; errors use `role="alert"`; focus is moved deliberately after list changes,
   deletes and dialogs; a skip link targets `#main-content` (`src/app/layout/SkipLink.tsx`); the drawer is a labelled
   modal dialog; reordering has keyboard buttons besides drag and drop; the language picker is a native `<select>`.
-- The theme follows the operating system's light or dark setting through CSS variables.
+- The theme follows the operating system's light or dark setting until the person picks one in the top bar's
+  "Appearance" select (section 7.2); it is one native `<select>` with a visible label. One focus ring, 2px in
+  `primary.main` at offset 2, on every keyboard stop, the menu included.
 
 ## 30. Build, CI and deploy
 
@@ -886,21 +1039,22 @@ editor; the sidebar leaves the same way.
 |---|---|
 | `npm run dev` | Vite dev server on 5712 with the `/api` and `/health` proxy |
 | `npm run build` | `tsc -b && vite build` (writes `dist/`, including `prefetch.json`) |
-| `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates, required before every commit; fast mode excepted, TESTSPEC section 6) |
+| `npm run verify` | lint → typecheck → test with coverage → build → size (the five gates: CI's `verify` job, the branch's one full run; locally in the release check and in full local mode; each commit runs fast mode, TESTSPEC section 6) |
 | `npm run size` | `scripts/initial-js.mjs 150` (section 3.4) |
-| `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Languages loads, no uncaught errors. Not part of `verify` |
+| `npm run smoke:prod` | Mock-mode build, `vite preview` on 4179, headless Edge or Chrome: `/sign-in` heading, sign in as admin, Home loads, no uncaught errors. Not part of `verify` |
+| `npm run specs:stamp`, `specs:check` | `scripts/specs.mjs` (section 30.4) |
 | `npm test`, `test:watch`, `test:coverage` | Jest over `*.spec.ts(x)`. `test:coverage` (what `verify` runs) fails below 80% statements, branches, functions or lines; spec files and test helpers (`src/test/`, any `test/` folder, `testHosts.tsx`) are not counted |
 
 ### 30.2 CI (`.github/workflows/ci.yml`)
 
 On pull requests into `main` or `develop` and pushes to `main`; workflow permissions `{}`; Node `22.23.3`. A pull request
 into `develop` runs the same checks as one into `main`. The four checks must be green before a merge into `main` or
-`develop` (constitution, fast mode; Git Issue #38); GitHub does not enforce it on either branch today. No image is published and no deploy is
+`develop` (constitution, "CI on every pull request"; Git Issue #38), and CI is the branch's one full run (Git Issue #143); GitHub does not enforce it on either branch today. No image is published and no deploy is
 requested from a pull request or from `develop`.
 
 | Job | Runs | When |
 |---|---|---|
-| `verify` | `npm ci`, `npm run verify` | always (required) |
+| `verify` | `npm ci`, `npm run specs:check` (section 30.4), `npm run verify` | always (required) |
 | `ci-scripts` | `bash -n` and shellcheck on `scripts/ci/*.sh`, `scripts/ci/test-ci.sh`, `build.sh test` and `build.sh prod` | always (required) |
 | `workflows` | actionlint, zizmor | always (required) |
 | `image` | `docker build --build-arg BUILD_MODE=cms-test`, not pushed | always (required) |
@@ -929,6 +1083,35 @@ On the test VM an edge Caddy terminates TLS, sends `/api/*` to the API container
 container, so the app and the API share one origin (session cookie first-party, no CORS, previews framable under
 `frame-ancestors 'self'`). The prod build file still names a separate API origin; prod is not deployed.
 `docs/deploy.md` is the operator guide.
+
+### 30.4 Spec documents' numbers (Git Issue #137)
+
+A branch does not edit a living document's `**Status:**` version, `**Last updated:**` date, `**Trace targets:**`,
+change log, the TESTSPEC's section 3 counts or its section 7. It writes its change-log lines as fragments in
+`docs/specs/changes/` (`<issue>-<prd|devspec|uispec|testspec>.md`, lines `- <author> — <sentence>.`; a section 7
+entry `<issue>-testspec-7.md`, `**<title>.** <text>`; format in that folder's `README.md`). `scripts/specs.mjs` runs,
+by Node's type stripping, `src/build/specDocs.ts` (the engine, no imports, the API's `specs` engine without its
+scenario tables) with this repository's settings in `src/build/specDocsConfig.ts`:
+
+- **`npm run specs:stamp`**, in the branch's last commit after merging `develop`: each document with fragments gets
+  the next minor version, today's date in UTC (`--date` to set it), the fragments' lines in its change log and its
+  section 7 entries at the top of section 7, dated, and its trace targets cite the documents' current versions. A
+  document with no fragment is not changed, so its trace targets can cite an older version of a stamped document until
+  its own next stamp; that lag is accepted (a stamp never edits a document without a change-log line); the TESTSPEC's section 3 table is rewritten from the files git tracks; the fragments are removed. It takes only the fragments of the
+  issue the branch name starts with and refuses others unless `--all`; `--dry-run` prints the changes.
+- **`npm run specs:check`**: fails on a malformed fragment, on section 3 counts that differ from the code (unless a
+  TESTSPEC fragment is pending), with `--base <ref>` and a fragment on the branch on a Status line or change log edited
+  by hand, and with `--require-stamped` on any fragment left. CI's `verify` passes `--base` the pull request's base,
+  and `--require-stamped` into `main` and on a push to `main`.
+- **What it counts** (section 3 of the TESTSPEC): per layer, the tracked `*.spec.ts(x)` files and their `it(`/`test(`
+  blocks (`it.each`/`test.each` counted once each, as written), the Total, and the number of `.each` blocks. The mock
+  layer's file count in its Where cell is computed too. The per-section counts (sections 8 onwards) stay by hand: their
+  cells carry notes and inline counts no pattern can read.
+- It reads what git's index holds (`git ls-files`, `git cat-file`), not the working tree: an edit not added, or an
+  untracked fragment, changes neither a check nor a stamp, and the stamp refuses a document or a fragment whose working copy
+  differs from the index (it would overwrite the edit, or remove a fragment whose latest text was never added).
+- Git is needed (`git ls-files`, `git cat-file`, `git show` for the base); without it, or when git sees no repository (a worktree's `.git` outside
+  a container's mount), the script says how to fix it (`env.README.md` section 5).
 
 ## 31. Out of scope
 
@@ -961,3 +1144,20 @@ container, so the app and the API share one origin (session cookie first-party, 
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 30.2 says the checks also run on pull requests into `develop`, must be green before a merge into `main` or `develop` (GitHub does not enforce it today), and that no image is published and no deploy is requested from a pull request or from `develop`.
 - 2026-12-14 — George Dzavashvili — Git Issue #38: section 3's layout line puts hooks in components/ and keeps model/ free of React, as the rule below it says.
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): start-up through `boot()` in `src/app/boot.tsx`, the stricter `model/` import rules, the contract snapshot refresh and fixture check, `reload()`'s promise and "Trying again…", the activity library's focus (a pending pick; the link keeps focus while loading and on failure) and 400, the engine card's kept refusal, `McpToken.expiresAt`, the Users page's own row, guards and self-demotion refusal, section 19's "Import a file" button, the retry's `preventScroll`, alert dialogs and `Promise.all`, and section 28.1's guard (reusing a marked entry after a reload or Forward, Discard's fallback, Discard on the first entry, modified clicks, `go()` after a save, and the second-Back known limit kept).
+- 2026-12-14 — George Dzavashvili — Asset requirements page retired (Git Issue #75): the route table's redirect, no `GET scope/check` in the client, section 17 without its requirements link, section 17.1's link to Language assets, section 19 without the Check page and with its links back to the activity library, and section 29's axe URLs with the requirements screens.
+- 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the check path (section 17.1: "Check a language" on an engine or a book, a node with no versions or no app checked through `GET scope/check`, which is back in the client table), Language assets' link carrying and returning to the tier, the redirect of a language-only link to Language assets, section 19's Check note, and section 29's 23 axe URLs.
+- 2026-12-15 — George Dzavashvili — Activity library (Git Issue #75, second review of PR #34): "Check <language>" marks a pick like the tree (PendingPick.mark) and replaces the history entry, a language node with no versions (NoVersions) has a heading, and a failed language list shows "Try again".
+- 2026-12-15 — George Dzavashvili — Section 19 (Git Issue #75): the requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15); the open question is removed.
+- 2026-12-16 — Bernhard Cena — Contract snapshot (Git Issue #110): section 8.1 names the snapshot's new source, the API at `98c013e`, whose `Error` enum lists every code the API sends, so the fixture check sets no code aside.
+- 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the stack lists the three `@fontsource` packages, start-up says `ThemeProvider` takes `noSsr`, new section 7.2 describes the attribute colour scheme and the Appearance select, and the test table and section 29 follow (self-hosted fonts, one focus ring).
+- 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): section 3.4 says font files are never inlined into the start-up stylesheet (`inlineAsset` as `build.assetsInlineLimit`, checked by `npm run size`), start-up says `StartupFailure` takes `noSsr`, and the test table follows (`inlineAsset.spec.ts`, the exact font imports, the mono ligatures, the new contrast pairs).
+- 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): `/` shows Home instead of redirecting to `/languages`, the menu's unlabelled Home group and the single crumb "Home", new section 7.3, the `home` feature folder, the `home` namespace (23) and its call, the contract snapshot refreshed from the API at `f158e78`, and the mock's summary.
+- 2026-12-16 — George Dzavashvili — The Home page's review (Git Issue #111, PR #38): section 7.3 adds the waiting item left out while a publish runs, the app id in repeated link names, the counts' descriptions, the row header and the multiply-first percentage; section 27 notes where the mock's Home and Language assets differ; the smoke check loads Home.
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation asks for confirmation, resets `addedBy` and `createdAt` and clears `deactivatedAt`; the guard holds until the list has reloaded, a stale row (409, 404) reloads it, and focus returns to the row's action once per change, only if the admin has not moved on.
+- 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): section 20.2 lists the five reference kinds the builder offers, section 20.3 the picker's syllables and sentences, and section 27 the mock following the API's spec 114.
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): section 20.3 says the reference pickers wait for the lists and what the form's note says, and section 27 that the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's.
+- 2026-12-18 — George Dzavashvili — Section 30 adds `npm run specs:stamp` and `specs:check` (new 30.4: change-log fragments, numbers set at merge, what the script counts), CI's `verify` runs `specs:check` first, and `verify` is the branch's one full run in CI (Git Issues #137 and #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 says the script reads git's index, not the working tree, and that the stamp refuses a document with changes not added (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 states that a document with no fragment keeps its trace targets, which can lag a stamped document's version until its own next stamp (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 says the stamp also refuses a fragment with edits not added (second review of #143).
+- 2026-12-18 — George Dzavashvili — The new `manifests` feature (Git Issue #123): section 7.4 for the Manifests list and a manifest's page with its pin, add and remove writes, the `/manifests` routes in place of the redirect, Manifests in the Release group, the `gameManifests` client namespace and its mock, the contract snapshot from the API at `820e29a`, and the inventory's `VERSION_IS_PINNED` toast.

@@ -21,13 +21,15 @@ They are the source of truth for behaviour, and every pull request that changes 
 
 ## Design system
 
-The look comes from one MUI theme, `src/app/theme.ts`: the design tokens (page, paper, outline and control borders, the six
-status tones, the dark sidebar), light and dark following the operating system, and the type scale. Fonts are free
-**system font** stacks (Arial or Helvetica, falling back to Liberation Sans; a monospace stack for ids), so nothing is
-downloaded and no font host is contacted. The signed-in shell lives in `src/app/layout/` (dark sidebar with grouped
-navigation, top bar with breadcrumb and language picker, a drawer on narrow screens, a skip link). New screens compose
-the shared building blocks in `src/shared/ui`: `PageHeader`, `StatusChip`, `SectionCard`, `FilterBar` and
-`ListDetailLayout` ([specs/015-ux-visual-design](specs/015-ux-visual-design/spec.md)).
+The look is the Curious Learning design system, in one MUI theme, `src/app/theme.ts`: the design tokens (page, paper,
+outline and control borders, the six status tones), a light scheme and a dark one derived from it, and the type scale.
+The fonts are Fira Sans for text, Jost for headings and JetBrains Mono for ids, self-hosted from the `@fontsource`
+packages (`src/main.tsx` imports them), so no font host is contacted. The signed-in shell lives in `src/app/layout/`
+(a light menu with grouped navigation, a top bar with breadcrumb, language picker and the Appearance select, which
+follows the operating system until someone picks Light or Dark and remembers that on the device, a drawer on narrow
+screens, a skip link). New screens compose the shared building blocks in `src/shared/ui`: `PageHeader`, `StatusChip`,
+`SectionCard`, `FilterBar` and `ListDetailLayout` ([specs/015-ux-visual-design](specs/015-ux-visual-design/spec.md),
+[specs/112-design-system](specs/112-design-system/spec.md)).
 
 ## Running it
 
@@ -92,11 +94,10 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/sign-in` · `/` (Home, where the CMS starts) · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
 `/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
 `/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
-`/:engine/edit`) · `/activity-library` · `/upload` · `/publish` · `/tokens` · `/users` (admins only). `/` goes to
-`/languages`. The old `/graphemes` and `/words` addresses redirect to the Library's tabs, and `/manifests` to `/languages`. The full table,
+`/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/manifests` (`/:id`) · `/publish` · `/tokens` · `/users` (admins only). The old `/graphemes` and `/words` addresses redirect to the Library's tabs. The full table,
 with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
 language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;
 `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit` and `/users` for admins.
@@ -140,7 +141,9 @@ language chosen in the header's picker. The `/new` and `/edit` addresses of lang
 | `npm run lint`          | Lint with oxlint                                  |
 | `npm run verify`        | lint → typecheck → test with coverage (≥ 80%) → build → size (all gates) |
 | `npm run size`          | Build; check the chunk graph and initial JS (Vite's gzip sizes) against the 150 kB budget |
-| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Languages in the installed Edge or Chrome |
+| `npm run smoke:prod`    | Optional: build (mock mode), `vite preview`, and load `/sign-in` and Home in the installed Edge or Chrome |
+| `npm run specs:stamp`   | At merge time: version, date and change-log lines for the spec documents from `docs/specs/changes/`, and the TESTSPEC's section 3 counts (`-- --dry-run` to preview) |
+| `npm run specs:check`   | Check the change-log fragments and the TESTSPEC's section 3 counts (CI runs it in `verify`) |
 
 ## Project structure (feature-driven)
 
@@ -214,7 +217,7 @@ and secrets, and the web image are in [docs/deploy.md](docs/deploy.md)
 
 `npm run smoke:prod` builds the app in mock mode, serves it with `vite preview` on port 4179 and drives the installed
 Microsoft Edge (or Google Chrome) headless through `playwright-core`: `/sign-in` must show its heading, signing in as
-admin must load the signed-in shell and Languages, and the page must report no uncaught errors. It is not part of
+admin must load the signed-in shell and Home, and the page must report no uncaught errors. It is not part of
 `npm run verify` (it needs a desktop browser); run it before handing over a build. It catches failures only a real
 browser running the built files shows, such as the chunk cycle that once crashed the production build.
 
@@ -230,3 +233,7 @@ This project follows Spec Kit. See [AGENTS.md](AGENTS.md) for the full workflow 
    requests target `develop`; only `develop` is merged into `main` (AGENTS.md §1).
 3. When the feature is done, update [CHANGELOG.md](CHANGELOG.md) and generate `specs/<###-feature>/test-plan.md`.
 4. Add a library only when it's necessary, and justify it in the feature's `plan.md`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

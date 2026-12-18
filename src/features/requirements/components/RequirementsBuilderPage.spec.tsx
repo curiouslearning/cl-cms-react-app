@@ -14,7 +14,7 @@ import { RequirementsBuilderPage } from './RequirementsBuilderPage'
 const ENGINE = 'feed-the-monster'
 const BUILDER = `/inventory/requirements/${ENGINE}/edit`
 const VERSIONS = `/inventory/requirements/${ENGINE}/versions`
-const RESULTS = `/inventory/requirements?engine=${ENGINE}`
+const ACTIVITY_LIBRARY = `/activity-library?engine=${ENGINE}`
 
 /** The signed-in shell's pieces the guard works with: the sidebar, the guard's provider, `main` and a browser router. */
 function Shell() {
@@ -108,8 +108,8 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
 
   it('leaves at once while nothing is edited', async () => {
     await openBuilder()
-    await userEvent.click(screen.getByRole('link', { name: 'Back to results' }))
-    await waitFor(() => expect(here()).toBe(RESULTS))
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the activity library' }))
+    await waitFor(() => expect(here()).toBe(ACTIVITY_LIBRARY))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
@@ -127,6 +127,14 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Versions' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(here()).toBe(VERSIONS))
+  })
+
+  it('asks before "Back to the activity library" leaves unsaved edits, and opens the game on the activity library on Discard (Git Issue #75)', async () => {
+    await openBuilder()
+    await edit()
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the activity library' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(here()).toBe(ACTIVITY_LIBRARY))
   })
 
   it('asks before a sidebar link leaves unsaved edits, and opens the section on Discard', async () => {
@@ -152,6 +160,23 @@ describe('RequirementsBuilderPage (piece 10, D3; spec 077, US2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     expect(await screen.findByRole('link', { name: 'Open the builder' })).toBeInTheDocument()
     expect(here()).toBe('/start')
+  })
+
+  it('dry-runs the unsaved list against a picked language and shows each rule\'s result; nothing is saved (R-27, Git Issue #75 review)', async () => {
+    const mock = await openBuilder()
+    const dryRun = jest.spyOn(mock.api.requirements, 'dryRun')
+    await edit()
+    await userEvent.type(screen.getByLabelText('Label'), 'Words for zu')
+    await userEvent.clear(screen.getByLabelText('Minimum count'))
+    await userEvent.type(screen.getByLabelText('Minimum count'), '4')
+    const card = screen.getByRole('region', { name: 'Dry run' })
+    await userEvent.selectOptions(within(card).getByRole('combobox', { name: 'Dry-run language' }), 'zu')
+    await userEvent.click(within(card).getByRole('button', { name: 'Run dry run' }))
+    const table = await within(card).findByRole('table')
+    expect(dryRun).toHaveBeenCalledWith({ engineSlug: ENGINE, coreSlug: null }, 'zu', [expect.objectContaining({ key: 'rule-1', label: 'Words for zu', minCount: 4 })])
+    const cells = within(within(table).getAllByRole('row')[1] as HTMLElement).getAllByRole('cell').map((c) => c.textContent)
+    expect(cells.slice(0, 8)).toEqual(['Words for zurule-1', 'Game', 'Words', '4', '0', '0', '4', 'blocking'])
+    await expect(mock.api.requirements.versions({ engineSlug: ENGINE, coreSlug: null })).resolves.toEqual([])
   })
 
   it('saves the list as a new version and opens the versions page; one Back returns to the builder', async () => {

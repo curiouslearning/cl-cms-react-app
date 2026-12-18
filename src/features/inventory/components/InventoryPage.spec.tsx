@@ -20,6 +20,12 @@ const lineText = (li: HTMLElement): string => {
 const render = (role: 'user' | 'contributor' = 'user') => renderRoute(<InventoryPage />, { path: '/inventory', role })
 
 describe('InventoryPage (US3)', () => {
+  it.each(['user', 'contributor'] as const)('has no "Asset requirements" button for a %s: that page is retired (Git Issue #75)', async (role) => {
+    render(role)
+    await screen.findAllByRole('group')
+    expect(screen.queryByRole('link', { name: 'Asset requirements' })).not.toBeInTheDocument()
+  })
+
   it('groups content by engine, sorted by title, with slug and count', async () => {
     render()
     const groups = await screen.findAllByRole('group')
@@ -262,6 +268,28 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Another delete of this version is running.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(has(controls, 'item-002')).toBe(true)
+  })
+
+  it.each([
+    [[{ id: 'm1', name: 'English', langCode: 'en' }], "Engine runtime v2 can't be deleted: the manifest English pins it. Move its pin on Manifests first."],
+    [
+      [
+        { id: 'm1', name: 'English', langCode: 'en' },
+        { id: 'm2', name: 'English study', langCode: 'en' },
+      ],
+      "Engine runtime v2 can't be deleted: the manifests English and English study pin it. Move their pins on Manifests first.",
+    ],
+    [undefined, "Engine runtime v2 can't be deleted: a manifest pins it. Move its pin on Manifests first."],
+  ])('names the manifests that pin a version on 409 VERSION_IS_PINNED, with no second dialog (Git Issue 123, US6)', async (manifests, message) => {
+    const { api, controls } = render()
+    jest
+      .spyOn(api.content, 'deleteVersion')
+      .mockRejectedValueOnce(new ApiError('The version is pinned.', 409, { code: 'VERSION_IS_PINNED', details: manifests ? { manifests } : undefined }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(has(controls, 'item-002')).toBe(true)
   })

@@ -152,7 +152,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
         icon: new File(['p'], 'icon.png', { type: 'image/png' }),
       }),
   ],
-  // POC (CLT-129): game asset requirements.
+  // CLT-129: game asset requirements.
   ['requirements.get', 'GET /api/requirements/ftm', (a) => a.requirements.get({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.versions', 'GET /api/requirements/ftm/versions', (a) => a.requirements.versions({ engineSlug: 'ftm', coreSlug: null })],
   ['requirements.version', 'GET /api/requirements/ftm/versions/2', (a) => a.requirements.version({ engineSlug: 'ftm', coreSlug: null }, 2)],
@@ -198,6 +198,14 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['activityLibrary.tree', 'GET /api/activity-library', (a) => a.activityLibrary.tree()],
   ['activityLibrary.engine', 'GET /api/activity-library/wg', (a) => a.activityLibrary.engine('wg')],
   ['activityLibrary.language', 'GET /api/activity-library/wg/languages/sw', (a) => a.activityLibrary.language('wg', 'sw', null)],
+  // Git Issue 111: the Home page summary.
+  ['home.summary', 'GET /api/home/summary', (a) => a.home.summary()],
+  // Git Issue 123: manifests.
+  ['gameManifests.list', 'GET /api/game-manifests', (a) => a.gameManifests.list()],
+  ['gameManifests.get', 'GET /api/game-manifests/m1', (a) => a.gameManifests.get('m1')],
+  ['gameManifests.addEntry', 'POST /api/game-manifests/m1/entries', (a) => a.gameManifests.addEntry('m1', 'wg', 1)],
+  ['gameManifests.removeEntry', 'DELETE /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.removeEntry('m1', 'wg', 1)],
+  ['gameManifests.pin', 'PUT /api/game-manifests/m1/entries/wg/pins/lang', (a) => a.gameManifests.pin('m1', 'wg', 'lang', 'i1', 1)],
 ]
 
 /** Members that send no request of their own. */
@@ -220,12 +228,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 149 CmsApi members: 141 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 155 CmsApi members: 147 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(149)
+    expect(names).toHaveLength(155)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(141)
+    expect(REQUESTS).toHaveLength(147)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

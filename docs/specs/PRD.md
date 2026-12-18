@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.7 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** DEVSPEC v0.12 · UISPEC v0.8 · TESTSPEC v0.12
+**Status:** v0.17 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** DEVSPEC v0.25 · UISPEC v0.19 · TESTSPEC v0.26
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-49) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-53) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -45,7 +45,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 |---|---|---|
 | R-01 | Google sign-in through Firebase, allowlist re-checked every request | `auth` |
 | R-02 | Role-based access (admin, user, contributor) in the API and the web app | `auth` |
-| R-03 | Admin manages users; removal deactivates and keeps the stable id | `users` |
+| R-03 | Admin manages users; removal deactivates and keeps the stable id; every user is listed, active or deactivated, and a deactivated one can be reactivated | `users` |
 | R-04 | Personal MCP tokens (upload/edit), shown once, capped at the owner's role | `tokens` |
 | R-06 | Language create, list, read and edit, with counts | `languages` |
 | R-07 | Language status machine (draft, active, retired) | `languages`, `current-language` |
@@ -53,7 +53,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-09 | Delete a language only when it is empty | `languages` |
 | R-10 | Library assets CRUD with stable keys | `library`, `graphemes`, `words` |
 | R-11 | Library media (pictures, recordings) and public media URLs | `library`, `graphemes`, `words` |
-| R-12 | Asset usages, and refusing to delete referenced assets | `library` |
+| R-12 | Asset usages, and refusing to delete referenced assets (syllables and sentences included) | `library` |
 | R-13 | Browse the library (summary, filters, detail, current language) | `library`, `current-language` |
 | R-14 | Library snapshots | `library` |
 | R-16 | Engine and core slug reservation | `upload` |
@@ -63,10 +63,10 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
 | R-20 | Pack preview through a capability URL | `preview`, `inventory` |
 | R-22 | Schema apps linked to an engine | `apps` |
-| R-23 | Schema builder, versions, import and activation | `apps` |
-| R-24 | Gameplay documents with validated content versions and resolved references | `apps` |
+| R-23 | Schema builder (references to graphemes, words, sounds, syllables and sentences), versions, import and activation | `apps` |
+| R-24 | Gameplay documents with validated content versions and resolved references (syllables and sentences picked like words) | `apps` |
 | R-26 | Asset requirement lists, with versions, activation and log | `requirements`; `activity-library` (the list in force, read only) |
-| R-27 | Check a language against requirements | `requirements`; `activity-library` (per language tier) |
+| R-27 | Check a language against requirements | `activity-library` (any pickable language, with or without versions of the game, for every role); `requirements` (an unsaved list's dry run, admins) |
 | R-28 | Language asset set and per-app checks | `requirements`; `activity-library` (one app's check) |
 | R-29 | Automatic language app list, with problems listed | `languages` |
 | R-30 | Per-language app overrides | `languages` |
@@ -80,13 +80,27 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-47 | UI text: the app's English file, translations, recordings | `ui-text` |
 | R-48 | UI text review (draft, out of date, approved) and audit | `ui-text` |
 | R-49 | A language's UI text file for the app, to download | `ui-text` |
+| R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
+| R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change | `manifests` |
+| R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin | `manifests`; `inventory` (a pinned version can't be deleted) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions.
 - R-14: the client can list and read library snapshots, but no screen uses those calls.
-- R-26, R-27: the activity library shows the requirements lists in force and the library check; editing, versions and
-  dry runs stay on the trial requirements screens (`requirements`) until Git Issue #75 retires them.
+- R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
+  requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
+  a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
+  language, also one with no versions of it yet (limiting it to the pickable languages is the implementation's
+  choice). Versions and activation, editing, dry runs and import (R-26), and a language's asset set (R-28), stay on
+  the requirements screens (`requirements`), kept as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15).
+- R-51: the Home page (Git Issue #111) shows the API's summary read only; the "manifest failing its cross-check" row
+  is not built: the Manifests page (Git Issue #123) shows each manifest's cross-check, but Home does not yet.
+- R-52: the Manifests page (Git Issue #123) lists and shows manifests for every role; creating, renaming, describing
+  and deleting a manifest are not built in the web app (the API has them).
+- R-53: editors add and remove games and move a pin there; switching a game on or off, retitling and reordering are
+  not built in the web app (the API has them). Content versions names the manifests that pin a version it can't
+  delete (R-19).
 
 ## 5. Requirements with no web part
 
@@ -104,10 +118,11 @@ Notes on what is partly built in the web app, as found while writing these specs
 | R-42 | Who and when recorded on writes |
 | R-44 | PostgreSQL with reversible, expand/contract migrations |
 | R-45 | Operability (health, rate limits, logs, shutdown, CI deploy to test) |
+| R-50 | Copy an environment's content into an empty environment (export, load, verify) |
 
 R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
 until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
-behind them. Old `/manifests` links still land on the languages list. Their API side is removed by the API's own
+behind them. `/manifests` is now the Manifests page of R-52 and R-53 (Git Issue #123). Their API side is removed by the API's own
 change (Git Issue #45).
 
 ## 6. Measures of success
@@ -139,3 +154,13 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-11 — George Dzavashvili — R-22 (Git Issue #53, web part): the web app now shows and sets a schema app's engine link, so it is no longer listed as partly built.
 - 2026-12-11 — George Dzavashvili — Merge of the engine link (Git Issue #53) with specs 044, 046 and 076: both sides kept; section 4's notes keep the activity library's R-26/R-27 note without the R-22 one.
 - 2026-12-14 — George Dzavashvili — Section 7's risks follow the review fixes (Git Issues #44, #76): the two publishing models are gone, leaving the Languages list's old columns, and the fixtures are checked against a snapshot of the contract, which itself is refreshed by hand.
+- 2026-12-14 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's table gives R-27 to the activity library, and its note says the Asset requirements check page is retired into the activity library, the other requirements screens stay until #75's open question is answered, and a language without versions of a game can no longer be checked against it.
+- 2026-12-15 — George Dzavashvili — R-27 (Git Issue #75, review of PR #34): the activity library checks any pickable language, also one with no versions of a game, for every role, so R-27 is fully met again; section 4's table and note say so and no longer record a narrowing.
+- 2026-12-15 — George Dzavashvili — Section 4's R-26/R-27 note (Git Issue #75, second review of PR #34): the owner's decision is keeping a check path; checking only pickable languages is marked as the implementation's choice.
+- 2026-12-15 — George Dzavashvili — R-26 to R-28 (Git Issue #75): section 4's note records that the three requirements screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15), so #75's open question is settled.
+- 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.18, UISPEC v0.13 and TESTSPEC v0.18, which take the Curious Learning design system; no requirement changes.
+- 2026-12-16 — George Dzavashvili — Trace targets (Git Issue #112): DEVSPEC v0.19, UISPEC v0.14 and TESTSPEC v0.19, which take the design system's review fixes; no requirement changes.
+- 2026-12-16 — George Dzavashvili — R-51 (the Home page, Git Issue #111) delivered by the new `home` feature; R-50 (content copy, API only) listed with the requirements that have no web part; trace targets DEVSPEC v0.20, UISPEC v0.15 and TESTSPEC v0.20.
+- 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
+- 2026-12-17 — George Dzavashvili — R-12, R-23 and R-24 (Git Issue #114, F9): reference fields may point at syllables and sentences, the content form picks them and their usages block deletes; trace targets DEVSPEC v0.23, UISPEC v0.18 and TESTSPEC v0.24.
+- 2026-12-18 — George Dzavashvili — R-52 and R-53 (manifests, Git Issue #123) delivered by the new `manifests` feature, partly, with `inventory` naming the manifests that pin a version it can't delete, and `/manifests` no longer redirects to the languages list.

@@ -14,11 +14,12 @@ import { Label } from '@/shared/ui/label'
 import { Code, Field, FieldGrid, Muted, Row } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Notice } from '@/shared/ui/notice'
+import { RouterLink } from '@/shared/ui/link'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { ASSET_TYPE_LABELS, describeFailure, REQUIREMENTS_PATH, STATUS_BADGES } from '../model/requirements'
+import { ACTIVITY_LIBRARY_PATH, activityLibraryPath, ASSET_TYPE_LABELS, describeFailure, STATUS_BADGES } from '../model/requirements'
 
 const APP_BADGES: Record<LanguageAppCheckStatus, 'success' | 'warning' | 'destructive' | 'default'> = {
   ...STATUS_BADGES,
@@ -27,9 +28,6 @@ const APP_BADGES: Record<LanguageAppCheckStatus, 'success' | 'warning' | 'destru
 }
 
 const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`
-
-/** A link that keeps the picked language (`?language=`), when there is one. */
-const withLanguage = (path: string, language: string) => (language ? `${path}?${new URLSearchParams({ language }).toString()}` : path)
 
 /** Required versus available for one app the language publishes (CLT-130 AC3), the failing items behind a toggle. */
 function AppCheck({ app, langCode }: { readonly app: LanguageAppAssetCheck; readonly langCode: string }) {
@@ -200,6 +198,12 @@ export function LanguageAssetsPage() {
   // The header's language once it is known; without one, the first language offered.
   const headerLanguage = current.status === 'ready' ? current.code : current.status === 'loading' ? null : (ready?.[0]?.code ?? null)
   const language = search.get('language') ?? headerLanguage ?? ''
+  // The tier the person came from (the link on the activity library carries its game and book): back returns there.
+  const engine = search.get('engine')
+  const scope = engine ? { engineSlug: engine, coreSlug: search.get('book') || null } : null
+  const back = scope ? activityLibraryPath(scope, language || null) : ACTIVITY_LIBRARY_PATH
+  // One game's check, also for a language with no versions of it, is on the activity library (Git Issue #75, US6).
+  const checkOne = scope ? activityLibraryPath(scope) : ACTIVITY_LIBRARY_PATH
 
   const result = useAsync(async (): Promise<LanguageAssets | null> => (language ? api.requirements.languageAssets(language) : null), [
     api,
@@ -224,7 +228,7 @@ export function LanguageAssetsPage() {
         description="The library assets a language's published apps use, what each app still lacks, and the download size. It informs only: it never blocks Publish."
         actions={
           <Button asChild variant="outline" size="sm">
-            <RouterDomLink to={withLanguage(REQUIREMENTS_PATH, language)}>Asset requirements</RouterDomLink>
+            <RouterDomLink to={back}>Back to the activity library</RouterDomLink>
           </Button>
         }
       />
@@ -243,6 +247,10 @@ export function LanguageAssetsPage() {
               </NativeSelect>
             </Field>
           </FieldGrid>
+          <Muted>
+            To check this language against one game or book, also one it has no versions of yet, use{' '}
+            <RouterLink to={checkOne}>“Check a language” on the activity library</RouterLink>.
+          </Muted>
           {result.status === 'ready' ? (
             result.data === null ? (
               current.status === 'loading' ? (

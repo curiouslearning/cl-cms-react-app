@@ -165,9 +165,9 @@ function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
             createdAt: s.createdAt,
             updatedAt: s.updatedAt,
           },
-          [],
+          [{ type: 'syllable', id: s.id }],
         ),
-        targets: [],
+        targets: [{ type: 'syllable', id: s.id }],
         audio: [s.audio],
       })
     }
@@ -225,9 +225,9 @@ function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
             createdAt: s.createdAt,
             updatedAt: s.updatedAt,
           },
-          [],
+          [{ type: 'sentence', id: s.id }],
         ),
-        targets: [],
+        targets: [{ type: 'sentence', id: s.id }],
         audio: [s.audio],
       })
     }
@@ -401,26 +401,21 @@ function forReader<T extends { readonly createdBy: string | null }>(rt: MockRunt
   return rt.user?.role === 'contributor' ? { ...snapshot, createdBy: null } : snapshot
 }
 
+/** A language's items and those missing audio, per type (the library summary's counts; Git Issue 111 reads them too). */
+export function libraryCounts(db: MockDb, language: string): LibrarySummary['counts'] {
+  const count = (type: AssetType) => {
+    const list = entries(db, language, type)
+    return { total: list.length, missingAudio: list.filter((e) => e.summary.audioState === 'missing').length }
+  }
+  return { grapheme: count('grapheme'), phoneme: count('phoneme'), syllable: count('syllable'), word: count('word'), sentence: count('sentence') }
+}
+
 export function mockLibrary(rt: MockRuntime): LibraryApi {
   return {
     summary: (language) =>
       rt.call('signed-in', () => {
         const code = requireCode(language, 'language')
-        const count = (type: AssetType) => {
-          const list = entries(rt.db, code, type)
-          return { total: list.length, missingAudio: list.filter((e) => e.summary.audioState === 'missing').length }
-        }
-        const summary: LibrarySummary = {
-          languageCode: code,
-          counts: {
-            grapheme: count('grapheme'),
-            phoneme: count('phoneme'),
-            syllable: count('syllable'),
-            word: count('word'),
-            sentence: count('sentence'),
-          },
-          latestSnapshotId: latestOf(rt.db, code)?.id ?? null,
-        }
+        const summary: LibrarySummary = { languageCode: code, counts: libraryCounts(rt.db, code), latestSnapshotId: latestOf(rt.db, code)?.id ?? null }
         return summary
       }),
     assets: (query) => rt.call('signed-in', () => listAssets(rt, query)),

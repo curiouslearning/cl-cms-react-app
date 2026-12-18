@@ -1,5 +1,5 @@
-import type { Definition, DefinitionNode, Field, JsonObject, PickFrom, ReferenceKind, UnionOption } from '../../types'
-import { CMS_DEFS } from './cmsDefs'
+import { REFERENCE_KINDS, type Definition, type DefinitionNode, type Field, type JsonObject, type PickFrom, type ReferenceKind, type UnionOption } from '../../types'
+import { CMS_DEFS, type CmsDefName } from './cmsDefs'
 
 /**
  * Compiles a definition to its two JSON Schema 2020-12 documents (contract §5): the **authoring** schema (the content
@@ -10,8 +10,8 @@ import { CMS_DEFS } from './cmsDefs'
 
 export const SCHEMA_DIALECT = 'https://json-schema.org/draft/2020-12/schema'
 export const UUID_PATTERN = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
-/** Canonical order of reference kinds (contract §5.1). */
-export const KIND_ORDER: readonly ReferenceKind[] = ['grapheme', 'word', 'sound']
+/** Canonical order of reference kinds (contract §5.1; syllable and sentence appended by Git Issue 114). */
+export const KIND_ORDER: readonly ReferenceKind[] = REFERENCE_KINDS
 
 type Mode = 'authoring' | 'public'
 
@@ -131,6 +131,30 @@ function node(n: DefinitionNode, ctx: Context): Schema {
   }
 }
 
+const CMS_DEF_ORDER: readonly CmsDefName[] = ['cms-grapheme', 'cms-word', 'cms-sound', 'cms-grapheme-sound', 'cms-syllable', 'cms-sentence']
+
+/** Whether a public schema using `kinds` needs the reserved definition `name`. */
+function needs(name: CmsDefName, kinds: ReadonlySet<ReferenceKind>): boolean {
+  switch (name) {
+    case 'cms-grapheme-sound':
+      return kinds.has('grapheme') || kinds.has('word')
+    case 'cms-grapheme':
+      return kinds.has('grapheme')
+    case 'cms-word':
+      return kinds.has('word')
+    case 'cms-sound':
+      return kinds.has('sound')
+    case 'cms-syllable':
+      return kinds.has('syllable')
+    case 'cms-sentence':
+      return kinds.has('sentence')
+    default: {
+      const unknown: never = name
+      return unknown
+    }
+  }
+}
+
 function document(definition: Definition, mode: Mode): JsonObject {
   const ctx: Context = { mode, kinds: new Set() }
   const { title, description, ...rootKeywords } = node(definition.root, ctx)
@@ -139,8 +163,8 @@ function document(definition: Definition, mode: Mode): JsonObject {
   if (mode === 'public') {
     // Contract §5.2/§5.3: after the app's own definitions, in this order, each only when used; copies, so a caller
     // changing a compiled schema never changes the pinned JSON.
-    for (const kind of KIND_ORDER) if (ctx.kinds.has(kind)) defs[`cms-${kind}`] = structuredClone(CMS_DEFS[`cms-${kind}`])
-    if (ctx.kinds.has('grapheme') || ctx.kinds.has('word')) defs['cms-grapheme-sound'] = structuredClone(CMS_DEFS['cms-grapheme-sound'])
+    // `cms-grapheme-sound` comes before the definitions Git Issue 114 appended (the API's spec 114, contract §2).
+    for (const name of CMS_DEF_ORDER) if (needs(name, ctx.kinds)) defs[name] = structuredClone(CMS_DEFS[name])
   }
   return {
     $schema: SCHEMA_DIALECT,

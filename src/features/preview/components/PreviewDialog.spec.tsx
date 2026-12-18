@@ -177,6 +177,8 @@ describe('PreviewDialog (US9)', () => {
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     await userEvent.click(dialog.getByRole('button', { name: 'Clear log' }))
     expect(dialog.getByText('Waiting for the game to boot…')).toBeInTheDocument()
+    // Upright: no italic face of the mono font is loaded, so a browser would slant it artificially (spec 112).
+    expect(getComputedStyle(dialog.getByText('Waiting for the game to boot…')).fontStyle).not.toBe('italic')
     expect(dialog.getByText('0 lines')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

@@ -4,12 +4,13 @@ import { assetKey } from './assetKeys'
 import { newUuid, type MockDb, type SentenceRecord, type SyllableRecord } from './db'
 import { checkGloss, conflict, listLanguage, requireLanguage, requireText, withUpload } from './lexicon'
 import { badRequest, notFound, type MockRuntime } from './runtime'
+import { refuseIfReferenced, usagesOf } from './usages'
 
 /**
  * Syllables and sentences in memory, with the rules of the language library contract §4 and §5: 400 for a missing or
  * unknown language and for text outside its length, 404, 409 for a text the language already has, editors only for
- * writes, files as in `lexicon.ts`. Neither can be referenced by a content schema yet, so `usages` is empty and a
- * delete is never refused as `REFERENCED`.
+ * writes, files as in `lexicon.ts`. Content schemas reference both (Git Issue 114): `usages` lists the live content
+ * versions that do, and a delete is refused with 409 `REFERENCED` while any does.
  */
 
 const MAX_SYLLABLE = 100
@@ -97,12 +98,13 @@ export function mockSyllables(rt: MockRuntime): SyllablesApi {
     remove: (id) =>
       rt.call('editor', () => {
         findSyllable(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'syllable', id }], 'This syllable')
         rt.db.syllables = rt.db.syllables.filter((s) => s.id !== id)
       }),
     usages: (id) =>
       rt.call('signed-in', () => {
         findSyllable(rt.db, id)
-        return []
+        return usagesOf(rt.db, [{ type: 'syllable', id }])
       }),
     uploadAudio: (id, file) =>
       withUpload(rt, file, 'audio', (stored) => {
@@ -161,12 +163,13 @@ export function mockSentences(rt: MockRuntime): SentencesApi {
     remove: (id) =>
       rt.call('editor', () => {
         findSentence(rt.db, id)
+        refuseIfReferenced(rt.db, [{ type: 'sentence', id }], 'This sentence')
         rt.db.sentences = rt.db.sentences.filter((s) => s.id !== id)
       }),
     usages: (id) =>
       rt.call('signed-in', () => {
         findSentence(rt.db, id)
-        return []
+        return usagesOf(rt.db, [{ type: 'sentence', id }])
       }),
     uploadAudio: (id, file) =>
       withUpload(rt, file, 'audio', (stored) => {

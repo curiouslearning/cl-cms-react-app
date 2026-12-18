@@ -43,7 +43,7 @@ export function launchBlocked(status: PublicStatus): string | null {
   }
 }
 
-export const KIND_NAMES: Readonly<Record<ReferenceKind, string>> = { grapheme: 'Grapheme', word: 'Word', sound: 'Sound' }
+export const KIND_NAMES: Readonly<Record<ReferenceKind, string>> = { grapheme: 'Grapheme', word: 'Word', sound: 'Sound', syllable: 'Syllable', sentence: 'Sentence' }
 
 /** An outdated reference's reason in words (US6 scenario 3). */
 export const REASONS: Readonly<Record<OutdatedReason, string>> = {

@@ -4,12 +4,27 @@ import { join, relative } from 'node:path'
 import { theme } from './theme'
 
 /**
- * Fonts (spec 015, research R2): free system font stacks only. No web font, no request to a font host, no dependency.
+ * Fonts (spec 112): the Curious Learning faces, self-hosted. Jost for headings, Fira Sans for text and JetBrains Mono
+ * for ids and codes come from the `@fontsource` packages, which the build bundles and the app serves from its own
+ * origin; no file asks a font host for anything. Each stack keeps its fallbacks and the Noto faces for other scripts.
  */
 const root = process.cwd()
 
-const SANS = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", "Noto Sans Arabic", sans-serif'
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
+const SANS = '"Fira Sans", "Trebuchet MS", "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif'
+const HEADING = 'Jost, "Century Gothic", Futura, "Avenir Next", "Noto Sans", "Noto Sans Arabic", sans-serif'
+const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace'
+
+/** The weights `src/main.tsx` loads (plan, design decision 4). */
+const WEIGHTS = [
+  '@fontsource/jost/600.css',
+  '@fontsource/jost/700.css',
+  '@fontsource/fira-sans/400.css',
+  '@fontsource/fira-sans/500.css',
+  '@fontsource/fira-sans/600.css',
+  '@fontsource/fira-sans/700.css',
+  '@fontsource/jetbrains-mono/400.css',
+  '@fontsource/jetbrains-mono/500.css',
+]
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -22,21 +37,45 @@ function sourceFiles(dir: string): string[] {
 const SELF = 'src/app/fonts.spec.ts'
 const FILES = ['index.html', ...sourceFiles(join(root, 'src')).filter((file) => file !== SELF)]
 
-describe('fonts are system stacks (spec 015, US1 scenario 4)', () => {
-  it('sets the sans stack as the theme font', () => {
+describe('fonts are the design faces, self-hosted (spec 112, US1)', () => {
+  it('sets Fira Sans with its fallbacks as the text font', () => {
     expect(theme.typography.fontFamily).toBe(SANS)
   })
 
-  it('offers a mono typography variant with the mono stack', () => {
+  it.each(['h1', 'h2', 'h3'] as const)('sets Jost with its fallbacks for %s', (variant) => {
+    expect(theme.typography[variant].fontFamily).toBe(HEADING)
+  })
+
+  it('offers a mono typography variant in JetBrains Mono with its fallbacks', () => {
     expect(theme.typography.mono.fontFamily).toBe(MONO)
   })
 
-  it.each(FILES)('%s requests no web font', (file) => {
-    const source = readFileSync(join(root, file), 'utf8')
-    expect(source).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com|@font-face|@fontsource/)
+  it('turns JetBrains Mono’s coding ligatures off, so tokens, keys and JSON read character by character', () => {
+    expect(theme.typography.mono.fontVariantLigatures).toBe('none')
   })
 
-  it('has no @fontsource dependency', () => {
-    expect(readFileSync(join(root, 'package.json'), 'utf8')).not.toContain('@fontsource')
+  it('loads exactly the weights the theme uses from the packages, in the entry module', () => {
+    const entry = readFileSync(join(root, 'src/main.tsx'), 'utf8')
+    const imported = [...entry.matchAll(/^import ['"](@fontsource\/[^'"]+)['"]/gm)].map((match) => match[1])
+    expect(imported).toEqual(WEIGHTS)
+    expect(entry.match(/@fontsource/g)).toHaveLength(WEIGHTS.length)
+  })
+
+  it('loads fonts nowhere else: no other source file names @fontsource', () => {
+    const others = FILES.filter((file) => file !== 'src/main.tsx' && !/\.spec\.tsx?$/.test(file))
+    expect(others).toContain('src/app/theme.ts')
+    expect(others.filter((file) => readFileSync(join(root, file), 'utf8').includes('@fontsource'))).toEqual([])
+  })
+
+  it('depends on the three font packages', () => {
+    const manifest: { dependencies: Record<string, string> } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    expect(Object.keys(manifest.dependencies)).toEqual(
+      expect.arrayContaining(['@fontsource/jost', '@fontsource/fira-sans', '@fontsource/jetbrains-mono']),
+    )
+  })
+
+  it.each(FILES)('%s asks no font host and declares no font of its own', (file) => {
+    const source = readFileSync(join(root, file), 'utf8')
+    expect(source).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com|@font-face/)
   })
 })

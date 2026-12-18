@@ -32,6 +32,8 @@ async function sectionReady(title: string) {
 }
 
 const SECTIONS: readonly (readonly [url: string, title: string])[] = [
+  // Git Issue 111: Home, what needs attention.
+  ['/', 'Home'],
   ['/languages', 'Languages'],
   // Spec 024: a language's page (Apps tab).
   ['/languages/sw', 'Swahili'],
@@ -48,9 +50,15 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/inventory', 'Content versions'],
   // Git Issue #46: the activity library, with a book's language tier picked.
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
+  // Git Issue #75 (US6): a language with no versions of a game, checked against the game's lists (the check path).
+  ['/activity-library?engine=feed-the-monster&language=zu', 'Activity library'],
   // CLT-130: a language's asset set and its apps' checks.
   ['/inventory/requirements/language-assets', 'Language assets'],
+  // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).
+  ['/inventory/requirements/word-garden/versions', 'Requirement versions'],
   ['/upload', 'Upload content'],
+  // Git Issue 123: the manifests list.
+  ['/manifests', 'Manifests'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
@@ -73,6 +81,15 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     })
   })
 
+  // Git Issue 123: a manifest's address holds an id the mock makes on its first read, so it is opened from the list.
+  it.each(ROLES)('a manifest, opened from the list, signed in as %s', async (role) => {
+    renderApp({ url: '/manifests', signedInAs: role })
+    await sectionReady('Manifests')
+    await userEvent.click(await screen.findByRole('link', { name: 'English' }))
+    await sectionReady('English')
+    await expectNoViolations()
+  })
+
   it('the navigation drawer on a narrow screen, open, and the sidebar with "Advanced" open (spec 015)', async () => {
     renderApp({ url: '/languages', signedInAs: 'admin' })
     await sectionReady('Languages')
@@ -90,6 +107,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
     // Spec 013: the schema builder.
     ['/apps/40000000-0000-4000-8000-000000000001/schema', 'admin'],
+    // Git Issue #75: the requirements editor (a book's list).
+    ['/inventory/requirements/word-garden/edit?book=the-fox', 'admin'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
   ] as const)('the editor form at %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
@@ -200,6 +219,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     ['/apps/new', 'user'],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', 'contributor'],
     ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'contributor'],
+    ['/inventory/requirements/word-garden/edit', 'user'],
   ] as const)('the not-authorized screen at %s for %s', async (url, role) => {
     renderApp({ url, signedInAs: role })
     await screen.findByRole('heading', { name: /not authorized|permission/i })

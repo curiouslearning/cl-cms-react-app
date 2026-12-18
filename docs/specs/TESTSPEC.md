@@ -1,16 +1,16 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.12 (review fixes of 11 December) · **Last updated:** 2026-12-14
-**Trace targets:** PRD v0.7 · DEVSPEC v0.12 · UISPEC v0.8
+**Status:** v0.26 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.17 · DEVSPEC v0.25 · UISPEC v0.19
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
-behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-49) in
+behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-51) in
 PRD.md (the same ids as the product PRD in `cl-cms-express-api/docs/specs/PRD.md`).
 
 Written from reading the code at `4614e2f` (`main`); not checked by running the app or the tests, except the pass
 count in section 7, which comes from a real run. Test counts are from grep (see section 3) and were not checked by
-running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from the code at `3300107`: sections 3, 7,
+running Jest; section 3's table is written by `npm run specs:stamp` from the files git tracks (Git Issue #137). UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from the code at `3300107`: sections 3, 7,
 8, 13, 14, 31 and 32 give the counts there, taken the same way.
 
 ---
@@ -39,6 +39,7 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 | Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx` and per-page specs |
 | Type check | `tsc -b`; tests are type-checked through `tsconfig.test.json` (types `vite/client`, `jest`, `node`) | `tsconfig*.json` |
 | Lint | oxlint with plugins react, typescript, oxc; `react/rules-of-hooks` is an error, `react/only-export-components` a warning | `.oxlintrc.json` |
+| Spec documents' numbers | `scripts/specs.mjs` (Node type stripping) running `src/build/specDocs.ts` with `src/build/specDocsConfig.ts`; needs `git` (section 3) | `npm run specs:stamp`, `npm run specs:check` |
 | Real browser (optional) | `playwright-core` driving an installed Edge or Chrome; downloads no browser | `scripts/smoke-prod.mjs` |
 
 ### 2.1 Render helpers and fakes
@@ -60,25 +61,37 @@ running Jest. UI text (Git Issue #43, R-47 to R-49) was added on 2026-12-10 from
 
 ## 3. Test inventory by layer
 
-Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks found by grep
-(`grep -cE '^\s*(it|test)(\.each)?\s*[\(\`]'`), per file, summed. `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts. 127 of the
-blocks are `it.each`. No `.skip`, `.only`, `.todo`, `xit` or `xdescribe` was found in `src/`.
+Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`, one
+level of nesting such as `it.each<[string, Decoder<unknown>]>(`, and arrow types such as `it.each<[() => T]>(`), found
+by grep (`grep -cE '^\s*(it|test)(\.each)?(<(=>|[^<>]|<(=>|[^<>])*>)*>)?\s*[(\`]'`), per file, summed. Counts before 2026-12-15's second
+review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
+roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts; the table's
+last row gives how many of the blocks are `it.each` or `test.each`. Until 2026-12-18 the pattern was
+`(<[^>]*>)?` and missed an `it.each<…>(` whose type argument holds a `>` (8 then); a type argument nested two levels
+deep is still missed (none now). No `.skip`, `.only`, `.todo`,
+`xit` or `xdescribe` was found in `src/`.
+
+This table is written by `npm run specs:stamp` at merge time and checked by `npm run specs:check` in CI's `verify`
+(Git Issue #137; DEVSPEC section 30.4): each layer's Where cell (the mock row's file count and blocks in `schema/`
+included), spec files and blocks, over the spec files git tracks, the Total and the `.each` row. Do not edit its
+numbers by hand. The other counts in this document (sections 8 onwards, the "42 case lines" of `test-ci.sh` below)
+are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 113 | 1130 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 208 |
-| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 11 | 77 |
-| Build output analysis (chunk graph, prefetch manifest) | `src/build/` | 2 | 6 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 120 | 1274 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 217 |
+| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
+| Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 27 | 273 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 308 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 62) | 26 | 304 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 123 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 330 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
-| Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **242** | **2255** |
+| Test environment and contract fixtures | `src/test/` | 2 | 10 |
+| **Total** | | **259** | **2557** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 170 |
 
 Checks outside Jest:
 
@@ -87,7 +100,7 @@ Checks outside Jest:
 | Lint | oxlint | `npm run lint` |
 | Types (app, tests, config) | `tsc -b` | `npm run typecheck` |
 | Production build | `tsc -b && vite build` | `npm run build` |
-| Chunk graph and start-up size (≤ 150 kB gzip) | `scripts/initial-js.mjs` using `src/build/chunkGraph.ts` | `npm run size` |
+| Chunk graph, start-up size (≤ 150 kB gzip) and no font inlined into a stylesheet | `scripts/initial-js.mjs` using `src/build/chunkGraph.ts` | `npm run size` |
 | CI scripts: syntax, shellcheck, self-test (42 case lines by grep), both environment builds | bash, shellcheck, `scripts/ci/test-ci.sh`, `scripts/ci/build.sh` | `ci-scripts` job |
 | Workflows: actionlint, zizmor | pinned tools via `scripts/ci/install-ci-tools.sh` | `workflows` job |
 | Web image builds | `docker build` (`BUILD_MODE=cms-test`) | `image` job |
@@ -107,12 +120,15 @@ needed for any Jest spec: every spec runs on the mock or the fake `fetch`.
 | `npm run test:coverage` | Jest with a coverage report (`collectCoverageFrom`: `src/**/*.{ts,tsx}` except specs, `src/test/**`, any `test/` folder, `testHosts.tsx` and `src/main.tsx`, which only calls `boot()` in `src/app/boot.tsx`; `gates.spec.ts` holds this list exactly); fails below 80% statements, branches, functions or lines |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Each gate alone |
 | `npm run size` | Runs `vite build` again, then checks the chunk graph and the 150 kB initial-JS budget (the argument in `package.json`) |
-| `npm run verify` | lint → typecheck → test with coverage (`test:coverage`) → build → size, stopping at the first failure; run before every commit, fast mode excepted (section 6; `CLAUDE.md`, `AGENTS.md`) |
+| `npm run verify` | lint → typecheck → test with coverage (`test:coverage`) → build → size, stopping at the first failure; CI's `verify` job runs it on every pull request (the branch's one full run); locally in the release check and in full local mode (section 6; `CLAUDE.md`, `AGENTS.md`) |
+| `npm run specs:check` / `npm run specs:stamp` | Check, or write at merge time, the spec documents' numbers and section 3's table (section 3; DEVSPEC section 30.4) |
+| `npx jest --maxWorkers=2 <folder>` | Fast mode: the spec files of the folder a commit touches (section 6) |
 | `bash scripts/ci/test-ci.sh` | The CI scripts' self-test (needs `npm ci`; imports Vite) |
 | `npm run smoke:prod` | Optional real-browser check (needs Edge or Chrome installed; port 4179) |
 | `node scripts/web-image/check-server.mjs --url <base>` | Against a running web container only |
 
-Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests whatever the machine's zone.
+Set `CI=true` to get CI's two Jest workers. Times are formatted in UTC in tests whatever the machine's zone. The full
+local run goes in the gate container, `node:22-bookworm-slim` with `git` installed (`env.README.md` section 5).
 
 ## 5. CI jobs and triggers
 
@@ -123,7 +139,7 @@ or from `develop`. A newer push to the same pull request cancels the older run; 
 
 | Job | Trigger | Does | Required check |
 |---|---|---|---|
-| `verify` | every run | `npm ci`, then `npm run verify` with `CI=true` (Node 22.23.3, 20 min) | yes |
+| `verify` | every run | `npm ci`, then `npm run specs:check` (with `--base` the pull request's base; `--require-stamped` into `main` and on a push to `main`), then `npm run verify` with `CI=true` (Node 22.23.3, 20 min) | yes |
 | `ci-scripts` | every run | `bash -n` and `shellcheck -x` on `scripts/ci/*.sh`, `scripts/ci/test-ci.sh`, `scripts/ci/build.sh test` and `prod` | yes |
 | `workflows` | every run | actionlint and zizmor (offline, min severity low) on `.github` | yes |
 | `image` | every run | builds the web image in `cms-test` mode, not pushed | yes |
@@ -136,26 +152,41 @@ and concurrency above (section 12).
 
 ## 6. What counts as passing
 
-- **Before a commit:** `npm run verify` exits 0. That means: oxlint reports no error (warnings, such as
+- **Before a commit:** fast mode passes (below). **On the pull request:** CI's `verify` (`npm run verify`) exits 0,
+  the branch's one full run; it runs every gate below, the `jest-axe` checks and the size budget included, so no gate
+  runs only locally. `npm run verify` exiting 0 means: oxlint reports no error (warnings, such as
   `react/only-export-components`, do not fail it); `tsc -b` reports no error; every Jest spec passes with none
   skipped or focused (`AGENTS.md` forbids `.skip` and `.only`) and coverage is at least 80% on statements, branches,
   functions and lines; `vite build` succeeds; the chunk graph has no cycle
   and no chunk statically imports a lazy one; initial JS is at most 150 kB gzip as Vite reports it.
 - **Accessibility:** zero axe violations on every page and dialog checked (section 8). A new page or dialog is
   expected to get a `jest-axe` check (`AGENTS.md` §3).
-- **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the one exception to running `verify` before a
-  commit, used only when the user asks for it: the commit runs lint, typecheck and the spec files for the files it
-  touches, and its body carries the line `Gates (fast mode): <what was run>`. `verify` runs once at the end of the
-  branch, before its pull request is opened. A commit that changes only documents runs lint and the tests that read
-  those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`).
+- **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the default: the commit runs lint, typecheck
+  and the spec files of the folders it touches (`npx jest --maxWorkers=2 <folder>`: each `src/features/<name>`, or the
+  file's own folder; `src/app/workflows.spec.ts` for `.github/workflows/`, `src/app/webImage.spec.ts` for the image,
+  `src/app/gates.spec.ts` for `package.json` and `jest.config.js`; for any change under `src/`, also the specs that
+  read the whole source tree: `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`
+  and `indexHtml.spec.ts`), and its body carries the line
+  `Gates (fast mode): <what was run>`. Not `--findRelatedTests`: measured on 2026-12-18, a change to a shared file
+  pulls in 78 to 131 of the 250 spec files (`src/shared/ui/page`, `button`, `src/app/theme`, `createMockApi`,
+  `transport`), while a folder's own specs are 1 to 38 (specs/143-spec-numbers-fast-flow, research R2). There is no
+  full local run at the end of the branch: CI is the full run. A commit that changes only documents runs lint and the
+  tests that read those documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). **Full
+  local mode**, when a person asks for it, runs `CI=true npm run verify` before every commit.
+- **A red CI check** is fixed on the branch, one commit per failure, and pushed again; after two fix pushes on the same
+  check, or on a flaky or infrastructure failure, the agent stops and tells the person.
+- **Spec documents' numbers:** `npm run specs:check` passes (in CI's `verify`): fragments well formed, section 3 as
+  counted unless a TESTSPEC fragment is pending, and into `main` no fragment left.
 - **A small change** with no feature folder (typos, dependency patches, config, documentation only) runs the same
   gates.
-- **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A pull
-  request into `develop` is also reviewed by a reviewer separate from its author; the pull request from `develop`
-  into `main` gets a light final review, runs the checks again, and merges only when a person says so (constitution,
+- **A pull request:** the four required checks (`verify`, `ci-scripts`, `workflows`, `image`) are green. A branch is
+  reviewed by a reviewer separate from its author before it is pushed and its pull request into `develop` is opened; the
+  release pull request from `develop` into `main`, opened only when a person asks for it (meant once each working day),
+  gets a light final review, runs CI again (with `specs:check --require-stamped`) and one full local run of `develop`
+  in the gate container, both results in its description, and merges only when a person says so (constitution,
   "Development Workflow & Quality Gates").
 - **Removed code:** a change that removes code removes that code's tests in the same commit; its pull request says how
-  many tests it added and removed, and this document's counts are updated to match.
+  many tests it added and removed, and this document's counts are updated to match (section 3's by the stamp).
 - **Coverage:** at least 80% on statements, branches, functions and lines, the API's floor (spec 076). The floor is
   in `jest.config.js` and applies whenever coverage is collected, so `npm run test:coverage` and `verify` fail below
   it; `npm test` and a partial run with no coverage are not held to it. The figures are also recorded in each
@@ -165,16 +196,118 @@ and concurrency above (section 12).
 
 ## 7. Current pass count
 
-Gates on the review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76 and #77), with the
-fixes asked for in the review of its pull request (#31), on 2026-12-14, on macOS with `CI=true` after the last code commit: lint, typecheck, the tests with coverage
-(`npx jest --coverage --maxWorkers=2`), build and size (the steps of `verify`, run one after another), all passing:
+**Gates on the spec documents' numbers and fast mode (Git Issues #137 and #143, `specs/143-spec-numbers-fast-flow`), in the gate container, 2026-12-18.** `node:22-bookworm-slim`, arm64, `git` installed (`env.README.md` section 5): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) at `6f74872` (T018), all passing:
 
 | Measure | Result |
 |---|---|
-| Test suites | 242 passed, 242 total |
-| Tests | 5363 passed, 5363 total |
-| Coverage (floor 80%) | statements 92.98%, branches 85.28%, functions 94.86%, lines 94.82% |
-| Initial JS | 138.16 kB gzip (budget 150 kB) |
+| Lint | 0 warnings, 0 errors |
+| Test suites | 253 passed, 253 total |
+| Tests | 5800 passed, 5800 total |
+| Coverage (floor 80%) | statements 94.51%, branches 87.26%, functions 96.84%, lines 96.23%; `src/build/` 100%, 81.95%, 100%, 100% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+At that commit the branch added 56 blocks (81 tests at run time; 63 blocks and 89 tests after the two reviews' fixes, checked in CI): `src/build/specDocs.spec.ts` 29 (47 tests), `specDocsConfig.spec.ts` 5, `specsScript.spec.ts` 21 (28 tests), `src/app/workflows.spec.ts` 1, and removes none. The first run, at `fb4f86d` (T013), failed 2 tests: `src/app/styling.spec.ts` read the " #137" in the headers of `specDocs.ts` and `specDocsConfig.ts` as hex colors; T017 and T018 fixed them.
+
+Gates on syllable and sentence references (Git Issue #114, `specs/114-reference-kinds`), on 2026-12-17, in the gate
+container (`node:22-bookworm-slim`, arm64): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
+workers, build and size) after the independent review's fixes, at `ffdb859` (T015), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 250 passed, 250 total |
+| Tests | 5705 passed, 5705 total |
+| Coverage (floor 80%) | statements 94.39%, branches 87.36%, functions 96.79%, lines 96.15% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+The review's fixes added 4 blocks (5 tests): mock `schema/checks.spec.ts` 1 (the API's reference kinds messages),
+`cmsOptions.spec.tsx` 2 (a references-only form's error note; a failed syllables or sentences list, an `it.each` of
+two), `CmsRefField.spec.tsx` 1 (a language with no syllables or sentences), and removed none. The run before them, at
+`1c016f1` (T005), passed with 5700 tests.
+
+19 tests more than the Users page's run: 18 blocks (mock `schema/compile.spec.ts` 1, `schema/references.spec.ts` 3,
+`usages.spec.ts` 1; `http/apps.spec.ts` 1; `NodeEditor.spec.tsx` 1, `cmsRefs.spec.ts` 1, `contentFlags.spec.ts` 1,
+`ContentVersionStatus.spec.tsx` 1, `cmsOptions.spec.tsx` 3, `CmsRefField.spec.tsx` 4; `usage-list.spec.tsx` 1) and
+the new `outdatedSentenceContentJson` fixture in `contractFixtures.spec.ts`. None removed.
+
+Before that, the gates on the Users page's active and deactivated users (Git Issue #117, `specs/117-users-status`), on 2026-12-16, on
+the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and
+size) after the second review's fixes (`505a62a`, T025), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 250 passed, 250 total |
+| Tests | 5681 passed, 5681 total |
+| Coverage (floor 80%) | statements 94.39%, branches 87.33%, functions 96.8%, lines 96.16% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+21 tests more than the Home page's run: `UsersPage.spec.tsx` 16 to 31 blocks (a deactivated row's status, time and
+role, Reactivate, one change at a time and a failed reactivation, jest-axe with both states; the columns, deactivate,
+its focus, the note and re-adding rewritten for a list that keeps deactivated users; after the review of PR #39 (T010
+to T013), 8 blocks and 9 tests more: the guard held until the list reloads after a reactivation and a deactivation,
+a 409 and a 404 reload the list and another failure does not, Cancel on either confirmation (an `it.each` of two),
+jest-axe with the Reactivate confirmation open, and no time when the deactivation time is unknown; after the second
+review (T020 to T024), 3 blocks and 4 tests more: focus moves to the row once, not again after a failed load and
+"Try again", focus stays where the admin moved it during a slow reload, and a 404 on Reactivate or a 409 on Deactivate
+does not reload (an `it.each` of two)), `http/dto.spec.ts` one block (a
+user without a status reads as active) and one `it.each` row (an unknown status), mock `curation.spec.ts` one block
+(both states listed by email), and the new `deactivatedUserJson` fixture in `contractFixtures.spec.ts`. None removed.
+
+Before that, the
+gates on the Home page (Git Issue #111, `specs/111-home-page`), on 2026-12-16, on the host (macOS, Node 22):
+`CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) after the last code
+commit of the review fixes (`c7a3e40`, T025), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 250 passed, 250 total |
+| Tests | 5660 passed, 5660 total |
+| Coverage (floor 80%) | statements 94.36%, branches 87.26%, functions 96.8%, lines 96.14% |
+| Initial JS | 138.39 kB gzip (budget 150 kB) |
+
+114 tests more than the design system's review run: four new spec files (`HomePage.spec.tsx`, `homeWords.spec.ts`,
+`http/home.spec.ts`, mock `home.spec.ts`), Home's URL in `a11y.spec.tsx` for each role, the new menu, breadcrumb and
+`createHttpApi.spec.ts` cases, and the per-file source scans for the new files. None removed; the landing tests now
+expect Home at `/`. The review of PR #38 (T016 to T025) added 5 tests (4 blocks, and the empty path back as an
+`it.each` row) and removed none; the run before it, at `86f0926`, passed with 5655 tests, and the one before T015
+(after `f109a6c`) with 5654.
+
+Before that, the gates on the review fixes of the Curious Learning design system (Git Issue #112, `specs/112-design-system`, T013 to
+T023), on 2026-12-16, on the host (macOS, Node 22): `CI=true npm run verify` (lint, typecheck, the tests with coverage at
+two workers, build and size) after the last code and document commit (`0245231`, T023), all passing:
+
+| Measure | Result |
+|---|---|
+| Test suites | 246 passed, 246 total |
+| Tests | 5541 passed, 5541 total |
+| Coverage (floor 80%) | statements 94.33%, branches 87.16%, functions 96.74%, lines 96.15% |
+| Initial JS | 138.29 kB gzip (budget 150 kB) |
+
+84 tests more than the design system's first run: `theme.spec.tsx` runs 66 more (the new contrast pairs, 33 per
+scheme), the new `inlineAsset.spec.ts` 7, the new cases of `fonts.spec.ts`, `ColorSchemeSelect.spec.tsx` and
+`RouteErrorPage.spec.tsx` 5, and the per-file scans 6 for the two new files. None removed. The start-up stylesheet is
+1.74 kB gzip (15.08 kB while font files were inlined).
+
+Before that, the design system's first run (on 2026-12-16, after `23da596`, T011) passed the same steps with 245 suites
+and 5457 tests (statements 94.33%, branches 87.15%, functions 96.74%, lines 96.15%; 138.27 kB): four fewer than
+`develop`, as `theme.spec.tsx` lost 26 menu-palette rows and the new and changed specs added 22.
+
+Before that, the contract fixtures with every error code (Git Issue #110, `specs/110-error-codes`), on 2026-12-16, in
+the gate container (`node:22-bookworm-slim`, Linux), passed the same steps with 244 suites and 5461 tests (statements
+94.32%, branches 87.15%, functions 96.74%, lines 96.15%; 138.34 kB).
+
+Before that, the second review's changes of the requirements screens (Git Issue #75, `specs/075-requirements-screens`,
+T027 to T030), on 2026-12-15, on macOS, passed the same steps after the last code commit (`9494e8c`, T030) with 244
+suites and 5462 tests (statements 94.32%, branches 87.15%, functions 96.74%, lines 96.15%; 138.34 kB).
+
+Before that, the check path (2026-12-15, after `5b025e9`, T021) passed the same steps with 244 suites and 5452 tests
+(statements 94.33%, branches 87.17%, functions 96.76%, lines 96.15%; 138.33 kB).
+
+Before that, the requirements screens' first round (2026-12-14, after `4df3ffa`) passed the same steps with 244 suites
+and 5412 tests (statements 94.11%, branches 86.95%, functions 96.36%, lines 95.96%; 138.26 kB).
+
+Before that, the review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76 and #77), with the
+fixes asked for in the review of its pull request (#31), passed the same steps with 242 suites and 5363 tests
+(statements 92.98%, branches 85.28%, functions 94.86%, lines 94.82%; 138.16 kB).
 
 Before that, the merge of `develop` (Git Issues #44, #46, #47, #53 and #76) into Git Issue #77's branch, on
 2026-12-11, passed the same steps with 240 suites and 5298 tests (statements 91.63%, branches 84.05%, functions
@@ -210,14 +343,16 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` (23 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
+`src/app/a11y.spec.tsx` (25 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
 
 - Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
   content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
-  and the activity library with a language tier picked (21 URLs).
-- Editor forms (language new and edit, app new and edit, schema builder, new content), not-authorized screens for
-  five role and URL pairs, not-found, sign-in (role picker and Google, in each state, including "not allowed"),
+  the activity library with a language tier picked and with a language that has no versions of a game (its check),
+  a game's Requirement versions, Home at `/` and Manifests (25 URLs); and a manifest, opened from the Manifests list
+  (its id is made by the mock on first read), for each role (Git Issue #123).
+- Editor forms (language new and edit, app new and edit, schema builder, the requirements editor on a book's list,
+  new content), not-authorized screens for six role and URL pairs (the requirements editor for a user among them), not-found, sign-in (role picker and Google, in each state, including "not allowed"),
   server unavailable, route error screens (section and page variant, crash and chunk failure).
 - The library's detail panel, "Add or upload" and "Edit" dialogs on each tab, delete confirmation, filter bar
   states; User Management; the navigation drawer and "Advanced" group; dialogs while open (version notes, a
@@ -230,24 +365,26 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/App.spec.tsx` | 47 | Shell and routing, old `/manifests` links redirected, server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
+| `src/app/App.spec.tsx` | 46 | Shell and routing, `/manifests` opening the Manifests page (Git Issue #123; the old redirect's two cases removed), server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
-| `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google), a late 401 from a previous session |
-| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | Visible focus on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
+| `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google; the default page is Home at `/`), a late 401 from a previous session |
+| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
-| `src/app/layout/SideNav.spec.tsx` | 16 | Menu groups and items per role; a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
-| `src/app/layout/NavDrawer.spec.tsx` | 12 | Narrow-screen drawer, widening, skip link |
-| `src/app/layout/TopBar.spec.tsx` | 6 | Top bar |
-| `src/app/layout/SidebarUserCard.spec.tsx` | 9 | User card, role in words |
-| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail |
+| `src/app/layout/SideNav.spec.tsx` | 20 | Menu groups and items per role (the Release group: Manifests then Publish); Home first with no group label, current only at `/` (Git Issue #111); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
+| `src/app/layout/NavDrawer.spec.tsx` | 13 | Narrow-screen drawer on the paper colour, widening, skip link |
+| `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
+| `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
+| `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
+| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests"); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
-| `src/app/pages/RouteErrorPage.spec.tsx` | 9 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title |
+| `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
 | `src/app/pages/routeError.spec.ts` | 4 | `describeRouteError` |
 | `src/app/pages/reload.spec.ts` | 2 | `reloadPage` |
 | `src/app/pages/LibraryRedirect.spec.tsx` | 5 | Old Graphemes and Words URLs lead into the library (R-13) |
+| `src/app/pages/RequirementsRedirect.spec.tsx` | 6 | The retired Asset requirements address opens the activity library with its game, book and language (a language with no versions lands on its check), replacing the history entry; a link with a language and no game opens Language assets; no "POC for CLT-129" (R-27, Git Issue #75) |
 
 ## 10. Architecture, source and design-system rules (no R-id; engineering rules) [auto]
 
@@ -255,9 +392,9 @@ Many feature specs also end with a "has no accessibility violations" case for th
 |---|---|---|
 | `src/app/architecture.spec.ts` | 13 | Every source file imports other features only through their `index.ts`, dynamic imports included (also with a comment before the specifier); `shared/` imports neither `features/` nor `app/`; a feature's `model/` holds no `.tsx` file, exports no `use…` hook, and imports no React, React DOM, React Router, MUI, shared hooks or its feature's `components/`, and from `shared/ui` types only; the `model/` scans must find the `model/` files (spec 076) |
 | `src/app/styling.spec.ts` | 7 | MUI only: no Tailwind, `cn()`, lucide or Radix; no former styling packages or files |
-| `src/app/fonts.spec.ts` | 4 | System font stacks; no web font request; no `@fontsource` |
-| `src/app/theme.spec.tsx` | 15 | Theme tokens, light and dark schemes, WCAG AA contrast, component overrides (supports R-46) |
-| `src/app/docs.spec.ts` | 7 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077) |
+| `src/app/fonts.spec.ts` | 8 | The design's stacks (Fira Sans, Jost on h1 to h3, JetBrains Mono with its ligatures off); exactly the expected weights imported in `src/main.tsx`, and `@fontsource` named in no other source file; the three `@fontsource` dependencies; no font host or own `@font-face` in any file (spec 112) |
+| `src/app/theme.spec.tsx` | 17 | Theme tokens, the design's light values and the derived dark ones, WCAG AA contrast in both (`primary.dark`, the secondary button and status labels on the page and the selected row included), the ring, field borders, outline and 0.7-dimmed busy button at 3:1, no menu palette, the attribute scheme selector, component overrides (supports R-46) |
+| `src/app/docs.spec.ts` | 8 | `README.md`, `AGENTS.md` and other current docs name the current stack and design system; the README's repository paths exist, it gives no operation count, and its routes are current (spec 077), with `/` as Home (Git Issue #111) |
 | `src/app/indexHtml.spec.ts` | 5 | Loading placeholder in `index.html`, product name in the tab title and README |
 | `src/app/startup.spec.ts` | 5 | Start-up import graph: declarative router, no screen-specific MUI component, Firebase SDK only behind `import()` |
 | `src/app/devServer.spec.ts` | 2 | Dev server on port 5712; `/api` and `/health` proxied to 5713 unless `CMS_API_PROXY_TARGET` is set |
@@ -270,13 +407,18 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/prefetch.spec.ts` | 4 | Idle-time `<link rel="prefetch">` hints; never imports code |
 | `src/build/chunkGraph.spec.ts` | 4 | Chunk parsing, cycle and lazy-import detection |
 | `src/build/prefetchManifest.spec.ts` | 2 | Prefetch manifest |
+| `src/build/inlineAsset.spec.ts` | 3 | Font files are never inlined; other assets keep Vite's limit; `vite.config.ts` uses the rule (spec 112) |
+| `src/build/specDocs.spec.ts` | 30 (49 tests at run time) | The spec-documents engine on an in-memory repository: fragment format and refusals (date, no full stop, CRLF, unknown document, section 7 entry without a TESTSPEC line), next versions, change logs, trace targets, section 7 entries dated at the top, section 3's rows rewritten, `--base` refusing hand edits (in a document with no fragment too), another issue's fragments refused without `--all`, `--require-stamped` |
+| `src/build/specDocsConfig.spec.ts` | 6 | This repository's settings: the four documents and section 7, each layer row (the mock's Where cell computed), the Total, the `.each` row a part of the Total, the block pattern (type arguments nested one level and arrow types), every tracked spec file in exactly one layer |
+| `src/build/specsScript.spec.ts` | 26 (33 tests at run time) | `scripts/specs.mjs` in temporary git repositories: usage, no type-stripping warning, git's index read rather than the working tree (an edit not added, an untracked fragment, a document or fragment with changes not added), dry run, stamp then check, wrong counts, hand edits against a base, the old rule, `--require-stamped`, another issue and `--all`, the branch's issue, git missing, outside a repository, untracked files not counted, the date in UTC, the npm scripts, and two branches merged in turn with no conflict |
 | `scripts/initial-js.mjs` | n/a | Gate 5 of `verify`, see section 3 |
+| `scripts/specs.mjs` | n/a | `npm run specs:stamp` and `specs:check`, see section 3 |
 
 ## 12. Delivery: workflows, web image, CI scripts (no R-id; R-45 is the API's) [auto]
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/workflows.spec.ts` | 25 (40 tests at run time) | Only `ci.yml` and `dev.yml` exist; triggers, required checks, `publish-image` and `request-test-deploy` permissions, Environments and concurrency; `dev.yml` fails closed; Firebase Hosting and CircleCI retired; the YAML reader itself |
+| `src/app/workflows.spec.ts` | 26 (41 tests at run time) | Only `ci.yml` and `dev.yml` exist; triggers, required checks, `verify`'s spec-documents step (`--base`, `--require-stamped` into `main` and on a push to `main`), `publish-image` and `request-test-deploy` permissions, Environments and concurrency; `dev.yml` fails closed; Firebase Hosting and CircleCI retired; the YAML reader itself |
 | `src/app/webImage.spec.ts` | 19 | `docker/web/Caddyfile` (port 8080, security headers, `/healthz`, `/api` refused, cache rules), `Dockerfile` (pinned digests, Node version matches CI, non-root, health check), `.dockerignore` evaluated as Docker does, `.gitattributes` LF |
 | `scripts/ci/test-ci.sh` | 42 case lines | Settings reader matches Vite's `loadEnv`, prod guard, VM path scripts against fakes |
 
@@ -284,34 +426,38 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks; 39 fixtures) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson`, `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
 module's exports through a name-to-schema map; an export the map does not name fails the check. The contract's 422
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
-refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`. Two error codes the API
-answers, `SCHEMA_FETCH_FAILED` and `CONTENT_INVALID`, are missing from the contract's `Error` enum; the check sets
-them aside and fails once the API adds them (spec 076).
+refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
+`develop` at `820e29a` (Git Issue #123 took it there; it carries Git Issue #114's five reference kinds and Git Issue
+#121's game manifest schemas). `GameManifestEntry`'s problem items declare only `code`, so `gameManifestJson` has no
+`pinned-version-missing` problem; `http/gameManifests.spec.ts` reads one with its `kind` and `itemId`. Its `Error` enum lists every code the API sends, so the error fixtures
+(`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 19, 3 | R-41 (error envelope, network errors, 401, request ids) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 21, 6, 5 | R-22 to R-24 (R-22: the engine link) |
-| `http/requirements.spec.ts` | 3 | R-28 (only `languageAssets`; see section 35) |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 6, 5 | R-22 to R-24 (R-22: the engine link) |
+| `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 17 | R-32 to R-34 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
+| `http/gameManifests.spec.ts` | 9 | R-52, R-53 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code) |
+| `http/home.spec.ts` | 5 | R-51 (the summary field for field, an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
 
@@ -321,25 +467,27 @@ references, versions). They test the mock, not the API.
 | Files (blocks) | R-ids |
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
-| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (4) | R-10 to R-14 |
+| `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (13) | R-29, R-30 |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 62) | R-22 to R-24 |
-| `curation.spec.ts` (12) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, no change to one's own role; 6 cases) |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (25) | R-32 to R-34 |
-| `requirements.spec.ts` (2) | R-28 |
+| `requirements.spec.ts` (5) | R-28; R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
+| `gameManifests.spec.ts` (8) | R-52, R-53, R-19 (one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`) |
+| `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 120 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
+- `src/shared/ui/` (23 files, 124 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
   `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
-  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 3, `textarea` 1, `toaster` 4,
-  `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 3.
+  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 4 (a cell as the row header), `textarea` 1, `toaster` 4,
+  `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
 - `src/shared/lib/` (5 files, 25): `format` 9, `media` 9 (R-11 limits), `stateConfig` 3, `text` 3, `fileText` 1.
-- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (6) is in section 13.
+- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (5) is in section 13.
 
 ## 16. Feature `auth` (R-01, R-02, R-46) [auto]
 
@@ -349,7 +497,7 @@ references, versions). They test the mock, not the API.
 | `components/SessionProvider.spec.tsx` | 14 | Session check, expiry, sign-out |
 | `components/guards.spec.tsx` | 10 | `RequireSession`, `RedirectIfSignedIn`, `RequireRole` |
 | `components/ServerUnavailable.spec.tsx` | 6 | Server-unavailable screen (R-46) |
-| `model/permissions.spec.ts` | 11 | Role permissions, the Release group holds only Publish, navigation groups, role names (R-02) |
+| `model/permissions.spec.ts` | 11 | Role permissions, the Release group holds Manifests then Publish (Git Issue #123), navigation groups, role names (R-02) |
 | `model/outage.spec.ts` | 4 | Why the session check failed, in plain words |
 | `model/sessionInfo.spec.ts` | 3 | `readSessionInfo` |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
@@ -409,7 +557,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 27 | Load failure with retry, tree by engine and core, notes, no version actions for contributors, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 29 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "goes live on next Publish", offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
@@ -418,8 +566,8 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/activity-library/`) | Blocks | Checks |
 |---|---|---|
-| `components/ActivityLibraryPage.spec.tsx` | 29 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; axe with nothing and with a tier picked (R-21, R-02, R-46) |
-| `model/activityLibrary.spec.ts` | 8 | Reading and writing the pick, tier labels, list wording, requirement-versions links, app problem, failed-check and status wording |
+| `components/ActivityLibraryPage.spec.tsx` | 39 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, focus on the opened node's heading (a language with no versions, named by its code when the list doesn't have it, and a tier) with the history entry replaced, a failed language list with "Try again", a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
+| `model/activityLibrary.spec.ts` | 10 | Reading and writing the pick, tier labels, list wording, requirement-versions and language-assets links (with the game and book), the requirements check read as the library check, app problem, failed-check and status wording |
 
 The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts` and `SideNav.spec.tsx`.
@@ -428,7 +576,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console, Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
@@ -444,25 +592,27 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
-| Pages | `AppListPage` 7, `AppFormPage` 14, `AppDetailPage` 12, `EngineLinkCard` 12, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
-| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 14, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type, definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
+| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
-| Content | `ContentFormPage` 35, `ContentsTable` 20, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 10, `editor/cmsOptions` 11, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (R-24) |
-| Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 5, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
-| Models | `appRules` 4, `engineLink` 4, `cmsRefs` 4, `cmsSources` 13, `contentFlags` 2, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
+| Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
+| Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
+| Models | `appRules` 4, `engineLink` 4, `cmsRefs` 5, `cmsSources` 13, `contentFlags` 3, `contentRules` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-38 files, 329 blocks.
+38 files, 343 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 
 | File (`src/features/requirements/`) | Blocks | Checks |
 |---|---|---|
-| `components/LanguageAssetsPage.spec.tsx` | 16 | A language's asset set, download estimate, each published app's check with failing items, whether Publish ships it, axe (R-28) |
-| `components/RequirementsBuilderPage.spec.tsx` | 8 | The builder: an empty list for a game with nothing saved; axe; "Import a file" is a button that opens the file picker and imports the chosen file; leaving at once while nothing is edited; its own links, a sidebar link and browser Back ask before leaving unsaved edits (Cancel stays, Discard leaves); saving opens the versions page and one Back returns to the builder (R-26, spec 077) |
-| `model/requirements.spec.ts` | 4 | Origin text, uploaded books, waiting version (R-26) |
+| `components/LanguageAssetsPage.spec.tsx` | 19 | A language's asset set, download estimate, each published app's check with failing items, whether Publish ships it, the link back to the activity library (to the game's or book's tier it came from, kept when another language is picked), the pointer to "Check a language" on the activity library (Git Issue #75), axe (R-28) |
+| `components/RequirementVersionsPage.spec.tsx` | 11 | Every version newest first with the active one marked, source, note, rule count and author; "Show rules"/"Hide rules"; an admin activates after confirming (Cancel changes nothing) and the log shows it; no "Activate" or "Edit list" for a user or a contributor; the waiting ZIP version note; no versions; a load failure; a book's description; the link back to the activity library for a game and a book; axe with rules shown and the confirmation open (R-26, R-02, R-46; Git Issue #75) |
+| `components/RequirementsBuilderPage.spec.tsx` | 10 | The builder: an empty list for a game with nothing saved; axe; the dry run of an unsaved list against a picked language, per rule, nothing saved (R-27); "Import a file" is a button that opens the file picker and imports the chosen file; leaving at once while nothing is edited; its own links ("Versions", "Back to the activity library"), a sidebar link and browser Back ask before leaving unsaved edits (Cancel stays, Discard leaves); saving opens the versions page and one Back returns to the builder (R-26, spec 077, Git Issue #75) |
+| `model/requirements.spec.ts` | 3 | Origin text, waiting version (R-26) |
 
-`RequirementsPage.tsx`, `RequirementVersionsPage.tsx` and `RequirementTables.tsx` have no spec, and no requirements
-route is in `src/app/a11y.spec.tsx`; `RequirementsBuilderPage.spec.tsx` has the builder's own axe case. See section 35.
+Requirement versions and the editor are also in `src/app/a11y.spec.tsx` (§8). `RequirementTables.tsx` is covered
+through the versions page (its rules table) and the builder (its dry-run table). Partial: the builder's download and
+its individual rule fields have no case of their own. The Asset requirements page (`RequirementsPage`) is removed (Git Issue #75).
 
 ## 27. Feature `publish` (R-32, R-33, R-34) [auto]
 
@@ -470,7 +620,7 @@ route is in `src/app/a11y.spec.tsx`; `RequirementsBuilderPage.spec.tsx` has the 
 |---|---|---|
 | `components/PublishPage.spec.tsx` | 26 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
 | `components/PublishHistory.spec.tsx` | 34 | Preview against the live revision, history, rollback and its banner (R-33, R-34) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 8, 4 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 9, 5 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
 
 ## 28. Feature `tokens` (R-04) [auto]
@@ -483,11 +633,11 @@ route is in `src/app/a11y.spec.tsx`; `RequirementsBuilderPage.spec.tsx` has the 
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/users/components/UsersPage.spec.tsx` | 16 | Load failure with retry, the columns, list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation with focus on "Allowed users" after, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
+| `src/features/users/components/UsersPage.spec.tsx` | 31 | Load failure with retry, the columns (with Status), list with role (in words) and note, add (the form empties after), change role (rollback on failure), deactivate after confirmation (the user stays listed as "Deactivated" with Reactivate) with focus on the row's Reactivate after, a deactivated row's status in words, time and role as text, Reactivate after its confirmation (same account, role and note; focus on the row's Deactivate), Cancel on either confirmation sends nothing and returns focus, the guard held until the list has reloaded (reactivate and deactivate), a 409 on Reactivate or a 404 on Deactivate reloads the list (the swapped button focused, the actions usable again) and another failure, or the other action's status, does not, focus moves to the row once and only if the admin has not moved on, no time when it is unknown, jest-axe with the Reactivate confirmation open, one reactivation at a time and a failed one (the row stays deactivated), jest-axe with active and deactivated users, one add or deactivation at a time ("Deactivating…" and every Deactivate `aria-disabled` meanwhile), never says "Remove", the note on re-adding, re-adding brings back the same id, adding an active email shows the error, one's own row shows the role as text and "You" with no controls |
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
-Removed by spec 044 with the feature (42 blocks); `src/app/App.spec.tsx` still checks the `/manifests` redirect.
+Removed by spec 044 with the feature (42 blocks). The new `manifests` feature of R-52 and R-53 is §31.2.
 
 ## 31. Feature `ui-text` (R-47, R-48, R-49) [auto]
 
@@ -499,6 +649,28 @@ Removed by spec 044 with the feature (42 blocks); `src/app/App.spec.tsx` still c
 The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts`, `SideNav.spec.tsx` and `TopBar.spec.tsx` (no language picker on it).
 
+### 31.1 Feature `home` (R-51) [auto]
+
+| File (`src/features/home/`) | Blocks | Checks |
+|---|---|---|
+| `components/HomePage.spec.tsx` | 14 | The heading, description and header links for every role with no data-changing button; loading; the failure with "Try again"; no languages; the four counts and their links, each described by its number and note; the attention list, each link's own name and href, nothing to attend to; the Publish card (live, rollback, next publish; nothing live, a running publish, the preview unavailable with the rest shown); the readiness table's cells in words with the language as the row header, a long code on one line, every language retired; axe loaded, empty, and in the light and dark schemes (R-51, R-02, R-46) |
+| `model/homeWords.spec.ts` | 19 | `countCards` (the unread languages named), `attentionItems` (order, words, links, no publish item without one or while a publish runs, the app id in link names when a title repeats in a language, a first publish, UI text gaps, a check without a reason, empty), `problemWords` for every code, `publishWords` (live, missing time and size, nothing live, running, nothing to publish, the preview unavailable), `readinessRows` (words for failed parts, English, left out of the audit, zero totals; percentages rounded down, 29, 57 and 58 of 100 exact), `checksCell` |
+
+The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
+`breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`.
+
+### 31.2 Feature `manifests` (R-52, R-53) [auto]
+
+| File (`src/features/manifests/`) | Blocks | Checks |
+|---|---|---|
+| `components/ManifestsPage.spec.tsx` | 5 | Every manifest with its language, purpose, version, games and last change, each name a link; the failure with "Try again"; no manifests; contributors' read-only line and none for editors; axe (R-52, R-02, R-46) |
+| `components/ManifestPage.spec.tsx` | 28 | The header and the published note (a study manifest not published); each game's position, pins, newer version, shipping state, problems (a gone pin, an unknown code) and check; the cross-check notice and its link; no games; an unknown id; the failure with "Try again"; the mock's English manifest; a switched-off game's line (linked to the language's app list for a language manifest, not for a study); a pinned version that is gone. An editor moves a pin (versions newest first, confirm, the answer shown), cancels, gets a refusal (a version whose files are not stored yet in plain words, any other with the API's reason), a `MANIFEST_CHANGED` (the manifest and the versions read again, no second change and the table kept while it does), no second request while one change runs, versions that fail to load; adds a game and sees none left; removes a game after a destructive confirm, or cancels. Contributors get no control. axe on the page and both confirmations (R-53, R-02, R-46) |
+| `model/manifestWords.spec.ts` | 8 | Purposes, games counts, "the CMS", part names, every problem's words and an unknown code, shipping and check chips, the cross-check count and sentence (R-52, R-53) |
+| `model/pinVersions.spec.ts` | 3 | The versions a part may pin: same engine, same book, the manifest's language, newest first (R-53) |
+
+The pages are also in `a11y.spec.tsx` (all roles), `App.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+`permissions.spec.ts` and `SideNav.spec.tsx`.
+
 ## 32. Requirement coverage
 
 "Not served" means the PRD gives the web app no part in it; see the API repo's TESTSPEC.md.
@@ -507,7 +679,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 |---|---|
 | R-01 | `auth` (§16), `signInLanding.spec.tsx`, `App.spec.tsx` (§9), `http/session.spec.ts`, Google sign-in specs (§13) |
 | R-02 | `auth/model/permissions.spec.ts`, `guards.spec.tsx`, `SideNav.spec.tsx`, role cases in feature specs, not-authorized screens in `a11y.spec.tsx` |
-| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts`, `http/dto.spec.ts` (the user id), mock `curation.spec.ts` (deactivation, no change to one's own role) |
+| R-03 | `UsersPage.spec.tsx` (§29), `http/users.spec.ts` (`status=all`), `http/dto.spec.ts` (the user id, the status and its absence), mock `curation.spec.ts` (deactivation, both states listed, no change to one's own role), `contractFixtures.spec.ts` (`userJson`, `deactivatedUserJson`) |
 | R-04 | `TokensPage.spec.tsx` (§28), `http/tokens.spec.ts` |
 | R-05 | Not served (web hides these actions by role; the 403 for bearer tokens is API-side) |
 | R-06 | `LanguagesPage`, `LanguageForm`, `LanguagePage` specs (§18), `http/languages.spec.ts` |
@@ -516,23 +688,23 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-09 | `LanguagesPage.spec.tsx` (delete, disabled with games, the reason and confirmation wording), `languageRules.spec.ts` |
 | R-10 | `library`, `graphemes`, `words` (§19 to §21), HTTP library specs |
 | R-11 | `AssetAudio`, `PlayButton`, `GraphemeImage`, `SoundsSection`, `shared/lib/media.spec.ts`, `shared/ui/media-file.spec.tsx` |
-| R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` |
+| R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` (syllables and sentences included), `usage-list.spec.tsx` |
 | R-13 | `LibraryPage`, `AssetFilterBar`, `libraryParams`, `LanguageSelector`, `LibraryRedirect` |
 | R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
 | R-16 | `ReserveCards.spec.tsx`, `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx`, `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx` |
-| R-19 | `InventoryPage` (notes, delete one version, second confirmation), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
+| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
 | R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
-| R-26 | `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only). Requirements list, versions, builder, change log, dry run and import screens: not automated. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
-| R-27 | Per language tier: `ActivityLibraryPage.spec.tsx` (§22.1). The trial per-rule check screen has no spec |
-| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx` |
+| R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
+| R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
+| R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx`. Referenced syllables and sentences in a language's asset set (Git Issue #114) are covered by the API's tests only: the mock's asset set is always empty (it publishes no app) |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
 | R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
 | R-31 | Not served |
@@ -540,7 +712,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-33 | `PublishHistory.spec.tsx` (preview), `previewWords.spec.ts` |
 | R-34 | `PublishHistory.spec.tsx` (history, rollback), `rollbackOutcome.spec.ts` |
 | R-35 | Not served (spec 044) |
-| R-36 | Not served (spec 044); old `/manifests` links redirect (`App.spec.tsx`) |
+| R-36 | Not served (spec 044); `/manifests` is now R-52's page |
 | R-37 | Not served (spec 044) |
 | R-38 | `TokensPage.spec.tsx` (tokens only; the MCP server is API-side) |
 | R-39, R-40 | Not served |
@@ -552,6 +724,10 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | R-47 | `UiTextPage.spec.tsx` (§31: import, strings, translations, placeholders, recordings), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
+| R-50 | Not served (content copy is API only) |
+| R-52 | `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx` (the header), `model/manifestWords.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.spec.tsx`, `App.spec.tsx`. Creating, renaming, describing and deleting a manifest: no web screen, not automated |
+| R-53 | `ManifestPage.spec.tsx`, `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted). On or off, retitle and reorder: no web screen, not automated |
+| R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
 
@@ -564,10 +740,11 @@ of these checks has a matching R-id.
 
 | Check | Procedure | When |
 |---|---|---|
-| Production smoke | `npm run smoke:prod`: mock-mode build, `vite preview` on 4179, headless Edge or Chrome; `/sign-in` heading, "Sign in as admin", Languages heading and the "Sections" navigation, at least one prefetch hint, no uncaught page errors | Before handing over a build (`README.md`); not in `verify` or CI |
+| Production smoke | `npm run smoke:prod`: mock-mode build, `vite preview` on 4179, headless Edge or Chrome; `/sign-in` heading, "Sign in as admin", the Home heading and the "Sections" navigation, at least one prefetch hint, no uncaught page errors | Before handing over a build (`README.md`); not in `verify` or CI |
 | Web image behaviour | `docs/deploy.md` steps: `caddy validate` and `caddy fmt --diff`, build and run read-only, wait for healthy, `node scripts/web-image/check-server.mjs --url http://127.0.0.1:5714` (25 checks from 12 `check(` calls, some in loops; grep finds 13 because it also matches the definition), then `curl` spot checks | When the image or Caddyfile changes |
 | Feature walk-throughs | `specs/<###>/quickstart.md` (for example `specs/025-publish-history/quickstart.md`): `npm run dev` on the mock, sign in per role, follow the numbered steps | When a feature is built or reviewed |
 | Manual and exploratory checklists | Section "Manual & Exploratory Checklist" in each `specs/<###>/test-plan.md` (screen reader, visual, cross-browser). Spec 025's were run on the mock on 2026-12-11 (`specs/076-web-test-gates/manual-checks.md`): keyboard only, focus, the amber banner's and problems' contrast in light and dark (at least 6.24:1) and the 360px layout pass; a screen reader, "Show more revisions" (the mock has under a page) and the deployed test API were not run | Per feature, by hand |
+| The design system in a real browser | `npm run dev` on the mock: the three fonts load from the app's own origin (network panel, no other host), the light menu, the Appearance select switches at once, survives a reload with no flash, and "Match the system" follows the OS setting live; light and dark at 360px | When the theme or the shell changes (spec 112); not yet run |
 | Mock failure controls | `cmsMock.failNext()`, `failNextNetwork()`, `setOffline()`, `expireSession()`, `setProvider('firebase')`, `nextGoogleSignIn()`, `reset()` in the browser console (`README.md`) | Manual QA of error states |
 | Against the real API | `VITE_API_MODE=http`, `npm run dev` on 5712 with the API on 5713 (`README.md`) | By hand only; no automated test runs the web app against the API |
 
@@ -579,12 +756,12 @@ of these checks has a matching R-id.
   snapshot of the contract's schemas (v0.4.0, section 13) but not against a running API. The snapshot is refreshed by
   hand when the contract changes.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
-- **Requirements screens.** `RequirementsPage` and `RequirementVersionsPage` have no spec; `RequirementsBuilderPage`'s
-  spec covers its unsaved-edit guard, its file import and one axe check. Their HTTP methods (`get`, `versions`, `version`, `save`, `activate`, `log`, `check`, `dryRun`,
-  `importFile` in `src/shared/api/http/requirements.ts`) are not tested (R-26, R-27).
+- **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
 - **Removing superseded versions** (R-19): no web screen or test found.
-- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 21 URLs, not the requirements screens.
+- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
+- **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and
+  the absence of a flash on reload are checked by hand only (section 34).
 - **Screen readers, real browsers, narrow screens on devices**: by hand only, per feature test plans.
 - **Lint warnings** do not fail `verify`.
 
@@ -606,3 +783,23 @@ of these checks has a matching R-id.
 - 2026-12-14 — George Dzavashvili — CI (Git Issue #38): section 5 says `ci.yml` also runs on pull requests into `develop`, with the checks green before a merge into `main` or `develop` (GitHub does not enforce it today) and no image published and no deploy requested from a pull request or from `develop`.
 - 2026-12-14 — George Dzavashvili — Workflow rules (Git Issue #38): section 6 gives fast mode's `verify` once at the end of the branch, the gate for a documents-only commit and the tests it runs, the reviews before `develop` and `main`, and the tests removed with removed code.
 - 2026-12-14 — George Dzavashvili — Review fixes of the work merged on 11 December (Git Issues #44, #46, #47, #53, #76, #77): the inventory recounted by grep (242 files, 2255 blocks, 127 `it.each`; `workflows.spec.ts` 25, not 24), new rows for `boot.spec.tsx` and `RequirementsBuilderPage.spec.tsx` (with its axe and import cases), the grown and shrunk rows (with the guard, activity library, Users, load failure, content page, gates and architecture cases asked for in the review of PR #31), the contract fixture check's new rules, R-03 and R-35 to R-37 without the removed absence tests, the requirements gap, and the pass count of the final gates.
+- 2026-12-14 — George Dzavashvili — Requirements screens (Git Issue #75): the inventory recounted by grep (244 files, 2284 blocks, 131 `it.each`), the new `RequirementVersionsPage.spec.tsx` and `RequirementsRedirect.spec.tsx` rows, the grown HTTP requirements, inventory, activity library, builder and a11y rows (22 URLs), section 26 no longer partial, R-26 and R-27, the requirements gap narrowed, and the pass count of this change's gates.
+- 2026-12-15 — George Dzavashvili — Review of PR #34 (Git Issue #75): the inventory recounted by grep (244 files, 2299 blocks, 134 `it.each`), the check path's cases in the activity library, HTTP and mock requirements, redirect, Language assets and builder (dry run) rows, R-26 and R-27 (fully met for every role), section 26 marked partial again (download and rule fields untested), a11y at 23 URLs, and the pass count of the review changes' gates.
+- 2026-12-15 — George Dzavashvili — Second review of PR #34 (Git Issue #75): the counting pattern widened to blocks with a type argument (`it.each<Role>(`) and the inventory recounted (244 files, 2314 blocks, 146 `it.each`), with the rows it changes (a11y, apps pages, contents table, publish model, requirement versions); the activity library row (focus after "Check <language>", the failed language list) and the Language assets row (pointer); the pass count of these gates.
+- 2026-12-15 — George Dzavashvili — Section 35's requirements gap (Git Issue #75): no longer names where the screens live as an open question; they stay as standing screens (decided by George Dzavashvili on 2026-12-15). No test or count changes.
+- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 13's check has 5 blocks and checks the error fixtures with their own codes, the snapshot coming from the API at `98c013e`, whose `Error` enum lists every code the API sends (the case that guarded the two codes set aside is removed with them); the inventory recounted by grep (244 files, 2313 blocks, 146 `it.each`; `src/test/` 10, section 15's `contractFixtures.spec.ts` 5).
+- 2026-12-16 — Bernhard Cena — Contract fixtures with every error code (Git Issue #110): section 7 gives the branch's `CI=true npm run verify` on its final head (244 suites, 5461 tests, one fewer than `develop`: the removed guard case), with the previous run kept as history.
+- 2026-12-16 — George Dzavashvili — The Curious Learning design system (Git Issue #112): the counts of the specs it changed and the new `ColorSchemeSelect.spec.tsx` (245 files, 2328 blocks), section 9 and 10 rows, a hand-run check for the fonts and the switch in a real browser, and the gap it leaves.
+- 2026-12-16 — George Dzavashvili — Section 7 (Git Issue #112): the design system's full run, 245 suites and 5457 tests; #110's run moves to the history.
+- 2026-12-16 — George Dzavashvili — The design system's review (Git Issue #112): the counts of the specs it changed and the new `inlineAsset.spec.ts` (246 files, 2336 blocks, 149 `it.each`), the section 9 to 11 and 23 rows, the size check's font rule, and section 7 with the full run (246 suites, 5541 tests); the first run moves to the history.
+- 2026-12-16 — George Dzavashvili — The Home page (Git Issue #111): new section 31.1 for the `home` feature, the inventory recounted by grep (250 files, 2382 blocks), the HTTP and mock rows, the menu, breadcrumb and landing rows, the accessibility URL, R-51 (and R-50 as not served), and the pass count of the end-of-branch gates at `86f0926`.
+- 2026-12-16 — George Dzavashvili — Review of PR #38 (Git Issue #111): the inventory recounted by grep (250 files, 2386 blocks, 160 `it.each`), the Home, home words, table, docs and breadcrumb rows for the review's cases, the smoke check's row (Home heading), and the pass count of the gates at `c7a3e40` (5660 tests).
+- 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 29 has 31 blocks (status, Reactivate with its confirmation, the guard until the reload, stale rows, focus, jest-axe), `http/dto.spec.ts` 20, mock `curation.spec.ts` 13, 41 contract fixtures, the R-03 row, the inventory counts (250 files, 2403 blocks, 162 `it.each`) and the pass count of the branch's verify run at `505a62a`.
+- 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened only when a person asks for it, meant once each working day.
+- 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): the counts of the specs it changed (2421 blocks in all, 1224 in features, 321 in the mock), 42 contract fixtures and the snapshot from the API's `develop` at `692e2af`, the R-12 row, and section 7 with the branch's verify run at `1c016f1` (250 suites, 5700 tests).
+- 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): the counts after the review's fixes (2425 blocks in all, 1227 in features, 322 in the mock, 163 `it.each`), the `usages.spec.ts` and section 25 rows, the R-28 row saying the API's tests cover referenced syllables and sentences in an asset set, and section 7 with the verify run at `ffdb859` (250 suites, 5705 tests).
+- 2026-12-18 — George Dzavashvili — Section 3's table is written by `npm run specs:stamp` and checked by `npm run specs:check` in CI (Build layer relabelled, a new `.each` row), sections 2, 4, 5 and 6 say fast mode is the default with the touched folder's own specs and CI the one full run, and sections 11 and 12 add the three spec-documents spec files and `verify`'s new step (Git Issues #137 and #143).
+- 2026-12-18 — George Dzavashvili — Section 6 adds that fast mode, for any change under `src/`, also runs the specs that read the whole source tree (`styling`, `architecture`, `fonts`, `startup` and `indexHtml` in `src/app/`), which a folder's own specs miss (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 3's block pattern reads type arguments nested one level deep and arrow types, so the 8 `it.each<…>(` blocks it missed are counted (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 11 gives the spec-documents spec files' counts after the review of #143 (30, 6 and 25 blocks) and what the new scenarios check.
+- 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new §31.2 for the `manifests` feature (44 blocks), `http/gameManifests.spec.ts` (9) and the mock's `gameManifests.spec.ts` (8), `InventoryPage.spec.tsx`'s pinned-version refusal, `a11y.spec.tsx` with Manifests and a manifest, `App.spec.tsx` without the old redirect's two cases, the contract snapshot from the API at `820e29a` with 44 fixtures, and R-52, R-53 and R-19 in §32.

@@ -10,5 +10,9 @@ export const loadUsers = () => import('@/features/users')
 export const loadApps = () => import('@/features/apps')
 // Git Issue #46: the activity library.
 export const loadActivityLibrary = () => import('@/features/activity-library')
-// POC (CLT-129): game asset requirements.
+// Game asset requirements: versions, the editor and language assets (Git Issue #75).
 export const loadRequirements = () => import('@/features/requirements')
+// Git Issue 111: Home, what needs attention.
+export const loadHome = () => import('@/features/home')
+// Git Issue 123: the manifests.
+export const loadManifests = () => import('@/features/manifests')

@@ -16,10 +16,10 @@ describe('App shell and routing (US1)', () => {
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
   })
 
-  it('opens the Languages section at the root address', async () => {
+  it('opens Home at the root address, without a redirect (Git Issue 111)', async () => {
     const { router } = renderApp({ url: '/', signedInAs: 'admin' })
-    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('navigates by address and marks the current section', async () => {
@@ -85,22 +85,11 @@ describe('App shell and routing (US1)', () => {
   })
 })
 
-describe('Manifest v2: the Manifests pages are hidden (spec 023, US1, FR-002)', () => {
-  it.each(['/manifests', '/manifests/new', '/manifests/mf-hindi-pilot'])('sends %s to the languages list', async (url) => {
-    const { router } = renderApp({ url, signedInAs: 'user' })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
-    expect(screen.queryByRole('heading', { name: 'Manifests' })).not.toBeInTheDocument()
-  })
-
-  it('replaces the manifests address in history, so Back does not return to it', async () => {
-    const { router } = renderApp({ url: '/publish', signedInAs: 'user' })
-    await screen.findByRole('heading', { level: 1, name: 'Publish' })
-    await router.navigate('/manifests/mf-hindi-pilot')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    await router.navigate(-1)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/publish')
+describe('Manifests (Git Issue 123, FR-001)', () => {
+  it('opens the Manifests page at /manifests, without a redirect', async () => {
+    const { router } = renderApp({ url: '/manifests', signedInAs: 'contributor' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/manifests')
   })
 })
 
@@ -182,8 +171,8 @@ describe('Keyboard-only main flows (US4)', () => {
     const { router } = renderApp()
     await tabTo(user, await screen.findByRole('button', { name: 'Sign in as admin' }))
     await user.keyboard('{Enter}')
-    expect(await screen.findByRole('heading', { name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('moves between sections with the keyboard and marks the current one', async () => {
@@ -617,15 +606,16 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
 })
 
 describe('Theme (spec 004, US4)', () => {
-  it('styles the app with the CMS theme, switching palettes with the OS color-scheme preference', async () => {
+  it('styles the app with the CMS theme, switching palettes on the colour-scheme attribute (spec 112, US4)', async () => {
     renderApp({ url: '/languages', signedInAs: 'admin' })
     await screen.findByRole('heading', { name: 'Languages' })
     // Emotion inserts rules through the CSSOM, so read the style sheets' rules rather than the elements' text.
     const css = Array.from(document.styleSheets)
       .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
       .join(' ')
-    expect(css).toContain('@media (prefers-color-scheme: dark)')
-    // Both palettes are emitted as CSS variables: the dark success color is there for the media query to switch to.
+    // The Appearance select (or, on "Match the system", the OS preference) sets the attribute on <html>.
+    expect(css).toContain('[data-mui-color-scheme="dark"]')
+    // Both palettes are emitted as CSS variables: the dark success color is there for the attribute to switch to.
     expect(css.toLowerCase()).toContain('#6fd18f')
   })
 })

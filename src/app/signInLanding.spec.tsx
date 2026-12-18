@@ -15,8 +15,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     await screen.findByRole('heading', { level: 1, name: 'Users' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
     expect(screen.queryByRole('heading', { name: 'Not authorized' })).not.toBeInTheDocument()
   })
 
@@ -36,8 +36,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     controls.expireSession()
     await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
   it('still opens a bookmarked address after signing in (spec 001)', async () => {
@@ -63,8 +63,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
       expect(controls.googleSignedIn).toBe(false)
       controls.nextGoogleSignIn({ email: 'editor@curiouslearning.org' })
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
-      expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-      expect(router.state.location.pathname).toBe('/languages')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
       expect(screen.queryByRole('heading', { name: 'Not authorized' })).not.toBeInTheDocument()
     })
 
@@ -90,8 +90,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
       await userEvent.click(within(nav()).getByRole('link', { name: 'Publish' }))
       controls.nextGoogleSignIn({ email: 'contributor@curiouslearning.org' })
       await userEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }))
-      expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-      await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     })
   })
 
@@ -123,8 +123,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     if (link === 'Users') await userEvent.click(within(nav()).getByRole('button', { name: 'Advanced' }))
     await userEvent.click(within(nav()).getByRole('link', { name: link }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as contributor' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    await waitFor(() => expect(router.state.location.pathname).toBe('/languages'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(screen.queryByRole('heading', { name: 'Not authorized' })).not.toBeInTheDocument()
   })
 
@@ -144,7 +144,8 @@ describe('landing after sign-in (spec 005, T001)', () => {
     const { router } = renderAppWithApi(api, { url: '/languages' })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in as user' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
+    // The next person starts on the default page, Home (Git Issue 111).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
 
     const fail = late.fail
     if (!fail) throw new Error('the previous session never sent its languages request')
@@ -154,6 +155,6 @@ describe('landing after sign-in (spec 005, T001)', () => {
     })
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
+    expect(router.state.location.pathname).toBe('/')
   })
 })

@@ -41,7 +41,7 @@ export function meets(role: Role, requirement: Requirement): boolean {
 }
 
 /** The sidebar's sections, in order. A group with no visible link is not shown (spec 015, research R5). */
-export type NavGroupId = 'language-library' | 'games' | 'release' | 'advanced'
+export type NavGroupId = 'home' | 'language-library' | 'games' | 'release' | 'advanced'
 
 export interface NavItem {
   readonly label: string
@@ -56,6 +56,8 @@ export interface NavGroupDef {
   readonly label: string
   /** A collapsible group is a disclosure, closed unless it holds the current page. */
   readonly collapsible: boolean
+  /** False for a group that shows no label (Home, whose one link says it); absent means the label is shown. */
+  readonly labelled?: false
 }
 
 export interface NavGroup extends NavGroupDef {
@@ -63,6 +65,8 @@ export interface NavGroup extends NavGroupDef {
 }
 
 export const NAV_GROUPS: readonly NavGroupDef[] = [
+  // Git Issue 111 (R-51): Home sits above the groups, on its own, with no label.
+  { id: 'home', label: 'Home', collapsible: false, labelled: false },
   { id: 'language-library', label: 'Language library', collapsible: false },
   { id: 'games', label: 'Games', collapsible: false },
   { id: 'release', label: 'Release', collapsible: false },
@@ -74,6 +78,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
  * The order within a group is the order here.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Home', path: '/', group: 'home' },
   { label: 'Languages', path: '/languages', group: 'language-library' },
   { label: 'Library', path: '/library', group: 'language-library' },
   // Git Issue #43: the parent app's UI text.
@@ -83,7 +88,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },
-  // Manifest v2 (spec 023): no Manifests entry; spec 044 deleted its pages.
+  // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121 (the old curated pages went with spec 044).
+  { label: 'Manifests', path: '/manifests', group: 'release' },
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },

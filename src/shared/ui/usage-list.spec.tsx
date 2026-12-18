@@ -40,6 +40,16 @@ describe('UsageList (spec 013, US7 scenario 1)', () => {
     expect(screen.getByText('/w (the word)')).toBeInTheDocument()
   })
 
+  it('names a syllable’s and a sentence’s references (Git Issue 114)', () => {
+    render(
+      <MemoryRouter>
+        <UsageList usages={[usage({ references: [{ path: '/Beat', type: 'syllable', id: 'y1' }, { path: '/Line', type: 'sentence', id: 's1' }] })]} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('/Beat (the syllable)')).toBeInTheDocument()
+    expect(screen.getByText('/Line (the sentence)')).toBeInTheDocument()
+  })
+
   it('says when nothing uses the item, and has no accessibility violations', async () => {
     const { container } = render(
       <MemoryRouter>
