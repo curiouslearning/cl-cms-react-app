@@ -32,7 +32,7 @@ export interface DeliveredAssets {
 
 /**
  * Git Issue 116 (US4): "Language library assets delivered", from what the API gives today. The asset set is the
- * language's (its visible apps), so the counts are per language; what is missing is worked out from the checks of this
+ * language's (what its visible apps' rules match and its live content points at), so the counts are per language; what is missing is worked out from the checks of this
  * manifest's own games that are switched on, matched by `appId`. No download size: the API gives none for a manifest.
  */
 export function deliveredAssets(assets: LanguageAssets, entries: readonly Pick<GameManifestEntry, 'appId' | 'title' | 'enabled'>[]): DeliveredAssets {

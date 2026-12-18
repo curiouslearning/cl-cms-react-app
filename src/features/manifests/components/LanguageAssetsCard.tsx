@@ -11,8 +11,9 @@ import { assetTypeText, deliveredAssets } from '../model/deliveredAssets'
 
 /**
  * Git Issue 116 (US4): the design's "Language library assets delivered", as far as the API gives it
- * (`GET /api/languages/{code}/assets`): the language's asset set by type, what this manifest's games are short of, and
- * how many of its games that answer does not check. A failure here leaves the games on screen.
+ * (`GET /api/languages/{code}/assets`): the language's asset set (what its visible apps' rules match and its live
+ * content points at) by type, what this manifest's games are short of, and how many of its games that answer does not
+ * check. A failure here leaves the games on screen.
  */
 export function LanguageAssetsCard({ manifest, language }: { readonly manifest: GameManifest; readonly language: string }) {
   const api = useApi()
@@ -39,7 +40,7 @@ function Delivered({ manifest, language, assets }: { readonly manifest: GameMani
   const { counts, missing, unchecked } = deliveredAssets(assets, manifest.entries)
   return (
     <Box sx={{ display: 'grid', gap: 1.5 }}>
-      <Muted>{`These are the library items ${language}’s visible apps need, as the API works them out for the language, not for this manifest alone.`}</Muted>
+      <Muted>{`These are the library items ${language}’s visible apps need and its live content uses, as the API works them out for the language, not for this manifest alone.`}</Muted>
       {counts.length === 0 ? (
         <Muted>{`${language}’s asset set has no library items yet.`}</Muted>
       ) : (

@@ -91,3 +91,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   leaves the address alone; only a delete of the manifest still shown goes back to `/manifests`.
 - [X] T022 Fix T001 to T008 (review L2): a write answered 404 reads the manifest and the list again, so "This
   manifest doesn't exist." (or what is left of it) shows instead of the old manifest.
+- [X] T023 Fix T009 (review L3): the card says the asset set is what the language's visible apps need and its live
+  content uses (the API's `getLanguageAssets`), not the visible apps alone.

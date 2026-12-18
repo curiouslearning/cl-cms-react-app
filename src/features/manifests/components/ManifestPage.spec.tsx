@@ -756,7 +756,7 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     await loaded()
     await waitFor(() => expect(card().getByText('Letters')).toBeInTheDocument())
     expect(card().getByRole('list', { name: 'Library items by type' })).toHaveTextContent('Letters1Words2')
-    expect(card().getByText(/the library items Swahili’s visible apps need/)).toBeInTheDocument()
+    expect(card().getByText(/the library items Swahili’s visible apps need and its live content uses, as the API works them out for the language/)).toBeInTheDocument()
     expect(card().getByRole('list', { name: 'What is missing' })).toHaveTextContent('Word Garden: Words with audio — 8 short (2 of 10 words)')
     expect(card().getByText('1 game of this manifest is not checked here (switched off or not on the language’s app list).')).toBeInTheDocument()
     expect(card().queryByText(/download/i)).not.toBeInTheDocument()
