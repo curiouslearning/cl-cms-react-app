@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 
-import { errorMessage, useApi, type GameManifest, type GameManifestChange, type GameManifestPurpose } from '@/shared/api'
+import { errorMessage, useApi, type GameManifest, type GameManifestChange, type GameManifestEntry, type GameManifestPurpose } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -186,6 +186,75 @@ function DetailsForm({
           <Textarea id="manifest-description" value={description} maxLength={DESCRIPTION_MAX} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         {error ? <ErrorText>{error}</ErrorText> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={saving}>
+            Save
+          </Button>
+        </DialogFooter>
+      </Stack>
+    </DialogContent>
+  )
+}
+
+/**
+ * Git Issue 116 (US3): a game's title in this manifest, for editors. Empty brings back the default title (the API
+ * trims it); nothing changed closes the dialog without a request.
+ */
+export function GameTitleDialog({
+  entry,
+  onClose,
+  onSave,
+}: {
+  /** The game being retitled; null closes the dialog. */
+  readonly entry: GameManifestEntry | null
+  readonly onClose: () => void
+  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<void>
+}) {
+  return (
+    <Dialog open={entry !== null} onOpenChange={(next) => !next && onClose()}>
+      {entry ? <GameTitleForm key={entry.appKey} entry={entry} onClose={onClose} onSave={onSave} /> : null}
+    </Dialog>
+  )
+}
+
+function GameTitleForm({
+  entry,
+  onClose,
+  onSave,
+}: {
+  readonly entry: GameManifestEntry
+  readonly onClose: () => void
+  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<void>
+}) {
+  const [title, setTitle] = useState(entry.isDefaultTitle ? '' : entry.title)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    const next = title.trim() === '' ? null : title.trim()
+    if (next === (entry.isDefaultTitle ? null : entry.title)) {
+      onClose()
+      return
+    }
+    setSaving(true)
+    await onSave(entry, next)
+  }
+
+  return (
+    <DialogContent>
+      <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
+        <DialogHeader>
+          <DialogTitle>{`Title of ${entry.title}`}</DialogTitle>
+          <DialogDescription>{`The title this manifest gives the game. Leave it empty to use the default title, "${entry.defaultTitle}".`}</DialogDescription>
+        </DialogHeader>
+        <Field>
+          <Label htmlFor="game-title">Title</Label>
+          <Input id="game-title" value={title} maxLength={NAME_MAX} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

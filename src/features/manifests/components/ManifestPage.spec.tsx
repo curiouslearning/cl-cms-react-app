@@ -565,3 +565,30 @@ describe('ManifestPage: switching a game on or off (Git Issue 116, US3)', () => 
     expect(screen.queryByRole('button', { name: /^Switch / })).not.toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: retitling a game (Git Issue 116, US3)', () => {
+  it('lets an editor give a game its own title, and an empty title brings back the default', async () => {
+    const { container } = await renderEnglish('user')
+    await userEvent.click(within(rowOf('Feed The Monster')).getByRole('button', { name: 'Rename Feed The Monster' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Title of Feed The Monster' })
+    expect(dialog).toHaveTextContent('Leave it empty to use the default title, "Feed The Monster".')
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Monster Feast')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Title saved')).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Monster Feast/ })).toBeInTheDocument()
+    await userEvent.click(within(rowOf('Monster Feast')).getByRole('button', { name: 'Rename Monster Feast' }))
+    const again = await screen.findByRole('dialog', { name: 'Title of Monster Feast' })
+    const title = within(again).getByRole('textbox', { name: 'Title' })
+    expect(title).toHaveValue('Monster Feast')
+    await userEvent.clear(title)
+    await userEvent.click(within(again).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument())
+    expect(screen.getByText(/Version 3 · changed/)).toBeInTheDocument()
+  })
+
+  it('offers contributors no rename', async () => {
+    await renderEnglish('contributor')
+    expect(screen.queryByRole('button', { name: /^Rename / })).not.toBeInTheDocument()
+  })
+})

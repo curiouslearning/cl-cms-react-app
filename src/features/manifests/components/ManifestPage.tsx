@@ -21,7 +21,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
-import { DetailsDialog } from './ManifestDialogs'
+import { DetailsDialog, GameTitleDialog } from './ManifestDialogs'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
 import { panelSx } from './panel'
 import { PinSelect } from './PinSelect'
@@ -232,6 +232,12 @@ function ManifestView({
     )
   }
 
+  const [retitling, setRetitling] = useState<GameManifestEntry | null>(null)
+  const saveTitle = async (entry: GameManifestEntry, title: string | null) => {
+    await write('save the title', 'Title saved', (expectedVersion) => api.gameManifests.changeEntry(manifest.id, entry.appKey, { title }, expectedVersion))
+    setRetitling(null)
+  }
+
   const addGame = (game: AvailableGame) =>
     write('add the game', 'Game added', (expectedVersion) => api.gameManifests.addEntry(manifest.id, game.appKey, expectedVersion))
 
@@ -272,6 +278,9 @@ function ManifestView({
             >
               {entry.enabled ? 'Switch off' : 'Switch on'}
             </Button>
+            <Button variant="outline" size="sm" aria-label={`Rename ${entry.title}`} aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setRetitling(entry))}>
+              Rename
+            </Button>
             <Button variant="outline" size="sm" aria-label={`Remove ${entry.title}`} aria-disabled={busy || undefined} onClick={() => void removeGame(entry)}>
               Remove
             </Button>
@@ -306,7 +315,12 @@ function ManifestView({
         ) : null
       }
     >
-      {editable ? <DetailsDialog manifest={manifest} open={editingDetails} onClose={() => setEditingDetails(false)} onSave={saveDetails} /> : null}
+      {editable ? (
+        <>
+          <DetailsDialog manifest={manifest} open={editingDetails} onClose={() => setEditingDetails(false)} onSave={saveDetails} />
+          <GameTitleDialog entry={retitling} onClose={() => setRetitling(null)} onSave={saveTitle} />
+        </>
+      ) : null}
       <Box sx={{ display: 'grid', gap: 1.5 }}>
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}
         <Notice tone="info" role="note">
