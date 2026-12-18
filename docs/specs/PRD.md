@@ -129,7 +129,7 @@ change (Git Issue #45).
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
 the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
-spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`). Details are in the TESTSPEC.
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 

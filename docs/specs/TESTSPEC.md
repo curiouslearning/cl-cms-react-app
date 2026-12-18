@@ -64,8 +64,8 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`, one
 level of nesting such as `it.each<[string, Decoder<unknown>]>(`, and arrow types such as `it.each<[() => T]>(`), found
 by grep (`grep -cE '^\s*(it|test)(\.each)?(<(=>|[^<>]|<(=>|[^<>])*>)*>)?\s*[(\`]'`), per file, summed. Counts before 2026-12-15's second
-review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
-roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts; the table's
+review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows (the per-role sweep's URLs
+in `src/test/a11y.tsx` among them) expand at run time, so Jest reports more tests than these counts; the table's
 last row gives how many of the blocks are `it.each` or `test.each`. Until 2026-12-18 the pattern was
 `(<[^>]*>)?` and missed an `it.each<…>(` whose type argument holds a `>` (8 then); a type argument nested two levels
 deep is still missed (none now). No `.skip`, `.only`, `.todo`,
@@ -265,7 +265,7 @@ commit of the review fixes (`c7a3e40`, T025), all passing:
 | Initial JS | 138.39 kB gzip (budget 150 kB) |
 
 114 tests more than the design system's review run: four new spec files (`HomePage.spec.tsx`, `homeWords.spec.ts`,
-`http/home.spec.ts`, mock `home.spec.ts`), Home's URL in `a11y.spec.tsx` for each role, the new menu, breadcrumb and
+`http/home.spec.ts`, mock `home.spec.ts`), Home's URL in the per-role accessibility sweep (`src/test/a11y.tsx`), the new menu, breadcrumb and
 `createHttpApi.spec.ts` cases, and the per-file source scans for the new files. None removed; the landing tests now
 expect Home at `/`. The review of PR #38 (T016 to T025) added 5 tests (4 blocks, and the empty path back as an
 `it.each` row) and removed none; the run before it, at `86f0926`, passed with 5655 tests, and the one before T015
@@ -569,7 +569,7 @@ references, versions). They test the mock, not the API.
 | `components/ActivityLibraryPage.spec.tsx` | 39 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, focus on the opened node's heading (a language with no versions, named by its code when the list doesn't have it, and a tier) with the history entry replaced, a failed language list with "Try again", a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
 | `model/activityLibrary.spec.ts` | 10 | Reading and writing the pick, tier labels, list wording, requirement-versions and language-assets links (with the game and book), the requirements check read as the library check, app problem, failed-check and status wording |
 
-The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts` and `SideNav.spec.tsx`.
 
 ## 23. Feature `preview` (R-20) [auto]
@@ -610,7 +610,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | `components/RequirementsBuilderPage.spec.tsx` | 10 | The builder: an empty list for a game with nothing saved; axe; the dry run of an unsaved list against a picked language, per rule, nothing saved (R-27); "Import a file" is a button that opens the file picker and imports the chosen file; leaving at once while nothing is edited; its own links ("Versions", "Back to the activity library"), a sidebar link and browser Back ask before leaving unsaved edits (Cancel stays, Discard leaves); saving opens the versions page and one Back returns to the builder (R-26, spec 077, Git Issue #75) |
 | `model/requirements.spec.ts` | 3 | Origin text, waiting version (R-26) |
 
-Requirement versions and the editor are also in `src/app/a11y.spec.tsx` (§8). `RequirementTables.tsx` is covered
+Requirement versions are also in the per-role files `src/app/a11y.<role>.spec.tsx` and the editor in `src/app/a11y.spec.tsx` (§8). `RequirementTables.tsx` is covered
 through the versions page (its rules table) and the builder (its dry-run table). Partial: the builder's download and
 its individual rule fields have no case of their own. The Asset requirements page (`RequirementsPage`) is removed (Git Issue #75).
 
@@ -646,7 +646,7 @@ Removed by spec 044 with the feature (42 blocks). The new `manifests` feature of
 | `components/UiTextPage.spec.tsx` | 15 | The English list with spaces shown, the import preview and import, adding, editing and deleting strings and translations, placeholders, recordings, the states and their filter, approving, the audit and its counts, the download, contributors reading only, axe on each state (R-47 to R-49, R-02, R-46) |
 | `model/uiText.spec.ts` | 9 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one (R-47, R-48) |
 
-The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts`, `SideNav.spec.tsx` and `TopBar.spec.tsx` (no language picker on it).
 
 ### 31.1 Feature `home` (R-51) [auto]
@@ -656,7 +656,7 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 | `components/HomePage.spec.tsx` | 14 | The heading, description and header links for every role with no data-changing button; loading; the failure with "Try again"; no languages; the four counts and their links, each described by its number and note; the attention list, each link's own name and href, nothing to attend to; the Publish card (live, rollback, next publish; nothing live, a running publish, the preview unavailable with the rest shown); the readiness table's cells in words with the language as the row header, a long code on one line, every language retired; axe loaded, empty, and in the light and dark schemes (R-51, R-02, R-46) |
 | `model/homeWords.spec.ts` | 19 | `countCards` (the unread languages named), `attentionItems` (order, words, links, no publish item without one or while a publish runs, the app id in link names when a title repeats in a language, a first publish, UI text gaps, a check without a reason, empty), `problemWords` for every code, `publishWords` (live, missing time and size, nothing live, running, nothing to publish, the preview unavailable), `readinessRows` (words for failed parts, English, left out of the audit, zero totals; percentages rounded down, 29, 57 and 58 of 100 exact), `checksCell` |
 
-The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
+The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
 `breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`.
 
 ### 31.2 Feature `manifests` (R-52, R-53) [auto]
@@ -668,7 +668,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | `model/manifestWords.spec.ts` | 8 | Purposes, games counts, "the CMS", part names, every problem's words and an unknown code, shipping and check chips, the cross-check count and sentence (R-52, R-53) |
 | `model/pinVersions.spec.ts` | 3 | The versions a part may pin: same engine, same book, the manifest's language, newest first (R-53) |
 
-The pages are also in `a11y.spec.tsx` (all roles), `App.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `App.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts` and `SideNav.spec.tsx`.
 
 ## 32. Requirement coverage
@@ -697,13 +697,13 @@ The pages are also in `a11y.spec.tsx` (all roles), `App.spec.tsx`, `breadcrumbs.
 | R-18 | `UploadCards.spec.tsx`, `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx` |
 | R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
-| R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.spec.tsx` |
+| R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
 | R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
 | R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
-| R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
+| R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.<role>.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
 | R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx`. Referenced syllables and sentences in a language's asset set (Git Issue #114) are covered by the API's tests only: the mock's asset set is always empty (it publishes no app) |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
 | R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
@@ -720,14 +720,14 @@ The pages are also in `a11y.spec.tsx` (all roles), `App.spec.tsx`, `breadcrumbs.
 | R-42 | Not served (web shows who-and-when fields; not a web requirement) |
 | R-43 | Not automated (no test asserts the absence of learner data) |
 | R-44, R-45 | Not served |
-| R-46 | `a11y.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast |
+| R-46 | `a11y.spec.tsx` and `a11y.<role>.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast |
 | R-47 | `UiTextPage.spec.tsx` (§31: import, strings, translations, placeholders, recordings), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
 | R-50 | Not served (content copy is API only) |
-| R-52 | `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx` (the header), `model/manifestWords.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.spec.tsx`, `App.spec.tsx`. Creating, renaming, describing and deleting a manifest: no web screen, not automated |
+| R-52 | `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx` (the header), `model/manifestWords.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.<role>.spec.tsx`, `App.spec.tsx`. Creating, renaming, describing and deleting a manifest: no web screen, not automated |
 | R-53 | `ManifestPage.spec.tsx`, `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted). On or off, retitle and reorder: no web screen, not automated |
-| R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
+| R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
 
