@@ -81,6 +81,9 @@ result in its commit body.
   of the Total (8 `it.each<…>(` lines whose type argument holds a `>` match `EACH` but not `BLOCK`).
 - [X] T016 Fix T011: DEVSPEC section 30.4 says only a stamped document's trace targets are rewritten (a document
   with no fragment is not changed), not every document's.
+- [X] T017 Fix T001: `src/build/specDocs.ts` cites the issue as "Git Issue 137", since `src/app/styling.spec.ts` reads
+  " #137" as a hex color (found by the full gates in T014).
+- [ ] T018 Fix T002: `src/build/specDocsConfig.ts` likewise.
 
 ## Dependencies
 

@@ -1,5 +1,5 @@
 /**
- * The spec documents' numbers, set at merge by script (Git Issue #137; specs/143-spec-numbers-fast-flow). A branch
+ * The spec documents' numbers, set at merge by script (Git Issue 137; specs/143-spec-numbers-fast-flow). A branch
  * writes its change-log lines as fragments (`docs/specs/changes/<issue>-<document>.md`) and picks no version;
  * `npm run specs:stamp`, run by the agent in the branch's last commit after merging `develop`, gives each document that
  * has fragments its next version, joins the fragments into its change log, puts its section fragments at the top of
