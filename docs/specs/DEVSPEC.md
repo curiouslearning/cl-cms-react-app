@@ -266,7 +266,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
 | `/manifests` | `ManifestsPage` (manifests), section 7.4 | All |
-| `/manifests/:id` | `ManifestPage` (manifests), section 7.4 | All (changes for editors only) |
+| `/manifests/:id` | `ManifestsPage` (manifests; a child of `/manifests`, the selected manifest `ManifestPage` beside the list), section 7.4 | All (changes for editors only) |
 | `/upload` | `UploadPage` (upload) | All |
 | `/publish` | `PublishPage` (publish) | All |
 | `/apps` | `AppListPage` (apps) | All |
@@ -342,32 +342,49 @@ in a layout effect on the first render, before the first paint.
 ### 7.4 Manifests (R-52, R-53)
 
 `src/features/manifests`, at `/manifests` and `/manifests/:id`, every role; changes for editors only (`canEdit`), and
-contributors see "Contributors have read-only access to manifests." (Git Issue #123). One lazy section for both pages
-(`lazyPages.ts`, `sectionLoaders.ts` `loadManifests`, prefetch key `/manifests`). The API side is its DEVSPEC
-section 39.
+contributors see "Contributors have read-only access to manifests." (Git Issues #123 and #116). One lazy section,
+`ManifestsPage`, the parent route of both addresses (`routes.tsx`: children `{ index: true, element: null }` and
+`{ path: ':id', element: null }`; the page reads the id with `useMatch('/manifests/:id')` and renders the selected
+manifest itself, so choosing another one keeps the list mounted and unread). `lazyPages.ts`, `sectionLoaders.ts`
+`loadManifests`, prefetch key `/manifests`. The API side is its DEVSPEC section 39.
 
-- **List** (`ManifestsPage`): `gameManifests.list()` through `useAsync`, in the API's order (by language, the
-  language manifest first): name (a link to `/manifests/<id>`, the row header), language name and code, purpose chip,
-  `v<n>`, "<shipping> of <games> ship" (and "· <n> with problems"), last change (`LocalTime`, "by the CMS" for
-  `system`). Loading, "Couldn't load the manifests" with "Try again", and an empty state pointing to Languages.
-- **One manifest** (`ManifestPage`, `ManifestGames`): `gameManifests.get(id)` (sends `include=checks`). The header
-  gives language, purpose, "Version <n>, changed <time> by <who>"; a note says whether the next Publish ships it
-  (only a language manifest is published). Games in position order: each part's pin ("not ready" while its pack is
-  not stored, "Nothing pinned" when the pin is gone), "Newer version available: v<n>" from the API's
-  `newerAvailable`, Ships / Off / Has problems with each problem in words (`model/manifestWords.ts`; an unknown code
-  is named, a gone pin is `pinned-version-missing`), and the asset check chip. A notice counts the games whose
-  check is `blocking` or `check-failed` and links to `/inventory/requirements/language-assets?language=<code>`. A 404
-  says the manifest doesn't exist, with no retry.
+- **Two panels** (`ManifestsPage`, `ManifestList`, `panel.ts`): a grid of 1fr / 3fr, one column below `md` with the
+  other panel `display: none` (the list at `/manifests`, the manifest at `/manifests/:id`; desktop-first max-width
+  query). The list is `gameManifests.list()` through `useAsync`, grouped by `model/manifestList.ts` (language
+  manifests, then the others, each in the API's order) in a `nav` "Manifests list" of `NavLink`s (name, "<language> ·
+  <purpose>"; `aria-current` on the selected one). Loading, "Couldn't load the manifests" with "Try again", and an
+  empty state pointing to Languages; at `/manifests` the right panel says to choose one. The list is read again after
+  each write (`onListChanged`).
+- **New manifest** (`ManifestDialogs.tsx` `NewManifestDialog`, editors): purposes `study`, `pilot`, `other`; languages
+  from `languages.list({ status: ['draft', 'active'] })`; `gameManifests.create`; then the list is read again and the
+  page navigates to the new manifest. A refusal stays in the dialog.
+- **One manifest** (`ManifestPage`, `ManifestGames`): `gameManifests.get(id)` (sends `include=checks`), in a `section`
+  named by its h2 (the name) with the purpose chip and "<language> (<code>) · Version <n> · changed <time> by <who>".
+  A note says whether the next Publish ships it (only a language manifest is published). Games in position order:
+  each part's pin ("not ready" while its pack is not stored, "Nothing pinned" when the pin is gone), "Newer version
+  available: v<n>" from the API's `newerAvailable`, Ships / Off / Has problems with each problem in words
+  (`model/manifestWords.ts`; an unknown code is named, a gone pin is `pinned-version-missing`), and the asset check
+  chip. A notice counts the games whose check is `blocking` or `check-failed` and links to
+  `/inventory/requirements/language-assets?language=<code>`. A 404 says the manifest doesn't exist, with no retry.
+- **Language library assets delivered** (`LanguageAssetsCard`, `model/deliveredAssets.ts`):
+  `requirements.languageAssets(langCode)`; counts of the asset set by type; the short rules of the checks whose
+  `appId` is one of this manifest's games; the number of its games the answer does not check. The asset set is per
+  language (its visible apps), so the card says so. A failure has its own "Try again".
 - **Writes** (editors): a version select per part (`PinSelect`) lists the part's uploaded versions, newest first
   (`model/pinVersions.ts`: from `content.inventory()`, same kind and engine, same book, and the manifest's
   language for a language pack); choosing one confirms ("Move the pin of <game>?") and calls `pin`. "Add a game"
-  lists the API's `available` and calls `addEntry`; "Remove" confirms (destructive) and calls `removeEntry`. Every
-  write sends the shown `version` as `expectedVersion`, shows the manifest it answers and a toast; one write runs at a
-  time. 409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it again; any other refusal shows
-  "Couldn't <action>: <reason>". When the versions can't be read the pins stay as text, with "Try again".
-- Not built in the web app (the routes exist): create, rename, describe and delete a manifest; switch a game on or
-  off, retitle, reorder. Not in the API yet: manifest states and promote (#122), "not native reviewed" (#40), the
-  worklist (#41), preview on a device. Home's cross-check row (R-51) is not built.
+  lists the API's `available` and calls `addEntry`; "Remove" confirms (destructive) and calls `removeEntry`. Per game,
+  "Switch on/off" calls `changeEntry` with `enabled`, "Rename" (`GameTitleDialog`) with `title` (null for the
+  default), "Move up/down" calls `order` with the whole order (focus is put back on the moved game's button after the
+  answer renders). In the header, "Edit name and description" (`DetailsDialog`) calls `update`, and "Delete manifest"
+  (not for a language manifest) confirms (destructive), calls `remove`, then navigates to `/manifests`. Every write
+  sends the shown `version` as `expectedVersion`, shows the manifest it answers and a toast; one write runs at a time.
+  409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it and the list again; any other refusal
+  shows "Couldn't <action>: <reason>". When the versions can't be read the pins stay as text, with "Try again".
+- Not built: manifest states, promote and their chips and steps (#122, the header keeps their place), "not native
+  reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
+  per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
+  is not built.
 
 ## 8. API client
 
@@ -458,7 +475,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
-| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }` (each write answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
+| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }`; `POST /api/game-manifests` with `{ purpose, langCode, name, description? }`; `PATCH /api/game-manifests/:id` with `{ name?, description?, expectedVersion }`; `DELETE /api/game-manifests/:id?expectedVersion=` (204); `PATCH …/:id/entries/:appKey` with `{ enabled?, title?, expectedVersion }`; `PUT …/:id/order` with `{ appKeys, expectedVersion }` (Git Issue #116) (each write but the delete answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
 | `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |

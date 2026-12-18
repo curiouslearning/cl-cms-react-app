@@ -1,0 +1,1 @@
+- George Dzavashvili — Manifests in two panels (Git Issue #116): §7.4 describes one parent route for both addresses, the grouped list, "New manifest", the language library assets card and the new writes (rename, describe, delete, on or off, title, order), and the client table adds the five routes they use.
