@@ -493,6 +493,21 @@ describe('ManifestPage: name and description (Git Issue 116, US2)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it("keeps the dialog open with what was typed and the API's reason when it refuses", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, update: () => Promise.reject(new ApiError('That name is taken.', 409, { code: 'NAME_TAKEN' })) } },
+    }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit name and description' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Name and description' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' 2')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't save the name and description: That name is taken.")
+    expect(screen.getByRole('dialog', { name: 'Name and description' })).toBe(dialog)
+    expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('English 2')
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
   it('offers contributors no edit', async () => {
     await renderEnglish('contributor')
     expect(screen.queryByRole('button', { name: 'Edit name and description' })).not.toBeInTheDocument()
@@ -585,6 +600,21 @@ describe('ManifestPage: retitling a game (Git Issue 116, US3)', () => {
     await userEvent.click(within(again).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument())
     expect(screen.getByText(/Version 3 · changed/)).toBeInTheDocument()
+  })
+
+  it("keeps the dialog open with what was typed and the API's reason when it refuses", async () => {
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: { ...m.api, gameManifests: { ...m.api.gameManifests, changeEntry: () => Promise.reject(new ApiError('That title is too long.', 422, { code: 'VALIDATION' })) } },
+    }))
+    await userEvent.click(within(rowOf('Feed The Monster')).getByRole('button', { name: 'Rename Feed The Monster' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Title of Feed The Monster' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Monster Feast')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't save the title: That title is too long.")
+    expect(screen.getByRole('dialog', { name: 'Title of Feed The Monster' })).toBe(dialog)
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Monster Feast')
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   it('offers contributors no rename', async () => {

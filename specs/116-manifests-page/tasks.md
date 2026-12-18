@@ -78,3 +78,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T016 Fix T003 to T007 (review M1): the dialog checks run jest-axe on `document.body` while the dialog is open
   (MUI portals it out of `container`): "New manifest", "Name and description", a game's title, the delete
   confirmation, the move-pin and remove confirmations.
+- [X] T017 Fix T004 and T007 (review M2): "Name and description" and a game's title close only when the write is done
+  (or the manifest was read again on `MANIFEST_CHANGED`); a refusal or an ignored write keeps the dialog open with
+  what was typed and shows the reason in it.

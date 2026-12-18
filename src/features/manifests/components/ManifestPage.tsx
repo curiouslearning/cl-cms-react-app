@@ -28,6 +28,10 @@ import { panelSx } from './panel'
 import { PinSelect } from './PinSelect'
 
 const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
+const BUSY = 'Another change is still being saved. Try again when it is done.'
+
+/** What a write came to: done, or refused with the reason; `changed` when the manifest was read again (`MANIFEST_CHANGED`). */
+type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
 
 /** "All manifests": back to the list, which is the only panel shown at `/manifests` on a narrow screen. */
 const BACK = (
@@ -159,10 +163,16 @@ function ManifestView({
 
   /**
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version reads
-   * the manifest again with a message; any other refusal shows the API's reason (FR-006).
+   * the manifest again with a message; any other refusal shows the API's reason (FR-006), in a toast, or only in the
+   * answer when a dialog shows it (`inForm`).
    */
-  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest | void>): Promise<boolean> => {
-    if (running.current) return false
+  const write = async (
+    what: string,
+    done: string,
+    run: (expectedVersion: number) => Promise<GameManifest | void>,
+    { inForm = false }: { readonly inForm?: boolean } = {},
+  ): Promise<Written> => {
+    if (running.current) return { ok: false, changed: false, reason: BUSY }
     running.current = true
     setBusy(true)
     try {
@@ -170,19 +180,21 @@ function ManifestView({
       // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
       if (answer) onChanged(answer)
       toast.show(done)
-      return true
+      return { ok: true }
     } catch (error) {
       if (error instanceof ApiError && error.code === 'MANIFEST_CHANGED') {
         toast.show(CHANGED, 'error')
         // The versions to pin may have changed too. Busy until the new copies are in, so no change is made against the old one.
         await Promise.all([reload(), versions.reload()])
-      } else if (error instanceof ApiError && error.code === 'PACK_NOT_READY') {
-        // The versions list can't tell which packs are stored, so one that isn't is offered and refused here.
-        toast.show(`Couldn't ${what}: that version's files are not stored yet. Nothing was changed.`, 'error')
-      } else {
-        toast.show(`Couldn't ${what}: ${errorMessage(error)}`, 'error')
+        return { ok: false, changed: true, reason: CHANGED }
       }
-      return false
+      // The versions list can't tell which packs are stored, so one that isn't is offered and refused here.
+      const reason =
+        error instanceof ApiError && error.code === 'PACK_NOT_READY'
+          ? `Couldn't ${what}: that version's files are not stored yet. Nothing was changed.`
+          : `Couldn't ${what}: ${errorMessage(error)}`
+      if (!inForm) toast.show(reason, 'error')
+      return { ok: false, changed: false, reason }
     } finally {
       running.current = false
       setBusy(false)
@@ -206,9 +218,19 @@ function ManifestView({
   }
 
   const [editingDetails, setEditingDetails] = useState(false)
+  // The dialog closes when the write is done, or when the manifest was read again; otherwise it keeps what was typed and shows why.
   const saveDetails = async (change: GameManifestChange) => {
-    await write('save the name and description', 'Name and description saved', (expectedVersion) => api.gameManifests.update(manifest.id, change, expectedVersion))
-    setEditingDetails(false)
+    const written = await write(
+      'save the name and description',
+      'Name and description saved',
+      (expectedVersion) => api.gameManifests.update(manifest.id, change, expectedVersion),
+      { inForm: true },
+    )
+    if (written.ok || written.changed) {
+      setEditingDetails(false)
+      return null
+    }
+    return written.reason
   }
 
   const deleteManifest = async () => {
@@ -220,7 +242,7 @@ function ManifestView({
       destructive: true,
     })
     if (!ok) return
-    if (await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion))) {
+    if ((await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion))).ok) {
       onDeleted()
     }
   }
@@ -235,8 +257,14 @@ function ManifestView({
 
   const [retitling, setRetitling] = useState<GameManifestEntry | null>(null)
   const saveTitle = async (entry: GameManifestEntry, title: string | null) => {
-    await write('save the title', 'Title saved', (expectedVersion) => api.gameManifests.changeEntry(manifest.id, entry.appKey, { title }, expectedVersion))
-    setRetitling(null)
+    const written = await write('save the title', 'Title saved', (expectedVersion) => api.gameManifests.changeEntry(manifest.id, entry.appKey, { title }, expectedVersion), {
+      inForm: true,
+    })
+    if (written.ok || written.changed) {
+      setRetitling(null)
+      return null
+    }
+    return written.reason
   }
 
   // After a move, focus stays on the moved game: the same button, or the other one when the game reached an end.
@@ -265,10 +293,10 @@ function ManifestView({
     keys[from] = other
     // Set before the write, so the render of its answer finds it.
     focusAfterMove.current = [`Move ${entry.title} ${direction}`, `Move ${entry.title} ${direction === 'up' ? 'down' : 'up'}`]
-    const ok = await write(`move ${entry.title} ${direction}`, `${entry.title} moved ${direction}`, (expectedVersion) =>
+    const written = await write(`move ${entry.title} ${direction}`, `${entry.title} moved ${direction}`, (expectedVersion) =>
       api.gameManifests.order(manifest.id, keys, expectedVersion),
     )
-    if (!ok) focusAfterMove.current = null
+    if (!written.ok) focusAfterMove.current = null
   }
 
   const addGame = (game: AvailableGame) =>

@@ -120,7 +120,8 @@ function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void;
 
 /**
  * Git Issue 116 (US2): "Edit name and description" for editors. Nothing changed closes the dialog without a request; the
- * save itself runs through the page's write (shown version, conflicts), which closes the dialog when it is done.
+ * save itself runs through the page's write (shown version, conflicts), which closes the dialog when it is done; a
+ * refusal keeps what was typed and shows the reason here.
  */
 export function DetailsDialog({
   manifest,
@@ -131,7 +132,7 @@ export function DetailsDialog({
   readonly manifest: GameManifest
   readonly open: boolean
   readonly onClose: () => void
-  readonly onSave: (change: GameManifestChange) => Promise<void>
+  readonly onSave: (change: GameManifestChange) => Promise<string | null>
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -147,7 +148,7 @@ function DetailsForm({
 }: {
   readonly manifest: GameManifest
   readonly onClose: () => void
-  readonly onSave: (change: GameManifestChange) => Promise<void>
+  readonly onSave: (change: GameManifestChange) => Promise<string | null>
 }) {
   const [name, setName] = useState(manifest.name)
   const [description, setDescription] = useState(manifest.description)
@@ -167,7 +168,12 @@ function DetailsForm({
       return
     }
     setSaving(true)
-    await onSave({ name: trimmed, description })
+    setError(null)
+    const refused = await onSave({ name: trimmed, description })
+    if (refused !== null) {
+      setError(refused)
+      setSaving(false)
+    }
   }
 
   return (
@@ -211,7 +217,7 @@ export function GameTitleDialog({
   /** The game being retitled; null closes the dialog. */
   readonly entry: GameManifestEntry | null
   readonly onClose: () => void
-  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<void>
+  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<string | null>
 }) {
   return (
     <Dialog open={entry !== null} onOpenChange={(next) => !next && onClose()}>
@@ -227,9 +233,10 @@ function GameTitleForm({
 }: {
   readonly entry: GameManifestEntry
   readonly onClose: () => void
-  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<void>
+  readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<string | null>
 }) {
   const [title, setTitle] = useState(entry.isDefaultTitle ? '' : entry.title)
+  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const submit = async (event: FormEvent) => {
@@ -241,7 +248,12 @@ function GameTitleForm({
       return
     }
     setSaving(true)
-    await onSave(entry, next)
+    setError(null)
+    const refused = await onSave(entry, next)
+    if (refused !== null) {
+      setError(refused)
+      setSaving(false)
+    }
   }
 
   return (
@@ -255,6 +267,7 @@ function GameTitleForm({
           <Label htmlFor="game-title">Title</Label>
           <Input id="game-title" value={title} maxLength={NAME_MAX} onChange={(e) => setTitle(e.target.value)} />
         </Field>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
