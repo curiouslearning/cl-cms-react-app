@@ -108,10 +108,13 @@ function indexRepository(root) {
   }
 }
 
-/** The documents whose working copy differs from the index: a stamp would overwrite those edits. */
+/**
+ * The documents and fragments whose working copy differs from the index: a stamp would overwrite those edits, or
+ * remove a fragment whose latest text was never added.
+ */
 function unaddedDocuments(root) {
   const files = specDocsConfig.documents.map((name) => `${specDocsConfig.specsDir}/${name}.md`)
-  const result = git(root, ['diff', '--name-only', '-z', '--', ...files])
+  const result = git(root, ['diff', '--name-only', '-z', '--', ...files, specDocsConfig.fragmentsDir])
   if (result.status !== 0) throw new SpecDocsError([NOT_A_REPOSITORY])
   return result.stdout.split('\0').filter((file) => file !== '')
 }

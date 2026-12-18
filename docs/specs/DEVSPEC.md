@@ -1065,8 +1065,8 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   layer's file count in its Where cell is computed too. The per-section counts (sections 8 onwards) stay by hand: their
   cells carry notes and inline counts no pattern can read.
 - It reads what git's index holds (`git ls-files`, `git cat-file`), not the working tree: an edit not added, or an
-  untracked fragment, changes neither a check nor a stamp, and the stamp refuses a document whose working copy differs
-  from the index (it would overwrite the edit).
+  untracked fragment, changes neither a check nor a stamp, and the stamp refuses a document or a fragment whose working copy
+  differs from the index (it would overwrite the edit, or remove a fragment whose latest text was never added).
 - Git is needed (`git ls-files`, `git cat-file`, `git show` for the base); without it, or when git sees no repository (a worktree's `.git` outside
   a container's mount), the script says how to fix it (`env.README.md` section 5).
 

@@ -240,6 +240,18 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     })
   })
 
+  it('refuses to stamp when a fragment has edits not added, and writes and removes nothing (second review N1)', () => {
+    commit('143-work')
+    add(fragment('143-devspec.md'), '- A Person — A change.\n')
+    write(fragment('143-devspec.md'), '- A Person — A change, reworded and not added.\n')
+    expect(specs('stamp --date 2026-12-18')).toEqual({
+      status: 1,
+      output: expect.stringContaining('docs/specs/changes/143-devspec.md: has changes git does not have yet; git add (or commit) them, then stamp') as unknown,
+    })
+    expect(version('DEVSPEC')).toBe('v0.23')
+    expect(read(fragment('143-devspec.md'))).toContain('reworded and not added')
+  })
+
   describe('against the base branch', () => {
     beforeEach(() => {
       commit('develop')
