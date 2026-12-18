@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react'
 import type { GameManifestEntry, InventoryItem, ManifestPart } from '@/shared/api'
 import { NativeSelect } from '@/shared/ui/native-select'
 
-import { partLabel } from '../model/manifestWords'
+import { partLabel, PIN_GONE_TEXT, pinIsGone } from '../model/manifestWords'
 
 /**
  * An editor's pin control for one part (Git Issue 123, US3): the part's uploaded versions, newest first, with the
@@ -37,7 +37,7 @@ export function PinSelect({
       value={part.pinned?.id ?? ''}
       onChange={choose}
     >
-      {part.pinned === null ? <option value="">Nothing pinned</option> : null}
+      {part.pinned === null ? <option value="">{pinIsGone(entry, part) ? PIN_GONE_TEXT : 'Nothing pinned'}</option> : null}
       {part.pinned !== null && !versions.some((v) => v.id === part.pinned?.id) ? (
         <option value={part.pinned.id}>{`v${String(part.pinned.version)}`}</option>
       ) : null}

@@ -1,4 +1,4 @@
-import type { GameManifestEntry, GameManifestPurpose, GameManifestSummary, ItemKind, ManifestCheck, ManifestProblem } from '@/shared/api'
+import type { GameManifestEntry, GameManifestPurpose, GameManifestSummary, ItemKind, ManifestCheck, ManifestPart, ManifestProblem } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-tones'
 
 /** A purpose in words, with its chip's tone. */
@@ -71,6 +71,14 @@ export function problemText(problem: ManifestProblem, entry: Pick<GameManifestEn
       return exhaustive
     }
   }
+}
+
+/** What a part shows when its pin was set but the version no longer exists (the API then answers no pin). */
+export const PIN_GONE_TEXT = 'Pinned version is gone'
+
+/** Whether the part's pinned version no longer exists: the API says so in the game's problems. */
+export function pinIsGone(entry: Pick<GameManifestEntry, 'problems'>, part: Pick<ManifestPart, 'kind'>): boolean {
+  return entry.problems.some((p) => p.code === 'pinned-version-missing' && p.kind === part.kind)
 }
 
 /** Whether a game ships, as a chip. */

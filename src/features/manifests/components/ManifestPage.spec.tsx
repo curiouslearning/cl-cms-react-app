@@ -102,6 +102,20 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     )
   })
 
+  it('says a pinned version that no longer exists is gone, not that nothing is pinned, in the text and in the select', async () => {
+    const [, fox] = FIXTURE.entries
+    if (!fox) throw new Error('two games')
+    const broken = { ...fox, enabled: true, problems: [{ code: 'pinned-version-missing', kind: 'core', itemId: 'x' }] } as const
+    const view = render({ get: () => Promise.resolve({ ...FIXTURE, entries: [broken] }) })
+    await loaded()
+    expect(within(rowOf('Mbweha')).getByRole('list', { name: 'Pinned versions of Mbweha' })).toHaveTextContent('Engine:v4Book:Pinned version is goneLanguage pack:v1 not ready')
+    view.unmount()
+    render({ role: 'user', get: () => Promise.resolve({ ...FIXTURE, entries: [broken] }) })
+    const select = await screen.findByRole('combobox', { name: 'Book version of Mbweha' })
+    expect(within(select).getByRole('option', { name: 'Pinned version is gone' })).toBeInTheDocument()
+    expect(within(select).queryByRole('option', { name: 'Nothing pinned' })).not.toBeInTheDocument()
+  })
+
   it('counts the games whose check is short or could not run, with a link to the language assets', async () => {
     render({ get: () => Promise.resolve(FIXTURE) })
     await loaded()

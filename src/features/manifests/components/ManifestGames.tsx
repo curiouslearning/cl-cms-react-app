@@ -8,13 +8,13 @@ import { SectionCard } from '@/shared/ui/section-card'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { checkChip, partLabel, problemText, shipChip, SWITCHED_OFF_TEXT } from '../model/manifestWords'
+import { checkChip, partLabel, PIN_GONE_TEXT, pinIsGone, problemText, shipChip, SWITCHED_OFF_TEXT } from '../model/manifestWords'
 
 const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75 } as const
 
-/** What a part's pin shows by default: its version and whether its pack is stored, or that nothing is pinned. */
-function PinnedText({ part }: { readonly part: ManifestPart }) {
-  if (part.pinned === null) return <>Nothing pinned</>
+/** What a part's pin shows by default: its version and whether its pack is stored, that it is gone, or that nothing is pinned. */
+function PinnedText({ entry, part }: { readonly entry: GameManifestEntry; readonly part: ManifestPart }) {
+  if (part.pinned === null) return <>{pinIsGone(entry, part) ? PIN_GONE_TEXT : 'Nothing pinned'}</>
   return (
     <>
       {`v${String(part.pinned.version)}`}
@@ -82,7 +82,7 @@ export function ManifestGames({
                       {entry.parts.map((part) => (
                         <Box component="li" key={part.kind} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
                           <span>{partLabel(part.kind)}:</span>
-                          {controls.pin ? controls.pin(entry, part) : <PinnedText part={part} />}
+                          {controls.pin ? controls.pin(entry, part) : <PinnedText entry={entry} part={part} />}
                           {part.newerAvailable && part.newest ? (
                             <StatusChip tone="blue">{`Newer version available: v${String(part.newest.version)}`}</StatusChip>
                           ) : null}

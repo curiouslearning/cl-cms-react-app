@@ -107,3 +107,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T020 Fix T005: tests that a second change while one runs sends no second request, and that the games table stays
   on screen during the conflict reload (they pass on the code of T018; they guard it). Tests:
   `ManifestPage.spec.tsx`.
+- [X] T021 Fix T004: a pinned version that no longer exists shows "Pinned version is gone", not "Nothing pinned", in the
+  pin text and the select (`pinIsGone` in `manifestWords.ts`); UISPEC S37 wording. Tests: `ManifestPage.spec.tsx`.
