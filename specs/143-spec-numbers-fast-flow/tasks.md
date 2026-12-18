@@ -72,7 +72,7 @@ result in its commit body.
 - [X] T012 TESTSPEC: sections 2 to 6, 11 and 12 (commands, CI, passing, the new spec files, the layer label and the
   `it.each` row in section 3), fragment `docs/specs/changes/143-testspec.md`; counts left to the stamp.
 - [X] T013 `CHANGELOG.md` under `## [Unreleased]`.
-- [ ] T014 Full gates (`CI=true npm run verify` in the gate container, arm64); section 7 entry
+- [X] T014 Full gates (`CI=true npm run verify` in the gate container, arm64); section 7 entry
   `docs/specs/changes/143-testspec-7.md`; `specs/143-spec-numbers-fast-flow/test-plan.md`.
 
 ## Phase 4: Fixes
