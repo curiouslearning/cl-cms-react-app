@@ -61,12 +61,14 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 
 ## 3. Test inventory by layer
 
-Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`), found by
-grep (`grep -cE '^\s*(it|test)(\.each)?(<[^>]*>)?\s*[\(\`]'`), per file, summed. Counts before 2026-12-15's second
+Counts are `it(`, `test(`, `it.each(` and `test.each(` blocks, also with a type argument (`it.each<Role>(`, one
+level of nesting such as `it.each<[string, Decoder<unknown>]>(`, and arrow types such as `it.each<[() => T]>(`), found
+by grep (`grep -cE '^\s*(it|test)(\.each)?(<(=>|[^<>]|<(=>|[^<>])*>)*>)?\s*[(\`]'`), per file, summed. Counts before 2026-12-15's second
 review of PR #34 used the pattern without `(<[^>]*>)?` and missed the blocks with a type argument (11 then). `it.each` rows and the one `describe.each` (three
 roles in `src/app/a11y.spec.tsx`) expand at run time, so Jest reports more tests than these counts; the table's
-last row gives how many of the blocks are `it.each` or `test.each`. The pattern misses an `it.each<…>(` whose type
-argument holds a `>` (8 on 2026-12-18); the Total and that row both leave them out. No `.skip`, `.only`, `.todo`,
+last row gives how many of the blocks are `it.each` or `test.each`. Until 2026-12-18 the pattern was
+`(<[^>]*>)?` and missed an `it.each<…>(` whose type argument holds a `>` (8 then); a type argument nested two levels
+deep is still missed (none now). No `.skip`, `.only`, `.todo`,
 `xit` or `xdescribe` was found in `src/`.
 
 This table is written by `npm run specs:stamp` at merge time and checked by `npm run specs:check` in CI's `verify`

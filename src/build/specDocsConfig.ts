@@ -8,10 +8,12 @@
 import type { CountRow, RepoReader, SpecDocsConfig } from './specDocs'
 
 const SPEC_FILE = /\.spec\.tsx?$/
+/** A type argument: `<Role>`, one level of nesting (`<[string, Decoder<unknown>]>`) and arrow types (`() => T`). */
+const TYPE_ARGUMENT = '<(?:=>|[^<>]|<(?:=>|[^<>])*>)*>'
 /** Section 3's block pattern: `it(`, `test(`, `it.each(`, `test.each(`, also with a type argument (`it.each<Role>(`). */
-export const BLOCK = /^\s*(it|test)(\.each)?(<[^>]*>)?\s*[(`]/
+export const BLOCK = new RegExp(`^\\s*(it|test)(\\.each)?(${TYPE_ARGUMENT})?\\s*[(\`]`)
 /** The `it.each` and `test.each` blocks of `BLOCK`, which expand at run time (a part of the Total, so the same shape). */
-export const EACH = /^\s*(it|test)\.each(<[^>]*>)?\s*[(`]/
+export const EACH = new RegExp(`^\\s*(it|test)\\.each(${TYPE_ARGUMENT})?\\s*[(\`]`)
 
 /** One row of section 3's table: its spec files are those `holds` accepts. */
 export interface Layer {

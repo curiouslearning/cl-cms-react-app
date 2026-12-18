@@ -86,12 +86,24 @@ describe("spec documents' settings for this repository (Git Issue #137)", () => 
 
   it('counts in the it.each row only the .each lines the block pattern counts, so the row is a part of the Total (Fix T002)', () => {
     const repo = memoryRepo({
-      'src/features/a/model/a.spec.ts': "it.each([1])('each %s', () => {})\nit.each<[string, () => Promise<unknown>]>([\n",
+      'src/features/a/model/a.spec.ts': "it.each([1])('each %s', () => {})\nit.each<A<B<C>>>([\n",
     })
     expect(new Map(countedValues(repo, specDocsConfig)).get('**Total**')).toBe('| **1** | **1**')
     expect(new Map(countedValues(repo, specDocsConfig)).get('Of these, `it.each` and `test.each` blocks (each expands at run time)')).toBe(
       '| | 1',
     )
+  })
+
+  it('counts an it.each or test.each whose type argument nests one level, or holds an arrow type (review L2)', () => {
+    const lines = [
+      'it.each<A<B>>([1])',
+      '  test.each<[string, Decoder<unknown>, unknown, string]>([',
+      '  it.each<[string, () => Promise<unknown>]>([',
+      'it.each<[Doc, (text: string) => string, string]>([',
+    ]
+    expect(lines.filter((line) => BLOCK.test(line))).toEqual(lines)
+    expect(lines.filter((line) => EACH.test(line))).toEqual(lines)
+    expect(BLOCK.test('it.each<A<B<C>>>([1])')).toBe(false)
   })
 
   it('puts every spec file git tracks in this repository in exactly one layer', () => {

@@ -98,8 +98,8 @@ fast mode.
 
 ## 7. Known Gaps & Risks
 
-- The section 3 grep pattern misses `it.each<…>(` with a `>` in its type argument (8 lines); kept as written so the
-  counts stay comparable with earlier ones, and named in TESTSPEC section 3.
+- The section 3 pattern reads type arguments nested one level deep and arrow types (T021, review L2); a type argument
+  nested two levels deep would be missed (none now).
 - The per-section counts (sections 8 onwards) stay by hand and can drift; `specs:check` does not see them.
 - Fast mode ran `src/build` but not `src/app/styling.spec.ts`, which reads every source file; the full run caught it.
   CI on the pull request is where such cross-folder checks run.
