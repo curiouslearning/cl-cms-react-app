@@ -1052,8 +1052,9 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 
 - **`npm run specs:stamp`**, in the branch's last commit after merging `develop`: each document with fragments gets
   the next minor version, today's date in UTC (`--date` to set it), the fragments' lines in its change log and its
-  section 7 entries at the top of section 7, dated, and its trace targets cite the documents' current versions (a
-  document with no fragment is not changed); the TESTSPEC's section 3 table is rewritten from the files git tracks; the fragments are removed. It takes only the fragments of the
+  section 7 entries at the top of section 7, dated, and its trace targets cite the documents' current versions. A
+  document with no fragment is not changed, so its trace targets can cite an older version of a stamped document until
+  its own next stamp; that lag is accepted (a stamp never edits a document without a change-log line); the TESTSPEC's section 3 table is rewritten from the files git tracks; the fragments are removed. It takes only the fragments of the
   issue the branch name starts with and refuses others unless `--all`; `--dry-run` prints the changes.
 - **`npm run specs:check`**: fails on a malformed fragment, on section 3 counts that differ from the code (unless a
   TESTSPEC fragment is pending), with `--base <ref>` and a fragment on the branch on a Status line or change log edited

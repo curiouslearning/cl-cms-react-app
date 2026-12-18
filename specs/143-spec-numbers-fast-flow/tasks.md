@@ -91,6 +91,7 @@ result in its commit body.
 - [X] T020 Fix T003 (review L1): the entry reads git's index (`git ls-files`, `git cat-file --batch`), so an edit not added or an untracked fragment changes neither a check nor a stamp; the stamp refuses a document whose working copy differs from the index. DEVSPEC 30.4 (fragment).
 - [X] T021 Fix T002 and T015 (review L2): the block and `.each` patterns read a type argument nested one level deep and arrow types (`it.each<A<B>>(`, `it.each<[() => T]>(`); TESTSPEC section 3's note and grep (fragment).
 - [X] T022 Review L3: scenarios for a document with no fragment whose Last updated or change log alone was edited by hand on a branch with fragments; `AGENTS.md` says what `--base` refuses and so what an old-rule branch does.
+- [X] T023 Review L4: DEVSPEC 30.4 (fragment) and `docs/specs/changes/README.md` state that a document the stamp does not touch keeps trace targets that can lag; the stamp is not widened.
 
 ## Dependencies
 
