@@ -14,13 +14,13 @@ export default {
   // Above Testing Library's 5 s wait (src/test/setup.ts), so a slow query fails with its own message, not a timeout.
   // Role queries over large tables can take seconds when every worker is busy under `npm run verify`.
   testTimeout: 15_000,
-  // On a GitHub runner (GITHUB_ACTIONS=true), four workers, and no more than the runner's CPUs (Git Issue #132; the
-  // #80 audit: Jest is about 90% of `verify`). Elsewhere with CI=true, which is how the local gate run
+  // On a GitHub runner (GITHUB_ACTIONS=true), one worker fewer than the CPUs so the main process keeps one, from two to
+  // four: three on a four-CPU runner (Git Issue #132; the #80 audit: Jest is about 90% of `verify`). Elsewhere with CI=true, which is how the local gate run
   // (`CI=true npm run verify`, env.README.md section 5) sets it, two: a CI container can report the host's CPU count
   // rather than the job's share, so Jest would start far too many workers (spec 006, research R7), and the local
   // rule is two. Other local runs keep Jest's default.
   ...(process.env['GITHUB_ACTIONS'] === 'true'
-    ? { maxWorkers: Math.min(4, availableParallelism()) }
+    ? { maxWorkers: Math.min(4, Math.max(2, availableParallelism() - 1)) }
     : process.env['CI'] === 'true'
       ? { maxWorkers: 2 }
       : {}),

@@ -88,8 +88,9 @@ before its pull request, and human review of the PR or branch before merge (cons
   whether or not that document has a fragment; that is why an old-rule branch adds none, and a new-rule branch never
   edits those lines.
 - Machine load: up to five agents at once. Each runs one test, typecheck, lint or build process at a time, in the
-  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
-  workers when `CI=true` and `GITHUB_ACTIONS` is not set; on a GitHub runner it uses four, Git Issue #132), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
+  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` gives Jest two
+  workers when `CI=true` and `GITHUB_ACTIONS` is unset; on a GitHub runner, one fewer than the CPUs, from two to
+  four, so three on a four-CPU runner, Git Issue #132) and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
   check, full local mode) is a heavy job: at most two run on the machine at once. Run it in the gate container named
   `cl-cms-gates-web-<issue>` (`env.README.md` section 5); the heavy jobs running are those containers and the API's
   `cl-cms-gates-pg-*` ones (`docker ps --format '{{.Names}}'`); wait while two are up. Documents-only work never waits

@@ -140,8 +140,8 @@ allow pop-ups for the CMS; when it blocks one, the sign-in screen says so.
 
 ## 5. The full local run in Docker
 
-The gates (`CI=true npm run verify`: lint, typecheck, the tests with coverage at two workers (CI's runner uses four, from `GITHUB_ACTIONS`), build and size) run in
-the gate container, `node:22-bookworm-slim` on the machine's own platform (arm64 on an Apple Silicon Mac), with the
+The gates (`CI=true npm run verify`: lint, typecheck, the tests with coverage at two workers (on a GitHub runner,
+`GITHUB_ACTIONS` gives one fewer than its CPUs, two to four), build and size) run in the gate container, `node:22-bookworm-slim` on the machine's own platform (arm64 on an Apple Silicon Mac), with the
 repository mounted and its Linux `node_modules` in a volume of its own, so the host's `node_modules` is left alone:
 
 ```sh

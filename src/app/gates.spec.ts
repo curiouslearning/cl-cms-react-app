@@ -57,10 +57,13 @@ describe('quality gates (constitution 4.1.0, T043)', () => {
       }
     }
 
-    it('uses four on a GitHub runner that has four CPUs, and no more than it has', () => {
-      expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 4)).toBe(4)
+    it('leaves the main process a CPU on a GitHub runner: three on four CPUs, four on eight, never fewer than two', () => {
+      expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 4)).toBe(3)
       expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 8)).toBe(4)
+      expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 16)).toBe(4)
+      expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 3)).toBe(2)
       expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 2)).toBe(2)
+      expect(workersWith({ CI: 'true', GITHUB_ACTIONS: 'true' }, 1)).toBe(2)
     })
 
     it('keeps two for the local gate run (CI=true outside GitHub), whatever the CPU count', () => {
