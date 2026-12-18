@@ -84,7 +84,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 8: Polish (living documents)
 
-- [ ] T010 PRD: R-52, R-53 delivered by `manifests`; R-19's pinned refusal; fragment `docs/specs/changes/123-prd.md`.
+- [X] T010 PRD: R-52, R-53 delivered by `manifests`; R-19's pinned refusal; fragment `docs/specs/changes/123-prd.md`.
 - [ ] T011 DEVSPEC: the manifests feature and its client; fragment `123-devspec.md`.
 - [ ] T012 UISPEC: S36 Manifests and S37 Manifest, the menu row, §6.2 without the redirect, S20's pinned refusal,
   §7 and §9; fragment `123-uispec.md`.
