@@ -49,7 +49,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T002 [US1] Open the Manifests list at `/manifests`: lazy section `src/features/manifests` (loader, lazy pages,
   prefetch target `/manifests`), the `/manifests/*` redirect removed; `ManifestsPage` with the table, loading, error
   with "Try again", empty. Tests: new `ManifestsPage.spec.tsx`; `routes.spec.tsx` (no redirect).
-- [ ] T003 [US1] Put "Manifests" in the Release group above Publish (icon), the breadcrumb "Release › Manifests", and
+- [X] T003 [US1] Put "Manifests" in the Release group above Publish (icon), the breadcrumb "Release › Manifests", and
   `/manifests` in the accessibility sweep. Tests: `permissions.spec.ts`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`,
   `prefetch.spec.ts`, `a11y.spec.tsx`.
 

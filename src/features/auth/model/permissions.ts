@@ -88,7 +88,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Game library', path: '/apps', group: 'games' },
   { label: 'Content versions', path: '/inventory', group: 'games' },
   { label: 'Upload content', path: '/upload', group: 'games' },
-  // Manifest v2 (spec 023): no Manifests entry; spec 044 deleted its pages.
+  // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121 (the old curated pages went with spec 044).
+  { label: 'Manifests', path: '/manifests', group: 'release' },
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },

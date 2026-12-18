@@ -57,6 +57,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).
   ['/inventory/requirements/word-garden/versions', 'Requirement versions'],
   ['/upload', 'Upload content'],
+  // Git Issue 123: the manifests list.
+  ['/manifests', 'Manifests'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
