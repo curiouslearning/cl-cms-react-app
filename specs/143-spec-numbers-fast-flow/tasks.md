@@ -62,8 +62,8 @@ result in its commit body.
   `CLAUDE.md` (Essentials).
 - [X] T009 [US6] `README.md` (scripts table) and `.specify/templates/tasks-template.md` (the documents' tasks by
   fragment, the gates line).
-- [ ] T010 [US6] Principles IV and VIII (item 2): new wording as `plan.md` "Pending approval" gives. **Awaiting a
-  person's approval; not done on this branch.**
+- [X] T010 [US6] Principles IV and VIII (item 2): the new wording, approved by the maintainer on 2026-12-18
+  (`plan.md`, "Approval"); constitution 5.0.0.
 
 ## Phase 3: Living documents and close
 

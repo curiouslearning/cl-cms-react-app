@@ -5,8 +5,8 @@
 **Created**: 2026-12-18
 
 **Status**: Ready (clarified and analysed by the agent from the two issues, the API's finished versions, the web
-constitution, `AGENTS.md`, `CLAUDE.md` and the living documents; see Clarifications). Two NON-NEGOTIABLE wordings
-(Principles IV and VIII) await a person's approval (T010).
+constitution, `AGENTS.md`, `CLAUDE.md` and the living documents; see Clarifications). The two NON-NEGOTIABLE wordings
+(Principles IV and VIII) were approved by the maintainer on 2026-12-18 (T010).
 
 **Input**: two workflow issues in curiouslearning/cl-cms-express-api, already done in the API (its
 `specs/137-spec-numbers-at-merge` and `specs/143-ci-one-full-run`, branch `143-ci-one-full-run` at `7af38f2`):
@@ -83,12 +83,11 @@ screen changes, so the PRD and the UISPEC are unchanged.
 - Q: Does any NON-NEGOTIABLE principle need new wording? → A: **Yes, two, and they are left as they are for a person
   to approve** (T010): Principle IV's parenthesis says fast mode's full run happens at the end of the branch, before
   the review and again before the push; Principle VIII item 2 says the reviewer re-runs the quality gates. The
-  proposed wording is in `plan.md` ("Pending approval"). Until a person approves, the two principles win where the
-  rest of the constitution differs (constitution, Governance), and the Sync Impact Report says so. Principle III's
+  maintainer approved the new wording on 2026-12-18; T010 applies it (`plan.md`, "Approval"). Principle III's
   "the TESTSPEC counts are updated to match" stays true (the stamp updates section 3's).
-- Q: Constitution version? → A: **4.6.0, MINOR**: guidance materially expanded (fragments and the stamp; fast mode
-  the default, CI the one full run, the release check step, machine load); no principle removed or redefined on this
-  branch.
+- Q: Constitution version? → A: **5.0.0, MAJOR**: NON-NEGOTIABLE Principle IV is redefined (the gates pass in CI on
+  the pull request, not also locally at the end of the branch), with Principle VIII item 2; the rest is guidance
+  materially expanded (fragments and the stamp; fast mode the default, the release check step, machine load).
 - Q: This branch starts under the old numbers rule but introduces the new one. Does it stamp? → A: **Not yet**: its
   document tasks write fragments (`docs/specs/changes/143-devspec.md`, `143-testspec.md`, `143-testspec-7.md`) and no
   version, date, trace target, count or change-log line. The stamp runs when a person says to merge `develop` into it.
@@ -107,7 +106,7 @@ screen changes, so the PRD and the UISPEC are unchanged.
   T012). Nothing runs `specs:check` on the real repository in `npm test` (as in the API: counts are written by the
   stamp, so a test commit is never red for a count).
 - Q: Coverage: does every requirement have a task? → A: FR-001 to FR-006 in T001 to T006, FR-007 to FR-011 in T007 to
-  T009, FR-012 in T010 (pending approval), FR-013 in T011 and T012.
+  T009, FR-012 in T010 (approved 2026-12-18), FR-013 in T011 and T012.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -221,8 +220,7 @@ never waits; the touched files' tests are the touched folder's own tests.
 
 - **SC-001**: The two-branch test merges with 0 conflicts in `docs/specs/`.
 - **SC-002**: Section 3's counts are written by one command; a wrong count fails CI naming it.
-- **SC-003**: Every rule document says the same about where the full run happens (0 contradictions outside the two
-  principles awaiting approval).
+- **SC-003**: Every rule document says the same about where the full run happens (0 contradictions).
 
 ## Assumptions
 

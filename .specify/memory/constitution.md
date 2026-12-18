@@ -1,20 +1,20 @@
 <!--
 Sync Impact Report
-- Version change: 4.5.0 → 4.6.0 (MINOR: guidance is materially expanded; no principle removed or redefined)
+- Version change: 4.5.0 → 5.0.0 (MAJOR: NON-NEGOTIABLE Principle IV is redefined: a change is complete when its gates
+  succeed in CI on its pull request, no longer also locally at the end of the branch; Principle VIII item 2 changes
+  with it)
 - Reason: curiouslearning/cl-cms-express-api#137 (spec documents' numbers set at merge, by script) and #143 (fast mode
   by default, CI the one full run, more agents), the API's rules (its constitution 1.9.0 and 1.10.0) in this
-  repository's words (specs/143-spec-numbers-fast-flow T007).
-- Modified principles: none on this branch. Two NON-NEGOTIABLE wordings await a person's approval and are NOT changed
-  here (specs/143-spec-numbers-fast-flow T010; the current and proposed wording are in its plan.md, "Pending
-  approval"):
-  - IV. Green Build & Tests: its parenthesis still says fast mode's full run happens at the end of the branch, before
-    the review, and again before the push. Proposed: CI on the pull request is the branch's one full run; full local
-    mode on request; the release's check step runs the gates locally once.
-  - VIII. Spec-Driven, AI-Assisted Development, item 2: still says the reviewer re-runs the quality gates. Proposed:
-    the reviewer runs the fast-mode checks for what it reads; Principle IV's full run is CI's.
-  Until a person approves them, those two principles keep their wording and win where the sections below differ
-  (Governance): a branch still runs `npm run verify` before the review and before the push, and the reviewer re-runs
-  it. Principle III's "the TESTSPEC counts are updated to match" stays true: the stamp writes section 3's counts.
+  repository's words (specs/143-spec-numbers-fast-flow T007, T010).
+- Modified principles (both approved by the maintainer on 2026-12-18; T010):
+  - IV. Green Build & Tests (NON-NEGOTIABLE): the opening sentence of the gate list now says the gates succeed in CI
+    on the pull request, the branch's full run; each commit runs fast mode, the default; full local mode on request;
+    the release's check step runs them all locally once, on `develop`. It no longer has a full local run at the end of
+    the branch, before the review and again before the push.
+  - VIII. Spec-Driven, AI-Assisted Development (NON-NEGOTIABLE), item 2: the reviewer runs the fast-mode checks for
+    what it reads (Principle IV's full run is CI's, on the pull request), instead of re-running the quality gates; a
+    commit that only fixes a red CI check lands after the review without a second review.
+  Principle III's "the TESTSPEC counts are updated to match" stays true: the stamp writes section 3's counts.
 - Added sections: none (Living Specs gains the bullet Numbers at merge).
 - Other changes:
   - Development Workflow: the CMS flow's merge step stamps; the release's step 1 has a place for the two check
@@ -37,7 +37,7 @@ Sync Impact Report
   env.README.md ✅ updated (section 5) · CHANGELOG.md ✅ updated · docs/specs/DEVSPEC.md and TESTSPEC.md ✅ updated by
   fragments (stamped at merge).
 - Migration: a branch in flight under the old numbers rule finishes under it (Numbers at merge). No code migration.
-- Deferred TODOs: Principles IV and VIII (item 2), awaiting a person's approval (above).
+- Deferred TODOs: none.
 
 Previous: 4.5.0 (2026-12-17), the workflow rules of issue #136 (record kept as written)
 -->
@@ -346,9 +346,10 @@ test names written from acceptance criteria keep spec, tests and code aligned.
 
 ### IV. Green Build & Tests (NON-NEGOTIABLE)
 
-A change is complete only when all of these succeed locally and in CI (in fast mode, see "Living Specs (SDAD) and
-Spec Kit", each commit runs a narrower set and the full run happens at the end of the branch, before the review, and
-again after the review's last fix, before the push; when the review has no findings, one run is enough):
+A change is complete only when all of these succeed in CI on its pull request, the branch's full run (each commit
+runs a narrower set locally in fast mode, the default, see "Living Specs (SDAD) and Spec Kit"; in full local mode, when
+a person asks for it, all of them also pass locally at every commit; the release's check step runs them all locally
+once, on `develop`):
 
 1. `npm run lint`: zero errors
 2. `npm run typecheck`: zero errors
@@ -417,8 +418,9 @@ again after the review's last fix, before the push; when the review has no findi
   1. **Per-task commits** that each stand alone and can be reverted on their own (see Delivery Artifacts).
   2. **An independent review of every branch** before its pull request into `develop` is opened (so before it
      merges): a reviewer separate from the author, started by the session that started the work, checks every acceptance criterion against the code and
-     tests and re-runs the quality gates (Principle IV). Each finding becomes a task with its own commit on the same
-     branch.
+     tests and runs the fast-mode checks for what it reads (Principle IV's full run is CI's, on the pull request); a
+     commit that only fixes a red CI check lands after the review without a second review. Each finding becomes a task
+     with its own commit on the same branch.
   3. **Human review of the PR or branch before it merges.** Nothing merges without it.
 
 **Rationale**: specs make AI-generated work traceable and reproducible. Small, revertable commits plus an
@@ -694,4 +696,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 4.6.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-18
+**Version**: 5.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-18

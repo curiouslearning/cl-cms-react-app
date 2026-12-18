@@ -2,7 +2,7 @@
 
 **Feature**: `specs/143-spec-numbers-fast-flow/` | **Branch**: `143-spec-numbers-fast-flow` | **Date**: 2026-12-18
 **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md) | **Tasks**: [tasks.md](./tasks.md)
-**Status**: Ready for sign-off (T010, the two NON-NEGOTIABLE wordings, awaits a person's approval)
+**Status**: Ready for sign-off
 
 > Generated when all tasks in `tasks.md` are complete (Constitution: Delivery Artifacts → `test-plan.md`).
 
@@ -71,9 +71,9 @@ fast mode.
 
 - [x] `npm run specs:check` on this branch: "spec documents: ok" (fragments pending, so section 3's numbers wait).
 - [x] `npm run specs:stamp -- --dry-run`: would write DEVSPEC and TESTSPEC and remove the three fragments.
-- [x] The constitution's Core Principles section is byte for byte `develop`'s (no NON-NEGOTIABLE wording changed).
+- [x] The constitution's Core Principles section differs from `develop`'s only in the two approved passages (T010).
 - [x] `--findRelatedTests` measured (research R2): 78 to 131 of 250 spec files for shared files; own folder 1 to 38.
-- [ ] After approval (T010): Principles IV and VIII item 2 reworded as `plan.md` "Pending approval" gives.
+- [x] Principles IV and VIII item 2 reworded as approved by the maintainer on 2026-12-18 (T010).
 
 ## 6. Results
 
@@ -103,8 +103,6 @@ fast mode.
 - The per-section counts (sections 8 onwards) stay by hand and can drift; `specs:check` does not see them.
 - Fast mode ran `src/build` but not `src/app/styling.spec.ts`, which reads every source file; the full run caught it.
   CI on the pull request is where such cross-folder checks run.
-- Principles IV and VIII (item 2) win until approved; until then a branch still runs `npm run verify` before the review
-  and the push.
 
 ## 8. Sign-off
 
