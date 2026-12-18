@@ -73,9 +73,10 @@ removed. Coverage figures are not used to choose what to cut.
 | Accessibility of a whole page | the accessibility suite (`src/app/a11y.spec.tsx`) | each page's spec |
 
 Example, `manifests`: which versions a pin offers (the engine's, newest first, and no other engine's) is
-`pinVersions.spec.ts`, once. `ManifestPage.spec.tsx` checks that the page offers the pin choice and that moving a pin
-shows the new version; it does not repeat each filtering case. The same rule asserted in the model spec, the
-component spec and the page spec is what this section stops.
+`pinVersions.spec.ts`, once. `ManifestPage.spec.tsx` checks that the pin choice appears, the confirm dialog and the
+request sent; it does not repeat each filtering case. Its existing assertion of the option order (newest first)
+predates this rule and stays. The same rule asserted in the model spec, the component spec and the page spec is what
+this section stops.
 
 ## 3. Test inventory by layer
 
