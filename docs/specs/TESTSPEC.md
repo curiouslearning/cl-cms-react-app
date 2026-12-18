@@ -162,7 +162,9 @@ and concurrency above (section 12).
 - **Fast mode** (constitution, "Living Specs (SDAD) and Spec Kit") is the default: the commit runs lint, typecheck
   and the spec files of the folders it touches (`npx jest --maxWorkers=2 <folder>`: each `src/features/<name>`, or the
   file's own folder; `src/app/workflows.spec.ts` for `.github/workflows/`, `src/app/webImage.spec.ts` for the image,
-  `src/app/gates.spec.ts` for `package.json` and `jest.config.js`), and its body carries the line
+  `src/app/gates.spec.ts` for `package.json` and `jest.config.js`; for any change under `src/`, also the specs that
+  read the whole source tree: `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`
+  and `indexHtml.spec.ts`), and its body carries the line
   `Gates (fast mode): <what was run>`. Not `--findRelatedTests`: measured on 2026-12-18, a change to a shared file
   pulls in 78 to 131 of the 250 spec files (`src/shared/ui/page`, `button`, `src/app/theme`, `createMockApi`,
   `transport`), while a folder's own specs are 1 to 38 (specs/143-spec-numbers-fast-flow, research R2). There is no

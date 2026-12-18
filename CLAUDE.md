@@ -24,7 +24,9 @@ relevant sections before a task and update them in the same pull request (AGENTS
   `--maxWorkers=2` on a direct `npx jest` run); at most two heavy jobs (full local runs in the gate container,
   `env.README.md` section 5). Details: AGENTS.md §1.
 - Make **one commit per task** (`<type>(<feature>): <TaskID> <summary>`), revertable on its own, and run fast mode
-  before each one (lint, typecheck and the touched folders' spec files); `npm run verify` (lint, typecheck, test,
+  before each one (lint, typecheck, the touched folders' spec files and, for any change under `src/`, the
+  whole-tree source rules: `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`,
+  `indexHtml.spec.ts`); `npm run verify` (lint, typecheck, test,
   build and the size gate: a sound chunk graph and at most 150 kB gzip of start-up JS) runs in CI, in the release
   check and in full local mode. Don't squash or rewrite task commits before review.
 - Load on demand anything the first screen doesn't need (`React.lazy` / `import()`), with a loading state and an error

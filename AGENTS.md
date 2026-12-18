@@ -260,7 +260,10 @@ The product requirements (ids R-01…) are written once, in the API repo's
   `scripts/*.mjs` file runs the specs of the `src/build` module it runs.
   A change to `.github/workflows/` also runs `src/app/workflows.spec.ts`;
   to `Dockerfile`, `docker/` or `.dockerignore`, `src/app/webImage.spec.ts`;
-  to `package.json` or `jest.config.js`, `src/app/gates.spec.ts`. Never
+  to `package.json` or `jest.config.js`, `src/app/gates.spec.ts`. Any
+  change under `src/` also runs the specs that read the whole source tree:
+  `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`,
+  `startup.spec.ts` and `indexHtml.spec.ts`. Never
   `--findRelatedTests`: a shared file's related specs are half the suite
   (specs/143-spec-numbers-fast-flow, research R2). A commit that changes
   only documents runs lint and the tests that read those documents

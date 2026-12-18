@@ -85,6 +85,10 @@ result in its commit body.
   " #137" as a hex color (found by the full gates in T014).
 - [X] T018 Fix T002: `src/build/specDocsConfig.ts` likewise.
 
+## Phase 5: Review findings
+
+- [X] T019 Fix T007, T008 and T012 (review M1): fast mode also runs the whole-tree source-rule specs (`src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`, `indexHtml.spec.ts`) for any change under `src/`: constitution, `AGENTS.md`, `CLAUDE.md`, TESTSPEC section 6 (fragment).
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 after T003; T007 → T008 → T009; T011 and T012 after T001 to T009; T013, then

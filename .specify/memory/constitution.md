@@ -666,7 +666,7 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   other file its own folder (`src/shared/ui`, `src/shared/api/http`, `src/app/layout`, `src/build`, …; Jest takes its
   subfolders too); a `scripts/*.mjs` file runs the specs of the `src/build` module it runs. A change to
   `.github/workflows/` also runs `src/app/workflows.spec.ts`; to `Dockerfile`, `docker/` or `.dockerignore`,
-  `src/app/webImage.spec.ts`; to `package.json` or `jest.config.js`, `src/app/gates.spec.ts`. `--findRelatedTests` is
+  `src/app/webImage.spec.ts`; to `package.json` or `jest.config.js`, `src/app/gates.spec.ts`. Any change under `src/` also runs the specs that read the whole source tree, whichever folder it is in: `src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts` and `indexHtml.spec.ts`. `--findRelatedTests` is
   not used: a shared file's related specs are half the suite (specs/143-spec-numbers-fast-flow, research R2); effects
   across folders are CI's to catch. A commit that changes only documents runs lint and the tests that read those
   documents (`src/app/docs.spec.ts`, `indexHtml.spec.ts`, `architecture.spec.ts`). Every other commit rule holds.
