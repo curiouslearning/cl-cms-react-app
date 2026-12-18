@@ -102,3 +102,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   UISPEC. Tests: `ManifestPage.spec.tsx`.
 - [X] T018 Fix T005: on `MANIFEST_CHANGED`, `await reload()` inside the catch so the controls stay busy until the new
   copy is in. Tests: `ManifestPage.spec.tsx`.
+- [X] T019 Fix T005: on `MANIFEST_CHANGED`, read the versions to pin again too, with the manifest. Tests:
+  `ManifestPage.spec.tsx`.

@@ -230,6 +230,31 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     await waitFor(() => expect(reads).toBe(2))
   })
 
+  it('reads the versions to pin again too on MANIFEST_CHANGED', async () => {
+    let inventoryReads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        content: {
+          ...m.api.content,
+          inventory: () => {
+            inventoryReads += 1
+            return m.api.content.inventory()
+          },
+        },
+        gameManifests: {
+          ...m.api.gameManifests,
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(inventoryReads).toBe(2))
+  })
+
   it('does not start another change while the manifest is read again after MANIFEST_CHANGED', async () => {
     let reads = 0
     let pins = 0
