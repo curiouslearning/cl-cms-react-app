@@ -89,5 +89,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T012 UISPEC: S36 Manifests and S37 Manifest, the menu row, §6.2 without the redirect, S20's pinned refusal,
   §7 and §9; fragment `123-uispec.md`.
 - [X] T013 TESTSPEC: the new specs and their per-section counts; fragment `123-testspec.md`.
-- [ ] T014 CHANGELOG under Unreleased.
+- [X] T014 CHANGELOG under Unreleased.
 - [ ] T015 `test-plan.md` from the template.
