@@ -79,7 +79,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 7: User Story 6 - Pinned versions on Content versions (P2)
 
-- [ ] T009 [US6] `useDeleteVersion`: 409 `VERSION_IS_PINNED` names the manifests in an error toast. Tests:
+- [X] T009 [US6] `useDeleteVersion`: 409 `VERSION_IS_PINNED` names the manifests in an error toast. Tests:
   `InventoryPage.spec.tsx`.
 
 ## Phase 8: Polish (living documents)
