@@ -607,6 +607,33 @@ describe('ManifestPage: switching a game on or off (Git Issue 116, US3)', () => 
     expect(screen.getByText(/Version 3 · changed/)).toBeInTheDocument()
   })
 
+  it("shows that the manifest doesn't exist, and reads the list again, when a write finds it gone", async () => {
+    let reads = 0
+    let lists = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          list: () => {
+            lists += 1
+            return m.api.gameManifests.list()
+          },
+          get: (id) => {
+            reads += 1
+            return reads === 1 ? m.api.gameManifests.get(id) : Promise.reject(new ApiError('Not found', 404))
+          },
+          changeEntry: () => Promise.reject(new ApiError('Not found', 404)),
+        },
+      },
+    }))
+    const listsBefore = lists
+    await userEvent.click(within(rowOf('Feed The Monster')).getByRole('button', { name: 'Switch Feed The Monster off' }))
+    expect(await screen.findByText(/This manifest doesn't exist\./)).toBeInTheDocument()
+    await waitFor(() => expect(lists).toBe(listsBefore + 1))
+  })
+
   it('shows contributors "Off" with no switch', async () => {
     await renderEnglish('contributor', undefined, async (m, id) => {
       m.controls.signInAs('user')

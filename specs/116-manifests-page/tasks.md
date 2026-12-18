@@ -89,3 +89,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   manifests list (`nav`, `tabIndex=-1`), not the page's body.
 - [X] T021 Fix T005 (review L1): a delete that ends after the person chose another manifest reads the list again but
   leaves the address alone; only a delete of the manifest still shown goes back to `/manifests`.
+- [X] T022 Fix T001 to T008 (review L2): a write answered 404 reads the manifest and the list again, so "This
+  manifest doesn't exist." (or what is left of it) shows instead of the old manifest.

@@ -30,7 +30,7 @@ import { PinSelect } from './PinSelect'
 const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
 const BUSY = 'Another change is still being saved. Try again when it is done.'
 
-/** What a write came to: done, or refused with the reason; `changed` when the manifest was read again (`MANIFEST_CHANGED`). */
+/** What a write came to: done, or refused with the reason; `changed` when the manifest was read again (`MANIFEST_CHANGED`, 404). */
 type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
 
 /** "All manifests": back to the list, which is the only panel shown at `/manifests` on a narrow screen. */
@@ -147,7 +147,7 @@ function ManifestView({
   readonly onChanged: (manifest: GameManifest) => void
   /** Leaves the deleted manifest for the list. */
   readonly onDeleted: () => void
-  /** Reads the manifest again (after `MANIFEST_CHANGED`). */
+  /** Reads the manifest again (after `MANIFEST_CHANGED` or a 404). */
   readonly reload: () => Promise<void>
 }) {
   const api = useApi()
@@ -166,8 +166,8 @@ function ManifestView({
   const shortChecks = crossCheckText(crossCheckCount(manifest.entries))
 
   /**
-   * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version reads
-   * the manifest again with a message; any other refusal shows the API's reason (FR-006), in a toast, or only in the
+   * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version or a
+   * 404 reads the manifest again with a message; any other refusal shows the API's reason (FR-006), in a toast, or only in the
    * answer when a dialog shows it (`inForm`).
    */
   const write = async (
@@ -191,6 +191,12 @@ function ManifestView({
         // The versions to pin may have changed too. Busy until the new copies are in, so no change is made against the old one.
         await Promise.all([reload(), versions.reload()])
         return { ok: false, changed: true, reason: CHANGED }
+      }
+      if (isNotFound(error)) {
+        // Someone deleted the manifest (or the game): read it again, which shows "doesn't exist" or what is left, and the list.
+        toast.show(`Couldn't ${what}: it no longer exists. The manifest was loaded again.`, 'error')
+        await reload()
+        return { ok: false, changed: true, reason: `Couldn't ${what}: it no longer exists.` }
       }
       // The versions list can't tell which packs are stored, so one that isn't is offered and refused here.
       const reason =
