@@ -1,0 +1,69 @@
+---
+
+description: "Tasks for spec 116, the Manifests page's next part (React)"
+---
+
+# Tasks: Manifests page, the next part (Git Issue #116)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md),
+[contracts/manifests-client.md](contracts/manifests-client.md)
+
+**Prerequisites**: branch `116-manifests-page` from `origin/develop` (`11def32`); the API's `/api/game-manifests/*`
+(#121, on the API's `develop` at `dcdd7c1`, unchanged here)
+
+**Tests**: MANDATORY (Constitution III). Each task's `it(...)` cases are written first, run on the tree before the
+task and seen failing (the red result goes in the commit body), then pass on the task's tree.
+
+## Format: `[ID] [P?] [Story] Description`
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here: `<type>(116-manifests-page): <TaskID> <summary>`,
+  body `Spec: specs/116-manifests-page/tasks.md#<TaskID>`, the red result and `Gates (fast mode): …`, then the
+  `Co-Authored-By` trailer.
+- Fast mode: lint, typecheck, the touched folders' specs and, for any change under `src/`, the five whole-tree specs.
+  No full local run; CI on the pull request is the full run.
+- Source comments say "Git Issue 116", never "#" and the number.
+
+## Phase 1: Foundational (client and mock)
+
+- [ ] T001 Add `create`, `update`, `remove`, `changeEntry` and `order` to `CmsApi.gameManifests`: types
+  (`types.ts`), `CmsApi.ts`, `http/gameManifests.ts` (contract), `mock/gameManifests.ts` with the API's refusals;
+  tests in `http/gameManifests.spec.ts`, `mock/gameManifests.spec.ts` and `createHttpApi.spec.ts` (FR-001).
+
+## Phase 2: User Story 1 - Two panels (P1)
+
+- [ ] T002 [US1] Two-panel page: `ManifestsPage` becomes the parent of `/manifests` (header, grouped
+  `ManifestList`, outlet with `reloadList`), the index child "Choose a manifest from the list.", `ManifestPage` a panel
+  with an `h2` header (name, purpose chip, language, version, last change); nested routes in `src/app/routes.tsx`;
+  one panel at a time below `md`; `model/manifestList.ts`. Tests: `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx`,
+  `model/manifestList.spec.ts` (FR-002 to FR-004).
+
+## Phase 3: User Story 2 - Create, rename, describe, delete (P1)
+
+- [ ] T003 [US2] "New manifest" for editors (dialog: purpose, language, name, description), opening the new one and
+  reading the list again (FR-005).
+- [ ] T004 [US2] "Edit name and description" for editors (FR-006).
+- [ ] T005 [US2] "Delete manifest" for editors on other manifests only, destructive confirmation (FR-007).
+
+## Phase 4: User Story 3 - Games (P1)
+
+- [ ] T006 [US3] "Switch on" / "Switch off" per game; the "can't be switched on from this page yet" line and its test
+  go (FR-008).
+- [ ] T007 [US3] "Rename" per game (dialog; empty resets to the default title) (FR-009).
+- [ ] T008 [US3] "Move up" / "Move down" per game (FR-010).
+
+## Phase 5: User Story 4 - Assets (P2)
+
+- [ ] T009 [US4] "Language library assets delivered" card: `model/deliveredAssets.ts` and `LanguageAssetsCard.tsx`,
+  counts by type, what is missing for the manifest's games, the games not checked, failure with "Try again" (FR-011).
+
+## Phase 6: Living documents and wrap-up
+
+- [ ] T010 UISPEC: S36 and S37 rewritten for the two panels and the new controls, §7 and §9 rows; fragment
+  `docs/specs/changes/116-uispec.md`.
+- [ ] T011 DEVSPEC: §7.4 and the client table; fragment `116-devspec.md`.
+- [ ] T012 TESTSPEC: §31.2 and the HTTP and mock rows with the block counts, R-52 and R-53 in §32; fragment
+  `116-testspec.md`.
+- [ ] T013 PRD: R-52 and R-53 delivery notes; fragment `116-prd.md`.
+- [ ] T014 `CHANGELOG.md` and `specs/116-manifests-page/test-plan.md`.
