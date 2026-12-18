@@ -99,7 +99,7 @@ describe('ManifestsPage: two panels (Git Issue 116, US1)', () => {
 
 describe('ManifestsPage: New manifest (Git Issue 116, US2)', () => {
   it('lets an editor create a study, pilot or other manifest of a language; it opens and the list shows it', async () => {
-    const { container, controls } = render({ role: 'user' })
+    const { controls } = render({ role: 'user' })
     await loaded()
     await userEvent.click(screen.getByRole('button', { name: 'New manifest' }))
     const dialog = await screen.findByRole('dialog', { name: 'New manifest' })
@@ -108,7 +108,7 @@ describe('ManifestsPage: New manifest (Git Issue 116, US2)', () => {
     const language = within(dialog).getByRole('combobox', { name: 'Language' })
     await waitFor(() => expect(within(language).getByRole('option', { name: 'English (en)' })).toBeInTheDocument())
     expect(within(language).queryByRole('option', { name: /Bengali/ })).not.toBeInTheDocument()
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.selectOptions(purpose, 'pilot')
     await userEvent.selectOptions(language, 'en')
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Grade 1 pilot')

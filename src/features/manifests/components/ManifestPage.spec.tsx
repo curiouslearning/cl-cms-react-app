@@ -159,14 +159,14 @@ const engineSelect = () => screen.findByRole('combobox', { name: 'Engine version
 
 describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
   it("offers the part's versions, newest first, asks first, then moves the pin and shows the new version", async () => {
-    const { container } = await renderEnglish('user')
+    await renderEnglish('user')
     const select = await engineSelect()
     expect(select).toHaveValue('item-002')
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['v2 (newest)', 'v1'])
     await userEvent.selectOptions(select, 'item-001')
     const dialog = await screen.findByRole('alertdialog', { name: 'Move the pin of Feed The Monster?' })
     expect(dialog).toHaveTextContent('Engine goes from v2 to v1. The next Publish ships v1 in English.')
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move pin' }))
     expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
     await waitFor(() => expect(select).toHaveValue('item-001'))
@@ -405,11 +405,11 @@ describe('ManifestPage: adding a game (Git Issue 123, US4)', () => {
 
 describe('ManifestPage: removing a game (Git Issue 123, US5)', () => {
   it('asks first, then removes the game, which can be added again', async () => {
-    const { container } = await renderEnglish('user')
+    await renderEnglish('user')
     await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove Sight Words from English?' })
     expect(dialog).toHaveTextContent("Its pins are dropped. The game stays on Apps and can be added again.")
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Game removed')).toBeInTheDocument()
     expect(screen.queryByRole('rowheader', { name: /Sight Words/ })).not.toBeInTheDocument()
@@ -446,12 +446,12 @@ const listLink = (name: RegExp) => within(screen.getByRole('navigation', { name:
 
 describe('ManifestPage: name and description (Git Issue 116, US2)', () => {
   it('lets an editor rename and describe the manifest; the header and the list follow', async () => {
-    const { container, controls } = await renderEnglish('user')
+    const { controls } = await renderEnglish('user')
     await userEvent.click(panelOf('English').getByRole('button', { name: 'Edit name and description' }))
     const dialog = await screen.findByRole('dialog', { name: 'Name and description' })
     const name = within(dialog).getByRole('textbox', { name: 'Name' })
     expect(name).toHaveValue('English')
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.clear(name)
     await userEvent.type(name, 'English main')
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Description (optional)' }), 'All English devices')
@@ -510,11 +510,11 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
   }
 
   it('asks first, then deletes a study manifest and shows the list without it', async () => {
-    const { container, router, controls, study } = await renderStudy()
+    const { router, controls, study } = await renderStudy()
     await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Delete manifest' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete Grade 1 study?' })
     expect(dialog).toHaveTextContent("Its games list goes with it. Language manifests aren't affected.")
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Manifest deleted')).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/manifests'))
@@ -568,11 +568,11 @@ describe('ManifestPage: switching a game on or off (Git Issue 116, US3)', () => 
 
 describe('ManifestPage: retitling a game (Git Issue 116, US3)', () => {
   it('lets an editor give a game its own title, and an empty title brings back the default', async () => {
-    const { container } = await renderEnglish('user')
+    await renderEnglish('user')
     await userEvent.click(within(rowOf('Feed The Monster')).getByRole('button', { name: 'Rename Feed The Monster' }))
     const dialog = await screen.findByRole('dialog', { name: 'Title of Feed The Monster' })
     expect(dialog).toHaveTextContent('Leave it empty to use the default title, "Feed The Monster".')
-    expect(await axe(container)).toHaveNoViolations()
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Monster Feast')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Title saved')).toBeInTheDocument()

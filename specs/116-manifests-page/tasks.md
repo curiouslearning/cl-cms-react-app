@@ -72,3 +72,9 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 - [X] T015 Fix T002: the list panel shows no games count, so `gamesText` and its test go (a removed piece of code
   removes its tests).
+
+## Phase 8: Review findings
+
+- [X] T016 Fix T003 to T007 (review M1): the dialog checks run jest-axe on `document.body` while the dialog is open
+  (MUI portals it out of `container`): "New manifest", "Name and description", a game's title, the delete
+  confirmation, the move-pin and remove confirmations.
