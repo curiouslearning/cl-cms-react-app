@@ -23,6 +23,7 @@ export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   '/ui-text': 'src/features/ui-text/index.ts',
   '/inventory': 'src/features/inventory/index.ts',
   '/upload': 'src/features/upload/index.ts',
+  '/manifests': 'src/features/manifests/index.ts',
   '/publish': 'src/features/publish/components/PublishPage.tsx',
   '/apps': 'src/features/apps/index.ts',
   '/activity-library': 'src/features/activity-library/index.ts',

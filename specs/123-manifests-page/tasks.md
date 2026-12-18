@@ -46,7 +46,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 2: User Story 1 - See the manifests (P1)
 
-- [ ] T002 [US1] Open the Manifests list at `/manifests`: lazy section `src/features/manifests` (loader, lazy pages,
+- [X] T002 [US1] Open the Manifests list at `/manifests`: lazy section `src/features/manifests` (loader, lazy pages,
   prefetch target `/manifests`), the `/manifests/*` redirect removed; `ManifestsPage` with the table, loading, error
   with "Try again", empty. Tests: new `ManifestsPage.spec.tsx`; `routes.spec.tsx` (no redirect).
 - [ ] T003 [US1] Put "Manifests" in the Release group above Publish (icon), the breadcrumb "Release › Manifests", and

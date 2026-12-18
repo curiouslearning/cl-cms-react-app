@@ -14,3 +14,5 @@ export const loadActivityLibrary = () => import('@/features/activity-library')
 export const loadRequirements = () => import('@/features/requirements')
 // Git Issue 111: Home, what needs attention.
 export const loadHome = () => import('@/features/home')
+// Git Issue 123: the manifests.
+export const loadManifests = () => import('@/features/manifests')

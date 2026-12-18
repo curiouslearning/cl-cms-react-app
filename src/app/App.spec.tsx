@@ -85,22 +85,11 @@ describe('App shell and routing (US1)', () => {
   })
 })
 
-describe('Manifest v2: the Manifests pages are hidden (spec 023, US1, FR-002)', () => {
-  it.each(['/manifests', '/manifests/new', '/manifests/mf-hindi-pilot'])('sends %s to the languages list', async (url) => {
-    const { router } = renderApp({ url, signedInAs: 'user' })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/languages')
-    expect(screen.queryByRole('heading', { name: 'Manifests' })).not.toBeInTheDocument()
-  })
-
-  it('replaces the manifests address in history, so Back does not return to it', async () => {
-    const { router } = renderApp({ url: '/publish', signedInAs: 'user' })
-    await screen.findByRole('heading', { level: 1, name: 'Publish' })
-    await router.navigate('/manifests/mf-hindi-pilot')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
-    await router.navigate(-1)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Publish' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/publish')
+describe('Manifests (Git Issue 123, FR-001)', () => {
+  it('opens the Manifests page at /manifests, without a redirect', async () => {
+    const { router } = renderApp({ url: '/manifests', signedInAs: 'contributor' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Manifests' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/manifests')
   })
 })
 
