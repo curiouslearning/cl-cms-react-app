@@ -87,3 +87,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   `appId`, as the card's line says; the model test covers it.
 - [X] T020 Fix T005 (review M5): after a delete the Manifests page leaves the manifest itself and moves focus to the
   manifests list (`nav`, `tabIndex=-1`), not the page's body.
+- [X] T021 Fix T005 (review L1): a delete that ends after the person chose another manifest reads the list again but
+  leaves the address alone; only a delete of the manifest still shown goes back to `/manifests`.

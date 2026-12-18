@@ -539,6 +539,41 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     expect(controls.db.gameManifests.some((m) => m.id === study.id)).toBe(false)
   })
 
+  it('stays on another manifest chosen while the delete was running', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const study = await mock.api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Grade 1 study' })
+    let removing = false
+    let finish: () => void = () => undefined
+    const staged = {
+      ...mock,
+      api: {
+        ...mock.api,
+        gameManifests: {
+          ...mock.api.gameManifests,
+          remove: (id: string, expectedVersion: number) =>
+            new Promise<void>((resolve, reject) => {
+              removing = true
+              finish = () => void mock.api.gameManifests.remove(id, expectedVersion).then(resolve, reject)
+            }),
+        },
+      },
+    }
+    const { router } = renderSection(routes, { url: `/manifests/${study.id}`, role: 'user', mock: staged })
+    await loaded('Grade 1 study')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete manifest' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(removing).toBe(true))
+    const english = await listLink(/^English/)
+    const englishPath = english.getAttribute('href')
+    await userEvent.click(english)
+    await loaded('English')
+    finish()
+    expect(await screen.findByText('Manifest deleted')).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(router.state.location.pathname).toBe(englishPath)
+    expect(screen.getByRole('heading', { level: 2, name: 'English' })).toBeInTheDocument()
+  })
+
   it('keeps it when the person cancels', async () => {
     const { controls, study } = await renderStudy()
     await userEvent.click(screen.getByRole('button', { name: 'Delete manifest' }))
