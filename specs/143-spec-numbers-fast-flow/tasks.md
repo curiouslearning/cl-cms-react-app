@@ -96,6 +96,7 @@ result in its commit body.
 - [X] T025 TESTSPEC section 11 (fragment): the three spec-documents spec files' counts and checks after T020 to T024.
 - [X] T026 Fix T020 (second review N1): the stamp also refuses a fragment with edits not added, so it never removes a fragment whose latest text git does not have; DEVSPEC 30.4 (fragment), TESTSPEC section 11.
 - [X] T027 Second review N2: `AGENTS.md` and `docs/specs/changes/README.md` say `specs:check` and `specs:stamp` read what is staged, so `git add` first.
+- [X] T028 Fix T014: the section 7 entry gives its block counts as of its run (`6f74872`) and the count after the reviews' fixes.
 
 ## Dependencies
 
