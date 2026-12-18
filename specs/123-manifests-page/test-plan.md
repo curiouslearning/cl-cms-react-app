@@ -58,6 +58,10 @@
 | US3 | Cancel → nothing changes | "changes nothing when the person cancels" | `ManifestPage.tsx` | ✅ Pass |
 | US3 | API refuses → its message, pin stays | "shows the API's reason when it refuses the version, and the pin stays" | `ManifestPage.tsx` | ✅ Pass |
 | US3 | `MANIFEST_CHANGED` → said, read again | "says someone else changed the manifest and loads it again on MANIFEST_CHANGED" | `ManifestPage.tsx` | ✅ Pass |
+| US2 | A switched-off game says it can't be switched on here; a language manifest links to the language's app list | "says a switched-off game can't be switched on here, and links a language manifest to the language's app list"; "says it too for a study manifest, with no link to a language" | `ManifestGames.tsx`, `manifestWords.ts` | ✅ Pass |
+| US2 | A pinned version that is gone says so | "says a pinned version that no longer exists is gone, not that nothing is pinned, …" | `ManifestGames.tsx`, `PinSelect.tsx`, `manifestWords.ts` | ✅ Pass |
+| US3 | A version whose files are not stored (`PACK_NOT_READY`) → plain message, pin stays | "says in plain words that a version's files are not stored yet (PACK_NOT_READY), and the pin stays"; "shows the API's reason for any other refusal, and the pin stays" | `ManifestPage.tsx` | ✅ Pass |
+| US3 | `MANIFEST_CHANGED` also reads the versions again, and no change is made until both are in | "reads the versions to pin again too on MANIFEST_CHANGED"; "does not start another change while the manifest is read again …"; "keeps the games on screen while the manifest is read again …" | `ManifestPage.tsx` | ✅ Pass |
 | US4 | Add a game → at the end with its pins | "adds a game the language has but the manifest does not list, at the end, with its pins" | `AddGame.tsx` | ✅ Pass |
 | US4 | Nothing to add → said | "says when there is no game to add" | `AddGame.tsx` | ✅ Pass |
 | US4 | Remove after confirm; cancel keeps it | "asks first, then removes the game, which can be added again"; "keeps the game when the person cancels" | `ManifestPage.tsx` | ✅ Pass |
@@ -71,11 +75,12 @@
 
 | Case                                   | Covered by                         | Status |
 | -------------------------------------- | ---------------------------------- | ------ |
-| A pinned version that is gone | "says why a game does not ship, a gone pin included"; `PinSelect` "Nothing pinned" option; `http/gameManifests.spec.ts` | ✅ |
+| A pinned version that is gone | "says why a game does not ship, a gone pin included"; "says a pinned version that no longer exists is gone, …" (text and select); `http/gameManifests.spec.ts` | ✅ |
 | An unknown problem code | same, "Can't be shipped (future)"; `manifestWords.spec.ts` | ✅ |
 | The versions list fails to load (editor) | "shows the pins as text and a \"Try again\" when the versions fail to load" | ✅ |
 | A manifest load failure other than 404 | "shows the reason with \"Try again\" when the manifest fails to load, …" | ✅ |
-| A write while another runs | `running` guard in `ManifestPage.tsx`, `aria-disabled` controls | ✅ (by construction; no dedicated test) |
+| A write while another runs | "sends no second request while a change is running"; "does not start another change while the manifest is read again …" | ✅ |
+| A version whose pack is not stored | "says in plain words that a version's files are not stored yet (PACK_NOT_READY), …" | ✅ |
 | A pinned version, no manifests named | `InventoryPage.spec.tsx` (the third case) | ✅ |
 | A malformed answer | `http/gameManifests.spec.ts` | ✅ |
 | Versions of other engines, books, languages | `pinVersions.spec.ts` | ✅ |
@@ -100,7 +105,7 @@ Fast mode per commit; no full local run (CI on the pull request is the full run)
 | ----------- | ------ | ----- |
 | lint        | ✅      | oxlint, no findings, at every commit |
 | typecheck   | ✅      | `tsc -b`, at every code commit |
-| test        | ✅ touched folders + the five whole-tree specs | e.g. `src/features/auth src/app src/build` 3324 passed (T003); `src/features/manifests` 36 passed (T008) |
+| test        | ✅ touched folders + the five whole-tree specs | e.g. `src/features/auth src/app src/build` 3324 passed (T003); `src/features/manifests` 36 passed (T008), 44 passed (T021) |
 | build       | ✅ initial JS 138.51 kB gzip | budget 150 kB; 82 chunks, sound chunk graph |
 
 ### Coverage
@@ -115,6 +120,12 @@ Not measured locally (fast mode); CI's `test:coverage` gate measures it on the p
 - The mock makes manifests on first read and its Apps tab does not write them; its manifests carry no asset checks.
 - The API PRD's traceability rows for R-52 and R-53 still say "none yet (Git Issue #123)"; that is the API repo's to
   update.
+
+## Review (T016 to T021)
+
+The independent review's six findings were fixed as their own tasks: T016 (switched-off line), T017 (`PACK_NOT_READY`),
+T018 (stay busy through the conflict reload), T019 (versions read again), T020 (tests that guard both), T021 (pinned
+version is gone). Their rows are in section 3.
 
 ## 8. Sign-off
 
