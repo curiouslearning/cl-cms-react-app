@@ -82,7 +82,10 @@ before its pull request, and human review of the PR or branch before merge (cons
   revert` the stamp commit, merge `develop` and stamp again. A branch started before this rule (#137) that already
   edited a version or change log by hand finishes under the old rule: resolve the documents by keeping both sides
   (higher version, every change-log line), add no fragments and do not stamp: write section 3's counts by hand as
-  `npm run specs:check` gives them.
+  `npm run specs:check` gives them. Once a branch has any fragment, `npm run specs:check -- --base <base>`
+  refuses a hand edit of any document's Status line (version, note or Last updated) or change log against the base,
+  whether or not that document has a fragment; that is why an old-rule branch adds none, and a new-rule branch never
+  edits those lines.
 - Machine load: up to five agents at once. Each runs one test, typecheck, lint or build process at a time, in the
   foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
   workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release

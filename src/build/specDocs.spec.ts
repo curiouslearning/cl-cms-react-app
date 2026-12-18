@@ -417,6 +417,9 @@ describe('spec documents: the check against a base and before main (Git Issue #1
     ['UISPEC', (text) => text.replace('(syllable and sentence references)', '(another note)'), 'docs/specs/UISPEC.md: the **Status:** line was changed by hand next to fragments; leave it to npm run specs:stamp'],
     ['DEVSPEC', (text) => `${text}\n- 2026-12-18 — A Person — A change.`, 'docs/specs/DEVSPEC.md: the change log was edited by hand next to fragments; write the line in a fragment'],
     ['PRD', (text) => `${text}\n- 2026-12-18 — A Person — A change.`, 'docs/specs/PRD.md: the change log was edited by hand next to fragments; write the line in a fragment'],
+    // Review L3: a document with no fragment of its own, only its Last updated date or its change log changed.
+    ['UISPEC', (text) => text.replace('**Last updated:** 2026-12-17', '**Last updated:** 2026-12-18'), 'docs/specs/UISPEC.md: the **Status:** line was changed by hand next to fragments; leave it to npm run specs:stamp'],
+    ['TESTSPEC', (text) => text.replace('- 2026-12-17 — A Person — The last line before.', '- 2026-12-17 — A Person — The last line, reworded.'), 'docs/specs/TESTSPEC.md: the change log was edited by hand next to fragments; write the line in a fragment'],
   ])('on a branch with fragments, fails on a hand edit of %s', (name, edit, problem) => {
     const { repo, base } = branch(name, edit)
     expect(check(repo, config, { base })).toEqual([problem])
