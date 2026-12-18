@@ -206,6 +206,12 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['gameManifests.addEntry', 'POST /api/game-manifests/m1/entries', (a) => a.gameManifests.addEntry('m1', 'wg', 1)],
   ['gameManifests.removeEntry', 'DELETE /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.removeEntry('m1', 'wg', 1)],
   ['gameManifests.pin', 'PUT /api/game-manifests/m1/entries/wg/pins/lang', (a) => a.gameManifests.pin('m1', 'wg', 'lang', 'i1', 1)],
+  // Git Issue 116: create, rename/describe, delete, switch/retitle, order.
+  ['gameManifests.create', 'POST /api/game-manifests', (a) => a.gameManifests.create({ purpose: 'study', langCode: 'sw', name: 'S' })],
+  ['gameManifests.update', 'PATCH /api/game-manifests/m1', (a) => a.gameManifests.update('m1', { name: 'S' }, 1)],
+  ['gameManifests.remove', 'DELETE /api/game-manifests/m1', (a) => a.gameManifests.remove('m1', 1)],
+  ['gameManifests.changeEntry', 'PATCH /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.changeEntry('m1', 'wg', { enabled: true }, 1)],
+  ['gameManifests.order', 'PUT /api/game-manifests/m1/order', (a) => a.gameManifests.order('m1', ['wg'], 1)],
 ]
 
 /** Members that send no request of their own. */
@@ -228,12 +234,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 155 CmsApi members: 147 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 160 CmsApi members: 152 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(155)
+    expect(names).toHaveLength(160)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(147)
+    expect(REQUESTS).toHaveLength(152)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

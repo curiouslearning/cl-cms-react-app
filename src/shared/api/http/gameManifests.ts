@@ -103,5 +103,12 @@ export function httpGameManifests(transport: Transport): GameManifestsApi {
       transport.request('DELETE', entryPath(id, appKey), manifest, { query: { expectedVersion: String(expectedVersion) } }),
     pin: (id, appKey, kind, itemId, expectedVersion) =>
       transport.request('PUT', `${entryPath(id, appKey)}/pins/${kind}`, manifest, { body: { itemId, expectedVersion } }),
+    // Git Issue 116: the manifest's own writes and the games' on/off, title and order.
+    create: (input) => transport.request('POST', '/api/game-manifests', manifest, { body: input }),
+    update: (id, change, expectedVersion) => transport.request('PATCH', one(id), manifest, { body: { ...change, expectedVersion } }),
+    remove: (id, expectedVersion) => transport.send('DELETE', one(id), { query: { expectedVersion: String(expectedVersion) } }),
+    changeEntry: (id, appKey, change, expectedVersion) =>
+      transport.request('PATCH', entryPath(id, appKey), manifest, { body: { ...change, expectedVersion } }),
+    order: (id, appKeys, expectedVersion) => transport.request('PUT', `${one(id)}/order`, manifest, { body: { appKeys, expectedVersion } }),
   }
 }

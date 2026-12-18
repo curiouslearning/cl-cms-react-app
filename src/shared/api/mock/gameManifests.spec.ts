@@ -89,4 +89,61 @@ describe('mock manifests (Git Issue 123, API DEVSPEC 39)', () => {
     expect(ftm?.problems).toContainEqual({ code: 'pinned-version-missing', kind: 'lang', itemId: 'item-004' })
     expect(ftm?.visible).toBe(false)
   })
+  describe('the writes of Git Issue 116', () => {
+    it('creates an empty study manifest at version 1 and lists it after the language manifest', async () => {
+      const { api, controls } = createMockApi({ signedInAs: 'user' })
+      const made = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: '  Grade 1 study ', description: 'Pilot schools' })
+      expect(made).toMatchObject({ purpose: 'study', langCode: 'en', name: 'Grade 1 study', description: 'Pilot schools', version: 1, entries: [] })
+      expect(made.createdBy).toBe(controls.db.session.user?.email)
+      const english = (await api.gameManifests.list()).filter((m) => m.langCode === 'en')
+      expect(english.map((m) => m.purpose)).toEqual(['language', 'study'])
+    })
+
+    it('refuses a language manifest, a retired language and an unknown language', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      await expect(api.gameManifests.create({ purpose: 'language', langCode: 'en', name: 'x' })).rejects.toMatchObject({ status: 422, code: 'LANGUAGE_PURPOSE' })
+      await expect(api.gameManifests.create({ purpose: 'pilot', langCode: 'bn', name: 'x' })).rejects.toMatchObject({ status: 409, code: 'LANGUAGE_RETIRED' })
+      await expect(api.gameManifests.create({ purpose: 'pilot', langCode: 'zz', name: 'x' })).rejects.toMatchObject({ status: 404 })
+    })
+
+    it('renames and describes, raising the version only when something changes', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const { id } = await englishOf(api)
+      const renamed = await api.gameManifests.update(id, { name: ' English main ', description: 'All devices' }, 1)
+      expect(renamed).toMatchObject({ name: 'English main', description: 'All devices', version: 2 })
+      await expect(api.gameManifests.update(id, { name: 'English main' }, 2)).resolves.toMatchObject({ version: 2 })
+      await expect(api.gameManifests.update(id, { name: 'x' }, 1)).rejects.toMatchObject({ status: 409, code: 'MANIFEST_CHANGED' })
+    })
+
+    it('deletes an other manifest and refuses a language manifest', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const english = await englishOf(api)
+      const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Study' })
+      await expect(api.gameManifests.remove(study.id, 1)).resolves.toBeUndefined()
+      await expect(api.gameManifests.get(study.id)).rejects.toMatchObject({ status: 404 })
+      await expect(api.gameManifests.remove(english.id, 1)).rejects.toMatchObject({ status: 409, code: 'LANGUAGE_MANIFEST' })
+    })
+
+    it('switches a game off and on and sets or resets its title', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const { id } = await englishOf(api)
+      const off = await api.gameManifests.changeEntry(id, 'feed-the-monster', { enabled: false }, 1)
+      expect(off.entries.find((e) => e.appKey === 'feed-the-monster')).toMatchObject({ enabled: false, visible: false })
+      const titled = await api.gameManifests.changeEntry(id, 'feed-the-monster', { enabled: true, title: '  Monster  ' }, 2)
+      expect(titled.entries.find((e) => e.appKey === 'feed-the-monster')).toMatchObject({ enabled: true, title: 'Monster', isDefaultTitle: false })
+      const reset = await api.gameManifests.changeEntry(id, 'feed-the-monster', { title: ' ' }, 3)
+      expect(reset.entries.find((e) => e.appKey === 'feed-the-monster')?.isDefaultTitle).toBe(true)
+      expect(reset.version).toBe(4)
+    })
+
+    it('orders the games, and refuses an order that does not name every game once', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      const english = await englishOf(api)
+      const keys = english.entries.map((e) => e.appKey)
+      const reversed = await api.gameManifests.order(english.id, [...keys].reverse(), 1)
+      expect(reversed.entries.map((e) => e.appKey)).toEqual([...keys].reverse())
+      expect(reversed.version).toBe(keys.length > 1 ? 2 : 1)
+      await expect(api.gameManifests.order(english.id, keys.slice(1), reversed.version)).rejects.toMatchObject({ status: 400 })
+    })
+  })
 })

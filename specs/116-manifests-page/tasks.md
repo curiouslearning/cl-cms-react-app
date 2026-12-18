@@ -27,7 +27,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Add `create`, `update`, `remove`, `changeEntry` and `order` to `CmsApi.gameManifests`: types
+- [X] T001 Add `create`, `update`, `remove`, `changeEntry` and `order` to `CmsApi.gameManifests`: types
   (`types.ts`), `CmsApi.ts`, `http/gameManifests.ts` (contract), `mock/gameManifests.ts` with the API's refusals;
   tests in `http/gameManifests.spec.ts`, `mock/gameManifests.spec.ts` and `createHttpApi.spec.ts` (FR-001).
 

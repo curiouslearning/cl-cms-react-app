@@ -9,7 +9,7 @@ import type {
   ManifestPart,
   ManifestProblem,
 } from '../types'
-import { findCore, findEngine, newUuid, type GameManifestEntryRecord, type GameManifestRecord, type ItemRecord, type MockDb } from './db'
+import { findCore, findEngine, findLanguage, newUuid, type GameManifestEntryRecord, type GameManifestRecord, type ItemRecord, type MockDb } from './db'
 import { buildLanguageApps } from './languageApps'
 import type { MockRequirementLists } from './requirements'
 import { badRequest, notFound, type MockRuntime } from './runtime'
@@ -175,7 +175,7 @@ const refused = (status: number, code: string, message: string, details?: unknow
 
 /**
  * Git Issue 123: the API's manifest routes (its Git Issue 121, DEVSPEC 39) in memory: list, read with checks, and the
- * three writes the page uses, each with `expectedVersion`. The mock's Apps tab does not write the language manifest
+ * writes, each with `expectedVersion` (Git Issue 116 adds create, rename/describe, delete, on/off and title, order). The mock's Apps tab does not write the language manifest
  * (the API's does), and deleting a version checks only the manifests already made.
  */
 export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists): GameManifestsApi {
@@ -248,6 +248,79 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
         }
         if (entry.pins[kind] !== itemId) {
           entry.pins[kind] = itemId
+          changed(record)
+        }
+        return view(rt.db, record, lists)
+      }),
+    create: (input) =>
+      rt.call('editor', () => {
+        const language = findLanguage(rt.db, input.langCode)
+        if (!language) throw notFound(`Unknown language "${input.langCode}"`)
+        if (input.purpose === 'language') throw refused(422, 'LANGUAGE_PURPOSE', 'A language has exactly one language manifest, made with it.')
+        if (language.status === 'retired') throw refused(409, 'LANGUAGE_RETIRED', `${language.displayName} is retired.`)
+        const name = input.name.trim()
+        if (name === '') throw badRequest('name: required')
+        const now = rt.nowIso()
+        const who = rt.actor() ?? ''
+        const record: GameManifestRecord = {
+          id: newUuid(rt.db),
+          purpose: input.purpose,
+          langCode: input.langCode,
+          name,
+          description: input.description ?? '',
+          version: 1,
+          entries: [],
+          createdAt: now,
+          createdBy: who,
+          updatedAt: now,
+          updatedBy: who,
+        }
+        ensureLanguageManifests(rt.db, now)
+        rt.db.gameManifests.push(record)
+        return view(rt.db, record, lists)
+      }),
+    update: (id, change, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forWrite(id, expectedVersion)
+        const name = change.name?.trim() ?? record.name
+        if (name === '') throw badRequest('name: required')
+        const description = change.description ?? record.description
+        if (name !== record.name || description !== record.description) {
+          record.name = name
+          record.description = description
+          changed(record)
+        }
+        return view(rt.db, record, lists)
+      }),
+    remove: (id, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forWrite(id, expectedVersion)
+        if (record.purpose === 'language') throw refused(409, 'LANGUAGE_MANIFEST', "A language manifest can't be deleted.")
+        rt.db.gameManifests = rt.db.gameManifests.filter((m) => m.id !== id)
+      }),
+    changeEntry: (id, appKey, change, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forWrite(id, expectedVersion)
+        const entry = entryOf(record, appKey)
+        const title = change.title === undefined ? entry.title : change.title === null || change.title.trim() === '' ? null : change.title.trim()
+        const enabled = change.enabled ?? entry.enabled
+        if (title !== entry.title || enabled !== entry.enabled) {
+          entry.title = title
+          entry.enabled = enabled
+          changed(record)
+        }
+        return view(rt.db, record, lists)
+      }),
+    order: (id, appKeys, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forWrite(id, expectedVersion)
+        const byKey = new Map(record.entries.map((e) => [e.appKey, e]))
+        if (appKeys.length !== byKey.size || new Set(appKeys).size !== appKeys.length || appKeys.some((k) => !byKey.has(k))) {
+          throw badRequest('appKeys: must name every game of the manifest exactly once')
+        }
+        const ordered = appKeys.flatMap((k) => byKey.get(k) ?? [])
+        if (ordered.some((e, i) => e !== record.entries[i])) {
+          record.entries = ordered
           changed(record)
         }
         return view(rt.db, record, lists)
