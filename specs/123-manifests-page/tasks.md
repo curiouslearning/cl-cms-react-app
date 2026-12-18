@@ -104,3 +104,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
   copy is in. Tests: `ManifestPage.spec.tsx`.
 - [X] T019 Fix T005: on `MANIFEST_CHANGED`, read the versions to pin again too, with the manifest. Tests:
   `ManifestPage.spec.tsx`.
+- [X] T020 Fix T005: tests that a second change while one runs sends no second request, and that the games table stays
+  on screen during the conflict reload (they pass on the code of T018; they guard it). Tests:
+  `ManifestPage.spec.tsx`.

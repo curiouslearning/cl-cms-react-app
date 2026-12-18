@@ -293,6 +293,74 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     await waitFor(() => expect(select).not.toHaveAttribute('aria-disabled'))
   })
 
+  it('sends no second request while a change is running', async () => {
+    let pins = 0
+    let removes = 0
+    let finishPin: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          pin: (id, appKey, kind, itemId, expectedVersion) => {
+            pins += 1
+            return new Promise((resolve, reject) => {
+              finishPin = () => m.api.gameManifests.pin(id, appKey, kind, itemId, expectedVersion).then(resolve, reject)
+            })
+          },
+          removeEntry: (id, appKey, expectedVersion) => {
+            removes += 1
+            return m.api.gameManifests.removeEntry(id, appKey, expectedVersion)
+          },
+        },
+      },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    await waitFor(() => expect(pins).toBe(1))
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.selectOptions(select, 'item-001')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(pins).toBe(1)
+    expect(removes).toBe(0)
+    finishPin()
+    expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
+  })
+
+  it('keeps the games on screen while the manifest is read again after MANIFEST_CHANGED', async () => {
+    let reads = 0
+    let finishRead: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            if (reads === 1) return m.api.gameManifests.get(id)
+            return new Promise((resolve) => {
+              finishRead = () => resolve(m.api.gameManifests.get(id))
+            })
+          },
+          pin: () => Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } })),
+        },
+      },
+    }))
+    await userEvent.selectOptions(await engineSelect(), 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    await waitFor(() => expect(reads).toBe(2))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Feed The Monster/ })).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+    finishRead()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Engine version of Feed The Monster' })).not.toHaveAttribute('aria-disabled'))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
   it('shows the pins as text and a "Try again" when the versions fail to load', async () => {
     let calls = 0
     await renderEnglish('user', (m) => ({
