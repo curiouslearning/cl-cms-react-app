@@ -99,6 +99,9 @@ import type {
   ActivityLangDetail,
   ActivityLibrary,
   HomeSummary,
+  ItemKind,
+  GameManifest,
+  GameManifestSummary,
 } from './types'
 
 /**
@@ -140,6 +143,8 @@ export interface CmsApi {
   readonly activityLibrary: ActivityLibraryApi
   /** Git Issue 111 (R-51): the Home page summary, one read. */
   readonly home: HomeApi
+  /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
+  readonly gameManifests: GameManifestsApi
 }
 
 export interface SessionApi {
@@ -175,7 +180,8 @@ export interface ContentApi {
   setCacheable(engineSlug: string, cacheable: boolean): Promise<boolean>
   /**
    * Spec 023 (CLT-213): deletes one version. Without `force` a version the live revision uses is refused with 409
-   * `VERSION_IS_LIVE` (`details.liveRevision`).
+   * `VERSION_IS_LIVE` (`details.liveRevision`). A version a manifest pins is refused with 409 `VERSION_IS_PINNED`
+   * (`details.manifests`: `{ id, name, langCode }[]`), `force` or not (Git Issue 123).
    */
   deleteVersion(itemId: string, options?: { readonly force?: boolean }): Promise<DeleteVersionResult>
   /** Resolves to the saved (trimmed) notes. */
@@ -552,4 +558,22 @@ export interface ActivityLibraryApi {
 export interface HomeApi {
   /** What needs attention, in one read: counts, attention, publish and one row per language that is not retired. */
   summary(): Promise<HomeSummary>
+}
+
+/**
+ * Git Issue 123 (R-52, R-53): manifests (cl-cms-express-api `/api/game-manifests`, its Git Issue 121). Reading is for
+ * anyone signed in; the writes are for editors (403 otherwise). Every write sends the version the page shows
+ * (`expectedVersion`): a stale one is 409 `MANIFEST_CHANGED` (`details.version`). Every write answers the manifest.
+ */
+export interface GameManifestsApi {
+  /** Every manifest, in the API's order: by language, the language manifest first, then by name. */
+  list(): Promise<GameManifestSummary[]>
+  /** One manifest with its games (each with its asset check) and the games available to add; 404 unknown. */
+  get(id: string): Promise<GameManifest>
+  /** Adds a game at the end, pinned to the newest ready version of each part; 409 `ENTRY_EXISTS`, 422 `NO_*_PACK`, `PACK_NOT_READY`. */
+  addEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
+  /** Removes a game; the positions close up. */
+  removeEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
+  /** Moves one part's pin to `itemId`; 422 `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `PACK_NOT_READY`. */
+  pin(id: string, appKey: string, kind: ItemKind, itemId: string, expectedVersion: number): Promise<GameManifest>
 }

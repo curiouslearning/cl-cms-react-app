@@ -7,6 +7,7 @@ import { mockStateMachines } from './stateMachines'
 import { mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
+import { mockGameManifests } from './gameManifests'
 import { mockHome } from './home'
 import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
@@ -107,6 +108,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     languageApps: mockLanguageApps(rt),
     activityLibrary: mockActivityLibrary(rt, requirements.lists),
     home: mockHome(rt, requirements.lists),
+    gameManifests: mockGameManifests(rt, requirements.lists),
   }
 
   const controls: MockControls = {

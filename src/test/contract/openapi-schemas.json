@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 692e2af",
+  "source": "cl-cms-express-api docs/openapi.yaml at 820e29a",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2700,6 +2700,7 @@
                 "PUBLISH_INTERRUPTED",
                 "PUBLISH_NOT_RECORDED",
                 "VERSION_IS_LIVE",
+                "VERSION_IS_PINNED",
                 "ROLLBACK_TARGET_LIVE",
                 "ROLLBACK_TARGET_NOT_PUBLISHED",
                 "ENGINE_ALREADY_LINKED",
@@ -2843,6 +2844,30 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/RevisionWarning"
+          }
+        },
+        "manifests": {
+          "type": "array",
+          "description": "#121: the manifest (and its version) each language file was made from, in file order; a rollback records its target's. Absent for revisions published before #121 and for failed ones.",
+          "items": {
+            "type": "object",
+            "required": [
+              "langCode",
+              "manifestId",
+              "version"
+            ],
+            "properties": {
+              "langCode": {
+                "$ref": "#/components/schemas/LanguageCode"
+              },
+              "manifestId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
           }
         }
       }
@@ -3215,6 +3240,94 @@
                 "type": "object",
                 "description": "A spec 029 app problem: `code` plus its own fields."
               }
+            }
+          }
+        },
+        "rollbackWarning": {
+          "type": "object",
+          "description": "#121: present only when the live revision is a rollback and some app's pinned versions differ from the live files: publishing now sends the manifests' current pins again. Apps by language code, then the language file's order, at most 200 (`appsTotal` counts them all). It informs; Publish never refuses because of it.",
+          "required": [
+            "code",
+            "liveRevision",
+            "rollbackOf",
+            "message",
+            "apps",
+            "appsTotal"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "REPUBLISHES_CURRENT_PINS"
+              ]
+            },
+            "liveRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "rollbackOf": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "message": {
+              "type": "string"
+            },
+            "apps": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "required": [
+                  "langCode",
+                  "appId",
+                  "title",
+                  "packs"
+                ],
+                "properties": {
+                  "langCode": {
+                    "type": "string"
+                  },
+                  "appId": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "packs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "live",
+                        "pinned"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "$ref": "#/components/schemas/ContentKind"
+                        },
+                        "live": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/RevisionPackSide"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pinned": {
+                          "$ref": "#/components/schemas/RevisionPackSide"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "appsTotal": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }
@@ -3935,7 +4048,7 @@
     },
     "LanguageAppList": {
       "type": "object",
-      "description": "Spec 029: one language's apps, in list order (saved orders first, then title, then app key).",
+      "description": "Spec 029, since #121 built from the language manifest: its games in position order, then the games with a language pack that are not in it (`removed`, in the automatic list's order).",
       "required": [
         "langCode",
         "apps",
@@ -3944,6 +4057,26 @@
       "properties": {
         "langCode": {
           "$ref": "#/components/schemas/LanguageCode"
+        },
+        "manifest": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "#121: the language manifest the list was built from, and its version; null when the language has none.",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "visibleCount": {
           "type": "integer",
@@ -4007,6 +4140,7 @@
               },
               "packs": {
                 "type": "array",
+                "description": "The versions the language manifest pins (what the next Publish ships).",
                 "items": {
                   "type": "object",
                   "required": [
@@ -4035,6 +4169,22 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "newest": {
+                      "type": "object",
+                      "description": "#121: the newest version of this part. When it is not this pack, a newer upload exists; it ships only once someone moves the pin.",
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
                     }
                   }
                 }
@@ -5889,6 +6039,29 @@
         },
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"
+        },
+        "pinnedBy": {
+          "type": "array",
+          "description": "#121: the manifests that pin this version (list, get and the notes change only); absent when none does. A pinned version cannot be deleted (409 `VERSION_IS_PINNED`) and is never superseded.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "langCode"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "langCode": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

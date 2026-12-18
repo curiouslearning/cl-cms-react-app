@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Manifests** ([spec](specs/123-manifests-page/spec.md), Git Issue #123, F12): a new "Manifests" item in the
+  Release group, above Publish, for every role. `/manifests` lists every manifest (language, purpose, version, how
+  many games ship, last change) and no longer redirects to Languages; `/manifests/<id>` shows one: its games in order
+  with the version each part pins, "Newer version available", whether each game ships and why not, its asset check,
+  and how many games' checks are short with a link to the language's assets. Editors can move a pin to another
+  uploaded version (after a confirmation), add a game the language has, and remove a game; a change made on an older
+  copy of the manifest is refused, and the page reads it again. Contributors read only. On Content versions,
+  deleting a version a manifest pins now says which manifests pin it. Needs the API's manifests (Git Issue #121).
+
 - **Game schemas: syllable and sentence references** ([spec](specs/114-reference-kinds/spec.md), Git Issue #114,
   F9): in the schema builder a reference field can now point at syllables and sentences of the language library, as
   well as graphemes, words and sounds ("Can point at" lists all five). In the content form such a field offers the

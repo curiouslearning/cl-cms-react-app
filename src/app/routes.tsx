@@ -19,6 +19,8 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
+  ManifestPage,
+  ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
   RequirementVersionsPage,
@@ -85,9 +87,15 @@ function sectionRoutes(): RouteObject[] {
         { element: <RequireRole requires="admin" />, children: [{ path: ':engine/edit', element: <RequirementsBuilderPage /> }] },
       ],
     },
-    // Manifest v2 (spec 023, CLT-215): curated manifests are gone; old links land on the languages list, replacing the
-    // history entry. Spec 044 deleted the pages.
-    { path: 'manifests/*', element: <Navigate to="/languages" replace /> },
+    // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121, every role; changes for editors. The old
+    // curated manifests' redirect to the languages list (spec 023) is gone.
+    {
+      path: 'manifests',
+      children: [
+        { index: true, element: <ManifestsPage /> },
+        { path: ':id', element: <ManifestPage /> },
+      ],
+    },
     { path: 'upload', element: <UploadPage /> },
     { path: 'publish', element: <PublishPage /> },
     {

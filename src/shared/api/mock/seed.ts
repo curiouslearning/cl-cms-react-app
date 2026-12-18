@@ -388,6 +388,8 @@ export function defaultSeed(): MockDb {
     ...appData(),
     // Spec 024: every app of every language starts automatic.
     languageAppOverrides: [],
+    // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
+    gameManifests: [],
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [

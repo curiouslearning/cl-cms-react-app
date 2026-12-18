@@ -57,6 +57,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).
   ['/inventory/requirements/word-garden/versions', 'Requirement versions'],
   ['/upload', 'Upload content'],
+  // Git Issue 123: the manifests list.
+  ['/manifests', 'Manifests'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
@@ -77,6 +79,15 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
       await sectionReady(title)
       await expectNoViolations()
     })
+  })
+
+  // Git Issue 123: a manifest's address holds an id the mock makes on its first read, so it is opened from the list.
+  it.each(ROLES)('a manifest, opened from the list, signed in as %s', async (role) => {
+    renderApp({ url: '/manifests', signedInAs: role })
+    await sectionReady('Manifests')
+    await userEvent.click(await screen.findByRole('link', { name: 'English' }))
+    await sectionReady('English')
+    await expectNoViolations()
   })
 
   it('the navigation drawer on a narrow screen, open, and the sidebar with "Advanced" open (spec 015)', async () => {

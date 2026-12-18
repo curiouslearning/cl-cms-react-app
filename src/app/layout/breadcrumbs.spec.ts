@@ -13,6 +13,9 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     ['/apps/40000000-0000-4000-8000-000000000001/edit', ['Games', 'Game library']],
     ['/inventory', ['Games', 'Content versions']],
     ['/upload', ['Games', 'Upload content']],
+    // Git Issue 123: the manifests and one manifest.
+    ['/manifests', ['Release', 'Manifests']],
+    ['/manifests/11111111-2222-4333-8444-555555555555', ['Release', 'Manifests']],
     ['/publish', ['Release', 'Publish']],
     ['/tokens', ['Advanced', 'MCP & developer tools']],
     ['/users', ['Advanced', 'Users']],
