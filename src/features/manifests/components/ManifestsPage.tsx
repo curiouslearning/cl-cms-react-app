@@ -1,14 +1,17 @@
 import Box from '@mui/material/Box'
-import { useMatch } from 'react-router'
+import { useState } from 'react'
+import { useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 
+import { NewManifestDialog } from './ManifestDialogs'
 import { ManifestList } from './ManifestList'
 import { ManifestPage } from './ManifestPage'
 import { panelSx } from './panel'
@@ -25,10 +28,28 @@ export function ManifestsPage() {
   const id = useMatch('/manifests/:id')?.params.id ?? null
   const result = useAsync(() => api.gameManifests.list(), [api])
   const hasManifests = result.status === 'ready' && result.data.length > 0
+  const editable = canEdit(user.role)
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState(false)
   return (
     <>
-      <PageHeader title="Manifests" description="The games each manifest lists, and the version of each part it pins. A language's manifest is what Publish ships." />
-      {canEdit(user.role) ? null : (
+      <PageHeader
+        title="Manifests"
+        description="The games each manifest lists, and the version of each part it pins. A language's manifest is what Publish ships."
+        actions={editable ? <Button onClick={() => setCreating(true)}>New manifest</Button> : undefined}
+      />
+      {editable ? (
+        <NewManifestDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          onCreated={(made) => {
+            setCreating(false)
+            void result.reload()
+            void navigate(`/manifests/${encodeURIComponent(made.id)}`)
+          }}
+        />
+      ) : null}
+      {editable ? null : (
         <Box sx={{ mb: 2 }}>
           <Muted>Contributors have read-only access to manifests.</Muted>
         </Box>

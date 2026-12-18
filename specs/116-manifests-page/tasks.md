@@ -41,7 +41,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 3: User Story 2 - Create, rename, describe, delete (P1)
 
-- [ ] T003 [US2] "New manifest" for editors (dialog: purpose, language, name, description), opening the new one and
+- [X] T003 [US2] "New manifest" for editors (dialog: purpose, language, name, description), opening the new one and
   reading the list again (FR-005).
 - [ ] T004 [US2] "Edit name and description" for editors (FR-006).
 - [ ] T005 [US2] "Delete manifest" for editors on other manifests only, destructive confirmation (FR-007).
