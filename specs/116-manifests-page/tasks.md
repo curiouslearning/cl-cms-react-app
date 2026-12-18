@@ -63,7 +63,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T010 UISPEC: S36 and S37 rewritten for the two panels and the new controls, §7 and §9 rows; fragment
   `docs/specs/changes/116-uispec.md`.
 - [X] T011 DEVSPEC: §7.4 and the client table; fragment `116-devspec.md`.
-- [ ] T012 TESTSPEC: §31.2 and the HTTP and mock rows with the block counts, R-52 and R-53 in §32; fragment
+- [X] T012 TESTSPEC: §31.2 and the HTTP and mock rows with the block counts, R-52 and R-53 in §32; fragment
   `116-testspec.md`.
 - [ ] T013 PRD: R-52 and R-53 delivery notes; fragment `116-prd.md`.
 - [ ] T014 `CHANGELOG.md` and `specs/116-manifests-page/test-plan.md`.
