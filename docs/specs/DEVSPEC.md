@@ -66,8 +66,9 @@ src/
 ```
 
 Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
-`library`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`. Spec 044 deleted
-`manifests`.
+`library`, `manifests`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`.
+`manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
+name.
 
 ### 3.2 Import rules
 
@@ -264,7 +265,8 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
 | `/inventory/requirements/:engine/versions` | `RequirementVersionsPage` (`?book=`) | All |
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
-| `/manifests/*` | redirect to `/languages` (replace): old bookmarks; the pages are deleted (spec 044) | session |
+| `/manifests` | `ManifestsPage` (manifests), section 7.4 | All |
+| `/manifests/:id` | `ManifestPage` (manifests), section 7.4 | All (changes for editors only) |
 | `/upload` | `UploadPage` (upload) | All |
 | `/publish` | `PublishPage` (publish) | All |
 | `/apps` | `AppListPage` (apps) | All |
@@ -290,10 +292,10 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Home (no label shown: `labelled: false`) | Home (`/`) | All |
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
-| Release | Publish (`/publish`) | All |
+| Release | Manifests (`/manifests`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
 
-A group with no visible item is dropped. Manifests has no item. The sidebar shows the Home group's one link above
+A group with no visible item is dropped. The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
 is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
 an unknown path shows only "Not found". Below the `md` breakpoint
@@ -337,14 +339,44 @@ in a layout effect on the first render, before the first paint.
 - The readiness bars repeat the percentage beside them, so they are hidden from assistive technology
   (`aria-hidden`); they use `info.main` on `rowDivider`.
 
+### 7.4 Manifests (R-52, R-53)
+
+`src/features/manifests`, at `/manifests` and `/manifests/:id`, every role; changes for editors only (`canEdit`), and
+contributors see "Contributors have read-only access to manifests." (Git Issue #123). One lazy section for both pages
+(`lazyPages.ts`, `sectionLoaders.ts` `loadManifests`, prefetch key `/manifests`). The API side is its DEVSPEC
+section 39.
+
+- **List** (`ManifestsPage`): `gameManifests.list()` through `useAsync`, in the API's order (by language, the
+  language manifest first): name (a link to `/manifests/<id>`, the row header), language name and code, purpose chip,
+  `v<n>`, "<shipping> of <games> ship" (and "· <n> with problems"), last change (`LocalTime`, "by the CMS" for
+  `system`). Loading, "Couldn't load the manifests" with "Try again", and an empty state pointing to Languages.
+- **One manifest** (`ManifestPage`, `ManifestGames`): `gameManifests.get(id)` (sends `include=checks`). The header
+  gives language, purpose, "Version <n>, changed <time> by <who>"; a note says whether the next Publish ships it
+  (only a language manifest is published). Games in position order: each part's pin ("not ready" while its pack is
+  not stored, "Nothing pinned" when the pin is gone), "Newer version available: v<n>" from the API's
+  `newerAvailable`, Ships / Off / Has problems with each problem in words (`model/manifestWords.ts`; an unknown code
+  is named, a gone pin is `pinned-version-missing`), and the asset check chip. A notice counts the games whose
+  check is `blocking` or `check-failed` and links to `/inventory/requirements/language-assets?language=<code>`. A 404
+  says the manifest doesn't exist, with no retry.
+- **Writes** (editors): a version select per part (`PinSelect`) lists the part's uploaded versions, newest first
+  (`model/pinVersions.ts`: from `content.inventory()`, same kind and engine, same book, and the manifest's
+  language for a language pack); choosing one confirms ("Move the pin of <game>?") and calls `pin`. "Add a game"
+  lists the API's `available` and calls `addEntry`; "Remove" confirms (destructive) and calls `removeEntry`. Every
+  write sends the shown `version` as `expectedVersion`, shows the manifest it answers and a toast; one write runs at a
+  time. 409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it again; any other refusal shows
+  "Couldn't <action>: <reason>". When the versions can't be read the pins stay as text, with "Try again".
+- Not built in the web app (the routes exist): create, rename, describe and delete a manifest; switch a game on or
+  off, retitle, reorder. Not in the API yet: manifest states and promote (#122), "not native reviewed" (#40), the
+  worklist (#41), preview on a device. Home's cross-check row (R-51) is not built.
+
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 23 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 24 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -352,7 +384,9 @@ fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a co
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
 rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the API at `f158e78`, which adds `HomeSummary` and
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
-set aside). The check derives its list from the fixture module's exports through a name-to-schema map,
+set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas). Its
+`GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
+(whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
 
 ### 8.2 Transport rules (`src/shared/api/http/transport.ts`)
@@ -424,6 +458,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }` (each write answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
 | `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
@@ -654,8 +689,10 @@ library.
   ties broken by the greater id). There is no promote or demote control on this page.
 - Editors: set an engine's orientation and offline flag (`PATCH /api/engines/:slug`, R-17), edit version notes in a
   dialog (`PATCH /api/content-items/:id`), delete a version (R-19). Delete confirms first; a 409 `VERSION_IS_LIVE`
-  asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. The deleted line is
-  dropped in place.
+  asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. A 409
+  `VERSION_IS_PINNED` (a manifest pins the version; `force` does not skip it) shows an error toast naming the
+  manifests from `details.manifests` and saying to move their pins on Manifests first (Git Issue #123). The deleted
+  line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
@@ -896,7 +933,8 @@ Removed by spec 044: the delivery banner, its provider and the `publish` client 
 
 ## 25. Manifests, old model (R-36)
 
-Removed by spec 044: the `manifests` feature folder and client namespace are gone; `/manifests/*` still redirects.
+Removed by spec 044: the old model's `manifests` feature folder and client namespace are gone. `/manifests` is now
+the Manifests pages of R-52 and R-53 (section 7.4).
 
 ## 26. Old model and v2 at a glance
 
@@ -921,7 +959,12 @@ API's spec 043; the mock's library snapshots leave UI text out. The activity lib
 is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
 `child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
-for its live-revision rule (spec 021) but has no manifests, delivery state or promote/demote (spec 044). The Home
+for its live-revision rule (spec 021) but has no old-model manifests, delivery state or promote/demote (spec 044).
+Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
+from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
+DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
+Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. The mock's Apps tab does not
+write manifests, and its manifests carry no asset checks. The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
 audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
 the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
