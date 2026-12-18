@@ -138,6 +138,18 @@ function ManifestView({
   const addGame = (game: AvailableGame) =>
     write('add the game', 'Game added', (expectedVersion) => api.gameManifests.addEntry(manifest.id, game.appKey, expectedVersion))
 
+  const removeGame = async (entry: GameManifestEntry) => {
+    if (running.current) return
+    const ok = await confirm({
+      title: `Remove ${entry.title} from ${manifest.name}?`,
+      description: 'Its pins are dropped. The game stays on Apps and can be added again.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    })
+    if (!ok) return
+    await write('remove the game', 'Game removed', (expectedVersion) => api.gameManifests.removeEntry(manifest.id, entry.appKey, expectedVersion))
+  }
+
   const controls: GameRowControls = {
     pin:
       editable && versions.status === 'ready'
@@ -151,7 +163,13 @@ function ManifestView({
             />
           )
         : null,
-    actions: null,
+    actions: editable
+      ? (entry) => (
+          <Button variant="outline" size="sm" aria-label={`Remove ${entry.title}`} aria-disabled={busy || undefined} onClick={() => void removeGame(entry)}>
+            Remove
+          </Button>
+        )
+      : null,
   }
 
   return (

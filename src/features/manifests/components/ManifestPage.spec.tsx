@@ -242,3 +242,25 @@ describe('ManifestPage: adding a game (Git Issue 123, US4)', () => {
     expect(screen.queryByRole('button', { name: 'Add game' })).not.toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: removing a game (Git Issue 123, US5)', () => {
+  it('asks first, then removes the game, which can be added again', async () => {
+    const { container } = await renderEnglish('user')
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove Sight Words from English?' })
+    expect(dialog).toHaveTextContent("Its pins are dropped. The game stays on Apps and can be added again.")
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('Game removed')).toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: /Sight Words/ })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('combobox', { name: 'Game to add' })).getByRole('option', { name: 'Sight Words (sight-words)' })).toBeInTheDocument()
+  })
+
+  it('keeps the game when the person cancels', async () => {
+    await renderEnglish('user')
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('rowheader', { name: /Sight Words/ })).toBeInTheDocument()
+  })
+})

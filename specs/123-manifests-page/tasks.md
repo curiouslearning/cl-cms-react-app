@@ -70,7 +70,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 ## Phase 5: User Story 4 - Add and remove games (P2)
 
 - [X] T006 [US4] "Add a game" for editors from the available games. Tests: `ManifestPage.spec.tsx`.
-- [ ] T007 [US4] "Remove" per game for editors, after a destructive confirmation. Tests: `ManifestPage.spec.tsx`.
+- [X] T007 [US4] "Remove" per game for editors, after a destructive confirmation. Tests: `ManifestPage.spec.tsx`.
 
 ## Phase 6: User Story 5 - Read only (P1)
 
