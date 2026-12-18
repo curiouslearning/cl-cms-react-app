@@ -515,3 +515,43 @@ describe('ManifestPage: name and description (Git Issue 116, US2)', () => {
     expect(screen.queryByRole('button', { name: 'Edit name and description' })).not.toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
+  async function renderStudy(role: Role = 'user') {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const study = await mock.api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Grade 1 study' })
+    mock.controls.signInAs(role)
+    const view = renderSection(routes, { url: `/manifests/${study.id}`, role, mock })
+    await loaded('Grade 1 study')
+    return { ...view, study }
+  }
+
+  it('asks first, then deletes a study manifest and shows the list without it', async () => {
+    const { container, router, controls, study } = await renderStudy()
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Delete manifest' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete Grade 1 study?' })
+    expect(dialog).toHaveTextContent("Its games list goes with it. Language manifests aren't affected.")
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Manifest deleted')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/manifests'))
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Grade 1 study/ })).not.toBeInTheDocument())
+    expect(controls.db.gameManifests.some((m) => m.id === study.id)).toBe(false)
+  })
+
+  it('keeps it when the person cancels', async () => {
+    const { controls, study } = await renderStudy()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete manifest' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(controls.db.gameManifests.some((m) => m.id === study.id)).toBe(true)
+  })
+
+  it('offers no delete for a language manifest, nor to contributors', async () => {
+    const view = await renderEnglish('user')
+    expect(screen.queryByRole('button', { name: 'Delete manifest' })).not.toBeInTheDocument()
+    view.unmount()
+    await renderStudy('contributor')
+    expect(screen.queryByRole('button', { name: 'Delete manifest' })).not.toBeInTheDocument()
+  })
+})

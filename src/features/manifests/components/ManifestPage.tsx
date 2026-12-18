@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestChange, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
@@ -83,6 +83,7 @@ function Panel({
  */
 export function ManifestPage({ id, onListChanged }: { readonly id: string; readonly onListChanged: () => Promise<void> }) {
   const api = useApi()
+  const navigate = useNavigate()
   const result = useAsync(() => api.gameManifests.get(id), [api, id])
 
   if (result.status === 'loading') {
@@ -117,6 +118,10 @@ export function ManifestPage({ id, onListChanged }: { readonly id: string; reado
         result.setData(() => m)
         void onListChanged()
       }}
+      onDeleted={() => {
+        void onListChanged()
+        void navigate('/manifests')
+      }}
       reload={() => Promise.all([result.reload(), onListChanged()]).then(() => undefined)}
     />
   )
@@ -125,11 +130,14 @@ export function ManifestPage({ id, onListChanged }: { readonly id: string; reado
 function ManifestView({
   manifest,
   onChanged,
+  onDeleted,
   reload,
 }: {
   readonly manifest: GameManifest
   /** Shows the manifest a write answered. */
   readonly onChanged: (manifest: GameManifest) => void
+  /** Leaves the deleted manifest for the list. */
+  readonly onDeleted: () => void
   /** Reads the manifest again (after `MANIFEST_CHANGED`). */
   readonly reload: () => Promise<void>
 }) {
@@ -152,13 +160,16 @@ function ManifestView({
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version reads
    * the manifest again with a message; any other refusal shows the API's reason (FR-006).
    */
-  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest>): Promise<void> => {
-    if (running.current) return
+  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<GameManifest | void>): Promise<boolean> => {
+    if (running.current) return false
     running.current = true
     setBusy(true)
     try {
-      onChanged(await run(manifest.version))
+      const answer = await run(manifest.version)
+      // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
+      if (answer) onChanged(answer)
       toast.show(done)
+      return true
     } catch (error) {
       if (error instanceof ApiError && error.code === 'MANIFEST_CHANGED') {
         toast.show(CHANGED, 'error')
@@ -170,6 +181,7 @@ function ManifestView({
       } else {
         toast.show(`Couldn't ${what}: ${errorMessage(error)}`, 'error')
       }
+      return false
     } finally {
       running.current = false
       setBusy(false)
@@ -196,6 +208,20 @@ function ManifestView({
   const saveDetails = async (change: GameManifestChange) => {
     await write('save the name and description', 'Name and description saved', (expectedVersion) => api.gameManifests.update(manifest.id, change, expectedVersion))
     setEditingDetails(false)
+  }
+
+  const deleteManifest = async () => {
+    if (running.current) return
+    const ok = await confirm({
+      title: `Delete ${manifest.name}?`,
+      description: "Its games list goes with it. Language manifests aren't affected.",
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
+    if (await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion))) {
+      onDeleted()
+    }
   }
 
   const addGame = (game: AvailableGame) =>
@@ -247,9 +273,17 @@ function ManifestView({
       }
       actions={
         editable ? (
-          <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
-            Edit name and description
-          </Button>
+          <>
+            <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
+              Edit name and description
+            </Button>
+            {/* A language manifest is made and kept with its language: the API refuses deleting one (409 LANGUAGE_MANIFEST). */}
+            {manifest.purpose === 'language' ? null : (
+              <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => void deleteManifest()}>
+                Delete manifest
+              </Button>
+            )}
+          </>
         ) : null
       }
     >
