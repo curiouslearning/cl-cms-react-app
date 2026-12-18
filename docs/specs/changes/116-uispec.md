@@ -1,0 +1,1 @@
+- George Dzavashvili — Manifests in two panels (Git Issue #116): S36 becomes the grouped list beside the selected manifest with "New manifest", S37 gains rename, describe and delete, switching a game on or off, retitling and reordering, and the "Language library assets delivered" card, with §7.2, §7.3, §7.5, §8 and §9 to match.
