@@ -69,7 +69,8 @@ before its pull request, and human review of the PR or branch before merge (cons
   green (a rule we follow; GitHub does not enforce it on either branch). A red check is fixed on the branch, one commit
   per failure, and pushed again. When the same check is still red after two fix pushes, or the failure is flaky or in
   the infrastructure, stop and tell the person. Nothing is published or deployed from `develop`.
-- Merging several branches: one at a time. Merge `develop` into the branch, run `npm run specs:stamp` (after
+- Merging several branches: one at a time. Merge `develop` into the branch, run `npm run specs:stamp` (it and
+  `specs:check` read what is staged, so `git add` the documents and fragments first; after
   `-- --dry-run` to see it) and commit the result as the branch's last commit, `docs(<feature>): stamp the spec
   documents`, run `npm run specs:check -- --base origin/develop`, push, let CI run again, then merge. The stamp commit
   is the one commit allowed after the review, made when the branch is brought up to date for merging: it has no

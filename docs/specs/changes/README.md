@@ -27,5 +27,7 @@ removes the files.
 Only a document with a fragment changes, its trace targets included. A document the stamp does not touch keeps its
 `**Trace targets:**` line as it was, so it can cite an older version of a document that was just stamped; it catches up
 at its own next stamp. Do not fix that line by hand: on a branch with fragments `specs:check` refuses hand edits to the
-Status line and change log, and the trace targets are the stamp's to write. `npm run specs:check` (CI's `verify` job) refuses a malformed fragment. The rules are in `AGENTS.md`
+Status line and change log, and the trace targets are the stamp's to write. `npm run specs:check` (CI's `verify` job) refuses a malformed fragment. Both read what is staged, not the working tree,
+so `git add` a fragment (and any document edit) first: an untracked fragment is ignored, and the stamp refuses one with
+edits not added. The rules are in `AGENTS.md`
 §6 and the constitution ("Living Specs (SDAD) and Spec Kit").
