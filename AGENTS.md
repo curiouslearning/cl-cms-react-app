@@ -110,7 +110,8 @@ before its pull request, and human review of the PR or branch before merge (cons
    New tests test each rule once, at the lowest layer that can prove it (TESTSPEC section 2.2): a pure rule in its
    `model/` spec, a component's behaviour in its component spec, and a page spec only the wiring of the page (what it
    fetches, what it composes, what it does on success and on failure). A page spec does not repeat what a component
-   spec proves, and whole-page accessibility checks live in the accessibility suite. This applies to new tests only;
+   spec proves, and whole-page accessibility checks live in the accessibility suite (a new page is added to the URL
+   list in `src/app/a11y.spec.tsx`; a dialog keeps its own axe check in its spec, Principle VI). This applies to new tests only;
    never remove the only test of a behaviour, and never cut by coverage figures.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
    task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. Fast mode (§6) passes before
