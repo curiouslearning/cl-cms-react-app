@@ -85,8 +85,10 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   it.each(ROLES)('a manifest, opened from the list, signed in as %s', async (role) => {
     renderApp({ url: '/manifests', signedInAs: role })
     await sectionReady('Manifests')
-    await userEvent.click(await screen.findByRole('link', { name: 'English' }))
-    await sectionReady('English')
+    // Git Issue 116: the list is a panel of links (name, language, purpose); the manifest opens beside it, its name an h2.
+    await userEvent.click(await screen.findByRole('link', { name: /^English/ }))
+    await screen.findByRole('heading', { level: 2, name: 'English' })
+    await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
     await expectNoViolations()
   })
 

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
-import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import Typography from '@mui/material/Typography'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
@@ -12,7 +13,8 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { Notice } from '@/shared/ui/notice'
-import { LoadState, PageHeader } from '@/shared/ui/page'
+import { LoadState } from '@/shared/ui/page'
+import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
@@ -20,37 +22,78 @@ import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } 
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
+import { panelSx } from './panel'
 import { PinSelect } from './PinSelect'
 
 const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
 
+/** "All manifests": back to the list, which is the only panel shown at `/manifests` on a narrow screen. */
 const BACK = (
-  <Button asChild variant="outline">
+  <Button asChild variant="outline" size="sm">
     <Link to="/manifests">All manifests</Link>
   </Button>
 )
 
 /**
- * Git Issue 123 (R-52, R-53): one manifest with its games, each part's pinned version, the newer versions, whether each
- * game ships and its asset check.
+ * The right panel: a region named by its `h2`, the manifest's name ("Manifest" while there is none), with the purpose
+ * chip, a details line and the editor's actions beside it. The state chip and the three steps of Git Issue 122 belong in
+ * this header too.
  */
-export function ManifestPage() {
-  const { id = '' } = useParams()
+function Panel({
+  title,
+  chip,
+  details,
+  actions,
+  children,
+}: {
+  readonly title: string
+  readonly chip?: ReactNode
+  readonly details?: ReactNode
+  readonly actions?: ReactNode
+  readonly children: ReactNode
+}) {
+  const headingId = useId()
+  return (
+    <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, display: 'grid', gap: 2 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
+        <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'grid', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <Typography component="h2" variant="h2" id={headingId}>
+              {title}
+            </Typography>
+            {chip}
+          </Box>
+          {details ? <Box sx={{ typography: 'body2', color: 'text.secondary' }}>{details}</Box> : null}
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {actions}
+          {BACK}
+        </Box>
+      </Box>
+      {children}
+    </Box>
+  )
+}
+
+/**
+ * Git Issue 123 (R-52, R-53) and 116: the selected manifest, the right panel of the Manifests page, with its games, each
+ * part's pinned version, the newer versions, whether each game ships and its asset check. `onListChanged` reads the
+ * list panel again after a change.
+ */
+export function ManifestPage({ id, onListChanged }: { readonly id: string; readonly onListChanged: () => Promise<void> }) {
   const api = useApi()
   const result = useAsync(() => api.gameManifests.get(id), [api, id])
 
   if (result.status === 'loading') {
     return (
-      <>
-        <PageHeader title="Manifest" actions={BACK} />
+      <Panel title="Manifest">
         <LoadState />
-      </>
+      </Panel>
     )
   }
   if (result.status === 'error') {
     return (
-      <>
-        <PageHeader title="Manifest" actions={BACK} />
+      <Panel title="Manifest">
         {isNotFound(result.error) ? (
           // Gone, or never was: trying again can't help.
           <Muted>
@@ -63,10 +106,19 @@ export function ManifestPage() {
             retryLabel="Try again: load the manifest"
           />
         )}
-      </>
+      </Panel>
     )
   }
-  return <ManifestView manifest={result.data} onChanged={(m) => result.setData(() => m)} reload={result.reload} />
+  return (
+    <ManifestView
+      manifest={result.data}
+      onChanged={(m) => {
+        result.setData(() => m)
+        void onListChanged()
+      }}
+      reload={() => Promise.all([result.reload(), onListChanged()]).then(() => undefined)}
+    />
+  )
 }
 
 function ManifestView({
@@ -177,19 +229,17 @@ function ManifestView({
   }
 
   return (
-    <>
-      <PageHeader
-        title={manifest.name}
-        description={
-          <>
-            {`${language} (${manifest.langCode}) · ${purpose.label} · Version ${String(manifest.version)}, changed `}
-            <LocalTime value={manifest.updatedAt} /> {`by ${personText(manifest.updatedBy)}`}
-          </>
-        }
-        actions={BACK}
-      />
-      <Box sx={{ display: 'grid', gap: 1.5, mb: 2 }}>
-        {editable ? null : <Muted>Contributors have read-only access to manifests.</Muted>}
+    <Panel
+      title={manifest.name}
+      chip={<StatusChip tone={purpose.tone}>{purpose.label}</StatusChip>}
+      details={
+        <>
+          {`${language} (${manifest.langCode}) · Version ${String(manifest.version)} · changed `}
+          <LocalTime value={manifest.updatedAt} /> {`by ${personText(manifest.updatedBy)}`}
+        </>
+      }
+    >
+      <Box sx={{ display: 'grid', gap: 1.5 }}>
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}
         <Notice tone="info" role="note">
           {manifest.purpose === 'language' ? (
@@ -219,10 +269,10 @@ function ManifestView({
       </Box>
       <ManifestGames manifest={manifest} language={language} controls={controls} />
       {editable ? (
-        <Box sx={{ mt: 2 }}>
+        <Box>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />
         </Box>
       ) : null}
-    </>
+    </Panel>
   )
 }

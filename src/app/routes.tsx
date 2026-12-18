@@ -19,7 +19,6 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
-  ManifestPage,
   ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
@@ -88,12 +87,14 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121, every role; changes for editors. The old
-    // curated manifests' redirect to the languages list (spec 023) is gone.
+    // curated manifests' redirect to the languages list (spec 023) is gone. Git Issue 116: one two-panel page is the
+    // parent of both addresses, so choosing a manifest keeps the list; the page shows the selected one itself.
     {
       path: 'manifests',
+      element: <ManifestsPage />,
       children: [
-        { index: true, element: <ManifestsPage /> },
-        { path: ':id', element: <ManifestPage /> },
+        { index: true, element: null },
+        { path: ':id', element: null },
       ],
     },
     { path: 'upload', element: <UploadPage /> },

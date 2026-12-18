@@ -33,7 +33,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 2: User Story 1 - Two panels (P1)
 
-- [ ] T002 [US1] Two-panel page: `ManifestsPage` becomes the parent of `/manifests` (header, grouped
+- [X] T002 [US1] Two-panel page: `ManifestsPage` becomes the parent of `/manifests` (header, grouped
   `ManifestList`, outlet with `reloadList`), the index child "Choose a manifest from the list.", `ManifestPage` a panel
   with an `h2` header (name, purpose chip, language, version, last change); nested routes in `src/app/routes.tsx`;
   one panel at a time below `md`; `model/manifestList.ts`. Tests: `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx`,

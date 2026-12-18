@@ -1,28 +1,30 @@
 import Box from '@mui/material/Box'
+import { useMatch } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { errorMessage, useApi, type GameManifestSummary } from '@/shared/api'
+import { errorMessage, useApi } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
-import { Code, Muted } from '@/shared/ui/layout'
+import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
-import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
-import { SectionCard } from '@/shared/ui/section-card'
-import { StatusChip } from '@/shared/ui/status-chip'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { gamesText, personText, purposeLabel } from '../model/manifestWords'
+import { ManifestList } from './ManifestList'
+import { ManifestPage } from './ManifestPage'
+import { panelSx } from './panel'
 
 /**
- * Git Issue 123 (R-52): every manifest, in the API's order (by language, the language manifest first). Each name opens
- * the manifest; changes happen there.
+ * Git Issue 123 (R-52) and 116 (US1): the Manifests page, two panels as the design draws them. The list (read once, and
+ * again after each change) is on the left; on the right, the manifest of `/manifests/:id`, or a prompt to choose one at
+ * `/manifests`. Below `md` one panel shows at a time. The route is the parent of both addresses, so choosing another
+ * manifest keeps the list as it is.
  */
 export function ManifestsPage() {
   const api = useApi()
   const user = useCurrentUser()
+  const id = useMatch('/manifests/:id')?.params.id ?? null
   const result = useAsync(() => api.gameManifests.list(), [api])
+  const hasManifests = result.status === 'ready' && result.data.length > 0
   return (
     <>
       <PageHeader title="Manifests" description="The games each manifest lists, and the version of each part it pins. A language's manifest is what Publish ships." />
@@ -31,64 +33,41 @@ export function ManifestsPage() {
           <Muted>Contributors have read-only access to manifests.</Muted>
         </Box>
       )}
-      {result.status === 'loading' ? (
-        <LoadState />
-      ) : result.status === 'error' ? (
-        <LoadFailure message={`Couldn't load the manifests: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel="Try again: load the manifests" />
-      ) : result.data.length === 0 ? (
-        <Muted>
-          There are no manifests yet. Each language gets its language manifest when it is added on{' '}
-          <RouterLink to="/languages">Languages</RouterLink>.
-        </Muted>
-      ) : (
-        <ManifestTable manifests={result.data} />
-      )}
+      <Box
+        sx={(theme) => ({
+          display: 'grid',
+          gap: 2,
+          alignItems: 'start',
+          gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 3fr)',
+          [theme.breakpoints.down('md')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+        })}
+      >
+        <Box sx={(theme) => ({ ...panelSx, p: 1.25, [theme.breakpoints.down('md')]: id === null ? {} : { display: 'none' } })}>
+          {result.status === 'loading' ? (
+            <LoadState />
+          ) : result.status === 'error' ? (
+            <LoadFailure message={`Couldn't load the manifests: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel="Try again: load the manifests" />
+          ) : result.data.length === 0 ? (
+            <Box sx={{ p: 1.25 }}>
+              <Muted>
+                There are no manifests yet. Each language gets its language manifest when it is added on{' '}
+                <RouterLink to="/languages">Languages</RouterLink>.
+              </Muted>
+            </Box>
+          ) : (
+            <ManifestList manifests={result.data} />
+          )}
+        </Box>
+        <Box sx={(theme) => ({ minWidth: 0, [theme.breakpoints.down('md')]: id === null ? { display: 'none' } : {} })}>
+          {id !== null ? (
+            <ManifestPage key={id} id={id} onListChanged={result.reload} />
+          ) : hasManifests ? (
+            <Box sx={{ ...panelSx, p: 2.5 }}>
+              <Muted>Choose a manifest from the list.</Muted>
+            </Box>
+          ) : null}
+        </Box>
+      </Box>
     </>
-  )
-}
-
-function ManifestTable({ manifests }: { readonly manifests: readonly GameManifestSummary[] }) {
-  const names = useLanguageNames()
-  const nameOf = (code: string) => languageNameOf(names.status === 'ready' ? names.data : null, code)
-  return (
-    <SectionCard title="All manifests" padding="compact">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Manifest</TableHead>
-            <TableHead>Language</TableHead>
-            <TableHead>Purpose</TableHead>
-            <TableHead>Version</TableHead>
-            <TableHead>Games</TableHead>
-            <TableHead>Last changed</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {manifests.map((m) => {
-            const purpose = purposeLabel(m.purpose)
-            return (
-              <TableRow key={m.id}>
-                <TableCell rowHeader>
-                  <RouterLink to={`/manifests/${encodeURIComponent(m.id)}`} underline="hover">
-                    {m.name}
-                  </RouterLink>
-                </TableCell>
-                <TableCell>
-                  {nameOf(m.langCode)} <Code>{m.langCode}</Code>
-                </TableCell>
-                <TableCell>
-                  <StatusChip tone={purpose.tone}>{purpose.label}</StatusChip>
-                </TableCell>
-                <TableCell>{`v${String(m.version)}`}</TableCell>
-                <TableCell>{gamesText(m)}</TableCell>
-                <TableCell>
-                  <LocalTime value={m.updatedAt} /> by {personText(m.updatedBy)}
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
-    </SectionCard>
   )
 }

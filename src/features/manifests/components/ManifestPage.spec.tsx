@@ -7,9 +7,10 @@ import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { gameManifestJson } from '@/test/contractFixtures'
 import { renderSection } from '@/test/renderSection'
 
-import { ManifestPage } from './ManifestPage'
+import { ManifestsPage } from './ManifestsPage'
 
-const routes = [{ path: '/manifests/:id', element: <ManifestPage /> }]
+/** As `src/app/routes.tsx` has them (Git Issue 116): a manifest is the selected one of the two-panel page. */
+const routes = [{ path: '/manifests', element: <ManifestsPage />, children: [{ index: true, element: null }, { path: ':id', element: null }] }]
 
 /**
  * The contract fixture as the client decodes it (`http/gameManifests.spec.ts`): parts for packs, the icon as a flag.
@@ -29,7 +30,7 @@ function render({ role = 'contributor', get, mock = createMockApi({ signedInAs: 
 }
 
 async function loaded(name = 'Swahili') {
-  await screen.findByRole('heading', { level: 1, name })
+  await screen.findByRole('heading', { level: 2, name })
   await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
 }
 
@@ -43,7 +44,9 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
   it('shows the header: name, language, purpose, version and the last change, and that the next Publish ships it', async () => {
     const { container } = render({ get: () => Promise.resolve(FIXTURE) })
     await loaded()
-    expect(screen.getByText(/Swahili \(sw\) · Language manifest · Version 3, changed/)).toBeInTheDocument()
+    const panel = within(screen.getByRole('region', { name: 'Swahili' }))
+    expect(panel.getByText('Language manifest')).toBeInTheDocument()
+    expect(panel.getByText(/Swahili \(sw\) · Version 3 · changed/)).toBeInTheDocument()
     expect(screen.getByText(/by editor@curiouslearning.org/)).toBeInTheDocument()
     expect(screen.getByText(/language manifest: the next Publish ships its games that ship/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to Publish' })).toHaveAttribute('href', '/publish')
@@ -184,7 +187,7 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move pin' }))
     expect(await screen.findByText('Pin moved to v1')).toBeInTheDocument()
     await waitFor(() => expect(select).toHaveValue('item-001'))
-    expect(screen.getByText(/Version 2, changed/)).toBeInTheDocument()
+    expect(screen.getByText(/Version 2 · changed/)).toBeInTheDocument()
     expect(within(rowOf('Feed The Monster')).getByText('Newer version available: v2')).toBeInTheDocument()
   })
 

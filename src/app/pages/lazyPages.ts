@@ -41,9 +41,8 @@ export const ActivityLibraryPage = lazy(() => loadActivityLibrary().then((m) => 
 export const LanguageAssetsPage = lazy(() => loadRequirements().then((m) => ({ default: m.LanguageAssetsPage })))
 export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementsBuilderPage })))
 export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementVersionsPage })))
-// Git Issue 123: the manifests list and one manifest.
+// Git Issue 123 and 116: the Manifests page, the list and the selected manifest (`/manifests` and `/manifests/:id`).
 export const ManifestsPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestsPage })))
-export const ManifestPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**
