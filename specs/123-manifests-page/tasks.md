@@ -55,7 +55,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 3: User Story 2 - One manifest (P1)
 
-- [ ] T004 [US2] Show a manifest at `/manifests/:id`: header, published line, games table (position, title and key,
+- [X] T004 [US2] Show a manifest at `/manifests/:id`: header, published line, games table (position, title and key,
   Off, parts with pins, not ready, newer version available, ships or problems in words, asset check), the
   cross-check notice, empty, not found, error with "Try again"; `model/manifestWords.ts`. Tests: new
   `ManifestPage.spec.tsx`, `manifestWords.spec.ts`; `a11y.spec.tsx` adds a manifest's address.

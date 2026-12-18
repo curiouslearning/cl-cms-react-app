@@ -81,6 +81,15 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     })
   })
 
+  // Git Issue 123: a manifest's address holds an id the mock makes on its first read, so it is opened from the list.
+  it.each(ROLES)('a manifest, opened from the list, signed in as %s', async (role) => {
+    renderApp({ url: '/manifests', signedInAs: role })
+    await sectionReady('Manifests')
+    await userEvent.click(await screen.findByRole('link', { name: 'English' }))
+    await sectionReady('English')
+    await expectNoViolations()
+  })
+
   it('the navigation drawer on a narrow screen, open, and the sidebar with "Advanced" open (spec 015)', async () => {
     renderApp({ url: '/languages', signedInAs: 'admin' })
     await sectionReady('Languages')

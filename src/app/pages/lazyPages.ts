@@ -43,6 +43,7 @@ export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) =>
 export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementVersionsPage })))
 // Git Issue 123: the manifests list and one manifest.
 export const ManifestsPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestsPage })))
+export const ManifestPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**
