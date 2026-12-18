@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.23 (syllable and sentence references) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.16 (R-01…R-51) · UISPEC v0.18 · TESTSPEC v0.24
+**Status:** v0.24 (Git Issue #143) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.16 (R-01…R-51) · UISPEC v0.18 · TESTSPEC v0.25
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1113,3 +1113,7 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-16 — George Dzavashvili — Users (Git Issue #117): section 23 reads `GET /api/users?status=all`, `AllowedUser` carries `status` and `deactivatedAt` (absent from an older API: active), a deactivated user stays listed with Reactivate, one deactivation or reactivation at a time, and the mock's deactivated users; a reactivation asks for confirmation, resets `addedBy` and `createdAt` and clears `deactivatedAt`; the guard holds until the list has reloaded, a stale row (409, 404) reloads it, and focus returns to the row's action once per change, only if the admin has not moved on.
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): section 20.2 lists the five reference kinds the builder offers, section 20.3 the picker's syllables and sentences, and section 27 the mock following the API's spec 114.
 - 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): section 20.3 says the reference pickers wait for the lists and what the form's note says, and section 27 that the mock's `REFERENCED` and `REFERENCE_TYPES_INVALID` messages are the API's.
+- 2026-12-18 — George Dzavashvili — Section 30 adds `npm run specs:stamp` and `specs:check` (new 30.4: change-log fragments, numbers set at merge, what the script counts), CI's `verify` runs `specs:check` first, and `verify` is the branch's one full run in CI (Git Issues #137 and #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 says the script reads git's index, not the working tree, and that the stamp refuses a document with changes not added (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 states that a document with no fragment keeps its trace targets, which can lag a stamped document's version until its own next stamp (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 30.4 says the stamp also refuses a fragment with edits not added (second review of #143).

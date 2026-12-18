@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.24 (syllable and sentence references) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.16 · DEVSPEC v0.23 · UISPEC v0.18
+**Status:** v0.25 (Git Issue #143) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.16 · DEVSPEC v0.24 · UISPEC v0.18
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -79,19 +79,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1227 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 216 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1229 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 217 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
-| Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 3 | 9 |
+| Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 294 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 299 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 27 | 322 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **250** | **2425** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 156 |
+| **Total** | | **253** | **2495** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 169 |
 
 Checks outside Jest:
 
@@ -195,6 +195,18 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the spec documents' numbers and fast mode (Git Issues #137 and #143, `specs/143-spec-numbers-fast-flow`), in the gate container, 2026-12-18.** `node:22-bookworm-slim`, arm64, `git` installed (`env.README.md` section 5): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) at `6f74872` (T018), all passing:
+
+| Measure | Result |
+|---|---|
+| Lint | 0 warnings, 0 errors |
+| Test suites | 253 passed, 253 total |
+| Tests | 5800 passed, 5800 total |
+| Coverage (floor 80%) | statements 94.51%, branches 87.26%, functions 96.84%, lines 96.23%; `src/build/` 100%, 81.95%, 100%, 100% |
+| Initial JS | 138.40 kB gzip (budget 150 kB) |
+
+At that commit the branch added 56 blocks (81 tests at run time; 63 blocks and 89 tests after the two reviews' fixes, checked in CI): `src/build/specDocs.spec.ts` 29 (47 tests), `specDocsConfig.spec.ts` 5, `specsScript.spec.ts` 21 (28 tests), `src/app/workflows.spec.ts` 1, and removes none. The first run, at `fb4f86d` (T013), failed 2 tests: `src/app/styling.spec.ts` read the " #137" in the headers of `specDocs.ts` and `specDocsConfig.ts` as hex colors; T017 and T018 fixed them.
 
 Gates on syllable and sentence references (Git Issue #114, `specs/114-reference-kinds`), on 2026-12-17, in the gate
 container (`node:22-bookworm-slim`, arm64): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two
@@ -768,3 +780,7 @@ of these checks has a matching R-id.
 - 2026-12-17 — George Dzavashvili — Workflow rules (Git Issue #136): section 6 says the independent review happens on the branch before it is pushed and its pull request opened, runs fast mode's `verify` before the review and again before the push, and calls the pull request from `develop` into `main` a release opened only when a person asks for it, meant once each working day.
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): the counts of the specs it changed (2421 blocks in all, 1224 in features, 321 in the mock), 42 contract fixtures and the snapshot from the API's `develop` at `692e2af`, the R-12 row, and section 7 with the branch's verify run at `1c016f1` (250 suites, 5700 tests).
 - 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): the counts after the review's fixes (2425 blocks in all, 1227 in features, 322 in the mock, 163 `it.each`), the `usages.spec.ts` and section 25 rows, the R-28 row saying the API's tests cover referenced syllables and sentences in an asset set, and section 7 with the verify run at `ffdb859` (250 suites, 5705 tests).
+- 2026-12-18 — George Dzavashvili — Section 3's table is written by `npm run specs:stamp` and checked by `npm run specs:check` in CI (Build layer relabelled, a new `.each` row), sections 2, 4, 5 and 6 say fast mode is the default with the touched folder's own specs and CI the one full run, and sections 11 and 12 add the three spec-documents spec files and `verify`'s new step (Git Issues #137 and #143).
+- 2026-12-18 — George Dzavashvili — Section 6 adds that fast mode, for any change under `src/`, also runs the specs that read the whole source tree (`styling`, `architecture`, `fonts`, `startup` and `indexHtml` in `src/app/`), which a folder's own specs miss (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 3's block pattern reads type arguments nested one level deep and arrow types, so the 8 `it.each<…>(` blocks it missed are counted (review of #143).
+- 2026-12-18 — George Dzavashvili — Section 11 gives the spec-documents spec files' counts after the review of #143 (30, 6 and 25 blocks) and what the new scenarios check.
