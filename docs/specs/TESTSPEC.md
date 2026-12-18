@@ -1,6 +1,6 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.26 (Git Issue #123) · **Last updated:** 2026-12-18
+**Status:** v0.27 (Git Issue #133) · **Last updated:** 2026-12-18
 **Trace targets:** PRD v0.17 · DEVSPEC v0.25 · UISPEC v0.19
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
@@ -58,6 +58,28 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | `parseWorkflowYaml()` (`src/test/workflowYaml.ts`) | A strict reader for the block-YAML subset the workflows use; throws on anything else |
 | `createMockApi()` with `MockControls` (`src/shared/api/mock/createMockApi.ts`) | The mock CMS API, seeded, with failure controls (fail next call, offline, expire session, provider) |
 | Feature-local hosts | `src/features/graphemes/components/testHosts.tsx` |
+
+### 2.2 Where a new test belongs
+
+Each rule is tested once, at the lowest layer that can prove it (Git Issue curiouslearning/cl-cms-express-api#133,
+decided in #80). This is about new tests; existing ones are not removed for it, and the only test of a behaviour is never
+removed. Coverage figures are not used to choose what to cut.
+
+| The rule is about | It is proved in | Not repeated in |
+|---|---|---|
+| A pure rule (a choice, a count, a wording) | the `model/` spec, through inputs and outputs | the component and page specs |
+| What one component shows and does | that component's own spec | the page specs that use it |
+| What a page wires together (its data, its parts, success and failure of its calls) | the page's spec, one case per outcome | the cases of the parts |
+| Accessibility of a whole page | the accessibility suite (`src/app/a11y.spec.tsx`) | each page's spec |
+
+A dialog keeps its own axe check in its spec (constitution Principle VI), and a new page is added to the URL list in
+`src/app/a11y.spec.tsx` (section 8); the last row is about a page's own spec, not about a dialog.
+
+Example, `manifests`: which versions a pin offers (the engine's, newest first, and no other engine's) is
+`pinVersions.spec.ts`, once. `ManifestPage.spec.tsx` checks that the pin choice appears, the confirm dialog and the
+request sent; it does not repeat each filtering case. Its existing assertion of the option order (newest first)
+predates this rule and stays. The same rule asserted in the model spec, the component spec and the page spec is what
+this section stops.
 
 ## 3. Test inventory by layer
 
@@ -803,3 +825,4 @@ of these checks has a matching R-id.
 - 2026-12-18 — George Dzavashvili — Section 3's block pattern reads type arguments nested one level deep and arrow types, so the 8 `it.each<…>(` blocks it missed are counted (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 11 gives the spec-documents spec files' counts after the review of #143 (30, 6 and 25 blocks) and what the new scenarios check.
 - 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new §31.2 for the `manifests` feature (44 blocks), `http/gameManifests.spec.ts` (9) and the mock's `gameManifests.spec.ts` (8), `InventoryPage.spec.tsx`'s pinned-version refusal, `a11y.spec.tsx` with Manifests and a manifest, `App.spec.tsx` without the old redirect's two cases, the contract snapshot from the API at `820e29a` with 44 fixtures, and R-52, R-53 and R-19 in §32.
+- 2026-12-18 — George Dzavashvili — Section 2.2 says where a new test belongs: each rule is tested once, at the lowest layer that can prove it (Git Issue curiouslearning/cl-cms-express-api#133).
