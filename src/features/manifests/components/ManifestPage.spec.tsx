@@ -230,6 +230,44 @@ describe('ManifestPage: moving a pin (Git Issue 123, US3)', () => {
     await waitFor(() => expect(reads).toBe(2))
   })
 
+  it('does not start another change while the manifest is read again after MANIFEST_CHANGED', async () => {
+    let reads = 0
+    let pins = 0
+    let finishRead: () => void = () => undefined
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            if (reads === 1) return m.api.gameManifests.get(id)
+            return new Promise((resolve) => {
+              finishRead = () => resolve(m.api.gameManifests.get(id))
+            })
+          },
+          pin: () => {
+            pins += 1
+            return Promise.reject(new ApiError('The manifest changed.', 409, { code: 'MANIFEST_CHANGED', details: { version: 2 } }))
+          },
+        },
+      },
+    }))
+    const select = await engineSelect()
+    await userEvent.selectOptions(select, 'item-001')
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Move pin' }))
+    expect(await screen.findByText('Someone else changed this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+    expect(select).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.selectOptions(select, 'item-001')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(pins).toBe(1)
+    finishRead()
+    await waitFor(() => expect(select).not.toHaveAttribute('aria-disabled'))
+  })
+
   it('shows the pins as text and a "Try again" when the versions fail to load', async () => {
     let calls = 0
     await renderEnglish('user', (m) => ({

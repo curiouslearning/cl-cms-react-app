@@ -109,7 +109,8 @@ function ManifestView({
     } catch (error) {
       if (error instanceof ApiError && error.code === 'MANIFEST_CHANGED') {
         toast.show(CHANGED, 'error')
-        void reload()
+        // Busy until the new copy is in, so no change is made against the old one.
+        await reload()
       } else if (error instanceof ApiError && error.code === 'PACK_NOT_READY') {
         // The versions list can't tell which packs are stored, so one that isn't is offered and refused here.
         toast.show(`Couldn't ${what}: that version's files are not stored yet. Nothing was changed.`, 'error')

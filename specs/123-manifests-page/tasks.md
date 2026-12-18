@@ -100,3 +100,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T017 Fix T005: versions whose pack is not stored yet are offered and the API refuses them (422 `PACK_NOT_READY`)
   after the confirm. Show a specific plain message for that code, keep the pin unchanged, and state the limit in the
   UISPEC. Tests: `ManifestPage.spec.tsx`.
+- [X] T018 Fix T005: on `MANIFEST_CHANGED`, `await reload()` inside the catch so the controls stay busy until the new
+  copy is in. Tests: `ManifestPage.spec.tsx`.
