@@ -1304,7 +1304,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
   for each role, the
   editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.

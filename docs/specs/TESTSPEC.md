@@ -33,10 +33,10 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | Test files | `**/*.spec.ts` and `**/*.spec.tsx` under `src/` only (`roots: ['<rootDir>/src']`); placed next to the file they test | `jest.config.js` |
 | DOM | jsdom via a custom environment that adds Node's `fetch`, `Request`, `Response`, `Headers`, `AbortController`, `AbortSignal`, `ReadableStream`, `TextEncoder`/`TextDecoder` and `structuredClone`, and patches two lines of nwsapi for speed (throws if nwsapi changes) | `src/test/jsdom-environment.cjs` (its own spec: `src/test/jsdom-environment.spec.tsx`) |
 | Setup | `@testing-library/jest-dom` matchers; `jest-axe`'s `toHaveNoViolations`; Testing Library `asyncUtilTimeout` 5 s | `src/test/setup.ts` |
-| Timeouts and workers | `testTimeout` 15 s; `maxWorkers: 2` when `CI=true`; `TZ=UTC` set for every run | `jest.config.js` |
+| Timeouts and workers | `testTimeout` 15 s; `maxWorkers` four (no more than the CPUs) on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run | `jest.config.js` |
 | Module mapping | `@/` → `src/`; `@rjsf/*` loaded from their ES build (transformed); images → `src/test/file-stub.ts` | `jest.config.js` |
 | UI driving | React Testing Library 16, `@testing-library/user-event` 14, queries by role and label | each spec |
-| Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx` and per-page specs |
+| Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx`, `src/app/a11y.<role>.spec.tsx` and per-page specs |
 | Type check | `tsc -b`; tests are type-checked through `tsconfig.test.json` (types `vite/client`, `jest`, `node`) | `tsconfig*.json` |
 | Lint | oxlint with plugins react, typescript, oxc; `react/rules-of-hooks` is an error, `react/only-export-components` a warning | `.oxlintrc.json` |
 | Spec documents' numbers | `scripts/specs.mjs` (Node type stripping) running `src/build/specDocs.ts` with `src/build/specDocsConfig.ts`; needs `git` (section 3) | `npm run specs:stamp`, `npm run specs:check` |
@@ -343,9 +343,9 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` (25 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
+`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 134 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 56 in `a11y.spec.tsx`).
 
-- Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
+- Every section for each role (one of the role files) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
   content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
   the activity library with a language tier picked and with a language that has no versions of a game (its check),

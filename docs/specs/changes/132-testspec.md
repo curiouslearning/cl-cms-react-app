@@ -1,0 +1,1 @@
+- George Dzavashvili — Faster web CI (Git Issue #132): Jest runs four workers on a GitHub runner (two for the local gate run), and the accessibility suite is split into one file per role, `a11y.contributor`, `a11y.user` and `a11y.admin` specs with the role-independent checks left in `a11y.spec.tsx`, the same 134 tests.
