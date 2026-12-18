@@ -93,6 +93,7 @@ result in its commit body.
 - [X] T022 Review L3: scenarios for a document with no fragment whose Last updated or change log alone was edited by hand on a branch with fragments; `AGENTS.md` says what `--base` refuses and so what an old-rule branch does.
 - [X] T023 Review L4: DEVSPEC 30.4 (fragment) and `docs/specs/changes/README.md` state that a document the stamp does not touch keeps trace targets that can lag; the stamp is not widened.
 - [X] T024 Fix T003 (review L5): the entry drops only Node's type-stripping ExperimentalWarning (matched by its message; it has no code), importing the modules after the filter; every other warning still prints.
+- [X] T025 TESTSPEC section 11 (fragment): the three spec-documents spec files' counts and checks after T020 to T024.
 
 ## Dependencies
 
