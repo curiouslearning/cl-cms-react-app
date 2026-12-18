@@ -109,3 +109,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   `ManifestPage.spec.tsx`.
 - [X] T021 Fix T004: a pinned version that no longer exists shows "Pinned version is gone", not "Nothing pinned", in the
   pin text and the select (`pinIsGone` in `manifestWords.ts`); UISPEC S37 wording. Tests: `ManifestPage.spec.tsx`.
+- [X] T022 TESTSPEC: `ManifestPage.spec.tsx` 28 blocks and §31.2's 44, with what the review fixes (T016 to T021) check;
+  fragment `123-testspec.md`.
