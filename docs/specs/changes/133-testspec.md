@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 2.2 says where a new test belongs: each rule is tested once, at the lowest layer that can prove it (Git Issue curiouslearning/cl-cms-express-api#133).
