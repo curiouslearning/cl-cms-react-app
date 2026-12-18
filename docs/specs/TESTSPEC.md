@@ -343,13 +343,14 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` (24 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
+`src/app/a11y.spec.tsx` (25 blocks; expands to well over 100 tests): axe on the whole app via `renderApp()`.
 
 - Every section for each role (`contributor`, `user`, `admin`; `describe.each`) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
   content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
   the activity library with a language tier picked and with a language that has no versions of a game (its check),
-  a game's Requirement versions, and Home at `/` (24 URLs).
+  a game's Requirement versions, Home at `/` and Manifests (25 URLs); and a manifest, opened from the Manifests list
+  (its id is made by the mock on first read), for each role (Git Issue #123).
 - Editor forms (language new and edit, app new and edit, schema builder, the requirements editor on a book's list,
   new content), not-authorized screens for six role and URL pairs (the requirements editor for a user among them), not-found, sign-in (role picker and Google, in each state, including "not allowed"),
   server unavailable, route error screens (section and page variant, crash and chunk failure).
@@ -364,19 +365,19 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/app/App.spec.tsx` | 47 | Shell and routing, old `/manifests` links redirected, server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
+| `src/app/App.spec.tsx` | 46 | Shell and routing, `/manifests` opening the Manifests page (Git Issue #123; the old redirect's two cases removed), server unavailable vs signed out, keyboard-only main flows, and whole-app flows over HTTP with `fakeFetch` (session, uploads and refusals) |
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google; the default page is Home at `/`), a late 401 from a previous session |
 | `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
-| `src/app/layout/SideNav.spec.tsx` | 20 | Menu groups and items per role; Home first with no group label, current only at `/` (Git Issue #111); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
+| `src/app/layout/SideNav.spec.tsx` | 20 | Menu groups and items per role (the Release group: Manifests then Publish); Home first with no group label, current only at `/` (Git Issue #111); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
 | `src/app/layout/NavDrawer.spec.tsx` | 13 | Narrow-screen drawer on the paper colour, widening, skip link |
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
 | `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
-| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail; `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
+| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests"); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
 | `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
@@ -425,7 +426,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 42 fixtures, among them `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson`, `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -433,8 +434,9 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-`develop` at `692e2af` (Git Issue #114: the five reference kinds in `OutdatedReference` and usages; it also carries
-the schemas of Git Issue #121), whose `Error` enum lists every code the API sends, so the error fixtures
+`develop` at `820e29a` (Git Issue #123 took it there; it carries Git Issue #114's five reference kinds and Git Issue
+#121's game manifest schemas). `GameManifestEntry`'s problem items declare only `code`, so `gameManifestJson` has no
+`pinned-version-missing` problem; `http/gameManifests.spec.ts` reads one with its `kind` and `itemId`. Its `Error` enum lists every code the API sends, so the error fixtures
 (`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
 
 | File (`src/shared/api/`) | Blocks | R-ids |
@@ -454,6 +456,7 @@ the schemas of Git Issue #121), whose `Error` enum lists every code the API send
 | `http/revisions.spec.ts` | 17 | R-32 to R-34 |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
+| `http/gameManifests.spec.ts` | 9 | R-52, R-53 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code) |
 | `http/home.spec.ts` | 5 | R-51 (the summary field for field, an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
@@ -472,6 +475,7 @@ references, versions). They test the mock, not the API.
 | `requirements.spec.ts` (5) | R-28; R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
+| `gameManifests.spec.ts` (8) | R-52, R-53, R-19 (one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -493,7 +497,7 @@ references, versions). They test the mock, not the API.
 | `components/SessionProvider.spec.tsx` | 14 | Session check, expiry, sign-out |
 | `components/guards.spec.tsx` | 10 | `RequireSession`, `RedirectIfSignedIn`, `RequireRole` |
 | `components/ServerUnavailable.spec.tsx` | 6 | Server-unavailable screen (R-46) |
-| `model/permissions.spec.ts` | 11 | Role permissions, the Release group holds only Publish, navigation groups, role names (R-02) |
+| `model/permissions.spec.ts` | 11 | Role permissions, the Release group holds Manifests then Publish (Git Issue #123), navigation groups, role names (R-02) |
 | `model/outage.spec.ts` | 4 | Why the session check failed, in plain words |
 | `model/sessionInfo.spec.ts` | 3 | `readSessionInfo` |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
@@ -553,7 +557,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 28 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "goes live on next Publish", offline switch, delete a version with a second confirmation when live (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 29 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "goes live on next Publish", offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
@@ -633,7 +637,7 @@ its individual rule fields have no case of their own. The Asset requirements pag
 
 ## 30. Feature `manifests` (R-36, old model) [auto]
 
-Removed by spec 044 with the feature (42 blocks); `src/app/App.spec.tsx` still checks the `/manifests` redirect.
+Removed by spec 044 with the feature (42 blocks). The new `manifests` feature of R-52 and R-53 is §31.2.
 
 ## 31. Feature `ui-text` (R-47, R-48, R-49) [auto]
 
@@ -654,6 +658,18 @@ The page is also in `a11y.spec.tsx` (all roles), `navLabels.spec.tsx`, `breadcru
 
 The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
 `breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`.
+
+### 31.2 Feature `manifests` (R-52, R-53) [auto]
+
+| File (`src/features/manifests/`) | Blocks | Checks |
+|---|---|---|
+| `components/ManifestsPage.spec.tsx` | 5 | Every manifest with its language, purpose, version, games and last change, each name a link; the failure with "Try again"; no manifests; contributors' read-only line and none for editors; axe (R-52, R-02, R-46) |
+| `components/ManifestPage.spec.tsx` | 20 | The header and the published note (a study manifest not published); each game's position, pins, newer version, shipping state, problems (a gone pin, an unknown code) and check; the cross-check notice and its link; no games; an unknown id; the failure with "Try again"; the mock's English manifest. An editor moves a pin (versions newest first, confirm, the answer shown), cancels, gets a refusal, a `MANIFEST_CHANGED` (read again), versions that fail to load; adds a game and sees none left; removes a game after a destructive confirm, or cancels. Contributors get no control. axe on the page and both confirmations (R-53, R-02, R-46) |
+| `model/manifestWords.spec.ts` | 8 | Purposes, games counts, "the CMS", part names, every problem's words and an unknown code, shipping and check chips, the cross-check count and sentence (R-52, R-53) |
+| `model/pinVersions.spec.ts` | 3 | The versions a part may pin: same engine, same book, the manifest's language, newest first (R-53) |
+
+The pages are also in `a11y.spec.tsx` (all roles), `App.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
+`permissions.spec.ts` and `SideNav.spec.tsx`.
 
 ## 32. Requirement coverage
 
@@ -679,7 +695,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-16 | `ReserveCards.spec.tsx`, `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx`, `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx` |
-| R-19 | `InventoryPage` (notes, delete one version, second confirmation), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
+| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
@@ -696,7 +712,7 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-33 | `PublishHistory.spec.tsx` (preview), `previewWords.spec.ts` |
 | R-34 | `PublishHistory.spec.tsx` (history, rollback), `rollbackOutcome.spec.ts` |
 | R-35 | Not served (spec 044) |
-| R-36 | Not served (spec 044); old `/manifests` links redirect (`App.spec.tsx`) |
+| R-36 | Not served (spec 044); `/manifests` is now R-52's page |
 | R-37 | Not served (spec 044) |
 | R-38 | `TokensPage.spec.tsx` (tokens only; the MCP server is API-side) |
 | R-39, R-40 | Not served |
@@ -709,6 +725,8 @@ The page is also in `a11y.spec.tsx` (all roles), `App.spec.tsx` and `signInLandi
 | R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
 | R-50 | Not served (content copy is API only) |
+| R-52 | `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx` (the header), `model/manifestWords.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.spec.tsx`, `App.spec.tsx`. Creating, renaming, describing and deleting a manifest: no web screen, not automated |
+| R-53 | `ManifestPage.spec.tsx`, `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted). On or off, retitle and reorder: no web screen, not automated |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
