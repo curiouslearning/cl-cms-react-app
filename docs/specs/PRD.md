@@ -81,8 +81,8 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-48 | UI text review (draft, out of date, approved) and audit | `ui-text` |
 | R-49 | A language's UI text file for the app, to download | `ui-text` |
 | R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
-| R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change | `manifests` |
-| R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin | `manifests`; `inventory` (a pinned version can't be deleted) |
+| R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change; create, rename, describe, delete | `manifests` |
+| R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (a pinned version can't be deleted) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -96,11 +96,13 @@ Notes on what is partly built in the web app, as found while writing these specs
   the requirements screens (`requirements`), kept as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15).
 - R-51: the Home page (Git Issue #111) shows the API's summary read only; the "manifest failing its cross-check" row
   is not built: the Manifests page (Git Issue #123) shows each manifest's cross-check, but Home does not yet.
-- R-52: the Manifests page (Git Issue #123) lists and shows manifests for every role; creating, renaming, describing
-  and deleting a manifest are not built in the web app (the API has them).
-- R-53: editors add and remove games and move a pin there; switching a game on or off, retitling and reordering are
-  not built in the web app (the API has them). Content versions names the manifests that pin a version it can't
-  delete (R-19).
+- R-52: the Manifests page (Git Issues #123 and #116) lists the manifests, grouped, beside the selected one, for every
+  role; editors create study, pilot and other manifests, rename and describe any, and delete all but a language
+  manifest. Manifest states and promote (#122) are not built.
+- R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
+  shows the language library assets the language's visible apps need and what the manifest's games are short of (from
+  the language's asset set; a per-manifest set and a download size need an API change). Content versions names the
+  manifests that pin a version it can't delete (R-19).
 
 ## 5. Requirements with no web part
 
