@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.16 (R-23, R-24, syllable and sentence references) · **Last updated:** 2026-12-17
-**Trace targets:** DEVSPEC v0.23 · UISPEC v0.18 · TESTSPEC v0.24
+**Status:** v0.17 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** DEVSPEC v0.25 · UISPEC v0.19 · TESTSPEC v0.26
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -163,3 +163,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-16 — George Dzavashvili — R-51 (the Home page, Git Issue #111) delivered by the new `home` feature; R-50 (content copy, API only) listed with the requirements that have no web part; trace targets DEVSPEC v0.20, UISPEC v0.15 and TESTSPEC v0.20.
 - 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
 - 2026-12-17 — George Dzavashvili — R-12, R-23 and R-24 (Git Issue #114, F9): reference fields may point at syllables and sentences, the content form picks them and their usages block deletes; trace targets DEVSPEC v0.23, UISPEC v0.18 and TESTSPEC v0.24.
+- 2026-12-18 — George Dzavashvili — R-52 and R-53 (manifests, Git Issue #123) delivered by the new `manifests` feature, partly, with `inventory` naming the manifests that pin a version it can't delete, and `/manifests` no longer redirects to the languages list.

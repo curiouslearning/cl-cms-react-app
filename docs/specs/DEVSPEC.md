@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.24 (Git Issue #143) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.16 (R-01…R-51) · UISPEC v0.18 · TESTSPEC v0.25
+**Status:** v0.25 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.17 (R-01…R-51) · UISPEC v0.19 · TESTSPEC v0.26
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1160,3 +1160,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-18 — George Dzavashvili — Section 30.4 says the script reads git's index, not the working tree, and that the stamp refuses a document with changes not added (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 30.4 states that a document with no fragment keeps its trace targets, which can lag a stamped document's version until its own next stamp (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 30.4 says the stamp also refuses a fragment with edits not added (second review of #143).
+- 2026-12-18 — George Dzavashvili — The new `manifests` feature (Git Issue #123): section 7.4 for the Manifests list and a manifest's page with its pin, add and remove writes, the `/manifests` routes in place of the redirect, Manifests in the Release group, the `gameManifests` client namespace and its mock, the contract snapshot from the API at `820e29a`, and the inventory's `VERSION_IS_PINNED` toast.

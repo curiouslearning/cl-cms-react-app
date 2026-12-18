@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.25 (Git Issue #143) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.16 · DEVSPEC v0.24 · UISPEC v0.18
+**Status:** v0.26 (Git Issue #123) · **Last updated:** 2026-12-18
+**Trace targets:** PRD v0.17 · DEVSPEC v0.25 · UISPEC v0.19
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -79,19 +79,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 116 | 1229 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 120 | 1274 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 20 | 217 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 28 | 299 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 308 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 27 | 322 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 330 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **253** | **2495** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 169 |
+| **Total** | | **259** | **2557** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 170 |
 
 Checks outside Jest:
 
@@ -802,3 +802,4 @@ of these checks has a matching R-id.
 - 2026-12-18 — George Dzavashvili — Section 6 adds that fast mode, for any change under `src/`, also runs the specs that read the whole source tree (`styling`, `architecture`, `fonts`, `startup` and `indexHtml` in `src/app/`), which a folder's own specs miss (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 3's block pattern reads type arguments nested one level deep and arrow types, so the 8 `it.each<…>(` blocks it missed are counted (review of #143).
 - 2026-12-18 — George Dzavashvili — Section 11 gives the spec-documents spec files' counts after the review of #143 (30, 6 and 25 blocks) and what the new scenarios check.
+- 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new §31.2 for the `manifests` feature (44 blocks), `http/gameManifests.spec.ts` (9) and the mock's `gameManifests.spec.ts` (8), `InventoryPage.spec.tsx`'s pinned-version refusal, `a11y.spec.tsx` with Manifests and a manifest, `App.spec.tsx` without the old redirect's two cases, the contract snapshot from the API at `820e29a` with 44 fixtures, and R-52, R-53 and R-19 in §32.
