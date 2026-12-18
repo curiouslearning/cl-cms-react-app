@@ -55,7 +55,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 5: User Story 4 - Assets (P2)
 
-- [ ] T009 [US4] "Language library assets delivered" card: `model/deliveredAssets.ts` and `LanguageAssetsCard.tsx`,
+- [X] T009 [US4] "Language library assets delivered" card: `model/deliveredAssets.ts` and `LanguageAssetsCard.tsx`,
   counts by type, what is missing for the manifest's games, the games not checked, failure with "Try again" (FR-011).
 
 ## Phase 6: Living documents and wrap-up

@@ -21,6 +21,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
+import { LanguageAssetsCard } from './LanguageAssetsCard'
 import { DetailsDialog, GameTitleDialog } from './ManifestDialogs'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
 import { panelSx } from './panel'
@@ -394,6 +395,7 @@ function ManifestView({
       <Box ref={gamesRef}>
         <ManifestGames manifest={manifest} controls={controls} />
       </Box>
+      <LanguageAssetsCard manifest={manifest} language={language} />
       {editable ? (
         <Box>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />

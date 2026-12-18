@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError, type GameManifest, type Role } from '@/shared/api'
+import { ApiError, type GameManifest, type LanguageAssets, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { gameManifestJson } from '@/test/contractFixtures'
 import { renderSection } from '@/test/renderSection'
@@ -616,5 +616,76 @@ describe('ManifestPage: reordering games (Git Issue 116, US3)', () => {
   it('offers contributors no move', async () => {
     await renderEnglish('contributor')
     expect(screen.queryByRole('button', { name: /^Move / })).not.toBeInTheDocument()
+  })
+})
+
+describe('ManifestPage: language library assets delivered (Git Issue 116, US4)', () => {
+  const ASSETS: LanguageAssets = {
+    langCode: 'sw',
+    published: true,
+    assets: [
+      { key: 'sw.grapheme.a', type: 'grapheme', size: 10 },
+      { key: 'sw.word.paka', type: 'word', size: 5 },
+      { key: 'sw.word.mbwa', type: 'word', size: 5 },
+    ],
+    estimate: { bytes: 20, unknownSizes: 0, note: 'Library assets only.' },
+    apps: [
+      {
+        appId: 'wg::sw',
+        engine: 'wg',
+        book: null,
+        title: 'Word Garden',
+        status: 'blocking',
+        message: null,
+        rules: [{ key: 'w', label: 'Words with audio', assetType: 'word', needed: 10, matching: 2, passing: 2, short: 8, status: 'blocking', note: null, failing: [] }],
+      },
+    ],
+  }
+
+  function renderWithAssets(languageAssets: () => Promise<LanguageAssets>) {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const staged = {
+      ...mock,
+      api: {
+        ...mock.api,
+        gameManifests: { ...mock.api.gameManifests, get: () => Promise.resolve(FIXTURE) },
+        requirements: { ...mock.api.requirements, languageAssets },
+      },
+    }
+    return renderSection(routes, { url: `/manifests/${FIXTURE.id}`, role: 'contributor', mock: staged })
+  }
+
+  const card = () => within(screen.getByRole('region', { name: 'Language library assets delivered' }))
+
+  it("counts the language's asset set by type and says what this manifest's games are short of", async () => {
+    const { container } = renderWithAssets(() => Promise.resolve(ASSETS))
+    await loaded()
+    await waitFor(() => expect(card().getByText('Letters')).toBeInTheDocument())
+    expect(card().getByRole('list', { name: 'Library items by type' })).toHaveTextContent('Letters1Words2')
+    expect(card().getByText(/the library items Swahili’s visible apps need/)).toBeInTheDocument()
+    expect(card().getByRole('list', { name: 'What is missing' })).toHaveTextContent('Word Garden: Words with audio — 8 short (2 of 10 words)')
+    expect(card().getByText('1 game of this manifest is not checked here (switched off or not on the language’s app list).')).toBeInTheDocument()
+    expect(card().queryByText(/download/i)).not.toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says when nothing is missing for the games checked', async () => {
+    renderWithAssets(() => Promise.resolve({ ...ASSETS, apps: [] , assets: [] }))
+    await loaded()
+    expect(await card().findByText('Nothing is missing for the games checked.')).toBeInTheDocument()
+    expect(card().getByText('Swahili’s asset set has no library items yet.')).toBeInTheDocument()
+  })
+
+  it('shows the reason with "Try again" when the asset set fails, and keeps the games', async () => {
+    let calls = 0
+    renderWithAssets(() => {
+      calls += 1
+      return calls === 1 ? Promise.reject(new ApiError('Boom', 500)) : Promise.resolve(ASSETS)
+    })
+    await loaded()
+    expect(await card().findByText("Couldn't load the language's assets: Boom")).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Word Garden/ })).toBeInTheDocument()
+    await userEvent.click(card().getByRole('button', { name: "Try again: load the language's assets" }))
+    expect(await card().findByText('Letters')).toBeInTheDocument()
   })
 })
