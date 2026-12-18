@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -238,6 +238,38 @@ function ManifestView({
     setRetitling(null)
   }
 
+  // After a move, focus stays on the moved game: the same button, or the other one when the game reached an end.
+  const gamesRef = useRef<HTMLDivElement>(null)
+  const focusAfterMove = useRef<readonly string[] | null>(null)
+  useEffect(() => {
+    const labels = focusAfterMove.current
+    if (!labels || !gamesRef.current) return
+    focusAfterMove.current = null
+    const buttons = Array.from(gamesRef.current.querySelectorAll('button'))
+    for (const label of labels) {
+      const button = buttons.find((b) => b.getAttribute('aria-label') === label)
+      if (button) {
+        button.focus()
+        return
+      }
+    }
+  }, [manifest])
+  const moveGame = async (entry: GameManifestEntry, direction: 'up' | 'down') => {
+    const keys = manifest.entries.map((e) => e.appKey)
+    const from = keys.indexOf(entry.appKey)
+    const to = direction === 'up' ? from - 1 : from + 1
+    const other = keys[to]
+    if (from < 0 || other === undefined) return
+    keys[to] = entry.appKey
+    keys[from] = other
+    // Set before the write, so the render of its answer finds it.
+    focusAfterMove.current = [`Move ${entry.title} ${direction}`, `Move ${entry.title} ${direction === 'up' ? 'down' : 'up'}`]
+    const ok = await write(`move ${entry.title} ${direction}`, `${entry.title} moved ${direction}`, (expectedVersion) =>
+      api.gameManifests.order(manifest.id, keys, expectedVersion),
+    )
+    if (!ok) focusAfterMove.current = null
+  }
+
   const addGame = (game: AvailableGame) =>
     write('add the game', 'Game added', (expectedVersion) => api.gameManifests.addEntry(manifest.id, game.appKey, expectedVersion))
 
@@ -269,6 +301,16 @@ function ManifestView({
     actions: editable
       ? (entry) => (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+            {entry.position > 1 ? (
+              <Button variant="outline" size="sm" aria-label={`Move ${entry.title} up`} aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'up')}>
+                Move up
+              </Button>
+            ) : null}
+            {entry.position < manifest.entries.length ? (
+              <Button variant="outline" size="sm" aria-label={`Move ${entry.title} down`} aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'down')}>
+                Move down
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               size="sm"
@@ -349,7 +391,9 @@ function ManifestView({
           />
         ) : null}
       </Box>
-      <ManifestGames manifest={manifest} controls={controls} />
+      <Box ref={gamesRef}>
+        <ManifestGames manifest={manifest} controls={controls} />
+      </Box>
       {editable ? (
         <Box>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />

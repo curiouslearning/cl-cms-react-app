@@ -592,3 +592,29 @@ describe('ManifestPage: retitling a game (Git Issue 116, US3)', () => {
     expect(screen.queryByRole('button', { name: /^Rename / })).not.toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: reordering games (Git Issue 116, US3)', () => {
+  const titles = () => within(screen.getByRole('table')).getAllByRole('rowheader').map((h) => within(h).getAllByText(/./)[0]?.textContent)
+
+  it('lets an editor move a game up and down, keeping focus on the moved game', async () => {
+    await renderEnglish('user')
+    const [first, second] = titles()
+    if (!first || !second) throw new Error('two games')
+    expect(screen.queryByRole('button', { name: `Move ${first} up` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Move ${titles().at(-1) ?? ''} down` })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: `Move ${second} up` }))
+    expect(await screen.findByText(`${second} moved up`)).toBeInTheDocument()
+    await waitFor(() => expect(titles().slice(0, 2)).toEqual([second, first]))
+    expect(screen.getByText(/Version 2 · changed/)).toBeInTheDocument()
+    // First now: its up button is gone, so focus goes to its down button.
+    await waitFor(() => expect(screen.getByRole('button', { name: `Move ${second} down` })).toHaveFocus())
+    await userEvent.click(screen.getByRole('button', { name: `Move ${second} down` }))
+    await waitFor(() => expect(titles().slice(0, 2)).toEqual([first, second]))
+    await waitFor(() => expect(screen.getByRole('button', { name: `Move ${second} down` })).toHaveFocus())
+  })
+
+  it('offers contributors no move', async () => {
+    await renderEnglish('contributor')
+    expect(screen.queryByRole('button', { name: /^Move / })).not.toBeInTheDocument()
+  })
+})
