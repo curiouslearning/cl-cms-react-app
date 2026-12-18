@@ -11,8 +11,17 @@ import { spawnSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { SpecDocsError, check, stamp } from '../src/build/specDocs.ts'
-import { GIT_MISSING, NOT_A_REPOSITORY, specDocsConfig } from '../src/build/specDocsConfig.ts'
+// Node 22 and 24 print an ExperimentalWarning when they strip the types of the two modules below. Drop that one
+// warning (it has no code to name), and only it: every other warning still prints. The modules are imported after the
+// filter is in place.
+const emitWarning = process.emitWarning
+process.emitWarning = (warning, ...rest) => {
+  const text = typeof warning === 'string' ? warning : warning.message
+  if (text.startsWith('Type Stripping is an experimental feature')) return
+  emitWarning.call(process, warning, ...rest)
+}
+const { SpecDocsError, check, stamp } = await import('../src/build/specDocs.ts')
+const { GIT_MISSING, NOT_A_REPOSITORY, specDocsConfig } = await import('../src/build/specDocsConfig.ts')
 
 const USAGE =
   'usage: npm run specs:stamp -- [--dry-run] [--all] [--date YYYY-MM-DD] | npm run specs:check -- [--base <git ref>] [--require-stamped]'

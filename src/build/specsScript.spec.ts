@@ -152,6 +152,15 @@ describe('npm run specs:stamp and specs:check (scripts/specs.mjs, Git Issue #137
     expect(scripts['specs:check']).toBe('node scripts/specs.mjs check')
   })
 
+  it("prints no type-stripping warning, and keeps Node's other warnings (review L5)", () => {
+    commit('develop')
+    const run = specs('check')
+    expect(run).toEqual({ status: 0, output: 'spec documents: ok\n' })
+    const entry = readFileSync(ENTRY, 'utf8')
+    expect(entry).toContain("startsWith('Type Stripping is an experimental feature')")
+    expect(entry).not.toMatch(/disable-warning|removeAllListeners\('warning'\)/)
+  })
+
   it.each(['', 'frobnicate', 'stamp --date', 'check --base', 'check --dry-run', 'stamp --require-stamped', 'check --all'])(
     'refuses the arguments %j with its usage',
     (args) => {
