@@ -213,7 +213,7 @@ function ManifestView({
           />
         ) : null}
       </Box>
-      <ManifestGames manifest={manifest} controls={controls} />
+      <ManifestGames manifest={manifest} language={language} controls={controls} />
       {editable ? (
         <Box sx={{ mt: 2 }}>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />

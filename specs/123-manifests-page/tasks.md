@@ -91,3 +91,9 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T013 TESTSPEC: the new specs and their per-section counts; fragment `123-testspec.md`.
 - [X] T014 CHANGELOG under Unreleased.
 - [X] T015 `test-plan.md` from the template.
+
+## Phase 9: Review fixes
+
+- [X] T016 Fix T004: a switched-off game shows only "Off". Add a muted line under the chip saying the game is switched
+  off and can't be switched on from this page yet, with a link to the language's app list for a language manifest;
+  UISPEC S37 wording. Tests: `ManifestPage.spec.tsx`.

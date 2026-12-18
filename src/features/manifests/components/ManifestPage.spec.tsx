@@ -72,6 +72,23 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(fox.getByText('Short')).toBeInTheDocument()
   })
 
+  it("says a switched-off game can't be switched on here, and links a language manifest to the language's app list", async () => {
+    render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    const fox = within(rowOf('Mbweha'))
+    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
+    expect(fox.getByRole('link', { name: 'Swahili’s app list' })).toHaveAttribute('href', '/languages/sw')
+    expect(within(rowOf('Word Garden')).queryByText(/switched off/)).not.toBeInTheDocument()
+  })
+
+  it('says it too for a study manifest, with no link to a language', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
+    await loaded('Swahili study')
+    const fox = within(rowOf('Mbweha'))
+    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
+    expect(fox.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('says why a game does not ship, a gone pin included', async () => {
     const [, fox] = FIXTURE.entries
     if (!fox) throw new Error('two games')

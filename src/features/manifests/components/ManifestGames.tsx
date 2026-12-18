@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 
 import type { GameManifest, GameManifestEntry, ManifestPart } from '@/shared/api'
 import { Code, Muted } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
 import { SectionCard } from '@/shared/ui/section-card'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { checkChip, partLabel, problemText, shipChip } from '../model/manifestWords'
+import { checkChip, partLabel, problemText, shipChip, SWITCHED_OFF_TEXT } from '../model/manifestWords'
 
 const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75 } as const
 
@@ -35,7 +36,16 @@ export interface GameRowControls {
 }
 
 /** A manifest's games in position order: pins, newer versions, whether each ships and why not, and its asset check. */
-export function ManifestGames({ manifest, controls }: { readonly manifest: GameManifest; readonly controls: GameRowControls }) {
+export function ManifestGames({
+  manifest,
+  language,
+  controls,
+}: {
+  readonly manifest: GameManifest
+  /** The manifest's language in words, for the link to its app list. */
+  readonly language: string
+  readonly controls: GameRowControls
+}) {
   return (
     <SectionCard title="Games" padding="compact">
       {manifest.entries.length === 0 ? (
@@ -83,6 +93,17 @@ export function ManifestGames({ manifest, controls }: { readonly manifest: GameM
                   <TableCell>
                     <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
                       <StatusChip tone={ship.tone}>{ship.label}</StatusChip>
+                      {entry.enabled ? null : (
+                        <Muted>
+                          {SWITCHED_OFF_TEXT}
+                          {manifest.purpose === 'language' ? (
+                            <>
+                              {' '}
+                              <RouterLink to={`/languages/${encodeURIComponent(manifest.langCode)}`}>{`${language}’s app list`}</RouterLink>
+                            </>
+                          ) : null}
+                        </Muted>
+                      )}
                       {entry.problems.length > 0 ? (
                         <Box component="ul" aria-label={`Problems of ${entry.title}`} sx={{ m: 0, pl: 2.5, typography: 'body2' }}>
                           {entry.problems.map((problem, i) => (
