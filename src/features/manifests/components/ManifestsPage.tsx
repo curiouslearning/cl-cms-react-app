@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -31,6 +31,13 @@ export function ManifestsPage() {
   const editable = canEdit(user.role)
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
+  const listRef = useRef<HTMLElement>(null)
+  // After a delete the manifest's panel is gone, and focus with it: back to the list, which takes it.
+  const leaveDeleted = async () => {
+    void result.reload()
+    await navigate('/manifests')
+    listRef.current?.focus()
+  }
   return (
     <>
       <PageHeader
@@ -76,12 +83,12 @@ export function ManifestsPage() {
               </Muted>
             </Box>
           ) : (
-            <ManifestList manifests={result.data} />
+            <ManifestList ref={listRef} manifests={result.data} />
           )}
         </Box>
         <Box sx={(theme) => ({ minWidth: 0, [theme.breakpoints.down('md')]: id === null ? { display: 'none' } : {} })}>
           {id !== null ? (
-            <ManifestPage key={id} id={id} onListChanged={result.reload} />
+            <ManifestPage key={id} id={id} onListChanged={result.reload} onDeleted={() => void leaveDeleted()} />
           ) : hasManifests ? (
             <Box sx={{ ...panelSx, p: 2.5 }}>
               <Muted>Choose a manifest from the list.</Muted>

@@ -524,7 +524,7 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     return { ...view, study }
   }
 
-  it('asks first, then deletes a study manifest and shows the list without it', async () => {
+  it('asks first, then deletes a study manifest and shows the list without it, with focus on the list', async () => {
     const { router, controls, study } = await renderStudy()
     await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Delete manifest' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete Grade 1 study?' })
@@ -534,6 +534,8 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     expect(await screen.findByText('Manifest deleted')).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/manifests'))
     await waitFor(() => expect(screen.queryByRole('link', { name: /Grade 1 study/ })).not.toBeInTheDocument())
+    // The panel that had focus is gone: focus goes to the list, not to the page's body.
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Manifests list' })).toHaveFocus())
     expect(controls.db.gameManifests.some((m) => m.id === study.id)).toBe(false)
   })
 

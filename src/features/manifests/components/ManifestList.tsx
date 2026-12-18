@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import type { Ref } from 'react'
 import { NavLink } from 'react-router'
 
 import type { GameManifestSummary } from '@/shared/api'
@@ -9,13 +10,14 @@ import { purposeLabel } from '../model/manifestWords'
 
 /**
  * Git Issue 116 (US1): the list panel, grouped "Language manifests" then "Other manifests". Each row is a link, so deep
- * links, Back and a new tab work; the selected one is `aria-current="page"` and marked by more than colour.
+ * links, Back and a new tab work; the selected one is `aria-current="page"` and marked by more than colour. The list takes
+ * focus (`ref`) when the manifest beside it is deleted.
  */
-export function ManifestList({ manifests }: { readonly manifests: readonly GameManifestSummary[] }) {
+export function ManifestList({ manifests, ref }: { readonly manifests: readonly GameManifestSummary[]; readonly ref?: Ref<HTMLElement> }) {
   const names = useLanguageNames()
   const nameOf = (code: string) => languageNameOf(names.status === 'ready' ? names.data : null, code)
   return (
-    <Box component="nav" aria-label="Manifests list" sx={{ display: 'grid', gap: 0.25 }}>
+    <Box component="nav" ref={ref} tabIndex={-1} aria-label="Manifests list" sx={{ display: 'grid', gap: 0.25 }}>
       {groupManifests(manifests).map((group) => (
         <Box key={group.label} sx={{ display: 'grid', gap: 0.25 }}>
           <Box

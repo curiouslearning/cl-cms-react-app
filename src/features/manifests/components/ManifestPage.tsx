@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestChange, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
@@ -84,11 +84,18 @@ function Panel({
 /**
  * Git Issue 123 (R-52, R-53) and 116: the selected manifest, the right panel of the Manifests page, with its games, each
  * part's pinned version, the newer versions, whether each game ships and its asset check. `onListChanged` reads the
- * list panel again after a change.
+ * list panel again after a change; `onDeleted` leaves the manifest once it is deleted.
  */
-export function ManifestPage({ id, onListChanged }: { readonly id: string; readonly onListChanged: () => Promise<void> }) {
+export function ManifestPage({
+  id,
+  onListChanged,
+  onDeleted,
+}: {
+  readonly id: string
+  readonly onListChanged: () => Promise<void>
+  readonly onDeleted: () => void
+}) {
   const api = useApi()
-  const navigate = useNavigate()
   const result = useAsync(() => api.gameManifests.get(id), [api, id])
 
   if (result.status === 'loading') {
@@ -123,10 +130,7 @@ export function ManifestPage({ id, onListChanged }: { readonly id: string; reado
         result.setData(() => m)
         void onListChanged()
       }}
-      onDeleted={() => {
-        void onListChanged()
-        void navigate('/manifests')
-      }}
+      onDeleted={onDeleted}
       reload={() => Promise.all([result.reload(), onListChanged()]).then(() => undefined)}
     />
   )

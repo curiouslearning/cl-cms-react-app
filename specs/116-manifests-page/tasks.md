@@ -85,3 +85,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   version of the manifest, so a game switched, added or removed is counted.
 - [X] T019 Fix T009 (review M4): `deliveredAssets` counts a switched-off game as not checked before matching by
   `appId`, as the card's line says; the model test covers it.
+- [X] T020 Fix T005 (review M5): after a delete the Manifests page leaves the manifest itself and moves focus to the
+  manifests list (`nav`, `tabIndex=-1`), not the page's body.
