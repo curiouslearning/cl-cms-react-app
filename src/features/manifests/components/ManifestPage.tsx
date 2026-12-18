@@ -224,6 +224,14 @@ function ManifestView({
     }
   }
 
+  // No confirmation: switching back undoes it, and the game keeps its place and pins.
+  const switchGame = (entry: GameManifestEntry) => {
+    const to = entry.enabled ? 'off' : 'on'
+    return write(`switch ${entry.title} ${to}`, `${entry.title} switched ${to}`, (expectedVersion) =>
+      api.gameManifests.changeEntry(manifest.id, entry.appKey, { enabled: !entry.enabled }, expectedVersion),
+    )
+  }
+
   const addGame = (game: AvailableGame) =>
     write('add the game', 'Game added', (expectedVersion) => api.gameManifests.addEntry(manifest.id, game.appKey, expectedVersion))
 
@@ -254,9 +262,20 @@ function ManifestView({
         : null,
     actions: editable
       ? (entry) => (
-          <Button variant="outline" size="sm" aria-label={`Remove ${entry.title}`} aria-disabled={busy || undefined} onClick={() => void removeGame(entry)}>
-            Remove
-          </Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Switch ${entry.title} ${entry.enabled ? 'off' : 'on'}`}
+              aria-disabled={busy || undefined}
+              onClick={() => void switchGame(entry)}
+            >
+              {entry.enabled ? 'Switch off' : 'Switch on'}
+            </Button>
+            <Button variant="outline" size="sm" aria-label={`Remove ${entry.title}`} aria-disabled={busy || undefined} onClick={() => void removeGame(entry)}>
+              Remove
+            </Button>
+          </Box>
         )
       : null,
   }
@@ -316,7 +335,7 @@ function ManifestView({
           />
         ) : null}
       </Box>
-      <ManifestGames manifest={manifest} language={language} controls={controls} />
+      <ManifestGames manifest={manifest} controls={controls} />
       {editable ? (
         <Box>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />

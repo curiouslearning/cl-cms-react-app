@@ -75,23 +75,6 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(fox.getByText('Short')).toBeInTheDocument()
   })
 
-  it("says a switched-off game can't be switched on here, and links a language manifest to the language's app list", async () => {
-    render({ get: () => Promise.resolve(FIXTURE) })
-    await loaded()
-    const fox = within(rowOf('Mbweha'))
-    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
-    expect(fox.getByRole('link', { name: 'Swahili’s app list' })).toHaveAttribute('href', '/languages/sw')
-    expect(within(rowOf('Word Garden')).queryByText(/switched off/)).not.toBeInTheDocument()
-  })
-
-  it('says it too for a study manifest, with no link to a language', async () => {
-    render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
-    await loaded('Swahili study')
-    const fox = within(rowOf('Mbweha'))
-    expect(fox.getByText("This game is switched off. It can't be switched on from this page yet.")).toBeInTheDocument()
-    expect(fox.queryByRole('link')).not.toBeInTheDocument()
-  })
-
   it('says why a game does not ship, a gone pin included', async () => {
     const [, fox] = FIXTURE.entries
     if (!fox) throw new Error('two games')
@@ -553,5 +536,32 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     view.unmount()
     await renderStudy('contributor')
     expect(screen.queryByRole('button', { name: 'Delete manifest' })).not.toBeInTheDocument()
+  })
+})
+
+describe('ManifestPage: switching a game on or off (Git Issue 116, US3)', () => {
+  it('lets an editor switch a game off and on again; the version goes up each time', async () => {
+    const { container } = await renderEnglish('user')
+    const row = () => within(rowOf('Feed The Monster'))
+    expect(row().getByText('Ships')).toBeInTheDocument()
+    await userEvent.click(row().getByRole('button', { name: 'Switch Feed The Monster off' }))
+    expect(await screen.findByText('Feed The Monster switched off')).toBeInTheDocument()
+    await waitFor(() => expect(row().getByText('Off')).toBeInTheDocument())
+    expect(screen.getByText(/Version 2 · changed/)).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click(row().getByRole('button', { name: 'Switch Feed The Monster on' }))
+    expect(await screen.findByText('Feed The Monster switched on')).toBeInTheDocument()
+    await waitFor(() => expect(row().getByText('Ships')).toBeInTheDocument())
+    expect(screen.getByText(/Version 3 · changed/)).toBeInTheDocument()
+  })
+
+  it('shows contributors "Off" with no switch', async () => {
+    await renderEnglish('contributor', undefined, async (m, id) => {
+      m.controls.signInAs('user')
+      await m.api.gameManifests.changeEntry(id, 'feed-the-monster', { enabled: false }, 1)
+      m.controls.signInAs('contributor')
+    })
+    expect(within(rowOf('Feed The Monster')).getByText('Off')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Switch / })).not.toBeInTheDocument()
   })
 })

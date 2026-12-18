@@ -48,7 +48,7 @@ task and seen failing (the red result goes in the commit body), then pass on the
 
 ## Phase 4: User Story 3 - Games (P1)
 
-- [ ] T006 [US3] "Switch on" / "Switch off" per game; the "can't be switched on from this page yet" line and its test
+- [X] T006 [US3] "Switch on" / "Switch off" per game; the "can't be switched on from this page yet" line and its test
   go (FR-008).
 - [ ] T007 [US3] "Rename" per game (dialog; empty resets to the default title) (FR-009).
 - [ ] T008 [US3] "Move up" / "Move down" per game (FR-010).

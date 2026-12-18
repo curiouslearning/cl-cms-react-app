@@ -88,9 +88,6 @@ export function shipChip(entry: Pick<GameManifestEntry, 'visible' | 'enabled'>):
   return { label: 'Has problems', tone: 'red' }
 }
 
-/** What a switched-off game shows under its chip: it stays off, since this page has no on/off switch yet. */
-export const SWITCHED_OFF_TEXT = "This game is switched off. It can't be switched on from this page yet."
-
 /** A game's asset check, as a chip; null when the answer carries none. */
 export function checkChip(check: ManifestCheck | null): { readonly label: string; readonly tone: StatusTone } {
   if (check === null) return { label: 'Not checked', tone: 'grey' }
