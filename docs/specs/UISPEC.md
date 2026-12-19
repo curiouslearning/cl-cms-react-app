@@ -1008,8 +1008,10 @@ read-only access to manifests."
 
 Two panels: on the left the list, on the right the manifest of `/manifests/:id` (S37) or, at `/manifests`, "Choose a
 manifest from the list." (not shown when there are none). The page is the parent route of both addresses, so choosing
-another manifest keeps the list; the list is read again after every change. Below the `md` breakpoint one panel shows
-at a time: the list at `/manifests`, the manifest at `/manifests/:id` (with "All manifests").
+another manifest keeps the list; the list is read again after every change. Below the `lg` breakpoint (1200px) one
+panel shows at a time: the list at `/manifests`, the manifest at `/manifests/:id` (with "All manifests"). From 360px
+up the page never scrolls sideways: the manifest's header actions wrap, and its games table scrolls in its own region
+(S37).
 
 | State | Visible |
 |---|---|
@@ -1057,14 +1059,21 @@ language).
 | Editor | Each pin is a select named "<Part> version of <game>": the part's uploaded versions, newest first ("v<n> (newest)"), or first "Nothing pinned" (or "Pinned version is gone", when the game's problems say the pinned version no longer exists). A column "Actions": "Move up" and "Move down" (named "Move <game> up/down"; none up on the first game, none down on the last), "Switch off" or "Switch on" (named "Switch <game> off/on"), "Rename" (named "Rename <game>") and "Remove" (named "Remove <game>"). Below, a card "Add a game": "It is added at the end, pinned to the newest ready version of each part.", the select "Game to add" ("<title> (<key>)") and "Add game"; or "Every game with a language pack in <language> is already in this manifest." |
 | Versions not loaded (editor) | The pins as text, and "Couldn't load the versions to pin: <message>" with "Try again" (named "Try again: load the versions to pin") |
 
+The games table is in a region named "Games table", in the tab order, which scrolls sideways when the panel is
+narrower than the table; its columns keep a readable width (the title and key, the pin selects, each button on one
+line).
+
 A card "Language library assets delivered", under the games, from the language's asset set (`GET
-/api/languages/{code}/assets`, read again at each new version of the manifest): "These are the library items
-<language>'s visible apps need and its live content uses, as the API works them out for the language, not for this
-manifest alone."; a list named "Library items by type" with a tile per type it has
-("Letters", "Sounds", "Syllables", "Words", "Sentences", each with its count), or "<language>'s asset set has no
-library items yet."; a list named "What is missing", one line per short rule of a switched-on game of this manifest
-that the answer checks ("<game>: <rule> — <n> short (<matching> of <needed> <type>)"), or "Nothing is missing for the games checked.";
-and "<n> game(s) of this manifest is/are not checked here (switched off or not on the language's app list)." No
+/api/languages/{code}/assets`, read again at each new version of the manifest). A language with no asset set (no
+library item, no game checked) gets only "<language> has no asset set yet.". Otherwise: "The library items that
+<language>'s games that ship need and its live content uses, counted for the language, not for this manifest
+alone."; a list named "Library items by type" with a tile per type it has ("Letters", "Sounds", "Syllables", "Words",
+"Sentences", each with its count), or "<language>'s asset set has no library items yet."; a list named "What is
+missing", one line per short rule of a switched-on game of this manifest that the answer checks ("<game>: <rule> —
+<n> short (<matching> of <needed> <type>)"), or, when a game is checked, "Nothing is missing for the <n> game(s)
+checked."; and "Every game of this manifest is checked.", "<n> game(s) of this manifest is/are not checked: it
+is/each is switched off, or not among the games <language> ships." or, when none is, "None of this manifest's games
+is checked: each is switched off, or not among the games <language> ships." No
 download size and no UI audio or UI text counts (the API gives none per manifest). Loading: "Loading…"; failure:
 "Couldn't load the language's assets: <message>" with "Try again" (named "Try again: load the language's assets"),
 the games staying on screen.

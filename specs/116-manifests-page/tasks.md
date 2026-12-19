@@ -123,3 +123,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   bytes, and `published` for an active language with a game that ships. The card says plainly how many games are
   checked ("Every game of this manifest is checked." when all are), no longer "as the API works them out", and a
   language with no asset set gets only "<language> has no asset set yet.".
+- [X] T032 UISPEC after the browser findings: S36's one panel below `lg` and no sideways scroll from 360px, S37's
+  "Games table" region and the assets card's sentences; fragment `docs/specs/changes/116-uispec.md`.
