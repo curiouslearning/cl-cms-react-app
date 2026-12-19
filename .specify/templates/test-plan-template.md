@@ -26,6 +26,8 @@
 | Build                      | Vite production build                           | `npm run build`                                  |
 | Manual / exploratory       | Browser + assistive tech (see §5)               | n/a                                              |
 
+Each rule is tested once, at the lowest layer that can prove it (TESTSPEC section 2.2); list each criterion under one level only.
+
 **Environments**: Node [version], jsdom (automated); [browsers/devices] (manual).
 
 ## 3. Traceability Matrix
