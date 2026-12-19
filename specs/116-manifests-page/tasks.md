@@ -130,3 +130,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T034 TESTSPEC after the browser findings: §31.2's counts (`ManifestsPage.spec.tsx` 11, `ManifestPage.spec.tsx`
   50, `deliveredAssets.spec.ts` 4) and checks, section 15's `table` 5, section 14's mock `requirements.spec.ts` 6,
   R-28's note; fragment `docs/specs/changes/116-testspec.md`.
+- [X] T035 `test-plan.md` after the browser findings: the cases in §3 and §4, the checks by hand in §5, and the
+  totals (49 added, 4 removed).
