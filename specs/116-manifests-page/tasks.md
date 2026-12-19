@@ -125,3 +125,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   language with no asset set gets only "<language> has no asset set yet.".
 - [X] T032 UISPEC after the browser findings: S36's one panel below `lg` and no sideways scroll from 360px, S37's
   "Games table" region and the assets card's sentences; fragment `docs/specs/changes/116-uispec.md`.
+- [X] T033 DEVSPEC after the browser findings: §7.4's breakpoint, panel column and "Games table", the assets card,
+  `Table`'s `label`, and the mock's language asset set; fragment `docs/specs/changes/116-devspec.md`.

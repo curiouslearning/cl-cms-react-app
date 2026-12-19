@@ -348,9 +348,11 @@ contributors see "Contributors have read-only access to manifests." (Git Issues 
 manifest itself, so choosing another one keeps the list mounted and unread). `lazyPages.ts`, `sectionLoaders.ts`
 `loadManifests`, prefetch key `/manifests`. The API side is its DEVSPEC section 39.
 
-- **Two panels** (`ManifestsPage`, `ManifestList`, `panel.ts`): a grid of 1fr / 3fr, one column below `md` with the
-  other panel `display: none` (the list at `/manifests`, the manifest at `/manifests/:id`; desktop-first max-width
-  query). The list is `gameManifests.list()` through `useAsync`, grouped by `model/manifestList.ts` (language
+- **Two panels** (`ManifestsPage`, `ManifestList`, `panel.ts`): a grid of 1fr / 3fr, one column below `lg` (1200px,
+  as `ListDetailLayout`) with the other panel `display: none` (the list at `/manifests`, the manifest at
+  `/manifests/:id`); the page reads the breakpoint with `useMediaQuery(theme.breakpoints.down('lg'), { noSsr: true })`,
+  so without media queries (jsdom) it renders both. The manifest panel's own grid has one `minmax(0, 1fr)` column, so
+  no child is wider than the panel; the games table is `Table` with `label="Games table"` and scrolls in it. The list is `gameManifests.list()` through `useAsync`, grouped by `model/manifestList.ts` (language
   manifests, then the others, each in the API's order) in a `nav` "Manifests list" of `NavLink`s (name, "<language> ·
   <purpose>"; `aria-current` on the selected one). Loading, "Couldn't load the manifests" with "Try again", and an
   empty state pointing to Languages; at `/manifests` the right panel says to choose one. The list is read again after
@@ -368,10 +370,10 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   `/inventory/requirements/language-assets?language=<code>`. A 404 says the manifest doesn't exist, with no retry.
 - **Language library assets delivered** (`LanguageAssetsCard`, `model/deliveredAssets.ts`):
   `requirements.languageAssets(langCode)`, read again at each new `version` of the manifest; counts of the asset set
-  by type; the short rules of the checks whose `appId` is one of this manifest's switched-on games; the number of its
-  games the answer does not check (switched off, or not on the language's app list). The asset set is per language
-  (what its visible apps' rules match and its live content points at), so the card says so. A failure has its own
-  "Try again".
+  by type; the short rules of the checks whose `appId` is one of this manifest's switched-on games; the numbers of its
+  games the answer checks and does not check (switched off, or not among the games the language ships). The asset set
+  is per language (what its games that ship need and its live content points at), so the card says so. No item and no
+  app checked: only "<language> has no asset set yet.". A failure has its own "Try again".
 - **Writes** (editors): a version select per part (`PinSelect`) lists the part's uploaded versions, newest first
   (`model/pinVersions.ts`: from `content.inventory()`, same kind and engine, same book, and the manifest's
   language for a language pack); choosing one confirms ("Move the pin of <game>?") and calls `pin`. "Add a game"
@@ -507,6 +509,8 @@ contents and users include only the fields being changed.
   config fails to load, pickers fall back to every language; if no state is pickable, they offer none.
 - **`useLanguageNames()`**: display names of every language (retired included), so records that point at a retired
   language still show its name.
+- **Tables** (`src/shared/ui/table.tsx`): a wide table scrolls sideways in its container; with `label` the container
+  is a region of that name with `tabIndex=0`, so the keyboard can scroll it (axe `scrollable-region-focusable`).
 - **Toasts** (`src/shared/ui/toaster.tsx`): `toast.show(text, 'error'?)`; each toast stays 2600 ms.
 - **Confirmations** (`src/shared/ui/confirm.tsx`): promise-based `confirm({ title, description, confirmLabel,
   destructive })` replacing `window.confirm`. The dialog code is lazy; if it fails to download, a message asking for a
@@ -990,7 +994,11 @@ write manifests, and its manifests carry no asset checks. The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
 audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
 the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
-lists' app check, while the mock's Language assets answers no app checks, so the two disagree in mock mode.
+lists' app check. The mock's language asset set (`requirements.languageAssets`, CLT-130) is the API's: that check for
+each game of the language manifest that ships, the language's library items that live content points at (the
+library's `usedBy=any`; by key, with the bytes of their stored files, which the estimate adds up) and `published` for an
+active language with a game that ships; as the mock's check matches no library item, no item comes from the apps'
+rules.
 Syllable and sentence references follow the API's spec 114: the compiler appends `cms-syllable` and `cms-sentence`
 after `cms-grapheme-sound` (`mock/schema/cmsDefs.ts`, pinned by `specs/114-reference-kinds/contracts/`), a reference
 resolves to `{ type, id, text, audioUrl }` with a `/api/public/{syllables,sentences}/:id/audio` URL, usages
