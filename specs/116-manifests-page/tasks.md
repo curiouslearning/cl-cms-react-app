@@ -103,3 +103,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T027 DEVSPEC after the review: §7.4's writes (done, refused or read again; 404; the dialogs), the delete left by
   `ManifestsPage` with focus on the list, focus by `data-app-key`, and the assets card; fragment
   `docs/specs/changes/116-devspec.md`.
+- [X] T028 TESTSPEC after the review (and review L5): §31.2's counts (`ManifestPage.spec.tsx` 48,
+  `deliveredAssets.spec.ts` 3) and checks, the dialogs' axe on `document.body`; the fragment
+  `docs/specs/changes/116-testspec.md` split into readable lines with the totals, 43 added and 3 removed.
