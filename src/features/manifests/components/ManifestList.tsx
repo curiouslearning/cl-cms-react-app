@@ -39,7 +39,7 @@ export function ManifestList({ manifests, ref }: { readonly manifests: readonly 
                     borderRadius: 1,
                     color: 'text.primary',
                     textDecoration: 'none',
-                    fontSize: '0.875rem',
+                    typography: 'body1',
                     '&:hover': { color: 'primary.main' },
                     '&.active': { bgcolor: 'selectedRow', color: 'primary.main', boxShadow: 'inset 3px 0 0 var(--mui-palette-primary-main)' },
                   }}

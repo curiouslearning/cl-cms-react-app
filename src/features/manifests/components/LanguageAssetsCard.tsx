@@ -54,7 +54,7 @@ function Delivered({ manifest, language, assets }: { readonly manifest: GameMani
               <Box component="span" sx={{ typography: 'body2', color: 'text.secondary' }}>
                 {c.label}
               </Box>
-              <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
+              <Box component="span" sx={{ typography: 'h5' }}>
                 {c.count}
               </Box>
             </Box>

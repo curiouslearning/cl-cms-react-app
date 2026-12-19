@@ -95,3 +95,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   content uses (the API's `getLanguageAssets`), not the visible apps alone.
 - [X] T024 Fix T008 (review L4): focus after a move finds the moved game's button by `data-app-key` and `data-move`,
   not by its label, so two games with the same title can't take each other's focus.
+- [X] T025 Fix T002 and T009 (review L6): the list rows and the asset card's counts take the theme's `body1` and `h5`
+  typography instead of raw font sizes.
