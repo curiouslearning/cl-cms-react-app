@@ -69,6 +69,16 @@ export function ensureLanguageManifests(db: MockDb, now: string): void {
   }
 }
 
+/**
+ * The games of a language's language manifest as the manifest routes show them (made first if it is missing): what the
+ * API's app list has been since its Git Issue 121, so the asset set (CLT-130) checks these games.
+ */
+export function languageManifestGames(db: MockDb, langCode: string, now: string, lists: MockRequirementLists): GameManifestEntry[] {
+  ensureLanguageManifests(db, now)
+  const record = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
+  return record ? record.entries.map((e, i) => entryView(db, record, e, i, lists)) : []
+}
+
 /** The manifests already made that pin `itemId` (what blocks deleting it, 409 `VERSION_IS_PINNED`). */
 export function manifestsPinning(db: MockDb, itemId: string): { id: string; name: string; langCode: string }[] {
   return db.gameManifests

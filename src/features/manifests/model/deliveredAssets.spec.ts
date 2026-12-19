@@ -49,7 +49,21 @@ describe('deliveredAssets (Git Issue 116, US4)', () => {
       { appId: 'fox:the-fox::sw', title: 'Mbweha', enabled: true },
     ])
     expect(result.missing).toEqual([{ game: 'Word Garden', rule: 'Sentences', type: 'sentence', short: 2, matching: 3, needed: 5 }])
-    expect(result.unchecked).toBe(1)
+    expect(result).toMatchObject({ checked: 1, unchecked: 1 })
+  })
+
+  it("matches the mock's English answer: each of its four games that ship is checked by its app id, and the one with a problem is not", () => {
+    const english: LanguageAssets = {
+      ...ASSETS,
+      langCode: 'en',
+      apps: ['feed-the-monster::en', 'word-garden:big-tree::en', 'word-garden:the-fox::en', 'story-reader:lost-kite::en'].map((id) => app(id, [])),
+    }
+    const entries = ['feed-the-monster', 'sight-words', 'word-garden:big-tree', 'word-garden:the-fox', 'story-reader:lost-kite'].map((key) => ({
+      appId: `${key}::en`,
+      title: key,
+      enabled: true,
+    }))
+    expect(deliveredAssets(english, entries)).toMatchObject({ checked: 4, unchecked: 1, missing: [] })
   })
 
   it("counts a switched-off game as not checked, even when the language's app list checks it", () => {
@@ -58,6 +72,6 @@ describe('deliveredAssets (Git Issue 116, US4)', () => {
       { appId: 'other::sw', title: 'Other', enabled: true },
     ])
     expect(result.missing).toEqual([{ game: 'Other', rule: 'Words with audio', type: 'word', short: 4, matching: 10, needed: 10 }])
-    expect(result.unchecked).toBe(1)
+    expect(result).toMatchObject({ checked: 1, unchecked: 1 })
   })
 })

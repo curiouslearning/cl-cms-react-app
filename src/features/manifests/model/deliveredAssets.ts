@@ -26,7 +26,9 @@ export interface DeliveredAssets {
     readonly matching: number
     readonly needed: number
   }[]
-  /** The manifest's games the answer does not check (switched off, or not on the language's app list). */
+  /** The manifest's games the answer checks: switched on and among the games the language ships, matched by `appId`. */
+  readonly checked: number
+  /** The manifest's games the answer does not check (switched off, or not among the games the language ships). */
   readonly unchecked: number
 }
 
@@ -37,6 +39,7 @@ export interface DeliveredAssets {
  */
 export function deliveredAssets(assets: LanguageAssets, entries: readonly Pick<GameManifestEntry, 'appId' | 'title' | 'enabled'>[]): DeliveredAssets {
   const counts = TYPES.map(([type, label]) => ({ type, label, count: assets.assets.filter((a) => a.type === type).length })).filter((c) => c.count > 0)
+  let checked = 0
   let unchecked = 0
   const missing: DeliveredAssets['missing'][number][] = []
   for (const entry of entries) {
@@ -46,9 +49,10 @@ export function deliveredAssets(assets: LanguageAssets, entries: readonly Pick<G
       unchecked += 1
       continue
     }
+    checked += 1
     for (const rule of app.rules) {
       if (rule.short > 0) missing.push({ game: entry.title, rule: rule.label, type: rule.assetType, short: rule.short, matching: rule.matching, needed: rule.needed })
     }
   }
-  return { counts, missing, unchecked }
+  return { counts, missing, checked, unchecked }
 }

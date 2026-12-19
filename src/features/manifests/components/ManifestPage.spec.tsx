@@ -761,13 +761,13 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     ],
   }
 
-  function renderWithAssets(languageAssets: () => Promise<LanguageAssets>) {
+  function renderWithAssets(languageAssets: () => Promise<LanguageAssets>, manifest: GameManifest = FIXTURE) {
     const mock = createMockApi({ signedInAs: 'contributor' })
     const staged = {
       ...mock,
       api: {
         ...mock.api,
-        gameManifests: { ...mock.api.gameManifests, get: () => Promise.resolve(FIXTURE) },
+        gameManifests: { ...mock.api.gameManifests, get: () => Promise.resolve(manifest) },
         requirements: { ...mock.api.requirements, languageAssets },
       },
     }
@@ -781,18 +781,29 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     await loaded()
     await waitFor(() => expect(card().getByText('Letters')).toBeInTheDocument())
     expect(card().getByRole('list', { name: 'Library items by type' })).toHaveTextContent('Letters1Words2')
-    expect(card().getByText(/the library items Swahili’s visible apps need and its live content uses, as the API works them out for the language/)).toBeInTheDocument()
+    expect(card().getByText('The library items that Swahili’s games that ship need and its live content uses, counted for the language, not for this manifest alone.')).toBeInTheDocument()
     expect(card().getByRole('list', { name: 'What is missing' })).toHaveTextContent('Word Garden: Words with audio — 8 short (2 of 10 words)')
-    expect(card().getByText('1 game of this manifest is not checked here (switched off or not on the language’s app list).')).toBeInTheDocument()
+    expect(card().getByText('1 game of this manifest is not checked: it is switched off, or not among the games Swahili ships.')).toBeInTheDocument()
     expect(card().queryByText(/download/i)).not.toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
   })
 
-  it('says when nothing is missing for the games checked', async () => {
-    renderWithAssets(() => Promise.resolve({ ...ASSETS, apps: [] , assets: [] }))
+  it('says nothing is missing and that every game is checked when it is so', async () => {
+    const [wordGarden] = FIXTURE.entries
+    if (!wordGarden) throw new Error('a game')
+    const complete = ASSETS.apps.map((a) => ({ ...a, rules: a.rules.map((r) => ({ ...r, matching: 10, passing: 10, short: 0, status: 'complete' as const })) }))
+    renderWithAssets(() => Promise.resolve({ ...ASSETS, apps: complete }), { ...FIXTURE, entries: [wordGarden] })
     await loaded()
-    expect(await card().findByText('Nothing is missing for the games checked.')).toBeInTheDocument()
-    expect(card().getByText('Swahili’s asset set has no library items yet.')).toBeInTheDocument()
+    expect(await card().findByText('Nothing is missing for the 1 game checked.')).toBeInTheDocument()
+    expect(card().getByText('Every game of this manifest is checked.')).toBeInTheDocument()
+    expect(card().queryByRole('list', { name: 'What is missing' })).not.toBeInTheDocument()
+  })
+
+  it('says only that the language has no asset set when it has none', async () => {
+    renderWithAssets(() => Promise.resolve({ ...ASSETS, apps: [], assets: [] }))
+    await loaded()
+    expect(await card().findByText('Swahili has no asset set yet.')).toBeInTheDocument()
+    expect(card().queryByText(/missing|checked|library items/)).not.toBeInTheDocument()
   })
 
   it('reads the asset set again after a change to the manifest', async () => {

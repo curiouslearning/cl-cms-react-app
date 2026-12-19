@@ -115,3 +115,11 @@ task and seen failing (the red result goes in the commit body), then pass on the
   panel shows below `lg` (1200 px, as `ListDetailLayout`), the panel's column is `minmax(0, 1fr)`, and the games
   table scrolls sideways in its own region, "Games table", in the tab order (`Table`'s new `label`), its columns kept
   readable (title and key, pins, buttons on one line).
+- [X] T031 Fix T009 (found in the browser): on the mock's English language manifest the "Language library assets
+  delivered" card said all five games were not checked, because the mock's `requirements.languageAssets` answered an
+  empty set with no apps for every language (`deliveredAssets` matches by `appId`, which is right: the API's
+  `apps[].appId` and the manifest's are both `<appKey>::<lang>`). The mock now answers as the API does: the check of
+  each game of the language manifest that ships, the library items live content points at by key with their files'
+  bytes, and `published` for an active language with a game that ships. The card says plainly how many games are
+  checked ("Every game of this manifest is checked." when all are), no longer "as the API works them out", and a
+  language with no asset set gets only "<language> has no asset set yet.".

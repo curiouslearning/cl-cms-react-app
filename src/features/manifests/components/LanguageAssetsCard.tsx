@@ -11,9 +11,9 @@ import { assetTypeText, deliveredAssets } from '../model/deliveredAssets'
 
 /**
  * Git Issue 116 (US4): the design's "Language library assets delivered", as far as the API gives it
- * (`GET /api/languages/{code}/assets`): the language's asset set (what its visible apps' rules match and its live
- * content points at) by type, what this manifest's games are short of, and how many of its games that answer does not
- * check. A failure here leaves the games on screen.
+ * (`GET /api/languages/{code}/assets`): the language's asset set (what its games that ship need and its live content
+ * points at) by type, what this manifest's games are short of, and which of its games that answer checks. A language
+ * with no asset set gets that one line. A failure here leaves the games on screen.
  */
 export function LanguageAssetsCard({ manifest, language }: { readonly manifest: GameManifest; readonly language: string }) {
   const api = useApi()
@@ -37,10 +37,13 @@ export function LanguageAssetsCard({ manifest, language }: { readonly manifest: 
 }
 
 function Delivered({ manifest, language, assets }: { readonly manifest: GameManifest; readonly language: string; readonly assets: Parameters<typeof deliveredAssets>[0] }) {
-  const { counts, missing, unchecked } = deliveredAssets(assets, manifest.entries)
+  const { counts, missing, checked, unchecked } = deliveredAssets(assets, manifest.entries)
+  // No item and no game checked: the language has no asset set, and that is all there is to say.
+  if (counts.length === 0 && assets.apps.length === 0) return <Muted>{`${language} has no asset set yet.`}</Muted>
+  const games = (n: number) => (n === 1 ? '1 game' : `${String(n)} games`)
   return (
     <Box sx={{ display: 'grid', gap: 1.5 }}>
-      <Muted>{`These are the library items ${language}’s visible apps need and its live content uses, as the API works them out for the language, not for this manifest alone.`}</Muted>
+      <Muted>{`The library items that ${language}’s games that ship need and its live content uses, counted for the language, not for this manifest alone.`}</Muted>
       {counts.length === 0 ? (
         <Muted>{`${language}’s asset set has no library items yet.`}</Muted>
       ) : (
@@ -61,9 +64,7 @@ function Delivered({ manifest, language, assets }: { readonly manifest: GameMani
           ))}
         </Box>
       )}
-      {missing.length === 0 ? (
-        <Muted>Nothing is missing for the games checked.</Muted>
-      ) : (
+      {missing.length > 0 ? (
         <Box component="ul" aria-label="What is missing" sx={{ m: 0, pl: 2.5, typography: 'body2', color: 'error.main', display: 'grid', gap: 0.5 }}>
           {missing.map((m, i) => (
             <li key={`${m.game}-${m.rule}-${String(i)}`}>
@@ -71,14 +72,20 @@ function Delivered({ manifest, language, assets }: { readonly manifest: GameMani
             </li>
           ))}
         </Box>
-      )}
-      {unchecked > 0 ? (
+      ) : checked > 0 ? (
+        <Muted>{`Nothing is missing for the ${games(checked)} checked.`}</Muted>
+      ) : null}
+      {manifest.entries.length === 0 ? null : unchecked === 0 ? (
+        <Muted>Every game of this manifest is checked.</Muted>
+      ) : checked === 0 ? (
+        <Muted>{`None of this manifest’s games is checked: each is switched off, or not among the games ${language} ships.`}</Muted>
+      ) : (
         <Muted>
           {unchecked === 1
-            ? '1 game of this manifest is not checked here (switched off or not on the language’s app list).'
-            : `${String(unchecked)} games of this manifest are not checked here (switched off or not on the language’s app list).`}
+            ? `1 game of this manifest is not checked: it is switched off, or not among the games ${language} ships.`
+            : `${games(unchecked)} of this manifest are not checked: each is switched off, or not among the games ${language} ships.`}
         </Muted>
-      ) : null}
+      )}
     </Box>
   )
 }
