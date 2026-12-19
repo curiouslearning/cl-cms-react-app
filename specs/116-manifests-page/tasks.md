@@ -107,3 +107,11 @@ task and seen failing (the red result goes in the commit body), then pass on the
   `deliveredAssets.spec.ts` 3) and checks, the dialogs' axe on `document.body`; the fragment
   `docs/specs/changes/116-testspec.md` split into readable lines with the totals, 43 added and 3 removed.
 - [X] T029 `test-plan.md` after the review: the review's cases in §4, the totals (43 added, 3 removed) and the size.
+
+## Phase 9: Found in the browser
+
+- [X] T030 Fix T001 and T002 (found in the browser at 1024 px): the page scrolled sideways, the header's actions and
+  the games table's last columns off screen, because the manifest panel's grid column took the table's width. One
+  panel shows below `lg` (1200 px, as `ListDetailLayout`), the panel's column is `minmax(0, 1fr)`, and the games
+  table scrolls sideways in its own region, "Games table", in the tab order (`Table`'s new `label`), its columns kept
+  readable (title and key, pins, buttons on one line).

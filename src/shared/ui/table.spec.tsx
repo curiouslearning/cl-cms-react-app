@@ -34,6 +34,33 @@ describe('Table (spec 004, T008)', () => {
     expect(within(table).getByRole('cell', { name: 'No more' })).toHaveAttribute('colspan', '2')
   })
 
+  it('names its scroll container as a region the keyboard can reach when given a label, and leaves it plain without one', () => {
+    const { unmount } = renderThemed(
+      <Table label="Games table">
+        <TableBody>
+          <TableRow>
+            <TableCell>sw</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    const region = screen.getByRole('region', { name: 'Games table' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(within(region).getByRole('table').parentElement).toBe(region)
+    unmount()
+    renderThemed(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>sw</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+    expect(screen.getByRole('table').parentElement).not.toHaveAttribute('tabindex')
+  })
+
   it('makes a cell the row header when asked, and leaves other cells as data cells', () => {
     renderThemed(
       <Table>

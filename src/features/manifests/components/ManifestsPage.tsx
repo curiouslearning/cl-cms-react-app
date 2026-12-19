@@ -1,4 +1,6 @@
 import Box from '@mui/material/Box'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { useEffect, useRef, useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
@@ -19,7 +21,7 @@ import { panelSx } from './panel'
 /**
  * Git Issue 123 (R-52) and 116 (US1): the Manifests page, two panels as the design draws them. The list (read once, and
  * again after each change) is on the left; on the right, the manifest of `/manifests/:id`, or a prompt to choose one at
- * `/manifests`. Below `md` one panel shows at a time. The route is the parent of both addresses, so choosing another
+ * `/manifests`. Below `lg` one panel shows at a time: two side by side leave the games table too little room. The route is the parent of both addresses, so choosing another
  * manifest keeps the list as it is.
  */
 export function ManifestsPage() {
@@ -32,6 +34,7 @@ export function ManifestsPage() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const listRef = useRef<HTMLElement>(null)
+  const onePanel = useMediaQuery(useTheme().breakpoints.down('lg'), { noSsr: true })
   // The manifest shown now, which a delete that ends after the person chose another one must not leave.
   const shown = useRef(id)
   useEffect(() => {
@@ -68,15 +71,14 @@ export function ManifestsPage() {
         </Box>
       )}
       <Box
-        sx={(theme) => ({
+        sx={{
           display: 'grid',
           gap: 2,
           alignItems: 'start',
-          gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 3fr)',
-          [theme.breakpoints.down('md')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
-        })}
+          gridTemplateColumns: onePanel ? 'minmax(0, 1fr)' : 'minmax(240px, 1fr) minmax(0, 3fr)',
+        }}
       >
-        <Box sx={(theme) => ({ ...panelSx, p: 1.25, [theme.breakpoints.down('md')]: id === null ? {} : { display: 'none' } })}>
+        <Box sx={{ ...panelSx, p: 1.25, ...(onePanel && id !== null ? { display: 'none' } : {}) }}>
           {result.status === 'loading' ? (
             <LoadState />
           ) : result.status === 'error' ? (
@@ -92,7 +94,7 @@ export function ManifestsPage() {
             <ManifestList ref={listRef} manifests={result.data} />
           )}
         </Box>
-        <Box sx={(theme) => ({ minWidth: 0, [theme.breakpoints.down('md')]: id === null ? { display: 'none' } : {} })}>
+        <Box sx={{ minWidth: 0, ...(onePanel && id === null ? { display: 'none' } : {}) }}>
           {id !== null ? (
             <ManifestPage key={id} id={id} onListChanged={result.reload} onDeleted={() => void leaveDeleted(id)} />
           ) : hasManifests ? (

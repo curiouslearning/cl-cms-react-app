@@ -63,6 +63,39 @@ describe('ManifestsPage: two panels (Git Issue 116, US1)', () => {
     await screen.findByRole('heading', { level: 2, name: first.name })
   })
 
+  it('shows one panel below the lg breakpoint (1200px), the list or the chosen manifest, and both panels from it', async () => {
+    const original = window.matchMedia
+    const queries: string[] = []
+    let width = 1024
+    // A viewport `width` px wide: a min-width or max-width query matches as a browser would.
+    window.matchMedia = ((query: string) => {
+      queries.push(query)
+      const max = /max-width:\s*([\d.]+)px/.exec(query)
+      const min = /min-width:\s*([\d.]+)px/.exec(query)
+      const matches = (max ? width <= Number(max[1]) : true) && (min ? width >= Number(min[1]) : true)
+      return { matches, media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false }
+    }) as unknown as typeof window.matchMedia
+    try {
+      const mock = createMockApi({ signedInAs: 'contributor' })
+      const [first] = await mock.api.gameManifests.list()
+      if (!first) throw new Error('the mock has a manifest')
+      const narrow = render({ mock, url: `/manifests/${first.id}` })
+      await screen.findByRole('heading', { level: 2, name: first.name })
+      expect(queries).toContain('(max-width:1199.95px)')
+      expect(screen.getByRole('navigation', { name: 'Manifests list', hidden: true })).not.toBeVisible()
+      await narrow.router.navigate('/manifests')
+      await waitFor(() => expect(listPanel()).toBeVisible())
+      expect(screen.queryByText('Choose a manifest from the list.')).not.toBeVisible()
+      narrow.unmount()
+      width = 1440
+      render({ mock, url: `/manifests/${first.id}` })
+      await screen.findByRole('heading', { level: 2, name: first.name })
+      expect(listPanel()).toBeVisible()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('shows the loading state, then the reason with "Try again" when the list fails, and loads it again', async () => {
     let calls = 0
     render({

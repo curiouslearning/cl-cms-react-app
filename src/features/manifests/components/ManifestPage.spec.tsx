@@ -75,6 +75,14 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(fox.getByText('Short')).toBeInTheDocument()
   })
 
+  it('puts the games table in its own scroll region, named "Games table", that the keyboard can reach', async () => {
+    render({ get: () => Promise.resolve(FIXTURE) })
+    await loaded()
+    const region = screen.getByRole('region', { name: 'Games table' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(within(region).getByRole('rowheader', { name: /Word Garden/ })).toBeInTheDocument()
+  })
+
   it('says why a game does not ship, a gone pin included', async () => {
     const [, fox] = FIXTURE.entries
     if (!fox) throw new Error('two games')

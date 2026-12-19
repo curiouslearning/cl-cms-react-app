@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { checkChip, partLabel, PIN_GONE_TEXT, pinIsGone, problemText, shipChip } from '../model/manifestWords'
 
-const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75 } as const
+const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75, '& .MuiInputBase-root': { minWidth: '7rem' } } as const
 
 /** What a part's pin shows by default: its version and whether its pack is stored, that it is gone, or that nothing is pinned. */
 function PinnedText({ entry, part }: { readonly entry: GameManifestEntry; readonly part: ManifestPart }) {
@@ -34,7 +34,10 @@ export interface GameRowControls {
   readonly actions: ((entry: GameManifestEntry) => ReactNode) | null
 }
 
-/** A manifest's games in position order: pins, newer versions, whether each ships and why not, and its asset check. */
+/**
+ * A manifest's games in position order: pins, newer versions, whether each ships and why not, and its asset check. The
+ * columns keep a readable width; a panel narrower than the table scrolls it sideways in its own region, "Games table".
+ */
 export function ManifestGames({ manifest, controls }: { readonly manifest: GameManifest; readonly controls: GameRowControls }) {
   return (
     <SectionCard title="Games" padding="compact">
@@ -43,7 +46,7 @@ export function ManifestGames({ manifest, controls }: { readonly manifest: GameM
           <Muted>This manifest has no games yet.</Muted>
         </Box>
       ) : (
-        <Table>
+        <Table label="Games table">
           <TableHeader>
             <TableRow>
               <TableHead>#</TableHead>
@@ -62,7 +65,8 @@ export function ManifestGames({ manifest, controls }: { readonly manifest: GameM
                 <TableRow key={entry.appKey}>
                   <TableCell>{entry.position}</TableCell>
                   <TableCell rowHeader>
-                    <Box sx={{ display: 'grid', gap: 0.25 }}>
+                    {/* A floor for the column: the key breaks only at its hyphens and colon, never inside a word. */}
+                    <Box sx={{ display: 'grid', gap: 0.25, minWidth: '9rem', '& code': { wordBreak: 'normal', justifySelf: 'start' } }}>
                       <span>{entry.title}</span>
                       <Code>{entry.appKey}</Code>
                     </Box>
@@ -98,7 +102,11 @@ export function ManifestGames({ manifest, controls }: { readonly manifest: GameM
                       {entry.check?.message ? <Muted>{entry.check.message}</Muted> : null}
                     </Box>
                   </TableCell>
-                  {controls.actions ? <TableCell>{controls.actions(entry)}</TableCell> : null}
+                  {controls.actions ? (
+                    <TableCell>
+                      <Box sx={{ '& button': { whiteSpace: 'nowrap' } }}>{controls.actions(entry)}</Box>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               )
             })}
