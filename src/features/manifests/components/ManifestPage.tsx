@@ -277,16 +277,17 @@ function ManifestView({
     return written.reason
   }
 
-  // After a move, focus stays on the moved game: the same button, or the other one when the game reached an end.
+  // After a move, focus stays on the moved game: the same button, or the other one when the game reached an end. The
+  // buttons are found by the game's key (`data-app-key`), as two games may have the same title.
   const gamesRef = useRef<HTMLDivElement>(null)
-  const focusAfterMove = useRef<readonly string[] | null>(null)
+  const focusAfterMove = useRef<{ readonly appKey: string; readonly moves: readonly ('up' | 'down')[] } | null>(null)
   useEffect(() => {
-    const labels = focusAfterMove.current
-    if (!labels || !gamesRef.current) return
+    const target = focusAfterMove.current
+    if (!target || !gamesRef.current) return
     focusAfterMove.current = null
-    const buttons = Array.from(gamesRef.current.querySelectorAll('button'))
-    for (const label of labels) {
-      const button = buttons.find((b) => b.getAttribute('aria-label') === label)
+    const buttons = Array.from(gamesRef.current.querySelectorAll<HTMLButtonElement>('button[data-move]'))
+    for (const move of target.moves) {
+      const button = buttons.find((b) => b.getAttribute('data-app-key') === target.appKey && b.getAttribute('data-move') === move)
       if (button) {
         button.focus()
         return
@@ -302,7 +303,7 @@ function ManifestView({
     keys[to] = entry.appKey
     keys[from] = other
     // Set before the write, so the render of its answer finds it.
-    focusAfterMove.current = [`Move ${entry.title} ${direction}`, `Move ${entry.title} ${direction === 'up' ? 'down' : 'up'}`]
+    focusAfterMove.current = { appKey: entry.appKey, moves: [direction, direction === 'up' ? 'down' : 'up'] }
     const written = await write(`move ${entry.title} ${direction}`, `${entry.title} moved ${direction}`, (expectedVersion) =>
       api.gameManifests.order(manifest.id, keys, expectedVersion),
     )
@@ -341,12 +342,24 @@ function ManifestView({
       ? (entry) => (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
             {entry.position > 1 ? (
-              <Button variant="outline" size="sm" aria-label={`Move ${entry.title} up`} aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'up')}>
+              <Button
+                variant="outline"
+                size="sm"
+                data-app-key={entry.appKey}
+                data-move="up"
+                aria-label={`Move ${entry.title} up`}
+                aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'up')}>
                 Move up
               </Button>
             ) : null}
             {entry.position < manifest.entries.length ? (
-              <Button variant="outline" size="sm" aria-label={`Move ${entry.title} down`} aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'down')}>
+              <Button
+                variant="outline"
+                size="sm"
+                data-app-key={entry.appKey}
+                data-move="down"
+                aria-label={`Move ${entry.title} down`}
+                aria-disabled={busy || undefined} onClick={() => void moveGame(entry, 'down')}>
                 Move down
               </Button>
             ) : null}

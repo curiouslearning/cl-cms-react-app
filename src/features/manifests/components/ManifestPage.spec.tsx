@@ -707,6 +707,23 @@ describe('ManifestPage: reordering games (Git Issue 116, US3)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: `Move ${second} down` })).toHaveFocus())
   })
 
+  it('keeps focus on the moved game when another game has the same title', async () => {
+    await renderEnglish('user', undefined, async (m, id) => {
+      const manifest = await m.api.gameManifests.get(id)
+      const [first, second] = manifest.entries
+      if (!first || !second) throw new Error('two games')
+      await m.api.gameManifests.changeEntry(id, second.appKey, { title: first.title }, manifest.version)
+    })
+    const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const [, secondRow] = rows()
+    if (!secondRow) throw new Error('two games')
+    await userEvent.click(within(secondRow).getByRole('button', { name: /^Move .* up$/ }))
+    await waitFor(() => expect(screen.getByText(/Version 3 · changed/)).toBeInTheDocument())
+    const [firstRow] = rows()
+    if (!firstRow) throw new Error('two games')
+    await waitFor(() => expect(within(firstRow).getByRole('button', { name: /^Move .* down$/ })).toHaveFocus())
+  })
+
   it('offers contributors no move', async () => {
     await renderEnglish('contributor')
     expect(screen.queryByRole('button', { name: /^Move / })).not.toBeInTheDocument()

@@ -93,3 +93,5 @@ task and seen failing (the red result goes in the commit body), then pass on the
   manifest doesn't exist." (or what is left of it) shows instead of the old manifest.
 - [X] T023 Fix T009 (review L3): the card says the asset set is what the language's visible apps need and its live
   content uses (the API's `getLanguageAssets`), not the visible apps alone.
+- [X] T024 Fix T008 (review L4): focus after a move finds the moved game's button by `data-app-key` and `data-move`,
+  not by its label, so two games with the same title can't take each other's focus.
