@@ -1,4 +1,5 @@
 import type { LanguageAppsApi } from '../CmsApi'
+import { ApiError } from '../errors'
 import type { AppProblem, ChosenPack, LanguageApp, LanguageAppList } from '../types'
 import { findCore, findEngine, findLanguage, type ItemRecord, type LanguageAppOverrideRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
@@ -77,6 +78,16 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
   const language = (code: string) => {
     if (!findLanguage(rt.db, code)) throw notFound(`Language "${code}" not found`)
   }
+  /** Git Issue 122: the Apps tab changes the language manifest, which the API refuses while it is in QA (409 `MANIFEST_IN_QA`). */
+  const changeable = (code: string) => {
+    language(code)
+    // A language manifest not made yet gets the change-over's state when it is (the manifest routes make it on first read).
+    const manifest = rt.db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === code)
+    const state = manifest ? manifest.state : (rt.db.manifestChangeOver?.[code] ?? null)
+    if (state === 'qa') {
+      throw new ApiError('This manifest is in QA and cannot be changed: move it back to development first', 409, { code: 'MANIFEST_IN_QA', details: { state: 'qa' } })
+    }
+  }
   const appOf = (code: string, appKey: string): LanguageApp => {
     const found = buildLanguageApps(rt.db, code).apps.find((a) => a.appKey === appKey)
     if (!found) throw notFound(`App "${appKey}" not found in language "${code}"`)
@@ -102,7 +113,7 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
       }),
     setState: (code, appKey, state) =>
       rt.call('editor', () => {
-        language(code)
+        changeable(code)
         // The API: a key that is neither in the list nor has an override is 404, but a removed app can always be set
         // back to on, even one whose lang pack is gone (T015).
         const hasOverride = rt.db.languageAppOverrides.some((o) => o.langCode === code && o.appKey === appKey)
@@ -112,7 +123,7 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
       }),
     setTitle: (code, appKey, title) =>
       rt.call('editor', () => {
-        language(code)
+        changeable(code)
         appOf(code, appKey)
         // The API checks the length of the title as sent, before trimming (T015).
         if (title !== null && title.length > 200) throw badRequest('title: at most 200 characters')
@@ -122,7 +133,7 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
       }),
     setOrder: (code, appKeys) =>
       rt.call('editor', () => {
-        language(code)
+        changeable(code)
         const listed = buildLanguageApps(rt.db, code).apps.filter((a) => a.state !== 'removed')
         const known = new Set(listed.map((a) => a.appKey))
         const named = new Set(appKeys)
@@ -137,7 +148,7 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
       }),
     reset: (code, appKey) =>
       rt.call('editor', () => {
-        language(code)
+        changeable(code)
         appOf(code, appKey)
         rt.db.languageAppOverrides = rt.db.languageAppOverrides.filter((o) => !(o.langCode === code && o.appKey === appKey))
       }),

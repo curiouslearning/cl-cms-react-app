@@ -1814,10 +1814,20 @@ export type GameManifestPurpose = 'language' | 'study' | 'pilot' | 'other'
 
 export const GAME_MANIFEST_PURPOSES: readonly GameManifestPurpose[] = ['language', 'study', 'pilot', 'other']
 
+/**
+ * Git Issue 122 (R-55): `development` (new manifests; can be changed; Publish skips it), `qa` (promoted; cannot be
+ * changed), `production` (published, or there before states; can be changed, the change ships at the next Publish).
+ */
+export type GameManifestState = 'development' | 'qa' | 'production'
+
+export const GAME_MANIFEST_STATES: readonly GameManifestState[] = ['development', 'qa', 'production']
+
 /** A manifest without its games. People are emails; `system` for the manifests the CMS made itself. */
 export interface GameManifestSummary {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: Development, QA or Production; only promote, move back and Publish change it. */
+  readonly state: GameManifestState
   readonly langCode: string
   readonly name: string
   readonly description: string

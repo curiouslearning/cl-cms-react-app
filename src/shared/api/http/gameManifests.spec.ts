@@ -54,6 +54,15 @@ describe('HTTP manifests (Git Issue 123)', () => {
     ])
   })
 
+  it("reads each manifest's state (Git Issue 122) and refuses a state the contract doesn't name", async () => {
+    const { manifests } = setup({
+      'GET /api/game-manifests': { json: { items: [{ ...gameManifestSummaryJson, state: 'qa' }, { ...gameManifestSummaryJson, state: 'development' }] } },
+      [`GET ${ONE}`]: { json: { ...gameManifestJson, state: 'staging' } },
+    })
+    expect((await manifests.list()).map((m) => m.state)).toEqual(['qa', 'development'])
+    await expect(manifests.get(ID)).rejects.toThrow()
+  })
+
   it('rejects a malformed answer', async () => {
     const { manifests } = setup({ [`GET ${ONE}`]: { json: { ...gameManifestJson, purpose: 'qa' } } })
     await expect(manifests.get(ID)).rejects.toThrow()

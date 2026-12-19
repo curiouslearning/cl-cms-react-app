@@ -24,7 +24,7 @@ pass on the task's tree.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Decode the manifest state: `GameManifestState` and `GAME_MANIFEST_STATES` in `types.ts`, `state` on
+- [X] T001 Decode the manifest state: `GameManifestState` and `GAME_MANIFEST_STATES` in `types.ts`, `state` on
   `GameManifestSummary`; the HTTP decoder; the contract snapshot refreshed from API pull request #156 and the fixtures
   given `state`; the mock's `GameManifestRecord.state`, `MockDb.manifestChangeOver` and the seed's states (Haitian
   Creole QA, Hindi and Zulu Development, the rest Production; later ones Development; new manifests Development);

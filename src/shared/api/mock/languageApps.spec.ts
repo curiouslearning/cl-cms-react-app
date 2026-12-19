@@ -119,3 +119,17 @@ describe('mock language apps: the API rules the review found (spec 024, T015)', 
     await expect(api.languageApps.setTitle('en', 'feed-the-monster', 'a'.repeat(200))).resolves.toMatchObject({ langCode: 'en' })
   })
 })
+
+describe('mock language apps: a language manifest in QA (Git Issue 122)', () => {
+  it("refuses a change of the Apps tab with 409 MANIFEST_IN_QA while the language's manifest is in QA", async () => {
+    const { api } = editor()
+    // Before the manifests are first read too: the manifest it will get is in QA.
+    await expect(api.languageApps.setState('haitian-creole', 'feed-the-monster', 'off')).rejects.toMatchObject({ status: 409, code: 'MANIFEST_IN_QA' })
+    await api.gameManifests.list()
+    await expect(api.languageApps.setState('haitian-creole', 'feed-the-monster', 'off')).rejects.toMatchObject({ status: 409, code: 'MANIFEST_IN_QA' })
+    await expect(api.languageApps.setTitle('haitian-creole', 'feed-the-monster', 'Lisen')).rejects.toMatchObject({ status: 409, code: 'MANIFEST_IN_QA' })
+    await expect(api.languageApps.setOrder('haitian-creole', ['feed-the-monster'])).rejects.toMatchObject({ status: 409, code: 'MANIFEST_IN_QA' })
+    await expect(api.languageApps.reset('haitian-creole', 'feed-the-monster')).rejects.toMatchObject({ status: 409, code: 'MANIFEST_IN_QA' })
+    await expect(api.languageApps.setState('en', 'feed-the-monster', 'off')).resolves.toMatchObject({ langCode: 'en' })
+  })
+})

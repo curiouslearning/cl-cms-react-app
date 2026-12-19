@@ -147,3 +147,47 @@ describe('mock manifests (Git Issue 123, API DEVSPEC 39)', () => {
     })
   })
 })
+
+describe('mock manifest states (Git Issue 122, the API rules of R-55)', () => {
+  const languageManifest = async (api: ReturnType<typeof createMockApi>['api'], langCode: string) => {
+    const summary = (await api.gameManifests.list()).find((m) => m.langCode === langCode && m.purpose === 'language')
+    if (!summary) throw new Error(`no ${langCode} manifest`)
+    return summary
+  }
+
+  it('seeds the three states: Haitian Creole in QA, Hindi and Zulu in Development, the others in Production', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const states = Object.fromEntries((await api.gameManifests.list()).map((m) => [m.langCode, m.state]))
+    expect(states).toEqual({ bn: 'production', en: 'production', 'haitian-creole': 'qa', hi: 'development', sw: 'production', zu: 'development' })
+  })
+
+  it('starts a language added later, and a new study manifest, in Development', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.gameManifests.list()
+    await api.languages.create({ code: 'yo', displayName: 'Yoruba', displayNameNative: 'Yorùbá', description: '' })
+    expect((await languageManifest(api, 'yo')).state).toBe('development')
+    const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Pilot study' })
+    expect(study.state).toBe('development')
+  })
+
+  it('refuses every change of a manifest in QA with 409 MANIFEST_IN_QA, before the version, and changes nothing', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const { id, version } = await languageManifest(api, 'haitian-creole')
+    const inQa = { status: 409, code: 'MANIFEST_IN_QA', details: { state: 'qa' } }
+    await expect(api.gameManifests.update(id, { name: 'New name' }, version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.update(id, { name: 'New name' }, 99)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.changeEntry(id, 'feed-the-monster', { enabled: false }, version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.removeEntry(id, 'feed-the-monster', version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.order(id, ['feed-the-monster'], version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.pin(id, 'feed-the-monster', 'engine', 'item-001', version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.addEntry(id, 'word-garden', version)).rejects.toMatchObject(inQa)
+    await expect(api.gameManifests.remove(id, version)).rejects.toMatchObject(inQa)
+    expect(await api.gameManifests.get(id)).toMatchObject({ version, state: 'qa', name: 'Haitian Creole' })
+  })
+
+  it('keeps a manifest in Production when it is changed', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const { id } = await languageManifest(api, 'en')
+    await expect(api.gameManifests.update(id, { name: 'English (all)' }, 1)).resolves.toMatchObject({ state: 'production', version: 2 })
+  })
+})

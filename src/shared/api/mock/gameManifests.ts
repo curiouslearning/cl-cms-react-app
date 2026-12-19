@@ -38,6 +38,9 @@ const partsOf = (book: string | null): ItemKind[] => (book === null ? ['engine',
  * saved title, on when its state is `on`, each part pinned to the version the list chose.
  */
 export function ensureLanguageManifests(db: MockDb, now: string): void {
+  // Git Issue 122: the change-over keeps what each language ships (Production, or the seed's state); later ones start in Development.
+  const changeOver = db.manifestChangeOver
+  db.manifestChangeOver = null
   for (const language of db.languages) {
     if (db.gameManifests.some((m) => m.purpose === 'language' && m.langCode === language.code)) continue
     const entries: GameManifestEntryRecord[] = buildLanguageApps(db, language.code)
@@ -56,6 +59,7 @@ export function ensureLanguageManifests(db: MockDb, now: string): void {
     db.gameManifests.push({
       id: newUuid(db),
       purpose: 'language',
+      state: changeOver === null ? 'development' : (changeOver[language.code] ?? 'production'),
       langCode: language.code,
       name: language.displayName,
       description: '',
@@ -167,6 +171,7 @@ function summaryOf(record: GameManifestRecord, entries: readonly GameManifestEnt
   return {
     id: record.id,
     purpose: record.purpose,
+    state: record.state,
     langCode: record.langCode,
     name: record.name,
     description: record.description,
@@ -195,9 +200,15 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
     if (!record) throw notFound(`Manifest "${id}" not found`)
     return record
   }
-  /** Finds the manifest and checks `expectedVersion` (409 `MANIFEST_CHANGED` with the current version). */
+  /**
+   * Finds the manifest, refuses one in QA (Git Issue 122: 409 `MANIFEST_IN_QA`, before the version, as the API does)
+   * and checks `expectedVersion` (409 `MANIFEST_CHANGED` with the current version).
+   */
   const forWrite = (id: string, expectedVersion: number): GameManifestRecord => {
     const record = find(id)
+    if (record.state === 'qa') {
+      throw refused(409, 'MANIFEST_IN_QA', 'This manifest is in QA and cannot be changed: move it back to development first', { state: record.state })
+    }
     if (record.version !== expectedVersion) {
       throw refused(409, 'MANIFEST_CHANGED', `The manifest changed: it is at version ${String(record.version)}. Load it again and redo the change.`, {
         version: record.version,
@@ -275,6 +286,7 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
         const record: GameManifestRecord = {
           id: newUuid(rt.db),
           purpose: input.purpose,
+          state: 'development',
           langCode: input.langCode,
           name,
           description: input.description ?? '',

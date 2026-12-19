@@ -390,6 +390,9 @@ export function defaultSeed(): MockDb {
     languageAppOverrides: [],
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
+    // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
+    // Hindi and Zulu came after states, so they are in Development; the others shipped before and are Production.
+    manifestChangeOver: { 'haitian-creole': 'qa', hi: 'development', zu: 'development' },
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [

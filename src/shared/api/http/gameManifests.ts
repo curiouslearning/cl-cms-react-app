@@ -1,6 +1,7 @@
 import type { GameManifestsApi } from '../CmsApi'
 import {
   GAME_MANIFEST_PURPOSES,
+  GAME_MANIFEST_STATES,
   type AvailableGame,
   type GameManifest,
   type GameManifestEntry,
@@ -20,6 +21,7 @@ const CHECK_STATUSES = ['complete', 'warnings', 'blocking', 'no-requirements', '
 const summaryFields = {
   id: string,
   purpose: oneOf(GAME_MANIFEST_PURPOSES),
+  state: oneOf(GAME_MANIFEST_STATES),
   langCode: string,
   name: string,
   description: string,

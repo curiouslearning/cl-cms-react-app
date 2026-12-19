@@ -6,6 +6,7 @@ import type {
   Definition,
   Engine,
   GameManifestPurpose,
+  GameManifestState,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -292,6 +293,8 @@ export interface GameManifestEntryRecord {
 export interface GameManifestRecord {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: changed only by promote, move back and Publish. */
+  state: GameManifestState
   readonly langCode: string
   name: string
   description: string
@@ -344,6 +347,11 @@ export interface MockDb {
   languageAppOverrides: LanguageAppOverrideRecord[]
   /** Git Issue 123: manifests; each language's language manifest is made on the first manifests read. */
   gameManifests: GameManifestRecord[]
+  /**
+   * Git Issue 122: the states the API's start-up change-over gives the language manifests it makes (a language not
+   * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
+   */
+  manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
   nextId: number
 }
 
