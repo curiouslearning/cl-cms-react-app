@@ -106,3 +106,4 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T028 TESTSPEC after the review (and review L5): §31.2's counts (`ManifestPage.spec.tsx` 48,
   `deliveredAssets.spec.ts` 3) and checks, the dialogs' axe on `document.body`; the fragment
   `docs/specs/changes/116-testspec.md` split into readable lines with the totals, 43 added and 3 removed.
+- [X] T029 `test-plan.md` after the review: the review's cases in §4, the totals (43 added, 3 removed) and the size.

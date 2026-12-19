@@ -69,6 +69,14 @@
 | Nothing changed sends nothing (name, title) | `ManifestPage.spec.tsx` → "asks for a name, and sends nothing …"; the retitle dialog closes | ✅ |
 | The API's refusals in the mock | `mock/gameManifests.spec.ts` (Git Issue 116 block) | ✅ |
 | Games of the manifest not checked by the asset set | `deliveredAssets.spec.ts` | ✅ |
+| Review M1: each dialog and confirmation axe-checked while open | `ManifestPage.spec.tsx`, `ManifestsPage.spec.tsx` → `axe(document.body)` (T016) | ✅ |
+| Review M2: a refused name, description or title keeps the dialog and what was typed | `ManifestPage.spec.tsx` → "keeps the dialog open with what was typed …" (×2, T017) | ✅ |
+| Review M3: the asset card read again after a change | `ManifestPage.spec.tsx` → "reads the asset set again after a change to the manifest" (T018) | ✅ |
+| Review M4: a switched-off game not checked | `deliveredAssets.spec.ts` → "counts a switched-off game as not checked …" (T019) | ✅ |
+| Review M5: focus on the list after a delete | `ManifestPage.spec.tsx` → "asks first, then deletes … with focus on the list" (T020) | ✅ |
+| Review L1: a delete ending after another manifest was chosen | `ManifestPage.spec.tsx` → "stays on another manifest chosen while the delete was running" (T021) | ✅ |
+| Review L2: a write answered 404 | `ManifestPage.spec.tsx` → "shows that the manifest doesn't exist, and reads the list again, …" (T022) | ✅ |
+| Review L4: two games with one title, focus after a move | `ManifestPage.spec.tsx` → "keeps focus on the moved game when another game has the same title" (T024) | ✅ |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -90,6 +98,6 @@ Not done on this branch: no running stack was used (the local stacks are out of 
 | Typecheck | Pass | per commit |
 | Tests (touched folders + whole-tree specs) | Pass | `src/features/manifests` 11 suites with the whole-tree specs; `src/shared/api`; `src/app` a11y and App |
 | Coverage | CI | No full local run on a branch: CI's `verify` on the pull request is the full run |
-| Size | Pass | `npm run size`: 138.55 kB initial JS (budget 150 kB), 82 chunks, no cycles |
+| Size | Pass | `npm run size`: 138.56 kB initial JS (budget 150 kB), 82 chunks, no cycles (after the review fixes) |
 
-Tests: 36 added, 3 removed.
+Tests: 43 added, 3 removed (36 and 3 before the review; its fixes added 7).
