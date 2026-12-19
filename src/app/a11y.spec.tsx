@@ -1,14 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { axe } from 'jest-axe'
 import { MemoryRouter } from 'react-router'
 
-import { SignInError, type Role, type SessionInfo, type SignInFailure } from '@/shared/api'
+import { SignInError, type SessionInfo, type SignInFailure } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 import type { RouteErrorVariant } from './pages/RouteErrorPage'
+import { expectNoViolations, sectionReady } from '@/test/a11y'
 import { renderApp, renderAppWithApi } from './test/renderApp'
 
 /**
@@ -17,81 +17,14 @@ import { renderApp, renderAppWithApi } from './test/renderApp'
  * dialogs (rendered in a portal) are included. jest-axe turns off axe's two color rules (`color-contrast` and
  * `link-in-text-block`) because jsdom does not lay out or paint: the theme's text, focus and link colors are checked
  * by `theme.spec.tsx`, and in-text links are underlined. No other rule is turned off.
+ *
+ * The sweep over every section for each role is in `a11y.<role>.spec.tsx` (Git Issue #132), so the three run side by
+ * side with this file; they share `src/test/a11y.tsx`.
  */
 
 jest.setTimeout(30_000)
 
-async function expectNoViolations() {
-  expect(await axe(document.body)).toHaveNoViolations()
-}
-
-/** Waits for a section's heading and for its data to finish loading. */
-async function sectionReady(title: string) {
-  await screen.findByRole('heading', { level: 1, name: title })
-  await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
-}
-
-const SECTIONS: readonly (readonly [url: string, title: string])[] = [
-  // Git Issue 111: Home, what needs attention.
-  ['/', 'Home'],
-  ['/languages', 'Languages'],
-  // Spec 024: a language's page (Apps tab).
-  ['/languages/sw', 'Swahili'],
-  // Spec 007: the language-scoped sections, their lists and a saved item's page.
-  ['/library', 'Language library'],
-  ['/library?tab=phonemes', 'Language library'],
-  ['/library?tab=syllables', 'Language library'],
-  ['/library?tab=words', 'Language library'],
-  ['/library?tab=sentences', 'Language library'],
-  [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
-  [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
-  // Git Issue #43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
-  ['/ui-text', 'UI text'],
-  ['/inventory', 'Content versions'],
-  // Git Issue #46: the activity library, with a book's language tier picked.
-  ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
-  // Git Issue #75 (US6): a language with no versions of a game, checked against the game's lists (the check path).
-  ['/activity-library?engine=feed-the-monster&language=zu', 'Activity library'],
-  // CLT-130: a language's asset set and its apps' checks.
-  ['/inventory/requirements/language-assets', 'Language assets'],
-  // Git Issue #75: a game's requirement versions (none saved in the seed; its own spec checks it with versions).
-  ['/inventory/requirements/word-garden/versions', 'Requirement versions'],
-  ['/upload', 'Upload content'],
-  // Git Issue 123: the manifests list.
-  ['/manifests', 'Manifests'],
-  ['/publish', 'Publish'],
-  ['/tokens', 'MCP & developer tools'],
-  // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).
-  ['/apps', 'Game library'],
-  ['/apps/40000000-0000-4000-8000-000000000001', 'Game library'],
-  ['/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', 'Game library'],
-  // Spec 013: an app's schema versions and one version.
-  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions', 'Game library'],
-  ['/apps/40000000-0000-4000-8000-000000000001/schema/versions/1', 'Game library'],
-]
-
-const ROLES: readonly Role[] = ['contributor', 'user', 'admin']
-
 describe('accessibility: axe finds no violations (spec 004)', () => {
-  describe.each(ROLES)('signed in as %s', (role) => {
-    it.each(SECTIONS)('%s', async (url, title) => {
-      renderApp({ url, signedInAs: role })
-      await sectionReady(title)
-      await expectNoViolations()
-    })
-  })
-
-  // Git Issue 123: a manifest's address holds an id the mock makes on its first read, so it is opened from the list.
-  it.each(ROLES)('a manifest, opened from the list, signed in as %s', async (role) => {
-    renderApp({ url: '/manifests', signedInAs: role })
-    await sectionReady('Manifests')
-    // Git Issue 116: the list is a panel of links (name, language, purpose); the manifest opens beside it, its name an h2.
-    await userEvent.click(await screen.findByRole('link', { name: /^English/ }))
-    await screen.findByRole('heading', { level: 2, name: 'English' })
-    await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
-    await expectNoViolations()
-  })
-
   it('the navigation drawer on a narrow screen, open, and the sidebar with "Advanced" open (spec 015)', async () => {
     renderApp({ url: '/languages', signedInAs: 'admin' })
     await sectionReady('Languages')

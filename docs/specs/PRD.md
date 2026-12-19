@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.17 (Git Issue #123) · **Last updated:** 2026-12-18
-**Trace targets:** DEVSPEC v0.25 · UISPEC v0.19 · TESTSPEC v0.26
+**Status:** v0.18 (Git Issue #132) · **Last updated:** 2026-12-19
+**Trace targets:** DEVSPEC v0.26 · UISPEC v0.20 · TESTSPEC v0.28
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -131,7 +131,7 @@ change (Git Issue #45).
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
 the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
-spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`). Details are in the TESTSPEC.
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -166,3 +166,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
 - 2026-12-17 — George Dzavashvili — R-12, R-23 and R-24 (Git Issue #114, F9): reference fields may point at syllables and sentences, the content form picks them and their usages block deletes; trace targets DEVSPEC v0.23, UISPEC v0.18 and TESTSPEC v0.24.
 - 2026-12-18 — George Dzavashvili — R-52 and R-53 (manifests, Git Issue #123) delivered by the new `manifests` feature, partly, with `inventory` naming the manifests that pin a version it can't delete, and `/manifests` no longer redirects to the languages list.
+- 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 6 names the per-role accessibility spec files beside `a11y.spec.tsx`.
