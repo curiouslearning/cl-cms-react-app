@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.20 (Git Issue #132) · **Last updated:** 2026-12-19
-**Trace targets:** PRD v0.18 (R-01 to R-51) · DEVSPEC v0.26 · TESTSPEC v0.28
+**Status:** v0.21 (Git Issue #116) · **Last updated:** 2026-12-19
+**Trace targets:** PRD v0.19 (R-01 to R-51) · DEVSPEC v0.27 · TESTSPEC v0.29
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1522,3 +1522,6 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): S19 gains the "CMS items not ready" state (disabled pickers, the note and alert naming the CMS's items, the free-text clause only for fields with suggestions, "No options" for a language without the field's kinds).
 - 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new screens S36 (the list) and S37 (a manifest, with moving a pin, adding and removing a game), Manifests in the Release group (§3.2), S20's pinned-version message, §6.2 without the `/manifests` redirect, §6.3, §7.2, §7.3, §7.5 (25 URLs, S36 and S37; it said 23 where `develop` checks 24), §8 and §9.
 - 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 7.5 names the per-role accessibility spec files beside `a11y.spec.tsx`.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): S36 becomes the grouped list beside the selected manifest with "New manifest", S37 gains rename, describe and delete, switching a game on or off, retitling and reordering, and the "Language library assets delivered" card, with §7.2, §7.3, §7.5, §8 and §9 to match.
+- 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): the edit and title dialogs stay open with the reason on a refusal, a change answered 404 shows that the manifest no longer exists, a delete moves focus to the list and leaves another chosen manifest alone, and the assets card counts only switched-on games, is read again after each change and says the set includes what live content uses.
+- 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): S36 shows one panel below `lg` and never scrolls sideways from 360px, S37's games table scrolls in its own region "Games table", and the assets card says how many games are checked, that every one is when so, and only that a language has no asset set when it has none.

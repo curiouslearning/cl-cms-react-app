@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #132) · **Last updated:** 2026-12-19
-**Trace targets:** PRD v0.18 · DEVSPEC v0.26 · UISPEC v0.20
+**Status:** v0.29 (Git Issue #116) · **Last updated:** 2026-12-19
+**Trace targets:** PRD v0.19 · DEVSPEC v0.27 · UISPEC v0.21
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 120 | 1274 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 122 | 1307 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 308 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 313 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 330 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 125 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 337 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **262** | **2558** |
+| **Total** | | **264** | **2604** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
 
 Checks outside Jest:
@@ -832,3 +832,8 @@ of these checks has a matching R-id.
 - 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): Jest runs one fewer worker than the CPUs on a GitHub runner, from two to four (three on a four-CPU runner) and two for the local gate run, and the accessibility suite is split into one file per role, `a11y.contributor`, `a11y.user` and `a11y.admin` specs with the role-independent checks left in `a11y.spec.tsx`, the same 134 tests.
 - 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): the feature sections and the R-id table point at the per-role accessibility files for the sweep over the roles, and section 3 no longer mentions a `describe.each` over the roles.
 - 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): the rule for new tests (Git Issue #133) says a new page is added to the `SECTIONS` list in `src/test/a11y.tsx`, which the three per-role accessibility files share, and `a11y.spec.tsx` only takes checks that are not a sweep over the roles.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): §31.2 rewrites the rows of the two page specs, `ManifestsPage.spec.tsx` (10 blocks) and `ManifestPage.spec.tsx` (48 blocks), whose dialog checks now run jest-axe on the whole page.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): §31.2 adds `model/manifestList.spec.ts` (2 blocks) and `model/deliveredAssets.spec.ts` (3 blocks), and `model/manifestWords.spec.ts` (7 blocks) no longer tests a games count.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): `http/gameManifests.spec.ts` (14 blocks) and the mock's `gameManifests.spec.ts` (14 blocks) cover the five new routes.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): R-52 and R-53 in §32 lose their "not automated" notes; in all, 43 tests are added and 3 removed.
+- 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §31.2's `ManifestsPage.spec.tsx` (11 blocks, one panel below `lg`), `ManifestPage.spec.tsx` (50, the "Games table" region and the assets card's sentences) and `model/deliveredAssets.spec.ts` (4), section 15's `table` (5, a labelled scroll region), section 14's mock `requirements.spec.ts` (6, the asset set as the API answers it) and R-28's note; 7 tests are added and 2 removed.
