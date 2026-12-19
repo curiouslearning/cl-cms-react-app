@@ -382,6 +382,16 @@ export function findCore(db: MockDb, engineSlug: string, slug: string): CoreReco
   return db.cores.find((c) => c.engineSlug === engineSlug && c.slug === slug)
 }
 
+/**
+ * Git Issue 122: the state of a language's language manifest, also before the manifest routes first make it (the
+ * change-over's state then, or Development for one made after it).
+ */
+export function languageManifestState(db: MockDb, langCode: string): GameManifestState {
+  const manifest = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
+  if (manifest) return manifest.state
+  return db.manifestChangeOver === null ? 'development' : (db.manifestChangeOver[langCode] ?? 'production')
+}
+
 export function findLanguage(db: MockDb, code: string): LanguageRecord | undefined {
   return db.languages.find((l) => l.code === code)
 }

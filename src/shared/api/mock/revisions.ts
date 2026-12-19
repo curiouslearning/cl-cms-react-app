@@ -10,7 +10,7 @@ import type {
   RevisionPreview,
   RevisionWarning,
 } from '../types'
-import type { ItemRecord, MockDb, MockRevisionApp, MockRevisionFailure } from './db'
+import { languageManifestState, type ItemRecord, type MockDb, type MockRevisionApp, type MockRevisionFailure } from './db'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
@@ -50,11 +50,11 @@ export function liveOf(db: MockDb): RevisionListItem | null {
 }
 
 /**
- * The apps a publish now would make live (spec 021's rule): a language's game in production, in an Active language.
- * Sorted by language, then app id.
+ * The apps a publish now would make live (spec 021's rule): a language's game in production, in an Active language
+ * whose language manifest is not in Development (Git Issue 122). Sorted by language, then app id.
  */
 function currentApps(db: MockDb): MockRevisionApp[] {
-  const active = new Set(db.languages.filter((l) => l.status === 'active').map((l) => l.code))
+  const active = new Set(db.languages.filter((l) => l.status === 'active' && languageManifestState(db, l.code) !== 'development').map((l) => l.code))
   const apps = new Map<string, MockRevisionApp>()
   for (const item of db.items) {
     if (item.kind !== 'lang' || item.status !== 'production' || item.langCode === null || !active.has(item.langCode)) continue
@@ -88,7 +88,14 @@ function diff(db: MockDb, before: readonly MockRevisionApp[], after: readonly Mo
     if (old.length === 0) return [{ ...base, change: 'added', reason: null, apps: now.map((a) => appChange(a, 'added')) }]
     if (now.length === 0) {
       const language = db.languages.find((l) => l.code === langCode)
-      const reason = language === undefined ? 'deleted' : language.status !== 'active' ? 'not-active' : 'no-visible-apps'
+      const reason =
+        language === undefined
+          ? 'deleted'
+          : language.status !== 'active'
+            ? 'not-active'
+            : languageManifestState(db, langCode) === 'development'
+              ? 'manifest-in-development'
+              : 'no-visible-apps'
       return [{ ...base, change: 'dropped', reason, apps: old.map((a) => appChange(a, 'dropped')) }]
     }
     const apps = [
@@ -203,6 +210,14 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const published = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: summaryOf(apps), warnings, rollbackOf: null }, apps)
         rt.db.revisions.liveItemIds = newestOfEachSlot(rt.db.items)
         rt.db.revisions.itemIds[String(number)] = rt.db.revisions.liveItemIds
+        // Git Issue 122: each language manifest this publish shipped from QA is Production now.
+        const shipped = new Set(languagesOf(apps))
+        for (const m of rt.db.gameManifests) if (m.purpose === 'language' && m.state === 'qa' && shipped.has(m.langCode)) m.state = 'production'
+        // A language manifest the manifest routes have not made yet takes the state it would have had.
+        const changeOver = rt.db.manifestChangeOver
+        if (changeOver !== null) {
+          rt.db.manifestChangeOver = Object.fromEntries(Object.entries(changeOver).map(([code, state]) => [code, state === 'qa' && shipped.has(code) ? 'production' : state]))
+        }
         return published
       }),
     preview: () =>

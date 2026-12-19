@@ -42,6 +42,7 @@ const DROP_REASONS = {
   'not-active': 'no longer Active',
   'no-visible-apps': 'no app can be published',
   deleted: 'deleted from the CMS',
+  'manifest-in-development': 'its language manifest is in Development',
 } as const
 
 /** "Added", "Dropped: no longer Active", "Changed: name, assets" (FR-003). */

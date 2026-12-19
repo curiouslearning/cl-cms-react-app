@@ -1409,8 +1409,11 @@ export interface RevisionDetail extends RevisionListItem {
 /** How a language or an app differs between the live files and the ones a publish would write. */
 export type RevisionChangeKind = 'added' | 'dropped' | 'changed'
 
-/** Why a published language would leave: draft or retired now, no publishable app, or deleted from the CMS. */
-export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted'
+/**
+ * Why a published language would leave: draft or retired now, no publishable app, deleted from the CMS, or (Git Issue
+ * 122) its language manifest is in Development.
+ */
+export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted' | 'manifest-in-development'
 
 export type RevisionPackKind = 'engine' | 'core' | 'lang'
 

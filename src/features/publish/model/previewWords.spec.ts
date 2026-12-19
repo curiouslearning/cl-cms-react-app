@@ -29,6 +29,7 @@ describe('previewWords (spec 025, AC1, I13)', () => {
     [{ change: 'dropped', reason: 'not-active' }, 'Dropped: no longer Active'],
     [{ change: 'dropped', reason: 'no-visible-apps' }, 'Dropped: no app can be published'],
     [{ change: 'dropped', reason: 'deleted' }, 'Dropped: deleted from the CMS'],
+    [{ change: 'dropped', reason: 'manifest-in-development' }, 'Dropped: its language manifest is in Development'],
     [{ change: 'dropped', reason: null }, 'Dropped'],
     [{ change: 'changed', fields: ['name', 'assets'] }, 'Changed: name, assets'],
     [{ change: 'changed' }, 'Changed'],

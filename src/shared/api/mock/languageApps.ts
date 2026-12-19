@@ -1,7 +1,7 @@
 import type { LanguageAppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type { AppProblem, ChosenPack, LanguageApp, LanguageAppList } from '../types'
-import { findCore, findEngine, findLanguage, type ItemRecord, type LanguageAppOverrideRecord, type MockDb } from './db'
+import { findCore, findEngine, findLanguage, languageManifestState, type ItemRecord, type LanguageAppOverrideRecord, type MockDb } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const appKeyOf = (engineSlug: string, bookSlug: string | null) => (bookSlug === null ? engineSlug : `${engineSlug}:${bookSlug}`)
@@ -81,10 +81,7 @@ export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
   /** Git Issue 122: the Apps tab changes the language manifest, which the API refuses while it is in QA (409 `MANIFEST_IN_QA`). */
   const changeable = (code: string) => {
     language(code)
-    // A language manifest not made yet gets the change-over's state when it is (the manifest routes make it on first read).
-    const manifest = rt.db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === code)
-    const state = manifest ? manifest.state : (rt.db.manifestChangeOver?.[code] ?? null)
-    if (state === 'qa') {
+    if (languageManifestState(rt.db, code) === 'qa') {
       throw new ApiError('This manifest is in QA and cannot be changed: move it back to development first', 409, { code: 'MANIFEST_IN_QA', details: { state: 'qa' } })
     }
   }

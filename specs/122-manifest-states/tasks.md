@@ -33,7 +33,7 @@ pass on the task's tree.
 - [X] T002 Add `promote` and `demote` to `GameManifestsApi`: HTTP (`POST …/promotion`, `/demotion` with
   `{ expectedVersion }`) and mock (state, version, cross-check with `details.games`, `NOTHING_TO_PROMOTE`; version
   unchanged). Tests: `http/gameManifests.spec.ts`, `mock/gameManifests.spec.ts`, `createHttpApi.spec.ts`.
-- [ ] T003 [US4][US5] Publish follows the states: `RevisionDropReason` gains `manifest-in-development` (Publish and
+- [X] T003 [US4][US5] Publish follows the states: `RevisionDropReason` gains `manifest-in-development` (Publish and
   Home decoders), the preview's words; the mock's Publish skips Development language manifests and moves published QA
   ones to Production. Tests: `http/revisions.spec.ts`, `mock/revisions.spec.ts`, `publish/model/previewWords.spec.ts`.
 
