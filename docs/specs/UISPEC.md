@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.19 (Git Issue #123) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.17 (R-01 to R-51) · DEVSPEC v0.25 · TESTSPEC v0.26
+**Status:** v0.20 (Git Issue #132) · **Last updated:** 2026-12-19
+**Trace targets:** PRD v0.18 (R-01 to R-51) · DEVSPEC v0.26 · TESTSPEC v0.28
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1304,7 +1304,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
   for each role, the
   editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.
@@ -1455,3 +1455,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): S16's "Can point at" and type label name the five kinds (AC4), S19's reference picker offers "Syllables" and "Sentences" and names them in outdated references (AC5).
 - 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): S19 gains the "CMS items not ready" state (disabled pickers, the note and alert naming the CMS's items, the free-text clause only for fields with suggestions, "No options" for a language without the field's kinds).
 - 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new screens S36 (the list) and S37 (a manifest, with moving a pin, adding and removing a game), Manifests in the Release group (§3.2), S20's pinned-version message, §6.2 without the `/manifests` redirect, §6.3, §7.2, §7.3, §7.5 (25 URLs, S36 and S37; it said 23 where `develop` checks 24), §8 and §9.
+- 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 7.5 names the per-role accessibility spec files beside `a11y.spec.tsx`.

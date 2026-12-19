@@ -1,5 +1,11 @@
 <!--
 Sync Impact Report
+- Version change: 5.0.0 → 5.0.1 (PATCH: a wording correction in Development Workflow, "Machine load", with no change of
+  rule; approved by the project owner on 19 Dec 2026). The bullet said `jest.config.js` uses two workers only when
+  `CI=true`; it now says Jest gets two workers when `CI=true` and `GITHUB_ACTIONS` is unset, and one fewer than the
+  CPUs, from two to four, on a GitHub runner (Git Issue #132). No principle is touched.
+
+Previous report (5.0.0):
 - Version change: 4.5.0 → 5.0.0 (MAJOR: NON-NEGOTIABLE Principle IV is redefined: a change is complete when its gates
   succeed in CI on its pull request, no longer also locally at the end of the branch; Principle VIII item 2 changes
   with it)
@@ -679,8 +685,8 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
   oh-my-claudecode) supply the agents that write, review and verify; their own planning workflows and plan files are
   not used in this repository.
 - **Machine load.** Up to five agents at once. Each runs one test, typecheck, lint or build process at a time, in the
-  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
-  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
+  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` gives Jest two workers
+  when `CI=true` and `GITHUB_ACTIONS` is unset, and one fewer than the CPUs, from two to four, on a GitHub runner), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
   check, full local mode) is a heavy job; at most two heavy jobs run on the machine at once. Each runs in the gate
   container named `cl-cms-gates-web-<issue>` (`env.README.md` section 5); the heavy jobs running are those containers
   and the API's `cl-cms-gates-pg-*` ones (`docker ps --format '{{.Names}}'`), and a new one waits while two are up.
@@ -696,4 +702,4 @@ Purpose: any single task can be rolled back cleanly, and a reviewer can read the
 - Every PR review verifies compliance. Any deviation must be justified in the plan's Complexity Tracking section.
 - Runtime guidance for AI agents lives in `AGENTS.md`. Tool-specific files such as `CLAUDE.md` defer to it.
 
-**Version**: 5.0.0 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-18
+**Version**: 5.0.1 | **Ratified**: 2026-09-30 | **Last Amended**: 2026-12-19
