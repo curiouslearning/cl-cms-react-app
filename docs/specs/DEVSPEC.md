@@ -367,20 +367,25 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   chip. A notice counts the games whose check is `blocking` or `check-failed` and links to
   `/inventory/requirements/language-assets?language=<code>`. A 404 says the manifest doesn't exist, with no retry.
 - **Language library assets delivered** (`LanguageAssetsCard`, `model/deliveredAssets.ts`):
-  `requirements.languageAssets(langCode)`; counts of the asset set by type; the short rules of the checks whose
-  `appId` is one of this manifest's games; the number of its games the answer does not check. The asset set is per
-  language (its visible apps), so the card says so. A failure has its own "Try again".
+  `requirements.languageAssets(langCode)`, read again at each new `version` of the manifest; counts of the asset set
+  by type; the short rules of the checks whose `appId` is one of this manifest's switched-on games; the number of its
+  games the answer does not check (switched off, or not on the language's app list). The asset set is per language
+  (what its visible apps' rules match and its live content points at), so the card says so. A failure has its own
+  "Try again".
 - **Writes** (editors): a version select per part (`PinSelect`) lists the part's uploaded versions, newest first
   (`model/pinVersions.ts`: from `content.inventory()`, same kind and engine, same book, and the manifest's
   language for a language pack); choosing one confirms ("Move the pin of <game>?") and calls `pin`. "Add a game"
   lists the API's `available` and calls `addEntry`; "Remove" confirms (destructive) and calls `removeEntry`. Per game,
   "Switch on/off" calls `changeEntry` with `enabled`, "Rename" (`GameTitleDialog`) with `title` (null for the
   default), "Move up/down" calls `order` with the whole order (focus is put back on the moved game's button after the
-  answer renders). In the header, "Edit name and description" (`DetailsDialog`) calls `update`, and "Delete manifest"
-  (not for a language manifest) confirms (destructive), calls `remove`, then navigates to `/manifests`. Every write
+  answer renders, found by its `data-app-key` and `data-move`). In the header, "Edit name and description" (`DetailsDialog`) calls `update`, and "Delete manifest"
+  (not for a language manifest) confirms (destructive), calls `remove`, then `ManifestsPage` reads the list again and,
+  when that manifest is still the one shown, navigates to `/manifests` and focuses the list's `nav` (`tabIndex=-1`). Every write
   sends the shown `version` as `expectedVersion`, shows the manifest it answers and a toast; one write runs at a time.
-  409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it and the list again; any other refusal
-  shows "Couldn't <action>: <reason>". When the versions can't be read the pins stay as text, with "Try again".
+  409 `MANIFEST_CHANGED` says someone else changed the manifest and reads it and the list again, as does a 404 (the
+  manifest or the game is gone; a gone manifest then shows "doesn't exist"); any other refusal shows "Couldn't
+  <action>: <reason>", in a toast or, for `DetailsDialog` and `GameTitleDialog`, in the dialog, which stays open with
+  what was typed (the write answers done, refused with its reason, or read again; only done or read again closes it). When the versions can't be read the pins stay as text, with "Try again".
 - Not built: manifest states, promote and their chips and steps (#122, the header keeps their place), "not native
   reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)

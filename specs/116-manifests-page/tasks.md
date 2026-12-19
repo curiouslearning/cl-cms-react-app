@@ -100,3 +100,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
 - [X] T026 UISPEC after the review: S37's dialogs keep a refusal in them, a 404 reads the manifest again, the delete's
   focus and address, the move's focus by game, and the assets card (switched-on games, read again, live content);
   fragment `docs/specs/changes/116-uispec.md`.
+- [X] T027 DEVSPEC after the review: §7.4's writes (done, refused or read again; 404; the dialogs), the delete left by
+  `ManifestsPage` with focus on the list, focus by `data-app-key`, and the assets card; fragment
+  `docs/specs/changes/116-devspec.md`.
