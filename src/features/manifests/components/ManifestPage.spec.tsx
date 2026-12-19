@@ -54,6 +54,13 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it('shows the state chip beside the purpose chip (Git Issue 122)', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, state: 'qa' }) })
+    await loaded()
+    const panel = within(screen.getByRole('region', { name: 'Swahili' }))
+    expect(panel.getByRole('heading', { level: 2, name: 'Swahili' }).parentElement).toHaveTextContent(/^SwahiliLanguage manifestQA$/)
+  })
+
   it('says a study manifest is not published', async () => {
     render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
     await loaded('Swahili study')

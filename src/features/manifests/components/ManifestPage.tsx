@@ -18,6 +18,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
+import { stateLabel } from '../model/manifestStates'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
@@ -42,8 +43,7 @@ const BACK = (
 
 /**
  * The right panel: a region named by its `h2`, the manifest's name ("Manifest" while there is none), with the purpose
- * chip, a details line and the editor's actions beside it. The state chip and the three steps of Git Issue 122 belong in
- * this header too.
+ * chip and (Git Issue 122) the state chip, a details line and the editor's actions beside it.
  */
 function Panel({
   title,
@@ -387,7 +387,12 @@ function ManifestView({
   return (
     <Panel
       title={manifest.name}
-      chip={<StatusChip tone={purpose.tone}>{purpose.label}</StatusChip>}
+      chip={
+        <>
+          <StatusChip tone={purpose.tone}>{purpose.label}</StatusChip>
+          <StatusChip tone={stateLabel(manifest.state).tone}>{stateLabel(manifest.state).label}</StatusChip>
+        </>
+      }
       details={
         <>
           {`${language} (${manifest.langCode}) · Version ${String(manifest.version)} · changed `}

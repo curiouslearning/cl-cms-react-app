@@ -46,6 +46,15 @@ describe('ManifestsPage: two panels (Git Issue 116, US1)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it("shows each manifest's state in words after its name (Git Issue 122)", async () => {
+    render()
+    await loaded()
+    const panel = within(listPanel())
+    expect(panel.getByRole('link', { name: /^English/ })).toHaveTextContent(/^EnglishProduction/)
+    expect(panel.getByRole('link', { name: /^Haitian Creole/ })).toHaveTextContent(/^Haitian CreoleQA/)
+    expect(panel.getByRole('link', { name: /^Hindi/ })).toHaveTextContent(/^HindiDevelopment/)
+  })
+
   it('opens a manifest from a deep link with its row current, and another one from the list without reading the list again', async () => {
     const mock = createMockApi({ signedInAs: 'contributor' })
     const [first, second] = await mock.api.gameManifests.list()

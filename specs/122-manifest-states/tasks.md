@@ -39,7 +39,7 @@ pass on the task's tree.
 
 ## Phase 2: User Story 1 - See the state (P1)
 
-- [ ] T004 [US1] State chips in the list and the header: `model/manifestStates.ts` `stateLabel`; `ManifestList` and
+- [X] T004 [US1] State chips in the list and the header: `model/manifestStates.ts` `stateLabel`; `ManifestList` and
   `ManifestPage`. Tests: `model/manifestStates.spec.ts`, `ManifestsPage.spec.tsx`, `ManifestPage.spec.tsx`.
 
 ## Phase 3: User Story 2 - Promote and move back (P1)

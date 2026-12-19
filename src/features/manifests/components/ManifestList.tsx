@@ -4,8 +4,10 @@ import { NavLink } from 'react-router'
 
 import type { GameManifestSummary } from '@/shared/api'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
+import { StatusChip } from '@/shared/ui/status-chip'
 
 import { groupManifests } from '../model/manifestList'
+import { stateLabel } from '../model/manifestStates'
 import { purposeLabel } from '../model/manifestWords'
 
 /**
@@ -44,9 +46,12 @@ export function ManifestList({ manifests, ref }: { readonly manifests: readonly 
                     '&.active': { bgcolor: 'selectedRow', color: 'primary.main', boxShadow: 'inset 3px 0 0 var(--mui-palette-primary-main)' },
                   }}
                 >
-                  {/* The state chip (Git Issue 122) will sit beside the name. */}
-                  <Box component="span" sx={{ fontWeight: 600 }}>
-                    {m.name}
+                  {/* Git Issue 122: the state beside the name, in words; both wrap on a narrow panel. */}
+                  <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
+                    <Box component="span" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>
+                      {m.name}
+                    </Box>
+                    <StatusChip tone={stateLabel(m.state).tone}>{stateLabel(m.state).label}</StatusChip>
                   </Box>
                   <Box component="span" sx={{ typography: 'caption', color: 'text.secondary' }}>
                     {`${nameOf(m.langCode)} · ${purposeLabel(m.purpose).label}`}
