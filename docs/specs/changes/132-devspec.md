@@ -1,1 +1,0 @@
-- George Dzavashvili — Faster web CI (Git Issue #132): section 29 names the per-role accessibility spec files and the helper they share.

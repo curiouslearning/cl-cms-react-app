@@ -1,1 +1,0 @@
-- George Dzavashvili — Faster web CI (Git Issue #132): section 7.5 names the per-role accessibility spec files beside `a11y.spec.tsx`.
