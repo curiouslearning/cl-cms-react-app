@@ -190,4 +190,52 @@ describe('mock manifest states (Git Issue 122, the API rules of R-55)', () => {
     const { id } = await languageManifest(api, 'en')
     await expect(api.gameManifests.update(id, { name: 'English (all)' }, 1)).resolves.toMatchObject({ state: 'production', version: 2 })
   })
+
+  describe('promote and move back', () => {
+    const FTM_RULES = { note: '', rules: [{ key: 'letters', label: 'Letters', assetType: 'grapheme' as const, filter: {}, minCount: 3, allMustPass: false, validations: [] }], baseRevision: null }
+
+    it('promotes a manifest in Development to QA and moves it back, keeping its version', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      await api.gameManifests.list()
+      const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Study' })
+      const withGame = await api.gameManifests.addEntry(study.id, 'feed-the-monster', 1)
+      const promoted = await api.gameManifests.promote(study.id, withGame.version)
+      expect(promoted).toMatchObject({ state: 'qa', version: withGame.version })
+      expect((await api.gameManifests.list()).find((m) => m.id === study.id)?.state).toBe('qa')
+      await expect(api.gameManifests.promote(study.id, promoted.version)).rejects.toMatchObject({ status: 409, code: 'MANIFEST_NOT_IN_DEVELOPMENT', details: { state: 'qa' } })
+      const back = await api.gameManifests.demote(study.id, promoted.version)
+      expect(back).toMatchObject({ state: 'development', version: withGame.version })
+      await expect(api.gameManifests.demote(study.id, back.version)).rejects.toMatchObject({ status: 409, code: 'MANIFEST_NOT_IN_QA', details: { state: 'development' } })
+    })
+
+    it('refuses in the API order: the state, then the version, then the cross-check, then nothing to promote', async () => {
+      const mock = createMockApi({ signedInAs: 'admin' })
+      const { api } = mock
+      const english = (await api.gameManifests.list()).find((m) => m.langCode === 'en' && m.purpose === 'language')
+      if (!english) throw new Error('no English manifest')
+      await expect(api.gameManifests.promote(english.id, 99)).rejects.toMatchObject({ code: 'MANIFEST_NOT_IN_DEVELOPMENT', details: { state: 'production' } })
+      const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Study' })
+      await expect(api.gameManifests.promote(study.id, 7)).rejects.toMatchObject({ status: 409, code: 'MANIFEST_CHANGED', details: { version: 1 } })
+      await expect(api.gameManifests.promote(study.id, 1)).rejects.toMatchObject({ status: 422, code: 'NOTHING_TO_PROMOTE' })
+      await api.gameManifests.addEntry(study.id, 'feed-the-monster', 1)
+      await api.requirements.save({ engineSlug: 'feed-the-monster', coreSlug: null }, FTM_RULES)
+      await expect(api.gameManifests.promote(study.id, 2)).rejects.toMatchObject({
+        status: 409,
+        code: 'CROSS_CHECK_FAILED',
+        details: { games: [{ appKey: 'feed-the-monster', status: 'blocking', message: null }] },
+      })
+      // A game that is off is not checked: then nothing ships.
+      await api.gameManifests.changeEntry(study.id, 'feed-the-monster', { enabled: false }, 2)
+      await expect(api.gameManifests.promote(study.id, 3)).rejects.toMatchObject({ code: 'NOTHING_TO_PROMOTE' })
+      expect((await api.gameManifests.get(study.id)).state).toBe('development')
+    })
+
+    it('lets contributors do neither (403)', async () => {
+      const { api } = createMockApi({ signedInAs: 'contributor' })
+      const qa = (await api.gameManifests.list()).find((m) => m.state === 'qa')
+      if (!qa) throw new Error('a manifest in QA')
+      await expect(api.gameManifests.demote(qa.id, qa.version)).rejects.toMatchObject({ status: 403 })
+      await expect(api.gameManifests.promote(qa.id, qa.version)).rejects.toMatchObject({ status: 403 })
+    })
+  })
 })

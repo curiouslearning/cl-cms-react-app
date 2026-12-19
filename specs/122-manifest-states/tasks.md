@@ -30,7 +30,7 @@ pass on the task's tree.
   Creole QA, Hindi and Zulu Development, the rest Production; later ones Development; new manifests Development);
   409 `MANIFEST_IN_QA` on every manifest write and on the Apps tab's writes. Tests: `http/gameManifests.spec.ts`,
   `mock/gameManifests.spec.ts`, `mock/languageApps.spec.ts`, `contractFixtures.spec.ts`.
-- [ ] T002 Add `promote` and `demote` to `GameManifestsApi`: HTTP (`POST …/promotion`, `/demotion` with
+- [X] T002 Add `promote` and `demote` to `GameManifestsApi`: HTTP (`POST …/promotion`, `/demotion` with
   `{ expectedVersion }`) and mock (state, version, cross-check with `details.games`, `NOTHING_TO_PROMOTE`; version
   unchanged). Tests: `http/gameManifests.spec.ts`, `mock/gameManifests.spec.ts`, `createHttpApi.spec.ts`.
 - [ ] T003 [US4][US5] Publish follows the states: `RevisionDropReason` gains `manifest-in-development` (Publish and

@@ -589,4 +589,11 @@ export interface GameManifestsApi {
   changeEntry(id: string, appKey: string, change: GameManifestEntryChange, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 116: puts the games in this order; every game once, or 400. */
   order(id: string, appKeys: readonly string[], expectedVersion: number): Promise<GameManifest>
+  /**
+   * Git Issue 122 (R-55): Development to QA, session only, editors; the version stays. 409 `MANIFEST_NOT_IN_DEVELOPMENT`
+   * (`details.state`), `CROSS_CHECK_FAILED` (`details.games`: `{ appKey, status, message }`), 422 `NOTHING_TO_PROMOTE`.
+   */
+  promote(id: string, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
+  demote(id: string, expectedVersion: number): Promise<GameManifest>
 }

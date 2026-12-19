@@ -112,5 +112,8 @@ export function httpGameManifests(transport: Transport): GameManifestsApi {
     changeEntry: (id, appKey, change, expectedVersion) =>
       transport.request('PATCH', entryPath(id, appKey), manifest, { body: { ...change, expectedVersion } }),
     order: (id, appKeys, expectedVersion) => transport.request('PUT', `${one(id)}/order`, manifest, { body: { appKeys, expectedVersion } }),
+    // Git Issue 122: promote (Development to QA) and move back (QA to Development).
+    promote: (id, expectedVersion) => transport.request('POST', `${one(id)}/promotion`, manifest, { body: { expectedVersion } }),
+    demote: (id, expectedVersion) => transport.request('POST', `${one(id)}/demotion`, manifest, { body: { expectedVersion } }),
   }
 }

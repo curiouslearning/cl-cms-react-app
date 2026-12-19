@@ -94,6 +94,26 @@ describe('HTTP manifests (Git Issue 123)', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 409, code: 'MANIFEST_CHANGED', details: { version: 4 } })
   })
+  describe('promote and move back (Git Issue 122)', () => {
+    it('promotes with POST …/promotion and the shown version, and answers the manifest', async () => {
+      const { manifests, fake } = setup({ [`POST ${ONE}/promotion`]: { json: { ...gameManifestJson, state: 'qa' } } })
+      await expect(manifests.promote(ID, 3)).resolves.toMatchObject({ state: 'qa', version: 3 })
+      expect(fake.only().body).toEqual({ expectedVersion: 3 })
+    })
+
+    it('moves back with POST …/demotion and the shown version', async () => {
+      const { manifests, fake } = setup({ [`POST ${ONE}/demotion`]: { json: { ...gameManifestJson, state: 'development' } } })
+      await expect(manifests.demote(ID, 3)).resolves.toMatchObject({ state: 'development' })
+      expect(fake.only().body).toEqual({ expectedVersion: 3 })
+    })
+
+    it("passes the cross-check refusal on with its games", async () => {
+      const games = [{ appKey: 'wg', status: 'blocking', message: null }]
+      const { manifests } = setup({ [`POST ${ONE}/promotion`]: { status: 409, json: errorJson('CROSS_CHECK_FAILED', '1 game(s) fail.', { games }) } })
+      await expect(manifests.promote(ID, 3)).rejects.toMatchObject({ status: 409, code: 'CROSS_CHECK_FAILED', details: { games } })
+    })
+  })
+
   describe('the writes of Git Issue 116', () => {
     it('creates a manifest with POST /api/game-manifests and answers it', async () => {
       const { manifests, fake } = setup({ 'POST /api/game-manifests': { status: 201, json: { ...gameManifestJson, purpose: 'study' } } })

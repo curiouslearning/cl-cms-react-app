@@ -212,6 +212,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['gameManifests.remove', 'DELETE /api/game-manifests/m1', (a) => a.gameManifests.remove('m1', 1)],
   ['gameManifests.changeEntry', 'PATCH /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.changeEntry('m1', 'wg', { enabled: true }, 1)],
   ['gameManifests.order', 'PUT /api/game-manifests/m1/order', (a) => a.gameManifests.order('m1', ['wg'], 1)],
+  // Git Issue 122: promote and move back.
+  ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
+  ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
 ]
 
 /** Members that send no request of their own. */
@@ -234,12 +237,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 160 CmsApi members: 152 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 162 CmsApi members: 154 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(160)
+    expect(names).toHaveLength(162)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(152)
+    expect(REQUESTS).toHaveLength(154)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

@@ -190,7 +190,8 @@ const refused = (status: number, code: string, message: string, details?: unknow
 
 /**
  * Git Issue 123: the API's manifest routes (its Git Issue 121, DEVSPEC 39) in memory: list, read with checks, and the
- * writes, each with `expectedVersion` (Git Issue 116 adds create, rename/describe, delete, on/off and title, order). The mock's Apps tab does not write the language manifest
+ * writes, each with `expectedVersion` (Git Issue 116 adds create, rename/describe, delete, on/off and title, order; Git Issue 122
+ * the state, promote and move back, and refuses changes in QA). The mock's Apps tab does not write the language manifest
  * (the API's does), and deleting a version checks only the manifests already made.
  */
 export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists): GameManifestsApi {
@@ -208,6 +209,20 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
     const record = find(id)
     if (record.state === 'qa') {
       throw refused(409, 'MANIFEST_IN_QA', 'This manifest is in QA and cannot be changed: move it back to development first', { state: record.state })
+    }
+    if (record.version !== expectedVersion) {
+      throw refused(409, 'MANIFEST_CHANGED', `The manifest changed: it is at version ${String(record.version)}. Load it again and redo the change.`, {
+        version: record.version,
+      })
+    }
+    return record
+  }
+  /** Git Issue 122: the state first, then the version, as the API's promote and move back check them. */
+  const forStateChange = (id: string, expectedVersion: number, from: 'development' | 'qa'): GameManifestRecord => {
+    const record = find(id)
+    if (record.state !== from) {
+      const [code, verb] = from === 'development' ? ['MANIFEST_NOT_IN_DEVELOPMENT', 'promoted'] : ['MANIFEST_NOT_IN_QA', 'moved back']
+      throw refused(409, code, `Only a manifest in ${from} can be ${verb}; this one is in ${record.state}`, { state: record.state })
     }
     if (record.version !== expectedVersion) {
       throw refused(409, 'MANIFEST_CHANGED', `The manifest changed: it is at version ${String(record.version)}. Load it again and redo the change.`, {
@@ -331,6 +346,32 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
           entry.enabled = enabled
           changed(record)
         }
+        return view(rt.db, record, lists)
+      }),
+    promote: (id, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forStateChange(id, expectedVersion, 'development')
+        // The cross-check (R-28 revised): every game that would ship passes its asset check.
+        const checked = view(rt.db, record, lists)
+        const failing = checked.entries.filter((e) => e.visible && (e.check?.status === 'blocking' || e.check?.status === 'check-failed'))
+        if (failing.length > 0) {
+          throw refused(
+            409,
+            'CROSS_CHECK_FAILED',
+            `${String(failing.length)} game(s) that would ship do not pass their asset check; fix the library or switch them off, then promote again`,
+            { games: failing.map((e) => ({ appKey: e.appKey, status: e.check?.status, message: e.check?.message ?? null })) },
+          )
+        }
+        if (checked.visibleCount === 0) {
+          throw refused(422, 'NOTHING_TO_PROMOTE', 'No game of this manifest would ship (each is off or has a problem): a QA build would have nothing to load')
+        }
+        record.state = 'qa'
+        return view(rt.db, record, lists)
+      }),
+    demote: (id, expectedVersion) =>
+      rt.call('editor', () => {
+        const record = forStateChange(id, expectedVersion, 'qa')
+        record.state = 'development'
         return view(rt.db, record, lists)
       }),
     order: (id, appKeys, expectedVersion) =>
