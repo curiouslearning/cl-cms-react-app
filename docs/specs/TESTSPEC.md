@@ -72,8 +72,9 @@ removed. Coverage figures are not used to choose what to cut.
 | What a page wires together (its data, its parts, success and failure of its calls) | the page's spec, one case per outcome | the cases of the parts |
 | Accessibility of a whole page | the accessibility suite (`src/app/a11y.spec.tsx`) | each page's spec |
 
-A dialog keeps its own axe check in its spec (constitution Principle VI), and a new page is added to the URL list in
-`src/app/a11y.spec.tsx` (section 8); the last row is about a page's own spec, not about a dialog.
+A dialog keeps its own axe check in its spec (constitution Principle VI), and a new page is added to the `SECTIONS` list
+in `src/test/a11y.tsx`, which the three per-role files `a11y.<role>.spec.tsx` share (section 8); `src/app/a11y.spec.tsx` only
+takes checks that are not a sweep over the roles. The last row is about a page's own spec, not about a dialog.
 
 Example, `manifests`: which versions a pin offers (the engine's, newest first, and no other engine's) is
 `pinVersions.spec.ts`, once. `ManifestPage.spec.tsx` checks that the pin choice appears, the confirm dialog and the
