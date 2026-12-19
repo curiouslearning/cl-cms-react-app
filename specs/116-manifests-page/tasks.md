@@ -97,3 +97,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
   not by its label, so two games with the same title can't take each other's focus.
 - [X] T025 Fix T002 and T009 (review L6): the list rows and the asset card's counts take the theme's `body1` and `h5`
   typography instead of raw font sizes.
+- [X] T026 UISPEC after the review: S37's dialogs keep a refusal in them, a 404 reads the manifest again, the delete's
+  focus and address, the move's focus by game, and the assets card (switched-on games, read again, live content);
+  fragment `docs/specs/changes/116-uispec.md`.

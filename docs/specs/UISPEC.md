@@ -1058,11 +1058,12 @@ language).
 | Versions not loaded (editor) | The pins as text, and "Couldn't load the versions to pin: <message>" with "Try again" (named "Try again: load the versions to pin") |
 
 A card "Language library assets delivered", under the games, from the language's asset set (`GET
-/api/languages/{code}/assets`): "These are the library items <language>'s visible apps need, as the API works them out
-for the language, not for this manifest alone."; a list named "Library items by type" with a tile per type it has
+/api/languages/{code}/assets`, read again at each new version of the manifest): "These are the library items
+<language>'s visible apps need and its live content uses, as the API works them out for the language, not for this
+manifest alone."; a list named "Library items by type" with a tile per type it has
 ("Letters", "Sounds", "Syllables", "Words", "Sentences", each with its count), or "<language>'s asset set has no
-library items yet."; a list named "What is missing", one line per short rule of a game of this manifest that the answer
-checks ("<game>: <rule> — <n> short (<matching> of <needed> <type>)"), or "Nothing is missing for the games checked.";
+library items yet."; a list named "What is missing", one line per short rule of a switched-on game of this manifest
+that the answer checks ("<game>: <rule> — <n> short (<matching> of <needed> <type>)"), or "Nothing is missing for the games checked.";
 and "<n> game(s) of this manifest is/are not checked here (switched off or not on the language's app list)." No
 download size and no UI audio or UI text counts (the API gives none per manifest). Loading: "Loading…"; failure:
 "Couldn't load the language's assets: <message>" with "Try again" (named "Try again: load the language's assets"),
@@ -1075,20 +1076,26 @@ the games staying on screen.
   again.", destructive "Remove"); toast "Game removed". Adding asks nothing; toast "Game added".
 - Switching asks nothing (switching back undoes it); toast "<game> switched off" / "<game> switched on".
 - "Rename" opens the dialog "Title of <game>" ("The title this manifest gives the game. Leave it empty to use the
-  default title, "<default>"."), "Title", "Save" and "Cancel"; empty brings back the default; toast "Title saved".
+  default title, "<default>"."), "Title", "Save" and "Cancel"; empty brings back the default; toast "Title saved". A
+  refusal keeps the dialog open with what was typed and "Couldn't save the title: <reason>" in it.
 - Moving a game up or down sends the whole order; toast "<game> moved up/down"; focus stays on the moved game's
-  button, or its other move button when it reached an end.
+  button, or its other move button when it reached an end (found by the game's key, so two games with one title
+  can't swap it).
 - "Edit name and description" opens the dialog "Name and description" ("Of <manifest>. Saving raises its version by
   one."), "Name", "Description (optional)", "Save" and "Cancel"; nothing changed sends nothing; an empty name says
-  "Give the manifest a name."; toast "Name and description saved".
+  "Give the manifest a name."; toast "Name and description saved". A refusal keeps the dialog open with what was typed
+  and "Couldn't save the name and description: <reason>" in it.
 - "Delete manifest" asks "Delete <manifest>?" ("Its games list goes with it. Language manifests aren't affected.",
-  destructive "Delete"); toast "Manifest deleted"; the page goes to `/manifests` and the list drops it. A language
-  manifest offers no delete (the API refuses it).
+  destructive "Delete"); toast "Manifest deleted"; the list drops it, and the page goes to `/manifests` with focus on
+  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A
+  language manifest offers no delete (the API refuses it).
 - Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
   else changed this manifest. It was loaded again, so check it and try again." and the page reads it again (and the
   list). Any other refusal: "Couldn't <what>: <reason>" ("move the pin", "add the game", "remove the game", "switch
-  <game> off/on", "save the title", "move <game> up/down", "save the name and description", "delete the manifest").
-  One change at a time; the controls are `aria-disabled` while one runs.
+  <game> off/on", "save the title", "move <game> up/down", "save the name and description", "delete the manifest"),
+  as an error toast, or in the dialog for the title and the name and description. A change answered 404 (the manifest
+  or the game is gone): "Couldn't <what>: it no longer exists. The manifest was loaded again." and the page reads the
+  manifest and the list again, so "This manifest doesn't exist." shows when it is gone. One change at a time; the controls are `aria-disabled` while one runs.
 - A limit: the select offers every uploaded version of the part, also one whose files are not stored yet (the list
   can't tell). Choosing it is refused after the confirmation (422 `PACK_NOT_READY`) with "Couldn't move the pin: that
   version's files are not stored yet. Nothing was changed." (the same for adding a game); the pin stays.
