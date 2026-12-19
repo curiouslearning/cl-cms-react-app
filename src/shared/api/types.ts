@@ -1875,6 +1875,28 @@ export interface GameManifestEntry {
   readonly check: ManifestCheck | null
 }
 
+/** Git Issue 116: a new manifest. The page offers study, pilot and other; the API refuses `language` (422 `LANGUAGE_PURPOSE`). */
+export interface GameManifestInput {
+  readonly purpose: GameManifestPurpose
+  readonly langCode: string
+  /** Trimmed by the API, 1 to 200 characters. */
+  readonly name: string
+  /** At most 2000 characters. */
+  readonly description?: string
+}
+
+/** Git Issue 116: a rename and/or a new description. */
+export interface GameManifestChange {
+  readonly name?: string
+  readonly description?: string
+}
+
+/** Git Issue 116: switch a game on or off and/or set its title (null, empty or spaces only: the default title). */
+export interface GameManifestEntryChange {
+  readonly enabled?: boolean
+  readonly title?: string | null
+}
+
 /** A game with a ready language pack in the language that the manifest does not list, with what adding would pin. */
 export interface AvailableGame {
   readonly appKey: string

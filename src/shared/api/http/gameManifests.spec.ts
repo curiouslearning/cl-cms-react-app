@@ -85,4 +85,35 @@ describe('HTTP manifests (Git Issue 123)', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 409, code: 'MANIFEST_CHANGED', details: { version: 4 } })
   })
+  describe('the writes of Git Issue 116', () => {
+    it('creates a manifest with POST /api/game-manifests and answers it', async () => {
+      const { manifests, fake } = setup({ 'POST /api/game-manifests': { status: 201, json: { ...gameManifestJson, purpose: 'study' } } })
+      await expect(manifests.create({ purpose: 'study', langCode: 'sw', name: 'Swahili study', description: 'Grade 1' })).resolves.toMatchObject({ purpose: 'study' })
+      expect(fake.only().body).toEqual({ purpose: 'study', langCode: 'sw', name: 'Swahili study', description: 'Grade 1' })
+    })
+
+    it('renames and describes with PATCH and the shown version', async () => {
+      const { manifests, fake } = setup({ [`PATCH ${ONE}`]: { json: gameManifestJson } })
+      await manifests.update(ID, { name: 'New', description: '' }, 3)
+      expect(fake.only().body).toEqual({ name: 'New', description: '', expectedVersion: 3 })
+    })
+
+    it('deletes with DELETE ?expectedVersion= and a 204', async () => {
+      const { manifests, fake } = setup({ [`DELETE ${ONE}`]: { status: 204 } })
+      await expect(manifests.remove(ID, 3)).resolves.toBeUndefined()
+      expect(fake.only().query).toEqual({ expectedVersion: '3' })
+    })
+
+    it('switches a game and sets its title with PATCH …/entries/<key>', async () => {
+      const { manifests, fake } = setup({ [`PATCH ${ONE}/entries/fox%3Athe-fox`]: { json: gameManifestJson } })
+      await manifests.changeEntry(ID, 'fox:the-fox', { enabled: true, title: null }, 3)
+      expect(fake.only().body).toEqual({ enabled: true, title: null, expectedVersion: 3 })
+    })
+
+    it('orders the games with PUT …/order', async () => {
+      const { manifests, fake } = setup({ [`PUT ${ONE}/order`]: { json: gameManifestJson } })
+      await manifests.order(ID, ['fox:the-fox', 'wg'], 3)
+      expect(fake.only().body).toEqual({ appKeys: ['fox:the-fox', 'wg'], expectedVersion: 3 })
+    })
+  })
 })

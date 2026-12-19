@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Manifests in two panels** ([spec](specs/116-manifests-page/spec.md), Git Issue #116, F12): the Manifests page
+  now shows the list on the left, grouped "Language manifests" and "Other manifests", and the chosen manifest on the
+  right; `/manifests/<id>` links, Back and narrow screens (one panel at a time) keep working. Editors can create a
+  study, pilot or other manifest of a language, rename and describe a manifest, delete one that is not a language's
+  own, and switch each game on or off, give it its own title and move it up or down. A new card "Language library
+  assets delivered" counts the language's library items by type and says what the manifest's games are short of. A
+  change made on an older copy is refused and the manifest is read again, as before. Contributors read only. Not yet:
+  manifest states and promote (Git Issue #122), a download size for a new device (the API gives none).
+
 - **Manifests** ([spec](specs/123-manifests-page/spec.md), Git Issue #123, F12): a new "Manifests" item in the
   Release group, above Publish, for every role. `/manifests` lists every manifest (language, purpose, version, how
   many games ship, last change) and no longer redirects to Languages; `/manifests/<id>` shows one: its games in order

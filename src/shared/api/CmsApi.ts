@@ -101,6 +101,9 @@ import type {
   HomeSummary,
   ItemKind,
   GameManifest,
+  GameManifestChange,
+  GameManifestEntryChange,
+  GameManifestInput,
   GameManifestSummary,
 } from './types'
 
@@ -576,4 +579,14 @@ export interface GameManifestsApi {
   removeEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
   /** Moves one part's pin to `itemId`; 422 `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `PACK_NOT_READY`. */
   pin(id: string, appKey: string, kind: ItemKind, itemId: string, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: creates an empty manifest at version 1; 422 `LANGUAGE_PURPOSE`, 409 `LANGUAGE_RETIRED`, 404 unknown language. */
+  create(input: GameManifestInput): Promise<GameManifest>
+  /** Git Issue 116: renames and/or describes; a change that changes nothing keeps the version. */
+  update(id: string, change: GameManifestChange, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`. */
+  remove(id: string, expectedVersion: number): Promise<void>
+  /** Git Issue 116: switches a game on or off and/or sets its title. */
+  changeEntry(id: string, appKey: string, change: GameManifestEntryChange, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: puts the games in this order; every game once, or 400. */
+  order(id: string, appKeys: readonly string[], expectedVersion: number): Promise<GameManifest>
 }

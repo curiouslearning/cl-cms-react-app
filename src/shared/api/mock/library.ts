@@ -4,6 +4,7 @@ import {
   type AssetType,
   type AssetUsedBy,
   type CreatedSnapshot,
+  type LanguageAsset,
   type LibraryAssetDetail,
   type LibraryAssetSummary,
   type LibrarySnapshotDetail,
@@ -399,6 +400,33 @@ function withoutItems({ items: _items, ...snapshot }: LibrarySnapshotDetail) {
 /** Contributors do not see who took a snapshot (the API hides the email from them). */
 function forReader<T extends { readonly createdBy: string | null }>(rt: MockRuntime, snapshot: T): T {
   return rt.user?.role === 'contributor' ? { ...snapshot, createdBy: null } : snapshot
+}
+
+/** Bytes of a stored file's `data:` URL (base64 or percent-encoded). */
+function bytesOf(file: StoredFile | null): number {
+  if (!file) return 0
+  const comma = file.dataUrl.indexOf(',')
+  const data = file.dataUrl.slice(comma + 1)
+  if (!file.dataUrl.slice(0, comma).endsWith(';base64')) return new TextEncoder().encode(decodeURIComponent(data)).length
+  return Math.floor((data.length * 3) / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
+}
+
+/** The library types a content document can point at, as the API's asset set reads them (a sound counts as its letter). */
+const REFERENCED_TYPES: readonly AssetType[] = ['grapheme', 'syllable', 'word', 'sentence']
+
+/**
+ * CLT-130, as the API's `GET /api/languages/{code}/assets` reads the library: every item of the language that a live
+ * content document points at (the library's `usedBy=any`), by key, with the bytes of its stored files (a letter: its
+ * picture and all its sounds; 0 without a file). Sorted by key in code-unit order.
+ */
+export function referencedAssets(db: MockDb, language: string): LanguageAsset[] {
+  return REFERENCED_TYPES.flatMap((type) => entries(db, language, type))
+    .filter((e) => e.summary.usedByApps.length > 0)
+    .map((e) => {
+      const image = e.summary.type === 'grapheme' ? (db.graphemes.find((g) => g.id === e.summary.id)?.image ?? null) : null
+      return { key: e.summary.key, type: e.summary.type, size: bytesOf(image) + e.audio.reduce((sum, f) => sum + bytesOf(f), 0) }
+    })
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
 }
 
 /** A language's items and those missing audio, per type (the library summary's counts; Git Issue 111 reads them too). */

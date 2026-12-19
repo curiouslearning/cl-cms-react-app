@@ -71,9 +71,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
     }
     missingAudio += library.missingAudio
     const checks: Record<keyof HomeCheckCounts, number> = { complete: 0, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 0 }
-    // Mock only: these checks come from the requirements lists' app check, while the mock's Language assets page
-    // (`requirements.languageAssets`) answers no app checks, so in mock mode Home can report a short check that
-    // Language assets doesn't show. The API reads both from one place; the requirements mock is left as it is.
+    // The requirements lists' app check, which `requirements.languageAssets` gives too (for the language manifest's games).
     for (const app of apps.filter((a) => a.visible)) {
       const check = lists.appCheck({ engineSlug: app.engineSlug, coreSlug: app.bookSlug }, language.code, app)
       checks[countOf(check.status)] += 1

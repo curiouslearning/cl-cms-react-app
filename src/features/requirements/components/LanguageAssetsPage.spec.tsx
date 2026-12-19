@@ -47,7 +47,7 @@ const ENGLISH: LanguageAssets = {
   ],
 }
 
-/** The mock API, with the language asset set answered by `answer` (the mock's own set is always empty). */
+/** The mock API, with the language asset set answered by `answer`. */
 const withAnswer = (answer: (code: string) => Promise<LanguageAssets>) => {
   const mock = createMockApi({ signedInAs: 'user' })
   const calls: string[] = []
@@ -232,8 +232,8 @@ describe('LanguageAssetsPage (CLT-130)', () => {
     expect(await screen.findByText(/Unknown language "xx"/)).toBeInTheDocument()
   })
 
-  it('says so when the language publishes no app (the mock API has none)', async () => {
-    renderRoute(page, { path: LANGUAGE_ASSETS_PATH, url: `${LANGUAGE_ASSETS_PATH}?language=en`, role: 'user' })
+  it('says so when the language publishes no app', async () => {
+    render(`${LANGUAGE_ASSETS_PATH}?language=en`, () => Promise.resolve({ ...ENGLISH, published: false, assets: [], estimate: { ...ENGLISH.estimate, bytes: 0, unknownSizes: 0 }, apps: [] }))
     expect(await screen.findByText(/publishes no app yet/)).toBeInTheDocument()
     expect(screen.getByText('0 assets, about 0 B to download')).toBeInTheDocument()
     expect(screen.getByText(/Publish doesn't ship this language now/)).toBeInTheDocument()

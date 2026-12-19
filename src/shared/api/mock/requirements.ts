@@ -10,6 +10,8 @@ import type {
   RequirementsSummary,
 } from '../types'
 import { findLanguage } from './db'
+import { languageManifestGames } from './gameManifests'
+import { referencedAssets } from './library'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const keyOf = (scope: RequirementScope) => `${scope.engineSlug}/${scope.coreSlug ?? ''}`
@@ -222,11 +224,23 @@ export function createMockRequirements(rt: MockRuntime): { readonly api: Require
         if (!Array.isArray(rules)) throw badRequest('rules: expected an array')
         return { ...store(scope, 'Imported', rules as RequirementRule[], 'import'), created: true }
       }),
-    // CLT-130. PIN: the mock publishes no app (it has no unpacked packs), so every language's asset set is empty.
+    // CLT-130, as the API: the check of each game of the language manifest that ships, and the library items live
+    // content points at. PIN: the check matches no library item (above), so no item comes from the apps' rules.
     languageAssets: (language) =>
       rt.call('signed-in', () => {
-        if (!findLanguage(rt.db, language)) throw notFound(`Unknown language "${language}"`)
-        return { langCode: language, published: false, assets: [], estimate: { bytes: 0, unknownSizes: 0, note: ESTIMATE_NOTE }, apps: [] }
+        const found = findLanguage(rt.db, language)
+        if (!found) throw notFound(`Unknown language "${language}"`)
+        const shipped = languageManifestGames(rt.db, language, rt.nowIso(), lists).filter((game) => game.visible)
+        const apps = shipped.map((game) => lists.appCheck({ engineSlug: game.engine, coreSlug: game.book }, language, game))
+        const assets = referencedAssets(rt.db, language)
+        const bytes = assets.reduce((sum, a) => sum + (a.size ?? 0), 0)
+        return {
+          langCode: language,
+          published: found.status === 'active' && shipped.length > 0,
+          assets,
+          estimate: { bytes, unknownSizes: 0, note: ESTIMATE_NOTE },
+          apps,
+        }
       }),
   }
   return { api, lists }
