@@ -127,3 +127,6 @@ task and seen failing (the red result goes in the commit body), then pass on the
   "Games table" region and the assets card's sentences; fragment `docs/specs/changes/116-uispec.md`.
 - [X] T033 DEVSPEC after the browser findings: §7.4's breakpoint, panel column and "Games table", the assets card,
   `Table`'s `label`, and the mock's language asset set; fragment `docs/specs/changes/116-devspec.md`.
+- [X] T034 TESTSPEC after the browser findings: §31.2's counts (`ManifestsPage.spec.tsx` 11, `ManifestPage.spec.tsx`
+  50, `deliveredAssets.spec.ts` 4) and checks, section 15's `table` 5, section 14's mock `requirements.spec.ts` 6,
+  R-28's note; fragment `docs/specs/changes/116-testspec.md`.
