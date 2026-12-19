@@ -32,7 +32,7 @@
 | Behavior (components)      | Jest + React Testing Library + user-event + jest-axe | `src/features/manifests/components/*.spec.tsx` |
 | Domain logic               | Jest (pure `model/` functions)                  | `src/features/manifests/model/*.spec.ts`         |
 | Client and mock            | Jest with `fakeFetch`; the mock API             | `src/shared/api/http/gameManifests.spec.ts`, `src/shared/api/mock/gameManifests.spec.ts`, `createHttpApi.spec.ts` |
-| Shell and a11y             | Jest over the whole app                         | `App.spec.tsx`, `a11y.spec.tsx`                  |
+| Shell and a11y             | Jest over the whole app                         | `App.spec.tsx`, `a11y.<role>.spec.tsx`, `a11y.spec.tsx` |
 | Static analysis            | `tsc -b` (strict), oxlint                       | `npm run typecheck`, `npm run lint`              |
 | Build                      | Vite production build, size budget              | `npm run size`                                   |
 | Manual / exploratory       | Not done (see §5)                               | n/a                                              |
