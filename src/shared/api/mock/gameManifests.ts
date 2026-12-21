@@ -186,6 +186,9 @@ function summaryOf(record: GameManifestRecord, entries: readonly GameManifestEnt
   }
 }
 
+/** Git Issue 122: the API answers promote and move back without the per-game checks (`view(stored)`); only a read with them has them. */
+const withoutChecks = (manifest: GameManifest): GameManifest => ({ ...manifest, entries: manifest.entries.map((e) => ({ ...e, check: null })) })
+
 const refused = (status: number, code: string, message: string, details?: unknown) => new ApiError(message, status, { code, details })
 
 /**
@@ -366,13 +369,13 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
           throw refused(422, 'NOTHING_TO_PROMOTE', 'No game of this manifest would ship (each is off or has a problem): a QA build would have nothing to load')
         }
         record.state = 'qa'
-        return view(rt.db, record, lists)
+        return withoutChecks(view(rt.db, record, lists))
       }),
     demote: (id, expectedVersion) =>
       rt.call('editor', () => {
         const record = forStateChange(id, expectedVersion, 'qa')
         record.state = 'development'
-        return view(rt.db, record, lists)
+        return withoutChecks(view(rt.db, record, lists))
       }),
     order: (id, appKeys, expectedVersion) =>
       rt.call('editor', () => {

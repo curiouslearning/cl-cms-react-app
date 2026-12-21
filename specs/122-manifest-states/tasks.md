@@ -70,3 +70,7 @@ pass on the task's tree.
 - [X] T012 Fix T005: the promote and move back confirmations claim only what is agreed (how QA builds of the parent app
   read QA files is not): "it is ready for QA testing" and "it is no longer in QA testing". Tests:
   `model/manifestStates.spec.ts`; UISPEC S36 and S37 text.
+- [X] T013 Fix T002 and T005: the API answers promote and move back without the per-game checks, so the mock's answers
+  leave them out (`check: null`) and the page reads the manifest again after a state change instead of showing the
+  write's answer, which would blank the check chips and the cross-check notice. Tests: `mock/gameManifests.spec.ts`,
+  `ManifestPage.spec.tsx`.

@@ -208,6 +208,20 @@ describe('mock manifest states (Git Issue 122, the API rules of R-55)', () => {
       await expect(api.gameManifests.demote(study.id, back.version)).rejects.toMatchObject({ status: 409, code: 'MANIFEST_NOT_IN_QA', details: { state: 'development' } })
     })
 
+    it('answers promote and move back without the per-game checks, as the API does (a read has them)', async () => {
+      const { api } = createMockApi({ signedInAs: 'user' })
+      await api.gameManifests.list()
+      const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Study' })
+      const withGame = await api.gameManifests.addEntry(study.id, 'feed-the-monster', 1)
+      expect(withGame.entries.every((e) => e.check !== null)).toBe(true)
+      const promoted = await api.gameManifests.promote(study.id, withGame.version)
+      expect(promoted.entries).toHaveLength(1)
+      expect(promoted.entries.every((e) => e.check === null)).toBe(true)
+      const back = await api.gameManifests.demote(study.id, promoted.version)
+      expect(back.entries.every((e) => e.check === null)).toBe(true)
+      expect((await api.gameManifests.get(study.id)).entries.every((e) => e.check !== null)).toBe(true)
+    })
+
     it('refuses in the API order: the state, then the version, then the cross-check, then nothing to promote', async () => {
       const mock = createMockApi({ signedInAs: 'admin' })
       const { api } = mock

@@ -255,10 +255,13 @@ function ManifestView({
     const written = await write(
       promoting ? 'promote it to QA' : 'move it back',
       promoting ? 'Promoted to QA' : 'Moved back to Development',
-      (expectedVersion) => (promoting ? api.gameManifests.promote(manifest.id, expectedVersion) : api.gameManifests.demote(manifest.id, expectedVersion)),
+      // The answer has no per-game checks, so it is not shown: the manifest is read again (with them) and the list too.
+      (expectedVersion) =>
+        (promoting ? api.gameManifests.promote(manifest.id, expectedVersion) : api.gameManifests.demote(manifest.id, expectedVersion)).then(() => undefined),
       { refused: (error) => setRefusal(stateRefusal(action, error, manifest.entries)) },
     )
-    if (!written.ok) focusAfterState.current = null
+    if (written.ok) await reload()
+    else focusAfterState.current = null
   }
 
   const movePin = async (entry: GameManifestEntry, part: ManifestPart, item: InventoryItem) => {

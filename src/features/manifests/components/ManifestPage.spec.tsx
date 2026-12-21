@@ -886,6 +886,27 @@ describe('ManifestPage: promote and move back (Git Issue 122, US2)', () => {
     expect(header()).toHaveTextContent(/Development$/)
   })
 
+  it('reads the manifest again after a state change, so an answer without the checks does not blank the check chips', async () => {
+    const withoutChecks = (m: GameManifest): GameManifest => ({ ...m, entries: m.entries.map((e) => ({ ...e, check: null })) })
+    await renderStudy({
+      change: (m) => ({
+        ...m,
+        api: {
+          ...m.api,
+          gameManifests: {
+            ...m.api.gameManifests,
+            promote: async (id, version) => withoutChecks(await m.api.gameManifests.promote(id, version)),
+          },
+        },
+      }),
+    })
+    expect(panelOf('Grade 1 study').queryByText('Not checked')).not.toBeInTheDocument()
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    await waitFor(() => expect(header()).toHaveTextContent(/QA$/))
+    expect(panelOf('Grade 1 study').queryByText('Not checked')).not.toBeInTheDocument()
+  })
+
   it('sends nothing when the person cancels', async () => {
     const promote = jest.fn()
     await renderStudy({ change: (m) => ({ ...m, api: { ...m.api, gameManifests: { ...m.api.gameManifests, promote } } }) })

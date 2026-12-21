@@ -371,8 +371,9 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
 - **States** (Git Issue #122, R-55; `model/manifestStates.ts`): a `StatusChip` with the state's word in the list row
   and the header (Development grey, QA amber, Production green). Editors get "Promote to QA" (Development) or "Move
   back to Development" (QA), through `useConfirm` (`promoteConfirm`, `moveBackConfirm`), calling
-  `gameManifests.promote` / `demote` with the shown version through the same `write()`; on success focus goes to the
-  other button (`data-state-action`, focused by an effect on the answered manifest). Refusals go to `write()`'s
+  `gameManifests.promote` / `demote` with the shown version through the same `write()`; the answer has no per-game checks,
+  so on success the page reads the manifest (and the list) again instead of showing it, and focus goes to the other
+  button (`data-state-action`, focused by an effect on the manifest read). Refusals go to `write()`'s
   `refused` hook and show in a `Notice` with role `alert` (`stateRefusal`: the cross-check's `details.games` by title,
   `NOTHING_TO_PROMOTE`, any other reason), cleared by the next change. `MANIFEST_NOT_IN_DEVELOPMENT`,
   `MANIFEST_NOT_IN_QA` and `MANIFEST_IN_QA` read the manifest again like `MANIFEST_CHANGED`. A manifest in QA renders
@@ -1008,7 +1009,7 @@ makes the language manifests with the states of `db.manifestChangeOver` (seed: H
 Development, the others Production), later ones and new manifests in Development (`languageManifestState` in
 `mock/db.ts` reads a language manifest's state before it is made). `promote` and `demote` check the state, the
 version, the cross-check of the games that would ship (`CROSS_CHECK_FAILED`, `details.games`) and `NOTHING_TO_PROMOTE`
-in the API's order; every change of a manifest in QA, and an Apps tab change of a language whose manifest is in QA, is
+in the API's order, and answer without the per-game checks (`check: null`) as the API does; every change of a manifest in QA, and an Apps tab change of a language whose manifest is in QA, is
 409 `MANIFEST_IN_QA`. The mock's Publish skips an active language whose language manifest is in Development (drop
 reason `manifest-in-development`) and makes each language manifest it ships from QA Production. The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
