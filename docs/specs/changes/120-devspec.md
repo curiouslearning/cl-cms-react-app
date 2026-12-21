@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 20.3 and the mock's rules describe drafts (Git Issue #120, R-56): the client's draft fields, `?draft=true`, accept and discard, the draft review on the content page and the contents table's mark.

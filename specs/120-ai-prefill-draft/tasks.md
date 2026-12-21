@@ -60,6 +60,6 @@ pass on the task's tree.
 - [X] T008 UISPEC: S14 (the badge), S19 (the note, the banner, Accept and Discard); fragment `120-uispec.md`.
 - [X] T009 TESTSPEC: the new and changed specs; fragment `120-testspec.md`.
 - [X] T010 PRD: R-56 delivered by the web app; fragment `120-prd.md`.
-- [ ] T013 DEVSPEC: the client's new calls and the mock's draft rules; fragment `120-devspec.md` (split from T010:
+- [X] T013 DEVSPEC: the client's new calls and the mock's draft rules; fragment `120-devspec.md` (split from T010:
   one commit per document).
 - [ ] T011 `CHANGELOG.md` and `test-plan.md`.

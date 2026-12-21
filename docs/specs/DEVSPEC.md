@@ -502,7 +502,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
 | `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
-| `appContents` | `GET /api/apps/:id/contents[?lang=]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve` |
+| `appContents` | `GET /api/apps/:id/contents[?lang=]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=][&draft=true]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve`; `POST …/versions/:vid/accept` and `…/discard` (Git Issue #120) |
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
@@ -815,7 +815,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -858,7 +858,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`, `SCHEMA_REVISION_UNKNOWN`,
   `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`.
 
-### 20.3 Contents (R-24)
+### 20.3 Contents (R-24, R-56)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -886,6 +886,14 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   for X" calls `POST …/versions/prepare` and edits the prepared copy until saved (with `schemaRevision` and
   `basedOnVersionId`) or discarded; version history (`GET …/versions`, one version read-only); Re-resolve
   (`POST …/resolve`, one content version per call) for editors.
+- **Drafts** (R-56, Git Issue #120; `versions/DraftReview.tsx`, `model/drafts.ts`): a version an AI client wrote (an
+  MCP tool or a bearer token) is a pending draft, never live or served. The client decodes `drafts` on a content and
+  `draftStatus`, `reviewedBy`, `reviewedAt` and the `accepted` source on a version, defaulting them (`[]`, `null`)
+  when an older API leaves them out. The content page notes the pending drafts with "View draft", which opens
+  `?schemaRevision=<n>&draft=true` (`GET …/contents/:cid?draft=true`); there the form is read only and editors get
+  Accept (`POST …/versions/:vid/accept`, then that revision's live version) and Discard (`…/discard`, after a
+  confirmation). A 422 lists the problems; a 409 says the draft is no longer waiting, with Reload. The web app writes
+  only with a session, so it never makes a draft itself. The contents table marks a content with a draft.
 - R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
 
 ## 21. Publish, v2 (R-32, R-33, R-34)
@@ -1027,6 +1035,13 @@ resolves to `{ type, id, text, audioUrl }` with a `/api/public/{syllables,senten
 refused with 409 `REFERENCED`. The mock words that refusal as the API does for every kind ("This <kind> is used by N
 content(s); see its usages") and a reference's `REFERENCE_TYPES_INVALID` problems with the API's two messages (no
 kind, a kind listed twice).
+Drafts follow the API's Git Issue #120 rules (`mock/contentVersions.ts`): a version record with a `draftStatus` is
+never live or served and does not count for a schema version's contents or block an activation; a content lists its
+pending drafts; `get(…, { draft: true })` reads the pending draft of a revision (default the active one, else 404); a
+content with only drafts shows its newest pending draft and answers `missing-version`; accept checks and resolves
+the draft again (422, nothing changes) and stores a live version `source: accepted` based on it; accept and discard
+answer 409 `CONFLICT` for a version that is not a pending draft. The mock has no bearer caller, so the seed holds the
+one pending draft (on "English – waiting for 3.0.0") and tests add others to `controls.db`.
 
 ## 28. Error handling (R-41, R-46)
 
