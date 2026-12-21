@@ -226,13 +226,19 @@ export interface ContentVersionRecord {
   readonly resolved: unknown
   readonly resolvedAt: string | null
   readonly references: readonly StoredReference[]
-  /**
-   * Git Issue 120: set on a draft an AI client wrote (never live or served); accept and discard change it. The mock
-   * has no bearer caller, so only the seed and tests make drafts.
-   */
-  draftStatus?: DraftStatus
+}
+
+/**
+ * A draft an AI client wrote (Git Issue 120), kept apart from the versions as the API keeps it in its own table: never
+ * live or served; accept and discard change its status. With `name` and `langCode` it is a proposed document's (no
+ * content record yet). The mock has no bearer caller, so only the seed and tests make drafts.
+ */
+export interface ContentDraftRecord extends ContentVersionRecord {
+  status: DraftStatus
   reviewedBy?: string
   reviewedAt?: string
+  readonly name?: string
+  readonly langCode?: string
 }
 
 /** A refusal the next publish answers with (spec 021, `MockControls.failNextRevision`). */
@@ -349,6 +355,8 @@ export interface MockDb {
   schemaActivations: SchemaActivationRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
+  /** Git Issue 120: the drafts, apart from the versions. */
+  contentDrafts: ContentDraftRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */

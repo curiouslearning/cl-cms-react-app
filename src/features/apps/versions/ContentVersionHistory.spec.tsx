@@ -79,9 +79,9 @@ describe('ContentVersionHistory (spec 013, US9 scenario 5)', () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.appContents.acceptDraft(APP, PREVIEW_SEED_IDS.waiting, PREVIEW_SEED_IDS.waitingDraft)
     // A second draft, discarded (the mock has no bearer caller: the test writes it as the API would).
-    const draft = mock.controls.db.contentVersions.find((v) => v.id === PREVIEW_SEED_IDS.waitingDraft)
+    const draft = mock.controls.db.contentDrafts.find((v) => v.id === PREVIEW_SEED_IDS.waitingDraft)
     if (!draft) throw new Error('The seed changed')
-    mock.controls.db.contentVersions.push({ ...draft, id: '80000000-0000-4000-8000-0000000009d2', draftStatus: 'pending', createdAt: '2026-12-30T09:00:00.000Z' })
+    mock.controls.db.contentDrafts.push({ ...draft, id: '80000000-0000-4000-8000-0000000009d2', status: 'pending', createdAt: '2026-12-30T09:00:00.000Z' })
     await mock.api.appContents.discardDraft(APP, PREVIEW_SEED_IDS.waiting, '80000000-0000-4000-8000-0000000009d2')
     render(PREVIEW_SEED_IDS.waiting, 'user', mock)
     await switcher()

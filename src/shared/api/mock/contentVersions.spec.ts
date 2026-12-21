@@ -212,8 +212,15 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
   function addDraft(controls: MockControls, data: Record<string, unknown> = { ...ftmEnglishStarter, title: 'Suggested' }, contentId: string = STARTER) {
     const shown = controls.db.contentVersions.find((v) => v.contentId === STARTER)
     if (!shown) throw new Error('The seed changed')
-    controls.db.contentVersions.push({ ...shown, id: DRAFT, contentId, source: 'editor', createdBy: 'editor@curiouslearning.org', data, draftStatus: 'pending' })
+    // Kept apart from the versions, as the API keeps drafts in their own table.
+    controls.db.contentDrafts.push({ ...shown, id: DRAFT, contentId, source: 'editor', createdBy: 'editor@curiouslearning.org', data, status: 'pending' })
   }
+  /** A proposed document: an AI client created it, so it is its draft alone, with the document's name and language. */
+  function addProposal(controls: MockControls, data: Record<string, unknown> = { ...ftmEnglishStarter, title: 'Proposed' }) {
+    addDraft(controls, data, PROPOSED)
+    Object.assign(controls.db.contentDrafts.at(-1) ?? {}, { name: 'From AI', langCode: 'en' })
+  }
+  const PROPOSED = '50000000-0000-4000-8000-0000000009d2'
 
   it('never makes a draft live or served: the content lists it, and only ?draft=true reads it', async () => {
     const { api, controls } = await setup()
@@ -233,12 +240,39 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
     expect(await caught(api.appContents.get(FTM, STARTER, { schemaRevision: 2, draft: true }))).toMatchObject({ status: 404 })
   })
 
-  it('shows a content an AI client created by its draft, which the public URL does not serve (409 CONTENT_VERSION_MISSING)', async () => {
+  it('keeps a proposed document out of the contents: listed only with proposed, read only as its draft, counted nowhere', async () => {
     const { api, controls } = await setup()
-    const created = await api.appContents.create(FTM, { name: 'Only a draft', langCode: 'en', data: ftmEnglishStarter })
-    controls.db.contentVersions = controls.db.contentVersions.filter((v) => v.contentId !== created.id)
-    addDraft(controls, { ...ftmEnglishStarter, title: 'Drafted' }, created.id)
-    expect(await api.appContents.get(FTM, created.id)).toMatchObject({ data: { title: 'Drafted' }, publicStatus: 'missing-version', version: { id: DRAFT, draftStatus: 'pending' } })
+    addProposal(controls)
+    expect((await api.appContents.list(FTM)).map((c) => c.id)).not.toContain(PROPOSED)
+    const listed = (await api.appContents.list(FTM, undefined, { proposed: true })).find((c) => c.id === PROPOSED)
+    expect(listed).toMatchObject({ name: 'From AI', langCode: 'en', proposed: true, versions: [], schemaRevision: null, publicStatus: 'missing-version', drafts: [{ id: DRAFT }] })
+    expect((await api.appContents.list(FTM, 'en', { proposed: true })).map((c) => c.id)).toContain(PROPOSED)
+    expect((await api.appContents.list(FTM, 'fr', { proposed: true })).map((c) => c.id)).not.toContain(PROPOSED)
+    expect(await caught(api.appContents.get(FTM, PROPOSED))).toMatchObject({ status: 404 })
+    expect(await api.appContents.get(FTM, PROPOSED, { draft: true })).toMatchObject({ proposed: true, data: { title: 'Proposed' }, version: { id: DRAFT, draftStatus: 'pending', live: false } })
+    expect((await api.appContents.versions(FTM, PROPOSED)).map((v) => [v.id, v.draftStatus])).toEqual([[DRAFT, 'pending']])
+    await expect(api.schemas.version(FTM, 1)).resolves.toMatchObject({ contentCount: 1, missingContentCount: 0 })
+  })
+
+  it('makes a proposed document a content when its draft is accepted, and leaves nothing when it is discarded or deleted', async () => {
+    const { api, controls } = await setup()
+    addProposal(controls)
+    const accepted = await api.appContents.acceptDraft(FTM, PROPOSED, DRAFT)
+    expect(accepted).toMatchObject({ id: PROPOSED, name: 'From AI', proposed: false, drafts: [], publicStatus: 'served', version: { source: 'accepted', basedOnVersionId: DRAFT, live: true } })
+    expect((await api.appContents.list(FTM)).map((c) => c.id)).toContain(PROPOSED)
+    expect(controls.db.contentVersions.some((v) => v.id === DRAFT)).toBe(false)
+
+    const discarded = await setup()
+    addProposal(discarded.controls)
+    await expect(discarded.api.appContents.discardDraft(FTM, PROPOSED, DRAFT)).resolves.toMatchObject({ draftStatus: 'discarded' })
+    expect((await discarded.api.appContents.list(FTM, undefined, { proposed: true })).map((c) => c.id)).not.toContain(PROPOSED)
+    expect(await caught(discarded.api.appContents.get(FTM, PROPOSED, { draft: true }))).toMatchObject({ status: 404 })
+
+    const deleted = await setup()
+    addProposal(deleted.controls)
+    await deleted.api.appContents.remove(FTM, PROPOSED)
+    expect((await deleted.api.appContents.list(FTM, undefined, { proposed: true })).map((c) => c.id)).not.toContain(PROPOSED)
+    expect(deleted.controls.db.contentDrafts.filter((d) => d.contentId === PROPOSED)).toHaveLength(0)
   })
 
   it('accepts a pending draft as a new live version (source accepted, based on the draft) and marks it; 409 once reviewed, 404 unknown', async () => {
@@ -263,7 +297,7 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
   it('counts no draft for a schema version: a draft for revision 2 neither counts nor unblocks activating it', async () => {
     const { api, controls } = await setup()
     addDraft(controls, doc())
-    const draft = controls.db.contentVersions.find((v) => v.id === DRAFT)
+    const draft = controls.db.contentDrafts.find((v) => v.id === DRAFT)
     if (!draft) throw new Error('no draft')
     Object.assign(draft, { schemaRevision: 2 })
     await expect(api.schemas.version(FTM, 2)).resolves.toMatchObject({ contentCount: 0, missingContentCount: 1 })

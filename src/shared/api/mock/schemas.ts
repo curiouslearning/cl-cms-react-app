@@ -14,7 +14,7 @@ import type {
   SchemaVersion,
   SchemaVersionSummary,
 } from '../types'
-import { isDraft, syncMirror } from './contentVersions'
+import { syncMirror } from './contentVersions'
 import { newUuid, type AppRecord, type MockDb, type SchemaVersionRecord } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 import { canonical } from './schema/canonical'
@@ -49,7 +49,7 @@ export function latestOf(db: MockDb, appId: string): SchemaVersionRecord | null 
 /** Contents with a live content version for the revision, and those without (contract v5 §8.1). */
 function counts(db: MockDb, record: SchemaVersionRecord): { contentCount: number; missingContentCount: number } {
   const contents = db.appContents.filter((c) => c.appId === record.appId)
-  const contentCount = contents.filter((c) => db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === record.revision && !isDraft(v))).length
+  const contentCount = contents.filter((c) => db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === record.revision)).length
   return { contentCount, missingContentCount: contents.length - contentCount }
 }
 
@@ -200,7 +200,7 @@ export function blockingFor(db: MockDb, appId: string, revision: number): Blocki
   return db.appContents
     .filter((c) => c.appId === appId)
     .flatMap((c): BlockingContent[] => {
-      const missing = !db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === revision && !isDraft(v))
+      const missing = !db.contentVersions.some((v) => v.contentId === c.id && v.schemaRevision === revision)
       if (missing) return [{ contentId: c.id, name: c.name, langCode: c.langCode, reason: 'missing-version' }]
       return c.previousReleaseEdit ? [{ contentId: c.id, name: c.name, langCode: c.langCode, reason: 'previous-release-edit' }] : []
     })

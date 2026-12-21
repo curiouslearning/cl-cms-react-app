@@ -16,7 +16,7 @@ import type {
   PublicStatus,
   ValidationIssue,
 } from '../types'
-import { newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb, type SchemaVersionRecord } from './db'
+import { newUuid, type AppContentRecord, type AppRecord, type ContentDraftRecord, type ContentVersionRecord, type MockDb, type SchemaVersionRecord } from './db'
 import { publicApiUrl, type MockRuntime } from './runtime'
 import { authoringAjv } from './schema/ajv'
 import { adoptedReferences, collectReferences, outdatedReferences, resolveDocument } from './schema/references'
@@ -41,20 +41,28 @@ export function versionsOfContent(db: MockDb, contentId: string): ContentVersion
   return db.contentVersions.filter((v) => v.contentId === contentId)
 }
 
-/** A version an AI client wrote (Git Issue 120): never live or served, whatever its status. */
-export const isDraft = (v: ContentVersionRecord): boolean => v.draftStatus !== undefined
+/** The content's drafts of every status, oldest first (Git Issue 120): apart from its versions. */
+export function draftsOfContent(db: MockDb, contentId: string): ContentDraftRecord[] {
+  return db.contentDrafts.filter((d) => d.contentId === contentId)
+}
 
 /** The content's pending drafts, at most one per revision, by revision. */
-export function pendingDrafts(db: MockDb, contentId: string): ContentVersionRecord[] {
-  return versionsOfContent(db, contentId)
-    .filter((v) => v.draftStatus === 'pending')
+export function pendingDrafts(db: MockDb, contentId: string): ContentDraftRecord[] {
+  return draftsOfContent(db, contentId)
+    .filter((d) => d.status === 'pending')
     .sort((a, b) => a.schemaRevision - b.schemaRevision)
 }
 
-/** The live version per schema revision: the newest that is not a draft. */
+/** A proposed document's pending drafts (Git Issue 120): no content record, drafts with a name; empty otherwise. */
+export function proposalOf(db: MockDb, appId: string, contentId: string): ContentDraftRecord[] {
+  if (db.appContents.some((c) => c.id === contentId)) return []
+  return pendingDrafts(db, contentId).filter((d) => d.name !== undefined && db.apps.some((a) => a.id === appId))
+}
+
+/** The live version per schema revision: the newest. */
 export function liveVersions(db: MockDb, contentId: string): Map<number, ContentVersionRecord> {
   const live = new Map<number, ContentVersionRecord>()
-  for (const v of versionsOfContent(db, contentId)) if (!isDraft(v)) live.set(v.schemaRevision, v)
+  for (const v of versionsOfContent(db, contentId)) live.set(v.schemaRevision, v)
   return live
 }
 
@@ -69,7 +77,7 @@ export function servedVersion(db: MockDb, app: AppRecord, contentId: string): Co
 
 /** The newest live version of any revision. */
 function newestLive(db: MockDb, contentId: string): ContentVersionRecord | undefined {
-  return versionsOfContent(db, contentId).filter((v) => !isDraft(v)).at(-1)
+  return versionsOfContent(db, contentId).at(-1)
 }
 
 const definitionOf = (db: MockDb, appId: string, revision: number): Definition | null => schemaVersionOf(db, appId, revision)?.definition ?? null
@@ -131,22 +139,63 @@ export function toContentSummary(rt: MockRuntime, app: AppRecord, content: AppCo
     referencesOutdated: servedOutdated,
     previousReleaseEdit,
     publicStatus: publicStatusOf(db, app, content),
-    drafts: pendingDrafts(db, id).map(
-      (v): DraftContentVersion => ({
-        id: v.id,
-        schemaRevision: v.schemaRevision,
-        schemaVersion: schemaVersionOf(db, appId, v.schemaRevision)?.schemaVersion ?? '',
-        createdAt: v.createdAt,
-        createdBy: v.createdBy,
-      }),
-    ),
-    // Git Issue 120: the mock's proposed documents come with T015.
+    drafts: draftViews(db, appId, pendingDrafts(db, id)),
     proposed: false,
   }
 }
 
-export function toVersionSummary(db: MockDb, app: AppRecord, version: ContentVersionRecord): ContentVersionSummary {
-  const live = liveVersions(db, version.contentId).get(version.schemaRevision) === version
+function draftViews(db: MockDb, appId: string, drafts: readonly ContentDraftRecord[]): DraftContentVersion[] {
+  return drafts.map((v) => ({
+    id: v.id,
+    schemaRevision: v.schemaRevision,
+    schemaVersion: schemaVersionOf(db, appId, v.schemaRevision)?.schemaVersion ?? '',
+    createdAt: v.createdAt,
+    createdBy: v.createdBy,
+  }))
+}
+
+/** A proposed document as a content (Git Issue 120): never served, no versions, its pending drafts (newest named it). */
+export function toProposalSummary(rt: MockRuntime, app: AppRecord, drafts: readonly ContentDraftRecord[]): ContentSummary {
+  const byTime = [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const oldest = byTime[0]
+  const newest = byTime.at(-1)
+  if (!oldest || !newest) throw new Error('A proposed document has a pending draft')
+  return {
+    id: newest.contentId,
+    appId: app.id,
+    name: newest.name ?? '',
+    langCode: newest.langCode ?? '',
+    schemaVersion: schemaVersionOf(rt.db, app.id, newest.schemaRevision)?.schemaVersion ?? '',
+    publicUrl: publicApiUrl(rt.options.apiBaseUrl, `/api/public/contents/${encodeURIComponent(newest.contentId)}`, window.location.origin),
+    createdAt: oldest.createdAt,
+    updatedAt: newest.createdAt,
+    schemaRevision: null,
+    versions: [],
+    schemaOutdated: true,
+    referencesOutdated: false,
+    previousReleaseEdit: false,
+    publicStatus: 'missing-version',
+    drafts: draftViews(rt.db, app.id, [...drafts].sort((a, b) => a.schemaRevision - b.schemaRevision)),
+    proposed: true,
+  }
+}
+
+/** A proposed document showing one of its drafts (Git Issue 120). */
+export function toProposal(rt: MockRuntime, app: AppRecord, drafts: readonly ContentDraftRecord[], draft: ContentDraftRecord): AppContent {
+  return {
+    ...toProposalSummary(rt, app, drafts),
+    data: structuredClone(draft.data),
+    version: toVersionSummary(rt.db, app, draft),
+    resolvedAt: null,
+    outdatedReferences: [],
+  }
+}
+
+const isDraftRecord = (v: ContentVersionRecord | ContentDraftRecord): v is ContentDraftRecord => 'status' in v
+
+export function toVersionSummary(db: MockDb, app: AppRecord, version: ContentVersionRecord | ContentDraftRecord): ContentVersionSummary {
+  const draft = isDraftRecord(version) ? version : undefined
+  const live = draft === undefined && liveVersions(db, version.contentId).get(version.schemaRevision) === version
   return {
     id: version.id,
     contentId: version.contentId,
@@ -161,9 +210,9 @@ export function toVersionSummary(db: MockDb, app: AppRecord, version: ContentVer
     schemaOutdated: version.schemaRevision !== app.activeRevision,
     hasReferences: hasReferences(db, app.id, version),
     resolvedAt: version.resolvedAt,
-    draftStatus: version.draftStatus ?? null,
-    reviewedBy: version.reviewedBy ?? null,
-    reviewedAt: version.reviewedAt ?? null,
+    draftStatus: draft?.status ?? null,
+    reviewedBy: draft?.reviewedBy ?? null,
+    reviewedAt: draft?.reviewedAt ?? null,
   }
 }
 
@@ -187,12 +236,9 @@ export function toContent(rt: MockRuntime, app: AppRecord, content: AppContentRe
   }
 }
 
-/**
- * What the content detail shows without a revision: the served version, else the newest live one (§8.3), else (a
- * content an AI client created) its newest pending draft (Git Issue 120).
- */
+/** What the content detail shows without a revision: the served version, else the newest live one (§8.3); never a draft. */
 export function defaultShown(db: MockDb, app: AppRecord, contentId: string): ContentVersionRecord | undefined {
-  return servedVersion(db, app, contentId) ?? newestLive(db, contentId) ?? pendingDrafts(db, contentId).at(-1)
+  return servedVersion(db, app, contentId) ?? newestLive(db, contentId)
 }
 
 // ── Writing ─────────────────────────────────────────────────────────────────
@@ -305,9 +351,9 @@ export function writeVersion(rt: MockRuntime, app: AppRecord, content: AppConten
   return version
 }
 
-/** Keeps the stored document equal to the served version, else the newest live one (§8.3.4); never a draft. */
+/** Keeps the stored document equal to the served version, else the newest live one (§8.3.4). */
 export function syncMirror(db: MockDb, app: AppRecord, content: AppContentRecord): void {
-  const shown = servedVersion(db, app, content.id) ?? newestLive(db, content.id)
+  const shown = defaultShown(db, app, content.id)
   if (!shown) return
   content.data = structuredClone(shown.data)
   content.schemaVersion = schemaVersionOf(db, app.id, shown.schemaRevision)?.schemaVersion ?? content.schemaVersion

@@ -30,6 +30,10 @@ describe('the spec 013 demo seed (research R15, FR-015)', () => {
     // Git Issue 120: an AI client's pending draft, listed but not live.
     expect(by(PREVIEW_SEED_IDS.waiting)?.drafts.map((d) => [d.id, d.schemaRevision])).toEqual([[PREVIEW_SEED_IDS.waitingDraft, 1]])
     expect(by(PREVIEW_SEED_IDS.moved)?.drafts).toEqual([])
+    // A proposed document an AI client created: listed only with proposed (Git Issue 120).
+    expect(by(PREVIEW_SEED_IDS.proposed)).toBeUndefined()
+    const withProposed = await api.appContents.list(APP, undefined, { proposed: true })
+    expect(withProposed.find((c) => c.id === PREVIEW_SEED_IDS.proposed)).toMatchObject({ proposed: true, versions: [], drafts: [{ id: PREVIEW_SEED_IDS.proposedDraft, schemaRevision: 1 }] })
     expect(by(PREVIEW_SEED_IDS.outdated)?.versions.map((v) => [v.schemaRevision, v.referencesOutdated])).toEqual([
       [1, false],
       [2, true],

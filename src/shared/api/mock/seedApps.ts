@@ -16,7 +16,7 @@ import { legacyApp, MOCK_EMAILS, seedIds, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHE
  * - **FTM references preview**: revision 1 = FTM 2.1.0 (active); revision 2 = 3.0.0 with grapheme, word and sound
  *   references (contract §11's shape), latest and not active. Three contents: one with versions for both (3.0.0
  *   resolving), one with a 2.1.0 version only (it blocks activating 3.0.0), one whose 3.0.0 references are outdated.
- *   The second has an AI client's pending draft for 2.1.0 (Git Issue 120).
+ *   The second has an AI client's pending draft for 2.1.0, and an AI client proposed a fourth (Git Issue 120).
  * - **Word Garden (legacy)**: a stored schema that cannot be imported (`needs-import`), and an unversioned content the
  *   previous release edited.
  */
@@ -30,6 +30,9 @@ export const PREVIEW_SEED_IDS = {
   waiting: '50000000-0000-4000-8000-000000000003',
   /** Git Issue 120: the pending draft of `waiting`. */
   waitingDraft: '80000000-0000-4000-8000-000000000199',
+  /** Git Issue 120: a proposed document an AI client created (no content yet), and its draft. */
+  proposed: '50000000-0000-4000-8000-000000000098',
+  proposedDraft: '80000000-0000-4000-8000-000000000198',
   outdated: '50000000-0000-4000-8000-000000000004',
   wordGardenContent: '50000000-0000-4000-8000-000000000005',
 } as const
@@ -161,14 +164,28 @@ export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string)
     }),
   )
   // Git Issue 120: an AI client's pending draft (written with the editor's token) for the served revision: not live.
-  db.contentVersions.push(
-    version(PREVIEW_SEED_IDS.waiting, 1, {
-      id: PREVIEW_SEED_IDS.waitingDraft,
-      source: 'editor',
-      createdAt: stamp(29),
-      data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (AI suggestion)' },
-      draftStatus: 'pending',
-    }),
+  db.contentDrafts.push(
+    {
+      ...version(PREVIEW_SEED_IDS.waiting, 1, {
+        id: PREVIEW_SEED_IDS.waitingDraft,
+        source: 'editor',
+        createdAt: stamp(29),
+        data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (AI suggestion)' },
+      }),
+      status: 'pending',
+    },
+    // A document an AI client proposed: its draft alone until an editor accepts it.
+    {
+      ...version(PREVIEW_SEED_IDS.proposed, 1, {
+        id: PREVIEW_SEED_IDS.proposedDraft,
+        source: 'editor',
+        createdAt: stamp(29),
+        data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (proposed by AI)' },
+      }),
+      status: 'pending',
+      name: 'English – proposed by AI',
+      langCode: 'en',
+    },
   )
 
   const wordGarden = legacyApp('40000000-0000-4000-8000-000000000002', 'Word Garden (legacy)', WORD_GARDEN_SCHEMA, WORD_GARDEN_PROBLEMS, stamp(20))
