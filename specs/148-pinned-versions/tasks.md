@@ -24,7 +24,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 1: Client and mock data (US4, US5)
 
-- [ ] T001 [US4] Decode `pinnedBy` on content items (FR-001): `types.ts` (`PinningManifest`, `InventoryItem.pinnedBy`),
+- [X] T001 [US4] Decode `pinnedBy` on content items (FR-001): `types.ts` (`PinningManifest`, `InventoryItem.pinnedBy`),
   `http/dto.ts` (`inventoryItem`); the mock's `toInventoryItem` gives none for now. Tests: `http/dto.spec.ts` (present,
   in order; absent reads as none; not a list, or a manifest without its language, refused); the contract fixture
   `pinnedContentItemJson` (checked against the snapshot by `contractFixtures.spec.ts`).

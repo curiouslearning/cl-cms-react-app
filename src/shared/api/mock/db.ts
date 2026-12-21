@@ -428,6 +428,7 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,
     createdAt: item.createdAt,
+    pinnedBy: [],
   }
 }
 
