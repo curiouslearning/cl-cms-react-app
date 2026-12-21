@@ -3,7 +3,7 @@ import type { Definition } from '../types'
 import { contentVersionFailureOf } from '../schemaErrors'
 import { createMockApi, type MockControls } from './createMockApi'
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
-import { APP_SEED_IDS, seedIds } from './seed'
+import { APP_SEED_IDS, seedIds, seedWithoutFtmDrafts } from './seed'
 import { PREVIEW_SEED_IDS } from './seedApps'
 
 const FTM = APP_SEED_IDS.ftm
@@ -28,7 +28,8 @@ const doc = (stone = C) => ({ title: 'Levels', stone: { type: 'grapheme', id: st
 const caught = (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error)
 
 async function setup(): Promise<{ api: CmsApi; controls: MockControls }> {
-  const mock = createMockApi({ signedInAs: 'admin' })
+  // Without the seeded AI drafts (Git Issue 120): these tests add the drafts they are about.
+  const mock = createMockApi({ signedInAs: 'admin', seed: seedWithoutFtmDrafts() })
   await mock.api.schemas.save(FTM, { definition: v3, baseRevision: 1 })
   return mock
 }

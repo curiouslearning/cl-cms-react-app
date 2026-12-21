@@ -108,3 +108,8 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   on a taken name, an app's delete deletes its proposed documents); fragment `120-devspec.md`.
 - [X] T029 TESTSPEC for the second review (sections 14 and 25, their block counts by hand; fragment
   `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.
+- [X] T030 Found in the browser: sample data showed no draft (the seed's `contentDrafts` was empty on Feed The Monster,
+  and the mock has no bearer caller). The default seed now holds, as a token's writes are stored, a pending draft of
+  "English – starter levels" for the active revision and a proposed "Swahili – proposed by AI" in the same app;
+  `seedWithoutFtmDrafts()` serves the specs about a plain list or content. DEVSPEC and TESTSPEC fragments. Tests:
+  `mock/seedApps.spec.ts`, `components/ContentsTable.spec.tsx`, `components/ContentFormPage.spec.tsx`.

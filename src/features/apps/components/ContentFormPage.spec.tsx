@@ -6,7 +6,7 @@ import { renderApp } from '@/app/test/renderApp'
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.json'
-import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { APP_SEED_IDS, seedWithoutFtmDrafts } from '@/shared/api/mock/seed'
 import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
@@ -363,7 +363,8 @@ describe('ContentFormPage (spec 008, US4)', () => {
   })
 
   it('sends unchecked, saying so, when the schema can’t be compiled in the browser (edge case)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    // Without the seeded AI draft, whose note would be a second note on the page.
+    const mock = createMockApi({ signedInAs: 'admin', seed: seedWithoutFtmDrafts() })
     // A schema the browser can't compile (spec 013: an app's schema only changes on activation, so it is set directly).
     const app = mock.controls.db.apps.find((a) => a.id === FTM)
     if (app) app.schema = { 'x-schema-version': '9', type: 'object', unknownKeyword: true }
@@ -643,6 +644,15 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     render(`${WAITING}?schemaRevision=1&draft=true`)
     await userEvent.click(await screen.findByRole('button', { name: 'Accept draft' }))
     await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
+  })
+
+  it('notes the sample data’s pending draft on Feed The Monster’s English starter (found in the browser)', async () => {
+    render(EDIT)
+    expect(await ready()).toHaveValue('Feed the Monster')
+    const note = await screen.findByRole('note', { name: 'Draft waiting for review' })
+    await userEvent.click(within(note).getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    await waitFor(async () => expect(await ready()).toHaveValue('Feed the Monster (AI suggestion)'))
   })
 
   it('passes axe on the whole page with a draft shown (second review)', async () => {

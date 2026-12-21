@@ -179,7 +179,8 @@ describe('mock app contents (spec 008, contract §2)', () => {
         referencesOutdated: false,
         previousReleaseEdit: false,
         publicStatus: 'served',
-        drafts: [],
+        // Git Issue 120: the AI client's pending draft the seed holds (found in the browser).
+        drafts: [expect.objectContaining({ id: APP_SEED_IDS.ftmEnglishStarterDraft, schemaRevision: 1 })],
         proposed: false,
       },
     ])

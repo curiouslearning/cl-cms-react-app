@@ -1,7 +1,7 @@
 import { activationBlockedOf } from '../schemaErrors'
 import { createMockApi } from './createMockApi'
 import { PREVIEW_SEED_IDS } from './seedApps'
-import { WORD_GARDEN_PROBLEMS } from './seed'
+import { APP_SEED_IDS, WORD_GARDEN_PROBLEMS } from './seed'
 
 const APP = PREVIEW_SEED_IDS.app
 
@@ -52,5 +52,29 @@ describe('the spec 013 demo seed (research R15, FR-015)', () => {
     await expect(api.apps.get(wg?.id ?? '')).resolves.toMatchObject({ schemaProblems: WORD_GARDEN_PROBLEMS })
     const [content] = await api.appContents.list(wg?.id ?? '')
     expect(content).toMatchObject({ previousReleaseEdit: true, versions: [], publicStatus: 'legacy', schemaOutdated: true })
+  })
+})
+
+describe('the default seed’s AI drafts on Feed The Monster (Git Issue 120, found in the browser)', () => {
+  const FTM = APP_SEED_IDS.ftm
+  const STARTER = APP_SEED_IDS.ftmEnglishStarter
+
+  it('has a pending draft of the English starter for the active revision, by an AI client, not live and not shown by default', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const shown = await api.appContents.get(FTM, STARTER)
+    expect(shown.version).toMatchObject({ id: APP_SEED_IDS.ftmEnglishStarterVersion1, served: true })
+    expect(shown.drafts).toEqual([{ id: APP_SEED_IDS.ftmEnglishStarterDraft, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org' }])
+    const draft = await api.appContents.get(FTM, STARTER, { draft: true })
+    expect(draft.data).not.toEqual(shown.data)
+    expect(draft).toMatchObject({ data: { title: 'Feed the Monster (AI suggestion)' }, version: { id: APP_SEED_IDS.ftmEnglishStarterDraft, draftStatus: 'pending', live: false, served: false, reviewedBy: null } })
+  })
+
+  it('has a Swahili document an AI client proposed: listed only with proposed, read as its draft, counted nowhere', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    expect((await api.appContents.list(FTM)).map((c) => c.id)).not.toContain(APP_SEED_IDS.ftmProposed)
+    const listed = (await api.appContents.list(FTM, undefined, { proposed: true })).find((c) => c.id === APP_SEED_IDS.ftmProposed)
+    expect(listed).toMatchObject({ name: 'Swahili – proposed by AI', langCode: 'sw', proposed: true, versions: [], drafts: [{ id: APP_SEED_IDS.ftmProposedDraft }] })
+    expect(await api.appContents.get(FTM, APP_SEED_IDS.ftmProposed, { draft: true })).toMatchObject({ proposed: true, version: { id: APP_SEED_IDS.ftmProposedDraft, draftStatus: 'pending' } })
+    await expect(api.schemas.version(FTM, 1)).resolves.toMatchObject({ contentCount: 1, missingContentCount: 0 })
   })
 })

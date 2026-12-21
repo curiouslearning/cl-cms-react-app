@@ -1056,9 +1056,11 @@ merges drafts in by time; accept checks and resolves the draft again (422, nothi
 `source: accepted` based on it; accept and discard answer 409 `CONFLICT` for a version or a reviewed draft. A proposed
 document is drafts with an `appId`, `name` and `langCode` and no content record: listed only with `proposed`, read
 only as its draft, counted nowhere, made a content (same id) by accepting its draft (409 `CONFLICT`, nothing changed,
-when a content of its language has its name), and gone after a discard, a delete or its app's delete. The mock has no bearer caller, so the API's 403s and superseding have no counterpart; the seed holds one
-pending draft (on "English – waiting for 3.0.0") and one proposed document ("English – proposed by AI"), and tests
-add others to `controls.db`.
+when a content of its language has its name), and gone after a discard, a delete or its app's delete. The mock has no bearer caller, so the API's 403s and superseding have no counterpart; the seed holds, as a
+token's writes would be stored, a pending draft and a proposed document in each of two apps: on Feed The Monster (the
+sample data's app) a draft of "English – starter levels" for its active revision and "Swahili – proposed by AI"; in
+the references preview "English – waiting for 3.0.0"'s draft and "English – proposed by AI". `seedWithoutFtmDrafts()`
+gives the seed without Feed The Monster's two, and tests add others to `controls.db`.
 
 ## 28. Error handling (R-41, R-46)
 
