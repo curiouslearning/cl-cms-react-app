@@ -1,0 +1,1 @@
+- George Dzavashvili — The Apps tab reads the list's manifest and locks itself while it is in QA (12.4, the "Not built" state hint removed), its optimistic rules show a removed or re-added app with its default title and keep the place on Reset, and the mock's Apps tab is a view of the mock's language manifest that writes it, as the API's does since Git Issue #124.
