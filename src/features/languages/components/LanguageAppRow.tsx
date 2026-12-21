@@ -15,7 +15,7 @@ import { Input } from '@/shared/ui/input'
 import { Code, Muted } from '@/shared/ui/layout'
 import { StatusChip, type StatusTone } from '@/shared/ui/status-chip'
 
-import { controlId, hasOverride, packText, stateLabel, type AppStateLabel } from '../model/appRows'
+import { canReset, controlId, packText, stateLabel, type AppStateLabel } from '../model/appRows'
 import { problemText } from '../model/problemText'
 
 const TONES: Record<AppStateLabel, StatusTone> = { Visible: 'green', Off: 'grey', 'Not published': 'amber', Removed: 'grey' }
@@ -315,7 +315,7 @@ export function LanguageAppRow({
                   Edit title
                 </Button>
               )}
-              {hasOverride(app) ? (
+              {canReset(app) ? (
                 <Button
                   variant="outline"
                   size="sm"
