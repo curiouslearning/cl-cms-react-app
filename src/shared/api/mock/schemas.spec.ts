@@ -194,6 +194,17 @@ describe('mock schema proposals (Git Issue 119)', () => {
     await expect(api.schemas.proposal('no-such-app')).resolves.toBeNull()
   })
 
+  it('answers none once the app is unlinked or linked to another engine, as the API does, and again when re-linked to the proposal’s engine', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ engineSlug: 'feed-the-monster' })
+    await api.apps.update(FTM, { engineSlug: null })
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await api.apps.update(FTM, { engineSlug: 'story-reader' })
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await api.apps.update(FTM, { engineSlug: 'feed-the-monster' })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ engineSlug: 'feed-the-monster' })
+  })
+
   it('lets admins dismiss it by its upload, 404 once gone, and refuses editors', async () => {
     const user = createMockApi({ signedInAs: 'user' })
     const upload = (await user.api.schemas.proposal(FTM))?.contentItemId ?? ''

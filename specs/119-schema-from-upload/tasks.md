@@ -69,7 +69,7 @@ pass on the task's tree.
 - [X] T013 (found in the browser) Date format: both proposal notes (app page and builder) print the upload time with the
   app's shared `LocalTime` (`2026-09-28 14:00`), not a US locale string. Tests: `AppDetailPage.spec.tsx`,
   `SchemaBuilderPage.spec.tsx` (the rendered time).
-- [ ] T014 (found in the browser) The mock agrees with the API: Feed The Monster is seeded linked to the
+- [X] T014 (found in the browser) The mock agrees with the API: Feed The Monster is seeded linked to the
   `feed-the-monster` engine, and the mock's proposal read answers none when the app's engine differs from the proposal's
   or the app is unlinked. Tests: mock `schemas.spec.ts` (unlink, re-link).
 

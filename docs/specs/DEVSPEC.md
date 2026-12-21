@@ -839,7 +839,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   message while it loads and if that reload fails; other refusals show the server's message. Linking on create and `GET /api/engines/:slug/schema` are not used.
 - The mock follows the API's link rules: initialized engines only (400 `VALIDATION_ERROR` at `engineSlug`), one app
   per engine (409 `ENGINE_ALREADY_LINKED`), a trimmed slug, re-linking the same engine is a no-op, admins only. Seeded
-  apps start unlinked.
+  apps start unlinked, except Feed The Monster, linked to `feed-the-monster` so that its schema proposal can exist.
 
 ### 20.2 Schema builder and versions (R-23)
 
@@ -1020,7 +1020,7 @@ for its live-revision rule (spec 021) but has no old-model manifests, delivery s
 The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
-answers null without one (or for an unknown app, as the HTTP client reads the API's 404); `dismissProposal` is for
+answers null without one, or when the app's engine is not the proposal's (unlinked or re-linked), or for an unknown app (as the HTTP client reads the API's 404); `dismissProposal` is for
 admins, 404 when none, and 409 `SCHEMA_PROPOSAL_REPLACED` (`details.contentItemId`) when the upload named is not the
 stored proposal's, as the API answers.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language

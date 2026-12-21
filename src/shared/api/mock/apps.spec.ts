@@ -5,7 +5,7 @@ import { mockValidate } from './apps'
 import { createMockApi } from './createMockApi'
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
-import { APP_SEED_IDS } from './seed'
+import { APP_SEED_IDS, unlinkedSeed } from './seed'
 
 const FTM = APP_SEED_IDS.ftm
 const STARTER = APP_SEED_IDS.ftmEnglishStarter
@@ -31,7 +31,7 @@ describe('mock apps (spec 008, contract §2)', () => {
         schemaRevision: 1,
         latestSchemaRevision: 1,
         schemaStatus: 'current',
-        engineSlug: null,
+        engineSlug: 'feed-the-monster',
       },
     ])
     const app = await api.apps.get(FTM)
@@ -295,7 +295,7 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
   const linkedConflict = { status: 409, code: 'ENGINE_ALREADY_LINKED' }
 
   it('links, moves and unlinks an app, trimming the slug and changing nothing else', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
+    const { api } = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const before = await api.apps.get(FTM)
     const versions = await api.schemas.versions(FTM)
     expect(before.engineSlug).toBeNull()
@@ -310,7 +310,7 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
   })
 
   it('refuses an engine another app holds with 409 ENGINE_ALREADY_LINKED and its details, changing nothing', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
+    const { api } = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const other = await api.apps.create({ name: 'Other', url: 'https://other.example.org/' })
     await api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
     const refused = api.apps.update(FTM, { name: 'Renamed', engineSlug: 'feed-the-monster' })
@@ -320,7 +320,7 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
   })
 
   it('refuses an unknown or empty engine with 400 VALIDATION_ERROR at engineSlug, changing nothing', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
+    const { api } = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const unknown = api.apps.update(FTM, { engineSlug: 'nope' })
     await expect(unknown).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: 'Unknown engine "nope"' })
     await expect(unknown).rejects.toMatchObject({ details: [{ path: ['engineSlug'], message: 'Unknown engine "nope"' }] })
@@ -329,7 +329,7 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
   })
 
   it('frees the engine when its app is deleted', async () => {
-    const { api } = createMockApi({ signedInAs: 'admin' })
+    const { api } = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const first = await api.apps.create({ name: 'First', url: 'https://first.example.org/' })
     await api.apps.update(first.id, { engineSlug: 'sight-words' })
     await api.apps.remove(first.id)
@@ -339,7 +339,7 @@ describe('mock apps: the engine link (spec 053; API spec 040)', () => {
   it('checks the engine before the name, refuses a slug over 64 characters, and saves nothing when nothing changes (as the API)', async () => {
     // A clock that moves on every read, so a save always gets a new updatedAt.
     let tick = Date.parse('2026-12-11T00:00:00.000Z')
-    const { api } = createMockApi({ signedInAs: 'admin', now: () => new Date((tick += 1000)) })
+    const { api } = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed(), now: () => new Date((tick += 1000)) })
     const other = await api.apps.create({ name: 'Other', url: 'https://other.example.org/' })
     await api.apps.update(other.id, { engineSlug: 'feed-the-monster' })
     // A taken name and a held engine: the engine is refused first.

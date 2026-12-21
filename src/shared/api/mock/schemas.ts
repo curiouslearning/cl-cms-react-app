@@ -238,7 +238,9 @@ export function importFor(db: MockDb, appId: string, schema: unknown, source: Im
 /** Git Issue 119: the app's proposal as the API reads it, checked against the latest version now. */
 function proposalOf(db: MockDb, appId: string): SchemaProposal {
   const record = db.schemaProposals.find((p) => p.appId === appId)
-  if (!record) throw notFound(`App ${appId} has no schema proposal`)
+  // As the API: a proposal from an engine the app is no longer linked to (re-linked or unlinked) is stale, so none.
+  const app = db.apps.find((a) => a.id === appId)
+  if (!record || !app || record.engineSlug !== app.engineSlug) throw notFound(`App ${appId} has no schema proposal`)
   const check = checkAgainstLatest(db, appId, record.definition)
   return {
     ...check,
@@ -342,7 +344,12 @@ export function mockSchemas(rt: MockRuntime): SchemasApi {
         return importFor(rt.db, appId, schema, 'import-app-url', schemaUrl)
       }),
     // The API answers 404 without a proposal or app; the HTTP client reads that as null, and so does the mock.
-    proposal: (appId) => rt.call('signed-in', () => (rt.db.schemaProposals.some((p) => p.appId === appId) ? proposalOf(rt.db, appId) : null)),
+    proposal: (appId) =>
+      rt.call('signed-in', () => {
+        const record = rt.db.schemaProposals.find((p) => p.appId === appId)
+        const app = rt.db.apps.find((a) => a.id === appId)
+        return record && app && record.engineSlug === app.engineSlug ? proposalOf(rt.db, appId) : null
+      }),
     dismissProposal: (appId, contentItemId) =>
       rt.call('admin', () => {
         findApp(rt.db, appId)

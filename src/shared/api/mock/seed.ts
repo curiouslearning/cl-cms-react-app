@@ -248,6 +248,13 @@ export const WORD_GARDEN_PROBLEMS: Problem[] = [
   { code: 'DEFINITION_CYCLE', severity: 'error', message: 'The definition "node" uses itself (node → node): its depth would be unbounded.', path: '/tree/child', at: '/definitions/node/fields/1/node' },
 ]
 
+/** The default seed with no app linked to an engine, for tests of linking (its schema proposal is then ignored, as the API does). */
+export function unlinkedSeed(): MockDb {
+  const seed = defaultSeed()
+  for (const app of seed.apps) app.engineSlug = null
+  return seed
+}
+
 /** An app whose stored schema could not be imported (`needs-import`), as the previous release left it. */
 export function legacyApp(id: string, name: string, schema: JsonObject, problems: Problem[], stamp: string): AppRecord {
   const version = schema['x-schema-version']
@@ -296,6 +303,7 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
   const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
   const app: AppRecord = {
     id: APP_SEED_IDS.ftm,
+    engineSlug: 'feed-the-monster',
     name: 'Feed The Monster',
     url: 'http://localhost:5720/',
     schema: structuredClone(revision1.compiled),
