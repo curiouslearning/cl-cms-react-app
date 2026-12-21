@@ -17,6 +17,13 @@ describe('HTTP home summary (Git Issue 111)', () => {
     expect(fake.calls.map((c) => [c.method, c.path])).toEqual([['GET', '/api/home/summary']])
   })
 
+  it('reads the drop reason of a language whose language manifest is in Development (Git Issue 122)', async () => {
+    const pending = { comparedTo: null, summary: { languageCount: 0, appCount: 0 }, anythingToPublish: true, changes: [{ langCode: 'sw', change: 'dropped', reason: 'manifest-in-development', apps: 1 }] }
+    const json = { ...homeSummaryJson, publish: { ...homeSummaryJson.publish, pending } }
+    const { home } = setup({ 'GET /api/home/summary': { json } })
+    expect((await home.summary()).publish.pending?.changes[0]?.reason).toBe('manifest-in-development')
+  })
+
   it('reads an unavailable preview and nothing live', async () => {
     const json = {
       ...homeSummaryJson,

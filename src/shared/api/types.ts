@@ -1409,8 +1409,11 @@ export interface RevisionDetail extends RevisionListItem {
 /** How a language or an app differs between the live files and the ones a publish would write. */
 export type RevisionChangeKind = 'added' | 'dropped' | 'changed'
 
-/** Why a published language would leave: draft or retired now, no publishable app, or deleted from the CMS. */
-export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted'
+/**
+ * Why a published language would leave: draft or retired now, no publishable app, deleted from the CMS, or (Git Issue
+ * 122) its language manifest is in Development.
+ */
+export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted' | 'manifest-in-development'
 
 export type RevisionPackKind = 'engine' | 'core' | 'lang'
 
@@ -1814,10 +1817,20 @@ export type GameManifestPurpose = 'language' | 'study' | 'pilot' | 'other'
 
 export const GAME_MANIFEST_PURPOSES: readonly GameManifestPurpose[] = ['language', 'study', 'pilot', 'other']
 
+/**
+ * Git Issue 122 (R-55): `development` (new manifests; can be changed; Publish skips it), `qa` (promoted; cannot be
+ * changed), `production` (published, or there before states; can be changed, the change ships at the next Publish).
+ */
+export type GameManifestState = 'development' | 'qa' | 'production'
+
+export const GAME_MANIFEST_STATES: readonly GameManifestState[] = ['development', 'qa', 'production']
+
 /** A manifest without its games. People are emails; `system` for the manifests the CMS made itself. */
 export interface GameManifestSummary {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: Development, QA or Production; only promote, move back and Publish change it. */
+  readonly state: GameManifestState
   readonly langCode: string
   readonly name: string
   readonly description: string

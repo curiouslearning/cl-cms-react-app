@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 820e29a",
+  "source": "cl-cms-express-api docs/openapi.yaml at 23677c4",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2728,7 +2728,12 @@
                 "NO_BOOK_PACK",
                 "PACK_NOT_READY",
                 "UNKNOWN_VERSION",
-                "PIN_WRONG_SLOT"
+                "PIN_WRONG_SLOT",
+                "MANIFEST_NOT_IN_DEVELOPMENT",
+                "MANIFEST_NOT_IN_QA",
+                "CROSS_CHECK_FAILED",
+                "NOTHING_TO_PROMOTE",
+                "MANIFEST_IN_QA"
               ]
             },
             "message": {
@@ -2909,6 +2914,155 @@
           }
         }
       ]
+    },
+    "AuditEntry": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "outcome",
+        "at",
+        "actor",
+        "revision",
+        "rollbackOf",
+        "languages",
+        "manifests",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "publish",
+            "rollback",
+            "promote",
+            "demote"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "succeeded",
+            "failed",
+            "refused"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "type": "object",
+          "required": [
+            "userId",
+            "email"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        },
+        "revision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The revision recorded; null when none was started."
+        },
+        "rollbackOf": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The revision a rollback put back; null otherwise."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The language codes of the files sent",
+          "in file order.": null
+        },
+        "manifests": {
+          "type": "array",
+          "description": "The manifest and manifest version behind each language, when known.",
+          "items": {
+            "type": "object",
+            "required": [
+              "langCode",
+              "manifestId",
+              "version"
+            ],
+            "properties": {
+              "langCode": {
+                "type": "string"
+              },
+              "manifestId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Failed only; the code and message the caller got.",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "AuditEntryList": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AuditEntry"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "RevisionList": {
       "type": "object",
@@ -3119,7 +3273,8 @@
               "enum": [
                 "not-active",
                 "no-visible-apps",
-                "deleted"
+                "deleted",
+                "manifest-in-development"
               ]
             },
             {
@@ -3657,7 +3812,8 @@
                                 "enum": [
                                   "not-active",
                                   "no-visible-apps",
-                                  "deleted"
+                                  "deleted",
+                                  "manifest-in-development"
                                 ]
                               },
                               {
@@ -4063,10 +4219,11 @@
             "object",
             "null"
           ],
-          "description": "#121: the language manifest the list was built from, and its version; null when the language has none.",
+          "description": "#121: the language manifest the list was built from, and its version; null when the language has none. #122: its state; a language whose manifest is in `development` is not published.",
           "required": [
             "id",
-            "version"
+            "version",
+            "state"
           ],
           "properties": {
             "id": {
@@ -4075,6 +4232,9 @@
             "version": {
               "type": "integer",
               "minimum": 1
+            },
+            "state": {
+              "$ref": "#/components/schemas/GameManifestState"
             }
           }
         },
@@ -4268,12 +4428,22 @@
       ],
       "description": "#121: `language` is the one manifest each language has (what Publish will ship); the others are for studies and pilots."
     },
+    "GameManifestState": {
+      "type": "string",
+      "enum": [
+        "development",
+        "qa",
+        "production"
+      ],
+      "description": "#122: `development` (new manifests; can be changed), `qa` (promoted: cannot be changed, its files are in the QA location), `production` (published by Publish, or there before #122; can be changed, the change ships at the next Publish). Only Publish moves a manifest to `production`."
+    },
     "GameManifestSummary": {
       "type": "object",
       "description": "#121: a manifest without its games. People are emails, as in other REST reads.",
       "required": [
         "id",
         "purpose",
+        "state",
         "langCode",
         "name",
         "description",
@@ -4293,6 +4463,9 @@
         },
         "purpose": {
           "$ref": "#/components/schemas/GameManifestPurpose"
+        },
+        "state": {
+          "$ref": "#/components/schemas/GameManifestState"
         },
         "langCode": {
           "$ref": "#/components/schemas/LanguageCode"

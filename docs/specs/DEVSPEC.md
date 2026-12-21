@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.27 (Git Issue #116) · **Last updated:** 2026-12-19
-**Trace targets:** PRD v0.19 (R-01…R-51) · UISPEC v0.21 · TESTSPEC v0.29
+**Status:** v0.28 (Git Issue #122) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.22 · TESTSPEC v0.30
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -368,6 +368,17 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   (`model/manifestWords.ts`; an unknown code is named, a gone pin is `pinned-version-missing`), and the asset check
   chip. A notice counts the games whose check is `blocking` or `check-failed` and links to
   `/inventory/requirements/language-assets?language=<code>`. A 404 says the manifest doesn't exist, with no retry.
+- **States** (Git Issue #122, R-55; `model/manifestStates.ts`): a `StatusChip` with the state's word in the list row
+  and the header (Development grey, QA amber, Production green). Editors get "Promote to QA" (Development) or "Move
+  back to Development" (QA), through `useConfirm` (`promoteConfirm`, `moveBackConfirm`), calling
+  `gameManifests.promote` / `demote` with the shown version through the same `write()`; the answer has no per-game checks,
+  so on success the page reads the manifest (and the list) again instead of showing it, and focus goes to the other
+  button (`data-state-action`, focused by an effect on the manifest read). Refusals go to `write()`'s
+  `refused` hook and show in a `Notice` with role `alert` (`stateRefusal`: the cross-check's `details.games` by title,
+  `NOTHING_TO_PROMOTE`, any other reason), cleared by the next change. `MANIFEST_NOT_IN_DEVELOPMENT`,
+  `MANIFEST_NOT_IN_QA` and `MANIFEST_IN_QA` read the manifest again like `MANIFEST_CHANGED`. A manifest in QA renders
+  no change control (`changeable = canEdit && state !== 'qa'`) and tells editors why (`QA_LOCKED`); a language
+  manifest's note says what the next Publish does in its state (`publishNote`). No QA file link.
 - **Language library assets delivered** (`LanguageAssetsCard`, `model/deliveredAssets.ts`):
   `requirements.languageAssets(langCode)`, read again at each new `version` of the manifest; counts of the asset set
   by type; the short rules of the checks whose `appId` is one of this manifest's switched-on games; the numbers of its
@@ -388,7 +399,8 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   manifest or the game is gone; a gone manifest then shows "doesn't exist"); any other refusal shows "Couldn't
   <action>: <reason>", in a toast or, for `DetailsDialog` and `GameTitleDialog`, in the dialog, which stays open with
   what was typed (the write answers done, refused with its reason, or read again; only done or read again closes it). When the versions can't be read the pins stay as text, with "Try again".
-- Not built: manifest states, promote and their chips and steps (#122, the header keeps their place), "not native
+- Not built: a state hint on the Languages Apps tab (its existing failure message shows the API's `MANIFEST_IN_QA`
+  reason), QA file links (#122, where they live is still to settle), "not native
   reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
@@ -408,7 +420,9 @@ fixtures its specs use (`src/test/contractFixtures.ts`) are checked against a co
 component schemas (`src/test/contract/openapi-schemas.json`), which `scripts/contract/refresh-schemas.mjs --api <path>`
 rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the API at `f158e78`, which adds `HomeSummary` and
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
-set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas). Its
+set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
+Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
+`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -482,7 +496,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
 | `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
-| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }`; `POST /api/game-manifests` with `{ purpose, langCode, name, description? }`; `PATCH /api/game-manifests/:id` with `{ name?, description?, expectedVersion }`; `DELETE /api/game-manifests/:id?expectedVersion=` (204); `PATCH …/:id/entries/:appKey` with `{ enabled?, title?, expectedVersion }`; `PUT …/:id/order` with `{ appKeys, expectedVersion }` (Git Issue #116) (each write but the delete answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
+| `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }`; `POST /api/game-manifests` with `{ purpose, langCode, name, description? }`; `PATCH /api/game-manifests/:id` with `{ name?, description?, expectedVersion }`; `DELETE /api/game-manifests/:id?expectedVersion=` (204); `PATCH …/:id/entries/:appKey` with `{ enabled?, title?, expectedVersion }`; `PUT …/:id/order` with `{ appKeys, expectedVersion }` (Git Issue #116); `POST …/:id/promotion` and `POST …/:id/demotion` with `{ expectedVersion }` (Git Issue #122; `state` is decoded on every summary) (each write but the delete answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
 | `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
@@ -990,7 +1004,14 @@ Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read,
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
 Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. The mock's Apps tab does not
-write manifests, and its manifests carry no asset checks. The Home
+write manifests, and its manifests carry no asset checks. Git Issue #122: each manifest has a `state`; the first read
+makes the language manifests with the states of `db.manifestChangeOver` (seed: Haitian Creole QA, Hindi and Zulu
+Development, the others Production), later ones and new manifests in Development (`languageManifestState` in
+`mock/db.ts` reads a language manifest's state before it is made). `promote` and `demote` check the state, the
+version, the cross-check of the games that would ship (`CROSS_CHECK_FAILED`, `details.games`) and `NOTHING_TO_PROMOTE`
+in the API's order, and answer without the per-game checks (`check: null`) as the API does; every change of a manifest in QA, and an Apps tab change of a language whose manifest is in QA, is
+409 `MANIFEST_IN_QA`. The mock's Publish skips an active language whose language manifest is in Development (drop
+reason `manifest-in-development`) and makes each language manifest it ships from QA Production. The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
 audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
 the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
@@ -1195,3 +1216,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): §7.4 describes one parent route for both addresses, the grouped list, "New manifest", the language library assets card and the new writes (rename, describe, delete, on or off, title, order), and the client table adds the five routes they use.
 - 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): §7.4 says a write answers done, refused or read again, a 404 reads the manifest again, `ManifestsPage` leaves a deleted manifest only while it is shown and focuses the list, focus after a move uses `data-app-key`, and the assets card reads again at each version and skips switched-off games.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §7.4's one panel below `lg` read with `useMediaQuery`, the panel's `minmax(0, 1fr)` column and the "Games table" region, the assets card's checked and unchecked games, `Table`'s `label` in section 9, and the mock's language asset set answered as the API does.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): section 7.4's states (chips, Promote to QA and Move back to Development, refusals, the QA lock, the Publish note per state), the client's promote and demote and the decoded state, the mock's states, seed, refusals and Publish rule, and the contract snapshot from the API's pull request #156.

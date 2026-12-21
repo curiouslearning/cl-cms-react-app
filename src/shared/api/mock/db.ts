@@ -6,6 +6,7 @@ import type {
   Definition,
   Engine,
   GameManifestPurpose,
+  GameManifestState,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -292,6 +293,8 @@ export interface GameManifestEntryRecord {
 export interface GameManifestRecord {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: changed only by promote, move back and Publish. */
+  state: GameManifestState
   readonly langCode: string
   name: string
   description: string
@@ -344,6 +347,11 @@ export interface MockDb {
   languageAppOverrides: LanguageAppOverrideRecord[]
   /** Git Issue 123: manifests; each language's language manifest is made on the first manifests read. */
   gameManifests: GameManifestRecord[]
+  /**
+   * Git Issue 122: the states the API's start-up change-over gives the language manifests it makes (a language not
+   * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
+   */
+  manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
   nextId: number
 }
 
@@ -372,6 +380,16 @@ export function findEngine(db: MockDb, slug: string): Engine | undefined {
 
 export function findCore(db: MockDb, engineSlug: string, slug: string): CoreRecord | undefined {
   return db.cores.find((c) => c.engineSlug === engineSlug && c.slug === slug)
+}
+
+/**
+ * Git Issue 122: the state of a language's language manifest, also before the manifest routes first make it (the
+ * change-over's state then, or Development for one made after it).
+ */
+export function languageManifestState(db: MockDb, langCode: string): GameManifestState {
+  const manifest = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
+  if (manifest) return manifest.state
+  return db.manifestChangeOver === null ? 'development' : (db.manifestChangeOver[langCode] ?? 'production')
 }
 
 export function findLanguage(db: MockDb, code: string): LanguageRecord | undefined {

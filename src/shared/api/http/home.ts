@@ -34,7 +34,7 @@ const summary = object({
           object({
             langCode: string,
             change: oneOf(['added', 'dropped', 'changed']),
-            reason: nullable(oneOf(['not-active', 'no-visible-apps', 'deleted'])),
+            reason: nullable(oneOf(['not-active', 'no-visible-apps', 'deleted', 'manifest-in-development'])),
             apps: number,
           }),
         ),

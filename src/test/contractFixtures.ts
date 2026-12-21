@@ -517,6 +517,7 @@ export const homeSummaryJson = {
 export const gameManifestJson = {
   id: '11111111-2222-4333-8444-555555555555',
   purpose: 'language',
+  state: 'production',
   langCode: 'sw',
   name: 'Swahili',
   description: '',
@@ -580,6 +581,7 @@ export const gameManifestJson = {
 export const gameManifestSummaryJson = {
   id: gameManifestJson.id,
   purpose: gameManifestJson.purpose,
+  state: gameManifestJson.state,
   langCode: gameManifestJson.langCode,
   name: gameManifestJson.name,
   description: gameManifestJson.description,

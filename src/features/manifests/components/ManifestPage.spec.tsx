@@ -54,6 +54,13 @@ describe('ManifestPage: one manifest (Git Issue 123, US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it('shows the state chip beside the purpose chip (Git Issue 122)', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, state: 'qa' }) })
+    await loaded()
+    const panel = within(screen.getByRole('region', { name: 'Swahili' }))
+    expect(panel.getByRole('heading', { level: 2, name: 'Swahili' }).parentElement).toHaveTextContent(/^SwahiliLanguage manifestQA$/)
+  })
+
   it('says a study manifest is not published', async () => {
     render({ get: () => Promise.resolve({ ...FIXTURE, purpose: 'study', name: 'Swahili study' }) })
     await loaded('Swahili study')
@@ -838,5 +845,188 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     expect(screen.getByRole('rowheader', { name: /Word Garden/ })).toBeInTheDocument()
     await userEvent.click(card().getByRole('button', { name: "Try again: load the language's assets" }))
     expect(await card().findByText('Letters')).toBeInTheDocument()
+  })
+})
+
+describe('ManifestPage: promote and move back (Git Issue 122, US2)', () => {
+  const FTM_RULES = { note: '', rules: [{ key: 'letters', label: 'Letters', assetType: 'grapheme' as const, filter: {}, minCount: 3, allMustPass: false, validations: [] }], baseRevision: null }
+
+  /** A study manifest of English in Development, with Feed The Monster in it unless `empty`. */
+  async function renderStudy({ role = 'user', change = (m) => m, empty = false, shortOfAssets = false }: { readonly role?: Role; readonly change?: (mock: Mock) => Mock; readonly empty?: boolean; readonly shortOfAssets?: boolean } = {}) {
+    const base = createMockApi({ signedInAs: 'admin' })
+    const study = await base.api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Grade 1 study' })
+    if (!empty) await base.api.gameManifests.addEntry(study.id, 'feed-the-monster', 1)
+    if (shortOfAssets) await base.api.requirements.save({ engineSlug: 'feed-the-monster', coreSlug: null }, FTM_RULES)
+    base.controls.signInAs(role)
+    const view = renderSection(routes, { url: `/manifests/${study.id}`, role, mock: change(base) })
+    await loaded('Grade 1 study')
+    return { ...view, study }
+  }
+
+  const header = () => panelOf('Grade 1 study').getByRole('heading', { level: 2, name: 'Grade 1 study' }).parentElement
+
+  it('promotes after a confirmation that says what happens, then moves it back; the header and the list follow, and focus moves to the other action', async () => {
+    await renderStudy()
+    expect(header()).toHaveTextContent(/Development$/)
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    const promote = await screen.findByRole('alertdialog', { name: 'Promote Grade 1 study to QA?' })
+    expect(promote).toHaveTextContent('Its games that ship must pass their asset check.')
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click(within(promote).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByText('Promoted to QA')).toBeInTheDocument()
+    await waitFor(() => expect(header()).toHaveTextContent(/QA$/))
+    await waitFor(() => expect(panelOf('Grade 1 study').getByRole('button', { name: 'Move back to Development' })).toHaveFocus())
+    expect(await listLink(/^Grade 1 study/)).toHaveTextContent(/^Grade 1 studyQA/)
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Move back to Development' }))
+    const back = await screen.findByRole('alertdialog', { name: 'Move Grade 1 study back to Development?' })
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click(within(back).getByRole('button', { name: 'Move back' }))
+    expect(await screen.findByText('Moved back to Development')).toBeInTheDocument()
+    await waitFor(() => expect(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' })).toHaveFocus())
+    expect(header()).toHaveTextContent(/Development$/)
+  })
+
+  it('reads the manifest again after a state change, so an answer without the checks does not blank the check chips', async () => {
+    const withoutChecks = (m: GameManifest): GameManifest => ({ ...m, entries: m.entries.map((e) => ({ ...e, check: null })) })
+    await renderStudy({
+      change: (m) => ({
+        ...m,
+        api: {
+          ...m.api,
+          gameManifests: {
+            ...m.api.gameManifests,
+            promote: async (id, version) => withoutChecks(await m.api.gameManifests.promote(id, version)),
+          },
+        },
+      }),
+    })
+    expect(panelOf('Grade 1 study').queryByText('Not checked')).not.toBeInTheDocument()
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    await waitFor(() => expect(header()).toHaveTextContent(/QA$/))
+    expect(panelOf('Grade 1 study').queryByText('Not checked')).not.toBeInTheDocument()
+  })
+
+  it('sends nothing when the person cancels', async () => {
+    const promote = jest.fn()
+    await renderStudy({ change: (m) => ({ ...m, api: { ...m.api, gameManifests: { ...m.api.gameManifests, promote } } }) })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(promote).not.toHaveBeenCalled()
+  })
+
+  it('offers neither on a manifest in Production, nor to contributors', async () => {
+    await renderEnglish('user')
+    expect(panelOf('English').queryByRole('button', { name: /Promote to QA|Move back/ })).not.toBeInTheDocument()
+    await renderStudy({ role: 'contributor' })
+    expect(panelOf('Grade 1 study').queryByRole('button', { name: /Promote to QA|Move back/ })).not.toBeInTheDocument()
+  })
+
+  it('lists the games the cross-check refused, with a link to the language assets, and stays in Development', async () => {
+    await renderStudy({ shortOfAssets: true })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Couldn't promote it to QA: these games that ship fail their asset check.")
+    expect(within(alert).getByRole('list', { name: 'Games that fail their asset check' })).toHaveTextContent('Feed The Monster: short of library assets')
+    expect(within(alert).getByRole('link', { name: 'See the language assets' })).toHaveAttribute('href', '/inventory/requirements/language-assets?language=en')
+    expect(header()).toHaveTextContent(/Development$/)
+  })
+
+  it('clears a refusal in the panel as the next change starts, even when that change is refused too', async () => {
+    await renderStudy({
+      shortOfAssets: true,
+      change: (m) => ({
+        ...m,
+        api: { ...m.api, gameManifests: { ...m.api.gameManifests, changeEntry: () => Promise.reject(new ApiError('The store is down.', 503)) } },
+      }),
+    })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't promote it to QA")
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Switch Feed The Monster off' }))
+    expect(await screen.findByText("Couldn't switch Feed The Monster off: The store is down.")).toBeInTheDocument()
+    expect(screen.queryByText(/Couldn't promote it to QA/)).not.toBeInTheDocument()
+  })
+
+  it('says when no game ships', async () => {
+    await renderStudy({ empty: true })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't promote it to QA: no game of this manifest ships.")
+  })
+
+  it('reads the manifest again when its state changed meanwhile', async () => {
+    let reads = 0
+    await renderStudy({
+      change: (m) => ({
+        ...m,
+        api: {
+          ...m.api,
+          gameManifests: {
+            ...m.api.gameManifests,
+            get: (id) => {
+              reads += 1
+              return m.api.gameManifests.get(id)
+            },
+            promote: () => Promise.reject(new ApiError('Only a manifest in development can be promoted', 409, { code: 'MANIFEST_NOT_IN_DEVELOPMENT', details: { state: 'qa' } })),
+          },
+        },
+      }),
+    })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByText('Someone else changed the state of this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+})
+
+describe('ManifestPage: a manifest in QA cannot be changed (Git Issue 122, US3)', () => {
+  async function renderHaitianCreole(change: (mock: Mock) => Mock = (m) => m) {
+    const base = createMockApi({ signedInAs: 'user' })
+    const manifest = (await base.api.gameManifests.list()).find((m) => m.langCode === 'haitian-creole')
+    const view = renderSection(routes, { url: `/manifests/${manifest?.id ?? ''}`, role: 'user', mock: change(base) })
+    await loaded('Haitian Creole')
+    return view
+  }
+
+  it('offers an editor no change, says why, and still offers to move it back', async () => {
+    const { container } = await renderHaitianCreole()
+    const panel = panelOf('Haitian Creole')
+    expect(panel.getByText("This manifest is in QA, so it can't be changed: QA keeps exactly what was promoted. Move it back to Development to change it.")).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Move back to Development' })).toBeInTheDocument()
+    expect(panel.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(panel.queryByRole('button', { name: /Edit name|Delete manifest|Add game|Switch|Rename|Remove|Move .* (up|down)/ })).not.toBeInTheDocument()
+    expect(panel.getByText(/language manifest, in QA: the next Publish ships its games that ship/)).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says a language manifest in Development is skipped by the next Publish', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, state: 'development' }) })
+    await loaded()
+    expect(screen.getByText(/language manifest, in Development: the next Publish skips Swahili/)).toBeInTheDocument()
+  })
+
+  it('reads the manifest again when a change finds it in QA (MANIFEST_IN_QA)', async () => {
+    let reads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            return m.api.gameManifests.get(id)
+          },
+          removeEntry: () => Promise.reject(new ApiError('This manifest is in QA', 409, { code: 'MANIFEST_IN_QA', details: { state: 'qa' } })),
+        },
+      },
+    }))
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText("This manifest is in QA now, so it can't be changed. It was loaded again.")).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
   })
 })

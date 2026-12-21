@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Manifest states** ([spec](specs/122-manifest-states/spec.md), Git Issue #122, F13): each manifest on the
+  Manifests page shows whether it is in Development, QA or Production, in the list and in its header. Editors can
+  promote a manifest from Development to QA and move it back, each after a confirmation that says what happens; a
+  refusal says why, and the asset check refusal lists the games that fail. A manifest in QA can't be changed, and the
+  page says so; Production stays editable. A language manifest's note says what the next Publish does with it, and the
+  Publish preview names a language left out because its language manifest is in Development. Released together with
+  the API's part.
+
 - **Manifests in two panels** ([spec](specs/116-manifests-page/spec.md), Git Issue #116, F12): the Manifests page
   now shows the list on the left, grouped "Language manifests" and "Other manifests", and the chosen manifest on the
   right; `/manifests/<id>` links, Back and narrow screens (one panel at a time) keep working. Editors can create a

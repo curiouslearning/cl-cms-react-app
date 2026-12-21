@@ -125,6 +125,22 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     ])
   })
 
+  it('skips a language whose language manifest is in Development, and makes the published QA ones Production (Git Issue 122)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const manifests = await api.gameManifests.list()
+    const english = controls.db.gameManifests.find((m) => m.langCode === 'en' && m.purpose === 'language')
+    if (english) english.state = 'development'
+    const preview = await api.revisions.preview()
+    expect(preview.changes.find((c) => c.langCode === 'en')).toMatchObject({ change: 'dropped', reason: 'manifest-in-development' })
+    expect(manifests.find((m) => m.langCode === 'haitian-creole')?.state).toBe('qa')
+    await api.revisions.publish()
+    const after = Object.fromEntries((await api.gameManifests.list()).map((m) => [m.langCode, m.state]))
+    expect(after).toMatchObject({ en: 'development', 'haitian-creole': 'production', hi: 'development' })
+    const live = await api.revisions.live()
+    const files = controls.db.revisions.files[String(live.live?.number)] ?? []
+    expect(new Set(files.map((f) => f.langCode))).toEqual(new Set(['haitian-creole', 'sw']))
+  })
+
   it('compares with no revision before the first publish', async () => {
     const seed = defaultSeed()
     seed.revisions.list = []

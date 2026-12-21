@@ -76,7 +76,7 @@ const appChange: Decoder<RevisionAppChange> = object({
 const languageChange: Decoder<RevisionLanguageChange> = object({
   langCode: string,
   change: changeKind,
-  reason: nullable(oneOf(['not-active', 'no-visible-apps', 'deleted'])),
+  reason: nullable(oneOf(['not-active', 'no-visible-apps', 'deleted', 'manifest-in-development'])),
   fields: array(string),
   apps: array(appChange),
   order: nullable(object({ from: array(string), to: array(string) })),

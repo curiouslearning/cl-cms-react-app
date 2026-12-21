@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.29 (Git Issue #116) · **Last updated:** 2026-12-19
-**Trace targets:** PRD v0.19 · DEVSPEC v0.27 · UISPEC v0.21
+**Status:** v0.30 (Git Issue #122) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 · DEVSPEC v0.28 · UISPEC v0.22
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 122 | 1307 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1327 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 313 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 319 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 337 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 347 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **264** | **2604** |
+| **Total** | | **265** | **2640** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
 
 Checks outside Jest:
@@ -449,7 +449,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson`, `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -476,11 +476,11 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 6, 5 | R-22 to R-24 (R-22: the engine link) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
-| `http/revisions.spec.ts` | 17 | R-32 to R-34 |
+| `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
-| `http/gameManifests.spec.ts` | 14 | R-52, R-53 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering) |
-| `http/home.spec.ts` | 5 | R-51 (the summary field for field, an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
+| `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
+| `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
 
@@ -491,14 +491,14 @@ references, versions). They test the mock, not the API.
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
-| `languageApps.spec.ts` (13) | R-29, R-30 |
+| `languageApps.spec.ts` (14) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made) |
 | `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
-| `revisions.spec.ts` (25) | R-32 to R-34 |
+| `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
-| `gameManifests.spec.ts` (14) | R-52, R-53, R-19 (one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game) |
+| `gameManifests.spec.ts` (22) | R-52, R-53, R-19, R-55 (one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -643,7 +643,7 @@ its individual rule fields have no case of their own. The Asset requirements pag
 |---|---|---|
 | `components/PublishPage.spec.tsx` | 26 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
 | `components/PublishHistory.spec.tsx` | 34 | Preview against the live revision, history, rollback and its banner (R-33, R-34) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 9, 5 | Outcome and failure wording, "has no uploaded pack" (R-32 to R-34) |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 9, 5 | Outcome and failure wording, "has no uploaded pack", the drop reason "its language manifest is in Development" (Git Issue #122) (R-32 to R-34) |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
 
 ## 28. Feature `tokens` (R-04) [auto]
@@ -682,13 +682,14 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `App.spec.tsx` and `signInLanding.spec.tsx` (Home at `/`),
 `breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`.
 
-### 31.2 Feature `manifests` (R-52, R-53) [auto]
+### 31.2 Feature `manifests` (R-52, R-53, R-55) [auto]
 
 | File (`src/features/manifests/`) | Blocks | Checks |
 |---|---|---|
-| `components/ManifestsPage.spec.tsx` | 11 | Two panels (Git Issue #116): one panel below `lg` (1200px), the list or the chosen manifest, and both from it; the list grouped "Language manifests" then "Other manifests", each row a link with its language and purpose, and the prompt to choose one; a deep link with its row current, another one opened without reading the list again, and Back; the failure with "Try again"; no manifests (no prompt); contributors' read-only line and none for editors. "New manifest": an editor creates a pilot manifest (the purposes offered, no retired language), which opens current in the list; an empty name sends nothing; a refusal stays in the dialog; none for contributors. axe on the page, a manifest, and on `document.body` with the dialog open (R-52, R-02, R-46) |
-| `components/ManifestPage.spec.tsx` | 50 | The header (the purpose chip, "<language> (<code>) · Version <n> · changed") and the published note (a study manifest not published); each game's position, pins, newer version, shipping state, problems (a gone pin, an unknown code) and check; the cross-check notice and its link; the games table in its own scroll region "Games table"; no games; an unknown id; the failure with "Try again"; the mock's English manifest; a pinned version that is gone. An editor moves a pin (versions newest first, confirm, the answer shown), cancels, gets a refusal (a version whose files are not stored yet in plain words, any other with the API's reason), a `MANIFEST_CHANGED` (the manifest and the versions read again, no second change and the table kept while it does), no second request while one change runs, versions that fail to load; adds a game and sees none left; removes a game after a destructive confirm, or cancels. Git Issue #116: renames and describes the manifest (the header and the list follow; an empty name and nothing changed send nothing; `MANIFEST_CHANGED`; a refusal keeps the dialog open with what was typed and the reason); deletes a study manifest after a destructive confirm (back to the list without it, focus on the list), stays on another manifest chosen while the delete ran, cancels, and sees no delete on a language manifest; switches a game off and on; a write answered 404 shows that the manifest doesn't exist and reads the list again; retitles a game and brings back its default title, and a refusal keeps the dialog open; moves a game up and down with focus kept, also when two games have one title; the "Language library assets delivered" card (counts by type, what the manifest's games are short of, the games not checked, nothing missing and every game checked, only "no asset set yet" when the language has none, read again after a change, the failure with "Try again" keeping the games). Contributors get no control. axe on the page, and on `document.body` with each confirmation and dialog open (R-53, R-52, R-28, R-02, R-46) |
+| `components/ManifestsPage.spec.tsx` | 12 | Two panels (Git Issue #116): one panel below `lg` (1200px), the list or the chosen manifest, and both from it; the list grouped "Language manifests" then "Other manifests", each row a link with its language and purpose, and the prompt to choose one; a deep link with its row current, another one opened without reading the list again, and Back; the failure with "Try again"; no manifests (no prompt); contributors' read-only line and none for editors. "New manifest": an editor creates a pilot manifest (the purposes offered, no retired language), which opens current in the list; an empty name sends nothing; a refusal stays in the dialog; none for contributors. Git Issue #122: each row's state in words after its name. axe on the page, a manifest, and on `document.body` with the dialog open (R-52, R-55, R-02, R-46) |
+| `components/ManifestPage.spec.tsx` | 62 | The header (the purpose chip, "<language> (<code>) · Version <n> · changed") and the published note (a study manifest not published); each game's position, pins, newer version, shipping state, problems (a gone pin, an unknown code) and check; the cross-check notice and its link; the games table in its own scroll region "Games table"; no games; an unknown id; the failure with "Try again"; the mock's English manifest; a pinned version that is gone. An editor moves a pin (versions newest first, confirm, the answer shown), cancels, gets a refusal (a version whose files are not stored yet in plain words, any other with the API's reason), a `MANIFEST_CHANGED` (the manifest and the versions read again, no second change and the table kept while it does), no second request while one change runs, versions that fail to load; adds a game and sees none left; removes a game after a destructive confirm, or cancels. Git Issue #116: renames and describes the manifest (the header and the list follow; an empty name and nothing changed send nothing; `MANIFEST_CHANGED`; a refusal keeps the dialog open with what was typed and the reason); deletes a study manifest after a destructive confirm (back to the list without it, focus on the list), stays on another manifest chosen while the delete ran, cancels, and sees no delete on a language manifest; switches a game off and on; a write answered 404 shows that the manifest doesn't exist and reads the list again; retitles a game and brings back its default title, and a refusal keeps the dialog open; moves a game up and down with focus kept, also when two games have one title; the "Language library assets delivered" card (counts by type, what the manifest's games are short of, the games not checked, nothing missing and every game checked, only "no asset set yet" when the language has none, read again after a change, the failure with "Try again" keeping the games). Contributors get no control. Git Issue #122: the state chip beside the purpose chip; promoting and moving back after their confirmations (the header and the list follow, focus on the other action), Cancel sends nothing, neither on Production nor for contributors, the cross-check refusal listing the games with the language assets link, nothing to promote, a state changed meanwhile read again, the manifest read again after a change so an answer without the checks does not blank the chips, a refusal cleared as the next change starts; a manifest in QA offers an editor no change and says why, a language manifest in Development is skipped by the next Publish, `MANIFEST_IN_QA` on a change read again. axe on the page, and on `document.body` with each confirmation and dialog open (R-53, R-52, R-55, R-28, R-02, R-46) |
 | `model/manifestWords.spec.ts` | 7 | Purposes, "the CMS", part names, every problem's words and an unknown code, shipping and check chips, the cross-check count and sentence (R-52, R-53) |
+| `model/manifestStates.spec.ts` | 7 | Git Issue #122: every state's word and tone, the promote and move back confirmations (a language manifest and another), the cross-check refusal by title with an unknown game and no details, nothing to promote and any other reason, what the next Publish does in each state, the QA lock's sentence (R-55, R-32) |
 | `model/pinVersions.spec.ts` | 3 | The versions a part may pin: same engine, same book, the manifest's language, newest first (R-53) |
 | `model/manifestList.spec.ts` | 2 | The list's groups: language manifests first, each in the API's order; an empty group left out (R-52) |
 | `model/deliveredAssets.spec.ts` | 4 | The asset set counted by type in the library's order; the short rules of the manifest's own games only, and its games checked and not checked; the mock's English answer matched by app id; a switched-off game not checked even when the language's app list checks it (R-28, R-53) |
@@ -752,6 +753,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-50 | Not served (content copy is API only) |
 | R-52 | `ManifestsPage.spec.tsx` (the grouped list, creating a manifest), `ManifestPage.spec.tsx` (the header, renaming, describing and deleting), `model/manifestWords.spec.ts`, `model/manifestList.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.<role>.spec.tsx`, `App.spec.tsx` |
 | R-53 | `ManifestPage.spec.tsx` (pins, add and remove, on or off, retitle, reorder, the language library assets card), `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts`, `model/deliveredAssets.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted) |
+| R-55 | `ManifestPage.spec.tsx` (the chip, promote and move back, refusals, the QA lock), `ManifestsPage.spec.tsx` (the list's chips), `model/manifestStates.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `languageApps.spec.ts` and `revisions.spec.ts`, `http/revisions.spec.ts`, `http/home.spec.ts`, `previewWords.spec.ts` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
@@ -837,3 +839,4 @@ of these checks has a matching R-id.
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): `http/gameManifests.spec.ts` (14 blocks) and the mock's `gameManifests.spec.ts` (14 blocks) cover the five new routes.
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): R-52 and R-53 in §32 lose their "not automated" notes; in all, 43 tests are added and 3 removed.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §31.2's `ManifestsPage.spec.tsx` (11 blocks, one panel below `lg`), `ManifestPage.spec.tsx` (50, the "Games table" region and the assets card's sentences) and `model/deliveredAssets.spec.ts` (4), section 15's `table` (5, a labelled scroll region), section 14's mock `requirements.spec.ts` (6, the asset set as the API answers it) and R-28's note; 7 tests are added and 2 removed.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.

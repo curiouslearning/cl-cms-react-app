@@ -5,6 +5,7 @@ import { groupManifests } from './manifestList'
 const summary = (id: string, purpose: GameManifestSummary['purpose'], langCode = 'sw'): GameManifestSummary => ({
   id,
   purpose,
+  state: 'production',
   langCode,
   name: id,
   description: '',
