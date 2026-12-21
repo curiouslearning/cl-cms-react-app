@@ -6,7 +6,7 @@
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-53) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-55) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -83,6 +83,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
 | R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change; create, rename, describe, delete | `manifests` |
 | R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (a pinned version can't be deleted) |
+| R-55 | Manifest states (Development, QA, Production): editors promote to QA and move back; a manifest in QA can't be changed; Publish ships QA and Production, not Development | `manifests`; `publish` (the preview's drop reason) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -98,7 +99,13 @@ Notes on what is partly built in the web app, as found while writing these specs
   is not built: the Manifests page (Git Issue #123) shows each manifest's cross-check, but Home does not yet.
 - R-52: the Manifests page (Git Issues #123 and #116) lists the manifests, grouped, beside the selected one, for every
   role; editors create study, pilot and other manifests, rename and describe any, and delete all but a language
-  manifest. Manifest states and promote (#122) are not built.
+  manifest. A manifest in QA can't be changed: the page offers no change and says why (Git Issue #122).
+- R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
+  Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
+  games that fail). Publish's preview names a language dropped because its language manifest is in Development. Not
+  built: links to the QA files (where they live is still to settle with the parent app team) and a state hint on the
+  Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
+  request #156) are released together.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from
   the language's asset set; a per-manifest set and a download size need an API change). Content versions names the

@@ -62,5 +62,5 @@ pass on the task's tree.
   `docs/specs/changes/122-devspec.md`.
 - [X] T009 TESTSPEC: the per-section rows and counts of the specs this branch changed; fragment
   `docs/specs/changes/122-testspec.md`.
-- [ ] T010 PRD: R-55 delivered by `manifests`, the R-52 note; fragment `docs/specs/changes/122-prd.md`.
+- [X] T010 PRD: R-55 delivered by `manifests`, the R-52 note; fragment `docs/specs/changes/122-prd.md`.
 - [ ] T011 `CHANGELOG.md` under Unreleased, and `test-plan.md` from the template.
