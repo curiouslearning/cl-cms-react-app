@@ -51,6 +51,10 @@ pass on the task's tree.
 - [X] T007 [US3] The version history names drafts and the `accepted` source. Tests:
   `versions/ContentVersionHistory.spec.tsx`.
 
+- [X] T012 [US4] A draft does not count for a schema version: a pending draft for revision 2 neither counts as
+  a content of that version nor unblocks its activation (a test missing from T002, found while writing the test
+  plan). Tests: `mock/contentVersions.spec.ts`.
+
 ## Phase 4: Living documents
 
 - [ ] T008 UISPEC: S14 (the badge), S19 (the note, the banner, Accept and Discard); fragment `120-uispec.md`.

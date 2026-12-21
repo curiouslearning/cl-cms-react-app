@@ -260,6 +260,16 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
     expect((await api.appContents.get(FTM, STARTER)).drafts.map((d) => d.id)).toEqual([DRAFT])
   })
 
+  it('counts no draft for a schema version: a draft for revision 2 neither counts nor unblocks activating it', async () => {
+    const { api, controls } = await setup()
+    addDraft(controls, doc())
+    const draft = controls.db.contentVersions.find((v) => v.id === DRAFT)
+    if (!draft) throw new Error('no draft')
+    Object.assign(draft, { schemaRevision: 2 })
+    await expect(api.schemas.version(FTM, 2)).resolves.toMatchObject({ contentCount: 0, missingContentCount: 1 })
+    expect(await caught(api.schemas.activate(FTM, 2))).toMatchObject({ status: 409 })
+  })
+
   it('discards a pending draft, leaving the live version as it was', async () => {
     const { api, controls } = await setup()
     addDraft(controls)
