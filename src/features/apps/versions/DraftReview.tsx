@@ -12,7 +12,8 @@ import { useToast } from '@/shared/ui/toast-context'
 import { ValidationIssues } from '../components/ValidationIssues'
 import { draftLine } from '../model/drafts'
 
-const boxSx = { border: 2, borderColor: 'warning.main', borderRadius: 1, px: 2, py: 1.5, display: 'grid', gap: 1 } as const
+// `overflowWrap` and `minWidth` let long emails and versions break at narrow widths instead of overflowing (review).
+const boxSx = { border: 2, borderColor: 'warning.main', borderRadius: 1, px: 2, py: 1.5, display: 'grid', gap: 1, overflowWrap: 'anywhere', minWidth: 0 } as const
 
 /**
  * A content's AI drafts (Git Issue 120). When the shown version is a pending draft: a "Draft, not live" banner with

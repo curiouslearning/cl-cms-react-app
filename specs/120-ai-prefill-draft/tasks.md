@@ -76,7 +76,7 @@ pass on the task's tree.
 - [X] T016 [G] The pages: the contents table lists proposed documents, marked and linked to their draft; a proposed
   document's page goes back to the app after a discard; a pending draft's history entry has no "Create version from
   this". Tests: `ContentsTable.spec.tsx`, `ContentFormPage.spec.tsx`, `ContentVersionHistory.spec.tsx`.
-- [ ] T017 [F] Review tests: axe on the whole page with the Discard confirmation open; focus after Cancel, Accept
+- [X] T017 [F] Review tests: axe on the whole page with the Discard confirmation open; focus after Cancel, Accept
   and Discard on an element that exists; the banner and the "Draft waiting for review" mark wrap. Tests:
   `DraftReview.spec.tsx`, `ContentsTable.spec.tsx`.
 - [X] T019 The mock's proposed document belongs to its app: a proposed draft carries `appId`, so another app neither

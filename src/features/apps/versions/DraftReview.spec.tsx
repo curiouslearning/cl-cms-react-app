@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -66,7 +66,8 @@ describe('DraftReview: an AI client’s draft, accepted or discarded by a signed
     const discard = jest.spyOn(mock.api.appContents, 'discardDraft')
     await userEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Discard this draft?' })
-    expect(await axe(dialog)).toHaveNoViolations()
+    // The whole page with the confirmation open (review): the dialog and what it leaves behind it.
+    expect(await axe(document.body)).toHaveNoViolations()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(discard).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
@@ -74,6 +75,14 @@ describe('DraftReview: an AI client’s draft, accepted or discarded by a signed
     expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
     expect(discard).toHaveBeenCalledWith(APP, CONTENT, DRAFT)
     expect(onReviewed).toHaveBeenCalledWith()
+  })
+
+  it('lets the banner and the note wrap at any width: long emails and versions break instead of overflowing (review)', async () => {
+    await render()
+    expect(screen.getByRole('region', { name: 'Draft, not live' })).toHaveStyle({ overflowWrap: 'anywhere', minWidth: '0' })
+    cleanup()
+    await render({ draft: false })
+    expect(screen.getByRole('note', { name: 'Draft waiting for review' })).toHaveStyle({ overflowWrap: 'anywhere', minWidth: '0' })
   })
 
   it('goes back to the live version', async () => {

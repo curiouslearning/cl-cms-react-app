@@ -615,6 +615,21 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     await waitFor(async () => expect(await location()).toHaveTextContent(new RegExp(`^/apps/${APP}$`)))
   })
 
+  it('moves focus to the content’s title after an accept or a discard, and back to "Discard draft" after Cancel (review)', async () => {
+    render(`${WAITING}?schemaRevision=1&draft=true`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Discard draft' })).toHaveFocus())
+    await userEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
+
+    cleanup()
+    render(`${WAITING}?schemaRevision=1&draft=true`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept draft' }))
+    await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
+  })
+
   it('says a draft address without a pending draft has no draft waiting', async () => {
     render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}?schemaRevision=1&draft=true`)
     expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()

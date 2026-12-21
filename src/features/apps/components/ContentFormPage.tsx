@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -91,6 +91,10 @@ interface ContentFormProps {
   readonly onDiscardPrepared: (saved: boolean) => void
   /** Git Issue 120: after a draft is accepted (its revision) or discarded, shows the live version again. */
   readonly onDraftReviewed: (schemaRevision?: number) => void
+  /** After a draft's accept or discard (review): the banner is gone, so the content's title takes the focus. */
+  readonly focusTitle: boolean
+  /** Called once the title took the focus on a content that no longer shows the draft. */
+  readonly onTitleFocused: () => void
 }
 
 /** What a content-version refusal means for the editor (spec 013, US9 scenario 6). */
@@ -137,6 +141,8 @@ function ContentForm({
   onCreateVersion,
   onDiscardPrepared,
   onDraftReviewed,
+  focusTitle,
+  onTitleFocused,
 }: ContentFormProps) {
   const api = useApi()
   const confirm = useConfirm()
@@ -145,6 +151,14 @@ function ContentForm({
   const id = useId()
   const editor = useRef<DocumentEditorHandle>(null)
   const [content, setContent] = useState(loaded)
+  const title = useRef<HTMLHeadingElement>(null)
+  const stillDraft = loaded?.version?.draftStatus === 'pending'
+  useEffect(() => {
+    if (!focusTitle) return
+    title.current?.focus()
+    // The page may render the reviewed draft once more before the live version loads: keep the request until then.
+    if (!stillDraft) onTitleFocused()
+  }, [focusTitle, stillDraft, onTitleFocused])
   // Git Issue 120: a draft is read only; an editor accepts or discards it, never saves over it.
   const showsDraft = content?.version?.draftStatus === 'pending'
   const editable = canWrite && !showsDraft
@@ -271,7 +285,9 @@ function ContentForm({
   return (
     <Card aria-labelledby={`${id}-title`}>
       <Row>
-        <CardTitle id={`${id}-title`}>{content ? `Content "${content.name}"` : 'New content'}</CardTitle>
+        <CardTitle id={`${id}-title`} ref={title} tabIndex={-1}>
+          {content ? `Content "${content.name}"` : 'New content'}
+        </CardTitle>
         <Box sx={{ ml: 'auto' }}>
           <Row>
             {content && canWrite ? (
@@ -466,6 +482,11 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const languageNames = useLanguageNames()
   const loaded = useAsync(() => load(api, appId, contentId, wanted, draft), [api, appId, contentId, wanted, draft])
   const [prepared, setPrepared] = useState<{ readonly copy: PreparedContentVersion; readonly schema: JsonObject } | null>(null)
+  // Set by a draft's review, so the content shown next takes the focus on its title (review).
+  const reviewed = useRef(false)
+  const titleFocused = useCallback(() => {
+    reviewed.current = false
+  }, [])
   const [preparing, setPreparing] = useState<string | null>(null)
 
   if (app.status === 'error' && isMissing(app.error)) return <AppNotFound id={appId} />
@@ -513,7 +534,10 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           setPrepared(null)
           if (saved) loaded.reload()
         }}
+        focusTitle={reviewed.current}
+        onTitleFocused={titleFocused}
         onDraftReviewed={(revision) => {
+          reviewed.current = true
           // A discarded proposed document is gone: the app's page. On a draft's address, its revision's live version;
           // otherwise the same address, loaded again.
           if (data.content?.proposed && revision === undefined) void navigate(appPath(appId))
