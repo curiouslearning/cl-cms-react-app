@@ -10,7 +10,9 @@
 
 - US1 a content's pending drafts as a note, a shown draft as a read-only "Draft, not live" region, Accept and Discard
   for editors with their refusals; US2 the contents table's draft mark; US3 drafts named in the version history; US4 the
-  mock's draft rules and seeded draft; the client's draft fields, `?draft=true`, accept and discard.
+  mock's draft rules and seeded draft; the client's draft fields, `?draft=true`, accept and discard. The rework after
+  review (T014 to T021): proposed documents (`proposed`, `?proposed=true`, listed, marked, reviewed), the mock's drafts
+  kept apart from its versions, no "Create version from this" on a draft, the focus after a review, wrapping.
 
 ### Out of scope
 
@@ -39,7 +41,9 @@
 | US1.4 | Discard after a confirmation; Cancel changes nothing | `DraftReview.spec.tsx` → "discards a draft only after the confirmation; Cancel changes nothing"; `ContentFormPage.spec.tsx` → "reloads the live version after a discard from the note’s page" | ✅ |
 | US1.5 | 422 problems; 409 with Reload | `DraftReview.spec.tsx` → "lists the problems of a refused accept (422) and offers "Reload" …" | ✅ |
 | US1.6 | Contributors: no review | `DraftReview.spec.tsx` → "offers a contributor no review, and a draft without a live version no way back" | ✅ |
-| US1.7 | A content an AI client created opens on its draft | mock `contentVersions.spec.ts` → "shows a content an AI client created by its draft …"; the region is the same as US1.2 | ✅ |
+| US1.7 | A document an AI client proposed: listed, opened on its draft, a content once accepted, gone once discarded | mock `contentVersions.spec.ts` → "keeps a proposed document out of the contents …", "makes a proposed document a content when its draft is accepted …"; `ContentsTable.spec.tsx` → "lists a document an AI client proposed …"; `ContentFormPage.spec.tsx` → "reviews a proposed document …" | ✅ |
+| FR-010 | No "Create version from this" on a draft | `ContentVersionHistory.spec.tsx` → "offers no "Create version from this" on a pending draft …" | ✅ |
+| Review | Focus after Cancel, accept and discard; wrapping; axe over the whole page | `ContentFormPage.spec.tsx` → "moves focus to the content’s title …"; `DraftReview.spec.tsx` → "lets the banner and the note wrap at any width …", the confirmation's `axe(document.body)` | ✅ |
 | US2.1 | The table's badge | `ContentsTable.spec.tsx` → "marks a content with an AI client’s pending draft, and only that one" | ✅ |
 | US3 | The history's draft words | `drafts.spec.ts` → "names each draft status …", "says how each version was made …"; `ContentVersionHistory.spec.tsx` → "names an AI client’s drafts by their status, and the version accepted from one" | ✅ |
 | US4 | The mock as the API | mock `contentVersions.spec.ts` → the six "mock drafts, as the API" cases; `seedApps.spec.ts` → the seeded draft | ✅ |
@@ -54,6 +58,8 @@
 | No pending draft at a draft address | `ContentFormPage.spec.tsx` → "says a draft address without a pending draft has no draft waiting" | ✅ |
 | A draft no longer pending (409) on accept or discard | mock `contentVersions.spec.ts` → "accepts a pending draft …; 409 once reviewed, 404 unknown"; `DraftReview.spec.tsx` (409 case) | ✅ |
 | A draft that no longer validates | mock `contentVersions.spec.ts` → "checks a draft again on accept: 422 CONTENT_INVALID changes nothing" | ✅ |
+| A pending draft never counts for readiness or usage | mock `contentVersions.spec.ts` (drafts live in `contentDrafts`, apart from the versions the counts read) | ✅ |
+| Another app's proposed document | mock `contentVersions.spec.ts` → neither listed nor read (T019) | ✅ |
 | Drafts never count for a schema version or an activation | mock `contentVersions.spec.ts` → "counts no draft for a schema version: a draft for revision 2 neither counts nor unblocks activating it" (T012) | ✅ |
 | An unknown draft status | `dto.spec.ts` → refused at `$.version.draftStatus` | ✅ |
 
@@ -72,14 +78,18 @@ Fast mode at every task commit (lint, typecheck, the touched folders' specs and 
 (T006); `src/shared/api/mock` 33 suites, 2813 passed (T012, seen failing with the rule taken out); see each commit's
 `Gates` line. Before the split, one run
 over `src/shared/api src/test src/features/apps` and the five whole-tree specs found the failures fixed in T001, T002
-and T004. `npm run specs:check -- --base origin/develop` ok. The full run (`npm run verify` with coverage, build and
+and T004. `npm run specs:check -- --base origin/develop` ok. The rework: `src/shared/api` + `src/test` 73 suites, 3516 passed
+(T014); `src/shared/api` + `src/features/apps` 111 suites, 3876 passed (T015, T019); `src/features/apps` 45 suites,
+2841 and 2843 passed (T016, T017), each with the five whole-tree specs. The full run (`npm run verify` with coverage, build and
 size) is CI's `verify` on the pull request, not run locally.
 
 ## 7. Known Gaps & Risks
 
 - The contract snapshot comes from the API's unmerged branch `120-ai-prefill-draft`: the API part releases first.
 - The mock has no bearer caller, so it never makes a draft from a write; the seed and tests add them.
-- A content an AI client created with only discarded drafts shows its stored document with no version.
+- A proposed document is gone after its draft is discarded; nothing of it stays to show.
+- Released together with the API, API first: the web app on `develop` never lists or opens a proposed document, but
+  its history shows a pending draft as superseded with "Create version from this".
 
 ## 8. Sign-off
 

@@ -83,4 +83,4 @@ pass on the task's tree.
   lists nor reads it (T015 listed the preview seed's in every app, found by the contents table's specs in T016).
 - [X] T018 DEVSPEC for the rework (body and fragment `120-devspec.md`).
 - [X] T020 UISPEC for the rework (body and fragment `120-uispec.md`).
-- [ ] T021 TESTSPEC for the rework (body and fragment `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.
+- [X] T021 TESTSPEC for the rework (body and fragment `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.

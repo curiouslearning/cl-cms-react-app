@@ -449,7 +449,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 47 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson` and `pendingDraftVersionJson`) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 48 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -457,8 +457,8 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `120-ai-prefill-draft` at `2edf0c3b` (Git Issue #120 took it there, before that branch merges: it adds a
-content's `drafts`, `DraftContentVersion` and a version's draft status; it carries Git Issue #114's five reference kinds
+branch `120-ai-prefill-draft` at `e8482b59` (Git Issue #120 took it there, before that branch merges: it adds a
+content's `drafts` and `proposed`, `DraftContentVersion` and a version's draft status; it carries Git Issue #114's five reference kinds
 and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items declare only `code`, so `gameManifestJson` has no
 `pinned-version-missing` problem; `http/gameManifests.spec.ts` reads one with its `kind` and `itemId`. Its `Error` enum lists every code the API sends, so the error fixtures
 (`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
@@ -475,7 +475,7 @@ and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 23, 6, 5 | R-22 to R-24 (R-22: the engine link); R-56 (`apps`: `?draft=true`, accept and discard with no body) |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 24, 6, 5 | R-22 to R-24 (R-22: the engine link); R-56 (`apps`: `?draft=true`, `?proposed=true`, accept and discard with no body) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
@@ -493,7 +493,7 @@ references, versions). They test the mock, not the API.
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (14) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made) |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (19; Git Issue #120, R-56: a draft never live or served and read with `draft`, a content with only a draft, accept with its 409s and 404, accept re-checked with 422, no draft counted for a schema version or its activation, discard), `seedApps.spec.ts` (3, the seeded pending draft), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (20; Git Issue #120, R-56: drafts kept apart from versions, never live or served and read with `draft`, a proposed document listed only with `proposed`, read only as its draft and kept to its app, made a content by an accept and gone after a discard or a delete, accept with its 409s and 404, accept re-checked with 422, no draft counted for a schema version or its activation, discard), `seedApps.spec.ts` (3, the seeded pending draft and proposed document), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -619,11 +619,11 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
 | Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
-| Content | `ContentFormPage` 39, `ContentsTable` 22, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24); a draft opened read only, accepted, discarded, and a draft address without one; the table's draft mark (R-56) |
-| Content versions | `versions/ContentVersionHistory` 7, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6, `versions/DraftReview` 7 | Version for another schema version, flags, re-resolve (R-24); drafts named in the history, the draft note and the "Draft, not live" region with Accept, Discard behind a confirmation, the refusals and axe (R-56) |
+| Content | `ContentFormPage` 41, `ContentsTable` 23, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24); a draft opened read only, accepted, discarded, the focus afterwards, a proposed document reviewed, and a draft address without one; the table's draft mark and proposed documents (R-56) |
+| Content versions | `versions/ContentVersionHistory` 8, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6, `versions/DraftReview` 8 | Version for another schema version, flags, re-resolve (R-24); drafts named in the history without "Create version from this", the draft note and the "Draft, not live" region with Accept, Discard behind a confirmation, the refusals, wrapping and axe (the confirmation over the whole page) (R-56) |
 | Models | `appRules` 4, `engineLink` 4, `cmsRefs` 5, `cmsSources` 13, `contentFlags` 3, `contentRules` 3, `drafts` 3, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-40 files, 359 blocks.
+40 files, 364 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 

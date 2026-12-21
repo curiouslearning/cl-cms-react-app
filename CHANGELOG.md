@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client (an MCP tool or a token) changes a gameplay document, the change now waits as a draft that the app is not
   served. The document's page says a draft is waiting, who wrote it and when, and opens it read only under "Draft, not
   live"; an editor accepts it, which makes it the live version, or discards it after a confirmation. The app's contents
-  table marks documents with a draft, and the version history names each draft's status. Needs the API's part, which
-  is released first.
+  table marks documents with a draft, and the version history names each draft's status. A document an AI client
+  creates is listed as proposed until an editor accepts it. Needs the API's part, which is released first.
 
 - **Manifest states** ([spec](specs/122-manifest-states/spec.md), Git Issue #122, F13): each manifest on the
   Manifests page shows whether it is in Development, QA or Production, in the list and in its header. Editors can
