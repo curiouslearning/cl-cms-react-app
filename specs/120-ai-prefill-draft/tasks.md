@@ -102,3 +102,5 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   drafts with it (a proposal never blocks a person). Tests: `mock/apps.spec.ts`.
 - [X] T026 [L7] The one lint warning (`react(refs)`: a ref read during render, `ContentFormPage.tsx`, added by T017):
   "focus the title after a review" is state, not a ref. No behaviour change; the focus tests of T017 hold.
+- [X] T027 UISPEC for the second review: S19's refused review (a proposed document whose name was taken; "Reload"
+  showing a proposed document's newer draft); fragment `120-uispec.md`.
