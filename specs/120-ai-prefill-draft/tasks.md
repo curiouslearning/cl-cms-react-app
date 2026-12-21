@@ -66,7 +66,7 @@ pass on the task's tree.
 
 ## Phase 5: Rework after review (decision of 21 Dec 2026: drafts in their own table on the API)
 
-- [ ] T014 [G] The client follows the API: `proposed` on `ContentSummary` (default false for an older API),
+- [X] T014 [G] The client follows the API: `proposed` on `ContentSummary` (default false for an older API),
   `appContents.list(…, { proposed })` sending `proposed=true`; the contract snapshot refreshed from the API branch
   and the fixtures given `proposed`. Tests: `http/dto.spec.ts`, `http/apps.spec.ts`, `contractFixtures.spec.ts`.
 - [ ] T015 [G] The mock keeps drafts apart from its versions (`db.contentDrafts`), one pending per document and

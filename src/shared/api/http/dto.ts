@@ -382,6 +382,7 @@ const contentSummaryFields = {
   publicStatus: knownOr(['served', 'legacy', 'not-resolved', 'missing-version'], 'served'),
   // Git Issue 120; an API without drafts leaves it out.
   drafts: withDefault(array(draftContentVersion), []),
+  proposed: withDefault(boolean, false),
 }
 
 export const contentSummary: Decoder<ContentSummary> = object(contentSummaryFields)

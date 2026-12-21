@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 2edf0c3b",
+  "source": "cl-cms-express-api docs/openapi.yaml at e8482b59",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -269,7 +269,8 @@
         "referencesOutdated",
         "previousReleaseEdit",
         "publicStatus",
-        "drafts"
+        "drafts",
+        "proposed"
       ],
       "properties": {
         "id": {
@@ -337,7 +338,7 @@
             "not-resolved",
             "missing-version"
           ],
-          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING` (also for a content that has only drafts)."
+          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING` (also for a proposed document)."
         },
         "drafts": {
           "type": "array",
@@ -345,6 +346,10 @@
           "items": {
             "$ref": "#/components/schemas/DraftContentVersion"
           }
+        },
+        "proposed": {
+          "type": "boolean",
+          "description": "Git Issue #120: a proposed document, created with a bearer token and not accepted yet. It has drafts only (no content row, no version), is listed only with `proposed=true`, read only with `draft=true`, and never counts as a content of the app (counts, activation readiness, schema version usage). Accepting its draft makes it a content with the same id."
         }
       }
     },

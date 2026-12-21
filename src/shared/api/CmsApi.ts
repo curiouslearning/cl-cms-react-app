@@ -443,7 +443,8 @@ export interface SchemasApi {
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
 export interface AppContentsApi {
   /** The app's contents without their documents, optionally only those of one language. */
-  list(appId: string, langCode?: string): Promise<ContentSummary[]>
+  /** With `proposed`, the proposed documents too (Git Issue 120), in the same order. */
+  list(appId: string, langCode?: string, options?: { readonly proposed?: boolean }): Promise<ContentSummary[]>
   /**
    * Rejects with `ApiError` status 404 when the content does not exist. Shows the live version for `schemaRevision`
    * (404 when there is none), else the served version, else the newest live one, else (a content an AI client created)

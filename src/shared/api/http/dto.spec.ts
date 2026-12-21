@@ -241,6 +241,9 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.contentSummary, fx.contentWithDraftJson).drafts).toEqual([fx.draftContentVersionJson])
     const { drafts: _drafts, ...older } = fx.contentSummaryJson
     expect(decode(dto.contentSummary, older).drafts).toEqual([])
+    expect(decode(dto.contentSummary, fx.proposedContentJson)).toMatchObject({ proposed: true, versions: [] })
+    const { proposed: _proposed, ...beforeProposals } = fx.contentSummaryJson
+    expect(decode(dto.contentSummary, beforeProposals).proposed).toBe(false)
     const accepted = { ...fx.contentVersionSummaryJson, source: 'accepted', draftStatus: 'accepted', reviewedBy: 'editor@curiouslearning.org', reviewedAt: fx.T }
     expect(decode(dto.appContent, { ...fx.appContentJson, version: accepted }).version).toMatchObject({
       source: 'accepted',

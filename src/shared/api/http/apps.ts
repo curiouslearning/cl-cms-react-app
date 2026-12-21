@@ -35,8 +35,14 @@ export function httpApps(transport: Transport): AppsApi {
 /** An app's contents (spec 008, contract §2: `/api/apps/:id/contents`). */
 export function httpAppContents(transport: Transport): AppContentsApi {
   return {
-    list: (appId, langCode) =>
-      transport.request('GET', contentsPath(appId), array(contentSummary), langCode === undefined ? {} : { query: { lang: langCode } }),
+    list: (appId, langCode, options) => {
+      const query = {
+        ...(langCode === undefined ? {} : { lang: langCode }),
+        // Git Issue 120: the proposed documents too.
+        ...(options?.proposed === true ? { proposed: 'true' } : {}),
+      }
+      return transport.request('GET', contentsPath(appId), array(contentSummary), Object.keys(query).length ? { query } : {})
+    },
     get: (appId, contentId, options) => {
       const query = {
         ...(options?.schemaRevision === undefined ? {} : { schemaRevision: String(options.schemaRevision) }),

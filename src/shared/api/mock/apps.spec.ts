@@ -166,6 +166,7 @@ describe('mock app contents (spec 008, contract §2)', () => {
         previousReleaseEdit: false,
         publicStatus: 'served',
         drafts: [],
+        proposed: false,
       },
     ])
     const content = await api.appContents.get(FTM, STARTER)

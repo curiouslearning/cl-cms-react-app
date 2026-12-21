@@ -44,6 +44,7 @@ const summary = {
   previousReleaseEdit: false,
   publicStatus: 'served',
   drafts: [],
+  proposed: false,
 }
 const content = { ...summary, data: fx.appContentJson.data, version: fx.contentVersionSummaryJson, resolvedAt: null, outdatedReferences: [] }
 
@@ -151,6 +152,14 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     await expect(contents.list(A)).resolves.toEqual([summary])
     await contents.list(A, 'sw')
     expect(fake.calls.map((c) => c.query)).toEqual([{}, { lang: 'sw' }])
+  })
+
+  it('lists the proposed documents too with ?proposed=true (Git Issue 120)', async () => {
+    const { fake, contents } = setup({ [`GET /api/apps/${A}/contents`]: { json: [fx.proposedContentJson] } })
+    await expect(contents.list(A, undefined, { proposed: true })).resolves.toMatchObject([{ proposed: true, versions: [] }])
+    await contents.list(A, 'sw', { proposed: true })
+    await contents.list(A, 'sw', { proposed: false })
+    expect(fake.calls.map((c) => c.query)).toEqual([{ proposed: 'true' }, { lang: 'sw', proposed: 'true' }, { lang: 'sw' }])
   })
 
   it('reads one content, with its document, with GET /api/apps/{id}/contents/{contentId}', async () => {

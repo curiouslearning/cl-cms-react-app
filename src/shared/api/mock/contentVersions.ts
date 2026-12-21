@@ -140,6 +140,8 @@ export function toContentSummary(rt: MockRuntime, app: AppRecord, content: AppCo
         createdBy: v.createdBy,
       }),
     ),
+    // Git Issue 120: the mock's proposed documents come with T015.
+    proposed: false,
   }
 }
 

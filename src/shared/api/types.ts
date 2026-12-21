@@ -747,6 +747,11 @@ export interface ContentSummary {
    * a bearer token) that a signed-in editor has not accepted or discarded yet. The app is never served a draft.
    */
   readonly drafts: readonly DraftContentVersion[]
+  /**
+   * Git Issue 120: a proposed document, which an AI client created and no editor accepted yet: drafts only, no version,
+   * not a content of the app (listed only on request, read only as its draft) until its draft is accepted.
+   */
+  readonly proposed: boolean
 }
 
 /** A pending draft of a content (Git Issue 120). */
