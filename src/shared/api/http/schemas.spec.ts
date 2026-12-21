@@ -92,10 +92,10 @@ describe('HTTP schema proposals (Git Issue 119)', () => {
     await expect(failing.schemas.proposal(A)).rejects.toMatchObject({ status: 500 })
   })
 
-  it('dismisses with DELETE …/schema/proposal', async () => {
+  it('dismisses with DELETE …/schema/proposal, naming the upload of the proposal opened', async () => {
     const { fake, schemas } = setup({ [`DELETE ${base}/proposal`]: { status: 204 } })
-    await expect(schemas.dismissProposal(A)).resolves.toBeUndefined()
-    expect(fake.only()).toMatchObject({ method: 'DELETE', path: `${base}/proposal` })
+    await expect(schemas.dismissProposal(A, fx.schemaProposalJson.contentItemId)).resolves.toBeUndefined()
+    expect(fake.only()).toMatchObject({ method: 'DELETE', path: `${base}/proposal`, query: { contentItemId: fx.schemaProposalJson.contentItemId } })
   })
 })
 

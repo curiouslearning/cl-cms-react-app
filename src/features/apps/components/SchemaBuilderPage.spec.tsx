@@ -350,6 +350,15 @@ describe('SchemaBuilderPage: versions and saving (spec 013, US2)', () => {
 
 describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)', () => {
   const note = async () => within(await screen.findByRole('note', { name: 'Proposed schema' }))
+  type Mock = ReturnType<typeof createMockApi>
+  const seededUpload = (mock: Mock) => mock.controls.db.schemaProposals[0]?.contentItemId
+  /** A newer engine upload replaces the stored proposal while the page is open. */
+  const newerUpload = (mock: Mock) => {
+    const [stored] = mock.controls.db.schemaProposals
+    if (!stored) throw new Error('no seeded proposal')
+    mock.controls.db.schemaProposals = [{ ...stored, contentItemId: 'a-newer-upload', definition: { ...stored.definition, schemaVersion: '2.3.0' } }]
+  }
+  const newerArrived = 'A newer game upload proposed a schema since this one was opened, so nothing was dismissed. The newer proposal is shown.'
 
   it('names the proposal and offers to open or dismiss it; no note without one, or when it cannot be read', async () => {
     const view = render(`/apps/${FTM}/schema`)
@@ -369,6 +378,7 @@ describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)',
     const mock = createMockApi({ signedInAs: 'admin' })
     const save = jest.spyOn(mock.api.schemas, 'save')
     const dismiss = jest.spyOn(mock.api.schemas, 'dismissProposal')
+    const upload = seededUpload(mock)
     render(`/apps/${FTM}/schema`, mock)
     await userEvent.click((await note()).getByRole('button', { name: 'Open the proposal' }))
     expect(await screen.findByText('Opened the proposal from the game upload. Review it, then save a version.')).toBeInTheDocument()
@@ -379,7 +389,7 @@ describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)',
     expect(await panel().findByText(/^Revision 2 \(version 2\.2\.0\) saved\./)).toBeInTheDocument()
     expect(save).toHaveBeenCalledWith(FTM, expect.objectContaining({ baseRevision: 1, importedFrom: { source: 'import-upload' } }))
     await waitFor(() => expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull())
-    expect(dismiss).toHaveBeenCalledWith(FTM)
+    expect(dismiss).toHaveBeenCalledWith(FTM, upload)
   })
 
   it('says when the saved proposal could not be dismissed, keeping the note', async () => {
@@ -390,6 +400,35 @@ describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)',
     await screen.findByText(/^Checked:/)
     await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
     expect(await (await note()).findByRole('alert')).toHaveTextContent('The version was saved, but the proposal could not be dismissed: Server down')
+  })
+
+  it('keeps a newer upload’s proposal when Dismiss finds it replaced, says so and shows it', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const dismiss = jest.spyOn(mock.api.schemas, 'dismissProposal')
+    render(`/apps/${FTM}/schema`, mock)
+    const upload = seededUpload(mock)
+    await note()
+    newerUpload(mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Dismiss' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Dismiss the proposed schema?' })).getByRole('button', { name: 'Dismiss' }))
+    expect(await (await note()).findByText(newerArrived)).toBeInTheDocument()
+    expect((await note()).getByText(/^A game upload proposed a schema: version 2\.3\.0,/)).toBeInTheDocument()
+    expect(dismiss).toHaveBeenCalledWith(FTM, upload)
+    await expect(mock.api.schemas.proposal(FTM)).resolves.toMatchObject({ contentItemId: 'a-newer-upload' })
+  })
+
+  it('keeps a newer upload’s proposal after saving the one opened, says so and shows it', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    render(`/apps/${FTM}/schema`, mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Open the proposal' }))
+    await screen.findByText(/^Checked:/)
+    newerUpload(mock)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText(/^Revision 2 \(version 2\.2\.0\) saved\./)).toBeInTheDocument()
+    expect(await (await note()).findByText(newerArrived)).toBeInTheDocument()
+    expect((await note()).getByText(/^A game upload proposed a schema: version 2\.3\.0,/)).toBeInTheDocument()
+    expect((await note()).getByRole('button', { name: 'Open the proposal' })).toBeInTheDocument()
+    await expect(mock.api.schemas.proposal(FTM)).resolves.toMatchObject({ contentItemId: 'a-newer-upload' })
   })
 
   it('dismisses the proposal after confirming; cancelling sends nothing', async () => {

@@ -435,8 +435,12 @@ export interface SchemasApi {
    * 404, which an unknown app answers too).
    */
   proposal(appId: string): Promise<SchemaProposal | null>
-  /** Git Issue 119: drops the app's proposal (admins); 404 when there is none. */
-  dismissProposal(appId: string): Promise<void>
+  /**
+   * Git Issue 119: drops the app's proposal of the upload `contentItemId`, the one the admin opened (admins); 404 when
+   * there is none, 409 `SCHEMA_PROPOSAL_REPLACED` (read with `proposalReplacedOf`) when a newer upload replaced it,
+   * dropping nothing.
+   */
+  dismissProposal(appId: string, contentItemId: string): Promise<void>
   /**
    * Makes a version the one in use (admins; contract v5 §8.1a): every content switches to its version for it. 409
    * `ACTIVATION_BLOCKED` (read with `activationBlockedOf`) while contents miss one. Already active: nothing recorded.

@@ -464,7 +464,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
-| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
+| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
@@ -492,7 +492,7 @@ references, versions). They test the mock, not the API.
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (14) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made) |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (16, with the schema proposals), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (17, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -616,7 +616,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
 | Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
-| Schema builder | `SchemaBuilderPage` 30, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Schema builder | `SchemaBuilderPage` 32, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |

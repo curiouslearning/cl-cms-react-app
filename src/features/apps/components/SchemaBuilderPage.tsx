@@ -5,7 +5,7 @@ import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'reac
 import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
 
 import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaProposal, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
-import { saveFailureOf } from '@/shared/api/schemaErrors'
+import { proposalReplacedOf, saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { fmtTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
@@ -44,6 +44,7 @@ function ProposalNote({
   opened,
   busy,
   error,
+  replaced,
   onOpen,
   onDismiss,
 }: {
@@ -51,6 +52,8 @@ function ProposalNote({
   readonly opened: boolean
   readonly busy: boolean
   readonly error: string | null
+  /** Set when a newer upload's proposal replaced the one dismissed or saved, which is then shown instead. */
+  readonly replaced: boolean
   readonly onOpen: () => void
   readonly onDismiss: () => void
 }) {
@@ -72,6 +75,11 @@ function ProposalNote({
           Dismiss
         </Button>
       </Row>
+      {replaced ? (
+        <Typography role="status" variant="body2">
+          A newer game upload proposed a schema since this one was opened, so nothing was dismissed. The newer proposal is shown.
+        </Typography>
+      ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
     </Stack>
   )
@@ -137,6 +145,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
   const [fromProposal, setFromProposal] = useState(false)
   const [proposalBusy, setProposalBusy] = useState(false)
   const [proposalError, setProposalError] = useState<string | null>(null)
+  const [proposalReplaced, setProposalReplaced] = useState(false)
   const builder = useRef<SchemaBuilderHandle>(null)
 
   // The version saved: the admin's own, else the latest suggestion, else the tree's (US2 scenarios 1–2).
@@ -210,7 +219,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
       setStart(startOf(result))
       setLatest(result)
       setBaseRevision(result.revision)
-      if (fromProposal) await dismissProposal('The version was saved, but the proposal could not be dismissed')
+      if (fromProposal && proposal) await dismissProposal(proposal, 'The version was saved, but the proposal could not be dismissed')
     } catch (error) {
       const failure = saveFailureOf(error)
       switch (failure?.kind) {
@@ -251,16 +260,28 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
     }
   }
 
-  /** Git Issue 119: drops the proposal; a failure is said with `failure` and leaves the note. */
-  const dismissProposal = async (failure: string) => {
+  /**
+   * Git Issue 119: drops the proposal shown, by its upload; a failure is said with `failure` and leaves the note. When a
+   * newer upload has replaced it, nothing is dropped: the newer one is read and shown, and the note says so.
+   */
+  const dismissProposal = async (shown: SchemaProposal, failure: string) => {
     setProposalBusy(true)
     setProposalError(null)
+    setProposalReplaced(false)
     try {
-      await api.schemas.dismissProposal(appId)
+      await api.schemas.dismissProposal(appId, shown.contentItemId)
       setProposal(null)
       setFromProposal(false)
     } catch (error) {
-      setProposalError(`${failure}: ${errorMessage(error)}`)
+      if (proposalReplacedOf(error)) {
+        setFromProposal(false)
+        setProposalReplaced(true)
+        try {
+          setProposal(await api.schemas.proposal(appId))
+        } catch (reread) {
+          setProposalError(`Couldn't read the newer proposal: ${errorMessage(reread)}`)
+        }
+      } else setProposalError(`${failure}: ${errorMessage(error)}`)
     } finally {
       setProposalBusy(false)
     }
@@ -268,7 +289,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
 
   const dismiss = async () => {
     const ok = await confirm({ title: 'Dismiss the proposed schema?', description: "The game upload's schema is dropped; the upload itself stays.", confirmLabel: 'Dismiss', destructive: true })
-    if (ok) await dismissProposal("Couldn't dismiss the proposal")
+    if (ok && proposal) await dismissProposal(proposal, "Couldn't dismiss the proposal")
   }
 
   /** Puts an import's (or the proposal's) definition in the tree; false when the admin kept their edits. */
@@ -323,7 +344,11 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
             opened={fromProposal}
             busy={proposalBusy}
             error={proposalError}
-            onOpen={() => void imported(proposal, true)}
+            replaced={proposalReplaced}
+            onOpen={() => {
+              setProposalReplaced(false)
+              void imported(proposal, true)
+            }}
             onDismiss={() => void dismiss()}
           />
         ) : null}

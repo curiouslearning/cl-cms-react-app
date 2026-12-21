@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at b9bb9ec9",
+  "source": "cl-cms-express-api docs/openapi.yaml at bfa8d42d",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2753,6 +2753,7 @@
                 "SCHEMA_REVISION_CONFLICT",
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
+                "SCHEMA_PROPOSAL_REPLACED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",

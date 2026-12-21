@@ -194,13 +194,25 @@ describe('mock schema proposals (Git Issue 119)', () => {
     await expect(api.schemas.proposal('no-such-app')).resolves.toBeNull()
   })
 
-  it('lets admins dismiss it, 404 once gone, and refuses editors', async () => {
+  it('lets admins dismiss it by its upload, 404 once gone, and refuses editors', async () => {
     const user = createMockApi({ signedInAs: 'user' })
-    await expect(user.api.schemas.dismissProposal(FTM)).rejects.toMatchObject({ status: 403 })
+    const upload = (await user.api.schemas.proposal(FTM))?.contentItemId ?? ''
+    await expect(user.api.schemas.dismissProposal(FTM, upload)).rejects.toMatchObject({ status: 403 })
     const { api } = createMockApi({ signedInAs: 'admin' })
-    await api.schemas.dismissProposal(FTM)
+    await api.schemas.dismissProposal(FTM, upload)
     await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
-    await expect(api.schemas.dismissProposal(FTM)).rejects.toMatchObject({ status: 404 })
+    await expect(api.schemas.dismissProposal(FTM, upload)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('refuses to dismiss a proposal a newer upload replaced, as the API does (409 SCHEMA_PROPOSAL_REPLACED), keeping it', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const stored = (await api.schemas.proposal(FTM))?.contentItemId
+    await expect(api.schemas.dismissProposal(FTM, 'an-older-upload')).rejects.toMatchObject({
+      status: 409,
+      code: 'SCHEMA_PROPOSAL_REPLACED',
+      details: { contentItemId: stored },
+    })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ contentItemId: stored })
   })
 })
 

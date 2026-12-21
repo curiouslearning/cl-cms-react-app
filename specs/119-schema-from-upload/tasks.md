@@ -45,6 +45,16 @@ pass on the task's tree.
 - [X] T007 `docs/specs/TESTSPEC.md`: the counts of the touched spec files; fragment `119-testspec.md`.
 - [X] T008 `CHANGELOG.md` entry and `test-plan.md`.
 
+## Phase 5: Review findings (APPROVE WITH NITS: two medium, six low)
+
+- [X] T009 Fix T002 and T004 (review, medium): dismissing names the proposal the admin opened,
+  `schemas.dismissProposal(appId, contentItemId)` sends `?contentItemId=`; on 409 `SCHEMA_PROPOSAL_REPLACED`
+  (`proposalReplacedOf` in `schemaErrors.ts`) the builder drops nothing, reads the newer proposal, shows it and says a
+  newer one arrived, after Dismiss and after a save. The mock answers the same 409; the contract snapshot refreshed from
+  the API branch (`bfa8d42d`). Tests: `http/schemas.spec.ts`, `createHttpApi.spec.ts`, mock `schemas.spec.ts`,
+  `schemaErrors.spec.ts`, `SchemaBuilderPage.spec.tsx`. DEVSPEC 20.2 and 27, UISPEC S16, TESTSPEC 13, 14 and 25, with
+  their fragments.
+
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 (one agent, shared files).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 (one agent, shared files).

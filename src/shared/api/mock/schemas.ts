@@ -343,10 +343,16 @@ export function mockSchemas(rt: MockRuntime): SchemasApi {
       }),
     // The API answers 404 without a proposal or app; the HTTP client reads that as null, and so does the mock.
     proposal: (appId) => rt.call('signed-in', () => (rt.db.schemaProposals.some((p) => p.appId === appId) ? proposalOf(rt.db, appId) : null)),
-    dismissProposal: (appId) =>
+    dismissProposal: (appId, contentItemId) =>
       rt.call('admin', () => {
         findApp(rt.db, appId)
-        proposalOf(rt.db, appId)
+        const stored = proposalOf(rt.db, appId)
+        if (stored.contentItemId !== contentItemId) {
+          throw new ApiError(`The schema proposal of app ${appId} is now upload ${stored.contentItemId}'s, not upload ${contentItemId}'s: read it again`, 409, {
+            code: 'SCHEMA_PROPOSAL_REPLACED',
+            details: { contentItemId: stored.contentItemId },
+          })
+        }
         rt.db.schemaProposals = rt.db.schemaProposals.filter((p) => p.appId !== appId)
       }),
   }

@@ -859,8 +859,10 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - **Proposal** (Git Issue #119): the page reads `GET …/schema/proposal` with the app (`schemas.proposal`, a 404 or a
   failed read is no proposal) and shows the "Proposed schema" note. "Open the proposal" runs the import path with the
   proposal (an import result, `source` `import-upload`); a save of that tree sends `importedFrom: {source:
-  'import-upload'}` and then `DELETE …/schema/proposal` (`schemas.dismissProposal`), as does "Dismiss" after its
-  confirmation. A file import or a loaded revision ends the link to the proposal; the upload itself is never saved
+  'import-upload'}` and then `DELETE …/schema/proposal?contentItemId=<the proposal's>` (`schemas.dismissProposal`), as
+  does "Dismiss" after its confirmation. When a newer upload has replaced the proposal shown, the API answers 409
+  `SCHEMA_PROPOSAL_REPLACED` (`proposalReplacedOf`) and drops nothing: the page reads the newer proposal, shows it and
+  says so. A file import or a loaded revision ends the link to the proposal; the upload itself is never saved
   as a version by the web app.
 - Versions list and one version (all roles). Activation (`versions/ActivationPanel.tsx`, admins): readiness
   (`GET …/versions/:n/readiness`) lists contents that lack a version; Activate is blocked while that list is not
@@ -1015,7 +1017,8 @@ The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
 answers null without one (or for an unknown app, as the HTTP client reads the API's 404); `dismissProposal` is for
-admins, 404 when none.
+admins, 404 when none, and 409 `SCHEMA_PROPOSAL_REPLACED` (`details.contentItemId`) when the upload named is not the
+stored proposal's, as the API answers.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).

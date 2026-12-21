@@ -33,6 +33,6 @@ export function httpSchemas(transport: Transport): SchemasApi {
         if (error instanceof ApiError && error.status === 404) return null
         throw error
       }),
-    dismissProposal: (appId) => transport.send('DELETE', `${schemaPath(appId)}/proposal`),
+    dismissProposal: (appId, contentItemId) => transport.send('DELETE', `${schemaPath(appId)}/proposal?contentItemId=${encodeURIComponent(contentItemId)}`),
   }
 }
