@@ -58,7 +58,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 4: Living documents (FR-007)
 
-- [ ] T007 UISPEC: S20 (the version line, AC2), S26 (the success message, AC5), S34 (the versions table, AC2);
+- [X] T007 UISPEC: S20 (the version line, AC2), S26 (the success message, AC5), S34 (the versions table, AC2);
   fragment `docs/specs/changes/148-uispec.md`.
 - [ ] T008 DEVSPEC: 16 (the message), 17 (the badge from `pinnedBy`), 17.1 (no chip), 26 (what goes live), 27 (the
   mock: `pinnedBy`, its Publish ships the pins); fragment `148-devspec.md`.

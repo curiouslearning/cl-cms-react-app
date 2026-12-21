@@ -639,7 +639,7 @@ the page does not use it.
 | Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty), then "Every published app of the language, with the download size: <name>'s language assets" (a link to S25 for that language with the tier's game and book, every role); "Language versions" |
 | Check a language (engine or book picked; every role) | h3 "Check a language", "What the game (or book) needs from a language's library and what is missing, also for a language with no versions yet.", a select "Language to check" ("Choose a language", then the pickable languages as "<name> (<code>)"); once one is chosen, a link "Check <name> (<code>)" to that language's node (choosing alone does not change the page; following it is a pick, as in the tree). "Couldn't load the languages: <message>" with "Try again" (named "Try again: load the languages") if they fail |
 | Language with no versions picked (or a tier with no app) | h2 "<name> (<code>)" (the code alone when the languages list doesn't have it) with "No “<code>” versions for this game." (or "book") under it, then "Library check": the same status chip and table as a tier's, from the game's (and the book's) lists in force (R-27). A tier whose language has no app shows that check in place of "No check" |
-| Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
+| Versions table | "Version" ("v<n>"; none is marked as what the next Publish uses, Git Issue #148), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
 | Check states | "No check: “<code>” isn't in the languages list, or the game or book isn't known."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>"; "Couldn't check the language: <message>" with "Try again" (named "Try again: check the language") |
 | Detail not found (404, or 400 for an address the API refuses) | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
 | Detail error | "Couldn't load the details: <message>" with "Try again" (named "Try again: load the details") |
@@ -660,8 +660,8 @@ the page does not use it.
 
 - AC1. Given uploads and reservations, when the page opens, then every engine shows with its books and language tiers,
   versions counted, and unset-up nodes marked.
-- AC2. Given an engine is picked, then its settings, versions newest first (the newest marked) and its list in force
-  show.
+- AC2. Given an engine is picked, then its settings, versions newest first (none marked, Git Issue #148) and its list
+  in force show.
 - AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
 - AC4. Given any role, then the page has no control that changes data.
 - AC5. Given the tree, when the person picks a node, then focus is on the detail's heading once it loads, or stays on
@@ -867,7 +867,7 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 | Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
 | Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>", controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang"; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
-| Version line | Label, "v<n>", size, a green badge "goes live on next Publish" on the newest version of each slot (tooltip "The next Publish uses this version"), version notes with an edit control, or "add notes" |
+| Version line | Label, "v<n>", size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>"), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
 | Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n>") that opens S21 |
 | Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit" |
 | Contributor | Badges with the orientation value and "Can be played offline" or "Online only"; no version actions |
@@ -890,8 +890,8 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 **Acceptance criteria**
 
 - AC1. Given uploads, when the page opens, then content is grouped by engine, sorted by title, with slug and count.
-- AC2. Given several versions in a slot, when the page shows, then only the newest is marked "goes live on next
-  Publish".
+- AC2. Given versions that manifests pin and one that none pins, when the page shows, then each pinned version names
+  its manifests ("Pinned by …") and the other has no badge, whichever is newest (Git Issue #148).
 - AC3. Given a user or contributor, when the page shows, then there is no promote or demote and no development or
   production label.
 - AC4. Given an editor toggles "Can be played offline" and the save fails, when it answers, then the old value stays
@@ -987,8 +987,11 @@ forms"), five cards in order:
 - Reserve asks "Reserve engine slug "<slug>"?" or "Reserve core slug "<engine>/<slug>"?" with "This identity is
   permanent. It can never be renamed, deleted, or reused." and "Reserve". Toasts "Engine slug reserved", "Core slug
   reserved". A reserved slug is preselected in the matching upload card.
-- Uploading shows a spinner and a polite "Uploading…". Success toast: "<Engine|Core content|Language pack> uploaded
-  (v<n>). It goes live on the next Publish."
+- Uploading shows a spinner and a polite "Uploading…". Success toast: "<Engine|Core content> uploaded (v<n>). Publish
+  doesn't ship it until a manifest pins it: move the pin to it, or add the game, on Manifests.", and for a language
+  pack "Language pack uploaded (v<n>). Publish doesn't ship it until <language>'s manifest pins it: move the pin to it,
+  or add the game, on Manifests." (Git Issue #148: an upload changes no manifest; one sentence names both routes, as
+  the answer doesn't say whether the game is in the manifest).
 - Client checks (error toasts, nothing sent): "Choose a ZIP", "Pick a reserved engine", "Enter an engine slug", "Pick
   an engine and enter a core slug", "Pick a language (add new ones in the Languages tab)", "Choose an app icon (PNG).
   Every new version needs one.", "The app icon must be 2 MB or smaller."
@@ -1002,7 +1005,8 @@ forms"), five cards in order:
   and nothing is sent; exactly 2 MB is accepted.
 - AC3. Given a contributor and an initialized engine, when they pick it, then its settings are locked.
 - AC4. Given the language select, when it lists languages, then retired languages are not offered.
-- AC5. Given the page, when it renders, then it mentions neither a manifest nor the development channel.
+- AC5. Given the page, when it renders, then it mentions neither the old model's manifests nor the development
+  channel (spec 044); only the success toast names the manifests that pin a version (Git Issue #148).
 
 ### S36. Manifests (`src/features/manifests/components/ManifestsPage.tsx`, `ManifestList.tsx`, `ManifestDialogs.tsx`)
 
