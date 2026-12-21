@@ -118,6 +118,12 @@ The mock's Apps tab is a view of the mock's language manifest and writes it, as 
 - Q6: Do Home and the activity library read the manifest list in the mock? → Yes, as the API's do since #121: they
   call the same mock builder.
 
+### Decision (2026-12-21, George)
+
+- Titles of removed and re-added apps: accepted. A game removed from a language's app list, or removed and added back,
+  takes its default title; the custom title of a game already removed is dropped too, with no data step. Removed games
+  are never published. The Apps tab shows the default title for a removed or re-added app (FR-004, FR-005).
+
 ### Analyze (2026-12-21)
 
 - Every FR maps to a task (tasks.md). No contradiction with the living documents: the UISPEC's Reset tooltip ("Clear

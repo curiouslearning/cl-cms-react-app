@@ -49,3 +49,5 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
   (what that API does). Tests: `http/languageApps.spec.ts`, `http/gameManifests.spec.ts`, `LanguageAppsTab.spec.tsx`
   (a list whose manifest has no state renders its apps and no state word). DEVSPEC 12.4; fragments `124-devspec.md`,
   `124-testspec.md`.
+- [X] T010 Record the product decision of 2026-12-21 (George) in `spec.md` Clarifications: removed and re-added apps
+  take their default title, including games already removed today; no data step.
