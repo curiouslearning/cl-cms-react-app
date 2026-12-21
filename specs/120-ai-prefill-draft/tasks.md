@@ -41,7 +41,7 @@ pass on the task's tree.
 - [X] T004 [US1] `versions/DraftReview.tsx`: the note listing the pending drafts with "View draft", and the banner on a
   shown draft with "Accept draft", "Discard draft" (confirmation) and "Back to the live version", editors only for the
   two reviews; refusals (422 issues, 409 with "Reload"). Tests: `versions/DraftReview.spec.tsx` (with axe).
-- [ ] T005 [US1] The content page: `?draft=true` loads the draft, the form is read only on a draft, the note and banner
+- [X] T005 [US1] The content page: `?draft=true` loads the draft, the form is read only on a draft, the note and banner
   are composed, a review reloads the page or opens the live version. Tests: `components/ContentFormPage.spec.tsx`.
 
 ## Phase 3: User Stories 2 and 3

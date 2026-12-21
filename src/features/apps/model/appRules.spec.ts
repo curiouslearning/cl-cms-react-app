@@ -4,6 +4,7 @@ import {
   appPath,
   appUrlProblem,
   contentPath,
+  draftPath,
   newContentPath,
   schemaFileName,
 } from './appRules'
@@ -14,6 +15,8 @@ describe('app addresses (spec 008)', () => {
     expect(appPath('a/b')).toBe('/apps/a%2Fb')
     expect(appEditPath('a b')).toBe('/apps/a%20b/edit')
     expect(contentPath('app-ftm', 'c/1')).toBe('/apps/app-ftm/contents/c%2F1')
+    // Git Issue 120: a pending draft, at its revision.
+    expect(draftPath('a/1', 'c 1', 2)).toBe('/apps/a%2F1/contents/c%201?schemaRevision=2&draft=true')
     expect(newContentPath('app-ftm')).toBe('/apps/app-ftm/contents/new')
     expect(newContentPath('app-ftm', 'sw')).toBe('/apps/app-ftm/contents/new?lang=sw')
   })

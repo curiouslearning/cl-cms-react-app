@@ -7,6 +7,7 @@ import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.json'
 import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
 import { ContentFormPage } from './ContentFormPage'
@@ -549,5 +550,53 @@ describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
     expect(prompt).toHaveAttribute('aria-invalid', 'true')
     expect(prompt).toHaveAccessibleDescription(/must be a letter of the level/)
     expect(levels().getByText('must be a letter of the level')).toBeInTheDocument()
+  })
+})
+
+describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
+  const APP = PREVIEW_SEED_IDS.app
+  const WAITING = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.waiting}`
+  afterEach(() => jest.restoreAllMocks())
+
+  it('opens a pending draft read only from the note, with no Save and no schema switcher', async () => {
+    render(WAITING)
+    expect(await ready()).toHaveValue('Feed the Monster')
+    await userEvent.click(screen.getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    const banner = await screen.findByRole('region', { name: 'Draft, not live' })
+    const title = await ready()
+    expect(title).toHaveValue('Feed the Monster (AI suggestion)')
+    expect(title).toBeDisabled()
+    expect(screen.getByLabelText('Name')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Schema version shown' })).not.toBeInTheDocument()
+    await userEvent.click(within(banner).getByRole('button', { name: 'Back to the live version' }))
+    expect(await screen.findByRole('note', { name: 'Draft waiting for review' })).toBeInTheDocument()
+  })
+
+  it('shows the accepted draft as the live version, with no draft left', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`${WAITING}?schemaRevision=1&draft=true`, 'user', mock)
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept draft' }))
+    expect(await screen.findByText('Draft accepted: it is now the live version')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Save' })
+    expect(await ready()).toHaveValue('Feed the Monster (AI suggestion)')
+    expect(screen.queryByRole('note', { name: 'Draft waiting for review' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Draft, not live' })).not.toBeInTheDocument()
+  })
+
+  it('reloads the live version after a discard from the note’s page', async () => {
+    render(WAITING)
+    await screen.findByRole('note', { name: 'Draft waiting for review' })
+    await userEvent.click(screen.getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
+    expect(await ready()).toHaveValue('Feed the Monster')
+    expect(screen.queryByRole('note', { name: 'Draft waiting for review' })).not.toBeInTheDocument()
+  })
+
+  it('says a draft address without a pending draft has no draft waiting', async () => {
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}?schemaRevision=1&draft=true`)
+    expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()
   })
 })
