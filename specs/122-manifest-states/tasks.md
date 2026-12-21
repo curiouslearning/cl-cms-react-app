@@ -76,3 +76,6 @@ pass on the task's tree.
   `ManifestPage.spec.tsx`.
 - [X] T014 Fix T005: a refusal shown in the panel clears when the next change starts (the start of the write), not only
   when a promote or move back is confirmed or a write succeeds. Test: `ManifestPage.spec.tsx`.
+- [X] T015 Fix T005 and T006: "the next Publish ships it" is untrue for a draft or retired language, and the page does
+  not know the language's status, so the promote confirmation and the language manifest's notes say "once the language
+  is Active". Tests: `model/manifestStates.spec.ts`; UISPEC S36 and S37 text.

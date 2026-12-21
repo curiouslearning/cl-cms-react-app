@@ -20,7 +20,7 @@ describe('promote and move back in words (Git Issue 122)', () => {
     expect(promoteConfirm(language, 'Swahili')).toEqual({
       title: 'Promote Swahili to QA?',
       description:
-        "Its games that ship must pass their asset check. In QA it can't be changed, and it is ready for QA testing. The next Publish ships it to Swahili's apps and makes it Production.",
+        "Its games that ship must pass their asset check. In QA it can't be changed, and it is ready for QA testing. The next Publish ships it to Swahili's apps once the language is Active, and makes it Production.",
       confirmLabel: 'Promote to QA',
     })
     expect(promoteConfirm(study, 'Swahili').description).toMatch(/QA testing\. It is not published\.$/)
@@ -63,12 +63,12 @@ describe('promote and move back in words (Git Issue 122)', () => {
 
 describe('what Publish does with a language manifest in each state (Git Issue 122)', () => {
   it('ships Production as today, ships QA and makes it Production, and skips Development', () => {
-    expect(publishNote('production', 'Swahili')).toBe("This is Swahili's language manifest: the next Publish ships its games that ship, with the versions pinned here.")
+    expect(publishNote('production', 'Swahili')).toBe("This is Swahili's language manifest: the next Publish ships its games that ship, with the versions pinned here, once the language is Active.")
     expect(publishNote('qa', 'Swahili')).toBe(
-      "This is Swahili's language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it Production.",
+      "This is Swahili's language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, once the language is Active, and makes it Production.",
     )
     expect(publishNote('development', 'Swahili')).toBe(
-      "This is Swahili's language manifest, in Development: the next Publish skips Swahili. Promote it to QA so that the next Publish ships it.",
+      "This is Swahili's language manifest, in Development: the next Publish skips Swahili. Promote it to QA so that the next Publish ships it once the language is Active.",
     )
   })
 

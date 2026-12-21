@@ -29,7 +29,7 @@ type Named = { readonly name: string; readonly purpose: GameManifestPurpose }
 /** Git Issue 122: the confirmation of "Promote to QA". Only a language manifest is published (R-32). */
 export function promoteConfirm(manifest: Named, language: string): StateChangeConfirm {
   const after =
-    manifest.purpose === 'language' ? `The next Publish ships it to ${language}'s apps and makes it Production.` : 'It is not published.'
+    manifest.purpose === 'language' ? `The next Publish ships it to ${language}'s apps once the language is Active, and makes it Production.` : 'It is not published.'
   return {
     title: `Promote ${manifest.name} to QA?`,
     description: `Its games that ship must pass their asset check. In QA it can't be changed, and it is ready for QA testing. ${after}`,
@@ -102,11 +102,11 @@ export function stateRefusal(
 export function publishNote(state: GameManifestState, language: string): string {
   switch (state) {
     case 'production':
-      return `This is ${language}'s language manifest: the next Publish ships its games that ship, with the versions pinned here.`
+      return `This is ${language}'s language manifest: the next Publish ships its games that ship, with the versions pinned here, once the language is Active.`
     case 'qa':
-      return `This is ${language}'s language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it Production.`
+      return `This is ${language}'s language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, once the language is Active, and makes it Production.`
     case 'development':
-      return `This is ${language}'s language manifest, in Development: the next Publish skips ${language}. Promote it to QA so that the next Publish ships it.`
+      return `This is ${language}'s language manifest, in Development: the next Publish skips ${language}. Promote it to QA so that the next Publish ships it once the language is Active.`
     default: {
       const exhaustive: never = state
       return exhaustive

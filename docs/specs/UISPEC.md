@@ -1047,10 +1047,10 @@ on the right the editor's "Promote to QA" (in Development) or "Move back to Deve
 Production, which only Publish reaches), "Edit name and description" and, for a study, pilot or other manifest, "Delete
 manifest", then "All manifests" (outlined, to `/manifests`). Below: a refused promote or move back (below); the
 description when there is one; a note: for a language manifest, by its state, "This is <language>'s language manifest:
-the next Publish ships its games that ship, with the versions pinned here." (Production), "This is <language>'s
-language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it
+the next Publish ships its games that ship, with the versions pinned here, once the language is Active." (Production), "This is <language>'s
+language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, once the language is Active, and makes it
 Production." or "This is <language>'s language manifest, in Development: the next Publish skips <language>. Promote it
-to QA so that the next Publish ships it.", each with "Go to Publish" (S27), otherwise "This manifest is not published:
+to QA so that the next Publish ships it once the language is Active.", each with "Go to Publish" (S27), otherwise "This manifest is not published:
 only a language's language manifest is."; for editors on a manifest in QA, "This manifest is in QA, so it can't be
 changed: QA keeps exactly what was promoted. Move it back to Development to change it."; and, when games' checks are
 short or couldn't run, a notice "<n> game(s) need(s) library assets this language doesn't have, or couldn't be
@@ -1088,8 +1088,8 @@ download size and no UI audio or UI text counts (the API gives none per manifest
 the games staying on screen.
 
 - "Promote to QA" asks "Promote <manifest> to QA?" ("Its games that ship must pass their asset check. In QA it can't
-  be changed, and it is ready for QA testing." then "The next Publish ships it to <language>'s apps and makes
-  it Production." for a language manifest, or "It is not published."), "Promote to QA" and "Cancel"; toast "Promoted
+  be changed, and it is ready for QA testing." then "The next Publish ships it to <language>'s apps once the
+  language is Active, and makes it Production." for a language manifest, or "It is not published."), "Promote to QA" and "Cancel"; toast "Promoted
   to QA". "Move back to Development" asks "Move <manifest> back to Development?" ("It can be changed again, and it
   is no longer in QA testing.", and for a language manifest "The next Publish skips <language> until it is promoted
   again."), "Move back" and "Cancel"; toast "Moved back to Development". The header and the list follow, and focus
