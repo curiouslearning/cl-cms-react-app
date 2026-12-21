@@ -62,7 +62,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
   fragment `docs/specs/changes/148-uispec.md`.
 - [X] T008 DEVSPEC: 16 (the message), 17 (the badge from `pinnedBy`), 17.1 (no chip), 26 (what goes live), 27 (the
   mock: `pinnedBy`, its Publish ships the pins); fragment `148-devspec.md`.
-- [ ] T009 PRD: R-53's row (Content versions names the manifests that pin a version); fragment `148-prd.md`.
+- [X] T009 PRD: R-53's row (Content versions names the manifests that pin a version); fragment `148-prd.md`.
 - [ ] T010 TESTSPEC: the per-section counts and checks of the touched spec files (sections 9, 13, 14, 22, 22.1, 24);
   fragment `148-testspec.md`.
 - [ ] T011 `CHANGELOG.md` under Unreleased.
