@@ -187,6 +187,10 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
       .map((li) => lineText(li))
   const ftm = async () => within(await screen.findByRole('list', { name: 'Feed The Monster content' }))
   const has = (controls: ReturnType<typeof render>['controls'], id: string) => controls.db.items.some((i) => i.id === id)
+  /** Git Issue 148: Engine runtime v1 (item-001) is pinned by no manifest; this makes it not live either. */
+  const notLive = (controls: ReturnType<typeof render>['controls']) => {
+    controls.db.revisions.liveItemIds = controls.db.revisions.liveItemIds.filter((id) => id !== 'item-001')
+  }
 
   it('gives editors "Delete this version" per line, named with the version (scenario 1)', async () => {
     render()
@@ -205,14 +209,15 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('deletes a version that is not live after one confirmation (scenario 2)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
-    expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v2)')
+    notLive(controls)
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })
+    expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v1)')
     expect(dialog).toHaveTextContent('cannot be undone')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Version deleted')).toBeInTheDocument()
-    expect(has(controls, 'item-002')).toBe(false)
-    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v1 18.0 MB goes live on next Publish']))
+    expect(has(controls, 'item-001')).toBe(false)
+    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v2 18.3 MB goes live on next Publish']))
   })
 
   it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
@@ -295,17 +300,18 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
   })
 
   it('runs one delete at a time: a second click while one is open does nothing (T015)', async () => {
-    const { api } = render()
+    const { api, controls } = render()
+    notLive(controls)
     const remove = jest.spyOn(api.content, 'deleteVersion')
     const list = await ftm()
-    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
-    await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
+    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })
     fireEvent.click(list.getByRole('button', { name: 'Delete this version, Swahili v1', hidden: true }))
     expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await screen.findByText('Version deleted')
     expect(remove).toHaveBeenCalledTimes(1)
-    expect(remove).toHaveBeenCalledWith('item-002')
+    expect(remove).toHaveBeenCalledWith('item-001')
   })
 
   it('passes axe with the delete buttons and the first confirmation (Constitution VI)', async () => {
@@ -329,9 +335,12 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
   }
 
   it('keeps the page in place and moves focus to the version list', async () => {
-    render()
+    const { controls } = render()
+    // Git Issue 148: Engine runtime v1 is pinned by no manifest; made not live, it deletes with one confirmation.
+    controls.db.revisions.liveItemIds = controls.db.revisions.liveItemIds.filter((id) => id !== 'item-001')
     const { book } = await openBook('The Fox')
-    await userEvent.click(screen.getByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    const ftm = within(screen.getByRole('list', { name: 'Feed The Monster content' }))
+    await userEvent.click(ftm.getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
     await confirmDelete()
     expect(await screen.findByText('Version deleted')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('list', { name: 'Feed The Monster content' })).toHaveFocus())
@@ -340,8 +349,12 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
   })
 
   it("moves focus to the engine when a book's last version is gone (the book leaves the tree)", async () => {
-    render()
+    const { api } = render()
     await openBook('The Big Tree')
+    // Git Issue 148: English's manifest pins The Big Tree's versions; out of it, they can be deleted.
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.removeEntry(english.id, 'word-garden:big-tree', english.version)
     const engine = screen.getByRole('list', { name: 'Word Garden content' }).closest('details')?.querySelector(':scope > summary')
     const list = () => within(screen.getByRole('list', { name: 'The Big Tree content' }))
     await userEvent.click(list().getByRole('button', { name: 'Delete this version, Core pack v1' }))

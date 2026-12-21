@@ -28,7 +28,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
   `http/dto.ts` (`inventoryItem`); the mock's `toInventoryItem` gives none for now. Tests: `http/dto.spec.ts` (present,
   in order; absent reads as none; not a list, or a manifest without its language, refused); the contract fixture
   `pinnedContentItemJson` (checked against the snapshot by `contractFixtures.spec.ts`).
-- [ ] T002 [US5] The mock's content versions carry `pinnedBy` from its manifests (FR-005): `mock/db.ts`
+- [X] T002 [US5] The mock's content versions carry `pinnedBy` from its manifests (FR-005): `mock/db.ts`
   (`manifestsPinning` moves here, in the API's order; `toInventoryItem`), `mock/catalog.ts` (`inventory` and each
   upload make the language manifests first). Tests: mock `gameManifests.spec.ts` (each version's manifests in the
   API's order, none for an unpinned one; a moved pin; a new upload pinned by nothing, made before or after the first

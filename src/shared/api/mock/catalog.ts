@@ -10,6 +10,7 @@ import {
   findLanguage,
   newUuid,
   lineage,
+  manifestsPinning,
   newId,
   toInventoryItem,
   toLanguage,
@@ -20,7 +21,7 @@ import {
 import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
-import { manifestsPinning } from './gameManifests'
+import { ensureLanguageManifests } from './gameManifests'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -234,11 +235,11 @@ function normalizeOrientation(value: string): Orientation {
 export function mockContent(rt: MockRuntime): ContentApi {
   return {
     inventory: () =>
-      rt.call('signed-in', () =>
-        [...rt.db.items]
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-          .map((i) => toInventoryItem(rt.db, i)),
-      ),
+      rt.call('signed-in', () => {
+        // Git Issue 148: each version names the manifests that pin it; the API's start-up step has made them by then.
+        ensureLanguageManifests(rt.db, rt.nowIso())
+        return [...rt.db.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => toInventoryItem(rt.db, i))
+      }),
     engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
     setOrientation: (engineSlug, orientation) =>
       rt.call('editor', () => {
@@ -352,6 +353,9 @@ function addItem(
   versionNotes: string,
   hasIcon: boolean,
 ): InventoryItem {
+  // Git Issue 148: uploading changes no manifest (the API's spec 121, FR-010), so the language manifests are made
+  // before the new version exists, as the API's start-up step has made them; one made later would pin it.
+  ensureLanguageManifests(rt.db, rt.nowIso())
   const previous = lineage(rt.db, ref)[0]
   const record: ItemRecord = {
     id: newId(rt.db, 'item'),

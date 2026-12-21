@@ -253,3 +253,49 @@ describe('mock manifest states (Git Issue 122, the API rules of R-55)', () => {
     })
   })
 })
+
+describe('mock content versions name the manifests that pin them (Git Issue 148)', () => {
+  type Api = ReturnType<typeof createMockApi>['api']
+  const pinners = async (api: Api, id: string) =>
+    ((await api.content.inventory()).find((i) => i.id === id)?.pinnedBy ?? []).map((m) => `${m.langCode} ${m.name}`)
+  const zip = () => new File([new Uint8Array(64)], 'pack.zip', { type: 'application/zip' })
+  const png = () => new File(['png'], 'icon.png', { type: 'image/png' })
+  const englishPack = (api: Api) =>
+    api.uploads.uploadLanguagePack({ engineSlug: 'feed-the-monster', langCode: 'en', bookSlug: null, versionNotes: '', file: zip(), icon: png() })
+
+  it("lists each version's manifests in the API's order (language, then its language manifest, then name), and none for a version no manifest pins", async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const study = await api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'A study' })
+    await api.gameManifests.addEntry(study.id, 'feed-the-monster', study.version)
+    // Feed The Monster's engine v2 (item-002) is pinned by every language manifest that lists the game.
+    expect(await pinners(api, 'item-002')).toEqual(['en English', 'en A study', 'haitian-creole Haitian Creole', 'hi Hindi', 'sw Swahili'])
+    const english = (await api.content.inventory()).find((i) => i.id === 'item-004')?.pinnedBy
+    expect(english).toEqual([
+      { id: (await englishOf(api)).id, name: 'English', langCode: 'en' },
+      { id: study.id, name: 'A study', langCode: 'en' },
+    ])
+    // Engine v1 (item-001) and English v1 (item-003) are older versions no manifest pins.
+    expect(await pinners(api, 'item-001')).toEqual([])
+    expect(await pinners(api, 'item-003')).toEqual([])
+  })
+
+  it('follows a moved pin', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const english = await englishOf(api)
+    await api.gameManifests.pin(english.id, 'feed-the-monster', 'engine', 'item-001', english.version)
+    expect(await pinners(api, 'item-001')).toEqual(['en English'])
+    expect(await pinners(api, 'item-002')).toEqual(['haitian-creole Haitian Creole', 'hi Hindi', 'sw Swahili'])
+  })
+
+  it('pins nothing to a new upload, made before the first manifest read or after it, as uploading changes no manifest', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    // Before anything has read the manifests: they are made first, as the API's start-up step makes them.
+    const first = await englishPack(api)
+    expect(first.pinnedBy).toEqual([])
+    expect(await pinners(api, first.id)).toEqual([])
+    const second = await englishPack(api)
+    expect(await pinners(api, second.id)).toEqual([])
+    // English still pins the version it pinned before the uploads.
+    expect(await pinners(api, 'item-004')).toEqual(['en English'])
+  })
+})

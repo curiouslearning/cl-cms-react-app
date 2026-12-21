@@ -16,6 +16,7 @@ import type {
   LanguageStatus,
   LanguageWithCounts,
   McpToken,
+  PinningManifest,
   Problem,
   RevisionListItem,
   RevisionPreview,
@@ -428,8 +429,26 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,
     createdAt: item.createdAt,
-    pinnedBy: [],
+    pinnedBy: manifestsPinning(db, item.id),
   }
+}
+
+/** The manifest list's order, the API's (`byListOrder`): by language, its language manifest first, then by name. */
+export function byManifestListOrder(a: GameManifestRecord, b: GameManifestRecord): number {
+  if (a.langCode !== b.langCode) return a.langCode < b.langCode ? -1 : 1
+  if (a.purpose !== b.purpose && (a.purpose === 'language' || b.purpose === 'language')) return a.purpose === 'language' ? -1 : 1
+  return a.name.localeCompare(b.name, 'en')
+}
+
+/**
+ * The manifests already made that pin `itemId`, in the list's order: what blocks deleting it (409 `VERSION_IS_PINNED`,
+ * Git Issue 123) and, Git Issue 148, its `pinnedBy`.
+ */
+export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] {
+  return db.gameManifests
+    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
+    .sort(byManifestListOrder)
+    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

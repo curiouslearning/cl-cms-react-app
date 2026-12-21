@@ -12,7 +12,17 @@ import type {
   ManifestPart,
   ManifestProblem,
 } from '../types'
-import { findCore, findEngine, findLanguage, newUuid, type GameManifestEntryRecord, type GameManifestRecord, type ItemRecord, type MockDb } from './db'
+import {
+  byManifestListOrder,
+  findCore,
+  findEngine,
+  findLanguage,
+  newUuid,
+  type GameManifestEntryRecord,
+  type GameManifestRecord,
+  type ItemRecord,
+  type MockDb,
+} from './db'
 import type { MockRequirementLists } from './requirements'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -144,13 +154,6 @@ export function languageManifestGames(db: MockDb, langCode: string, now: string,
   ensureLanguageManifests(db, now)
   const record = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
   return record ? record.entries.map((e, i) => entryView(db, record, e, i, lists)) : []
-}
-
-/** The manifests already made that pin `itemId` (what blocks deleting it, 409 `VERSION_IS_PINNED`). */
-export function manifestsPinning(db: MockDb, itemId: string): { id: string; name: string; langCode: string }[] {
-  return db.gameManifests
-    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
-    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
 }
 
 export function defaultTitleOf(db: MockDb, engine: string, book: string | null): string {
@@ -312,9 +315,8 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
     list: () =>
       rt.call('signed-in', () => {
         ensureLanguageManifests(rt.db, rt.nowIso())
-        const order = (m: GameManifestRecord) => (m.purpose === 'language' ? 0 : 1)
         return [...rt.db.gameManifests]
-          .sort((a, b) => (a.langCode < b.langCode ? -1 : a.langCode > b.langCode ? 1 : order(a) - order(b) || a.name.localeCompare(b.name, 'en')))
+          .sort(byManifestListOrder)
           .map((m) => view(rt.db, m, lists))
           .map(({ entries: _entries, available: _available, ...summary }) => summary)
       }),
