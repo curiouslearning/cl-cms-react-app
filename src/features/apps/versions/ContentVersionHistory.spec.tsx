@@ -75,6 +75,28 @@ describe('ContentVersionHistory (spec 013, US9 scenario 5)', () => {
     ])
   })
 
+  it('names an AI client’s drafts by their status, and the version accepted from one (Git Issue 120)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.appContents.acceptDraft(APP, PREVIEW_SEED_IDS.waiting, PREVIEW_SEED_IDS.waitingDraft)
+    // A second draft, discarded (the mock has no bearer caller: the test writes it as the API would).
+    const draft = mock.controls.db.contentVersions.find((v) => v.id === PREVIEW_SEED_IDS.waitingDraft)
+    if (!draft) throw new Error('The seed changed')
+    mock.controls.db.contentVersions.push({ ...draft, id: '80000000-0000-4000-8000-0000000009d2', draftStatus: 'pending', createdAt: '2026-12-30T09:00:00.000Z' })
+    await mock.api.appContents.discardDraft(APP, PREVIEW_SEED_IDS.waiting, '80000000-0000-4000-8000-0000000009d2')
+    render(PREVIEW_SEED_IDS.waiting, 'user', mock)
+    await switcher()
+    await userEvent.click(screen.getByRole('button', { name: 'Show version history' }))
+    const items = within(await screen.findByRole('list', { name: 'Content versions' })).getAllByRole('listitem').map((li) => li.textContent)
+    expect(items).toEqual([
+      expect.stringMatching(/^2\.1\.0 \(revision 1\), written by an AI client by editor@curiouslearning\.org .* · draft, discarded by editor@curiouslearning\.org Open$/),
+      expect.stringMatching(/^2\.1\.0 \(revision 1\), accepted from a draft by editor@curiouslearning\.org .* · served Open$/),
+      expect.stringMatching(/^2\.1\.0 \(revision 1\), written by an AI client by editor@curiouslearning\.org .* · draft, accepted by editor@curiouslearning\.org Open$/),
+      expect.stringMatching(/^2\.1\.0 \(revision 1\), adopted from the stored document by editor@curiouslearning\.org .* · superseded Open$/),
+    ])
+    await userEvent.click(screen.getAllByRole('button', { name: /^Open the version for 2\.1\.0/ })[0] ?? document.body)
+    expect(await screen.findByText('An AI client’s draft (draft, discarded by editor@curiouslearning.org): never served to the app. Read only.')).toBeInTheDocument()
+  })
+
   it('opens a version read-only, and prepares a copy from it for editors', async () => {
     const { mock } = render(PREVIEW_SEED_IDS.outdated)
     const prepare = jest.spyOn(mock.api.appContents, 'prepare')

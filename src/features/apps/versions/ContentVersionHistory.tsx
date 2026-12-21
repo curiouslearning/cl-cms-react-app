@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { useId, useState } from 'react'
 
-import { errorMessage, useApi, type App, type AppContent, type ContentVersion, type ContentVersionSource, type ContentVersionSummary } from '@/shared/api'
+import { errorMessage, useApi, type App, type AppContent, type ContentVersion, type ContentVersionSummary } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -9,7 +9,8 @@ import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 
-const SOURCES: Readonly<Record<ContentVersionSource, string>> = { editor: 'saved by an editor', 're-resolve': 're-resolved', adopted: 'adopted from the stored document', accepted: 'accepted from a draft' }
+import { sourceWords, versionStateWords } from '../model/drafts'
+
 
 function versionName(v: Pick<ContentVersionSummary, 'schemaVersion' | 'schemaRevision'>): string {
   return `${v.schemaVersion} (revision ${String(v.schemaRevision)})`
@@ -41,7 +42,14 @@ function VersionDialog({
         <DialogHeader>
           <DialogTitle>Version for {versionName(summary)}</DialogTitle>
           <DialogDescription>
-            {summary.live ? (summary.served ? 'Live and served: the app receives it.' : 'Live for its schema version.') : 'Superseded by a newer version for the same schema version.'} Read only.
+            {summary.draftStatus !== null
+              ? `An AI client’s draft (${versionStateWords(summary)}): never served to the app.`
+              : summary.live
+                ? summary.served
+                  ? 'Live and served: the app receives it.'
+                  : 'Live for its schema version.'
+                : 'Superseded by a newer version for the same schema version.'}{' '}
+            Read only.
           </DialogDescription>
         </DialogHeader>
         {error ? <ErrorText>{error}</ErrorText> : null}
@@ -128,9 +136,9 @@ export function ContentVersionHistory({
                 const based = v.basedOnVersionId === null ? null : byId.get(v.basedOnVersionId)
                 return (
                   <li key={v.id}>
-                    {versionName(v)}, {SOURCES[v.source]} by {v.createdBy} <LocalTime value={v.createdAt} />
-                    {based ? `, based on the version for ${versionName(based)}` : ''}
-                    {v.served ? ' · served' : v.live ? ' · live' : ' · superseded'}{' '}
+                    {versionName(v)}, {v.draftStatus === null ? sourceWords(v.source) : 'written by an AI client'} by {v.createdBy} <LocalTime value={v.createdAt} />
+                    {based && v.source !== 'accepted' ? `, based on the version for ${versionName(based)}` : ''}
+                    {` · ${versionStateWords(v)}`}{' '}
                     <Button variant="link" size="sm" onClick={() => setShown(v)} aria-label={`Open the version for ${versionName(v)} of ${v.createdAt}`}>
                       Open
                     </Button>

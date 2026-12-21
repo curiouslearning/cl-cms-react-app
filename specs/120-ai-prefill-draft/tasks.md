@@ -48,7 +48,7 @@ pass on the task's tree.
 
 - [X] T006 [US2] The contents table's badge for a document with pending drafts. Tests:
   `components/ContentsTable.spec.tsx`.
-- [ ] T007 [US3] The version history names drafts and the `accepted` source. Tests:
+- [X] T007 [US3] The version history names drafts and the `accepted` source. Tests:
   `versions/ContentVersionHistory.spec.tsx`.
 
 ## Phase 4: Living documents
