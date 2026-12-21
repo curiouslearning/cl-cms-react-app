@@ -1,0 +1,1 @@
+- George Dzavashvili — Drafts (Git Issue #120, R-56): section 25 adds `versions/DraftReview` and `model/drafts` and the draft blocks of the content page, contents table and version history (40 files, 359 blocks), sections 13 and 14 the client's and the mock's draft blocks with 47 contract fixtures from the API branch's snapshot, and a new R-56 coverage row.
