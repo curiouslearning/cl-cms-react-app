@@ -36,7 +36,7 @@ pass on the task's tree.
 
 ## Phase 2: User Story 1 - See a draft, accept or discard it (P1)
 
-- [ ] T003 [US1] [US3] The words: `model/drafts.ts` (the note's line, the banner, the history's words per status and
+- [X] T003 [US1] [US3] The words: `model/drafts.ts` (the note's line, the banner, the history's words per status and
   for the `accepted` source). Tests: `model/drafts.spec.ts`.
 - [ ] T004 [US1] `versions/DraftReview.tsx`: the note listing the pending drafts with "View draft", and the banner on a
   shown draft with "Accept draft", "Discard draft" (confirmation) and "Back to the live version", editors only for the
