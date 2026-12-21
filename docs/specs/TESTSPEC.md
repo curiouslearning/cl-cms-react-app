@@ -504,8 +504,8 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 125 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
-  `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
+- `src/shared/ui/` (23 files, 126 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
+  `filter-bar` 7, `input` 4, `layout` 4 (hidden text kept to a 1 px box), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 5 (a cell as the row header; with a label, the scroll container a region in the tab order), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),

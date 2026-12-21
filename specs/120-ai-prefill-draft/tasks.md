@@ -113,3 +113,7 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   "English – starter levels" for the active revision and a proposed "Swahili – proposed by AI" in the same app;
   `seedWithoutFtmDrafts()` serves the specs about a plain list or content. DEVSPEC and TESTSPEC fragments. Tests:
   `mock/seedApps.spec.ts`, `components/ContentsTable.spec.tsx`, `components/ContentFormPage.spec.tsx`.
+- [X] T031 Found in the browser at 1024 px: the app page scrolled sideways on the seeded proposed row. `VisuallyHidden`
+  (`src/shared/ui/layout.tsx`) had `width: 1, height: 1`, which MUI `sx` reads as 100%, so the hidden description of
+  a disabled Launch was as wide as the page (the same old overflow on the language Apps tab's "App order" status). Now
+  `'1px'`, `'1px'` and `m: '-1px'`. TESTSPEC fragment. Tests: `src/shared/ui/layout.spec.tsx`.
