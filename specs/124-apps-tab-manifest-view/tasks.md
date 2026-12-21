@@ -23,7 +23,7 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
 - [X] T002 [US3, US4] `model/appRows.ts`: `canReset` replaces `hasOverride`; `withState` to or from `removed` shows the
   default title; `withReset` keeps the order (FR-004, FR-005); `appRows.spec.ts`. (Before the mock, T003: once every
   game has a position, `hasOverride` would offer Reset on every app.)
-- [ ] T003 [US5] Make the mock's Apps tab a view of the language manifest that writes it (FR-007):
+- [X] T003 [US5] Make the mock's Apps tab a view of the language manifest that writes it (FR-007):
   `mock/languageApps.ts`, `mock/gameManifests.ts` (`automaticLanguageApps`), `mock/home.ts`, `mock/activityLibrary.ts`;
   `mock/languageApps.spec.ts` rewritten for US5 (the override-row cases removed with the rows); the Apps tab spec
   checks the language manifest instead of override rows.
