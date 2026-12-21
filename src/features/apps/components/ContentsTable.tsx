@@ -164,6 +164,8 @@ export function ContentsTable({ app }: { readonly app: App }) {
                           {flag.label}
                         </Badge>
                       ))}
+                      {/* Git Issue 120: an AI client's draft waits for an editor; the app is not served it. */}
+                      {content.drafts.length ? <Badge variant="warning">Draft waiting for review</Badge> : null}
                     </Row>
                   </TableCell>
                   <TableCell>

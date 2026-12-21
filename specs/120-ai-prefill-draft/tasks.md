@@ -46,7 +46,7 @@ pass on the task's tree.
 
 ## Phase 3: User Stories 2 and 3
 
-- [ ] T006 [US2] The contents table's badge for a document with pending drafts. Tests:
+- [X] T006 [US2] The contents table's badge for a document with pending drafts. Tests:
   `components/ContentsTable.spec.tsx`.
 - [ ] T007 [US3] The version history names drafts and the `accepted` source. Tests:
   `versions/ContentVersionHistory.spec.tsx`.

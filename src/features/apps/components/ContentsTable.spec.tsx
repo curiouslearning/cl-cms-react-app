@@ -127,6 +127,13 @@ describe('ContentsTable (spec 008, US4)', () => {
     expect(row('English – ready for 3.0.0').queryByText(/outdated|Not published/)).not.toBeInTheDocument()
   })
 
+  it('marks a content with an AI client’s pending draft, and only that one (Git Issue 120)', async () => {
+    render('user', undefined, `/apps/${PREVIEW}`)
+    await table()
+    expect(row('English – waiting for 3.0.0').getByText('Draft waiting for review')).toBeInTheDocument()
+    expect(screen.getAllByText('Draft waiting for review')).toHaveLength(1)
+  })
+
   it('flags the served version’s outdated references once their schema version is active (US6 scenario 1)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     const ready = await mock.api.appContents.get(PREVIEW, PREVIEW_SEED_IDS.moved, { schemaRevision: 2 })
