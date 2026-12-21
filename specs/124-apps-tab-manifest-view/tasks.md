@@ -1,0 +1,39 @@
+---
+description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the language manifest"
+---
+
+# Tasks: The Apps tab is a view of the language manifest (Git Issue #124)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+**Tests**: MANDATORY. Each task's `it(...)` cases are written first and seen failing on the tree before the task.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here:
+  `<type>(124-apps-tab-manifest-view): <TaskID> <summary>`, body `Spec: specs/124-apps-tab-manifest-view/tasks.md#<TaskID>`,
+  `Refs curiouslearning/cl-cms-express-api#124`, `Gates (fast mode): …`, then the `Co-Authored-By` trailer.
+- Fast mode: lint, typecheck, the touched folders' specs and, for any change under `src/`, the five whole-tree specs.
+- Source comments say "Git Issue 124", never "#" and the number.
+
+## Phase 1: Client and mock
+
+- [ ] T001 [US1] Decode the list's `manifest` (FR-001): `types.ts`, `http/languageApps.ts`, its spec (present, null,
+  absent).
+- [ ] T002 [US5] Make the mock's Apps tab a view of the language manifest that writes it (FR-007):
+  `mock/languageApps.ts`, `mock/gameManifests.ts` (`automaticLanguageApps`), `mock/home.ts`, `mock/activityLibrary.ts`;
+  `mock/languageApps.spec.ts` rewritten for US5 (the override-row cases removed with the rows).
+
+## Phase 2: The Apps tab
+
+- [ ] T003 [US3, US4] `model/appRows.ts`: `canReset` replaces `hasOverride`; `withState` to or from `removed` shows the
+  default title; `withReset` keeps the order (FR-004, FR-005); `appRows.spec.ts`.
+- [ ] T004 [US1, US2, US3] `LanguageAppsTab.tsx` and `LanguageAppRow.tsx`: the manifest line, the QA note and
+  read-only list, the copy of Remove, "Removed" and Reset (FR-002, FR-003, FR-006); `LanguageAppsTab.spec.tsx`.
+
+## Phase 3: Living documents
+
+- [ ] T005 UISPEC S9 (the Apps tab): the manifest line, the QA note, Reset, the copy; fragment `124-uispec.md`.
+- [ ] T006 DEVSPEC 12.4 and the mock paragraph; "Not built: a state hint" removed; fragment `124-devspec.md`.
+- [ ] T007 TESTSPEC: the counts of the touched spec files and the tests added and removed; fragment `124-testspec.md`.
+- [ ] T008 `CHANGELOG.md` under Unreleased and `test-plan.md`.
