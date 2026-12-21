@@ -57,7 +57,7 @@ pass on the task's tree.
 
 ## Phase 4: Living documents
 
-- [ ] T008 UISPEC: S14 (the badge), S19 (the note, the banner, Accept and Discard); fragment `120-uispec.md`.
+- [X] T008 UISPEC: S14 (the badge), S19 (the note, the banner, Accept and Discard); fragment `120-uispec.md`.
 - [ ] T009 TESTSPEC: the new and changed specs; fragment `120-testspec.md`.
 - [ ] T010 PRD: R-56 delivered by the web app; fragment `120-prd.md`. DEVSPEC: the client's new calls and the mock's
   draft rules; fragment `120-devspec.md`.

@@ -1,0 +1,1 @@
+- George Dzavashvili — S14 marks a content with an AI client's pending draft, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard, with drafts named in the version history (Git Issue 120).
