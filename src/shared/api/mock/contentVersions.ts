@@ -120,6 +120,7 @@ export function toContentSummary(rt: MockRuntime, app: AppRecord, content: AppCo
     referencesOutdated: servedOutdated,
     previousReleaseEdit,
     publicStatus: publicStatusOf(db, app, content),
+    drafts: [],
   }
 }
 
@@ -139,6 +140,9 @@ export function toVersionSummary(db: MockDb, app: AppRecord, version: ContentVer
     schemaOutdated: version.schemaRevision !== app.activeRevision,
     hasReferences: hasReferences(db, app.id, version),
     resolvedAt: version.resolvedAt,
+    draftStatus: null,
+    reviewedBy: null,
+    reviewedAt: null,
   }
 }
 

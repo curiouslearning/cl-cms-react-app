@@ -237,6 +237,22 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
   })
 
+  it('reads a content\'s pending drafts and a version\'s draft status, as none from an API without drafts (Git Issue 120)', () => {
+    expect(decode(dto.contentSummary, fx.contentWithDraftJson).drafts).toEqual([fx.draftContentVersionJson])
+    const { drafts: _drafts, ...older } = fx.contentSummaryJson
+    expect(decode(dto.contentSummary, older).drafts).toEqual([])
+    const accepted = { ...fx.contentVersionSummaryJson, source: 'accepted', draftStatus: 'accepted', reviewedBy: 'editor@curiouslearning.org', reviewedAt: fx.T }
+    expect(decode(dto.appContent, { ...fx.appContentJson, version: accepted }).version).toMatchObject({
+      source: 'accepted',
+      draftStatus: 'accepted',
+      reviewedBy: 'editor@curiouslearning.org',
+      reviewedAt: fx.T,
+    })
+    const { draftStatus: _s, reviewedBy: _b, reviewedAt: _a, ...olderVersion } = fx.contentVersionSummaryJson
+    expect(decode(dto.appContent, { ...fx.appContentJson, version: olderVersion }).version).toMatchObject({ draftStatus: null, reviewedBy: null, reviewedAt: null })
+    expect(() => decode(dto.appContent, { ...fx.appContentJson, version: { ...fx.contentVersionSummaryJson, draftStatus: 'maybe' } })).toThrow('$.version.draftStatus')
+  })
+
   it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
     expect(fx.appJson).not.toHaveProperty('schemaProblems')
     expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })

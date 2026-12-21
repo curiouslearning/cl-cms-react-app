@@ -4,6 +4,7 @@
  * because the builder edits it; unknown keys are dropped like everywhere else in the client.
  */
 import {
+  DRAFT_STATUSES,
   PICK_FROM,
   REFERENCE_KINDS,
   type ActivationReadiness,
@@ -13,6 +14,7 @@ import {
   type ContentVersionSummary,
   type Definition,
   type DefinitionNode,
+  type DraftContentVersion,
   type Field,
   type ImportResult,
   type JsonObject,
@@ -34,7 +36,7 @@ import {
   type ValidationIssue,
   type VersionSuggestion,
 } from '../types'
-import { array, boolean, DecodeError, isRecord, knownOr, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { array, boolean, DecodeError, isRecord, knownOr, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 
 /** A JSON object kept as it is (a compiled schema, a raw fragment). */
 export const jsonObject: Decoder<JsonObject> = (value, path) => {
@@ -266,6 +268,14 @@ export const validationIssue: Decoder<ValidationIssue> = (value, path) => {
   }
 }
 
+export const draftContentVersion: Decoder<DraftContentVersion> = object({
+  id: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  createdAt: string,
+  createdBy: string,
+})
+
 export const liveContentVersion: Decoder<LiveContentVersion> = object({
   id: string,
   schemaRevision: integer,
@@ -282,7 +292,7 @@ const versionSummaryFields = {
   contentId: string,
   schemaRevision: integer,
   schemaVersion: string,
-  source: knownOr(['editor', 're-resolve', 'adopted'], 'editor'),
+  source: knownOr(['editor', 're-resolve', 'adopted', 'accepted'], 'editor'),
   basedOnVersionId: nullable(string),
   createdAt: string,
   createdBy: string,
@@ -291,6 +301,10 @@ const versionSummaryFields = {
   schemaOutdated: boolean,
   hasReferences: boolean,
   resolvedAt: nullable(string),
+  // Git Issue 120; an API without drafts leaves them out.
+  draftStatus: withDefault(nullable(oneOf(DRAFT_STATUSES)), null),
+  reviewedBy: withDefault(nullable(string), null),
+  reviewedAt: withDefault(nullable(string), null),
 }
 
 export const contentVersionSummary: Decoder<ContentVersionSummary> = object(versionSummaryFields)

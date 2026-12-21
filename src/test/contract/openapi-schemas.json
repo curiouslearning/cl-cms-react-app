@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 23677c4",
+  "source": "cl-cms-express-api docs/openapi.yaml at 2edf0c3b",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -268,7 +268,8 @@
         "schemaOutdated",
         "referencesOutdated",
         "previousReleaseEdit",
-        "publicStatus"
+        "publicStatus",
+        "drafts"
       ],
       "properties": {
         "id": {
@@ -336,7 +337,44 @@
             "not-resolved",
             "missing-version"
           ],
-          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING`."
+          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING` (also for a content that has only drafts)."
+        },
+        "drafts": {
+          "type": "array",
+          "description": "Git Issue #120: the pending drafts, at most one per revision, by revision ascending: versions written with a bearer token that a person signed in with a session has not accepted or discarded yet. Never served.",
+          "items": {
+            "$ref": "#/components/schemas/DraftContentVersion"
+          }
+        }
+      }
+    },
+    "DraftContentVersion": {
+      "type": "object",
+      "required": [
+        "id",
+        "schemaRevision",
+        "schemaVersion",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The email of the token's owner."
         }
       }
     },
@@ -397,7 +435,10 @@
         "served",
         "schemaOutdated",
         "hasReferences",
-        "resolvedAt"
+        "resolvedAt",
+        "draftStatus",
+        "reviewedBy",
+        "reviewedAt"
       ],
       "properties": {
         "id": {
@@ -419,8 +460,10 @@
           "enum": [
             "editor",
             "re-resolve",
-            "adopted"
-          ]
+            "adopted",
+            "accepted"
+          ],
+          "description": "`accepted`: stored from an accepted draft (`basedOnVersionId` = the draft)."
         },
         "basedOnVersionId": {
           "type": [
@@ -438,7 +481,7 @@
         },
         "live": {
           "type": "boolean",
-          "description": "The newest for its schema version."
+          "description": "The newest non-draft version for its schema version."
         },
         "served": {
           "type": "boolean",
@@ -458,6 +501,34 @@
           ],
           "format": "date-time",
           "description": "Its createdAt when it has a snapshot."
+        },
+        "draftStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "pending",
+            "accepted",
+            "discarded",
+            "superseded",
+            null
+          ],
+          "description": "Git Issue #120: null for a version written with a session; a version written with a bearer token is a draft, `pending` until accepted or discarded, `superseded` when a newer draft for its revision replaced it. A draft is never live or served."
+        },
+        "reviewedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Who accepted or discarded the draft."
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
         }
       }
     },

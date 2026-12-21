@@ -9,7 +9,7 @@ import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 
-const SOURCES: Readonly<Record<ContentVersionSource, string>> = { editor: 'saved by an editor', 're-resolve': 're-resolved', adopted: 'adopted from the stored document' }
+const SOURCES: Readonly<Record<ContentVersionSource, string>> = { editor: 'saved by an editor', 're-resolve': 're-resolved', adopted: 'adopted from the stored document', accepted: 'accepted from a draft' }
 
 function versionName(v: Pick<ContentVersionSummary, 'schemaVersion' | 'schemaRevision'>): string {
   return `${v.schemaVersion} (revision ${String(v.schemaRevision)})`

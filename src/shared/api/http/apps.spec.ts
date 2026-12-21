@@ -43,6 +43,7 @@ const summary = {
   referencesOutdated: false,
   previousReleaseEdit: false,
   publicStatus: 'served',
+  drafts: [],
 }
 const content = { ...summary, data: fx.appContentJson.data, version: fx.contentVersionSummaryJson, resolvedAt: null, outdatedReferences: [] }
 

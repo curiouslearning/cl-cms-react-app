@@ -24,7 +24,7 @@ pass on the task's tree.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Decode drafts: `DraftStatus`, `DRAFT_STATUSES`, `DraftContentVersion`, `drafts` on `ContentSummary`,
+- [X] T001 Decode drafts: `DraftStatus`, `DRAFT_STATUSES`, `DraftContentVersion`, `drafts` on `ContentSummary`,
   `draftStatus`/`reviewedBy`/`reviewedAt` and the `accepted` source on `ContentVersionSummary` (with defaults for an
   older API); the contract snapshot refreshed from the API branch and the fixtures given the new fields; the mock's
   summaries carry the fields (no draft yet). Tests: `http/dto.spec.ts`, `http/apps.spec.ts`, `contractFixtures.spec.ts`.
