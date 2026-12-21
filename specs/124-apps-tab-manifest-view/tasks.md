@@ -38,4 +38,4 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
 - [X] T005 UISPEC S9 (the Apps tab): the manifest line, the QA note, Reset, the copy; fragment `124-uispec.md`.
 - [X] T006 DEVSPEC 12.4 and the mock paragraph; "Not built: a state hint" removed; fragment `124-devspec.md`.
 - [X] T007 TESTSPEC: the counts of the touched spec files and the tests added and removed; fragment `124-testspec.md`.
-- [ ] T008 `CHANGELOG.md` under Unreleased and `test-plan.md`.
+- [X] T008 `CHANGELOG.md` under Unreleased and `test-plan.md`.
