@@ -27,6 +27,7 @@ export function DraftReview({
   onView,
   onBack,
   onReviewed,
+  onReload,
 }: {
   readonly app: App
   readonly content: AppContent
@@ -34,11 +35,10 @@ export function DraftReview({
   readonly onView: (schemaRevision: number) => void
   /** Shown only when the content has a live version to go back to. */
   readonly onBack: () => void
-  /**
-   * After an accept (with the draft's revision, now live), a discard or "Reload" after a 409 (without): the page
-   * shows the live version again.
-   */
+  /** After an accept (with the draft's revision, now live) or a discard (without): the page shows the live version again. */
   readonly onReviewed: (schemaRevision?: number) => void
+  /** "Reload" after a 409: the page loads what is there now (for a proposed document, its newer draft). */
+  readonly onReload: () => void
 }) {
   const api = useApi()
   const confirm = useConfirm()
@@ -140,7 +140,7 @@ export function DraftReview({
           <Box role="alert" sx={{ display: 'grid', gap: 0.5 }}>
             <ErrorText>This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it.</ErrorText>
             <Row>
-              <Button variant="outline" size="sm" onClick={() => onReviewed()}>
+              <Button variant="outline" size="sm" onClick={onReload}>
                 Reload
               </Button>
             </Row>

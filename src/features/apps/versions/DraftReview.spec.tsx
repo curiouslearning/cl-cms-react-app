@@ -22,7 +22,7 @@ async function render({ draft = true, role = 'user' as Role, change, contentId =
   const app = await mock.api.apps.get(APP)
   const loaded = await mock.api.appContents.get(APP, contentId, draft ? { draft: true } : undefined)
   const content = change ? change(loaded) : loaded
-  const props = { onView: jest.fn(), onBack: jest.fn(), onReviewed: jest.fn() }
+  const props = { onView: jest.fn(), onBack: jest.fn(), onReviewed: jest.fn(), onReload: jest.fn() }
   const view = renderRoute(<DraftReview app={app} content={content} editable={role !== 'contributor'} {...props} />, { role, api: mock.api, controls: mock.controls })
   // The session loads first.
   await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
@@ -100,7 +100,7 @@ describe('DraftReview: an AI client’s draft, accepted or discarded by a signed
   })
 
   it('lists the problems of a refused accept (422) and offers "Reload" for a draft no longer waiting (409)', async () => {
-    const { mock, onReviewed } = await render()
+    const { mock, onReviewed, onReload } = await render()
     const accept = jest.spyOn(mock.api.appContents, 'acceptDraft')
     accept.mockRejectedValueOnce(new ApiError('Content does not match (1 problem)', 422, { code: 'CONTENT_INVALID', issues: [{ path: '/Levels', message: 'is required' }] }))
     await userEvent.click(screen.getByRole('button', { name: 'Accept draft' }))
@@ -110,7 +110,9 @@ describe('DraftReview: an AI client’s draft, accepted or discarded by a signed
     expect(await screen.findByText('This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it.')).toBeInTheDocument()
     expect(onReviewed).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }))
-    expect(onReviewed).toHaveBeenCalledWith()
+    // Its own callback (second review): the page loads the same address again, not a review's.
+    expect(onReload).toHaveBeenCalled()
+    expect(onReviewed).not.toHaveBeenCalled()
   })
 
   it('says why a proposed document can’t be accepted once a person’s document took its name, and to discard it (review)', async () => {

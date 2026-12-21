@@ -91,6 +91,8 @@ interface ContentFormProps {
   readonly onDiscardPrepared: (saved: boolean) => void
   /** Git Issue 120: after a draft is accepted (its revision) or discarded, shows the live version again. */
   readonly onDraftReviewed: (schemaRevision?: number) => void
+  /** "Reload" after a draft's review was refused with a 409 (second review of Git Issue 120). */
+  readonly onDraftReload: () => void
   /** After a draft's accept or discard (review): the banner is gone, so the content's title takes the focus. */
   readonly focusTitle: boolean
   /** Called once the title took the focus on a content that no longer shows the draft. */
@@ -141,6 +143,7 @@ function ContentForm({
   onCreateVersion,
   onDiscardPrepared,
   onDraftReviewed,
+  onDraftReload,
   focusTitle,
   onTitleFocused,
 }: ContentFormProps) {
@@ -312,6 +315,7 @@ function ContentForm({
           onView={(revision) => void navigate(draftPath(app.id, content.id, revision))}
           onBack={() => void navigate(contentPath(app.id, content.id))}
           onReviewed={onDraftReviewed}
+          onReload={onDraftReload}
         />
       ) : null}
       {content && targetRevision !== null && !prepared && !showsDraft ? (
@@ -514,6 +518,14 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
       setPreparing(versionFailureText(e) ?? errorMessage(e))
     }
   }
+  const draftReviewed = (revision?: number) => {
+    reviewed.current = true
+    // A discarded proposed document is gone: the app's page. On a draft's address, its revision's live version;
+    // otherwise the same address, loaded again.
+    if (data.content?.proposed && revision === undefined) void navigate(appPath(appId))
+    else if (draft && data.content) void navigate(contentPath(appId, data.content.id, revision))
+    else loaded.reload()
+  }
   return (
     <>
       {preparing ? <ErrorText>Couldn’t prepare the copy: {preparing}</ErrorText> : null}
@@ -536,13 +548,11 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
         }}
         focusTitle={reviewed.current}
         onTitleFocused={titleFocused}
-        onDraftReviewed={(revision) => {
-          reviewed.current = true
-          // A discarded proposed document is gone: the app's page. On a draft's address, its revision's live version;
-          // otherwise the same address, loaded again.
-          if (data.content?.proposed && revision === undefined) void navigate(appPath(appId))
-          else if (draft && data.content) void navigate(contentPath(appId, data.content.id, revision))
-          else loaded.reload()
+        onDraftReviewed={draftReviewed}
+        onDraftReload={() => {
+          // A proposed document has no live version: its draft address again, which shows a newer draft if there is one.
+          if (data.content?.proposed) loaded.reload()
+          else draftReviewed()
         }}
       />
     </>

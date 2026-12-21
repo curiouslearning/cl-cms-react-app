@@ -615,6 +615,21 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     await waitFor(async () => expect(await location()).toHaveTextContent(new RegExp(`^/apps/${APP}$`)))
   })
 
+  it('reloads a proposed document’s address after a 409, showing the newer draft that replaced the one shown (second review)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`, 'user', mock)
+    expect(await ready()).toHaveValue('Feed the Monster (proposed by AI)')
+    // Meanwhile the AI client wrote a newer draft of it, which supersedes the one shown.
+    const shown = mock.controls.db.contentDrafts.find((d) => d.id === PREVIEW_SEED_IDS.proposedDraft)
+    if (!shown) throw new Error('The seed changed')
+    shown.status = 'superseded'
+    mock.controls.db.contentDrafts.push({ ...shown, id: '80000000-0000-4000-8000-0000000009e1', status: 'pending', data: { ...shown.data, title: 'Newer idea' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Accept draft' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload' }))
+    await waitFor(async () => expect(await ready()).toHaveValue('Newer idea'))
+    expect(screen.getByRole('region', { name: 'Draft, not live' })).toBeInTheDocument()
+  })
+
   it('moves focus to the content’s title after an accept or a discard, and back to "Discard draft" after Cancel (review)', async () => {
     render(`${WAITING}?schemaRevision=1&draft=true`)
     await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))

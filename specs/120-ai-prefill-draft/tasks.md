@@ -93,3 +93,6 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   the API's 409 `CONFLICT` and changes nothing, and the draft banner says plainly why (another document in this
   language now has the name; discard this proposal) instead of "no longer waiting". Tests:
   `mock/contentVersions.spec.ts`, `versions/DraftReview.spec.tsx`.
+- [X] T023 [L2] "Reload" after a 409 has its own callback: on a proposed document the page loads its draft address
+  again and shows the newer draft, instead of opening the app's page as after a discard; on a content it shows the
+  live version as before. Tests: `versions/DraftReview.spec.tsx`, `components/ContentFormPage.spec.tsx`.
