@@ -1,0 +1,1 @@
+- George Dzavashvili — Schema from an uploaded game (Git Issue #119): S16 adds the "Proposed schema" note (open, save then dismiss, dismiss with its confirmation, failures) and AC5, and the upload page says what became of an engine ZIP's content-schema.json.

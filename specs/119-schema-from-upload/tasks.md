@@ -39,7 +39,7 @@ pass on the task's tree.
 
 ## Phase 4: Documents
 
-- [ ] T005 `docs/specs/UISPEC.md`: S16 (proposal note) and the upload section (schema note); fragment
+- [X] T005 `docs/specs/UISPEC.md`: S16 (proposal note) and the upload section (schema note); fragment
   `docs/specs/changes/119-uispec.md`.
 - [ ] T006 `docs/specs/DEVSPEC.md`: 16 (schema notice), 20.2 (proposal), 27 (mock); fragment `119-devspec.md`.
 - [ ] T007 `docs/specs/TESTSPEC.md`: the counts of the touched spec files; fragment `119-testspec.md`.

@@ -753,6 +753,7 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 |---|---|
 | No schema | Note "This app has no schema yet: build its first version here, or import a JSON Schema." "Its first saved version becomes active." and "Import a JSON Schema" |
 | Needs import | "This app needs an import: its stored schema could not become a version." with problems and "Import a JSON Schema" |
+| Proposed by an upload | Note "Proposed schema" (Git Issue #119): "A game upload proposed a schema: version <v>, uploaded by <email> on <date>." and "Open it to review it in the builder, then save it as a version, or dismiss it." with "Open the proposal" and "Dismiss"; once opened, "It is open in the builder: saving a version dismisses it." and only "Dismiss". Failures in the note: "Couldn't dismiss the proposal: <reason>", "The version was saved, but the proposal could not be dismissed: <reason>" |
 | Checking | "Checking…" after an edit until the server check answers |
 | Checked | "Checked: <n> errors, <m> warnings. Fix the errors before saving." or "Checked: No problems. Ready to save." |
 | Check failed | The failure with "Retry" |
@@ -762,13 +763,15 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 
 Confirmations: leaving with the "Back to app" link after edits ("Discard your changes?", "Your edits to the schema are not saved.",
 "Discard"; the sidebar, navigation drawer and browser Back ask the same way (§7.3), the breadcrumb has no links, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
-revision <n>?", "Your edits are discarded.", "Load").
+revision <n>?", "Your edits are discarded.", "Load"), dismissing a proposal ("Dismiss the proposed schema?", "The game upload's
+schema is dropped; the upload itself stays.", "Dismiss").
 
 **Import dialog** (`builder/ImportDialog.tsx`): title "Import a JSON Schema", "The schema is converted into the
 builder's fields. Nothing is saved until you save a version." Radio "Upload a file" or "Fetch once from the app URL";
 file field "JSON Schema file" ("No file chosen yet.", "Chosen: <name>", "The file isn't valid JSON: …", "The schema
 must be a JSON object."); button "Import" ("Importing…"). Afterwards: "Imported from <url> (or the file). Review it,
-then save a version."
+then save a version." Opening a proposal says "Opened the proposal from the game upload. Review it, then save a
+version." and keeps its version; saving it sends it as an upload import and then dismisses the proposal.
 
 - AC1. Given an app with versions, when the builder opens, then the latest version's definition shows as a tree and
   the start line names its revision.
@@ -776,6 +779,8 @@ then save a version."
 - AC3. Given `?import=1`, when the page opens, then the Import dialog is open.
 - AC4. Given a reference field, when its editor shows, then "Can point at" offers Grapheme, Word, Sound, Syllable and
   Sentence, and ticking Sentence alone makes the field point at sentences only.
+- AC5. Given an app with a schema proposal, when the builder opens, then the "Proposed schema" note names it; when it
+  is opened and saved, then the save is an upload import and the note goes (Git Issue #119).
 
 ### S17. Schema versions (`src/features/apps/components/SchemaVersionsPage.tsx`, `versions/ActivationHistory.tsx`)
 
@@ -989,6 +994,10 @@ forms"), five cards in order:
   engine's settings are managed by editors; your upload adds a new version."
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
+- When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for
+  its app ("Open the proposal", to the app's schema builder), matched a revision ("Schema versions"), was not kept
+  because no schema app is linked to the engine, or was not used (an alert with the reason). Wording in
+  `uploadRules.ts` (`schemaOutcome`).
 
 - AC1. Given no ZIP chosen, when an upload button is pressed, then "Choose a ZIP" shows and nothing is sent.
 - AC2. Given a language pack without an icon, or with one over 2 MB, when uploading, then the matching message shows
