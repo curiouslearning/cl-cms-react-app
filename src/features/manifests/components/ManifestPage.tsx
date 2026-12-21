@@ -18,7 +18,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { stateLabel } from '../model/manifestStates'
+import { moveBackConfirm, promoteConfirm, stateLabel, stateRefusal, type StateRefusal } from '../model/manifestStates'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
@@ -30,6 +30,9 @@ import { PinSelect } from './PinSelect'
 
 const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
 const BUSY = 'Another change is still being saved. Try again when it is done.'
+/** Git Issue 122: a promote or move back found the manifest in another state than the page showed. */
+const STATE_CHANGED = 'Someone else changed the state of this manifest. It was loaded again, so check it and try again.'
+const STALE: Readonly<Record<string, string>> = { MANIFEST_CHANGED: CHANGED, MANIFEST_NOT_IN_DEVELOPMENT: STATE_CHANGED, MANIFEST_NOT_IN_QA: STATE_CHANGED }
 
 /** What a write came to: done, or refused with the reason; `changed` when the manifest was read again (`MANIFEST_CHANGED`, 404). */
 type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
@@ -175,7 +178,14 @@ function ManifestView({
     what: string,
     done: string,
     run: (expectedVersion: number) => Promise<GameManifest | void>,
-    { inForm = false }: { readonly inForm?: boolean } = {},
+    {
+      inForm = false,
+      refused,
+    }: {
+      readonly inForm?: boolean
+      /** Shows any other refusal itself, instead of the toast (Git Issue 122: promote and move back, in the panel). */
+      readonly refused?: (error: unknown) => void
+    } = {},
   ): Promise<Written> => {
     if (running.current) return { ok: false, changed: false, reason: BUSY }
     running.current = true
@@ -184,14 +194,16 @@ function ManifestView({
       const answer = await run(manifest.version)
       // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
       if (answer) onChanged(answer)
+      setRefusal(null)
       toast.show(done)
       return { ok: true }
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'MANIFEST_CHANGED') {
-        toast.show(CHANGED, 'error')
+      const stale = error instanceof ApiError && error.code !== null ? STALE[error.code] : undefined
+      if (stale !== undefined) {
+        toast.show(stale, 'error')
         // The versions to pin may have changed too. Busy until the new copies are in, so no change is made against the old one.
         await Promise.all([reload(), versions.reload()])
-        return { ok: false, changed: true, reason: CHANGED }
+        return { ok: false, changed: true, reason: stale }
       }
       if (isNotFound(error)) {
         // Someone deleted the manifest (or the game): read it again, which shows "doesn't exist" or what is left, and the list.
@@ -204,12 +216,40 @@ function ManifestView({
         error instanceof ApiError && error.code === 'PACK_NOT_READY'
           ? `Couldn't ${what}: that version's files are not stored yet. Nothing was changed.`
           : `Couldn't ${what}: ${errorMessage(error)}`
-      if (!inForm) toast.show(reason, 'error')
+      if (refused) refused(error)
+      else if (!inForm) toast.show(reason, 'error')
       return { ok: false, changed: false, reason }
     } finally {
       running.current = false
       setBusy(false)
     }
+  }
+
+  // Git Issue 122: a refused promote or move back, shown in the panel until the next change.
+  const [refusal, setRefusal] = useState<StateRefusal | null>(null)
+  // After a promote or move back the button used is gone: focus goes to the other one once the answer renders.
+  const stateActionsRef = useRef<HTMLElement>(null)
+  const focusAfterState = useRef<'promote' | 'move-back' | null>(null)
+  useEffect(() => {
+    const target = focusAfterState.current
+    if (!target || !stateActionsRef.current) return
+    focusAfterState.current = null
+    stateActionsRef.current.querySelector<HTMLButtonElement>(`button[data-state-action="${target}"]`)?.focus()
+  }, [manifest])
+  const changeState = async (action: 'promote' | 'move-back') => {
+    if (running.current) return
+    const promoting = action === 'promote'
+    if (!(await confirm(promoting ? promoteConfirm(manifest, language) : moveBackConfirm(manifest, language)))) return
+    setRefusal(null)
+    // Set before the write, so the render of its answer finds it.
+    focusAfterState.current = promoting ? 'move-back' : 'promote'
+    const written = await write(
+      promoting ? 'promote it to QA' : 'move it back',
+      promoting ? 'Promoted to QA' : 'Moved back to Development',
+      (expectedVersion) => (promoting ? api.gameManifests.promote(manifest.id, expectedVersion) : api.gameManifests.demote(manifest.id, expectedVersion)),
+      { refused: (error) => setRefusal(stateRefusal(action, error, manifest.entries)) },
+    )
+    if (!written.ok) focusAfterState.current = null
   }
 
   const movePin = async (entry: GameManifestEntry, part: ManifestPart, item: InventoryItem) => {
@@ -402,6 +442,20 @@ function ManifestView({
       actions={
         editable ? (
           <>
+            {/* Git Issue 122: Development → QA and back; Production is reached and kept by Publish only. */}
+            {manifest.state === 'production' ? null : (
+              <Box ref={stateActionsRef} sx={{ display: 'contents' }}>
+                {manifest.state === 'development' ? (
+                  <Button size="sm" data-state-action="promote" aria-disabled={busy || undefined} onClick={() => void changeState('promote')}>
+                    Promote to QA
+                  </Button>
+                ) : (
+                  <Button size="sm" data-state-action="move-back" aria-disabled={busy || undefined} onClick={() => void changeState('move-back')}>
+                    Move back to Development
+                  </Button>
+                )}
+              </Box>
+            )}
             <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
               Edit name and description
             </Button>
@@ -422,6 +476,24 @@ function ManifestView({
         </>
       ) : null}
       <Box sx={{ display: 'grid', gap: 1.5 }}>
+        {refusal ? (
+          <Notice tone="error" role="alert">
+            {refusal.text}
+            {refusal.games.length > 0 ? (
+              <Box component="ul" aria-label="Games that fail their asset check" sx={{ my: 0.5, pl: 2.5 }}>
+                {refusal.games.map((game) => (
+                  <li key={game}>{game}</li>
+                ))}
+              </Box>
+            ) : null}
+            {refusal.assetsLink ? (
+              <>
+                {' '}
+                <RouterLink to={`/inventory/requirements/language-assets?language=${encodeURIComponent(manifest.langCode)}`}>See the language assets</RouterLink>
+              </>
+            ) : null}
+          </Notice>
+        ) : null}
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}
         <Notice tone="info" role="note">
           {manifest.purpose === 'language' ? (

@@ -1,6 +1,6 @@
-import { GAME_MANIFEST_STATES } from '@/shared/api'
+import { ApiError, GAME_MANIFEST_STATES } from '@/shared/api'
 
-import { stateLabel } from './manifestStates'
+import { moveBackConfirm, promoteConfirm, stateLabel, stateRefusal } from './manifestStates'
 
 describe('manifest states in words (Git Issue 122)', () => {
   it('names every state with its tone', () => {
@@ -9,5 +9,54 @@ describe('manifest states in words (Git Issue 122)', () => {
       ['QA', 'amber'],
       ['Production', 'green'],
     ])
+  })
+})
+
+describe('promote and move back in words (Git Issue 122)', () => {
+  const language = { name: 'Swahili', purpose: 'language' } as const
+  const study = { name: 'Grade 1', purpose: 'study' } as const
+
+  it('says what promoting does: the cross-check, no change in QA, QA builds, and Publish for a language manifest only', () => {
+    expect(promoteConfirm(language, 'Swahili')).toEqual({
+      title: 'Promote Swahili to QA?',
+      description:
+        "Its games that ship must pass their asset check. In QA it can't be changed, and QA builds of the parent app get it. The next Publish ships it to Swahili's apps and makes it Production.",
+      confirmLabel: 'Promote to QA',
+    })
+    expect(promoteConfirm(study, 'Swahili').description).toMatch(/get it\. It is not published\.$/)
+  })
+
+  it('says what moving back does', () => {
+    expect(moveBackConfirm(language, 'Swahili')).toEqual({
+      title: 'Move Swahili back to Development?',
+      description: 'It can be changed again, and QA builds no longer get it. The next Publish skips Swahili until it is promoted again.',
+      confirmLabel: 'Move back',
+    })
+    expect(moveBackConfirm(study, 'Swahili').description).toBe('It can be changed again, and QA builds no longer get it.')
+  })
+
+  const entries = [{ appKey: 'wg', title: 'Word Garden' }]
+  const refusedWith = (code: string, details?: unknown) => new ApiError('Refused by the API.', 409, { code, details })
+
+  it('lists the games the cross-check refused, by title, with what is wrong and the API message', () => {
+    const games = [
+      { appKey: 'wg', status: 'blocking', message: null },
+      { appKey: 'gone', status: 'check-failed', message: 'No list.' },
+    ]
+    expect(stateRefusal('promote', refusedWith('CROSS_CHECK_FAILED', { games }), entries)).toEqual({
+      text: "Couldn't promote it to QA: these games that ship fail their asset check. Add the library assets they need, or switch them off, then try again.",
+      games: ['Word Garden: short of library assets', "gone: its asset check couldn't run (No list.)"],
+      assetsLink: true,
+    })
+    expect(stateRefusal('promote', refusedWith('CROSS_CHECK_FAILED'), entries)).toMatchObject({ text: expect.stringContaining('fail their asset check') as unknown, games: [] })
+  })
+
+  it('says when no game ships, and gives the reason of any other refusal', () => {
+    expect(stateRefusal('promote', new ApiError('x', 422, { code: 'NOTHING_TO_PROMOTE' }), entries)).toEqual({
+      text: "Couldn't promote it to QA: no game of this manifest ships. Switch on a game that has no problems, then try again.",
+      games: [],
+      assetsLink: false,
+    })
+    expect(stateRefusal('move-back', new ApiError('The QA location is down.', 503), entries)).toEqual({ text: "Couldn't move it back: The QA location is down.", games: [], assetsLink: false })
   })
 })

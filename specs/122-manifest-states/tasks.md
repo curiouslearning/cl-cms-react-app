@@ -44,7 +44,7 @@ pass on the task's tree.
 
 ## Phase 3: User Story 2 - Promote and move back (P1)
 
-- [ ] T005 [US2] "Promote to QA" and "Move back to Development" for editors, each confirmed; success shows the
+- [X] T005 [US2] "Promote to QA" and "Move back to Development" for editors, each confirmed; success shows the
   manifest, reads the list, toasts and moves focus to the other action; refusals in the panel (the cross-check list,
   nothing to promote, any other); stale-state refusals read again; axe with each confirmation open. Tests:
   `model/manifestStates.spec.ts`, `ManifestPage.spec.tsx`.

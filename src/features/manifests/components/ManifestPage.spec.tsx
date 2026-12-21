@@ -847,3 +847,100 @@ describe('ManifestPage: language library assets delivered (Git Issue 116, US4)',
     expect(await card().findByText('Letters')).toBeInTheDocument()
   })
 })
+
+describe('ManifestPage: promote and move back (Git Issue 122, US2)', () => {
+  const FTM_RULES = { note: '', rules: [{ key: 'letters', label: 'Letters', assetType: 'grapheme' as const, filter: {}, minCount: 3, allMustPass: false, validations: [] }], baseRevision: null }
+
+  /** A study manifest of English in Development, with Feed The Monster in it unless `empty`. */
+  async function renderStudy({ role = 'user', change = (m) => m, empty = false, shortOfAssets = false }: { readonly role?: Role; readonly change?: (mock: Mock) => Mock; readonly empty?: boolean; readonly shortOfAssets?: boolean } = {}) {
+    const base = createMockApi({ signedInAs: 'admin' })
+    const study = await base.api.gameManifests.create({ purpose: 'study', langCode: 'en', name: 'Grade 1 study' })
+    if (!empty) await base.api.gameManifests.addEntry(study.id, 'feed-the-monster', 1)
+    if (shortOfAssets) await base.api.requirements.save({ engineSlug: 'feed-the-monster', coreSlug: null }, FTM_RULES)
+    base.controls.signInAs(role)
+    const view = renderSection(routes, { url: `/manifests/${study.id}`, role, mock: change(base) })
+    await loaded('Grade 1 study')
+    return { ...view, study }
+  }
+
+  const header = () => panelOf('Grade 1 study').getByRole('heading', { level: 2, name: 'Grade 1 study' }).parentElement
+
+  it('promotes after a confirmation that says what happens, then moves it back; the header and the list follow, and focus moves to the other action', async () => {
+    await renderStudy()
+    expect(header()).toHaveTextContent(/Development$/)
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    const promote = await screen.findByRole('alertdialog', { name: 'Promote Grade 1 study to QA?' })
+    expect(promote).toHaveTextContent('Its games that ship must pass their asset check.')
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click(within(promote).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByText('Promoted to QA')).toBeInTheDocument()
+    await waitFor(() => expect(header()).toHaveTextContent(/QA$/))
+    await waitFor(() => expect(panelOf('Grade 1 study').getByRole('button', { name: 'Move back to Development' })).toHaveFocus())
+    expect(await listLink(/^Grade 1 study/)).toHaveTextContent(/^Grade 1 studyQA/)
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Move back to Development' }))
+    const back = await screen.findByRole('alertdialog', { name: 'Move Grade 1 study back to Development?' })
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click(within(back).getByRole('button', { name: 'Move back' }))
+    expect(await screen.findByText('Moved back to Development')).toBeInTheDocument()
+    await waitFor(() => expect(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' })).toHaveFocus())
+    expect(header()).toHaveTextContent(/Development$/)
+  })
+
+  it('sends nothing when the person cancels', async () => {
+    const promote = jest.fn()
+    await renderStudy({ change: (m) => ({ ...m, api: { ...m.api, gameManifests: { ...m.api.gameManifests, promote } } }) })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(promote).not.toHaveBeenCalled()
+  })
+
+  it('offers neither on a manifest in Production, nor to contributors', async () => {
+    await renderEnglish('user')
+    expect(panelOf('English').queryByRole('button', { name: /Promote to QA|Move back/ })).not.toBeInTheDocument()
+    await renderStudy({ role: 'contributor' })
+    expect(panelOf('Grade 1 study').queryByRole('button', { name: /Promote to QA|Move back/ })).not.toBeInTheDocument()
+  })
+
+  it('lists the games the cross-check refused, with a link to the language assets, and stays in Development', async () => {
+    await renderStudy({ shortOfAssets: true })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Couldn't promote it to QA: these games that ship fail their asset check.")
+    expect(within(alert).getByRole('list', { name: 'Games that fail their asset check' })).toHaveTextContent('Feed The Monster: short of library assets')
+    expect(within(alert).getByRole('link', { name: 'See the language assets' })).toHaveAttribute('href', '/inventory/requirements/language-assets?language=en')
+    expect(header()).toHaveTextContent(/Development$/)
+  })
+
+  it('says when no game ships', async () => {
+    await renderStudy({ empty: true })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't promote it to QA: no game of this manifest ships.")
+  })
+
+  it('reads the manifest again when its state changed meanwhile', async () => {
+    let reads = 0
+    await renderStudy({
+      change: (m) => ({
+        ...m,
+        api: {
+          ...m.api,
+          gameManifests: {
+            ...m.api.gameManifests,
+            get: (id) => {
+              reads += 1
+              return m.api.gameManifests.get(id)
+            },
+            promote: () => Promise.reject(new ApiError('Only a manifest in development can be promoted', 409, { code: 'MANIFEST_NOT_IN_DEVELOPMENT', details: { state: 'qa' } })),
+          },
+        },
+      }),
+    })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByText('Someone else changed the state of this manifest. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+})
