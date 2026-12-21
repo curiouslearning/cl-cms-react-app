@@ -1,0 +1,1 @@
+- George Dzavashvili — Manifest states (Git Issue #122, F13): section 7.4's states (chips, Promote to QA and Move back to Development, refusals, the QA lock, the Publish note per state), the client's promote and demote and the decoded state, the mock's states, seed, refusals and Publish rule, and the contract snapshot from the API's pull request #156.

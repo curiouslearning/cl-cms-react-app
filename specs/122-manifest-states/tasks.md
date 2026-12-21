@@ -58,7 +58,7 @@ pass on the task's tree.
 
 - [X] T007 UISPEC: S36 and S37 (the chips, the actions, the refusals, QA locked, the notes), S27 (the drop reason);
   fragment `docs/specs/changes/122-uispec.md`.
-- [ ] T008 DEVSPEC: section 7.4 (state, promote, demote, the mock) and the API client and mock sections; fragment
+- [X] T008 DEVSPEC: section 7.4 (state, promote, demote, the mock) and the API client and mock sections; fragment
   `docs/specs/changes/122-devspec.md`.
 - [ ] T009 TESTSPEC: the per-section rows and counts of the specs this branch changed; fragment
   `docs/specs/changes/122-testspec.md`.
