@@ -92,20 +92,22 @@ describe('the requirements note after an engine or book upload (CLT-129)', () =>
 
 describe('the schema note after an engine upload (Git Issue 119)', () => {
   it('says nothing when the ZIP has no schema file, or for a book or language pack', () => {
-    expect(schemaOutcome({ outcome: 'none' })).toBeNull()
-    expect(schemaOutcome(null)).toBeNull()
+    expect(schemaOutcome({ outcome: 'none' }, true)).toBeNull()
+    expect(schemaOutcome(null, true)).toBeNull()
   })
 
-  it('says a proposed schema waits for an admin, linking to its app’s builder', () => {
-    expect(schemaOutcome({ outcome: 'proposed', appId: 'ftm app' })).toEqual({
+  it('says a proposed schema waits for an admin, linking to its app’s builder for admins only', () => {
+    const text = "The ZIP's content-schema.json was kept as a proposed schema for its app. It isn't saved until an admin saves it as a version."
+    expect(schemaOutcome({ outcome: 'proposed', appId: 'ftm app' }, true)).toEqual({
       tone: 'info',
-      text: "The ZIP's content-schema.json was kept as a proposed schema for its app. It isn't saved until an admin saves it as a version.",
+      text,
       link: { to: '/apps/ftm%20app/schema', label: 'Open the proposal' },
     })
+    expect(schemaOutcome({ outcome: 'proposed', appId: 'ftm app' }, false)).toEqual({ tone: 'info', text, link: null })
   })
 
   it('names the revision a matching file equals, linking to the versions', () => {
-    expect(schemaOutcome({ outcome: 'unchanged', appId: 'ftm', revision: 2 })).toEqual({
+    expect(schemaOutcome({ outcome: 'unchanged', appId: 'ftm', revision: 2 }, false)).toEqual({
       tone: 'info',
       text: "The ZIP's content-schema.json matches revision 2 of its app's schema, so nothing was kept.",
       link: { to: '/apps/ftm/schema/versions', label: 'Schema versions' },
@@ -113,7 +115,7 @@ describe('the schema note after an engine upload (Git Issue 119)', () => {
   })
 
   it('says a file for an engine without a schema app was not kept', () => {
-    expect(schemaOutcome({ outcome: 'unlinked' })).toEqual({
+    expect(schemaOutcome({ outcome: 'unlinked' }, true)).toEqual({
       tone: 'info',
       text: "The ZIP's content-schema.json was not kept: no schema app is linked to this engine. Link the engine to an app first.",
       link: null,
@@ -121,12 +123,12 @@ describe('the schema note after an engine upload (Git Issue 119)', () => {
   })
 
   it('says why a file was not used or not kept', () => {
-    expect(schemaOutcome({ outcome: 'invalid', message: 'content-schema.json: is not JSON' })).toEqual({
+    expect(schemaOutcome({ outcome: 'invalid', message: 'content-schema.json: is not JSON' }, true)).toEqual({
       tone: 'error',
       text: "The ZIP's content-schema.json was not used: content-schema.json: is not JSON",
       link: null,
     })
-    expect(schemaOutcome({ outcome: 'error', message: 'connection lost' })).toEqual({
+    expect(schemaOutcome({ outcome: 'error', message: 'connection lost' }, true)).toEqual({
       tone: 'error',
       text: "The ZIP's content-schema.json could not be kept: connection lost",
       link: null,

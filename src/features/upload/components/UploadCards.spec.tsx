@@ -278,7 +278,7 @@ describe("upload forms: the ZIP's requirements file (CLT-129)", () => {
 })
 
 describe("upload forms: the engine ZIP's schema file (Git Issue 119)", () => {
-  it('keeps a note that the schema was proposed, linking to the app’s builder, until the next upload', async () => {
+  it('keeps a note that the schema was proposed, without the builder link for a non-admin, until the next upload', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const uploadEngine = jest.fn(
       async (u: EngineUpload): Promise<PackageUploadResult> => ({
@@ -292,7 +292,8 @@ describe("upload forms: the engine ZIP's schema file (Git Issue 119)", () => {
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
     expect(await engine.findByText(/kept as a proposed schema for its app/)).toBeInTheDocument()
-    expect(engine.getByRole('link', { name: 'Open the proposal' })).toHaveAttribute('href', '/apps/ftm/schema')
+    // Only an admin can open the builder, so only an admin gets the link.
+    expect(engine.queryByRole('link', { name: 'Open the proposal' })).toBeNull()
   })
 
   it('says why a schema file was not used', async () => {

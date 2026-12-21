@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { isAdmin, useCurrentUser } from '@/features/auth'
 import {
   errorMessage,
   ORIENTATIONS,
@@ -141,7 +142,8 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
 
 /** Git Issue 119: what an engine upload did with its ZIP's content-schema.json; kept until the next upload. */
 function SchemaNote({ notice }: { readonly notice: SchemaUploadNotice | null }) {
-  const outcome = schemaOutcome(notice)
+  const user = useCurrentUser()
+  const outcome = schemaOutcome(notice, isAdmin(user.role))
   if (outcome === null) return null
   return (
     <Notice tone={outcome.tone} role={outcome.tone === 'error' ? 'alert' : 'note'}>

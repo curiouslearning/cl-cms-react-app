@@ -54,7 +54,10 @@ pass on the task's tree.
   the API branch (`bfa8d42d`). Tests: `http/schemas.spec.ts`, `createHttpApi.spec.ts`, mock `schemas.spec.ts`,
   `schemaErrors.spec.ts`, `SchemaBuilderPage.spec.tsx`. DEVSPEC 20.2 and 27, UISPEC S16, TESTSPEC 13, 14 and 25, with
   their fragments.
+- [X] T010 Fix T003 (review, low): the upload's schema note links to the builder ("Open the proposal") for admins
+  only; its text stays the same for every role (`schemaOutcome(notice, admin)`). Tests: `uploadRules.spec.ts` (both
+  roles), `UploadCards.spec.tsx` (a non-admin sees no link). DEVSPEC 16 and UISPEC (upload page), with their fragments.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 (one agent, shared files).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 (one agent, shared files).

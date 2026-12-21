@@ -116,9 +116,10 @@ const appSchemaLink = (appId: string): string => `/apps/${encodeURIComponent(app
 
 /**
  * Git Issue 119: what an engine upload did with its ZIP's content-schema.json; null when there's nothing to say (no
- * such file, or a book or language pack). A proposal is never saved by the upload: an admin saves it.
+ * such file, or a book or language pack). A proposal is never saved by the upload: an admin saves it, so only an
+ * `admin` gets the link to the builder; the text is the same for everyone.
  */
-export function schemaOutcome(notice: SchemaUploadNotice | null): SchemaOutcome | null {
+export function schemaOutcome(notice: SchemaUploadNotice | null, admin: boolean): SchemaOutcome | null {
   if (notice === null) return null
   const file = "The ZIP's content-schema.json"
   switch (notice.outcome) {
@@ -128,7 +129,7 @@ export function schemaOutcome(notice: SchemaUploadNotice | null): SchemaOutcome 
       return {
         tone: 'info',
         text: `${file} was kept as a proposed schema for its app. It isn't saved until an admin saves it as a version.`,
-        link: { to: appSchemaLink(notice.appId), label: 'Open the proposal' },
+        link: admin ? { to: appSchemaLink(notice.appId), label: 'Open the proposal' } : null,
       }
     case 'unchanged':
       return {

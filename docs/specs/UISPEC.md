@@ -995,7 +995,7 @@ forms"), five cards in order:
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
 - When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for
-  its app ("Open the proposal", to the app's schema builder), matched a revision ("Schema versions"), was not kept
+  its app ("Open the proposal", to the app's schema builder, for admins only; the text is the same for every role), matched a revision ("Schema versions"), was not kept
   because no schema app is linked to the engine, or was not used (an alert with the reason). Wording in
   `uploadRules.ts` (`schemaOutcome`).
 

@@ -720,8 +720,8 @@ library.
 - **Schema notice** (R-18, R-23; Git Issue #119): an engine upload's answer may report what happened to the ZIP's
   `content-schema.json` (`schema`: `none`, `proposed` with `appId`, `unchanged` with `appId` and `revision`,
   `unlinked`, `invalid` or `error` with `message`; absent or `null` reads as null). The engine card shows it until
-  the next upload (`schemaOutcome` in `model/uploadRules.ts`), linking a proposal to the app's schema builder and a
-  match to its schema versions, by path.
+  the next upload (`schemaOutcome` in `model/uploadRules.ts`), linking a proposal to the app's schema builder (for
+  admins only, who alone can open it) and a match to its schema versions, by path.
 - Upload size limits are the server's (API DEVSPEC); the client checks only the icon size.
 
 ## 17. Inventory: content versions (R-17, R-19, R-20)
