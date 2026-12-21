@@ -1,153 +1,174 @@
 import type { LanguageAppsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import type { AppProblem, ChosenPack, LanguageApp, LanguageAppList } from '../types'
-import { findCore, findEngine, findLanguage, languageManifestState, type ItemRecord, type LanguageAppOverrideRecord, type MockDb } from './db'
+import type { AppProblem, ChosenPack, ItemKind, LanguageApp, LanguageAppList } from '../types'
+import { findEngine, findLanguage, languageManifestState, type GameManifestEntryRecord, type GameManifestRecord, type MockDb } from './db'
+import { automaticLanguageApps, defaultTitleOf, ensureLanguageManifests } from './gameManifests'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
-const appKeyOf = (engineSlug: string, bookSlug: string | null) => (bookSlug === null ? engineSlug : `${engineSlug}:${bookSlug}`)
-
-/** The newest version of each lineage stands in for the API's `pickLiveVersion` (the mock has no pack readiness). */
-const newest = (items: readonly ItemRecord[]): ItemRecord | undefined =>
-  items.reduce<ItemRecord | undefined>((best, i) => (best === undefined || i.version > best.version ? i : best), undefined)
-
-const chosen = (item: ItemRecord): ChosenPack => ({ kind: item.kind, id: item.id, version: item.version, size: item.size })
-
-/** List order (the API's spec 029 FR-008): saved orders first, ascending; then title; then app key. */
-const byListOrder = (a: LanguageApp, b: LanguageApp): number => {
-  if (a.order !== null && b.order === null) return -1
-  if (a.order === null && b.order !== null) return 1
-  if (a.order !== null && b.order !== null && a.order !== b.order) return a.order - b.order
-  const byTitle = a.title.localeCompare(b.title, 'en')
-  if (byTitle !== 0) return byTitle
-  return a.appKey < b.appKey ? -1 : a.appKey > b.appKey ? 1 : 0
+/** One game of the language manifest as the API's `assembleManifestApps` describes it: its pinned packs, at its position. */
+function manifestApp(db: MockDb, langCode: string, entry: GameManifestEntryRecord, position: number): LanguageApp {
+  const pinned = (kind: ItemKind) => {
+    const id = entry.pins[kind]
+    return id === null ? undefined : db.items.find((i) => i.id === id)
+  }
+  const [engineItem, coreItem, langItem] = [pinned('engine'), pinned('core'), pinned('lang')]
+  const problems: AppProblem[] = []
+  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
+  else if (engineItem === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
+  if (entry.book !== null && coreItem === undefined) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
+  // The API's `pinned-version-missing`, as the HTTP client reads a code it does not know.
+  for (const kind of ['engine', 'core', 'lang'] as const) {
+    if (entry.pins[kind] !== null && pinned(kind) === undefined) problems.push({ code: 'other', unknownCode: 'pinned-version-missing' })
+  }
+  if (langItem && !langItem.hasIcon) problems.push({ code: 'missing-icon', pack: { id: langItem.id, kind: langItem.kind, version: langItem.version } })
+  const defaultTitle = defaultTitleOf(db, entry.engine, entry.book)
+  const state = entry.enabled ? 'on' : 'off'
+  return {
+    appKey: entry.appKey,
+    appId: `${entry.appKey}::${langCode}`,
+    engineSlug: entry.engine,
+    bookSlug: entry.book,
+    state,
+    title: entry.title ?? defaultTitle,
+    defaultTitle,
+    isDefaultTitle: entry.title === null,
+    order: position,
+    packs: [engineItem, coreItem, langItem].flatMap((i): ChosenPack[] => (i ? [{ kind: i.kind, id: i.id, version: i.version, size: i.size }] : [])),
+    hasIcon: langItem?.hasIcon ?? false,
+    problems,
+    visible: state === 'on' && problems.length === 0,
+  }
 }
 
-/** The language's apps, built as the API builds them: one app per lang pack lineage, with its packs and problems. */
-export function buildLanguageApps(db: MockDb, langCode: string): LanguageAppList {
-  const lineages = new Map<string, ItemRecord[]>()
-  for (const item of db.items) {
-    if (item.kind !== 'lang' || item.langCode !== langCode) continue
-    const key = appKeyOf(item.engineSlug, item.bookSlug)
-    lineages.set(key, [...(lineages.get(key) ?? []), item])
+const languageManifestOf = (db: MockDb, langCode: string): GameManifestRecord | undefined =>
+  db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
+
+/**
+ * A language's app list, as the API builds it since its Git Issue 121 (and 124): the language manifest's games in
+ * position order (made first if the language has none), then the games with a lang pack that it does not list, as
+ * `removed`, with their default title and no order, by title then key; with the manifest's id, version and state.
+ */
+export function buildLanguageApps(db: MockDb, langCode: string, now: string): LanguageAppList {
+  ensureLanguageManifests(db, now)
+  const record = languageManifestOf(db, langCode)
+  const entries = record?.entries ?? []
+  const games = entries.map((entry, i) => manifestApp(db, langCode, entry, i + 1))
+  const listed = new Set(entries.map((e) => e.appKey))
+  const removed = automaticLanguageApps(db, langCode, [])
+    .filter((app) => !listed.has(app.appKey))
+    .map((app): LanguageApp => ({ ...app, state: 'removed', visible: false }))
+  const apps = [...games, ...removed]
+  return {
+    langCode,
+    apps,
+    visibleCount: apps.filter((a) => a.visible).length,
+    manifest: record ? { id: record.id, version: record.version, state: record.state } : null,
   }
-  const apps: LanguageApp[] = []
-  for (const [appKey, versions] of lineages) {
-    const lang = newest(versions)
-    if (lang === undefined) continue
-    const { engineSlug, bookSlug } = lang
-    const engine = findEngine(db, engineSlug)
-    const enginePack = newest(db.items.filter((i) => i.kind === 'engine' && i.engineSlug === engineSlug))
-    const corePack =
-      bookSlug === null ? undefined : newest(db.items.filter((i) => i.kind === 'core' && i.engineSlug === engineSlug && i.bookSlug === bookSlug))
-    const problems: AppProblem[] = []
-    if (engine === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
-    else if (enginePack === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
-    if (bookSlug !== null && corePack === undefined) problems.push({ code: 'missing-book-pack', bookSlug })
-    if (!lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
-    const defaultTitle =
-      bookSlug === null ? (engine?.title ?? engineSlug) : (findCore(db, engineSlug, bookSlug)?.title ?? bookSlug)
-    const override = db.languageAppOverrides.find((o) => o.langCode === langCode && o.appKey === appKey)
-    const savedTitle = override?.title?.trim() ?? ''
-    const state = override?.state ?? 'on'
-    apps.push({
-      appKey,
-      appId: `${appKey}::${langCode}`,
-      engineSlug,
-      bookSlug,
-      state,
-      title: savedTitle === '' ? defaultTitle : savedTitle,
-      defaultTitle,
-      isDefaultTitle: savedTitle === '',
-      order: override?.sortOrder ?? null,
-      packs: [enginePack, corePack, lang].filter((i): i is ItemRecord => i !== undefined).map(chosen),
-      hasIcon: lang.hasIcon,
-      problems,
-      visible: state === 'on' && problems.length === 0,
-    })
-  }
-  apps.sort(byListOrder)
-  return { langCode, apps, visibleCount: apps.filter((a) => a.visible).length }
 }
 
 /**
- * Spec 024: the language-app routes of CLT-213, in memory. Overrides follow the API: a row only while it differs from
- * the default (state `on`, no title, no order); an unknown language or app is 404, except that a removed app can always
- * be set back to `on`; an order must name every app that is not removed exactly once (400 otherwise, nothing changes).
+ * Spec 024 and Git Issue 124: the language-app routes of CLT-213, in memory, as views of the language manifest. Each
+ * write changes the manifest and nothing else (its version goes up by one and names who changed it; a write that
+ * changes nothing leaves it). An unknown language, or a key that is not in the list, is 404; a title on a removed app
+ * is 404; an order must name every app that is not removed exactly once (400 otherwise, nothing changes); every write
+ * of a language whose manifest is in QA is 409 `MANIFEST_IN_QA` (Git Issue 122).
  */
 export function mockLanguageApps(rt: MockRuntime): LanguageAppsApi {
   const language = (code: string) => {
     if (!findLanguage(rt.db, code)) throw notFound(`Language "${code}" not found`)
   }
-  /** Git Issue 122: the Apps tab changes the language manifest, which the API refuses while it is in QA (409 `MANIFEST_IN_QA`). */
-  const changeable = (code: string) => {
+  const list = (code: string) => buildLanguageApps(rt.db, code, rt.nowIso())
+  /** The language manifest to change, refused while it is in QA, and the app the key names (404 when it has none). */
+  const forWrite = (code: string, appKey: string | null): { record: GameManifestRecord; app: LanguageApp | undefined } => {
     language(code)
     if (languageManifestState(rt.db, code) === 'qa') {
       throw new ApiError('This manifest is in QA and cannot be changed: move it back to development first', 409, { code: 'MANIFEST_IN_QA', details: { state: 'qa' } })
     }
+    const apps = list(code).apps
+    const record = languageManifestOf(rt.db, code)
+    if (!record) throw notFound(`Language "${code}" has no language manifest`)
+    if (appKey === null) return { record, app: undefined }
+    const app = apps.find((a) => a.appKey === appKey)
+    if (!app) throw notFound(`Language ${code} has no app ${appKey}`)
+    return { record, app }
   }
-  const appOf = (code: string, appKey: string): LanguageApp => {
-    const found = buildLanguageApps(rt.db, code).apps.find((a) => a.appKey === appKey)
-    if (!found) throw notFound(`App "${appKey}" not found in language "${code}"`)
-    return found
+  const changed = (record: GameManifestRecord) => {
+    record.version += 1
+    record.updatedAt = rt.nowIso()
+    record.updatedBy = rt.actor() ?? ''
   }
-  /** Writes (or deletes) the override of one app, keeping only what differs from the default. */
-  const save = (code: string, appKey: string, change: Partial<Omit<LanguageAppOverrideRecord, 'langCode' | 'appKey'>>) => {
-    const rows = rt.db.languageAppOverrides
-    const index = rows.findIndex((o) => o.langCode === code && o.appKey === appKey)
-    const fallback: Omit<LanguageAppOverrideRecord, 'updatedBy' | 'updatedAt'> = { langCode: code, appKey, state: 'on', title: null, sortOrder: null }
-    const current = rows[index] ?? fallback
-    const next: LanguageAppOverrideRecord = { ...current, ...change, updatedBy: rt.actor() ?? '', updatedAt: rt.nowIso() }
-    const isDefault = next.state === 'on' && next.title === null && next.sortOrder === null
-    if (index >= 0) rows.splice(index, 1)
-    if (!isDefault) rows.push(next)
+  /** A game the manifest does not list, added at the end with its default title and the newest version of each part. */
+  const add = (record: GameManifestRecord, app: LanguageApp, enabled: boolean) => {
+    const pinOf = (kind: ItemKind) => app.packs.find((p) => p.kind === kind)?.id ?? null
+    record.entries.push({ appKey: app.appKey, engine: app.engineSlug, book: app.bookSlug, title: null, enabled, pins: { engine: pinOf('engine'), core: pinOf('core'), lang: pinOf('lang') } })
+    changed(record)
   }
+  const entryOf = (record: GameManifestRecord, appKey: string) => record.entries.find((e) => e.appKey === appKey)
 
   return {
     list: (code) =>
       rt.call('signed-in', () => {
         language(code)
-        return buildLanguageApps(rt.db, code)
+        return list(code)
       }),
     setState: (code, appKey, state) =>
       rt.call('editor', () => {
-        changeable(code)
-        // The API: a key that is neither in the list nor has an override is 404, but a removed app can always be set
-        // back to on, even one whose lang pack is gone (T015).
-        const hasOverride = rt.db.languageAppOverrides.some((o) => o.langCode === code && o.appKey === appKey)
-        if (!(state === 'on' && hasOverride)) appOf(code, appKey)
-        save(code, appKey, { state })
-        return buildLanguageApps(rt.db, code)
+        const { record, app } = forWrite(code, appKey)
+        const entry = entryOf(record, appKey)
+        if (state === 'removed') {
+          if (entry) {
+            record.entries = record.entries.filter((e) => e !== entry)
+            changed(record)
+          }
+        } else if (entry === undefined) {
+          if (app) add(record, app, state === 'on')
+        } else if (entry.enabled !== (state === 'on')) {
+          entry.enabled = state === 'on'
+          changed(record)
+        }
+        return list(code)
       }),
     setTitle: (code, appKey, title) =>
       rt.call('editor', () => {
-        changeable(code)
-        appOf(code, appKey)
+        const { record } = forWrite(code, appKey)
         // The API checks the length of the title as sent, before trimming (T015).
         if (title !== null && title.length > 200) throw badRequest('title: at most 200 characters')
+        const entry = entryOf(record, appKey)
+        if (!entry) throw notFound(`${appKey} is removed in ${code}: switch it on first`)
         const trimmed = title?.trim() ?? ''
-        save(code, appKey, { title: trimmed === '' ? null : trimmed })
-        return buildLanguageApps(rt.db, code)
+        const next = trimmed === '' ? null : trimmed
+        if (entry.title !== next) {
+          entry.title = next
+          changed(record)
+        }
+        return list(code)
       }),
     setOrder: (code, appKeys) =>
       rt.call('editor', () => {
-        changeable(code)
-        const listed = buildLanguageApps(rt.db, code).apps.filter((a) => a.state !== 'removed')
-        const known = new Set(listed.map((a) => a.appKey))
+        const { record } = forWrite(code, null)
+        const known = new Set(record.entries.map((e) => e.appKey))
         const named = new Set(appKeys)
         if (named.size !== appKeys.length || named.size !== known.size || appKeys.some((k) => !known.has(k))) {
           throw badRequest('appKeys must name each app of the language that is not removed exactly once')
         }
-        appKeys.forEach((appKey, i) => {
-          const app = listed.find((a) => a.appKey === appKey)
-          if (app && app.order !== i + 1) save(code, appKey, { sortOrder: i + 1 })
-        })
-        return buildLanguageApps(rt.db, code)
+        const ordered = appKeys.flatMap((k) => entryOf(record, k) ?? [])
+        if (ordered.some((e, i) => e !== record.entries[i])) {
+          record.entries = ordered
+          changed(record)
+        }
+        return list(code)
       }),
     reset: (code, appKey) =>
       rt.call('editor', () => {
-        changeable(code)
-        appOf(code, appKey)
-        rt.db.languageAppOverrides = rt.db.languageAppOverrides.filter((o) => !(o.langCode === code && o.appKey === appKey))
+        const { record, app } = forWrite(code, appKey)
+        const entry = entryOf(record, appKey)
+        if (entry === undefined) {
+          if (app) add(record, app, true)
+        } else if (!entry.enabled || entry.title !== null) {
+          entry.enabled = true
+          entry.title = null
+          changed(record)
+        }
       }),
   }
 }

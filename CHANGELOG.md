@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Apps tab is a view of the language manifest** ([spec](specs/124-apps-tab-manifest-view/spec.md), Git Issue
+  #124, F12): a language's Apps tab says which manifest it shows ("These apps are the language manifest, version
+  <n>, <state>.") and links it on the Manifests page. While that manifest is in QA the tab has no controls and says
+  why. Every change still saves at once and changes the language manifest only; an app removed and added back comes
+  back at the end with its default title, and Reset (on, default title, same place) shows only for an app that is off
+  or has an edited title. The mock API's Apps tab now writes the mock's language manifest, as the API's does.
+  Released together with the API's part.
+
 - **Manifest states** ([spec](specs/122-manifest-states/spec.md), Git Issue #122, F13): each manifest on the
   Manifests page shows whether it is in Development, QA or Production, in the list and in its header. Editors can
   promote a manifest from Development to QA and move it back, each after a confirmation that says what happens; a

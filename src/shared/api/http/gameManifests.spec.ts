@@ -63,6 +63,12 @@ describe('HTTP manifests (Git Issue 123)', () => {
     await expect(manifests.get(ID)).rejects.toThrow()
   })
 
+  it('reads a manifest an API from before manifest states sends with no state as in Production (Git Issue 124)', async () => {
+    const { state: _state, ...withoutState } = gameManifestSummaryJson
+    const { manifests } = setup({ 'GET /api/game-manifests': { json: { items: [withoutState] } } })
+    expect((await manifests.list()).map((m) => m.state)).toEqual(['production'])
+  })
+
   it('rejects a malformed answer', async () => {
     const { manifests } = setup({ [`GET ${ONE}`]: { json: { ...gameManifestJson, purpose: 'qa' } } })
     await expect(manifests.get(ID)).rejects.toThrow()

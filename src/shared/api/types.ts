@@ -1551,6 +1551,19 @@ export interface LanguageAppList {
   readonly langCode: string
   readonly apps: readonly LanguageApp[]
   readonly visibleCount: number
+  /**
+   * Git Issue 124: the language manifest the list is (the API's Git Issue 121), its version and state (Git Issue 122);
+   * null when the language has none.
+   */
+  readonly manifest?: LanguageAppsManifest | null
+}
+
+/** Git Issue 124: which language manifest a language's app list is. */
+export interface LanguageAppsManifest {
+  readonly id: string
+  readonly version: number
+  /** Null from an API from before manifest states (the API's Git Issue 122): the tab then shows no state and no QA lock. */
+  readonly state: GameManifestState | null
 }
 
 /*

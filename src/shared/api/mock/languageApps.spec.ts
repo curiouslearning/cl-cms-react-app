@@ -10,10 +10,10 @@ describe('mock language apps (spec 024)', () => {
     const { api } = editor()
     const list = await api.languageApps.list('en')
     expect(list.langCode).toBe('en')
-    // No saved order yet: by title.
+    // The language manifest made from the automatic list: by title.
     expect(keys(list)).toEqual(['feed-the-monster', 'sight-words', 'word-garden:big-tree', 'word-garden:the-fox', 'story-reader:lost-kite'])
     const ftm = list.apps.find((a) => a.appKey === 'feed-the-monster')
-    expect(ftm).toMatchObject({ state: 'on', isDefaultTitle: true, order: null, hasIcon: true, problems: [], visible: true })
+    expect(ftm).toMatchObject({ state: 'on', isDefaultTitle: true, order: 1, hasIcon: true, problems: [], visible: true })
     // The newest language pack (v2) goes live with the newest engine pack.
     expect(ftm?.packs.map((p) => `${p.kind} v${String(p.version)}`)).toEqual(['engine v2', 'lang v2'])
   })
@@ -28,23 +28,8 @@ describe('mock language apps (spec 024)', () => {
 
   it('answers an empty list for a language without lang packs, and 404 for an unknown language', async () => {
     const { api } = editor()
-    await expect(api.languageApps.list('zu')).resolves.toEqual({ langCode: 'zu', apps: [], visibleCount: 0 })
+    await expect(api.languageApps.list('zu')).resolves.toMatchObject({ langCode: 'zu', apps: [], visibleCount: 0 })
     await expect(api.languageApps.list('xx')).rejects.toMatchObject({ status: 404 })
-  })
-
-  it('turns an app off and on; on with nothing else deletes the override', async () => {
-    const { api, controls } = editor()
-    const off = await api.languageApps.setState('en', 'feed-the-monster', 'off')
-    expect(off.apps.find((a) => a.appKey === 'feed-the-monster')).toMatchObject({ state: 'off', visible: false })
-    expect(controls.db.languageAppOverrides).toHaveLength(1)
-    await api.languageApps.setState('en', 'feed-the-monster', 'on')
-    expect(controls.db.languageAppOverrides).toHaveLength(0)
-  })
-
-  it('records who changed an override and when', async () => {
-    const { api, controls } = editor()
-    await api.languageApps.setState('en', 'feed-the-monster', 'removed')
-    expect(controls.db.languageAppOverrides[0]).toMatchObject({ state: 'removed', updatedBy: expect.stringContaining('@') as unknown })
   })
 
   it('sets a trimmed title, and an empty one restores the default', async () => {
@@ -68,31 +53,33 @@ describe('mock language apps (spec 024)', () => {
   })
 
   it('refuses an order that misses, repeats or names an unknown or removed app (400), and changes nothing', async () => {
-    const { api, controls } = editor()
+    const { api } = editor()
     await api.languageApps.setState('en', 'sight-words', 'removed')
-    const listed = (await api.languageApps.list('en')).apps.filter((a) => a.state !== 'removed').map((a) => a.appKey)
+    const { manifest, apps } = await api.languageApps.list('en')
+    const listed = apps.filter((a) => a.state !== 'removed').map((a) => a.appKey)
     const [first = '', ...rest] = listed
     for (const bad of [rest, [first, first, ...rest.slice(1)], [...listed, 'nope'], [...listed, 'sight-words']]) {
       await expect(api.languageApps.setOrder('en', bad)).rejects.toMatchObject({ status: 400 })
     }
-    expect(controls.db.languageAppOverrides).toHaveLength(1)
+    expect((await api.languageApps.list('en')).manifest?.version).toBe(manifest?.version)
   })
 
-  it('answers 404 for an unknown app, but a removed app can be set back on', async () => {
+  it('answers 404 for an app that is not in the list, and for a title on a removed app', async () => {
     const { api } = editor()
     await expect(api.languageApps.setState('en', 'nope', 'off')).rejects.toBeInstanceOf(ApiError)
     await api.languageApps.setState('en', 'feed-the-monster', 'removed')
-    const back = await api.languageApps.setState('en', 'feed-the-monster', 'on')
-    expect(back.apps.find((a) => a.appKey === 'feed-the-monster')?.state).toBe('on')
+    await expect(api.languageApps.setTitle('en', 'feed-the-monster', 'Monster')).rejects.toMatchObject({ status: 404 })
+    await expect(api.languageApps.reset('en', 'nope')).rejects.toMatchObject({ status: 404 })
   })
 
-  it('resets an app: state, title and order go back to automatic', async () => {
+  it('resets an app: on with its default title, in the same place', async () => {
     const { api } = editor()
     await api.languageApps.setState('en', 'feed-the-monster', 'off')
     await api.languageApps.setTitle('en', 'feed-the-monster', 'Monster')
+    const before = (await api.languageApps.list('en')).apps.find((a) => a.appKey === 'feed-the-monster')
     await api.languageApps.reset('en', 'feed-the-monster')
     const app = (await api.languageApps.list('en')).apps.find((a) => a.appKey === 'feed-the-monster')
-    expect(app).toMatchObject({ state: 'on', isDefaultTitle: true, order: null })
+    expect(app).toMatchObject({ state: 'on', isDefaultTitle: true, order: before?.order })
   })
 
   it('lets contributors read but not change (403), and needs a session', async () => {
@@ -101,22 +88,53 @@ describe('mock language apps (spec 024)', () => {
     await expect(api.languageApps.setState('en', 'feed-the-monster', 'off')).rejects.toMatchObject({ status: 403 })
     await expect(createMockApi().api.languageApps.list('en')).rejects.toBeInstanceOf(SessionExpiredError)
   })
-})
 
-describe('mock language apps: the API rules the review found (spec 024, T015)', () => {
-  it('sets a removed app back on even when its lang pack is gone', async () => {
-    const { api, controls } = editor()
-    await api.languageApps.setState('en', 'sight-words', 'removed')
-    controls.db.items = controls.db.items.filter((i) => !(i.kind === 'lang' && i.engineSlug === 'sight-words'))
-    await expect(api.languageApps.setState('en', 'sight-words', 'on')).resolves.toMatchObject({ langCode: 'en' })
-    expect(controls.db.languageAppOverrides).toEqual([])
-    await expect(api.languageApps.setState('en', 'sight-words', 'off')).rejects.toMatchObject({ status: 404 })
-  })
-
-  it('checks the length of a title as sent, before trimming (400 over 200 characters)', async () => {
+  it('checks the length of a title as sent, before trimming (400 over 200 characters, T015)', async () => {
     const { api } = editor()
     await expect(api.languageApps.setTitle('en', 'feed-the-monster', `${'a'.repeat(199)}  `)).rejects.toMatchObject({ status: 400 })
     await expect(api.languageApps.setTitle('en', 'feed-the-monster', 'a'.repeat(200))).resolves.toMatchObject({ langCode: 'en' })
+  })
+})
+
+describe('mock language apps: a view of the language manifest (Git Issue 124)', () => {
+  it('lists the language manifest: its games in position order, then the games it does not list as removed', async () => {
+    const { api } = editor()
+    const list = await api.languageApps.list('en')
+    const manifest = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    expect(list.manifest).toEqual({ id: manifest?.id, version: manifest?.version, state: manifest?.state })
+    const full = await api.gameManifests.get(manifest?.id ?? '')
+    expect(list.apps.filter((a) => a.state !== 'removed').map((a) => [a.appKey, a.order])).toEqual(full.entries.map((e) => [e.appKey, e.position]))
+  })
+
+  it('writes the language manifest: each change raises its version and names who made it; no change keeps it', async () => {
+    const { api } = editor()
+    const { manifest } = await api.languageApps.list('en')
+    const off = await api.languageApps.setState('en', 'feed-the-monster', 'off')
+    expect(off.manifest?.version).toBe((manifest?.version ?? 0) + 1)
+    const again = await api.languageApps.setState('en', 'feed-the-monster', 'off')
+    expect(again.manifest?.version).toBe(off.manifest?.version)
+    const stored = await api.gameManifests.get(manifest?.id ?? '')
+    expect(stored).toMatchObject({ updatedBy: expect.stringContaining('@') as unknown })
+    expect(stored.entries.find((e) => e.appKey === 'feed-the-monster')?.enabled).toBe(false)
+  })
+
+  it('takes a removed game out with its title, and adds it back at the end with its default title', async () => {
+    const { api } = editor()
+    await api.languageApps.setTitle('en', 'feed-the-monster', 'Monster')
+    const removed = await api.languageApps.setState('en', 'feed-the-monster', 'removed')
+    expect(removed.apps.find((a) => a.appKey === 'feed-the-monster')).toMatchObject({ state: 'removed', title: 'Feed The Monster', isDefaultTitle: true, order: null })
+    const back = await api.languageApps.setState('en', 'feed-the-monster', 'on')
+    const listed = back.apps.filter((a) => a.state !== 'removed')
+    expect(listed.at(-1)).toMatchObject({ appKey: 'feed-the-monster', state: 'on', isDefaultTitle: true, order: listed.length })
+    expect(listed.at(-1)?.packs.map((p) => `${p.kind} v${String(p.version)}`)).toEqual(['engine v2', 'lang v2'])
+  })
+
+  it('shows a change made on the Manifests page', async () => {
+    const { api } = editor()
+    const { manifest } = await api.languageApps.list('en')
+    await api.gameManifests.changeEntry(manifest?.id ?? '', 'sight-words', { title: 'Words' }, manifest?.version ?? 0)
+    const list = await api.languageApps.list('en')
+    expect(list.apps.find((a) => a.appKey === 'sight-words')).toMatchObject({ title: 'Words', isDefaultTitle: false })
   })
 })
 
