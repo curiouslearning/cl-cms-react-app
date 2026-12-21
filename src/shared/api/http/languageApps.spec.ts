@@ -57,7 +57,17 @@ const decodedApp = {
 describe('HTTP language apps (spec 024)', () => {
   it('reads the app list from GET /api/languages/:code/apps, field for field', async () => {
     const { languageApps } = setup({ 'GET /api/languages/sw/apps': { json: listJson } })
-    await expect(languageApps.list('sw')).resolves.toEqual({ langCode: 'sw', apps: [decodedApp], visibleCount: 0 })
+    await expect(languageApps.list('sw')).resolves.toEqual({ langCode: 'sw', apps: [decodedApp], visibleCount: 0, manifest: null })
+  })
+
+  it('reads the language manifest the list is (Git Issue 124): its id, version and state; null or absent is none', async () => {
+    const manifest = { id: 'm1', version: 4, state: 'qa' }
+    const { languageApps } = setup({ 'GET /api/languages/sw/apps': { json: { ...listJson, manifest } } })
+    await expect(languageApps.list('sw')).resolves.toMatchObject({ manifest })
+    const none = setup({ 'GET /api/languages/sw/apps': { json: { ...listJson, manifest: null } } })
+    await expect(none.languageApps.list('sw')).resolves.toMatchObject({ manifest: null })
+    const bad = setup({ 'GET /api/languages/sw/apps': { json: { ...listJson, manifest: { id: 'm1', version: 4, state: 'gone' } } } })
+    await expect(bad.languageApps.list('sw')).rejects.toThrow()
   })
 
   it('keeps a problem code it does not know, so a new API code never breaks the page', async () => {

@@ -18,7 +18,7 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
 
 ## Phase 1: Client and mock
 
-- [ ] T001 [US1] Decode the list's `manifest` (FR-001): `types.ts`, `http/languageApps.ts`, its spec (present, null,
+- [X] T001 [US1] Decode the list's `manifest` (FR-001): `types.ts`, `http/languageApps.ts`, its spec (present, null,
   absent).
 - [ ] T002 [US5] Make the mock's Apps tab a view of the language manifest that writes it (FR-007):
   `mock/languageApps.ts`, `mock/gameManifests.ts` (`automaticLanguageApps`), `mock/home.ts`, `mock/activityLibrary.ts`;
