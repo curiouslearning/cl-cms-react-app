@@ -137,8 +137,14 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
-/** Spec 023 (US5): Manifest v2 has no channel; the newest version goes live on the next Publish. */
-const uploadedMessage = (what: string, version: number) => `${what} uploaded (v${String(version)}). It goes live on the next Publish.`
+/**
+ * Git Issue 148: since the API's Git Issue 121, Publish ships the versions the language manifests pin, and an upload
+ * changes no manifest (its spec 121, FR-010): a new version ships only once a manifest pins it, by a pin moved to it or
+ * by its game added, both on Manifests. The upload's answer doesn't say which applies, so one sentence names both
+ * (Bernhard, 2026-12-22). `manifest` is "<language>'s manifest" for a language pack.
+ */
+const uploadedMessage = (what: string, version: number, manifest = 'a manifest') =>
+  `${what} uploaded (v${String(version)}). Publish doesn't ship it until ${manifest} pins it: move the pin to it, or add the game, on Manifests.`
 
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
 export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
@@ -375,7 +381,8 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         file: zip,
         icon: png,
       })
-      toast.show(uploadedMessage('Language pack', item.version))
+      const language = item.languageDisplayName ?? languages.find((l) => l.code === langCode)?.displayName ?? langCode
+      toast.show(uploadedMessage('Language pack', item.version, `${language}'s manifest`))
       file.clear()
       icon.clear()
       setNotes('')

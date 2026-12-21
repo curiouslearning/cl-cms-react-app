@@ -44,7 +44,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 - [X] T004 [US3] The Activity library's versions table has no "Next Publish" chip (FR-004): `VersionsTable.tsx`,
   `types.ts` (`TierSummary`'s comment). Tests: `ActivityLibraryPage.spec.tsx` (the versions without a chip; the
   language tier's "Next Publish: Ships it" kept).
-- [ ] T005 [US1] The upload messages (FR-002): `UploadCards.tsx` (`uploadedMessage`). Tests:
+- [X] T005 [US1] The upload messages (FR-002): `UploadCards.tsx` (`uploadedMessage`). Tests:
   `UploadCards.spec.tsx` (engine, core content, a language pack with its language's name; none says "goes live");
   `App.spec.tsx` waits for each upload's first sentence only.
 
