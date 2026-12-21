@@ -110,8 +110,8 @@ The seed holds one pending draft so the screen can be seen on the mock.
 - **FR-009**: The contents table lists proposed documents (it asks with `proposed=true`), marked as waiting for review
   and linked to their draft; a proposed document's page offers Accept and Discard (and Delete), and after a discard
   goes back to the app.
-- **FR-010**: A pending draft's history entry offers no "Create version from this": accepting is the only way the web
-  app makes a draft's document live.
+- **FR-010**: A draft's history entry (pending or reviewed) offers no "Create version from this": accepting is the only
+  way the web app makes a draft's document live.
 
 ### Key Entities
 
@@ -153,7 +153,7 @@ The seed holds one pending draft so the screen can be seen on the mock.
 - Released together, API first. The API alone is safe for drafts' serving (no token write becomes live or served, and
   the released web app cannot list or open a proposed document), but the released web app shows a pending draft in a
   document's history as "Superseded by a newer version", from which an editor can "Create version from this" and save
-  it by hand; this web half labels drafts and removes that button on a pending draft (FR-010).
+  it by hand; this web half labels drafts and removes that button on a draft (FR-010).
 
 ### Analyze (2026-12-21)
 

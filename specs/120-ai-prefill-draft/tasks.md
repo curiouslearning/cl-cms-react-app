@@ -73,7 +73,7 @@ pass on the task's tree.
   revision, no draft shown by default, and proposed documents (listed with `proposed`, read as a draft, accepted into
   a content, discarded or deleted to nothing, counted nowhere); one seeded proposed document. Tests:
   `mock/contentVersions.spec.ts`, `mock/seedApps.spec.ts`.
-- [ ] T016 [G] The pages: the contents table lists proposed documents, marked and linked to their draft; a proposed
+- [X] T016 [G] The pages: the contents table lists proposed documents, marked and linked to their draft; a proposed
   document's page goes back to the app after a discard; a pending draft's history entry has no "Create version from
   this". Tests: `ContentsTable.spec.tsx`, `ContentFormPage.spec.tsx`, `ContentVersionHistory.spec.tsx`.
 - [ ] T017 [F] Review tests: axe on the whole page with the Discard confirmation open; focus after Cancel, Accept

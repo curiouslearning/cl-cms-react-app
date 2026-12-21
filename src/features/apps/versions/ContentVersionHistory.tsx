@@ -67,7 +67,8 @@ function VersionDialog({
           <LoadState />
         )}
         <DialogFooter>
-          {editable ? (
+          {/* Git Issue 120: a draft becomes live only through "Accept draft", never through a copy saved from it. */}
+          {editable && summary.draftStatus === null ? (
             <Button
               variant="outline"
               onClick={() => {

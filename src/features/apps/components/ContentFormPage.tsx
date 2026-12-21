@@ -514,8 +514,10 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           if (saved) loaded.reload()
         }}
         onDraftReviewed={(revision) => {
-          // On a draft's address, its revision's live version; otherwise the same address, loaded again.
-          if (draft && data.content) void navigate(contentPath(appId, data.content.id, revision))
+          // A discarded proposed document is gone: the app's page. On a draft's address, its revision's live version;
+          // otherwise the same address, loaded again.
+          if (data.content?.proposed && revision === undefined) void navigate(appPath(appId))
+          else if (draft && data.content) void navigate(contentPath(appId, data.content.id, revision))
           else loaded.reload()
         }}
       />

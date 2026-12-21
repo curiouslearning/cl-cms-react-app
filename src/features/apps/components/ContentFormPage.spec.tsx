@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -593,6 +593,26 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
     expect(await ready()).toHaveValue('Feed the Monster')
     expect(screen.queryByRole('note', { name: 'Draft waiting for review' })).not.toBeInTheDocument()
+  })
+
+  it('reviews a proposed document: accepted, it is a content; discarded, the app’s page opens', async () => {
+    const PROPOSED = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`
+    render(PROPOSED)
+    const banner = await screen.findByRole('region', { name: 'Draft, not live' })
+    expect(await ready()).toHaveValue('Feed the Monster (proposed by AI)')
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Back to the live version' })).not.toBeInTheDocument()
+    await userEvent.click(within(banner).getByRole('button', { name: 'Accept draft' }))
+    // Now a content: its live version, editable, with no draft left.
+    await screen.findByRole('button', { name: 'Save' })
+    expect(screen.queryByRole('region', { name: 'Draft, not live' })).not.toBeInTheDocument()
+
+    cleanup()
+    render(PROPOSED)
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
+    await waitFor(async () => expect(await location()).toHaveTextContent(new RegExp(`^/apps/${APP}$`)))
   })
 
   it('says a draft address without a pending draft has no draft waiting', async () => {

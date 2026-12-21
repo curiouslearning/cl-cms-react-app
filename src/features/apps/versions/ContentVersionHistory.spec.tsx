@@ -111,6 +111,17 @@ describe('ContentVersionHistory (spec 013, US9 scenario 5)', () => {
     await waitFor(() => expect(prepare).toHaveBeenCalledWith(APP, PREVIEW_SEED_IDS.outdated, { schemaRevision: 1, fromVersionId: '80000000-0000-4000-8000-000000000102' }))
   })
 
+  it('offers no "Create version from this" on a pending draft: accepting it is the only way it becomes live (Git Issue 120)', async () => {
+    render(PREVIEW_SEED_IDS.waiting)
+    await switcher()
+    await userEvent.click(screen.getByRole('button', { name: 'Show version history' }))
+    const list = within(await screen.findByRole('list', { name: 'Content versions' }))
+    await userEvent.click(list.getAllByRole('button', { name: /^Open the version for 2\.1\.0/ })[0] ?? document.body)
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(await dialog.findByText(/^An AI client’s draft \(draft, waiting for review\)/)).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: 'Create version from this' })).not.toBeInTheDocument()
+  })
+
   it('offers contributors no "Create version from this"', async () => {
     render(PREVIEW_SEED_IDS.outdated, 'contributor')
     await switcher()

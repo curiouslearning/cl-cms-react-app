@@ -134,6 +134,16 @@ describe('ContentsTable (spec 008, US4)', () => {
     expect(screen.getAllByText('Draft waiting for review')).toHaveLength(1)
   })
 
+  it('lists a document an AI client proposed, marked and linked to its draft, without the flags of a content (Git Issue 120)', async () => {
+    render('user', undefined, `/apps/${PREVIEW}`)
+    await table()
+    const proposed = row('English – proposed by AI')
+    expect(proposed.getByText('Proposed by an AI client, waiting for review')).toBeInTheDocument()
+    expect(proposed.queryByText('Draft waiting for review')).not.toBeInTheDocument()
+    expect(proposed.getByRole('link', { name: 'English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
+    expect(proposed.getByRole('link', { name: 'Edit English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
+  })
+
   it('flags the served version’s outdated references once their schema version is active (US6 scenario 1)', async () => {
     const mock = createMockApi({ signedInAs: 'admin' })
     const ready = await mock.api.appContents.get(PREVIEW, PREVIEW_SEED_IDS.moved, { schemaRevision: 2 })

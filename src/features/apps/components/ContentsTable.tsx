@@ -22,7 +22,7 @@ import { LoadState } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { contentPath, newContentPath } from '../model/appRules'
+import { contentPath, draftPath, newContentPath } from '../model/appRules'
 import { contentFlags, launchBlocked } from '../model/contentFlags'
 
 /**
@@ -48,6 +48,12 @@ function languageOptions(
  * (spec 013, US6 scenario 1), Edit (View for contributors), Launch (disabled, with the reason, when the app would get
  * nothing: US6 scenario 5), and Delete with confirmation.
  */
+/** A content's page; a proposed document's is its draft's (Git Issue 120), as it has no live version to show. */
+function pageOf(appId: string, content: ContentSummary): string {
+  const [draft] = content.drafts
+  return content.proposed && draft ? draftPath(appId, content.id, draft.schemaRevision) : contentPath(appId, content.id)
+}
+
 export function ContentsTable({ app }: { readonly app: App }) {
   const api = useApi()
   const user = useCurrentUser()
@@ -59,7 +65,8 @@ export function ContentsTable({ app }: { readonly app: App }) {
   const lang = params.get('lang') ?? ''
   const languages = useAsync(() => loadPickableLanguages(api), [api])
   const names = useLanguageNames()
-  const contents = useAsync(() => api.appContents.list(app.id, lang || undefined), [api, app.id, lang])
+  // Git Issue 120: the documents an AI client proposed too, which wait for an editor to accept their draft.
+  const contents = useAsync(() => api.appContents.list(app.id, lang || undefined, { proposed: true }), [api, app.id, lang])
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const inFlight = useRef(false)
@@ -151,7 +158,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
               {contents.data.map((content) => (
                 <TableRow key={content.id}>
                   <TableCell>
-                    <RouterLink to={contentPath(app.id, content.id)} underline="hover">
+                    <RouterLink to={pageOf(app.id, content)} underline="hover">
                       {content.name}
                     </RouterLink>
                   </TableCell>
@@ -159,13 +166,17 @@ export function ContentsTable({ app }: { readonly app: App }) {
                   <TableCell>
                     <Row gap={0.5}>
                       {content.schemaVersion}
-                      {contentFlags(content).map((flag) => (
+                      {(content.proposed ? [] : contentFlags(content)).map((flag) => (
                         <Badge key={flag.key} variant={flag.tone}>
                           {flag.label}
                         </Badge>
                       ))}
                       {/* Git Issue 120: an AI client's draft waits for an editor; the app is not served it. */}
-                      {content.drafts.length ? <Badge variant="warning">Draft waiting for review</Badge> : null}
+                      {content.proposed ? (
+                        <Badge variant="warning">Proposed by an AI client, waiting for review</Badge>
+                      ) : content.drafts.length ? (
+                        <Badge variant="warning">Draft waiting for review</Badge>
+                      ) : null}
                     </Row>
                   </TableCell>
                   <TableCell>
@@ -174,7 +185,7 @@ export function ContentsTable({ app }: { readonly app: App }) {
                   <TableCell>
                     <Row gap={0.5}>
                       <Button asChild variant="outline" size="sm">
-                        <Link to={contentPath(app.id, content.id)} aria-label={`${editor ? 'Edit' : 'View'} ${content.name}`}>
+                        <Link to={pageOf(app.id, content)} aria-label={`${editor ? 'Edit' : 'View'} ${content.name}`}>
                           {editor ? 'Edit' : 'View'}
                         </Link>
                       </Button>
