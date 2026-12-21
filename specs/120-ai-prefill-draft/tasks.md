@@ -62,4 +62,4 @@ pass on the task's tree.
 - [X] T010 PRD: R-56 delivered by the web app; fragment `120-prd.md`.
 - [X] T013 DEVSPEC: the client's new calls and the mock's draft rules; fragment `120-devspec.md` (split from T010:
   one commit per document).
-- [ ] T011 `CHANGELOG.md` and `test-plan.md`.
+- [X] T011 `CHANGELOG.md` and `test-plan.md`.
