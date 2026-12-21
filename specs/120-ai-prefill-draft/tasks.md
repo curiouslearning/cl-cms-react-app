@@ -106,3 +106,5 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   showing a proposed document's newer draft); fragment `120-uispec.md`.
 - [X] T028 DEVSPEC for the second review: section 20.3 (the taken name on accept, "Reload") and the mock's rules (409
   on a taken name, an app's delete deletes its proposed documents); fragment `120-devspec.md`.
+- [X] T029 TESTSPEC for the second review (sections 14 and 25, their block counts by hand; fragment
+  `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.

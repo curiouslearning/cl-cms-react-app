@@ -42,6 +42,7 @@
 | US1.5 | 422 problems; 409 with Reload | `DraftReview.spec.tsx` → "lists the problems of a refused accept (422) and offers "Reload" …" | ✅ |
 | US1.6 | Contributors: no review | `DraftReview.spec.tsx` → "offers a contributor no review, and a draft without a live version no way back" | ✅ |
 | US1.7 | A document an AI client proposed: listed, opened on its draft, a content once accepted, gone once discarded | mock `contentVersions.spec.ts` → "keeps a proposed document out of the contents …", "makes a proposed document a content when its draft is accepted …"; `ContentsTable.spec.tsx` → "lists a document an AI client proposed …"; `ContentFormPage.spec.tsx` → "reviews a proposed document …" | ✅ |
+| Second review | A proposed document whose name a person's document took: the mock's 409 `CONFLICT`, nothing changed, and the banner saying why; "Reload" on its own callback, showing a proposed document's newer draft; axe over the whole content page with a draft shown; an app's delete taking its proposed documents | mock `contentVersions.spec.ts` → "refuses a proposed document’s accept once a person’s document took its name …"; `DraftReview.spec.tsx` → "says why a proposed document can’t be accepted …", the 409 case's `onReload`; `ContentFormPage.spec.tsx` → "reloads a proposed document’s address after a 409 …", "passes axe on the whole page with a draft shown"; mock `apps.spec.ts` → "deletes an app whose only documents are proposed ones …" | ✅ |
 | FR-010 | No "Create version from this" on a draft | `ContentVersionHistory.spec.tsx` → "offers no "Create version from this" on a pending draft …" | ✅ |
 | Review | Focus after Cancel, accept and discard; wrapping; axe over the whole page | `ContentFormPage.spec.tsx` → "moves focus to the content’s title …"; `DraftReview.spec.tsx` → "lets the banner and the note wrap at any width …", the confirmation's `axe(document.body)` | ✅ |
 | US2.1 | The table's badge | `ContentsTable.spec.tsx` → "marks a content with an AI client’s pending draft, and only that one" | ✅ |
@@ -80,7 +81,9 @@ Fast mode at every task commit (lint, typecheck, the touched folders' specs and 
 over `src/shared/api src/test src/features/apps` and the five whole-tree specs found the failures fixed in T001, T002
 and T004. `npm run specs:check -- --base origin/develop` ok. The rework: `src/shared/api` + `src/test` 73 suites, 3516 passed
 (T014); `src/shared/api` + `src/features/apps` 111 suites, 3876 passed (T015, T019); `src/features/apps` 45 suites,
-2841 and 2843 passed (T016, T017), each with the five whole-tree specs. The full run (`npm run verify` with coverage, build and
+2841 and 2843 passed (T016, T017), each with the five whole-tree specs. The second review (T022 to T026): five
+blocks added, none removed; `src/features/apps` 40 suites, 423 passed (T023), `src/shared/api/mock` 28 suites, 394
+passed (T025), each with the five whole-tree specs (2422 passed); lint with no warning from T026. The full run (`npm run verify` with coverage, build and
 size) is CI's `verify` on the pull request, not run locally.
 
 ## 7. Known Gaps & Risks
