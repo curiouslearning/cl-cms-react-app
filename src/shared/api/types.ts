@@ -1602,7 +1602,7 @@ export interface TierVersion {
   readonly createdAt: string
 }
 
-/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+/** A tier's version count and its newest version, or null when it has none (Publish ships the pinned versions, Git Issue 148). */
 export interface TierSummary {
   readonly count: number
   readonly newest: TierVersion | null

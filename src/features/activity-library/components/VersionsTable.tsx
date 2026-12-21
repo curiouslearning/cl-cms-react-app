@@ -1,11 +1,13 @@
 import type { TierVersion } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
-import { Muted, Row } from '@/shared/ui/layout'
+import { Muted } from '@/shared/ui/layout'
 import { LocalTime } from '@/shared/ui/local-time'
-import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-/** A tier's versions, newest first; the newest is the one the next Publish uses. */
+/**
+ * A tier's versions, newest first. None is marked as what the next Publish uses (Git Issue 148): Publish ships the
+ * versions the language manifests pin; a language tier's app says whether the next Publish ships it.
+ */
 export function VersionsTable({ versions }: { readonly versions: readonly TierVersion[] }) {
   if (versions.length === 0) return <Muted>No versions.</Muted>
   return (
@@ -20,18 +22,9 @@ export function VersionsTable({ versions }: { readonly versions: readonly TierVe
         </TableRow>
       </TableHeader>
       <TableBody>
-        {versions.map((version, index) => (
+        {versions.map((version) => (
           <TableRow key={version.id}>
-            <TableCell>
-              <Row gap={1}>
-                {`v${String(version.version)}`}
-                {index === 0 ? (
-                  <StatusChip tone="green" title="The next Publish uses this version">
-                    Next Publish
-                  </StatusChip>
-                ) : null}
-              </Row>
-            </TableCell>
+            <TableCell>{`v${String(version.version)}`}</TableCell>
             <TableCell>{version.versionNotes || <Muted>none</Muted>}</TableCell>
             <TableCell>{fmtBytes(version.size)}</TableCell>
             <TableCell>

@@ -41,7 +41,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
   spec removed. Tests: `model/pinnedBy.spec.ts` (one, two, three, more than three names); `InventoryPage.spec.tsx` (the
   mock's pinned version has its badge and an unpinned one none; no badge moves after a delete; the newest-version
   cases replaced, the delete cases on a version neither pinned nor live).
-- [ ] T004 [US3] The Activity library's versions table has no "Next Publish" chip (FR-004): `VersionsTable.tsx`,
+- [X] T004 [US3] The Activity library's versions table has no "Next Publish" chip (FR-004): `VersionsTable.tsx`,
   `types.ts` (`TierSummary`'s comment). Tests: `ActivityLibraryPage.spec.tsx` (the versions without a chip; the
   language tier's "Next Publish: Ships it" kept).
 - [ ] T005 [US1] The upload messages (FR-002): `UploadCards.tsx` (`uploadedMessage`). Tests:
