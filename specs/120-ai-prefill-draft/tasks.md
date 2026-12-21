@@ -100,3 +100,5 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   the `region` rule on). Tests: `components/ContentFormPage.spec.tsx`.
 - [X] T025 [L5] The mock follows the API: deleting an app whose only documents are proposed ones deletes their
   drafts with it (a proposal never blocks a person). Tests: `mock/apps.spec.ts`.
+- [X] T026 [L7] The one lint warning (`react(refs)`: a ref read during render, `ContentFormPage.tsx`, added by T017):
+  "focus the title after a review" is state, not a ref. No behaviour change; the focus tests of T017 hold.

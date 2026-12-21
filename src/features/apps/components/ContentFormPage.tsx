@@ -487,9 +487,9 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   const loaded = useAsync(() => load(api, appId, contentId, wanted, draft), [api, appId, contentId, wanted, draft])
   const [prepared, setPrepared] = useState<{ readonly copy: PreparedContentVersion; readonly schema: JsonObject } | null>(null)
   // Set by a draft's review, so the content shown next takes the focus on its title (review).
-  const reviewed = useRef(false)
+  const [reviewed, setReviewed] = useState(false)
   const titleFocused = useCallback(() => {
-    reviewed.current = false
+    setReviewed(false)
   }, [])
   const [preparing, setPreparing] = useState<string | null>(null)
 
@@ -519,7 +519,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
     }
   }
   const draftReviewed = (revision?: number) => {
-    reviewed.current = true
+    setReviewed(true)
     // A discarded proposed document is gone: the app's page. On a draft's address, its revision's live version;
     // otherwise the same address, loaded again.
     if (data.content?.proposed && revision === undefined) void navigate(appPath(appId))
@@ -546,7 +546,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           setPrepared(null)
           if (saved) loaded.reload()
         }}
-        focusTitle={reviewed.current}
+        focusTitle={reviewed}
         onTitleFocused={titleFocused}
         onDraftReviewed={draftReviewed}
         onDraftReload={() => {
