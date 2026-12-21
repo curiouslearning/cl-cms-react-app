@@ -901,7 +901,10 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   decodes `proposed` (false from an older API) and `appContents.list(…, { proposed: true })` sends `proposed=true`;
   the contents table asks for them, marks each "Proposed by an AI client, waiting for review" without a content's
   flags and links to its draft (`?schemaRevision=<n>&draft=true`; the plain read is 404). Accepting its draft makes it
-  a content with the same id; after a discard the app's page opens. Released together with the API, API first: the
+  a content with the same id; after a discard the app's page opens. A proposal never blocks a person: when a person's
+  document has taken its name, accepting it answers 409 and the banner says so and asks to discard it (the page tells
+  the two 409s apart by listing the language's documents); "Reload" after another 409 shows its newer draft. Released
+  together with the API, API first: the
   web app on `develop` never lists or opens a proposed document, but its version history shows a pending draft as
   "superseded" with "Create version from this".
 - R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
@@ -1052,8 +1055,8 @@ and never block an activation; a content lists its pending drafts and is never s
 merges drafts in by time; accept checks and resolves the draft again (422, nothing changes) and stores a live version
 `source: accepted` based on it; accept and discard answer 409 `CONFLICT` for a version or a reviewed draft. A proposed
 document is drafts with an `appId`, `name` and `langCode` and no content record: listed only with `proposed`, read
-only as its draft, counted nowhere, made a content (same id) by accepting its draft, and gone after a discard or a
-delete. The mock has no bearer caller, so the API's 403s and superseding have no counterpart; the seed holds one
+only as its draft, counted nowhere, made a content (same id) by accepting its draft (409 `CONFLICT`, nothing changed,
+when a content of its language has its name), and gone after a discard, a delete or its app's delete. The mock has no bearer caller, so the API's 403s and superseding have no counterpart; the seed holds one
 pending draft (on "English – waiting for 3.0.0") and one proposed document ("English – proposed by AI"), and tests
 add others to `controls.db`.
 
