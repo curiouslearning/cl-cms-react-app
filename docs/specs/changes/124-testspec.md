@@ -1,0 +1,1 @@
+- George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
