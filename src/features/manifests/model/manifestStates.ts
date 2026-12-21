@@ -32,7 +32,7 @@ export function promoteConfirm(manifest: Named, language: string): StateChangeCo
     manifest.purpose === 'language' ? `The next Publish ships it to ${language}'s apps and makes it Production.` : 'It is not published.'
   return {
     title: `Promote ${manifest.name} to QA?`,
-    description: `Its games that ship must pass their asset check. In QA it can't be changed, and QA builds of the parent app get it. ${after}`,
+    description: `Its games that ship must pass their asset check. In QA it can't be changed, and it is ready for QA testing. ${after}`,
     confirmLabel: 'Promote to QA',
   }
 }
@@ -42,7 +42,7 @@ export function moveBackConfirm(manifest: Named, language: string): StateChangeC
   const after = manifest.purpose === 'language' ? ` The next Publish skips ${language} until it is promoted again.` : ''
   return {
     title: `Move ${manifest.name} back to Development?`,
-    description: `It can be changed again, and QA builds no longer get it.${after}`,
+    description: `It can be changed again, and it is no longer in QA testing.${after}`,
     confirmLabel: 'Move back',
   }
 }

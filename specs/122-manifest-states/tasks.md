@@ -64,3 +64,9 @@ pass on the task's tree.
   `docs/specs/changes/122-testspec.md`.
 - [X] T010 PRD: R-55 delivered by `manifests`, the R-52 note; fragment `docs/specs/changes/122-prd.md`.
 - [X] T011 `CHANGELOG.md` under Unreleased, and `test-plan.md` from the template.
+
+## Phase 6: Review findings
+
+- [X] T012 Fix T005: the promote and move back confirmations claim only what is agreed (how QA builds of the parent app
+  read QA files is not): "it is ready for QA testing" and "it is no longer in QA testing". Tests:
+  `model/manifestStates.spec.ts`; UISPEC S36 and S37 text.

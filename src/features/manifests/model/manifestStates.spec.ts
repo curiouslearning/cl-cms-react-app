@@ -16,23 +16,23 @@ describe('promote and move back in words (Git Issue 122)', () => {
   const language = { name: 'Swahili', purpose: 'language' } as const
   const study = { name: 'Grade 1', purpose: 'study' } as const
 
-  it('says what promoting does: the cross-check, no change in QA, QA builds, and Publish for a language manifest only', () => {
+  it('says what promoting does: the cross-check, no change in QA, ready for QA testing, and Publish for a language manifest only', () => {
     expect(promoteConfirm(language, 'Swahili')).toEqual({
       title: 'Promote Swahili to QA?',
       description:
-        "Its games that ship must pass their asset check. In QA it can't be changed, and QA builds of the parent app get it. The next Publish ships it to Swahili's apps and makes it Production.",
+        "Its games that ship must pass their asset check. In QA it can't be changed, and it is ready for QA testing. The next Publish ships it to Swahili's apps and makes it Production.",
       confirmLabel: 'Promote to QA',
     })
-    expect(promoteConfirm(study, 'Swahili').description).toMatch(/get it\. It is not published\.$/)
+    expect(promoteConfirm(study, 'Swahili').description).toMatch(/QA testing\. It is not published\.$/)
   })
 
   it('says what moving back does', () => {
     expect(moveBackConfirm(language, 'Swahili')).toEqual({
       title: 'Move Swahili back to Development?',
-      description: 'It can be changed again, and QA builds no longer get it. The next Publish skips Swahili until it is promoted again.',
+      description: 'It can be changed again, and it is no longer in QA testing. The next Publish skips Swahili until it is promoted again.',
       confirmLabel: 'Move back',
     })
-    expect(moveBackConfirm(study, 'Swahili').description).toBe('It can be changed again, and QA builds no longer get it.')
+    expect(moveBackConfirm(study, 'Swahili').description).toBe('It can be changed again, and it is no longer in QA testing.')
   })
 
   const entries = [{ appKey: 'wg', title: 'Word Garden' }]

@@ -1088,10 +1088,10 @@ download size and no UI audio or UI text counts (the API gives none per manifest
 the games staying on screen.
 
 - "Promote to QA" asks "Promote <manifest> to QA?" ("Its games that ship must pass their asset check. In QA it can't
-  be changed, and QA builds of the parent app get it." then "The next Publish ships it to <language>'s apps and makes
+  be changed, and it is ready for QA testing." then "The next Publish ships it to <language>'s apps and makes
   it Production." for a language manifest, or "It is not published."), "Promote to QA" and "Cancel"; toast "Promoted
-  to QA". "Move back to Development" asks "Move <manifest> back to Development?" ("It can be changed again, and QA
-  builds no longer get it.", and for a language manifest "The next Publish skips <language> until it is promoted
+  to QA". "Move back to Development" asks "Move <manifest> back to Development?" ("It can be changed again, and it
+  is no longer in QA testing.", and for a language manifest "The next Publish skips <language> until it is promoted
   again."), "Move back" and "Cancel"; toast "Moved back to Development". The header and the list follow, and focus
   goes to the other action. A refusal shows in the panel as an alert until the next change: the cross-check
   "Couldn't promote it to QA: these games that ship fail their asset check. Add the library assets they need, or
