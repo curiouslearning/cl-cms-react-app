@@ -1,4 +1,4 @@
-import type { EngineMeta, Orientation, RequirementsUploadNotice, ReservedCore, ReservedEngine } from '@/shared/api'
+import type { EngineMeta, Orientation, RequirementsUploadNotice, ReservedCore, ReservedEngine, SchemaUploadNotice } from '@/shared/api'
 
 export interface EngineFormValues {
   readonly title: string
@@ -100,3 +100,52 @@ export function requirementsOutcome(notice: RequirementsUploadNotice | null): Re
  */
 export const requirementVersionsLink = (engineSlug: string, coreSlug: string | null): string =>
   `/inventory/requirements/${encodeURIComponent(engineSlug)}/versions${coreSlug === null ? '' : `?book=${encodeURIComponent(coreSlug)}`}`
+
+/** The note under the engine upload form about the ZIP's content-schema.json, with the page it points to. */
+export interface SchemaOutcome {
+  readonly tone: 'info' | 'error'
+  readonly text: string
+  readonly link: { readonly to: string; readonly label: string } | null
+}
+
+/**
+ * An app's schema builder and versions pages. The apps feature's own routes (`appSchemaPath`, `appSchemaVersionsPath`),
+ * written out here because features link to each other by path, not by import.
+ */
+const appSchemaLink = (appId: string): string => `/apps/${encodeURIComponent(appId)}/schema`
+
+/**
+ * Git Issue 119: what an engine upload did with its ZIP's content-schema.json; null when there's nothing to say (no
+ * such file, or a book or language pack). A proposal is never saved by the upload: an admin saves it.
+ */
+export function schemaOutcome(notice: SchemaUploadNotice | null): SchemaOutcome | null {
+  if (notice === null) return null
+  const file = "The ZIP's content-schema.json"
+  switch (notice.outcome) {
+    case 'none':
+      return null
+    case 'proposed':
+      return {
+        tone: 'info',
+        text: `${file} was kept as a proposed schema for its app. It isn't saved until an admin saves it as a version.`,
+        link: { to: appSchemaLink(notice.appId), label: 'Open the proposal' },
+      }
+    case 'unchanged':
+      return {
+        tone: 'info',
+        text: `${file} matches revision ${String(notice.revision)} of its app's schema, so nothing was kept.`,
+        link: { to: `${appSchemaLink(notice.appId)}/versions`, label: 'Schema versions' },
+      }
+    case 'unlinked':
+      return { tone: 'info', text: `${file} was not kept: no schema app is linked to this engine. Link the engine to an app first.`, link: null }
+    case 'invalid':
+      return { tone: 'error', text: `${file} was not used: ${notice.message}`, link: null }
+    case 'error':
+      return { tone: 'error', text: `${file} could not be kept: ${notice.message}`, link: null }
+    default: {
+      const unknown: never = notice
+      return unknown
+    }
+  }
+}
+

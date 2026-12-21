@@ -29,7 +29,7 @@ pass on the task's tree.
 
 ## Phase 2: User Story 1 - The upload note (P1)
 
-- [ ] T003 [US1] `schemaOutcome` in `uploadRules.ts` and the note on the engine card. Tests: `uploadRules.spec.ts`,
+- [X] T003 [US1] `schemaOutcome` in `uploadRules.ts` and the note on the engine card. Tests: `uploadRules.spec.ts`,
   the upload card spec (wiring).
 
 ## Phase 3: User Story 2 - The proposal on the builder (P1)

@@ -13,6 +13,7 @@ import {
   type RequirementsUploadNotice,
   type ReservedCore,
   type ReservedEngine,
+  type SchemaUploadNotice,
 } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -35,6 +36,7 @@ import {
   MAX_ICON_BYTES,
   requirementsOutcome,
   requirementVersionsLink,
+  schemaOutcome,
   type EngineFormValues,
 } from '../model/uploadRules'
 
@@ -137,6 +139,23 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
+/** Git Issue 119: what an engine upload did with its ZIP's content-schema.json; kept until the next upload. */
+function SchemaNote({ notice }: { readonly notice: SchemaUploadNotice | null }) {
+  const outcome = schemaOutcome(notice)
+  if (outcome === null) return null
+  return (
+    <Notice tone={outcome.tone} role={outcome.tone === 'error' ? 'alert' : 'note'}>
+      {outcome.text}
+      {outcome.link ? (
+        <>
+          {' '}
+          <RouterLink to={outcome.link.to}>{outcome.link.label}</RouterLink>
+        </>
+      ) : null}
+    </Notice>
+  )
+}
+
 /** Spec 023 (US5): Manifest v2 has no channel; the newest version goes live on the next Publish. */
 const uploadedMessage = (what: string, version: number) => `${what} uploaded (v${String(version)}). It goes live on the next Publish.`
 
@@ -151,6 +170,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   const [notes, setNotes] = useState('')
   const [shownFor, setShownFor] = useState(selected)
   const [uploaded, setUploaded] = useState<UploadedRequirements | null>(null)
+  const [schemaNotice, setSchemaNotice] = useState<SchemaUploadNotice | null>(null)
   if (shownFor !== selected) {
     // A different engine was picked (here or by reserving a new slug): show its metadata.
     setShownFor(selected)
@@ -166,10 +186,12 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     if (!zip) return toast.show('Choose a ZIP', 'error')
     if (!selected) return toast.show('Pick a reserved engine', 'error')
     setUploaded(null)
+    setSchemaNotice(null)
     try {
-      const { item, requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      const { item, requirements, schema } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
       toast.show(uploadedMessage('Engine', item.version))
       setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
+      setSchemaNotice(schema)
       file.clear()
       setNotes('')
       onUploaded()
@@ -240,6 +262,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         </Field>
         <UploadButton busy={flight.busy}>Upload engine</UploadButton>
         <RequirementsNote uploaded={uploaded} />
+        <SchemaNote notice={schemaNotice} />
       </Stack>
     </Card>
   )
