@@ -79,3 +79,5 @@ pass on the task's tree.
 - [X] T015 Fix T005 and T006: "the next Publish ships it" is untrue for a draft or retired language, and the page does
   not know the language's status, so the promote confirmation and the language manifest's notes say "once the language
   is Active". Tests: `model/manifestStates.spec.ts`; UISPEC S36 and S37 text.
+- [X] T016 Fix T009: the TESTSPEC's R-55 coverage row follows R-53 (section 32), and the rows and counts of the
+  specs T013 and T014 added to are brought up to date.
