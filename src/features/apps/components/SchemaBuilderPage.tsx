@@ -4,9 +4,10 @@ import Typography from '@mui/material/Typography'
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
 
-import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
+import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaProposal, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
 import { saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { fmtTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
@@ -33,6 +34,47 @@ interface Loaded {
   readonly latest: SchemaVersionSummary | null
   /** The version the tree starts from: the latest, or `?from=N`; `null` for an app without a version. */
   readonly start: SchemaVersion | null
+  /** Git Issue 119: the schema an engine upload proposed; `null` when none (or when it couldn't be read). */
+  readonly proposal: SchemaProposal | null
+}
+
+/** Git Issue 119: where the proposal came from, its two actions, and what became of them. */
+function ProposalNote({
+  proposal,
+  opened,
+  busy,
+  error,
+  onOpen,
+  onDismiss,
+}: {
+  readonly proposal: SchemaProposal
+  readonly opened: boolean
+  readonly busy: boolean
+  readonly error: string | null
+  readonly onOpen: () => void
+  readonly onDismiss: () => void
+}) {
+  return (
+    <Stack role="note" aria-label="Proposed schema" sx={{ gap: 0.5 }}>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        A game upload proposed a schema: version {proposal.definition.schemaVersion}, uploaded by {proposal.uploadedBy} on {fmtTime(proposal.createdAt)}.
+      </Typography>
+      <Typography variant="body2">
+        {opened ? 'It is open in the builder: saving a version dismisses it.' : 'Open it to review it in the builder, then save it as a version, or dismiss it.'}
+      </Typography>
+      <Row>
+        {opened ? null : (
+          <Button size="sm" onClick={onOpen}>
+            Open the proposal
+          </Button>
+        )}
+        <Button variant="outline" size="sm" disabled={busy} onClick={onDismiss}>
+          Dismiss
+        </Button>
+      </Row>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </Stack>
+  )
 }
 
 /** Reads `?from=N` (an older revision to start from, research R18). */
@@ -90,6 +132,11 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
   const [importNotes, setImportNotes] = useState<readonly Problem[]>([])
   // `?import=1` (from the app page of an app without a schema) opens the Import dialog (contract v5.1 §10).
   const [importing, setImporting] = useState(openImport)
+  // Git Issue 119: the upload's proposal, whether the tree came from it (its save dismisses it), and its failures.
+  const [proposal, setProposal] = useState<SchemaProposal | null>(loaded.proposal)
+  const [fromProposal, setFromProposal] = useState(false)
+  const [proposalBusy, setProposalBusy] = useState(false)
+  const [proposalError, setProposalError] = useState<string | null>(null)
   const builder = useRef<SchemaBuilderHandle>(null)
 
   // The version saved: the admin's own, else the latest suggestion, else the tree's (US2 scenarios 1–2).
@@ -125,6 +172,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
     setLatest(v)
     setBaseRevision(v.revision)
     setConflict(null)
+    setFromProposal(false)
     setOutcome(<Muted>Loaded revision {v.revision} (version {v.schemaVersion}); your edits were discarded.</Muted>)
   }
 
@@ -162,6 +210,7 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
       setStart(startOf(result))
       setLatest(result)
       setBaseRevision(result.revision)
+      if (fromProposal) await dismissProposal('The version was saved, but the proposal could not be dismissed')
     } catch (error) {
       const failure = saveFailureOf(error)
       switch (failure?.kind) {
@@ -202,17 +251,46 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
     }
   }
 
-  const imported = async (result: ImportResult) => {
+  /** Git Issue 119: drops the proposal; a failure is said with `failure` and leaves the note. */
+  const dismissProposal = async (failure: string) => {
+    setProposalBusy(true)
+    setProposalError(null)
+    try {
+      await api.schemas.dismissProposal(appId)
+      setProposal(null)
+      setFromProposal(false)
+    } catch (error) {
+      setProposalError(`${failure}: ${errorMessage(error)}`)
+    } finally {
+      setProposalBusy(false)
+    }
+  }
+
+  const dismiss = async () => {
+    const ok = await confirm({ title: 'Dismiss the proposed schema?', description: "The game upload's schema is dropped; the upload itself stays.", confirmLabel: 'Dismiss', destructive: true })
+    if (ok) await dismissProposal("Couldn't dismiss the proposal")
+  }
+
+  /** Puts an import's (or the proposal's) definition in the tree; false when the admin kept their edits. */
+  const imported = async (result: ImportResult, proposed = false): Promise<boolean> => {
     if (dirty) {
       const ok = await confirm({ title: 'Replace your edits?', description: 'The imported schema replaces the fields you edited, which are not saved.', confirmLabel: 'Replace', destructive: true })
-      if (!ok) return
+      if (!ok) return false
     }
+    setFromProposal(proposed)
     edit(result.definition)
     // An import keeps its own version (§3.4 rule 5); the suggestion is offered next to it.
     setTyped(result.definition.schemaVersion)
     setImportedFrom(result.sourceUrl ? { source: result.source, sourceUrl: result.sourceUrl } : { source: result.source })
     setImportNotes([...result.errors, ...result.warnings].filter((p) => p.code.startsWith('IMPORT')))
-    setOutcome(<Muted>Imported {result.source === 'import-app-url' ? `from ${result.sourceUrl ?? 'the app URL'}` : 'from the file'}. Review it, then save a version.</Muted>)
+    setOutcome(
+      proposed ? (
+        <Muted>Opened the proposal from the game upload. Review it, then save a version.</Muted>
+      ) : (
+        <Muted>Imported {result.source === 'import-app-url' ? `from ${result.sourceUrl ?? 'the app URL'}` : 'from the file'}. Review it, then save a version.</Muted>
+      ),
+    )
+    return true
   }
 
   const back = async (event: MouseEvent) => {
@@ -239,6 +317,16 @@ function Builder({ loaded, openImport = false }: { readonly loaded: Loaded; read
           </Stack>
         </Row>
         <StartInfo start={start} latest={latest} />
+        {proposal ? (
+          <ProposalNote
+            proposal={proposal}
+            opened={fromProposal}
+            busy={proposalBusy}
+            error={proposalError}
+            onOpen={() => void imported(proposal, true)}
+            onDismiss={() => void dismiss()}
+          />
+        ) : null}
         {hasNoSchema(loaded.app) && start === null ? (
           <Stack role="note" sx={{ gap: 0.5 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -373,11 +461,12 @@ export function SchemaBuilderPage() {
   const from = fromParam(search.get('from'))
   const api = useApi()
   const loaded = useAsync(async (): Promise<Loaded> => {
-    const [app, versions] = await Promise.all([api.apps.get(id), api.schemas.versions(id)])
+    // A proposal that can't be read doesn't stop the builder (Git Issue 119).
+    const [app, versions, proposal] = await Promise.all([api.apps.get(id), api.schemas.versions(id), api.schemas.proposal(id).catch(() => null)])
     const latest = versions[0] ?? null
     const revision = from ?? latest?.revision
     const start = revision === undefined ? null : await api.schemas.version(id, revision)
-    return { app, latest, start }
+    return { app, latest, start, proposal }
   }, [api, id, from])
   let body: ReactNode
   if (loaded.status === 'error' && isMissing(loaded.error)) body = <AppNotFound id={id} />

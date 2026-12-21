@@ -347,3 +347,72 @@ describe('SchemaBuilderPage: versions and saving (spec 013, US2)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Languages' })).toBeInTheDocument()
   })
 })
+
+describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)', () => {
+  const note = async () => within(await screen.findByRole('note', { name: 'Proposed schema' }))
+
+  it('names the proposal and offers to open or dismiss it; no note without one, or when it cannot be read', async () => {
+    const view = render(`/apps/${FTM}/schema`)
+    const proposal = await note()
+    expect(proposal.getByText(/^A game upload proposed a schema: version 2\.2\.0, uploaded by editor@curiouslearning\.org on /)).toBeInTheDocument()
+    expect(proposal.getByRole('button', { name: 'Open the proposal' })).toBeInTheDocument()
+    expect(proposal.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
+    view.unmount()
+    const failing = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(failing.api.schemas, 'proposal').mockRejectedValue(new ApiError('boom', 500))
+    render(`/apps/${FTM}/schema`, failing)
+    await tree()
+    expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull()
+  })
+
+  it('opens the proposal in the builder, saves it as an upload import, then dismisses it', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const save = jest.spyOn(mock.api.schemas, 'save')
+    const dismiss = jest.spyOn(mock.api.schemas, 'dismissProposal')
+    render(`/apps/${FTM}/schema`, mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Open the proposal' }))
+    expect(await screen.findByText('Opened the proposal from the game upload. Review it, then save a version.')).toBeInTheDocument()
+    expect(versionField()).toHaveValue('2.2.0')
+    expect((await note()).getByText('It is open in the builder: saving a version dismisses it.')).toBeInTheDocument()
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await panel().findByText(/^Revision 2 \(version 2\.2\.0\) saved\./)).toBeInTheDocument()
+    expect(save).toHaveBeenCalledWith(FTM, expect.objectContaining({ baseRevision: 1, importedFrom: { source: 'import-upload' } }))
+    await waitFor(() => expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull())
+    expect(dismiss).toHaveBeenCalledWith(FTM)
+  })
+
+  it('says when the saved proposal could not be dismissed, keeping the note', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.schemas, 'dismissProposal').mockRejectedValue(new ApiError('Server down', 503))
+    render(`/apps/${FTM}/schema`, mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Open the proposal' }))
+    await screen.findByText(/^Checked:/)
+    await userEvent.click(panel().getByRole('button', { name: 'Save version' }))
+    expect(await (await note()).findByRole('alert')).toHaveTextContent('The version was saved, but the proposal could not be dismissed: Server down')
+  })
+
+  it('dismisses the proposal after confirming; cancelling sends nothing', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const dismiss = jest.spyOn(mock.api.schemas, 'dismissProposal')
+    render(`/apps/${FTM}/schema`, mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Dismiss' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Dismiss the proposed schema?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(dismiss).not.toHaveBeenCalled()
+    await userEvent.click((await note()).getByRole('button', { name: 'Dismiss' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Dismiss the proposed schema?' })).getByRole('button', { name: 'Dismiss' }))
+    await waitFor(() => expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull())
+    await expect(mock.api.schemas.proposal(FTM)).resolves.toBeNull()
+  })
+
+  it('says why a dismissal was refused', async () => {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    jest.spyOn(mock.api.schemas, 'dismissProposal').mockRejectedValue(new ApiError('Not found', 404))
+    render(`/apps/${FTM}/schema`, mock)
+    await userEvent.click((await note()).getByRole('button', { name: 'Dismiss' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Dismiss the proposed schema?' })).getByRole('button', { name: 'Dismiss' }))
+    expect(await (await note()).findByRole('alert')).toHaveTextContent("Couldn't dismiss the proposal: Not found")
+  })
+})
+

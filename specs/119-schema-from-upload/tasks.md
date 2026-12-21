@@ -34,7 +34,7 @@ pass on the task's tree.
 
 ## Phase 3: User Story 2 - The proposal on the builder (P1)
 
-- [ ] T004 [US2] The builder's proposal note: open, save then dismiss, dismiss with confirmation, failures. Tests:
+- [X] T004 [US2] The builder's proposal note: open, save then dismiss, dismiss with confirmation, failures. Tests:
   `SchemaBuilderPage.spec.tsx`.
 
 ## Phase 4: Documents
