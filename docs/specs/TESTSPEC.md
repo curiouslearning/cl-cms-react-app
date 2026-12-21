@@ -449,7 +449,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 45 fixtures, among them `schemaProposalJson` (Git Issue #119), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -472,9 +472,9 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
-| `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
+| `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 6, 5 | R-22 to R-24 (R-22: the engine link) |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 9, 5 | R-22 to R-24 (R-22: the engine link; R-23: the schema proposal, Git Issue #119) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
@@ -492,7 +492,7 @@ references, versions). They test the mock, not the API.
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (14) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made) |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (16, with the schema proposals), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -607,16 +607,16 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | File (`src/features/upload/`) | Blocks | Checks |
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
-| `components/UploadCards.spec.tsx` | 18 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions (R-18, R-26) |
+| `components/UploadCards.spec.tsx` | 20 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the schema note (R-18, R-23, R-26) |
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
-| `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
+| `model/uploadRules.spec.ts` | 14 | Upload rules; requirements note after an engine or book upload (R-26); schema note after an engine upload (R-18, R-23) |
 
 ## 25. Feature `apps` (R-22, R-23, R-24) [auto]
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
 | Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
-| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Schema builder | `SchemaBuilderPage` 30, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
@@ -725,7 +725,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
-| R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
+| R-23 | Schema builder, versions and activation specs (§25; the upload's proposal in `SchemaBuilderPage.spec.tsx`), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` and `schemas.spec.ts`; the upload's schema note in `uploadRules.spec.ts` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
 | R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |

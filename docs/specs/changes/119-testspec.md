@@ -1,0 +1,1 @@
+- George Dzavashvili — Schema from an uploaded game (Git Issue #119): sections 13, 14, 24 and 25 count the new tests of the schema notice and the schema proposal (20 added, none removed: http uploads 2, http schemas 3, mock schemas 3, upload rules 5, upload cards 2, schema builder 5; one fixture added), and R-23's row names them.
