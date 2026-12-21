@@ -1,0 +1,50 @@
+---
+
+description: "Tasks for spec 119, schema read from an uploaded game (web)"
+---
+
+# Tasks: Schema read from an uploaded game, web (Git Issue #119)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+**Tests**: MANDATORY (Constitution III). Each task's `it(...)` cases are written first, run and seen failing, then
+pass on the task's tree.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here: `<type>(119-schema-from-upload): <TaskID>
+  <summary>`, body `Spec: specs/119-schema-from-upload/tasks.md#<TaskID>`, `Refs
+  curiouslearning/cl-cms-express-api#119` and `Gates (fast mode): …`.
+- Fast mode: lint, typecheck, the touched folders' specs and, for any change under `src/`, the five whole-tree specs.
+- Source comments say "Git Issue 119", never "#" and the number.
+
+## Phase 1: Foundational (client and mock)
+
+- [ ] T001 Decode the upload's schema notice: `SchemaUploadNotice` and `PackageUploadResult.schema` in `types.ts`,
+  the decoder in `http/uploads.ts`; the contract snapshot refreshed from the API branch and the fixtures; the mock's
+  engine upload answers `{outcome:'none'}`, book `null`. Tests: `http/uploads.spec.ts`, `contractFixtures.spec.ts`,
+  the mock upload spec.
+- [ ] T002 `SchemasApi.proposal` and `dismissProposal`: HTTP (404 → null) and mock (records, roles, 404s, app delete,
+  seed). Tests: `http/schemas.spec.ts`, `mock/schemas.spec.ts`, `contractFixtures.spec.ts`.
+
+## Phase 2: User Story 1 - The upload note (P1)
+
+- [ ] T003 [US1] `schemaOutcome` in `uploadRules.ts` and the note on the engine card. Tests: `uploadRules.spec.ts`,
+  the upload card spec (wiring).
+
+## Phase 3: User Story 2 - The proposal on the builder (P1)
+
+- [ ] T004 [US2] The builder's proposal note: open, save then dismiss, dismiss with confirmation, failures. Tests:
+  `SchemaBuilderPage.spec.tsx`.
+
+## Phase 4: Documents
+
+- [ ] T005 `docs/specs/UISPEC.md`: S16 (proposal note) and the upload section (schema note); fragment
+  `docs/specs/changes/119-uispec.md`.
+- [ ] T006 `docs/specs/DEVSPEC.md`: 16 (schema notice), 20.2 (proposal), 27 (mock); fragment `119-devspec.md`.
+- [ ] T007 `docs/specs/TESTSPEC.md`: the counts of the touched spec files; fragment `119-testspec.md`.
+- [ ] T008 `CHANGELOG.md` entry and `test-plan.md`.
+
+## Dependencies
+
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 (one agent, shared files).
