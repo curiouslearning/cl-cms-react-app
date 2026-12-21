@@ -31,7 +31,7 @@ export interface AppRowActions {
   readonly onReAdd: (app: LanguageApp) => void
   /** Saves the title as typed (the tab trims it; empty restores the default). Called only when it changed. */
   readonly onTitle: (app: LanguageApp, title: string) => void
-  /** Clears every override of the app: state, title and order. */
+  /** Switches the app on with its default title; it keeps its place (Git Issue 124). */
   readonly onReset: (app: LanguageApp) => void
   /** Moves an app that is not removed to `to` (0-based) in the list; `control` keeps focus on the button pressed. */
   readonly onMove: (app: LanguageApp, to: number, control?: 'move-up' | 'move-down') => void
@@ -321,7 +321,7 @@ export function LanguageAppRow({
                   size="sm"
                   aria-disabled={busy || undefined}
                   aria-label={`Reset ${app.title}`}
-                  title="Clear this app's title, on/off and order in this language"
+                  title="Switch this app on with its default title; it keeps its place"
                   data-app-control={controlId(app, 'reset')}
                   onClick={() => {
                     if (!busy) actions.onReset(app)

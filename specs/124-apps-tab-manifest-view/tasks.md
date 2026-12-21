@@ -29,7 +29,8 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
   checks the language manifest instead of override rows.
 
 ## Phase 2: The Apps tab
-- [ ] T004 [US1, US2, US3] `LanguageAppsTab.tsx` and `LanguageAppRow.tsx`: the manifest line, the QA note and
+
+- [X] T004 [US1, US2, US3] `LanguageAppsTab.tsx` and `LanguageAppRow.tsx`: the manifest line, the QA note and
   read-only list, the copy of Remove, "Removed" and Reset (FR-002, FR-003, FR-006); `LanguageAppsTab.spec.tsx`.
 
 ## Phase 3: Living documents

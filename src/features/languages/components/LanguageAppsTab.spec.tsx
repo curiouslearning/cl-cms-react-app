@@ -246,6 +246,35 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
   })
 })
 
+describe('LanguageAppsTab: a view of the language manifest (Git Issue 124)', () => {
+  it('names the language manifest the list is, its version and state, and links it on the Manifests page', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'contributor' })
+    expect(await screen.findByText(/These apps are the language manifest, version 1, Production\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open in Manifests' })).toHaveAttribute('href', `/manifests/${languageManifest(controls.db)?.id ?? ''}`)
+  })
+
+  it('gives editors no controls while the manifest is in QA, and says why', async () => {
+    renderApp({ url: '/languages/haitian-creole', signedInAs: 'user' })
+    expect(await screen.findByRole('note')).toHaveTextContent("This language's manifest is in QA, so its apps can't be changed here.")
+    expect(screen.getByText(/version 1, QA\./)).toBeInTheDocument()
+    await appsList()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Remove|Edit title|Move) / })).not.toBeInTheDocument()
+  })
+
+  it('shows a removed app with its default title, and re-adds it at the end with it', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { title: 'Mbweha' }) })
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Remove Mbweha' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('it comes back at the end with its default title')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    const removed = await screen.findByRole('list', { name: 'Removed apps' })
+    await userEvent.click(within(removed).getByRole('button', { name: 'Re-add The Fox' }))
+    await waitFor(() => expect(appItems(screen.getByRole('list', { name: 'Apps in order' })).at(-1)).toHaveAttribute('aria-label', 'The Fox'))
+    expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
+  })
+})
+
 describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
   it('saves an edited title, trimmed, on Enter, and marks it "Edited title" (AC5)', async () => {
     const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
