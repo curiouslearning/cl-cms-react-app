@@ -65,7 +65,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 - [X] T009 PRD: R-53's row (Content versions names the manifests that pin a version); fragment `148-prd.md`.
 - [X] T010 TESTSPEC: the per-section counts and checks of the touched spec files (sections 9, 13, 14, 22, 22.1, 24);
   fragment `148-testspec.md`.
-- [ ] T011 `CHANGELOG.md` under Unreleased.
+- [X] T011 `CHANGELOG.md` under Unreleased.
 
 ## Phase 5: Review findings
 
