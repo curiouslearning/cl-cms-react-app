@@ -43,7 +43,7 @@ pass on the task's tree.
   `docs/specs/changes/119-uispec.md`.
 - [X] T006 `docs/specs/DEVSPEC.md`: 16 (schema notice), 20.2 (proposal), 27 (mock); fragment `119-devspec.md`.
 - [X] T007 `docs/specs/TESTSPEC.md`: the counts of the touched spec files; fragment `119-testspec.md`.
-- [ ] T008 `CHANGELOG.md` entry and `test-plan.md`.
+- [X] T008 `CHANGELOG.md` entry and `test-plan.md`.
 
 ## Dependencies
 

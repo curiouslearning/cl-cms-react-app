@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Schema proposed by an uploaded game** ([spec](specs/119-schema-from-upload/spec.md), Git Issue #119, F9): after
+  an engine upload, a note says what became of a `content-schema.json` in the ZIP: kept as a proposed schema for the
+  linked app, the same as a saved revision, not kept because no app is linked, or not used and why. On an app's schema
+  builder, admins see the proposal (version, uploader, date), open it in the builder like an import, save it as a
+  version (which then dismisses it), or dismiss it. No upload saves a schema version. Works with the API's part.
+
 - **Manifest states** ([spec](specs/122-manifest-states/spec.md), Git Issue #122, F13): each manifest on the
   Manifests page shows whether it is in Development, QA or Production, in the list and in its header. Editors can
   promote a manifest from Development to QA and move it back, each after a confirmation that says what happens; a
