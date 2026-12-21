@@ -645,6 +645,14 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
   })
 
+  it('passes axe on the whole page with a draft shown (second review)', async () => {
+    renderApp({ url: `${WAITING}?schemaRevision=1&draft=true`, signedInAs: 'user' })
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    await ready()
+    // jest-axe turns `region` off by default (components are usually checked alone); this is the whole page.
+    expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
+  })
+
   it('says a draft address without a pending draft has no draft waiting', async () => {
     render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}?schemaRevision=1&draft=true`)
     expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()

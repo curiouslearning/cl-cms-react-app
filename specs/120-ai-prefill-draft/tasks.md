@@ -96,3 +96,5 @@ One medium and five low findings, and a lint warning; one task and commit each, 
 - [X] T023 [L2] "Reload" after a 409 has its own callback: on a proposed document the page loads its draft address
   again and shows the newer draft, instead of opening the app's page as after a discard; on a content it shows the
   live version as before. Tests: `versions/DraftReview.spec.tsx`, `components/ContentFormPage.spec.tsx`.
+- [X] T024 [L3] One page-level axe test of `ContentFormPage` with a draft shown (`?draft=true`, the whole page with
+  the `region` rule on). Tests: `components/ContentFormPage.spec.tsx`.
