@@ -679,7 +679,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 **Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
 
-h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
+h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
 | State | Visible |
 |---|---|
@@ -688,6 +688,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 | App card | Title = app name; facts "URL" (opens in a new tab), "Schema version" ("<version> (revision <n>, active)", "None yet" or "Needs import"), "Latest revision" when a newer revision is saved but not active ("Revision <n> is saved but not active."), "Updated"; buttons "Schema versions" and "Back to apps"; admins also "Edit", "Edit schema", "Delete" |
 | No schema yet | Note "This app has no schema yet." Admins: "Build its first version in the schema builder, or import a JSON Schema. Contents can be added once it has one." with "Build the first version" and "Import a JSON Schema". Others: "An admin has to build or import its first version before contents can be added." |
 | Needs import | "This app needs an import: its stored schema could not become a version." with the problems; admins get "Import a schema in the builder" |
+| Proposed schema | Read only, every role (Git Issue #119): a card with the note "Proposed schema", "A proposed schema from the latest engine upload is waiting for an admin: version <v>, from an upload of <engine> by <email> on <date>."; admins also get "Open the proposal" (to S16, where it is opened and saved). No editing here; nothing shown without a proposal or when it can't be read |
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
 | Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |

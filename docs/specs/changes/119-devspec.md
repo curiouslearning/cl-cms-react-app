@@ -1,3 +1,4 @@
 - George Dzavashvili — Schema from an uploaded game (Git Issue #119): section 16 decodes and shows the engine upload's schema notice, 20.2 reads, opens, saves and dismisses an app's schema proposal on the builder, and 27 says the mock answers no schema file for uploads and keeps a seeded proposal per app.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 dismisses a proposal by the upload it came from and shows a newer one when the API answers 409 `SCHEMA_PROPOSAL_REPLACED`, and 27 says the mock answers the same.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 16's schema note links a proposal to the builder for admins only.
+- George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 reads the proposal on the app page for a read-only note and names `SCHEMA_PROPOSAL_REPLACED` among the codes read.

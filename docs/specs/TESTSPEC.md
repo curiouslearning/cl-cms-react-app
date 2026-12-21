@@ -615,7 +615,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
-| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
+| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 15, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
 | Schema builder | `SchemaBuilderPage` 32, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |

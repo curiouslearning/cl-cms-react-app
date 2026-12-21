@@ -86,7 +86,8 @@ shows; "Open the proposal" loads it; "Save version" saves it and the note is gon
 - The proposal's check at the read may have errors (the latest version changed after the upload): the builder shows
   them like an import's, and saving waits for a clean check.
 - A save that answers "nothing changed" (equal to the latest) also dismisses the proposal.
-- Contributors and users never reach the builder (admin route); they see the upload notes only.
+- Contributors and users never reach the builder (admin route); they see the upload note and the app page's read-only
+  note.
 
 ## Requirements *(mandatory)*
 
@@ -95,6 +96,7 @@ shows; "Open the proposal" loads it; "Save version" saves it and the note is gon
 - **FR-002** `SchemasApi.proposal(appId)` → `SchemaProposal | null` (404 → null); `SchemasApi.dismissProposal(appId)`.
 - **FR-003** Upload engine card shows the schema note (US1).
 - **FR-004** Builder note, open, save-then-dismiss, dismiss (US2).
+- **FR-006** The app page's read-only proposal note, for every role; the builder link for admins (review).
 - **FR-005** Mock as in US3; the contract snapshot refreshed from the API branch; fixtures for the new schemas.
 
 ## Success Criteria *(mandatory)*
@@ -117,6 +119,9 @@ shows; "Open the proposal" loads it; "Save version" saves it and the note is gon
   already reports an unknown app.
 - Q: Does the mock read `content-schema.json` from the ZIP? → A: No (the mock opens no ZIP; same as requirements);
   a seeded proposal shows the screen.
+- Q (review): Is the proposed schema shown on the app page, as the issue asks? → A: Yes, as a short read-only note for
+  every role that can open the page (version, engine, uploader and time), with the link to the builder for admins
+  only. The builder remains where a proposal is opened and saved; nothing is edited on the app page.
 - Analyze: no contradiction found with the API spec; PRD here points to the API PRD (unchanged). UISPEC S16 and the
   upload section, DEVSPEC 16 and 20.2 and 27, TESTSPEC change.
 

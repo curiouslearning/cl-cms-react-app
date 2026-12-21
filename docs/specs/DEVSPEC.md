@@ -869,7 +869,11 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   empty, and a 409 `ACTIVATION_BLOCKED` shows the server's list. Activation history: `GET …/schema/activations`.
 - Schema error codes read in `src/shared/api/schemaErrors.ts`: `SCHEMA_DEFINITION_INVALID`,
   `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`, `SCHEMA_REVISION_UNKNOWN`,
-  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`.
+  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`,
+  `SCHEMA_PROPOSAL_REPLACED` (Git Issue #119).
+- **Proposal on the app page** (Git Issue #119): `AppDetailPage` reads `schemas.proposal` beside the app, again when the
+  app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
+  opened and saved. A failed read shows nothing.
 
 ### 20.3 Contents (R-24)
 

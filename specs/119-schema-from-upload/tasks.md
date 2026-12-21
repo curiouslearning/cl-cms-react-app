@@ -57,7 +57,12 @@ pass on the task's tree.
 - [X] T010 Fix T003 (review, low): the upload's schema note links to the builder ("Open the proposal") for admins
   only; its text stays the same for every role (`schemaOutcome(notice, admin)`). Tests: `uploadRules.spec.ts` (both
   roles), `UploadCards.spec.tsx` (a non-admin sees no link). DEVSPEC 16 and UISPEC (upload page), with their fragments.
+- [X] T011 (review, low; the issue asks to show the proposed schema on the app page) A read-only note on the app page
+  for every role (version, engine, uploader, time), read again when the app's engine changes, with the builder link for
+  admins only; `spec.md` records that the builder remains where a proposal is opened and saved (FR-006). Tests:
+  `AppDetailPage.spec.tsx`. UISPEC S14, DEVSPEC 20.2 (also naming `SCHEMA_PROPOSAL_REPLACED` among the codes read, left
+  out by T009), TESTSPEC 25, with their fragments.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 (one agent, shared files).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 (one agent, shared files).
