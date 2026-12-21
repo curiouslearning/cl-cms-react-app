@@ -119,6 +119,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.usages', 'GET /api/words/w1/usages', (a) => a.words.usages('w1')],
   ['schemas.readiness', 'GET /api/apps/a1/schema/versions/2/readiness', (a) => a.schemas.readiness('a1', 2)],
   ['schemas.activations', 'GET /api/apps/a1/schema/activations', (a) => a.schemas.activations('a1')],
+  ['schemas.proposal', 'GET /api/apps/a1/schema/proposal', (a) => a.schemas.proposal('a1')],
+  ['schemas.dismissProposal', 'DELETE /api/apps/a1/schema/proposal', (a) => a.schemas.dismissProposal('a1')],
   ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
   ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
@@ -237,12 +239,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 162 CmsApi members: 154 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 164 CmsApi members: 156 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(162)
+    expect(names).toHaveLength(164)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(154)
+    expect(REQUESTS).toHaveLength(156)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

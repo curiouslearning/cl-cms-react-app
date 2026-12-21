@@ -178,3 +178,29 @@ describe('mock schema versions (spec 013, contract v5 §8.1, §3.4)', () => {
     await expect(editor.schemas.activate(FTM, 1)).rejects.toMatchObject({ status: 403 })
   })
 })
+
+describe('mock schema proposals (Git Issue 119)', () => {
+  it('seeds a proposal for FTM that anyone signed in reads as an import result, checked against the latest version', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const proposal = await api.schemas.proposal(FTM)
+    expect(proposal).toMatchObject({ appId: FTM, engineSlug: 'feed-the-monster', source: 'import-upload', sourceUrl: null, ok: true })
+    expect(proposal?.definition.schemaVersion).toBe('2.2.0')
+    expect(proposal?.versionSuggestion.latest).toBe('2.1.0')
+  })
+
+  it('answers null for an app without one, and for an unknown app (the API’s 404, as the HTTP client reads it)', async () => {
+    const { api } = createMockApi({ seed: withLegacy(), signedInAs: 'admin' })
+    await expect(api.schemas.proposal(WG)).resolves.toBeNull()
+    await expect(api.schemas.proposal('no-such-app')).resolves.toBeNull()
+  })
+
+  it('lets admins dismiss it, 404 once gone, and refuses editors', async () => {
+    const user = createMockApi({ signedInAs: 'user' })
+    await expect(user.api.schemas.dismissProposal(FTM)).rejects.toMatchObject({ status: 403 })
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.schemas.dismissProposal(FTM)
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await expect(api.schemas.dismissProposal(FTM)).rejects.toMatchObject({ status: 404 })
+  })
+})
+

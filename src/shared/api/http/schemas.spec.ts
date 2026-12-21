@@ -77,3 +77,25 @@ describe('HTTP schema versions (spec 013, contract v5 §8.1)', () => {
     expect(fake.calls[0]).toMatchObject({ method: 'POST', body: undefined })
   })
 })
+
+describe('HTTP schema proposals (Git Issue 119)', () => {
+  it('reads the proposal with GET …/schema/proposal', async () => {
+    const { fake, schemas } = setup({ [`GET ${base}/proposal`]: { json: fx.schemaProposalJson } })
+    await expect(schemas.proposal(A)).resolves.toEqual(fx.schemaProposalJson)
+    expect(fake.only()).toMatchObject({ method: 'GET', path: `${base}/proposal` })
+  })
+
+  it('reads a 404 as no proposal, and passes on any other failure', async () => {
+    const missing = setup({ [`GET ${base}/proposal`]: { status: 404, json: { error: `App ${A} has no schema proposal`, code: 'NOT_FOUND' } } })
+    await expect(missing.schemas.proposal(A)).resolves.toBeNull()
+    const failing = setup({ [`GET ${base}/proposal`]: { status: 500, json: { error: 'boom' } } })
+    await expect(failing.schemas.proposal(A)).rejects.toMatchObject({ status: 500 })
+  })
+
+  it('dismisses with DELETE …/schema/proposal', async () => {
+    const { fake, schemas } = setup({ [`DELETE ${base}/proposal`]: { status: 204 } })
+    await expect(schemas.dismissProposal(A)).resolves.toBeUndefined()
+    expect(fake.only()).toMatchObject({ method: 'DELETE', path: `${base}/proposal` })
+  })
+})
+

@@ -10,6 +10,7 @@ import type {
   ImportedFrom,
   JsonObject,
   Problem,
+  SchemaProposal,
   SchemaSource,
   SchemaVersion,
   SchemaVersionSummary,
@@ -234,6 +235,25 @@ export function importFor(db: MockDb, appId: string, schema: unknown, source: Im
   return { ...check, warnings: [...imported.warnings, ...check.warnings], definition: imported.definition, source, sourceUrl }
 }
 
+/** Git Issue 119: the app's proposal as the API reads it, checked against the latest version now. */
+function proposalOf(db: MockDb, appId: string): SchemaProposal {
+  const record = db.schemaProposals.find((p) => p.appId === appId)
+  if (!record) throw notFound(`App ${appId} has no schema proposal`)
+  const check = checkAgainstLatest(db, appId, record.definition)
+  return {
+    ...check,
+    warnings: [...record.warnings, ...check.warnings],
+    definition: structuredClone(record.definition),
+    source: 'import-upload',
+    sourceUrl: null,
+    appId,
+    contentItemId: record.contentItemId,
+    engineSlug: record.engineSlug,
+    uploadedBy: record.uploadedBy,
+    createdAt: record.createdAt,
+  }
+}
+
 function requireRevision(value: number): number {
   if (!Number.isInteger(value) || value < 1) throw badRequest('revision must be an integer ≥ 1')
   return value
@@ -320,6 +340,14 @@ export function mockSchemas(rt: MockRuntime): SchemasApi {
         if (from.from === 'upload') return importFor(rt.db, appId, structuredClone(from.schema), 'import-upload', null)
         const { schema, schemaUrl } = fetchAppSchema(rt, app.url)
         return importFor(rt.db, appId, schema, 'import-app-url', schemaUrl)
+      }),
+    // The API answers 404 without a proposal or app; the HTTP client reads that as null, and so does the mock.
+    proposal: (appId) => rt.call('signed-in', () => (rt.db.schemaProposals.some((p) => p.appId === appId) ? proposalOf(rt.db, appId) : null)),
+    dismissProposal: (appId) =>
+      rt.call('admin', () => {
+        findApp(rt.db, appId)
+        proposalOf(rt.db, appId)
+        rt.db.schemaProposals = rt.db.schemaProposals.filter((p) => p.appId !== appId)
       }),
   }
 }

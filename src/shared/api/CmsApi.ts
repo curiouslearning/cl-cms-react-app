@@ -31,6 +31,7 @@ import type {
   Grapheme,
   GraphemeInput,
   ImportResult,
+  SchemaProposal,
   ImportSource,
   GraphemePatch,
   InventoryItem,
@@ -429,6 +430,13 @@ export interface SchemasApi {
   check(appId: string, definition: Definition): Promise<CheckResult>
   /** Imports a JSON Schema into a definition (never saves); 422 `IMPORT_FAILED`, `SCHEMA_FETCH_FAILED`. */
   importSchema(appId: string, source: ImportSource): Promise<ImportResult>
+  /**
+   * Git Issue 119: the schema an engine upload proposed for the app, checked now; `null` when there is none (the API's
+   * 404, which an unknown app answers too).
+   */
+  proposal(appId: string): Promise<SchemaProposal | null>
+  /** Git Issue 119: drops the app's proposal (admins); 404 when there is none. */
+  dismissProposal(appId: string): Promise<void>
   /**
    * Makes a version the one in use (admins; contract v5 §8.1a): every content switches to its version for it. 409
    * `ACTIVATION_BLOCKED` (read with `activationBlockedOf`) while contents miss one. Already active: nothing recorded.

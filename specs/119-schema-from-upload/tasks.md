@@ -24,7 +24,7 @@ pass on the task's tree.
   the decoder in `http/uploads.ts`; the contract snapshot refreshed from the API branch and the fixtures; the mock's
   engine upload answers `{outcome:'none'}`, book `null`. Tests: `http/uploads.spec.ts`, `contractFixtures.spec.ts`,
   the mock upload spec.
-- [ ] T002 `SchemasApi.proposal` and `dismissProposal`: HTTP (404 → null) and mock (records, roles, 404s, app delete,
+- [X] T002 `SchemasApi.proposal` and `dismissProposal`: HTTP (404 → null) and mock (records, roles, 404s, app delete,
   seed). Tests: `http/schemas.spec.ts`, `mock/schemas.spec.ts`, `contractFixtures.spec.ts`.
 
 ## Phase 2: User Story 1 - The upload note (P1)
