@@ -419,11 +419,14 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Apps, every app removed | "Every app of this language is removed." in "Apps" |
 | No app visible | Error notice "No app is visible: <name> will not be published until at least one app is visible." |
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
+| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists without any controls, for every role |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
 | Contributor | The same lists without any controls |
 | Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
-Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish".
+Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish". Git
+Issue #124: the list is the language's manifest; when the API names it, a line says "These apps are the language
+manifest, version <n>, <Development|QA|Production>." with "Open in Manifests" (`/manifests/<id>`).
 
 **App row** (an `li` named by the title): drag handle (editors, tooltip "Drag to reorder"), icon or placeholder,
 title, "Default title" or "Edited title (default: <title>)", a state chip ("Visible" green, "Off" grey, "Not
@@ -433,11 +436,13 @@ upload the <engine> engine ZIP", "Missing book: upload the "<book>" book ZIP", "
 v<n> again with an icon").
 
 Editor controls per row: a "Show" switch, move up and move down icon buttons ("Move <title> up/down"), "Edit title"
-(opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app has an
-override (tooltip "Clear this app's title, on/off and order in this language"), and "Remove". Removed apps show only
-"Re-add". Remove asks "Remove "<title>" from <language>?" with "It leaves this language's apps and stays out, even
-when new packs are uploaded. You can re-add it from "Removed"." and a destructive "Remove". The "Removed" card says
-"Removed apps stay out of this language, even when new packs are uploaded." Each change shows at once; one save runs
+(opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app is off or
+has an edited title (tooltip "Switch this app on with its default title; it keeps its place"; Git Issue #124), and
+"Remove". Removed apps show only "Re-add", with their default title. Remove asks "Remove "<title>" from <language>?"
+with "It leaves this language's manifest, with its edited title, and stays out, even when new packs are uploaded. You
+can re-add it from "Removed": it comes back at the end with its default title." and a destructive "Remove". The
+"Removed" card says "Removed apps are not in the language manifest and stay out, even when new packs are uploaded.
+Re-adding one puts it at the end with its default title." Each change shows at once; one save runs
 at a time (other controls stay focusable but do nothing). Each reorder is announced: "Moved <title> to position <i>
 of <n>."
 
@@ -449,6 +454,8 @@ of <n>."
 - AC3. Given every app hidden, when the tab shows, then the "No app is visible" notice is shown.
 - AC4. Given a contributor on the Details tab, when it shows, then there is no "Edit language" link.
 - AC5. Given a language with no lang packs, when the Apps tab shows, then it links to the Upload page.
+- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls and says
+  why (Git Issue #124).
 
 ### S10. Library (`src/features/library/components/LibraryPage.tsx` and siblings)
 
