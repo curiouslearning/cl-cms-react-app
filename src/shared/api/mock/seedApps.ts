@@ -16,6 +16,7 @@ import { legacyApp, MOCK_EMAILS, seedIds, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHE
  * - **FTM references preview**: revision 1 = FTM 2.1.0 (active); revision 2 = 3.0.0 with grapheme, word and sound
  *   references (contract §11's shape), latest and not active. Three contents: one with versions for both (3.0.0
  *   resolving), one with a 2.1.0 version only (it blocks activating 3.0.0), one whose 3.0.0 references are outdated.
+ *   The second has an AI client's pending draft for 2.1.0 (Git Issue 120).
  * - **Word Garden (legacy)**: a stored schema that cannot be imported (`needs-import`), and an unversioned content the
  *   previous release edited.
  */
@@ -27,6 +28,8 @@ export const PREVIEW_SEED_IDS = {
   activation: '90000000-0000-4000-8000-000000000002',
   moved: '50000000-0000-4000-8000-000000000002',
   waiting: '50000000-0000-4000-8000-000000000003',
+  /** Git Issue 120: the pending draft of `waiting`. */
+  waitingDraft: '80000000-0000-4000-8000-000000000199',
   outdated: '50000000-0000-4000-8000-000000000004',
   wordGardenContent: '50000000-0000-4000-8000-000000000005',
 } as const
@@ -155,6 +158,16 @@ export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string)
     version(PREVIEW_SEED_IDS.outdated, 2, {
       basedOnVersionId: outdated1.id,
       references: resolved.references.map((r) => (r.id === seedIds.grapheme('c') || r.id === seedIds.sound('c') ? { ...r, fingerprint: 'resolved-before-a-change' } : r)),
+    }),
+  )
+  // Git Issue 120: an AI client's pending draft (written with the editor's token) for the served revision: not live.
+  db.contentVersions.push(
+    version(PREVIEW_SEED_IDS.waiting, 1, {
+      id: PREVIEW_SEED_IDS.waitingDraft,
+      source: 'editor',
+      createdAt: stamp(29),
+      data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (AI suggestion)' },
+      draftStatus: 'pending',
     }),
   )
 

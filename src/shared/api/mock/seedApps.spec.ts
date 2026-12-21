@@ -27,6 +27,9 @@ describe('the spec 013 demo seed (research R15, FR-015)', () => {
       [2, false],
     ])
     expect(by(PREVIEW_SEED_IDS.waiting)?.versions.map((v) => v.schemaRevision)).toEqual([1])
+    // Git Issue 120: an AI client's pending draft, listed but not live.
+    expect(by(PREVIEW_SEED_IDS.waiting)?.drafts.map((d) => [d.id, d.schemaRevision])).toEqual([[PREVIEW_SEED_IDS.waitingDraft, 1]])
+    expect(by(PREVIEW_SEED_IDS.moved)?.drafts).toEqual([])
     expect(by(PREVIEW_SEED_IDS.outdated)?.versions.map((v) => [v.schemaRevision, v.referencesOutdated])).toEqual([
       [1, false],
       [2, true],

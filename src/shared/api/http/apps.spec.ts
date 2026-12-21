@@ -229,6 +229,25 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     expect(fake.calls.slice(2).map((c) => c.body)).toEqual([{ schemaRevision: 2, fromVersionId: 'v1' }, {}, { schemaRevision: 2 }])
   })
 
+  it('reads the pending draft with ?draft=true, and accepts or discards one with POST …/versions/{id}/accept|discard and no body (Git Issue 120)', async () => {
+    const base = `/api/apps/${A}/contents/${C}`
+    const discarded = { ...fx.pendingDraftVersionJson, draftStatus: 'discarded', reviewedBy: 'editor@curiouslearning.org', reviewedAt: fx.T }
+    const { fake, contents } = setup({
+      [`GET ${base}`]: { json: { ...fx.appContentJson, version: fx.pendingDraftVersionJson } },
+      [`POST ${base}/versions/d%201/accept`]: { json: fx.appContentJson },
+      [`POST ${base}/versions/d%201/discard`]: { json: discarded },
+    })
+    await expect(contents.get(A, C, { draft: true })).resolves.toMatchObject({ version: { draftStatus: 'pending', live: false } })
+    await contents.get(A, C, { schemaRevision: 2, draft: true })
+    await expect(contents.acceptDraft(A, C, 'd 1')).resolves.toMatchObject({ id: C })
+    await expect(contents.discardDraft(A, C, 'd 1')).resolves.toEqual(discarded)
+    expect(fake.calls.map((c) => c.query)).toEqual([{ draft: 'true' }, { schemaRevision: '2', draft: 'true' }, {}, {}])
+    expect(fake.calls.slice(2).map((c) => [c.method, c.body])).toEqual([
+      ['POST', undefined],
+      ['POST', undefined],
+    ])
+  })
+
   it('reads an outdated syllable or sentence reference (Git Issue 114)', async () => {
     const { contents } = setup({ [`GET /api/apps/${A}/contents/${C}`]: { json: fx.outdatedSentenceContentJson } })
     const read = await contents.get(A, C)

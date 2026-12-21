@@ -4,6 +4,7 @@ import type {
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
+  DraftStatus,
   Engine,
   GameManifestPurpose,
   GameManifestState,
@@ -225,6 +226,13 @@ export interface ContentVersionRecord {
   readonly resolved: unknown
   readonly resolvedAt: string | null
   readonly references: readonly StoredReference[]
+  /**
+   * Git Issue 120: set on a draft an AI client wrote (never live or served); accept and discard change it. The mock
+   * has no bearer caller, so only the seed and tests make drafts.
+   */
+  draftStatus?: DraftStatus
+  reviewedBy?: string
+  reviewedAt?: string
 }
 
 /** A refusal the next publish answers with (spec 021, `MockControls.failNextRevision`). */

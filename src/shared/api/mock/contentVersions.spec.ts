@@ -205,3 +205,67 @@ describe('mock content versions (spec 013, contract v5 §8.3)', () => {
     expect(controls.db.contentVersions.filter((v) => v.contentId === STARTER)).toHaveLength(0)
   })
 })
+
+describe('mock drafts, as the API (Git Issue 120)', () => {
+  const DRAFT = '80000000-0000-4000-8000-0000000009d1'
+  /** An AI client's pending draft of the starter for revision 1 (the mock has no bearer caller, so tests add it). */
+  function addDraft(controls: MockControls, data: Record<string, unknown> = { ...ftmEnglishStarter, title: 'Suggested' }, contentId: string = STARTER) {
+    const shown = controls.db.contentVersions.find((v) => v.contentId === STARTER)
+    if (!shown) throw new Error('The seed changed')
+    controls.db.contentVersions.push({ ...shown, id: DRAFT, contentId, source: 'editor', createdBy: 'editor@curiouslearning.org', data, draftStatus: 'pending' })
+  }
+
+  it('never makes a draft live or served: the content lists it, and only ?draft=true reads it', async () => {
+    const { api, controls } = await setup()
+    addDraft(controls)
+    const shown = await api.appContents.get(FTM, STARTER)
+    expect(shown.data).toEqual(ftmEnglishStarter)
+    expect(shown.version).toMatchObject({ id: APP_SEED_IDS.ftmEnglishStarterVersion1, served: true })
+    expect(shown.drafts).toEqual([{ id: DRAFT, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org' }])
+    expect(shown.versions.map((v) => v.id)).toEqual([APP_SEED_IDS.ftmEnglishStarterVersion1])
+    await expect(api.appContents.get(FTM, STARTER, { schemaRevision: 1 })).resolves.toMatchObject({ version: { id: APP_SEED_IDS.ftmEnglishStarterVersion1 } })
+    const draft = await api.appContents.get(FTM, STARTER, { draft: true })
+    expect(draft).toMatchObject({ data: { title: 'Suggested' }, version: { id: DRAFT, live: false, served: false, draftStatus: 'pending', reviewedBy: null } })
+    expect((await api.appContents.versions(FTM, STARTER)).map((v) => [v.id, v.live, v.draftStatus])).toEqual([
+      [DRAFT, false, 'pending'],
+      [APP_SEED_IDS.ftmEnglishStarterVersion1, true, null],
+    ])
+    expect(await caught(api.appContents.get(FTM, STARTER, { schemaRevision: 2, draft: true }))).toMatchObject({ status: 404 })
+  })
+
+  it('shows a content an AI client created by its draft, which the public URL does not serve (409 CONTENT_VERSION_MISSING)', async () => {
+    const { api, controls } = await setup()
+    const created = await api.appContents.create(FTM, { name: 'Only a draft', langCode: 'en', data: ftmEnglishStarter })
+    controls.db.contentVersions = controls.db.contentVersions.filter((v) => v.contentId !== created.id)
+    addDraft(controls, { ...ftmEnglishStarter, title: 'Drafted' }, created.id)
+    expect(await api.appContents.get(FTM, created.id)).toMatchObject({ data: { title: 'Drafted' }, publicStatus: 'missing-version', version: { id: DRAFT, draftStatus: 'pending' } })
+  })
+
+  it('accepts a pending draft as a new live version (source accepted, based on the draft) and marks it; 409 once reviewed, 404 unknown', async () => {
+    const { api, controls } = await setup()
+    addDraft(controls)
+    const accepted = await api.appContents.acceptDraft(FTM, STARTER, DRAFT)
+    expect(accepted).toMatchObject({ data: { title: 'Suggested' }, drafts: [], version: { source: 'accepted', basedOnVersionId: DRAFT, live: true, served: true, draftStatus: null } })
+    expect((await api.appContents.versions(FTM, STARTER)).find((v) => v.id === DRAFT)).toMatchObject({ draftStatus: 'accepted', reviewedBy: 'admin@curiouslearning.org', reviewedAt: expect.any(String) as unknown, live: false })
+    expect(await caught(api.appContents.acceptDraft(FTM, STARTER, DRAFT))).toMatchObject({ status: 409, code: 'CONFLICT' })
+    expect(await caught(api.appContents.discardDraft(FTM, STARTER, DRAFT))).toMatchObject({ status: 409, code: 'CONFLICT' })
+    expect(await caught(api.appContents.acceptDraft(FTM, STARTER, APP_SEED_IDS.ftmEnglishStarterVersion1))).toMatchObject({ status: 409 })
+    expect(await caught(api.appContents.acceptDraft(FTM, STARTER, 'nope'))).toMatchObject({ status: 404 })
+  })
+
+  it('checks a draft again on accept: 422 CONTENT_INVALID changes nothing', async () => {
+    const { api, controls } = await setup()
+    addDraft(controls, { title: 'No levels' })
+    expect(await caught(api.appContents.acceptDraft(FTM, STARTER, DRAFT))).toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
+    expect((await api.appContents.get(FTM, STARTER)).drafts.map((d) => d.id)).toEqual([DRAFT])
+  })
+
+  it('discards a pending draft, leaving the live version as it was', async () => {
+    const { api, controls } = await setup()
+    addDraft(controls)
+    await expect(api.appContents.discardDraft(FTM, STARTER, DRAFT)).resolves.toMatchObject({ id: DRAFT, draftStatus: 'discarded', reviewedBy: 'admin@curiouslearning.org', live: false })
+    const shown = await api.appContents.get(FTM, STARTER)
+    expect(shown).toMatchObject({ drafts: [], version: { id: APP_SEED_IDS.ftmEnglishStarterVersion1 } })
+    expect(shown.data).toEqual(ftmEnglishStarter)
+  })
+})

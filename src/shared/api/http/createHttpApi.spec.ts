@@ -128,6 +128,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['appContents.version', 'GET /api/apps/a1/contents/c1/versions/v1', (a) => a.appContents.version('a1', 'c1', 'v1')],
   ['appContents.prepare', 'POST /api/apps/a1/contents/c1/versions/prepare', (a) => a.appContents.prepare('a1', 'c1', { schemaRevision: 2 })],
   ['appContents.resolve', 'POST /api/apps/a1/contents/c1/resolve', (a) => a.appContents.resolve('a1', 'c1')],
+  ['appContents.acceptDraft', 'POST /api/apps/a1/contents/c1/versions/v1/accept', (a) => a.appContents.acceptDraft('a1', 'c1', 'v1')],
+  ['appContents.discardDraft', 'POST /api/apps/a1/contents/c1/versions/v1/discard', (a) => a.appContents.discardDraft('a1', 'c1', 'v1')],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -237,12 +239,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 162 CmsApi members: 154 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 164 CmsApi members: 156 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(162)
+    expect(names).toHaveLength(164)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(154)
+    expect(REQUESTS).toHaveLength(156)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

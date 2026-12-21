@@ -28,7 +28,7 @@ pass on the task's tree.
   `draftStatus`/`reviewedBy`/`reviewedAt` and the `accepted` source on `ContentVersionSummary` (with defaults for an
   older API); the contract snapshot refreshed from the API branch and the fixtures given the new fields; the mock's
   summaries carry the fields (no draft yet). Tests: `http/dto.spec.ts`, `http/apps.spec.ts`, `contractFixtures.spec.ts`.
-- [ ] T002 [US4] The draft calls, over HTTP and in the mock (one commit, as `AppContentsApi` gains them):
+- [X] T002 [US4] The draft calls, over HTTP and in the mock (one commit, as `AppContentsApi` gains them):
   `appContents.get(…, { draft })`, `acceptDraft`, `discardDraft`; the mock's records' draft fields, drafts never live
   or served, `drafts` on a summary, the draft read, accept (re-checked, a live version `accepted`) and discard, 409 for
   a version that is not a pending draft, one seeded pending draft. Tests: `http/apps.spec.ts`,

@@ -9,8 +9,10 @@ import {
   contentVersionUnknown,
   defaultShown,
   liveVersions,
+  pendingDrafts,
   prepareVersion,
   schemaRevisionUnknown,
+  schemaVersionOf,
   targetOf,
   toContent,
   toContentSummary,
@@ -336,6 +338,13 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         const app = findApp(rt.db, appId)
         const content = findContent(rt.db, appId, contentId)
         const revision = options?.schemaRevision
+        if (options?.draft === true) {
+          // Git Issue 120: the pending draft for the revision (default: the active one), as the API.
+          const wanted = revision ?? app.activeRevision
+          const draft = pendingDrafts(rt.db, contentId).find((v) => v.schemaRevision === wanted)
+          if (!draft) throw notFound(`Content ${contentId} has no pending draft for schema revision ${String(wanted ?? 'none')}`)
+          return toContent(rt, app, content, draft)
+        }
         if (revision === undefined) return toContent(rt, app, content, defaultShown(rt.db, app, contentId))
         const live = liveVersions(rt.db, contentId).get(revision)
         if (!live) throw notFound(`The content has no version for schema revision ${String(revision)}`)
@@ -476,7 +485,44 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         stamp(content)
         return toContent(rt, app, content, version)
       }),
+    // Git Issue 120: the mock's callers are all signed-in sessions, so the API's bearer refusal has no counterpart here.
+    acceptDraft: (appId, contentId, versionId) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const content = findContent(rt.db, appId, contentId)
+        const draft = pendingDraftOf(rt.db, contentId, versionId)
+        const target = schemaVersionOf(rt.db, appId, draft.schemaRevision)
+        if (!target) throw schemaRevisionUnknown(draft.schemaRevision)
+        // Checked and resolved again (422, nothing changes), then stored as the live version.
+        const version = writeVersion(rt, app, content, { target, data: draft.data, langCode: content.langCode, source: 'accepted', basedOnVersionId: draft.id })
+        review(rt, draft, 'accepted')
+        stamp(content)
+        return toContent(rt, app, content, version)
+      }),
+    discardDraft: (appId, contentId, versionId) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        findContent(rt.db, appId, contentId)
+        const draft = pendingDraftOf(rt.db, contentId, versionId)
+        review(rt, draft, 'discarded')
+        return toVersionSummary(rt.db, app, draft)
+      }),
   }
+}
+
+/** A pending draft of the content: 404 for an unknown version, 409 `CONFLICT` for one that is not a pending draft. */
+function pendingDraftOf(db: MockDb, contentId: string, versionId: string): ContentVersionRecord {
+  const version = findVersion(db, contentId, versionId)
+  if (version.draftStatus !== 'pending') {
+    throw new ApiError(`Content version ${versionId} is not a pending draft: only a pending draft can be accepted or discarded`, 409, { code: 'CONFLICT' })
+  }
+  return version
+}
+
+function review(rt: MockRuntime, draft: ContentVersionRecord, status: 'accepted' | 'discarded'): void {
+  draft.draftStatus = status
+  draft.reviewedBy = rt.actor() ?? 'system'
+  draft.reviewedAt = rt.nowIso()
 }
 
 /** `basedOnVersionId` must be a version of this content (422 `CONTENT_VERSION_UNKNOWN`). */
