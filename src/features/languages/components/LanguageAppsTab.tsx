@@ -186,7 +186,7 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
         </Muted>
         {manifest ? (
           <Muted>
-            These apps are the language manifest, version {manifest.version}, {STATE_WORD[manifest.state]}.{' '}
+            These apps are the language manifest, version {manifest.version}{manifest.state === null ? '' : `, ${STATE_WORD[manifest.state]}`}.{' '}
             <RouterLink to={`/manifests/${encodeURIComponent(manifest.id)}`}>Open in Manifests</RouterLink>
           </Muted>
         ) : null}

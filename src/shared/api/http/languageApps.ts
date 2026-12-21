@@ -65,8 +65,8 @@ const appList: Decoder<LanguageAppList> = object({
   langCode: string,
   apps: array(app),
   visibleCount: number,
-  // Git Issue 124: the language manifest the list is; an older API leaves it out.
-  manifest: withDefault(nullable(object({ id: string, version: number, state: oneOf(GAME_MANIFEST_STATES) })), null),
+  // Git Issue 124: the language manifest the list is; an older API leaves it out (the API's Git Issue 121), or its state (Git Issue 122).
+  manifest: withDefault(nullable(object({ id: string, version: number, state: withDefault(nullable(oneOf(GAME_MANIFEST_STATES)), null) })), null),
 })
 
 /** Spec 024: a language's app list and its overrides (the API's CLT-213 routes). */

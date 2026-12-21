@@ -39,3 +39,13 @@ description: "Tasks for Git Issue 124 (web): the Apps tab is a view of the langu
 - [X] T006 DEVSPEC 12.4 and the mock paragraph; "Not built: a state hint" removed; fragment `124-devspec.md`.
 - [X] T007 TESTSPEC: the counts of the touched spec files and the tests added and removed; fragment `124-testspec.md`.
 - [X] T008 `CHANGELOG.md` under Unreleased and `test-plan.md`.
+
+## Phase 4: Review findings
+
+- [X] T009 [US1] Review finding (MEDIUM): an API from before manifest states sends `manifest { id, version }` with no
+  `state`, which the decoder refused. `LanguageAppsManifest.state` is `GameManifestState | null`
+  (`withDefault(nullable(oneOf(...)), null)`); the tab shows no state word and no QA lock when it is null. The
+  Manifests page's decoder had the same hard requirement, so its summary reads a missing `state` as `production`
+  (what that API does). Tests: `http/languageApps.spec.ts`, `http/gameManifests.spec.ts`, `LanguageAppsTab.spec.tsx`
+  (a list whose manifest has no state renders its apps and no state word). DEVSPEC 12.4; fragments `124-devspec.md`,
+  `124-testspec.md`.

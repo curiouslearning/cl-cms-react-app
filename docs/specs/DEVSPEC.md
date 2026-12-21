@@ -611,7 +611,9 @@ contents and users include only the fields being changed.
   code shows "Language not found". Tabs: Apps (default) and Details (`?tab=details`); Details links editors to the
   edit form.
 - `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`, and `manifest
-  { id, version, state }`, null or left out when the language has none). A notice says that `draft` and `retired`
+  { id, version, state? }`, null or left out when the language has none; an API from before manifest states leaves out
+  `state`, and the tab then shows no state word and applies no QA lock; the Manifests page reads a summary without
+  `state` as `production`). A notice says that `draft` and `retired`
   languages are not published.
 - Git Issue #124: the list is the language's manifest (the API's #121, #124); a line names its version and state (a
   word) and links `/manifests/<id>`. While its state is `qa` the tab is read-only for every role, with a note saying

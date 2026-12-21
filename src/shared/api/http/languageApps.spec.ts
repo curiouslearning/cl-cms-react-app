@@ -70,6 +70,11 @@ describe('HTTP language apps (spec 024)', () => {
     await expect(bad.languageApps.list('sw')).rejects.toThrow()
   })
 
+  it('reads a manifest an API from before manifest states sends with no state as a state of null (Git Issue 124)', async () => {
+    const { languageApps } = setup({ 'GET /api/languages/sw/apps': { json: { ...listJson, manifest: { id: 'm1', version: 4 } } } })
+    await expect(languageApps.list('sw')).resolves.toMatchObject({ manifest: { id: 'm1', version: 4, state: null } })
+  })
+
   it('keeps a problem code it does not know, so a new API code never breaks the page', async () => {
     const json = { ...listJson, apps: [{ ...appJson, icon: null, problems: [{ code: 'future-thing', extra: 1 }] }] }
     const { languageApps } = setup({ 'GET /api/languages/sw/apps': { json } })

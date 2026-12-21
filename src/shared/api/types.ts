@@ -1562,7 +1562,8 @@ export interface LanguageAppList {
 export interface LanguageAppsManifest {
   readonly id: string
   readonly version: number
-  readonly state: GameManifestState
+  /** Null from an API from before manifest states (the API's Git Issue 122): the tab then shows no state and no QA lock. */
+  readonly state: GameManifestState | null
 }
 
 /*

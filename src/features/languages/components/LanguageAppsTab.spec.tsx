@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
 import { ApiError } from '@/shared/api'
 import type { LanguageAppOverrideRecord, MockDb } from '@/shared/api/mock/db'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
 const appsList = () => screen.findByRole('list', { name: 'Apps in order' })
@@ -260,6 +261,27 @@ describe('LanguageAppsTab: a view of the language manifest (Git Issue 124)', () 
     await appsList()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^(Remove|Edit title|Move) / })).not.toBeInTheDocument()
+  })
+
+  it('lists the apps of an API from before manifest states: no state word, no QA lock', async () => {
+    // Haitian Creole's manifest is in QA in the seed; an older API names only its id and version.
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const older = {
+      ...api,
+      languageApps: {
+        ...api.languageApps,
+        list: async (code: string) => {
+          const answer = await api.languageApps.list(code)
+          return { ...answer, manifest: answer.manifest ? { ...answer.manifest, state: null } : null }
+        },
+      },
+    }
+    renderAppWithApi(older, { url: '/languages/haitian-creole' })
+    expect(await screen.findByText(/These apps are the language manifest, version 1\./)).toBeInTheDocument()
+    await appsList()
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Production|Development|, QA/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('switch').length).toBeGreaterThan(0)
   })
 
   it('shows a removed app with its default title, and re-adds it at the end with it', async () => {
