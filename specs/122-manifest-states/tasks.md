@@ -51,7 +51,7 @@ pass on the task's tree.
 
 ## Phase 4: User Story 3 - QA cannot be changed (P1)
 
-- [ ] T006 [US3] A manifest in QA offers no change and says why; `MANIFEST_IN_QA` on a change reads it again; the
+- [X] T006 [US3] A manifest in QA offers no change and says why; `MANIFEST_IN_QA` on a change reads it again; the
   language manifest's note per state. Tests: `model/manifestStates.spec.ts`, `ManifestPage.spec.tsx`.
 
 ## Phase 5: Living documents and delivery

@@ -18,7 +18,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { moveBackConfirm, promoteConfirm, stateLabel, stateRefusal, type StateRefusal } from '../model/manifestStates'
+import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateLabel, stateRefusal, type StateRefusal } from '../model/manifestStates'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
@@ -32,7 +32,14 @@ const CHANGED = 'Someone else changed this manifest. It was loaded again, so che
 const BUSY = 'Another change is still being saved. Try again when it is done.'
 /** Git Issue 122: a promote or move back found the manifest in another state than the page showed. */
 const STATE_CHANGED = 'Someone else changed the state of this manifest. It was loaded again, so check it and try again.'
-const STALE: Readonly<Record<string, string>> = { MANIFEST_CHANGED: CHANGED, MANIFEST_NOT_IN_DEVELOPMENT: STATE_CHANGED, MANIFEST_NOT_IN_QA: STATE_CHANGED }
+/** Git Issue 122: a change found the manifest promoted to QA since the page read it. */
+const NOW_IN_QA = "This manifest is in QA now, so it can't be changed. It was loaded again."
+const STALE: Readonly<Record<string, string>> = {
+  MANIFEST_CHANGED: CHANGED,
+  MANIFEST_NOT_IN_DEVELOPMENT: STATE_CHANGED,
+  MANIFEST_NOT_IN_QA: STATE_CHANGED,
+  MANIFEST_IN_QA: NOW_IN_QA,
+}
 
 /** What a write came to: done, or refused with the reason; `changed` when the manifest was read again (`MANIFEST_CHANGED`, 404). */
 type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
@@ -159,6 +166,8 @@ function ManifestView({
   const confirm = useConfirm()
   const toast = useToast()
   const editable = canEdit(user.role)
+  // Git Issue 122: a manifest in QA can't be changed (the API refuses with MANIFEST_IN_QA); Production and Development can.
+  const changeable = editable && manifest.state !== 'qa'
   // The versions a pin may move to, read for editors only (research R2).
   const versions = useAsync(() => (editable ? api.content.inventory() : Promise.resolve([])), [api, editable])
   // One write at a time: a second while one runs does nothing.
@@ -368,7 +377,7 @@ function ManifestView({
 
   const controls: GameRowControls = {
     pin:
-      editable && versions.status === 'ready'
+      changeable && versions.status === 'ready'
         ? (entry, part) => (
             <PinSelect
               entry={entry}
@@ -379,7 +388,7 @@ function ManifestView({
             />
           )
         : null,
-    actions: editable
+    actions: changeable
       ? (entry) => (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
             {entry.position > 1 ? (
@@ -456,11 +465,13 @@ function ManifestView({
                 )}
               </Box>
             )}
-            <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
-              Edit name and description
-            </Button>
+            {changeable ? (
+              <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditingDetails(true))}>
+                Edit name and description
+              </Button>
+            ) : null}
             {/* A language manifest is made and kept with its language: the API refuses deleting one (409 LANGUAGE_MANIFEST). */}
-            {manifest.purpose === 'language' ? null : (
+            {manifest.purpose === 'language' || !changeable ? null : (
               <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => void deleteManifest()}>
                 Delete manifest
               </Button>
@@ -469,7 +480,7 @@ function ManifestView({
         ) : null
       }
     >
-      {editable ? (
+      {changeable ? (
         <>
           <DetailsDialog manifest={manifest} open={editingDetails} onClose={() => setEditingDetails(false)} onSave={saveDetails} />
           <GameTitleDialog entry={retitling} onClose={() => setRetitling(null)} onSave={saveTitle} />
@@ -498,8 +509,7 @@ function ManifestView({
         <Notice tone="info" role="note">
           {manifest.purpose === 'language' ? (
             <>
-              This is {language}&apos;s language manifest: the next Publish ships its games that ship, with the versions pinned
-              here. <RouterLink to="/publish">Go to Publish</RouterLink>
+              {publishNote(manifest.state, language)} <RouterLink to="/publish">Go to Publish</RouterLink>
             </>
           ) : (
             <>This manifest is not published: only a language&apos;s language manifest is.</>
@@ -513,7 +523,8 @@ function ManifestView({
             </RouterLink>
           </Notice>
         ) : null}
-        {editable && versions.status === 'error' ? (
+        {editable && manifest.state === 'qa' ? <Notice tone="info" role="note">{QA_LOCKED}</Notice> : null}
+        {changeable && versions.status === 'error' ? (
           <LoadFailure
             message={`Couldn't load the versions to pin: ${errorMessage(versions.error)}`}
             onRetry={versions.reload}
@@ -525,7 +536,7 @@ function ManifestView({
         <ManifestGames manifest={manifest} controls={controls} />
       </Box>
       <LanguageAssetsCard manifest={manifest} language={language} />
-      {editable ? (
+      {changeable ? (
         <Box>
           <AddGame available={manifest.available} language={language} busy={busy} onAdd={(game) => void addGame(game)} />
         </Box>

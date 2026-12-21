@@ -944,3 +944,52 @@ describe('ManifestPage: promote and move back (Git Issue 122, US2)', () => {
     await waitFor(() => expect(reads).toBe(2))
   })
 })
+
+describe('ManifestPage: a manifest in QA cannot be changed (Git Issue 122, US3)', () => {
+  async function renderHaitianCreole(change: (mock: Mock) => Mock = (m) => m) {
+    const base = createMockApi({ signedInAs: 'user' })
+    const manifest = (await base.api.gameManifests.list()).find((m) => m.langCode === 'haitian-creole')
+    const view = renderSection(routes, { url: `/manifests/${manifest?.id ?? ''}`, role: 'user', mock: change(base) })
+    await loaded('Haitian Creole')
+    return view
+  }
+
+  it('offers an editor no change, says why, and still offers to move it back', async () => {
+    const { container } = await renderHaitianCreole()
+    const panel = panelOf('Haitian Creole')
+    expect(panel.getByText("This manifest is in QA, so it can't be changed: QA keeps exactly what was promoted. Move it back to Development to change it.")).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Move back to Development' })).toBeInTheDocument()
+    expect(panel.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(panel.queryByRole('button', { name: /Edit name|Delete manifest|Add game|Switch|Rename|Remove|Move .* (up|down)/ })).not.toBeInTheDocument()
+    expect(panel.getByText(/language manifest, in QA: the next Publish ships its games that ship/)).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says a language manifest in Development is skipped by the next Publish', async () => {
+    render({ get: () => Promise.resolve({ ...FIXTURE, state: 'development' }) })
+    await loaded()
+    expect(screen.getByText(/language manifest, in Development: the next Publish skips Swahili/)).toBeInTheDocument()
+  })
+
+  it('reads the manifest again when a change finds it in QA (MANIFEST_IN_QA)', async () => {
+    let reads = 0
+    await renderEnglish('user', (m) => ({
+      ...m,
+      api: {
+        ...m.api,
+        gameManifests: {
+          ...m.api.gameManifests,
+          get: (id) => {
+            reads += 1
+            return m.api.gameManifests.get(id)
+          },
+          removeEntry: () => Promise.reject(new ApiError('This manifest is in QA', 409, { code: 'MANIFEST_IN_QA', details: { state: 'qa' } })),
+        },
+      },
+    }))
+    await userEvent.click(within(rowOf('Sight Words')).getByRole('button', { name: 'Remove Sight Words' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText("This manifest is in QA now, so it can't be changed. It was loaded again.")).toBeInTheDocument()
+    await waitFor(() => expect(reads).toBe(2))
+  })
+})

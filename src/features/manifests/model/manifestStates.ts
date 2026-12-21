@@ -97,3 +97,22 @@ export function stateRefusal(
   }
   return { text: `Couldn't ${action === 'promote' ? 'promote it to QA' : 'move it back'}: ${errorMessage(error)}`, games: [], assetsLink: false }
 }
+
+/** Git Issue 122 (R-32, R-55): what the next Publish does with a language manifest in this state. */
+export function publishNote(state: GameManifestState, language: string): string {
+  switch (state) {
+    case 'production':
+      return `This is ${language}'s language manifest: the next Publish ships its games that ship, with the versions pinned here.`
+    case 'qa':
+      return `This is ${language}'s language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it Production.`
+    case 'development':
+      return `This is ${language}'s language manifest, in Development: the next Publish skips ${language}. Promote it to QA so that the next Publish ships it.`
+    default: {
+      const exhaustive: never = state
+      return exhaustive
+    }
+  }
+}
+
+/** Git Issue 122: why a manifest in QA offers no change (the API refuses every one, 409 `MANIFEST_IN_QA`). */
+export const QA_LOCKED = "This manifest is in QA, so it can't be changed: QA keeps exactly what was promoted. Move it back to Development to change it."

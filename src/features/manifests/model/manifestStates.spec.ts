@@ -1,6 +1,6 @@
 import { ApiError, GAME_MANIFEST_STATES } from '@/shared/api'
 
-import { moveBackConfirm, promoteConfirm, stateLabel, stateRefusal } from './manifestStates'
+import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateLabel, stateRefusal } from './manifestStates'
 
 describe('manifest states in words (Git Issue 122)', () => {
   it('names every state with its tone', () => {
@@ -58,5 +58,21 @@ describe('promote and move back in words (Git Issue 122)', () => {
       assetsLink: false,
     })
     expect(stateRefusal('move-back', new ApiError('The QA location is down.', 503), entries)).toEqual({ text: "Couldn't move it back: The QA location is down.", games: [], assetsLink: false })
+  })
+})
+
+describe('what Publish does with a language manifest in each state (Git Issue 122)', () => {
+  it('ships Production as today, ships QA and makes it Production, and skips Development', () => {
+    expect(publishNote('production', 'Swahili')).toBe("This is Swahili's language manifest: the next Publish ships its games that ship, with the versions pinned here.")
+    expect(publishNote('qa', 'Swahili')).toBe(
+      "This is Swahili's language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it Production.",
+    )
+    expect(publishNote('development', 'Swahili')).toBe(
+      "This is Swahili's language manifest, in Development: the next Publish skips Swahili. Promote it to QA so that the next Publish ships it.",
+    )
+  })
+
+  it('says why a manifest in QA offers no change', () => {
+    expect(QA_LOCKED).toBe("This manifest is in QA, so it can't be changed: QA keeps exactly what was promoted. Move it back to Development to change it.")
   })
 })
