@@ -56,7 +56,7 @@ pass on the task's tree.
 
 ## Phase 5: Living documents and delivery
 
-- [ ] T007 UISPEC: S36 and S37 (the chips, the actions, the refusals, QA locked, the notes), S27 (the drop reason);
+- [X] T007 UISPEC: S36 and S37 (the chips, the actions, the refusals, QA locked, the notes), S27 (the drop reason);
   fragment `docs/specs/changes/122-uispec.md`.
 - [ ] T008 DEVSPEC: section 7.4 (state, promote, demote, the mock) and the API client and mock sections; fragment
   `docs/specs/changes/122-devspec.md`.

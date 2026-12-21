@@ -1000,7 +1000,7 @@ forms"), five cards in order:
 ### S36. Manifests (`src/features/manifests/components/ManifestsPage.tsx`, `ManifestList.tsx`, `ManifestDialogs.tsx`)
 
 **Route:** `/manifests` and `/manifests/:id` (one page, two panels; Git Issue #116). **Who:** all roles; changes for
-editors. **Serves:** R-52. Git Issues #123 and #116 (F12).
+editors. **Serves:** R-52, R-55. Git Issues #123 and #116 (F12), #122 (F13, the states).
 
 Header: h1 "Manifests", description "The games each manifest lists, and the version of each part it pins. A
 language's manifest is what Publish ships.", and for editors "New manifest". Contributors see "Contributors have
@@ -1018,7 +1018,7 @@ up the page never scrolls sideways: the manifest's header actions wrap, and its 
 | Loading | "Loading…" in the list panel |
 | Error | "Couldn't load the manifests: <message>" with "Try again" (named "Try again: load the manifests") |
 | Empty | "There are no manifests yet. Each language gets its language manifest when it is added on Languages." (a link to S7) |
-| Populated | A navigation named "Manifests list": the group headings (h2) "Language manifests" then "Other manifests" (study, pilot and other; an empty group is left out), each in the API's order; each row a link to `/manifests/<id>` with the name and "<language> · <purpose>" ("Language manifest", "Study", "Pilot", "Other"); the selected one is `aria-current="page"`, on `selectedRow` with the primary bar |
+| Populated | A navigation named "Manifests list": the group headings (h2) "Language manifests" then "Other manifests" (study, pilot and other; an empty group is left out), each in the API's order; each row a link to `/manifests/<id>` with the name, its state chip ("Development" grey, "QA" amber, "Production" green; Git Issue #122; name and chip wrap) and "<language> · <purpose>" ("Language manifest", "Study", "Pilot", "Other"); the selected one is `aria-current="page"`, on `selectedRow` with the primary bar |
 
 - "New manifest" (editors) opens the dialog "New manifest": "Purpose" (Study, Pilot, Other; a language's own manifest
   is made with the language), "Language" (draft and active languages, "<name> (<code>)"), "Name" and "Description
@@ -1033,21 +1033,29 @@ up the page never scrolls sideways: the manifest's header actions wrap, and its 
 - AC3. Given a link to `/manifests/<id>`, when it opens, then that manifest shows beside the list with its row
   current; Back returns to the one before.
 - AC4. Given an editor, when they create a study, pilot or other manifest, then it opens and the list shows it.
+- AC5. Given manifests in each state, then each row shows its state in words (Git Issue #122).
 
 ### S37. Manifest (`src/features/manifests/components/ManifestPage.tsx`, `ManifestGames.tsx`, `PinSelect.tsx`, `AddGame.tsx`, `LanguageAssetsCard.tsx`, `ManifestDialogs.tsx`)
 
 **Route:** `/manifests/:id`, the right panel of S36. **Who:** all roles; changes for editors. **Serves:** R-53 (and
-R-52's header). Git Issues #123 and #116 (F12). The menu item "Manifests" stays current.
+R-52's header), R-55 (states, promote, move back). Git Issues #123 and #116 (F12), #122 (F13). The menu item
+"Manifests" stays current.
 
-A region named by its h2, the manifest's name, with the purpose chip beside it, the line "<language> (<code>) ·
-Version <n> · changed <local time> by <who>", and on the right the editor's "Edit name and description" and, for a
-study, pilot or other manifest, "Delete manifest", then "All manifests" (outlined, to `/manifests`). Manifest states
-(#122) will add their chip and three steps to this header. Below: the description when there is one; a note: for a
-language manifest "This is <language>'s language manifest: the next Publish ships its games that ship, with the
-versions pinned here." with "Go to Publish" (S27), otherwise "This manifest is not published: only a language's
-language manifest is."; and, when games' checks are short or couldn't run, a notice "<n> game(s) need(s) library
-assets this language doesn't have, or couldn't be checked." with "See the language assets" (S25 for the manifest's
-language).
+A region named by its h2, the manifest's name, with the purpose chip and the state chip ("Development", "QA",
+"Production", as in S36) beside it, the line "<language> (<code>) · Version <n> · changed <local time> by <who>", and
+on the right the editor's "Promote to QA" (in Development) or "Move back to Development" (in QA; neither in
+Production, which only Publish reaches), "Edit name and description" and, for a study, pilot or other manifest, "Delete
+manifest", then "All manifests" (outlined, to `/manifests`). Below: a refused promote or move back (below); the
+description when there is one; a note: for a language manifest, by its state, "This is <language>'s language manifest:
+the next Publish ships its games that ship, with the versions pinned here." (Production), "This is <language>'s
+language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, and makes it
+Production." or "This is <language>'s language manifest, in Development: the next Publish skips <language>. Promote it
+to QA so that the next Publish ships it.", each with "Go to Publish" (S27), otherwise "This manifest is not published:
+only a language's language manifest is."; for editors on a manifest in QA, "This manifest is in QA, so it can't be
+changed: QA keeps exactly what was promoted. Move it back to Development to change it."; and, when games' checks are
+short or couldn't run, a notice "<n> game(s) need(s) library assets this language doesn't have, or couldn't be
+checked." with "See the language assets" (S25 for the manifest's language). No link to the QA files (where they live is
+still to settle with the parent app team).
 
 | State | Visible |
 |---|---|
@@ -1056,6 +1064,7 @@ language).
 | Unknown id | "This manifest doesn't exist." with a link "All manifests"; no "Try again" |
 | No games | A card "Games" with "This manifest has no games yet." |
 | Games | A card "Games" with a table in position order: "#", "Game" (the row header: title and app key), "Pinned versions" (a list named "Pinned versions of <game>": "Engine:", "Book:" (book games), "Language pack:", each with its pin "v<n>" and a "not ready" chip while its pack is not stored, "Pinned version is gone" when the game's problems say the pinned version no longer exists, or "Nothing pinned"; a blue chip "Newer version available: v<n>"), "Ships" ("Ships" green, "Off" grey, or "Has problems" red with a list named "Problems of <game>": "Its pinned <part> version no longer exists: pin another version", "No engine version: upload the <engine> engine ZIP", "The engine "<engine>" is not set up in the CMS", "Engine settings need fixing: <field> <reason>", "No book version: upload the "<book>" book ZIP", "Language pack v<n> has no icon", "<Part> v<n> is not ready yet: its files are still being prepared", an unknown code "Can't be shipped (<code>)"), "Asset check" ("Complete" green, "Warnings" amber, "Short" red, "No requirements" grey, "Couldn't run" amber, "Not checked" grey, with the server's message under it) |
+| Editor, manifest in QA (Git Issue #122) | As for a contributor (pins as text, no actions column, no "Add a game", no "Edit name and description" or "Delete manifest"), with the QA note and "Move back to Development" |
 | Editor | Each pin is a select named "<Part> version of <game>": the part's uploaded versions, newest first ("v<n> (newest)"), or first "Nothing pinned" (or "Pinned version is gone", when the game's problems say the pinned version no longer exists). A column "Actions": "Move up" and "Move down" (named "Move <game> up/down"; none up on the first game, none down on the last), "Switch off" or "Switch on" (named "Switch <game> off/on"), "Rename" (named "Rename <game>") and "Remove" (named "Remove <game>"). Below, a card "Add a game": "It is added at the end, pinned to the newest ready version of each part.", the select "Game to add" ("<title> (<key>)") and "Add game"; or "Every game with a language pack in <language> is already in this manifest." |
 | Versions not loaded (editor) | The pins as text, and "Couldn't load the versions to pin: <message>" with "Try again" (named "Try again: load the versions to pin") |
 
@@ -1078,6 +1087,20 @@ download size and no UI audio or UI text counts (the API gives none per manifest
 "Couldn't load the language's assets: <message>" with "Try again" (named "Try again: load the language's assets"),
 the games staying on screen.
 
+- "Promote to QA" asks "Promote <manifest> to QA?" ("Its games that ship must pass their asset check. In QA it can't
+  be changed, and QA builds of the parent app get it." then "The next Publish ships it to <language>'s apps and makes
+  it Production." for a language manifest, or "It is not published."), "Promote to QA" and "Cancel"; toast "Promoted
+  to QA". "Move back to Development" asks "Move <manifest> back to Development?" ("It can be changed again, and QA
+  builds no longer get it.", and for a language manifest "The next Publish skips <language> until it is promoted
+  again."), "Move back" and "Cancel"; toast "Moved back to Development". The header and the list follow, and focus
+  goes to the other action. A refusal shows in the panel as an alert until the next change: the cross-check
+  "Couldn't promote it to QA: these games that ship fail their asset check. Add the library assets they need, or
+  switch them off, then try again." with a list named "Games that fail their asset check" ("<game>: short of library
+  assets" or "<game>: its asset check couldn't run", the API's message in brackets when it gives one) and "See the
+  language assets"; "Couldn't promote it to QA: no game of this manifest ships. Switch on a game that has no problems,
+  then try again."; any other "Couldn't promote it to QA: <reason>" / "Couldn't move it back: <reason>". When the
+  state changed meanwhile: the error toast "Someone else changed the state of this manifest. It was loaded again, so
+  check it and try again." and the page reads it again (and the list).
 - Moving a pin asks "Move the pin of <game>?" ("<Part> goes from v<a> to v<b>. The next Publish ships v<b> in
   <language>." or "… This manifest is not published."), "Move pin" and "Cancel". The select keeps the pinned
   version until the answer; toast "Pin moved to v<n>".
@@ -1102,13 +1125,15 @@ the games staying on screen.
   else changed this manifest. It was loaded again, so check it and try again." and the page reads it again (and the
   list). Any other refusal: "Couldn't <what>: <reason>" ("move the pin", "add the game", "remove the game", "switch
   <game> off/on", "save the title", "move <game> up/down", "save the name and description", "delete the manifest"),
-  as an error toast, or in the dialog for the title and the name and description. A change answered 404 (the manifest
+  as an error toast, or in the dialog for the title and the name and description. A change refused because the manifest
+was promoted to QA meanwhile: "This manifest is in QA now, so it can't be changed. It was loaded again." and the page
+reads it again. A change answered 404 (the manifest
   or the game is gone): "Couldn't <what>: it no longer exists. The manifest was loaded again." and the page reads the
   manifest and the list again, so "This manifest doesn't exist." shows when it is gone. One change at a time; the controls are `aria-disabled` while one runs.
 - A limit: the select offers every uploaded version of the part, also one whose files are not stored yet (the list
   can't tell). Choosing it is refused after the confirmation (422 `PACK_NOT_READY`) with "Couldn't move the pin: that
   version's files are not stored yet. Nothing was changed." (the same for adding a game); the pin stays.
-- Not on this page: manifest states, promote and the QA/Prod chips (#122); "not native reviewed" (#40); "Open
+- Not on this page: links to the QA files (#122, where they live is still to settle); "not native reviewed" (#40); "Open
   worklist" (#41); "Preview on device" (no such feature); who receives a manifest (#65); a download size for a new
   device, UI audio and UI text counts (the API gives none per manifest).
 
@@ -1126,6 +1151,12 @@ the games staying on screen.
 - AC7. Given an editor, when they rename or describe the manifest, or delete a study, pilot or other one after a
   confirm, then the header and the list follow.
 - AC8. Given the language's asset set, then the counts by type and what this manifest's games are short of show.
+- AC9. Given an editor and a manifest in Development, when they promote it and confirm, then it is in QA, the header
+  and the list say so and focus is on "Move back to Development"; moving back works the same way; Cancel sends nothing
+  (Git Issue #122).
+- AC10. Given a refused promote, then the reason shows in the panel, with the failing games for the cross-check.
+- AC11. Given an editor and a manifest in QA, then no change is offered and the page says why; Production stays
+  editable.
 
 ### S27. Publish (`src/features/publish/components/PublishPage.tsx` and siblings)
 
@@ -1149,7 +1180,8 @@ while a publish is running.
 A line "Compared with the live revision <n>." (or "Nothing published yet: everything below would be new."), then "A
 publish now: <n> languages and <m> apps will be live." or "Nothing to publish: no Active language has an app that can
 be published." / "Nothing to publish: the live revision already has the current content."; a list "Changes by
-language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems". A
+language" ("Added", "Dropped: <reason>" — "no longer Active", "no app can be published", "deleted from the CMS", "its
+language manifest is in Development" (Git Issue #122) —, "Changed: <fields>", pack and title changes); an amber list "Problems". A
 missing engine or book pack reads "Its engine has no uploaded pack." or "The book "<slug>" has no uploaded pack.",
 never "in production".
 

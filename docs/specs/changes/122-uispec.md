@@ -1,0 +1,1 @@
+- George Dzavashvili — Manifest states (Git Issue #122, F13): the state chips in S36 and S37, Promote to QA and Move back to Development with their confirmations, refusals and focus, a manifest in QA locked with its note, the language manifest's note per state, and S27's drop reason for a language manifest in Development.
