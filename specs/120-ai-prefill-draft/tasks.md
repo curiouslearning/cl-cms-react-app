@@ -1,0 +1,60 @@
+---
+
+description: "Tasks for spec 120, AI pre-fill lands as a draft (web)"
+---
+
+# Tasks: AI pre-fill lands as a draft, web (Git Issue #120)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+**Prerequisites**: branch `120-ai-prefill-draft-web` from `origin/develop`; the API contract of branch
+`120-ai-prefill-draft` (`docs/openapi.yaml`, read only).
+
+**Tests**: MANDATORY (Constitution III). Each task's `it(...)` cases are written first, run and seen failing, then
+pass on the task's tree.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here: `<type>(120-ai-prefill-draft): <TaskID> <summary>`,
+  body `Spec: specs/120-ai-prefill-draft/tasks.md#<TaskID>`, `Refs curiouslearning/cl-cms-express-api#120` and
+  `Gates (fast mode): …`.
+- Fast mode: lint, typecheck, the touched folders' specs (`npx jest --maxWorkers=2 <folder>`) and, for any change under
+  `src/`, the five whole-tree specs.
+- Source comments say "Git Issue 120", never "#" and the number.
+
+## Phase 1: Foundational (client and mock)
+
+- [ ] T001 Decode drafts: `DraftStatus`, `DRAFT_STATUSES`, `DraftContentVersion`, `drafts` on `ContentSummary`,
+  `draftStatus`/`reviewedBy`/`reviewedAt` and the `accepted` source on `ContentVersionSummary` (with defaults for an
+  older API); the contract snapshot refreshed from the API branch and the fixtures given the new fields; the mock's
+  summaries carry the fields (no draft yet). Tests: `http/dto.spec.ts`, `http/apps.spec.ts`, `contractFixtures.spec.ts`.
+- [ ] T002 [US4] The draft calls, over HTTP and in the mock (one commit, as `AppContentsApi` gains them):
+  `appContents.get(…, { draft })`, `acceptDraft`, `discardDraft`; the mock's records' draft fields, drafts never live
+  or served, `drafts` on a summary, the draft read, accept (re-checked, a live version `accepted`) and discard, 409 for
+  a version that is not a pending draft, one seeded pending draft. Tests: `http/apps.spec.ts`,
+  `mock/contentVersions.spec.ts`, `mock/seedApps.spec.ts`.
+
+## Phase 2: User Story 1 - See a draft, accept or discard it (P1)
+
+- [ ] T003 [US1] [US3] The words: `model/drafts.ts` (the note's line, the banner, the history's words per status and
+  for the `accepted` source). Tests: `model/drafts.spec.ts`.
+- [ ] T004 [US1] `versions/DraftReview.tsx`: the note listing the pending drafts with "View draft", and the banner on a
+  shown draft with "Accept draft", "Discard draft" (confirmation) and "Back to the live version", editors only for the
+  two reviews; refusals (422 issues, 409 with "Reload"). Tests: `versions/DraftReview.spec.tsx` (with axe).
+- [ ] T005 [US1] The content page: `?draft=true` loads the draft, the form is read only on a draft, the note and banner
+  are composed, a review reloads the page or opens the live version. Tests: `components/ContentFormPage.spec.tsx`.
+
+## Phase 3: User Stories 2 and 3
+
+- [ ] T006 [US2] The contents table's badge for a document with pending drafts. Tests:
+  `components/ContentsTable.spec.tsx`.
+- [ ] T007 [US3] The version history names drafts and the `accepted` source. Tests:
+  `versions/ContentVersionHistory.spec.tsx`.
+
+## Phase 4: Living documents
+
+- [ ] T008 UISPEC: S14 (the badge), S19 (the note, the banner, Accept and Discard); fragment `120-uispec.md`.
+- [ ] T009 TESTSPEC: the new and changed specs; fragment `120-testspec.md`.
+- [ ] T010 PRD: R-56 delivered by the web app; fragment `120-prd.md`. DEVSPEC: the client's new calls and the mock's
+  draft rules; fragment `120-devspec.md`.
+- [ ] T011 `CHANGELOG.md` and `test-plan.md`.
