@@ -62,7 +62,11 @@ pass on the task's tree.
   admins only; `spec.md` records that the builder remains where a proposal is opened and saved (FR-006). Tests:
   `AppDetailPage.spec.tsx`. UISPEC S14, DEVSPEC 20.2 (also naming `SCHEMA_PROPOSAL_REPLACED` among the codes read, left
   out by T009), TESTSPEC 25, with their fragments.
+- [X] T012 Fix T004 (review, low): an explicit `axe` check of the builder's proposal note and of the app page's note,
+  and after Dismiss focus moves to the builder's heading (`tabIndex={-1}`), which stays when the note and its Dismiss
+  button go. Tests: `SchemaBuilderPage.spec.tsx`, `AppDetailPage.spec.tsx`. UISPEC S16, TESTSPEC 25, with their
+  fragments.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 (one agent, shared files).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 → T012 (one agent, shared files).

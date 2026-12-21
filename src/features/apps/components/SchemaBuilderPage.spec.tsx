@@ -443,6 +443,15 @@ describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)',
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Dismiss the proposed schema?' })).getByRole('button', { name: 'Dismiss' }))
     await waitFor(() => expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull())
     await expect(mock.api.schemas.proposal(FTM)).resolves.toBeNull()
+    // The Dismiss button went with the note: focus moves to the builder's heading, which stays.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Schema of Feed The Monster' })).toHaveFocus())
+  })
+
+  it('has no axe violations with the proposal note', async () => {
+    const { container } = render(`/apps/${FTM}/schema`)
+    await note()
+    await tree()
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   it('says why a dismissal was refused', async () => {

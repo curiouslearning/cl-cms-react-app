@@ -2,3 +2,4 @@
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16's proposal note keeps and shows a newer upload's proposal when the one dismissed or saved was replaced, and says so.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): the upload page's schema note links to the builder for admins only, with the same text for every role.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14 shows every role a read-only note that a proposed schema waits for an admin, with the builder link for admins.
+- George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16 moves focus to the builder's heading after Dismiss takes the proposal note away.

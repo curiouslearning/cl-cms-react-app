@@ -164,6 +164,12 @@ describe('AppDetailPage: the schema a game upload proposed (Git Issue 119)', () 
     else expect(proposal.queryByRole('link')).toBeNull()
   })
 
+  it('has no axe violations with the proposal note', async () => {
+    const { container } = render('admin')
+    await note()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
   it('shows no note without a proposal, or when it cannot be read', async () => {
     const empty = createMockApi({ signedInAs: 'user', now: () => NOW })
     empty.controls.db.schemaProposals = []
