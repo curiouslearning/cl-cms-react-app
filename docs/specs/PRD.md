@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.19 (Git Issue #116) · **Last updated:** 2026-12-19
-**Trace targets:** DEVSPEC v0.27 · UISPEC v0.21 · TESTSPEC v0.29
+**Status:** v0.20 (Git Issue #122) · **Last updated:** 2026-12-21
+**Trace targets:** DEVSPEC v0.28 · UISPEC v0.22 · TESTSPEC v0.30
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -175,3 +175,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-18 — George Dzavashvili — R-52 and R-53 (manifests, Git Issue #123) delivered by the new `manifests` feature, partly, with `inventory` naming the manifests that pin a version it can't delete, and `/manifests` no longer redirects to the languages list.
 - 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 6 names the per-role accessibility spec files beside `a11y.spec.tsx`.
 - 2026-12-19 — George Dzavashvili — R-52 and R-53 (Git Issue #116): the Manifests page now creates, renames, describes and deletes manifests and switches, retitles and reorders their games, and shows the language library assets a manifest's games need.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): R-55 delivered by `manifests` and `publish`, the R-52 note that a manifest in QA can't be changed, and the R-55 note with what is not built and the joint release with the API's part.

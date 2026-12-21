@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.21 (Git Issue #116) · **Last updated:** 2026-12-19
-**Trace targets:** PRD v0.19 (R-01 to R-51) · DEVSPEC v0.27 · TESTSPEC v0.29
+**Status:** v0.22 (Git Issue #122) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 (R-01 to R-51) · DEVSPEC v0.28 · TESTSPEC v0.30
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1557,3 +1557,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): S36 becomes the grouped list beside the selected manifest with "New manifest", S37 gains rename, describe and delete, switching a game on or off, retitling and reordering, and the "Language library assets delivered" card, with §7.2, §7.3, §7.5, §8 and §9 to match.
 - 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): the edit and title dialogs stay open with the reason on a refusal, a change answered 404 shows that the manifest no longer exists, a delete moves focus to the list and leaves another chosen manifest alone, and the assets card counts only switched-on games, is read again after each change and says the set includes what live content uses.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): S36 shows one panel below `lg` and never scrolls sideways from 360px, S37's games table scrolls in its own region "Games table", and the assets card says how many games are checked, that every one is when so, and only that a language has no asset set when it has none.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the state chips in S36 and S37, Promote to QA and Move back to Development with their confirmations, refusals and focus, a manifest in QA locked with its note, the language manifest's note per state, and S27's drop reason for a language manifest in Development.
