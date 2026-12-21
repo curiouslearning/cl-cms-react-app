@@ -29,7 +29,10 @@ history), **R-46** (the new controls' accessibility).
   `createdBy`). `ContentVersionSummary` gains `draftStatus` (`pending`, `accepted`, `discarded`, `superseded` or null),
   `reviewedBy`, `reviewedAt`, and the source `accepted`.
 - `GET …/contents/:contentId?draft=true[&schemaRevision=n]` reads the pending draft (404 when none). A document an AI
-  client created has only a draft: the plain read shows it, and its public URL answers 409.
+  client creates is a **proposed document** (`proposed: true`): only a draft, no content row; it is listed only with
+  `GET …/contents?proposed=true`, read only with `?draft=true` (the plain read is 404), counted nowhere, and its public
+  URL answers 409. Accepting its draft makes it a content with the same id; discarding it (or deleting it) leaves
+  nothing. Drafts live in their own table on the API, so an API rolled back to the previous release cannot see one.
 - `POST …/versions/:versionId/accept` (session only, editors): checks and resolves the draft again (422
   `CONTENT_INVALID` with issues when it no longer fits), stores it as the live version (`source: accepted`) and answers
   the content. `POST …/versions/:versionId/discard`: answers the discarded version. Both 409 `CONFLICT` when the version
@@ -102,11 +105,19 @@ The seed holds one pending draft so the screen can be seen on the mock.
   the server's message.
 - **FR-006**: The contents table marks documents with pending drafts.
 - **FR-007**: The version history names a version's draft status and the `accepted` source.
-- **FR-008**: The mock follows the API's draft rules and seeds one pending draft.
+- **FR-008**: The mock follows the API's draft rules and seeds one pending draft and one proposed document; its drafts
+  are kept apart from its versions, as the API's are.
+- **FR-009**: The contents table lists proposed documents (it asks with `proposed=true`), marked as waiting for review
+  and linked to their draft; a proposed document's page offers Accept and Discard (and Delete), and after a discard
+  goes back to the app.
+- **FR-010**: A pending draft's history entry offers no "Create version from this": accepting is the only way the web
+  app makes a draft's document live.
 
 ### Key Entities
 
-- **Draft**: a content version with a `draftStatus`; pending until accepted, discarded or superseded.
+- **Draft**: a version with a `draftStatus`, kept apart from the versions; pending until accepted, discarded or
+  superseded.
+- **Proposed document**: a document an AI client created, with drafts only, until an editor accepts one.
 
 ## Success Criteria *(mandatory)*
 
@@ -130,6 +141,19 @@ The seed holds one pending draft so the screen can be seen on the mock.
   queue: the issue asks for the draft to be plainly a draft where it is shown; a queue is a later feature.
 - Q: What does a 409 on accept mean to the person? → A: Someone else reviewed it, or a newer draft replaced it:
   "This draft is no longer waiting for review." with "Reload".
+
+### Decision of 21 Dec 2026 (George) and the rework after review
+
+- Drafts are stored in their own table on the API, not with the content versions, so an API image rolled back to the
+  previous release cannot see or serve a draft. What editors and tokens see does not change. The web app follows the
+  API: `proposed` on a summary and `proposed=true` on the list (FR-009); the mock keeps drafts apart (FR-008).
+- The review asked for (and this rework adds) a focus rule after Cancel, Accept and Discard (focus goes to an element
+  that exists afterwards), axe on the whole page with the Discard confirmation open, and wrapping of the banner and the
+  "Draft waiting for review" mark at narrow widths.
+- Released together, API first. The API alone is safe for drafts' serving (no token write becomes live or served, and
+  the released web app cannot list or open a proposed document), but the released web app shows a pending draft in a
+  document's history as "Superseded by a newer version", from which an editor can "Create version from this" and save
+  it by hand; this web half labels drafts and removes that button on a pending draft (FR-010).
 
 ### Analyze (2026-12-21)
 

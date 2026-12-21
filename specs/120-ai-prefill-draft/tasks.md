@@ -63,3 +63,20 @@ pass on the task's tree.
 - [X] T013 DEVSPEC: the client's new calls and the mock's draft rules; fragment `120-devspec.md` (split from T010:
   one commit per document).
 - [X] T011 `CHANGELOG.md` and `test-plan.md`.
+
+## Phase 5: Rework after review (decision of 21 Dec 2026: drafts in their own table on the API)
+
+- [ ] T014 [G] The client follows the API: `proposed` on `ContentSummary` (default false for an older API),
+  `appContents.list(…, { proposed })` sending `proposed=true`; the contract snapshot refreshed from the API branch
+  and the fixtures given `proposed`. Tests: `http/dto.spec.ts`, `http/apps.spec.ts`, `contractFixtures.spec.ts`.
+- [ ] T015 [G] The mock keeps drafts apart from its versions (`db.contentDrafts`), one pending per document and
+  revision, no draft shown by default, and proposed documents (listed with `proposed`, read as a draft, accepted into
+  a content, discarded or deleted to nothing, counted nowhere); one seeded proposed document. Tests:
+  `mock/contentVersions.spec.ts`, `mock/seedApps.spec.ts`.
+- [ ] T016 [G] The pages: the contents table lists proposed documents, marked and linked to their draft; a proposed
+  document's page goes back to the app after a discard; a pending draft's history entry has no "Create version from
+  this". Tests: `ContentsTable.spec.tsx`, `ContentFormPage.spec.tsx`, `ContentVersionHistory.spec.tsx`.
+- [ ] T017 [F] Review tests: axe on the whole page with the Discard confirmation open; focus after Cancel, Accept
+  and Discard on an element that exists; the banner and the "Draft waiting for review" mark wrap. Tests:
+  `DraftReview.spec.tsx`, `ContentsTable.spec.tsx`.
+- [ ] T018 DEVSPEC, UISPEC and TESTSPEC for the rework (bodies and fragments), `test-plan.md`.
