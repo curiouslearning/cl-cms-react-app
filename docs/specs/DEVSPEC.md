@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #122) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.22 · TESTSPEC v0.30
+**Status:** v0.29 (Git Issue #124) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.23 · TESTSPEC v0.31
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1230,3 +1230,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): §7.4 says a write answers done, refused or read again, a 404 reads the manifest again, `ManifestsPage` leaves a deleted manifest only while it is shown and focuses the list, focus after a move uses `data-app-key`, and the assets card reads again at each version and skips switched-off games.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §7.4's one panel below `lg` read with `useMediaQuery`, the panel's `minmax(0, 1fr)` column and the "Games table" region, the assets card's checked and unchecked games, `Table`'s `label` in section 9, and the mock's language asset set answered as the API does.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): section 7.4's states (chips, Promote to QA and Move back to Development, refusals, the QA lock, the Publish note per state), the client's promote and demote and the decoded state, the mock's states, seed, refusals and Publish rule, and the contract snapshot from the API's pull request #156.
+- 2026-12-21 — George Dzavashvili — The Apps tab reads the list's manifest and locks itself while it is in QA (12.4, the "Not built" state hint removed), its optimistic rules show a removed or re-added app with its default title and keep the place on Reset, and the mock's Apps tab is a view of the mock's language manifest that writes it, as the API's does since Git Issue #124.
+- 2026-12-21 — George Dzavashvili — The Apps tab and the Manifests page decode a manifest without a state, as an API from before Git Issue #122 sends it (12.4): the tab shows no state word and no QA lock, the page reads it as in Production.

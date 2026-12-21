@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.30 (Git Issue #122) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 · DEVSPEC v0.28 · UISPEC v0.22
+**Status:** v0.31 (Git Issue #124) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 · DEVSPEC v0.29 · UISPEC v0.23
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1327 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1332 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 319 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 322 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 347 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 348 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **265** | **2640** |
+| **Total** | | **265** | **2649** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
 
 Checks outside Jest:
@@ -840,3 +840,5 @@ of these checks has a matching R-id.
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): R-52 and R-53 in §32 lose their "not automated" notes; in all, 43 tests are added and 3 removed.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §31.2's `ManifestsPage.spec.tsx` (11 blocks, one panel below `lg`), `ManifestPage.spec.tsx` (50, the "Games table" region and the assets card's sentences) and `model/deliveredAssets.spec.ts` (4), section 15's `table` (5, a labelled scroll region), section 14's mock `requirements.spec.ts` (6, the asset set as the API answers it) and R-28's note; 7 tests are added and 2 removed.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.
+- 2026-12-21 — George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
+- 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).

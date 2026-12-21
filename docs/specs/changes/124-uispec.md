@@ -1,1 +1,0 @@
-- George Dzavashvili — The Apps tab is a view of the language manifest (Git Issue #124): it names the manifest, its version and state with a link to the Manifests page, is read-only while the manifest is in QA (new AC6), Reset shows only for an app that is off or has an edited title and keeps its place, and a removed or re-added app shows its default title.
