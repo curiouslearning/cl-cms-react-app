@@ -1,0 +1,1 @@
+- George Dzavashvili — Schema from an uploaded game (Git Issue #119): section 16 decodes and shows the engine upload's schema notice, 20.2 reads, opens, saves and dismisses an app's schema proposal on the builder, and 27 says the mock answers no schema file for uploads and keeps a seeded proposal per app.

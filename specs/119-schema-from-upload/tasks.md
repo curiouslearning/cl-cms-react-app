@@ -41,7 +41,7 @@ pass on the task's tree.
 
 - [X] T005 `docs/specs/UISPEC.md`: S16 (proposal note) and the upload section (schema note); fragment
   `docs/specs/changes/119-uispec.md`.
-- [ ] T006 `docs/specs/DEVSPEC.md`: 16 (schema notice), 20.2 (proposal), 27 (mock); fragment `119-devspec.md`.
+- [X] T006 `docs/specs/DEVSPEC.md`: 16 (schema notice), 20.2 (proposal), 27 (mock); fragment `119-devspec.md`.
 - [ ] T007 `docs/specs/TESTSPEC.md`: the counts of the touched spec files; fragment `119-testspec.md`.
 - [ ] T008 `CHANGELOG.md` entry and `test-plan.md`.
 

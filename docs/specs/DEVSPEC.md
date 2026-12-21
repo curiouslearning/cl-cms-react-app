@@ -717,6 +717,11 @@ library.
 - **Requirements notice** (R-26): an engine or core upload's answer may report what happened to the ZIP's
   `asset-requirements.json` (`saved`, `unchanged`, `invalid`, `error`); the card shows it until the next upload, with
   a link to that game's or book's requirement versions.
+- **Schema notice** (R-18, R-23; Git Issue #119): an engine upload's answer may report what happened to the ZIP's
+  `content-schema.json` (`schema`: `none`, `proposed` with `appId`, `unchanged` with `appId` and `revision`,
+  `unlinked`, `invalid` or `error` with `message`; absent or `null` reads as null). The engine card shows it until
+  the next upload (`schemaOutcome` in `model/uploadRules.ts`), linking a proposal to the app's schema builder and a
+  match to its schema versions, by path.
 - Upload size limits are the server's (API DEVSPEC); the client checks only the icon size.
 
 ## 17. Inventory: content versions (R-17, R-19, R-20)
@@ -851,6 +856,12 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - Import (`builder/ImportDialog.tsx`): a JSON file read in the browser (must be a JSON object), or "from the app URL",
   where the server fetches `content-schema.json` once (`POST …/schema/import`). The result opens in the builder;
   nothing is saved until the admin saves.
+- **Proposal** (Git Issue #119): the page reads `GET …/schema/proposal` with the app (`schemas.proposal`, a 404 or a
+  failed read is no proposal) and shows the "Proposed schema" note. "Open the proposal" runs the import path with the
+  proposal (an import result, `source` `import-upload`); a save of that tree sends `importedFrom: {source:
+  'import-upload'}` and then `DELETE …/schema/proposal` (`schemas.dismissProposal`), as does "Dismiss" after its
+  confirmation. A file import or a loaded revision ends the link to the proposal; the upload itself is never saved
+  as a version by the web app.
 - Versions list and one version (all roles). Activation (`versions/ActivationPanel.tsx`, admins): readiness
   (`GET …/versions/:n/readiness`) lists contents that lack a version; Activate is blocked while that list is not
   empty, and a 409 `ACTIVATION_BLOCKED` shows the server's list. Activation history: `GET …/schema/activations`.
@@ -1000,6 +1011,11 @@ is built from the mock's engine slugs, engines, cores and uploads, with the list
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
 `child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
 for its live-revision rule (spec 021) but has no old-model manifests, delivery state or promote/demote (spec 044).
+The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
+`schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
+Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
+answers null without one (or for an unknown app, as the HTTP client reads the API's 404); `dismissProposal` is for
+admins, 404 when none.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
