@@ -56,7 +56,7 @@ export function pendingDrafts(db: MockDb, contentId: string): ContentDraftRecord
 /** A proposed document's pending drafts (Git Issue 120): no content record, drafts with a name; empty otherwise. */
 export function proposalOf(db: MockDb, appId: string, contentId: string): ContentDraftRecord[] {
   if (db.appContents.some((c) => c.id === contentId)) return []
-  return pendingDrafts(db, contentId).filter((d) => d.name !== undefined && db.apps.some((a) => a.id === appId))
+  return pendingDrafts(db, contentId).filter((d) => d.name !== undefined && d.appId === appId)
 }
 
 /** The live version per schema revision: the newest. */

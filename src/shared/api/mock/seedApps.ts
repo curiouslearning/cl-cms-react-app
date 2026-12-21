@@ -183,6 +183,7 @@ export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string)
         data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (proposed by AI)' },
       }),
       status: 'pending',
+      appId,
       name: 'English – proposed by AI',
       langCode: 'en',
     },

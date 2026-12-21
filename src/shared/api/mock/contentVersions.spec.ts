@@ -4,6 +4,7 @@ import { contentVersionFailureOf } from '../schemaErrors'
 import { createMockApi, type MockControls } from './createMockApi'
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 import { APP_SEED_IDS, seedIds } from './seed'
+import { PREVIEW_SEED_IDS } from './seedApps'
 
 const FTM = APP_SEED_IDS.ftm
 const STARTER = APP_SEED_IDS.ftmEnglishStarter
@@ -218,7 +219,7 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
   /** A proposed document: an AI client created it, so it is its draft alone, with the document's name and language. */
   function addProposal(controls: MockControls, data: Record<string, unknown> = { ...ftmEnglishStarter, title: 'Proposed' }) {
     addDraft(controls, data, PROPOSED)
-    Object.assign(controls.db.contentDrafts.at(-1) ?? {}, { name: 'From AI', langCode: 'en' })
+    Object.assign(controls.db.contentDrafts.at(-1) ?? {}, { appId: FTM, name: 'From AI', langCode: 'en' })
   }
   const PROPOSED = '50000000-0000-4000-8000-0000000009d2'
 
@@ -248,6 +249,9 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
     expect(listed).toMatchObject({ name: 'From AI', langCode: 'en', proposed: true, versions: [], schemaRevision: null, publicStatus: 'missing-version', drafts: [{ id: DRAFT }] })
     expect((await api.appContents.list(FTM, 'en', { proposed: true })).map((c) => c.id)).toContain(PROPOSED)
     expect((await api.appContents.list(FTM, 'fr', { proposed: true })).map((c) => c.id)).not.toContain(PROPOSED)
+    // Another app's proposed document (the seed's, in the preview app) is not this app's.
+    expect((await api.appContents.list(FTM, undefined, { proposed: true })).map((c) => c.id)).not.toContain(PREVIEW_SEED_IDS.proposed)
+    expect(await caught(api.appContents.get(FTM, PREVIEW_SEED_IDS.proposed, { draft: true }))).toMatchObject({ status: 404 })
     expect(await caught(api.appContents.get(FTM, PROPOSED))).toMatchObject({ status: 404 })
     expect(await api.appContents.get(FTM, PROPOSED, { draft: true })).toMatchObject({ proposed: true, data: { title: 'Proposed' }, version: { id: DRAFT, draftStatus: 'pending', live: false } })
     expect((await api.appContents.versions(FTM, PROPOSED)).map((v) => [v.id, v.draftStatus])).toEqual([[DRAFT, 'pending']])

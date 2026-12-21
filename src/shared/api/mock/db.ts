@@ -237,6 +237,8 @@ export interface ContentDraftRecord extends ContentVersionRecord {
   status: DraftStatus
   reviewedBy?: string
   reviewedAt?: string
+  /** A proposed document's app, name and language (its versions' app is its content's otherwise). */
+  readonly appId?: string
   readonly name?: string
   readonly langCode?: string
 }
