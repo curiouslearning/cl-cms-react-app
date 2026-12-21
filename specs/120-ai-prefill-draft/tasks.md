@@ -98,3 +98,5 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   live version as before. Tests: `versions/DraftReview.spec.tsx`, `components/ContentFormPage.spec.tsx`.
 - [X] T024 [L3] One page-level axe test of `ContentFormPage` with a draft shown (`?draft=true`, the whole page with
   the `region` rule on). Tests: `components/ContentFormPage.spec.tsx`.
+- [X] T025 [L5] The mock follows the API: deleting an app whose only documents are proposed ones deletes their
+  drafts with it (a proposal never blocks a person). Tests: `mock/apps.spec.ts`.

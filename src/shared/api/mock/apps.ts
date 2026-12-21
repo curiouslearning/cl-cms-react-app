@@ -297,6 +297,8 @@ export function mockApps(rt: MockRuntime): AppsApi {
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
         rt.db.schemaVersions = rt.db.schemaVersions.filter((v) => v.appId !== id)
+        // Git Issue 120: its proposed documents go with it, as on the API (a proposal never blocks a person).
+        rt.db.contentDrafts = rt.db.contentDrafts.filter((d) => d.appId !== id)
       }),
   }
 }
