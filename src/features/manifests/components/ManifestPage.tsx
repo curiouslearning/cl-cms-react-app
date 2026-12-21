@@ -178,6 +178,9 @@ function ManifestView({
   const purpose = purposeLabel(manifest.purpose)
   const shortChecks = crossCheckText(crossCheckCount(manifest.entries))
 
+  // Git Issue 122: a refused promote or move back, shown in the panel until the next change.
+  const [refusal, setRefusal] = useState<StateRefusal | null>(null)
+
   /**
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version or a
    * 404 reads the manifest again with a message; any other refusal shows the API's reason (FR-006), in a toast, or only in the
@@ -199,11 +202,12 @@ function ManifestView({
     if (running.current) return { ok: false, changed: false, reason: BUSY }
     running.current = true
     setBusy(true)
+    // A refusal in the panel is the last change's: it goes when the next change starts (Git Issue 122).
+    setRefusal(null)
     try {
       const answer = await run(manifest.version)
       // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
       if (answer) onChanged(answer)
-      setRefusal(null)
       toast.show(done)
       return { ok: true }
     } catch (error) {
@@ -234,8 +238,6 @@ function ManifestView({
     }
   }
 
-  // Git Issue 122: a refused promote or move back, shown in the panel until the next change.
-  const [refusal, setRefusal] = useState<StateRefusal | null>(null)
   // After a promote or move back the button used is gone: focus goes to the other one once the answer renders.
   const stateActionsRef = useRef<HTMLElement>(null)
   const focusAfterState = useRef<'promote' | 'move-back' | null>(null)
@@ -249,7 +251,6 @@ function ManifestView({
     if (running.current) return
     const promoting = action === 'promote'
     if (!(await confirm(promoting ? promoteConfirm(manifest, language) : moveBackConfirm(manifest, language)))) return
-    setRefusal(null)
     // Set before the write, so the render of its answer finds it.
     focusAfterState.current = promoting ? 'move-back' : 'promote'
     const written = await write(

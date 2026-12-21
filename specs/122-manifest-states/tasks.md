@@ -74,3 +74,5 @@ pass on the task's tree.
   leave them out (`check: null`) and the page reads the manifest again after a state change instead of showing the
   write's answer, which would blank the check chips and the cross-check notice. Tests: `mock/gameManifests.spec.ts`,
   `ManifestPage.spec.tsx`.
+- [X] T014 Fix T005: a refusal shown in the panel clears when the next change starts (the start of the write), not only
+  when a promote or move back is confirmed or a write succeeds. Test: `ManifestPage.spec.tsx`.

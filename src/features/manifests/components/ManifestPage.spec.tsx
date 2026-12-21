@@ -934,6 +934,22 @@ describe('ManifestPage: promote and move back (Git Issue 122, US2)', () => {
     expect(header()).toHaveTextContent(/Development$/)
   })
 
+  it('clears a refusal in the panel as the next change starts, even when that change is refused too', async () => {
+    await renderStudy({
+      shortOfAssets: true,
+      change: (m) => ({
+        ...m,
+        api: { ...m.api, gameManifests: { ...m.api.gameManifests, changeEntry: () => Promise.reject(new ApiError('The store is down.', 503)) } },
+      }),
+    })
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Promote to QA' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't promote it to QA")
+    await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Switch Feed The Monster off' }))
+    expect(await screen.findByText("Couldn't switch Feed The Monster off: The store is down.")).toBeInTheDocument()
+    expect(screen.queryByText(/Couldn't promote it to QA/)).not.toBeInTheDocument()
+  })
+
   it('says when no game ships', async () => {
     await renderStudy({ empty: true })
     await userEvent.click(panelOf('Grade 1 study').getByRole('button', { name: 'Promote to QA' }))
