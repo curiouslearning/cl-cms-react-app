@@ -11,7 +11,6 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { buildTree } from '../model/buildTree'
-import { newestVersionIds } from '../model/newestVersions'
 import { CacheableControl } from './CacheableControl'
 import { InventoryTree } from './InventoryTree'
 import { ItemLine } from './ItemLine'
@@ -42,8 +41,6 @@ export function InventoryPage() {
     return { items, engines }
   }, [api])
   const tree = useMemo(() => (result.status === 'ready' ? buildTree(result.data.items) : []), [result])
-  // Manifest v2 (spec 023): the newest version of each slot goes live on the next Publish.
-  const newest = useMemo(() => (result.status === 'ready' ? newestVersionIds(result.data.items) : new Set<string>()), [result])
   // T013: drop a deleted version in place (a reload re-mounts the tree, closing books and losing focus), then move
   // focus from the gone button to the nearest thing still there: its list, else its book's summary, else its engine's
   // (a book with no version left leaves the tree).
@@ -128,7 +125,6 @@ export function InventoryPage() {
               <ItemLine
                 item={item}
                 label={label}
-                newest={newest.has(item.id)}
                 {...(item.kind === 'lang'
                   ? {
                       thumbnail: (

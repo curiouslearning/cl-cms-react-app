@@ -36,7 +36,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 2: Screens (US2, US3, US1)
 
-- [ ] T003 [US2] Content versions names the manifests that pin each version (FR-003): `inventory/model/pinnedBy.ts`
+- [X] T003 [US2] Content versions names the manifests that pin each version (FR-003): `inventory/model/pinnedBy.ts`
   (new: the badge's words and its tooltip), `ItemLine.tsx`, `InventoryPage.tsx`; `model/newestVersions.ts` and its
   spec removed. Tests: `model/pinnedBy.spec.ts` (one, two, three, more than three names); `InventoryPage.spec.tsx` (the
   mock's pinned version has its badge and an unpinned one none; no badge moves after a delete; the newest-version

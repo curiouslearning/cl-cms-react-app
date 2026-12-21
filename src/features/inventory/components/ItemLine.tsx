@@ -10,13 +10,13 @@ import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 
+import { pinnedByBadge } from '../model/pinnedBy'
+
 export interface ItemLineProps {
   readonly item: InventoryItem
   readonly label: string
   /** Leading slot (the language-pack preview thumbnail). */
   readonly thumbnail?: ReactNode
-  /** Spec 023 (D1): the newest version of its slot, which the next Publish uses. */
-  readonly newest?: boolean
   /** Opens the version-notes editor; absent for read-only viewers. */
   readonly onEditNotes?: (item: InventoryItem) => void
   /** Spec 023 (US4): "Delete this version"; absent for read-only viewers. */
@@ -41,11 +41,12 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
 }
 
 /**
- * One content item in the inventory tree: label, version, size, whether the next Publish uses it, and version notes.
- * Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
+ * One content item in the inventory tree: label, version, size, the manifests that pin it (Git Issue 148), and version
+ * notes. Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
  */
-export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, onDelete }: ItemLineProps) {
+export function ItemLine({ item, label, thumbnail, onEditNotes, onDelete }: ItemLineProps) {
   const notesLabel = `${label} v${item.version}`
+  const pinned = pinnedByBadge(item.pinnedBy)
   return (
     <Box component="li" sx={{ listStyle: 'none', borderTop: 1, borderColor: 'divider', py: 0.75, pl: 2, '&:first-of-type': { borderTop: 0 } }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, typography: 'body2' }}>
@@ -55,11 +56,7 @@ export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, 
         </Box>{' '}
         <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 1, color: 'text.secondary' }}>
           <span>v{item.version}</span> <span>{fmtBytes(item.size)}</span>{' '}
-          {newest ? (
-            <Badge variant="success" title="The next Publish uses this version">
-              goes live on next Publish
-            </Badge>
-          ) : null}
+          {pinned ? <Badge title={pinned.title}>{pinned.text}</Badge> : null}
           {onDelete ? (
             <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>
               Delete this version

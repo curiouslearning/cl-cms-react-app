@@ -68,7 +68,7 @@ describe('InventoryPage (US3)', () => {
     render()
     const wg = within(await screen.findByRole('list', { name: 'Word Garden content' }))
     const items = wg.getAllByRole('listitem').map((li) => lineText(li))
-    expect(items[0]).toBe('Engine runtime v1 9.0 MB goes live on next Publish')
+    expect(items[0]).toBe('Engine runtime v1 9.0 MB Pinned by English and Swahili')
     const fox = within(screen.getByRole('list', { name: 'The Fox content' }))
     const labels = fox.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent?.trim().split(' v')[0])
     expect(labels).toEqual(['Core pack', 'English', 'Swahili'])
@@ -95,27 +95,34 @@ describe('InventoryPage (US3)', () => {
   })
 })
 
-describe('InventoryPage for Manifest v2 (spec 023, US2)', () => {
+describe('InventoryPage: the manifests that pin each version (Git Issue 148, US2)', () => {
   const lines = (list: HTMLElement) =>
     within(list)
       .getAllByRole('listitem')
       .map((li) => lineText(li))
 
-  it('marks only the newest version of a slot "goes live on next Publish" (FR-006)', async () => {
-    render()
+  it('names the manifests that pin a version, with every one in the tooltip, and marks nothing on a version none pins', async () => {
+    render('contributor')
     const ftm = lines(await screen.findByRole('list', { name: 'Feed The Monster content' }))
     expect(ftm.filter((l) => l.startsWith('Engine runtime'))).toEqual([
-      'Engine runtime v2 18.3 MB goes live on next Publish',
+      'Engine runtime v2 18.3 MB Pinned by English, Haitian Creole, Hindi and 1 more',
       'Engine runtime v1 18.0 MB',
     ])
-    const english = ftm.filter((l) => l.startsWith('English'))
-    expect(english).toEqual([expect.stringMatching(/^English v2 .* goes live on next Publish$/), expect.not.stringContaining('goes live')])
+    expect(ftm.filter((l) => l.startsWith('English'))).toEqual([expect.stringMatching(/^English v2 .* Pinned by English$/), expect.stringMatching(/^English v1 \S+ \S+$/)])
+    expect(screen.getByTitle('The manifests that pin this version: English, Haitian Creole, Hindi and Swahili')).toHaveTextContent(
+      'Pinned by English, Haitian Creole, Hindi and 1 more',
+    )
+    expect(screen.queryByText(/goes live/)).not.toBeInTheDocument()
   })
 
-  it('marks a slot with one version (FR-006)', async () => {
-    render()
-    const sight = lines(await screen.findByRole('list', { name: 'Sight Words content' }))
-    expect(sight.every((l) => l.endsWith('goes live on next Publish'))).toBe(true)
+  it('marks the version a manifest pins, not the newest (US2.2)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.pin(english.id, 'feed-the-monster', 'lang', 'item-003', english.version)
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    const ftm = lines(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+    expect(ftm.filter((l) => l.startsWith('English'))).toEqual([expect.stringMatching(/^English v2 \S+ \S+$/), expect.stringMatching(/^English v1 .* Pinned by English$/)])
   })
 })
 
@@ -187,6 +194,8 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
       .map((li) => lineText(li))
   const ftm = async () => within(await screen.findByRole('list', { name: 'Feed The Monster content' }))
   const has = (controls: ReturnType<typeof render>['controls'], id: string) => controls.db.items.some((i) => i.id === id)
+  /** Feed The Monster's engine v2 as the sample manifests pin it (Git Issue 148). */
+  const PINNED_V2 = 'Engine runtime v2 18.3 MB Pinned by English, Haitian Creole, Hindi and 1 more'
   /** Git Issue 148: Engine runtime v1 (item-001) is pinned by no manifest; this makes it not live either. */
   const notLive = (controls: ReturnType<typeof render>['controls']) => {
     controls.db.revisions.liveItemIds = controls.db.revisions.liveItemIds.filter((id) => id !== 'item-001')
@@ -217,7 +226,8 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Version deleted')).toBeInTheDocument()
     expect(has(controls, 'item-001')).toBe(false)
-    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v2 18.3 MB goes live on next Publish']))
+    // Git Issue 148 (US2.4): no badge moves; v2 keeps the manifests that pin it.
+    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual([PINNED_V2]))
   })
 
   it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
@@ -241,7 +251,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     await userEvent.click(within(live).getByRole('button', { name: 'Delete anyway' }))
     expect(await screen.findByText(/was deleted, but the live revision still uses it\. Publish again/)).toBeInTheDocument()
     expect(has(controls, 'item-001')).toBe(false)
-    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual(['Engine runtime v2 18.3 MB goes live on next Publish']))
+    await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual([PINNED_V2]))
   })
 
   it('keeps a live version when the second dialog is cancelled (scenario 6)', async () => {
