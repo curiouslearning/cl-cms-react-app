@@ -1,0 +1,77 @@
+---
+description: "Tasks for Git Issue 148 (web): the web app says what the next Publish ships, the pinned versions"
+---
+
+# Tasks: The web app says what the next Publish ships: the pinned versions (Git Issue #148)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md)
+
+**Tests**: MANDATORY. Each task's `it(...)` cases are written first and seen failing on the tree before the task's
+code; old expectations of the newest-version rule are replaced in the same task.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here:
+  `<type>(148-pinned-versions): <TaskID> <summary>`, body `Spec: specs/148-pinned-versions/tasks.md#<TaskID>`,
+  `Part of curiouslearning/cl-cms-express-api#148`, `Gates (fast mode): …`, then the `Co-Authored-By` trailer.
+- Fast mode: lint, typecheck, the touched folders' specs (Jest at two workers) and, for any change under `src/`, the
+  five whole-tree specs (`src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`,
+  `indexHtml.spec.ts`). A documents-only commit: lint and `src/app/docs.spec.ts`, `indexHtml.spec.ts`,
+  `architecture.spec.ts`.
+- Source comments say "Git Issue 148", never "#" and the number.
+- Order: the client and the mock data first, then the screens, then the mock's Publish (T006), whose sample-data
+  changes reach other features' specs; the documents last.
+
+## Phase 1: Client and mock data (US4, US5)
+
+- [ ] T001 [US4] Decode `pinnedBy` on content items (FR-001): `types.ts` (`PinningManifest`, `InventoryItem.pinnedBy`),
+  `http/dto.ts` (`inventoryItem`); the mock's `toInventoryItem` gives none for now. Tests: `http/dto.spec.ts` (present,
+  in order; absent reads as none; not a list, or a manifest without its language, refused); the contract fixture
+  `pinnedContentItemJson` (checked against the snapshot by `contractFixtures.spec.ts`).
+- [ ] T002 [US5] The mock's content versions carry `pinnedBy` from its manifests (FR-005): `mock/db.ts`
+  (`manifestsPinning` moves here, in the API's order; `toInventoryItem`), `mock/catalog.ts` (`inventory` and each
+  upload make the language manifests first). Tests: mock `gameManifests.spec.ts` (each version's manifests in the
+  API's order, none for an unpinned one; a moved pin; a new upload pinned by nothing, made before or after the first
+  manifest read).
+
+## Phase 2: Screens (US2, US3, US1)
+
+- [ ] T003 [US2] Content versions names the manifests that pin each version (FR-003): `inventory/model/pinnedBy.ts`
+  (new: the badge's words and its tooltip), `ItemLine.tsx`, `InventoryPage.tsx`; `model/newestVersions.ts` and its
+  spec removed. Tests: `model/pinnedBy.spec.ts` (one, two, three, more than three names); `InventoryPage.spec.tsx` (the
+  mock's pinned version has its badge and an unpinned one none; no badge moves after a delete; the newest-version
+  cases replaced, the delete cases on a version neither pinned nor live).
+- [ ] T004 [US3] The Activity library's versions table has no "Next Publish" chip (FR-004): `VersionsTable.tsx`,
+  `types.ts` (`TierSummary`'s comment). Tests: `ActivityLibraryPage.spec.tsx` (the versions without a chip; the
+  language tier's "Next Publish: Ships it" kept).
+- [ ] T005 [US1] The upload messages (FR-002): `UploadCards.tsx` (`uploadedMessage`). Tests:
+  `UploadCards.spec.tsx` (engine, core content, a language pack with its language's name; none says "goes live");
+  `App.spec.tsx` waits for each upload's first sentence only.
+
+## Phase 3: The mock's Publish (US5.3)
+
+- [ ] T006 [US5] The mock's Publish ships the language manifests' pins (FR-006): `mock/revisions.ts`
+  (`currentApps` from the language manifests, the live versions are the shipped pins, `newestOfEachSlot` removed,
+  `previewOf(db, now)`), `mock/home.ts`, the seed's revision files by the API's app ids. Tests: mock
+  `revisions.spec.ts` (a newer, unpinned upload is not live after a Publish and a moved pin is; a game switched off or
+  with a problem is not shipped); the specs that read the sample data's preview, updated.
+
+## Phase 4: Living documents (FR-007)
+
+- [ ] T007 UISPEC: S20 (the version line, AC2), S26 (the success message, AC5), S34 (the versions table, AC2);
+  fragment `docs/specs/changes/148-uispec.md`.
+- [ ] T008 DEVSPEC: 16 (the message), 17 (the badge from `pinnedBy`), 17.1 (no chip), 26 (what goes live), 27 (the
+  mock: `pinnedBy`, its Publish ships the pins); fragment `148-devspec.md`.
+- [ ] T009 PRD: R-53's row (Content versions names the manifests that pin a version); fragment `148-prd.md`.
+- [ ] T010 TESTSPEC: the per-section counts and checks of the touched spec files (sections 9, 13, 14, 22, 22.1, 24);
+  fragment `148-testspec.md`.
+- [ ] T011 `CHANGELOG.md` under Unreleased.
+
+## Phase 5: Review findings
+
+(Added after the independent review: one task per finding.)
+
+## Phase 6: Results
+
+(Added at the end: `test-plan.md` and the TESTSPEC section 7 fragment `148-testspec-7.md`, with the full run's counts
+and no commit id.)
