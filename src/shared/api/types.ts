@@ -1318,10 +1318,25 @@ export type RequirementsUploadNotice =
   | { readonly outcome: 'saved' | 'unchanged'; readonly revision: number }
   | { readonly outcome: 'invalid' | 'error'; readonly message: string }
 
-/** An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file (null: none read). */
+/**
+ * Git Issue 119: what became of an engine ZIP's content-schema.json. `proposed`: kept as the linked app's proposal (an
+ * admin saves it); `unchanged`: equal to that app's latest revision, nothing kept; `unlinked`: no app is linked to the
+ * engine, nothing kept.
+ */
+export type SchemaUploadNotice =
+  | { readonly outcome: 'none' | 'unlinked' }
+  | { readonly outcome: 'proposed'; readonly appId: string }
+  | { readonly outcome: 'unchanged'; readonly appId: string; readonly revision: number }
+  | { readonly outcome: 'invalid' | 'error'; readonly message: string }
+
+/**
+ * An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file and (engines
+ * only) its schema file (null: none read).
+ */
 export interface PackageUploadResult {
   readonly item: InventoryItem
   readonly requirements: RequirementsUploadNotice | null
+  readonly schema: SchemaUploadNotice | null
 }
 
 // ── Revisions: the v2 Publish (spec 021, CLT-211; the API's spec 032) ──────

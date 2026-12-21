@@ -20,7 +20,7 @@ pass on the task's tree.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Decode the upload's schema notice: `SchemaUploadNotice` and `PackageUploadResult.schema` in `types.ts`,
+- [X] T001 Decode the upload's schema notice: `SchemaUploadNotice` and `PackageUploadResult.schema` in `types.ts`,
   the decoder in `http/uploads.ts`; the contract snapshot refreshed from the API branch and the fixtures; the mock's
   engine upload answers `{outcome:'none'}`, book `null`. Tests: `http/uploads.spec.ts`, `contractFixtures.spec.ts`,
   the mock upload spec.

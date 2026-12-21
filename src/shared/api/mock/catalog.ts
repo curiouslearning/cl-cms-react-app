@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -376,6 +376,8 @@ function requireInitializedEngine(db: MockDb, slug: string) {
 
 /** CLT-129: the mock doesn't open ZIPs, so an engine or book upload never carries a requirements file. */
 const NO_REQUIREMENTS_FILE: RequirementsUploadNotice = { outcome: 'none' }
+/** Git Issue 119: nor a schema file; only engine uploads answer one (book uploads `null`, as the API). */
+const NO_SCHEMA_FILE: SchemaUploadNotice = { outcome: 'none' }
 
 export function mockUploads(rt: MockRuntime): UploadsApi {
   const isContributor = () => rt.user?.role === 'contributor'
@@ -402,7 +404,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         }
         const kind: ItemKind = 'engine'
         const item = addItem(rt, { kind, engineSlug: upload.engineSlug, bookSlug: null, langCode: null }, upload.file, upload.versionNotes, false)
-        return { item, requirements: NO_REQUIREMENTS_FILE }
+        return { item, requirements: NO_REQUIREMENTS_FILE, schema: NO_SCHEMA_FILE }
       }),
     uploadCore: (upload) =>
       rt.call('signed-in', () => {
@@ -417,7 +419,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         if (title && !isContributor()) core.title = title
         if (title && !core.title) core.title = title
         const item = addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
-        return { item, requirements: NO_REQUIREMENTS_FILE }
+        return { item, requirements: NO_REQUIREMENTS_FILE, schema: null }
       }),
     uploadLanguagePack: (upload) =>
       rt.call('signed-in', () => {
