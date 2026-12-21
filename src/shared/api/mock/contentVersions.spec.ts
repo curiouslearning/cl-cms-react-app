@@ -279,6 +279,17 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
     expect(deleted.controls.db.contentDrafts.filter((d) => d.contentId === PROPOSED)).toHaveLength(0)
   })
 
+  it('refuses a proposed document’s accept once a person’s document took its name: 409 CONFLICT, nothing changes (review)', async () => {
+    const { api, controls } = await setup()
+    addProposal(controls)
+    // A proposal never blocks a person: the name is free for a person's document.
+    const taken = await api.appContents.create(FTM, { name: 'From AI', langCode: 'en', data: doc(), schemaRevision: 2 })
+    expect(await caught(api.appContents.acceptDraft(FTM, PROPOSED, DRAFT))).toMatchObject({ status: 409, code: 'CONFLICT' })
+    expect((await api.appContents.list(FTM, 'en')).filter((c) => c.name === 'From AI').map((c) => c.id)).toEqual([taken.id])
+    expect((await api.appContents.list(FTM, undefined, { proposed: true })).find((c) => c.id === PROPOSED)).toMatchObject({ proposed: true, drafts: [{ id: DRAFT }] })
+    expect(controls.db.contentVersions.some((v) => v.contentId === PROPOSED)).toBe(false)
+  })
+
   it('accepts a pending draft as a new live version (source accepted, based on the draft) and marks it; 409 once reviewed, 404 unknown', async () => {
     const { api, controls } = await setup()
     addDraft(controls)

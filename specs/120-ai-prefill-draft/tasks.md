@@ -84,3 +84,12 @@ pass on the task's tree.
 - [X] T018 DEVSPEC for the rework (body and fragment `120-devspec.md`).
 - [X] T020 UISPEC for the rework (body and fragment `120-uispec.md`).
 - [X] T021 TESTSPEC for the rework (body and fragment `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.
+
+## Phase 6: Second review (22 Dec 2026, APPROVE WITH NITS)
+
+One medium and five low findings, and a lint warning; one task and commit each, tests first.
+
+- [X] T022 [M1] A person's document may take a proposed document's name: the mock's accept of the proposal answers
+  the API's 409 `CONFLICT` and changes nothing, and the draft banner says plainly why (another document in this
+  language now has the name; discard this proposal) instead of "no longer waiting". Tests:
+  `mock/contentVersions.spec.ts`, `versions/DraftReview.spec.tsx`.

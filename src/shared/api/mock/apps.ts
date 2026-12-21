@@ -567,6 +567,10 @@ function acceptProposal(rt: MockRuntime, app: AppRecord, draft: ContentDraftReco
     updatedBy: rt.actor(),
     previousReleaseEdit: false,
   }
+  // A proposal never blocks a person: a document a person created with its name since wins (the API's 409 `CONFLICT`).
+  if (rt.db.appContents.some((c) => c.appId === app.id && c.name === content.name && c.langCode === content.langCode)) {
+    throw new ApiError(`A content named "${content.name}" already exists for this app in "${content.langCode}"`, 409, { code: 'CONFLICT' })
+  }
   // Checked and resolved again first: a refusal stores neither the content nor its version.
   const version = writeVersion(rt, app, content, { target, data: draft.data, langCode: content.langCode, source: 'accepted', basedOnVersionId: draft.id })
   rt.db.appContents.push(content)

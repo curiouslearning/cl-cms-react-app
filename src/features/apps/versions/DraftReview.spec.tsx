@@ -17,10 +17,10 @@ const LINE = "Draft for 2.1.0 (revision 1), written by an AI client with editor@
 jest.setTimeout(30_000)
 
 /** The seeded content with an AI client's pending draft, shown on its live version or on the draft. */
-async function render({ draft = true, role = 'user' as Role, change }: { draft?: boolean; role?: Role; change?: (c: AppContent) => AppContent } = {}) {
+async function render({ draft = true, role = 'user' as Role, change, contentId = CONTENT }: { draft?: boolean; role?: Role; change?: (c: AppContent) => AppContent; contentId?: string } = {}) {
   const mock = createMockApi({ signedInAs: role })
   const app = await mock.api.apps.get(APP)
-  const loaded = await mock.api.appContents.get(APP, CONTENT, draft ? { draft: true } : undefined)
+  const loaded = await mock.api.appContents.get(APP, contentId, draft ? { draft: true } : undefined)
   const content = change ? change(loaded) : loaded
   const props = { onView: jest.fn(), onBack: jest.fn(), onReviewed: jest.fn() }
   const view = renderRoute(<DraftReview app={app} content={content} editable={role !== 'contributor'} {...props} />, { role, api: mock.api, controls: mock.controls })
@@ -111,5 +111,19 @@ describe('DraftReview: an AI client’s draft, accepted or discarded by a signed
     expect(onReviewed).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(onReviewed).toHaveBeenCalledWith()
+  })
+
+  it('says why a proposed document can’t be accepted once a person’s document took its name, and to discard it (review)', async () => {
+    const { mock, onReviewed } = await render({ contentId: PREVIEW_SEED_IDS.proposed })
+    const proposal = await mock.api.appContents.get(APP, PREVIEW_SEED_IDS.proposed, { draft: true })
+    // A proposal never blocks a person: someone created a document with its name meanwhile.
+    await mock.api.appContents.create(APP, { name: proposal.name, langCode: proposal.langCode, data: proposal.data, schemaRevision: 1 })
+    await userEvent.click(screen.getByRole('button', { name: 'Accept draft' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This proposed document can’t be accepted: another document in this language is now named “English – proposed by AI”. Discard this proposal.',
+    )
+    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Discard draft' })).toBeInTheDocument()
+    expect(onReviewed).not.toHaveBeenCalled()
   })
 })

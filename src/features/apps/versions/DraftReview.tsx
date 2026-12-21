@@ -45,23 +45,34 @@ export function DraftReview({
   const toast = useToast()
   const [busy, setBusy] = useState<'accepting' | 'discarding' | null>(null)
   const [refused, setRefused] = useState<{ readonly message: string; readonly issues: readonly ValidationIssue[] } | null>(null)
-  const [stale, setStale] = useState(false)
+  // A 409: the draft is no longer pending, or (a proposed document) a person's document took its name meanwhile.
+  const [stale, setStale] = useState<'reviewed' | 'name-taken' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
   const shown = content.version
+
+  // Both 409s are `CONFLICT`: a proposed document's name is taken when another document of its language has it.
+  const nameTaken = async () => {
+    if (!content.proposed) return false
+    try {
+      return (await api.appContents.list(app.id, content.langCode)).some((c) => c.name === content.name && c.id !== content.id)
+    } catch {
+      return false
+    }
+  }
 
   const run = async (kind: 'accepting' | 'discarding', action: () => Promise<void>) => {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(kind)
     setRefused(null)
-    setStale(false)
+    setStale(null)
     setError(null)
     try {
       await action()
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) setRefused({ message: e.message, issues: e.issues })
-      else if (e instanceof ApiError && e.status === 409) setStale(true)
+      else if (e instanceof ApiError && e.status === 409) setStale((await nameTaken()) ? 'name-taken' : 'reviewed')
       else setError(errorMessage(e))
     } finally {
       inFlight.current = false
@@ -119,7 +130,13 @@ export function DraftReview({
           ) : null}
         </Row>
         {refused ? <ValidationIssues message={`The draft can’t be accepted: ${refused.message}`} issues={refused.issues} /> : null}
-        {stale ? (
+        {stale === 'name-taken' ? (
+          <ErrorText>
+            This proposed document can’t be accepted: another document in this language is now named “{content.name}”. Discard
+            this proposal.
+          </ErrorText>
+        ) : null}
+        {stale === 'reviewed' ? (
           <Box role="alert" sx={{ display: 'grid', gap: 0.5 }}>
             <ErrorText>This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it.</ErrorText>
             <Row>
