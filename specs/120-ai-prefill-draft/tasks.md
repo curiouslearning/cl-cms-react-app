@@ -38,7 +38,7 @@ pass on the task's tree.
 
 - [X] T003 [US1] [US3] The words: `model/drafts.ts` (the note's line, the banner, the history's words per status and
   for the `accepted` source). Tests: `model/drafts.spec.ts`.
-- [ ] T004 [US1] `versions/DraftReview.tsx`: the note listing the pending drafts with "View draft", and the banner on a
+- [X] T004 [US1] `versions/DraftReview.tsx`: the note listing the pending drafts with "View draft", and the banner on a
   shown draft with "Accept draft", "Discard draft" (confirmation) and "Back to the live version", editors only for the
   two reviews; refusals (422 issues, 409 with "Reload"). Tests: `versions/DraftReview.spec.tsx` (with axe).
 - [ ] T005 [US1] The content page: `?draft=true` loads the draft, the form is read only on a draft, the note and banner
