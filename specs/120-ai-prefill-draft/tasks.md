@@ -81,4 +81,6 @@ pass on the task's tree.
   `DraftReview.spec.tsx`, `ContentsTable.spec.tsx`.
 - [X] T019 The mock's proposed document belongs to its app: a proposed draft carries `appId`, so another app neither
   lists nor reads it (T015 listed the preview seed's in every app, found by the contents table's specs in T016).
-- [ ] T018 DEVSPEC, UISPEC and TESTSPEC for the rework (bodies and fragments), `test-plan.md`.
+- [X] T018 DEVSPEC for the rework (body and fragment `120-devspec.md`).
+- [ ] T020 UISPEC for the rework (body and fragment `120-uispec.md`).
+- [ ] T021 TESTSPEC for the rework (body and fragment `120-testspec.md`), `test-plan.md`, `CHANGELOG.md`.
