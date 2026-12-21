@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.30 (Git Issue #122) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 · DEVSPEC v0.28 · UISPEC v0.22
+**Status:** v0.31 (Git Issue #124) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 · DEVSPEC v0.29 · UISPEC v0.23
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1327 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1332 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 319 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 322 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 347 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 348 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **265** | **2640** |
+| **Total** | | **265** | **2649** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
 
 Checks outside Jest:
@@ -470,7 +470,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
-| `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 9 | R-06 to R-09, R-07, R-29, R-30 |
+| `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
@@ -491,7 +491,7 @@ references, versions). They test the mock, not the API.
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
-| `languageApps.spec.ts` (14) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made) |
+| `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
 | `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (17, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
@@ -540,8 +540,8 @@ references, versions). They test the mock, not the API.
 | `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |
-| `components/LanguageAppsTab.spec.tsx` | 52 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30) |
-| `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 9, 2 | App order, rows, problems in plain words (R-29, R-30) |
+| `components/LanguageAppsTab.spec.tsx` | 55 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30); Git Issue #124: the language manifest named with its version and state and linked, no controls while it is in QA, a re-added app at the end with its default title; the saves checked in the mock's language manifest (R-55) |
+| `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 10, 2 | App order, rows (Git Issue #124: `canReset`, a removed or re-added app with its default title, a reset keeping its place), problems in plain words (R-29, R-30) |
 | `model/languageRules.spec.ts`, `model/statusFilter.spec.ts`, `model/statusTone.spec.ts` | 4, 3, 2 | Form rules, status filter, status tone (R-06, R-07) |
 
 ## 19. Feature `library` (R-10, R-11, R-12, R-13, R-14) [auto]
@@ -732,7 +732,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-27 | Fully met for every role: any pickable language, with or without versions, and each tier: `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/requirements.spec.ts` and mock `requirements.spec.ts` (`check`), `a11y.<role>.spec.tsx`; an unsaved list's dry run: `RequirementsBuilderPage.spec.tsx`; the old address: `RequirementsRedirect.spec.tsx`. The trial per-rule check screen is removed (Git Issue #75) |
 | R-28 | `LanguageAssetsPage.spec.tsx`, `http/requirements.spec.ts`, mock `requirements.spec.ts`; one app's check in `ActivityLibraryPage.spec.tsx`. Referenced syllables and sentences in a language's asset set (Git Issue #114) are covered by the API's tests only: the mock's seed points at letters only |
 | R-29 | `LanguageAppsTab.spec.tsx`, `appRows`, `problemText`, `http/languageApps.spec.ts`, mock `languageApps.spec.ts` |
-| R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts` |
+| R-30 | `LanguageAppsTab.spec.tsx`, `appOrder.spec.ts`, `appRows.spec.ts` and mock `languageApps.spec.ts` (Git Issue #124: the Apps tab changes the language manifest only) |
 | R-31 | Not served |
 | R-32 | `PublishPage.spec.tsx`, `publishOutcome.spec.ts`, `http/revisions.spec.ts`, `revisionErrors.spec.ts` |
 | R-33 | `PublishHistory.spec.tsx` (preview), `previewWords.spec.ts` |
@@ -840,3 +840,5 @@ of these checks has a matching R-id.
 - 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): R-52 and R-53 in §32 lose their "not automated" notes; in all, 43 tests are added and 3 removed.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §31.2's `ManifestsPage.spec.tsx` (11 blocks, one panel below `lg`), `ManifestPage.spec.tsx` (50, the "Games table" region and the assets card's sentences) and `model/deliveredAssets.spec.ts` (4), section 15's `table` (5, a labelled scroll region), section 14's mock `requirements.spec.ts` (6, the asset set as the API answers it) and R-28's note; 7 tests are added and 2 removed.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.
+- 2026-12-21 — George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
+- 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).

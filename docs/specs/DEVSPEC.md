@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #122) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.22 · TESTSPEC v0.30
+**Status:** v0.29 (Git Issue #124) · **Last updated:** 2026-12-21
+**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.23 · TESTSPEC v0.31
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -399,8 +399,7 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   manifest or the game is gone; a gone manifest then shows "doesn't exist"); any other refusal shows "Couldn't
   <action>: <reason>", in a toast or, for `DetailsDialog` and `GameTitleDialog`, in the dialog, which stays open with
   what was typed (the write answers done, refused with its reason, or read again; only done or read again closes it). When the versions can't be read the pins stay as text, with "Try again".
-- Not built: a state hint on the Languages Apps tab (its existing failure message shows the API's `MANIFEST_IN_QA`
-  reason), QA file links (#122, where they live is still to settle), "not native
+- Not built: QA file links (#122, where they live is still to settle), "not native
   reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
@@ -611,11 +610,19 @@ contents and users include only the fields being changed.
 - `LanguagePage` (`/languages/:code`) finds the language in `GET /api/languages` (no single-language call). Unknown
   code shows "Language not found". Tabs: Apps (default) and Details (`?tab=details`); Details links editors to the
   edit form.
-- `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`). A notice says that
-  `draft` and `retired` languages are not published.
+- `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`, and `manifest
+  { id, version, state? }`, null or left out when the language has none; an API from before manifest states leaves out
+  `state`, and the tab then shows no state word and applies no QA lock; the Manifests page reads a summary without
+  `state` as `production`). A notice says that `draft` and `retired`
+  languages are not published.
+- Git Issue #124: the list is the language's manifest (the API's #121, #124); a line names its version and state (a
+  word) and links `/manifests/<id>`. While its state is `qa` the tab is read-only for every role, with a note saying
+  why (the API refuses each change with 409 `MANIFEST_IN_QA`).
 - Editors can switch an app on or off, remove and re-add it, retitle it (empty restores the default; saved on blur
-  when changed), move it up or down or drag it, and reset it to automatic. Reordering sends the whole order of the
-  apps that are not removed in one `PUT …/apps/order`.
+  when changed), move it up or down or drag it, and reset it (on, default title, same place; offered when the app is
+  off or has an edited title, `canReset`). Reordering sends the whole order of the apps that are not removed in one
+  `PUT …/apps/order`. Each change changes the language manifest only; removing takes the game out with its title, so
+  a removed or re-added app shows its default title (`withState`), and the API adds a re-added app at the end.
 - **Optimistic updates.** Each change is shown at once (`withState`, `withTitle`, `withOrder`, `withReset` in
   `model/appRows.ts`), then saved; the API's answer replaces it. On failure the last answer is shown again with
   "Couldn't save the change, so it was undone: <message>". Reset answers 204, so the list is read again. One save
@@ -1026,8 +1033,14 @@ stored proposal's, as the API answers.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
-Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. The mock's Apps tab does not
-write manifests, and its manifests carry no asset checks. Git Issue #122: each manifest has a `state`; the first read
+Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. Git Issue #124: the mock's
+Apps tab (`mock/languageApps.ts`) is a view of the language manifest and writes it, as the API's does: the games in
+position order (`order` = position), then the games with a lang pack it does not list as `removed` (default title,
+`order` null, by title then key, from `automaticLanguageApps` with no override rows), with `manifest`; a write raises
+the version and names who made it (none when nothing changes); on, off or reset of a game not listed adds it at the
+end with its default title and the newest version of each part; a key not in the list, or a title on a removed app,
+is 404. The old override rows (`db.languageAppOverrides`) are read only by the change-over that makes the language
+manifests. Home and the activity library read the same list. The manifests carry no asset checks. Git Issue #122: each manifest has a `state`; the first read
 makes the language manifests with the states of `db.manifestChangeOver` (seed: Haitian Creole QA, Hindi and Zulu
 Development, the others Production), later ones and new manifests in Development (`languageManifestState` in
 `mock/db.ts` reads a language manifest's state before it is made). `promote` and `demote` check the state, the
@@ -1240,3 +1253,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): §7.4 says a write answers done, refused or read again, a 404 reads the manifest again, `ManifestsPage` leaves a deleted manifest only while it is shown and focuses the list, focus after a move uses `data-app-key`, and the assets card reads again at each version and skips switched-off games.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §7.4's one panel below `lg` read with `useMediaQuery`, the panel's `minmax(0, 1fr)` column and the "Games table" region, the assets card's checked and unchecked games, `Table`'s `label` in section 9, and the mock's language asset set answered as the API does.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): section 7.4's states (chips, Promote to QA and Move back to Development, refusals, the QA lock, the Publish note per state), the client's promote and demote and the decoded state, the mock's states, seed, refusals and Publish rule, and the contract snapshot from the API's pull request #156.
+- 2026-12-21 — George Dzavashvili — The Apps tab reads the list's manifest and locks itself while it is in QA (12.4, the "Not built" state hint removed), its optimistic rules show a removed or re-added app with its default title and keep the place on Reset, and the mock's Apps tab is a view of the mock's language manifest that writes it, as the API's does since Git Issue #124.
+- 2026-12-21 — George Dzavashvili — The Apps tab and the Manifests page decode a manifest without a state, as an API from before Git Issue #122 sends it (12.4): the tab shows no state word and no QA lock, the page reads it as in Production.

@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { renderApp } from '@/app/test/renderApp'
+import { renderApp, renderAppWithApi } from '@/app/test/renderApp'
 import { ApiError } from '@/shared/api'
 import type { LanguageAppOverrideRecord, MockDb } from '@/shared/api/mock/db'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
 const appsList = () => screen.findByRole('list', { name: 'Apps in order' })
@@ -12,7 +13,11 @@ const appsList = () => screen.findByRole('list', { name: 'Apps in order' })
 const appItems = (list: HTMLElement) => within(list).getAllByRole('listitem').filter((li) => li.parentElement === list)
 const row = async (title: string) => within(await appsList()).findByRole('listitem', { name: title })
 
-/** The seed with one app's override. */
+/** The language manifest the mock keeps for a language, and one of its games (Git Issue 124: the Apps tab writes it). */
+const languageManifest = (db: MockDb, code = 'en') => db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === code)
+const game = (db: MockDb, appKey: string) => languageManifest(db)?.entries.find((e) => e.appKey === appKey)
+
+/** The seed with one app's old override row, which the language manifest is made from on first read. */
 function withOverride(langCode: string, appKey: string, change: Partial<Pick<LanguageAppOverrideRecord, 'state' | 'title' | 'sortOrder'>>): MockDb {
   const seed = defaultSeed()
   seed.languageAppOverrides = [{ langCode, appKey, state: 'on', title: null, sortOrder: null, updatedBy: 'x', updatedAt: 'y', ...change }]
@@ -154,14 +159,14 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
     expect(await fox.findByText('Off')).toBeInTheDocument()
     expect(fox.getByRole('switch', { name: 'Show The Fox' })).not.toBeChecked()
     expect(within(await appsList()).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(before)
-    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([expect.objectContaining({ appKey: 'word-garden:the-fox', state: 'off' })]))
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')?.enabled).toBe(false))
   })
 
   it('turns an off app on again (AC3)', async () => {
     const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'off' }) })
     await userEvent.click(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' }))
     expect(await within(await row('The Fox')).findByText('Visible')).toBeInTheDocument()
-    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([]))
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')?.enabled).toBe(true))
   })
 
   it('asks before removing, and cancelling changes nothing (AC4)', async () => {
@@ -171,7 +176,7 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
     expect(within(dialog).getByText(/stays out, even when new packs are uploaded/)).toBeInTheDocument()
     expect(await axe(dialog)).toHaveNoViolations()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(controls.db.languageAppOverrides).toEqual([])
+    expect(languageManifest(controls.db)?.version).toBe(1)
     expect(within(await appsList()).getByRole('listitem', { name: 'The Fox' })).toBeInTheDocument()
   })
 
@@ -202,7 +207,7 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the change, so it was undone: The server is down")
     expect(within(await row('The Fox')).getByRole('switch', { name: 'Show The Fox' })).toBeChecked()
     expect(within(await row('The Fox')).getByText('Visible')).toBeInTheDocument()
-    expect(controls.db.languageAppOverrides).toEqual([])
+    expect(languageManifest(controls.db)?.version).toBe(1)
   })
 
   it('shows the change at once, while the save runs, and ignores a second change meanwhile', async () => {
@@ -222,7 +227,7 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
     expect(other).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(other)
     release()
-    await waitFor(() => expect(controls.db.languageAppOverrides).toHaveLength(1))
+    await waitFor(() => expect(languageManifest(controls.db)?.version).toBe(2))
     expect(within(await row('The Lost Kite')).getByRole('switch', { name: 'Show The Lost Kite' })).toBeChecked()
   })
 
@@ -242,6 +247,56 @@ describe('LanguageAppsTab: turn apps off and on, remove and re-add (spec 024, US
   })
 })
 
+describe('LanguageAppsTab: a view of the language manifest (Git Issue 124)', () => {
+  it('names the language manifest the list is, its version and state, and links it on the Manifests page', async () => {
+    const { controls } = renderApp({ url: '/languages/en', signedInAs: 'contributor' })
+    expect(await screen.findByText(/These apps are the language manifest, version 1, Production\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open in Manifests' })).toHaveAttribute('href', `/manifests/${languageManifest(controls.db)?.id ?? ''}`)
+  })
+
+  it('gives editors no controls while the manifest is in QA, and says why', async () => {
+    renderApp({ url: '/languages/haitian-creole', signedInAs: 'user' })
+    expect(await screen.findByRole('note')).toHaveTextContent("This language's manifest is in QA, so its apps can't be changed here.")
+    expect(screen.getByText(/version 1, QA\./)).toBeInTheDocument()
+    await appsList()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Remove|Edit title|Move) / })).not.toBeInTheDocument()
+  })
+
+  it('lists the apps of an API from before manifest states: no state word, no QA lock', async () => {
+    // Haitian Creole's manifest is in QA in the seed; an older API names only its id and version.
+    const { api } = createMockApi({ signedInAs: 'user' })
+    const older = {
+      ...api,
+      languageApps: {
+        ...api.languageApps,
+        list: async (code: string) => {
+          const answer = await api.languageApps.list(code)
+          return { ...answer, manifest: answer.manifest ? { ...answer.manifest, state: null } : null }
+        },
+      },
+    }
+    renderAppWithApi(older, { url: '/languages/haitian-creole' })
+    expect(await screen.findByText(/These apps are the language manifest, version 1\./)).toBeInTheDocument()
+    await appsList()
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Production|Development|, QA/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('switch').length).toBeGreaterThan(0)
+  })
+
+  it('shows a removed app with its default title, and re-adds it at the end with it', async () => {
+    renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { title: 'Mbweha' }) })
+    await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Remove Mbweha' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('it comes back at the end with its default title')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    const removed = await screen.findByRole('list', { name: 'Removed apps' })
+    await userEvent.click(within(removed).getByRole('button', { name: 'Re-add The Fox' }))
+    await waitFor(() => expect(appItems(screen.getByRole('list', { name: 'Apps in order' })).at(-1)).toHaveAttribute('aria-label', 'The Fox'))
+    expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
+  })
+})
+
 describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
   it('saves an edited title, trimmed, on Enter, and marks it "Edited title" (AC5)', async () => {
     const { controls } = renderApp({ url: '/languages/en', signedInAs: 'user' })
@@ -253,7 +308,7 @@ describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
     await userEvent.type(field, '  Mbweha {Enter}')
     const fox = within(await row('Mbweha'))
     expect(fox.getByText('Edited title (default: The Fox)')).toBeInTheDocument()
-    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([expect.objectContaining({ appKey: 'word-garden:the-fox', title: 'Mbweha' })]))
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')?.title).toBe('Mbweha'))
     await waitFor(() => expect(fox.getByRole('button', { name: 'Edit title of Mbweha' })).toHaveFocus())
   })
 
@@ -263,7 +318,7 @@ describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Title of The Fox' }), '!')
     await userEvent.tab()
     expect(await row('The Fox!')).toBeInTheDocument()
-    await waitFor(() => expect(controls.db.languageAppOverrides).toHaveLength(1))
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')?.title).toBe('The Fox!'))
   })
 
   it('restores the default title when the field is emptied (AC5)', async () => {
@@ -272,7 +327,7 @@ describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
     await userEvent.clear(screen.getByRole('textbox', { name: 'Title of Mbweha' }))
     await userEvent.keyboard('{Enter}')
     expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
-    await waitFor(() => expect(controls.db.languageAppOverrides).toEqual([]))
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')?.title).toBeNull())
   })
 
   it('cancels on Escape and sends nothing; an unchanged title sends nothing either', async () => {
@@ -287,19 +342,20 @@ describe('LanguageAppsTab: rename an app and reset it (spec 024, US3)', () => {
     expect(setTitle).not.toHaveBeenCalled()
   })
 
-  it('resets an app with overrides: state, title and order back to automatic (AC5)', async () => {
+  it('resets an app that is off with an edited title: on, its default title, in its place (AC5, Git Issue 124)', async () => {
     const { controls } = renderApp({
       url: '/languages/en',
       signedInAs: 'user',
       seed: withOverride('en', 'word-garden:the-fox', { state: 'off', title: 'Mbweha', sortOrder: 1 }),
     })
-    // An app without an override has no Reset.
+    // An app on with its default title has no Reset, whatever its place.
     expect(within(await row('The Lost Kite')).queryByRole('button', { name: /^Reset/ })).toBeNull()
     await userEvent.click(within(await row('Mbweha')).getByRole('button', { name: 'Reset Mbweha' }))
     const fox = within(await row('The Fox'))
     expect(fox.getByText('Default title')).toBeInTheDocument()
     expect(fox.getByRole('switch', { name: 'Show The Fox' })).toBeChecked()
-    expect(controls.db.languageAppOverrides).toEqual([])
+    await waitFor(() => expect(game(controls.db, 'word-garden:the-fox')).toMatchObject({ enabled: true, title: null }))
+    expect(languageManifest(controls.db)?.entries[0]?.appKey).toBe('word-garden:the-fox')
     await waitFor(() => expect(fox.getByRole('button', { name: 'Edit title of The Fox' })).toHaveFocus())
   })
 
@@ -343,7 +399,7 @@ describe('LanguageAppsTab: reorder apps (spec 024, US4)', () => {
     await waitFor(() => expect(setOrder).toHaveBeenCalledTimes(1))
     expect(setOrder).toHaveBeenCalledWith('en', ['word-garden:big-tree', 'feed-the-monster', 'word-garden:the-fox', 'story-reader:lost-kite'])
     await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Feed The Monster' })).getByRole('button', { name: 'Move Feed The Monster down' })).toHaveFocus())
-    expect(controls.db.languageAppOverrides.filter((o) => o.sortOrder !== null)).toHaveLength(4)
+    expect(languageManifest(controls.db)?.entries.map((e) => e.appKey)).toEqual(['word-garden:big-tree', 'feed-the-monster', 'word-garden:the-fox', 'story-reader:lost-kite'])
   })
 
   it('moves an app up, by keyboard alone (AC6, SC-002)', async () => {
@@ -439,7 +495,7 @@ describe('LanguageAppsTab: Reset when a call fails (spec 024, T010)', () => {
     await userEvent.click(reset)
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the change, so it was undone: Reset refused")
     expect(await row('Mbweha')).toBeInTheDocument()
-    expect(controls.db.languageAppOverrides).toHaveLength(1)
+    expect(languageManifest(controls.db)?.version).toBe(1)
   })
 
   it('keeps a reset the server made when reading the list afterwards fails, and does not say it was undone (SC-003)', async () => {
@@ -452,7 +508,7 @@ describe('LanguageAppsTab: Reset when a call fails (spec 024, T010)', () => {
     const retry = await screen.findByRole('button', { name: 'Try again loading the apps' })
     expect(screen.getByText('Network blip')).toBeInTheDocument()
     expect(screen.queryByText(/so it was undone/)).not.toBeInTheDocument()
-    expect(controls.db.languageAppOverrides).toEqual([])
+    expect(game(controls.db, 'word-garden:the-fox')).toMatchObject({ enabled: true, title: null })
     await userEvent.click(retry)
     expect(within(await row('The Fox')).getByText('Default title')).toBeInTheDocument()
   })
