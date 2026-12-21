@@ -10,7 +10,8 @@ import type {
   RevisionPreview,
   RevisionWarning,
 } from '../types'
-import { languageManifestState, type ItemRecord, type MockDb, type MockRevisionApp, type MockRevisionFailure } from './db'
+import { languageManifestState, type MockDb, type MockRevisionApp, type MockRevisionFailure } from './db'
+import { ensureLanguageManifests, shippingGames } from './gameManifests'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
@@ -21,17 +22,6 @@ const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Activ
  */
 const takesRevision = (failure: MockRevisionFailure) =>
   failure.code === 'PUBLISH_TAKEN_OVER' || failure.status === 422 || failure.status === 503
-
-/** The v2 Publish's choice (API spec 029, `pickLiveVersion`): per slot, the highest version; ties to the greater id. */
-function newestOfEachSlot(items: readonly ItemRecord[]): string[] {
-  const newest = new Map<string, ItemRecord>()
-  for (const item of items) {
-    const slot = [item.kind, item.engineSlug, item.bookSlug ?? '', item.langCode ?? ''].join('|')
-    const best = newest.get(slot)
-    if (!best || item.version > best.version || (item.version === best.version && item.id > best.id)) newest.set(slot, item)
-  }
-  return [...newest.values()].map((item) => item.id)
-}
 
 /** The next revision number: every attempt takes one, failed ones too (the API's spec 032). */
 const nextNumber = (rt: MockRuntime) => Math.max(0, ...rt.db.revisions.list.map((r) => r.number)) + 1
@@ -50,19 +40,25 @@ export function liveOf(db: MockDb): RevisionListItem | null {
 }
 
 /**
- * The apps a publish now would make live (spec 021's rule): a language's game in production, in an Active language
- * whose language manifest is not in Development (Git Issue 122). Sorted by language, then app id.
+ * What a publish now would ship, as the API's Publish since its Git Issue 121 (Git Issue 148): the games that ship of
+ * each Active language's language manifest, skipping one in Development (Git Issue 122), with the versions they pin.
+ * The apps are sorted by language, then app id; `itemIds` are the versions that become live.
  */
-function currentApps(db: MockDb): MockRevisionApp[] {
-  const active = new Set(db.languages.filter((l) => l.status === 'active' && languageManifestState(db, l.code) !== 'development').map((l) => l.code))
-  const apps = new Map<string, MockRevisionApp>()
-  for (const item of db.items) {
-    if (item.kind !== 'lang' || item.status !== 'production' || item.langCode === null || !active.has(item.langCode)) continue
-    const appId = `${item.engineSlug}::${item.langCode}`
-    const title = db.engines.find((e) => e.slug === item.engineSlug)?.title ?? item.engineSlug
-    apps.set(appId, { langCode: item.langCode, appId, title })
+function nextPublish(db: MockDb, now: string): { apps: MockRevisionApp[]; itemIds: string[] } {
+  ensureLanguageManifests(db, now)
+  const apps: MockRevisionApp[] = []
+  const itemIds = new Set<string>()
+  for (const language of db.languages) {
+    if (language.status !== 'active') continue
+    const manifest = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === language.code)
+    if (manifest === undefined || manifest.state === 'development') continue
+    for (const game of shippingGames(db, manifest)) {
+      apps.push({ langCode: language.code, appId: game.appId, title: game.title })
+      for (const id of game.itemIds) itemIds.add(id)
+    }
   }
-  return [...apps.values()].sort((a, b) => a.langCode.localeCompare(b.langCode) || a.appId.localeCompare(b.appId))
+  apps.sort((a, b) => a.langCode.localeCompare(b.langCode) || a.appId.localeCompare(b.appId))
+  return { apps, itemIds: [...itemIds] }
 }
 
 const languagesOf = (apps: readonly MockRevisionApp[]) => [...new Set(apps.map((a) => a.langCode))].sort()
@@ -123,11 +119,11 @@ function filesOf(number: number, apps: readonly MockRevisionApp[]) {
 }
 
 /** What a publish now would change (spec 025), or the staged preview; Git Issue 111 reads it too. */
-export function previewOf(db: MockDb): RevisionPreview {
+export function previewOf(db: MockDb, now: string): RevisionPreview {
   if (db.revisions.preview) return db.revisions.preview
   const live = liveOf(db)
   const before = live ? (db.revisions.files[String(live.number)] ?? []) : []
-  const after = currentApps(db)
+  const after = nextPublish(db, now).apps
   const changes = diff(db, before, after)
   return {
     comparedTo: live ? { number: live.number, rollbackOf: live.rollbackOf } : null,
@@ -139,9 +135,9 @@ export function previewOf(db: MockDb): RevisionPreview {
 }
 
 /**
- * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a language's
- * game in production; a language counts when it is Active and has one. Publishing is instant; a test sets `running`,
- * `nextFailure` or a staged `preview` to see the other outcomes.
+ * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a game of an
+ * Active language's language manifest that ships, with the versions it pins (Git Issue 148); a language counts when it
+ * has one. Publishing is instant; a test sets `running`, `nextFailure` or a staged `preview` to see the other outcomes.
  */
 export function mockRevisions(rt: MockRuntime): RevisionsApi {
   const fail = (status: number, code: string, message: string, details: Readonly<Record<string, unknown>>): never => {
@@ -200,7 +196,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const number = nextNumber(rt)
         const startedAt = rt.nowIso()
         failIfSet(number, startedAt, null)
-        const apps = currentApps(rt.db)
+        const { apps, itemIds } = nextPublish(rt.db, rt.nowIso())
         if (apps.length === 0) {
           recordFailed(number, startedAt, { code: 'NOTHING_TO_PUBLISH', message: NOTHING_TO_PUBLISH }, null)
           fail(422, 'NOTHING_TO_PUBLISH', NOTHING_TO_PUBLISH, { revision: number })
@@ -208,7 +204,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const startedBy = rt.actor() ?? ''
         const warnings = rt.db.revisions.nextWarnings
         const published = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: summaryOf(apps), warnings, rollbackOf: null }, apps)
-        rt.db.revisions.liveItemIds = newestOfEachSlot(rt.db.items)
+        rt.db.revisions.liveItemIds = itemIds
         rt.db.revisions.itemIds[String(number)] = rt.db.revisions.liveItemIds
         // Git Issue 122: each language manifest this publish shipped from QA is Production now.
         const shipped = new Set(languagesOf(apps))
@@ -223,7 +219,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
     preview: () =>
       rt.call('signed-in', (): RevisionPreview => {
         readFailure('preview')
-        return previewOf(rt.db)
+        return previewOf(rt.db, rt.nowIso())
       }),
     list: ({ limit, offset }) =>
       rt.call('signed-in', () => {

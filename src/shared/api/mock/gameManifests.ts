@@ -160,12 +160,44 @@ export function defaultTitleOf(db: MockDb, engine: string, book: string | null):
   return book === null ? (findEngine(db, engine)?.title ?? engine) : (findCore(db, engine, book)?.title ?? book)
 }
 
-function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
-  const problems: ManifestProblem[] = []
-  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+/** The version an entry pins for `kind`, when it still exists. */
+function pinnedItem(db: MockDb, entry: GameManifestEntryRecord, kind: ItemKind): ItemRecord | undefined {
+  const id = entry.pins[kind]
+  return id === null ? undefined : db.items.find((i) => i.id === id)
+}
+
+/** A game's problems, as the API lists them: a pin whose version is gone, then the runtime, the book pack and the icon. */
+function entryProblems(db: MockDb, entry: GameManifestEntryRecord): ManifestProblem[] {
+  const problems: ManifestProblem[] = partsOf(entry.book).flatMap((kind): ManifestProblem[] => {
     const pinId = entry.pins[kind]
-    const item = pinId === null ? undefined : db.items.find((i) => i.id === pinId)
-    if (pinId !== null && item === undefined) problems.push({ code: 'pinned-version-missing', kind, itemId: pinId })
+    return pinId !== null && pinnedItem(db, entry, kind) === undefined ? [{ code: 'pinned-version-missing', kind, itemId: pinId }] : []
+  })
+  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
+  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
+  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
+  const lang = pinnedItem(db, entry, 'lang')
+  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  return problems
+}
+
+/**
+ * Git Issue 148: the games of a manifest that ship (on, no problem), with their titles and the versions they pin, in
+ * the manifest's order: what the API's Publish sends for a language manifest since its Git Issue 121.
+ */
+export function shippingGames(db: MockDb, record: GameManifestRecord): { appId: string; title: string; itemIds: string[] }[] {
+  return record.entries
+    .filter((entry) => entry.enabled && entryProblems(db, entry).length === 0)
+    .map((entry) => ({
+      appId: `${entry.appKey}::${record.langCode}`,
+      title: entry.title ?? defaultTitleOf(db, entry.engine, entry.book),
+      itemIds: [entry.pins.engine, entry.pins.core, entry.pins.lang].filter((id): id is string => id !== null),
+    }))
+}
+
+function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
+  const problems = entryProblems(db, entry)
+  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+    const item = pinnedItem(db, entry, kind)
     const newest = newestOf(slotItems(db, kind, entry.engine, entry.book, record.langCode))
     return {
       kind,
@@ -174,15 +206,7 @@ function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEn
       newerAvailable: item !== undefined && newest !== undefined && newest.version > item.version,
     }
   })
-  const pinned = (kind: ItemKind) => {
-    const id = entry.pins[kind]
-    return id === null ? undefined : db.items.find((i) => i.id === id)
-  }
-  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
-  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
-  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
-  const lang = pinned('lang')
-  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  const lang = pinnedItem(db, entry, 'lang')
   const defaultTitle = defaultTitleOf(db, entry.engine, entry.book)
   const appId = `${entry.appKey}::${record.langCode}`
   const title = entry.title ?? defaultTitle

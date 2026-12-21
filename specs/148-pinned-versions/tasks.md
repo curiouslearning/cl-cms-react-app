@@ -50,7 +50,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 3: The mock's Publish (US5.3)
 
-- [ ] T006 [US5] The mock's Publish ships the language manifests' pins (FR-006): `mock/revisions.ts`
+- [X] T006 [US5] The mock's Publish ships the language manifests' pins (FR-006): `mock/revisions.ts`
   (`currentApps` from the language manifests, the live versions are the shipped pins, `newestOfEachSlot` removed,
   `previewOf(db, now)`), `mock/home.ts`, the seed's revision files by the API's app ids. Tests: mock
   `revisions.spec.ts` (a newer, unpinned upload is not live after a Publish and a moved pin is; a game switched off or
