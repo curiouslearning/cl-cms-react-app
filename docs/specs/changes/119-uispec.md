@@ -3,3 +3,4 @@
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): the upload page's schema note links to the builder for admins only, with the same text for every role.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14 shows every role a read-only note that a proposed schema waits for an admin, with the builder link for admins.
 - George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16 moves focus to the builder's heading after Dismiss takes the proposal note away.
+- George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).

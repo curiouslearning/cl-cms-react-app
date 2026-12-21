@@ -159,6 +159,7 @@ describe('AppDetailPage: the schema a game upload proposed (Git Issue 119)', () 
     expect(
       proposal.getByText(/^A proposed schema from the latest engine upload is waiting for an admin: version 2\.2\.0, from an upload of feed-the-monster by editor@curiouslearning\.org on /),
     ).toBeInTheDocument()
+    expect(proposal.getByText('2026-09-28 10:00')).toBeInTheDocument()
     expect(proposal.queryByRole('button')).toBeNull()
     if (role === 'admin') expect(proposal.getByRole('link', { name: 'Open the proposal' })).toHaveAttribute('href', `/apps/${FTM}/schema`)
     else expect(proposal.queryByRole('link')).toBeNull()

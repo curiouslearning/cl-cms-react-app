@@ -8,7 +8,6 @@ import { Link as RouterDomLink, useNavigate, useParams } from 'react-router'
 import { isAdmin, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type App } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -190,7 +189,7 @@ function ProposalNotice({ app }: { readonly app: App }) {
       <Stack role="note" aria-label="Proposed schema" sx={{ gap: 0.5 }}>
         <Typography variant="body2">
           A proposed schema from the latest engine upload is waiting for an admin: version {definition.schemaVersion}, from an upload of {engineSlug} by {uploadedBy} on{' '}
-          {fmtTime(createdAt)}.
+          <LocalTime value={createdAt} />.
         </Typography>
         {admin ? (
           <Row>

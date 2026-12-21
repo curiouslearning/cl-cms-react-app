@@ -7,13 +7,13 @@ import { Link as RouterDomLink, useParams, useSearchParams } from 'react-router'
 import { errorMessage, useApi, type App, type Definition, type ImportedFrom, type ImportResult, type Problem, type SchemaProposal, type SchemaVersion, type SchemaVersionSummary, type VersionSuggestion } from '@/shared/api'
 import { proposalReplacedOf, saveFailureOf } from '@/shared/api/schemaErrors'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { fmtTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
+import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
@@ -60,7 +60,7 @@ function ProposalNote({
   return (
     <Stack role="note" aria-label="Proposed schema" sx={{ gap: 0.5 }}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        A game upload proposed a schema: version {proposal.definition.schemaVersion}, uploaded by {proposal.uploadedBy} on {fmtTime(proposal.createdAt)}.
+        A game upload proposed a schema: version {proposal.definition.schemaVersion}, uploaded by {proposal.uploadedBy} on <LocalTime value={proposal.createdAt} />.
       </Typography>
       <Typography variant="body2">
         {opened ? 'It is open in the builder: saving a version dismisses it.' : 'Open it to review it in the builder, then save it as a version, or dismiss it.'}

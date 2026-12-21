@@ -66,7 +66,13 @@ pass on the task's tree.
   and after Dismiss focus moves to the builder's heading (`tabIndex={-1}`), which stays when the note and its Dismiss
   button go. Tests: `SchemaBuilderPage.spec.tsx`, `AppDetailPage.spec.tsx`. UISPEC S16, TESTSPEC 25, with their
   fragments.
+- [X] T013 (found in the browser) Date format: both proposal notes (app page and builder) print the upload time with the
+  app's shared `LocalTime` (`2026-09-28 14:00`), not a US locale string. Tests: `AppDetailPage.spec.tsx`,
+  `SchemaBuilderPage.spec.tsx` (the rendered time).
+- [ ] T014 (found in the browser) The mock agrees with the API: Feed The Monster is seeded linked to the
+  `feed-the-monster` engine, and the mock's proposal read answers none when the app's engine differs from the proposal's
+  or the app is unlinked. Tests: mock `schemas.spec.ts` (unlink, re-link).
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 → T012 (one agent, shared files).
+T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011 → T012 → T013 → T014 (one agent, shared files).

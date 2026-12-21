@@ -364,6 +364,7 @@ describe('SchemaBuilderPage: the schema a game upload proposed (Git Issue 119)',
     const view = render(`/apps/${FTM}/schema`)
     const proposal = await note()
     expect(proposal.getByText(/^A game upload proposed a schema: version 2\.2\.0, uploaded by editor@curiouslearning\.org on /)).toBeInTheDocument()
+    expect(proposal.getByText('2026-09-28 10:00')).toBeInTheDocument()
     expect(proposal.getByRole('button', { name: 'Open the proposal' })).toBeInTheDocument()
     expect(proposal.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
     view.unmount()
