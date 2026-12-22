@@ -584,7 +584,9 @@ contents and users include only the fields being changed.
   when the transition has `confirm` text, a destructive confirmation is shown first. The move is
   `POST /api/languages/:code/status`; whether it is allowed is the API's answer (a refused move shows the API's
   message). After any attempt the list and the config reload and the header picker refreshes.
-- Focus after a change goes to the same row's control, or to the filter when the row left the filtered list.
+- Focus after a change or a delete (both set `changed` before the list reloads; Git Issue #150) goes to the same
+  row's control, or to the filter group when the row left the filtered list or was deleted, or to "Add language"
+  when no language is left and the filter went with the table.
 
 ### 12.2 Create and edit (R-06, R-08)
 
@@ -629,6 +631,8 @@ contents and users include only the fields being changed.
   runs at a time. A 404 while loading means the language was deleted.
 - Problems (`missing-runtime`, `invalid-engine-settings`, `missing-book-pack`, `missing-icon`, `pack-not-ready`, and
   any unknown code) are turned into sentences by `model/problemText.ts`. Changes go live only at the next Publish.
+- A row's "Goes live: <packs>" is `goesLiveText` (`model/appRows.ts`): the pack versions for an app that is on,
+  published or not, and nothing for one that is off or removed (Git Issue #150).
 
 ## 13. Library (R-10, R-11, R-12, R-13, R-14)
 
@@ -673,14 +677,17 @@ works in the current language (section 11) and carries the picker in its header,
   order (`model/uiText.ts` `rowsOf`); a key without a translation is "missing". The Audit tab reads `uiTexts.audit()`.
 - **English** (editors): "Import English file" (`ImportDialog`) reads the chosen file, refuses one that isn't a JSON
   object (`parseStrings`), shows `previewImport`'s report, and saves with `importStrings`; "Add a string" creates one
-  at the end.
+  at the end. Once saved, `UiTextDialog` is that string's edit dialog: its title and key follow the saved record, not
+  the empty row it was opened with (Git Issue #150).
 - **Rows** (editors): "Translate" or "Edit" opens `UiTextDialog`: save (`create` or `update`), delete with a
   confirmation, the recording (upload, replace, remove; the media rules of `src/shared/lib/media.ts`), and for a
   translation the review: its state, who approved it and when, the English it was written for when out of date, and
   "Approve" or "Approve as is" (`approve`), held back while an edit is unsaved.
 - **Download** (everyone): `uiTexts.exportFile(code)`, saved byte for byte as `<code>.json` through an object URL
   (`saveTextFile`); a failure is a toast.
-- **Contributors** see the lists, the audit and the download, with a read-only note.
+- **Contributors** see the lists, the audit and the download, with a read-only note. With no English strings, the
+  empty texts tell a contributor that an editor imports the English file, an editor to import it (`noUiText`,
+  `noEnglishUiText` in `model/uiText.ts`; Git Issue #150).
 - **Client checks**: only the file's JSON shape. Keys, lengths and placeholders are the API's to refuse, and its
   messages are shown as they come.
 
@@ -710,7 +717,10 @@ library.
 `src/features/upload`. `/upload`, all roles.
 
 - Loads `GET /api/engine-slugs`, `GET /api/core-slugs` and pickable languages.
-- **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16).
+- **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16). The slug
+  is checked first against the API's `ContentSlug` rule (`slugProblem` in `model/uploadRules.ts`: trimmed,
+  `^[a-z0-9][a-z0-9-]*$`, at most 64 characters), before the "permanent" question; one that breaks it gets a message
+  in the form's words and nothing is sent (Git Issue #150).
 - **Engine upload**: ZIP (`accept=".zip"`), notes, and engine settings (title, URL template, has core level,
   orientation). A contributor uploading a new version of an initialized engine sends no settings (the server refuses
   them otherwise).
@@ -736,7 +746,9 @@ library.
 `src/features/inventory`. `/inventory`, all roles.
 
 - Loads `GET /api/content-items` and `GET /api/engines` together and groups items engine → core → language pack
-  (`model/buildTree.ts`).
+  (`model/buildTree.ts`). An engine's and a core's "<n> lang" count each language once (`languageCount`), not each
+  version; the version buttons ("Delete this version", the notes) and the preview name the version's game
+  (`gameTitle`: the engine's title, or "<book> (<engine>)" for a book's packs) (Git Issue #150).
 - Shows on each version the manifests that pin it, from `pinnedBy` (`model/pinnedBy.ts`: "Pinned by" the first three
   names, then "and <n> more", every name in the tooltip; nothing when none does; a badge that leaves names out is
   focusable, shows the tooltip on hover and keyboard focus and has the full sentence as its description, as
@@ -1110,6 +1122,11 @@ editor; the sidebar leaves the same way.
   announced in `role="status"` regions; errors use `role="alert"`; focus is moved deliberately after list changes,
   deletes and dialogs; a skip link targets `#main-content` (`src/app/layout/SkipLink.tsx`); the drawer is a labelled
   modal dialog; reordering has keyboard buttons besides drag and drop; the language picker is a native `<select>`.
+- Text for screen readers only has one style, `VISUALLY_HIDDEN` (`src/shared/ui/visually-hidden.ts`): 1 px by 1 px,
+  clipped, as strings, since a number from 0 to 1 in `sx` is a fraction and `1` made it as wide as the page.
+  `VisuallyHidden`, a dialog's hidden description and the library's detail-panel status use it. The shared table's
+  scroll box is positioned, so such text in a column it scrolls sideways stays inside it. The confirmation
+  (`confirm-dialog.tsx`) is described by its description only when it has one. (Git Issue #150)
 - The theme follows the operating system's light or dark setting until the person picks one in the top bar's
   "Appearance" select (section 7.2); it is one native `<select>` with a visible label. One focus ring, 2px in
   `primary.main` at offset 2, on every keyboard stop, the menu included.

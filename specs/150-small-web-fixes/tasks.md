@@ -56,6 +56,6 @@ code; expectations of the old behaviour are changed in the same task.
 - [X] T008 UISPEC: 3.2 (the icons), S7 (focus after a delete), S9 (the "Goes live" line), S20 (the count, the
   buttons' names), S26 (the slug check, the wording), S31 (the empty text by role), S33 (the title once saved), 7.3
   (a confirmation without a description), 7.5 (S7's focus); fragment `docs/specs/changes/150-uispec.md`.
-- [ ] T009 DEVSPEC: 12.1 and 12.4, 13.1, 16, 17 and 29 (hidden text and table scroll boxes); fragment `150-devspec.md`.
+- [X] T009 DEVSPEC: 12.1 and 12.4, 13.1, 16, 17 and 29 (hidden text and table scroll boxes); fragment `150-devspec.md`.
 - [ ] T010 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `150-testspec.md`.
 - [ ] T011 `CHANGELOG.md` under Unreleased.
