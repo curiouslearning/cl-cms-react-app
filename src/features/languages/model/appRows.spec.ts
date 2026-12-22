@@ -1,6 +1,6 @@
 import type { LanguageApp, LanguageAppList } from '@/shared/api'
 
-import { canReset, controlId, withReset, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
+import { canReset, controlId, goesLiveText, withReset, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
 
 const app = (appKey: string, over: Partial<LanguageApp> = {}): LanguageApp => ({
   appKey,
@@ -42,6 +42,19 @@ describe('language app rows (spec 024)', () => {
       { kind: 'core', id: 'c', version: 2, size: null },
     ] as const
     expect(packText(app('a', { packs }))).toBe('Engine v3 · Book v2 · Language v5')
+  })
+
+  it('says which pack versions go live for an app that is on, published or not: an app that is off or removed does not go live (Git Issue 150, US2)', () => {
+    const packs = [
+      { kind: 'engine', id: 'e', version: 1, size: 1 },
+      { kind: 'lang', id: 'l', version: 1, size: 1 },
+    ] as const
+    expect(goesLiveText(app('a', { packs }))).toBe('Engine v1 · Language v1')
+    expect(goesLiveText(app('a', { packs, state: 'off', visible: false }))).toBeNull()
+    expect(goesLiveText(app('a', { packs, state: 'removed', visible: false }))).toBeNull()
+    expect(goesLiveText(app('a'))).toBeNull()
+    // On but kept out by a problem: the line stays; the chip and the problems say why it isn't published.
+    expect(goesLiveText(app('a', { packs, visible: false, problems: [{ code: 'missing-icon', pack: { id: 'l', kind: 'lang', version: 1 } }] }))).toBe('Engine v1 · Language v1')
   })
 
   it('can be reset when it is off or has an edited title; its place is not a change (Git Issue 124)', () => {

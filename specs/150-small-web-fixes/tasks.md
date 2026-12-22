@@ -29,7 +29,7 @@ code; expectations of the old behaviour are changed in the same task.
   `src/features/library/components/AssetDetail.tsx`. Tests: `layout.spec.tsx` (1 px by 1 px, still in the document),
   `table.spec.tsx` (the scroll box is positioned), `dialog.spec.tsx` (a hidden description is 1 px),
   `AssetDetail.spec.tsx` (the status line is 1 px).
-- [ ] T002 [US2] "Goes live" only on apps that are on (FR-002): `languages/model/appRows.ts` (`goesLiveText`),
+- [X] T002 [US2] "Goes live" only on apps that are on (FR-002): `languages/model/appRows.ts` (`goesLiveText`),
   `LanguageAppRow.tsx`. Tests: `appRows.spec.ts` (on with packs; on but not published; off; removed; on without packs).
 - [ ] T003 [US3] "N lang" counts languages (FR-003): `inventory/model/buildTree.ts` (`languageCount`,
   `CoreNode.countLabel`), `InventoryTree.tsx`. Tests: `buildTree.spec.ts` (Feed The Monster "4 lang"; a core with a

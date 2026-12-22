@@ -15,7 +15,7 @@ import { Input } from '@/shared/ui/input'
 import { Code, Muted } from '@/shared/ui/layout'
 import { StatusChip, type StatusTone } from '@/shared/ui/status-chip'
 
-import { canReset, controlId, packText, stateLabel, type AppStateLabel } from '../model/appRows'
+import { canReset, controlId, goesLiveText, stateLabel, type AppStateLabel } from '../model/appRows'
 import { problemText } from '../model/problemText'
 
 const TONES: Record<AppStateLabel, StatusTone> = { Visible: 'green', Off: 'grey', 'Not published': 'amber', Removed: 'grey' }
@@ -136,6 +136,7 @@ export function LanguageAppRow({
 }) {
   const label = stateLabel(app)
   const dimmed = app.state !== 'on'
+  const goesLive = goesLiveText(app)
   const busy = actions?.busy === true
   const drag = actions && place ? actions.drag : null
   const dropTarget = drag !== null && drag.dragged !== null && drag.over === app.appKey && drag.dragged !== app.appKey
@@ -224,7 +225,7 @@ export function LanguageAppRow({
               {' · '}Book <Code>{app.bookSlug}</Code>
             </>
           )}
-          {app.packs.length > 0 ? ` · Goes live: ${packText(app)}` : null}
+          {goesLive === null ? null : ` · Goes live: ${goesLive}`}
         </Muted>
         {app.problems.length > 0 ? (
           <Box component="ul" aria-label={`Problems of ${app.title}`} sx={{ m: 0, pl: 2.5, color: 'error.main', typography: 'body2' }}>
