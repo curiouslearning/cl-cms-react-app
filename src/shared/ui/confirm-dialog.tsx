@@ -5,7 +5,6 @@ import { useId } from 'react'
 
 import { Button } from './button'
 import type { ConfirmOptions } from './confirm-context'
-import { VISUALLY_HIDDEN } from './visually-hidden'
 
 interface ConfirmDialogProps {
   readonly options: ConfirmOptions
@@ -15,7 +14,8 @@ interface ConfirmDialogProps {
 /**
  * The confirmation itself, an MUI alert dialog (loaded on demand by `ConfirmProvider`). Cancel has focus first, so
  * Enter never confirms by accident; Escape cancels; a click outside does nothing; focus returns to the control that
- * asked when it closes (MUI restores it).
+ * asked when it closes (MUI restores it). It is described by its description only when it has one: without one the
+ * title is all it says, read once (Git Issue 150).
  */
 export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps) {
   const id = useId()
@@ -27,7 +27,7 @@ export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps)
         if (reason !== 'backdropClick') onAnswer(false)
       }}
       aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-description`}
+      aria-describedby={options.description ? `${id}-description` : undefined}
       maxWidth="sm"
       fullWidth
       slotProps={{ paper: { sx: { p: 3, gap: 2 } } }}
@@ -36,14 +36,11 @@ export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps)
         <Typography component="h2" variant="h6" id={`${id}-title`} sx={{ fontWeight: 600, lineHeight: 1.4 }}>
           {options.title}
         </Typography>
-        <Typography
-          variant="body2"
-          color="textSecondary"
-          id={`${id}-description`}
-          sx={options.description ? { whiteSpace: 'pre-line' } : VISUALLY_HIDDEN}
-        >
-          {options.description ?? options.title}
-        </Typography>
+        {options.description ? (
+          <Typography variant="body2" color="textSecondary" id={`${id}-description`} sx={{ whiteSpace: 'pre-line' }}>
+            {options.description}
+          </Typography>
+        ) : null}
       </Stack>
       <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ gap: 1, justifyContent: 'flex-end' }}>
         <Button variant="outline" autoFocus onClick={() => onAnswer(false)}>

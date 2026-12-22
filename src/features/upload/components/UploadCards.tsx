@@ -366,7 +366,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
     event.preventDefault()
     const zip = file.get()
     if (!zip) return toast.show('Choose a ZIP', 'error')
-    if (!langCode) return toast.show('Pick a language (add new ones in the Languages tab)', 'error')
+    if (!langCode) return toast.show('Pick a language (add new ones on the Languages page)', 'error')
     // Spec 019: an app without an icon is not published, so the newest pack must carry one (the API refuses it too,
     // but only after the whole ZIP has been sent).
     const png = icon.get()
@@ -447,8 +447,8 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
           </Field>
         </Box>
         <CardDescription>
-          Languages are managed in the{' '}
-          <RouterLink to="/languages">Languages tab</RouterLink>{' '}
+          Languages are managed on the{' '}
+          <RouterLink to="/languages">Languages page</RouterLink>{' '}
           — add a language there before uploading content for it.
         </CardDescription>
         <Field id={`${id}-notes`} label="Version notes (optional)">

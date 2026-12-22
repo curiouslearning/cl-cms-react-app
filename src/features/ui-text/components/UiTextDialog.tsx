@@ -48,7 +48,8 @@ export function UiTextDialog({ language, row, onClose, onChanged }: UiTextDialog
   const english = row && !source ? row.english : null
   const keep = english ? placeholdersOf(english.text) : []
 
-  const title = !row
+  // Once a new string is saved the dialog stays open on it as its edit dialog (Git Issue 150).
+  const title = !row && !record
     ? 'Add an English string'
     : source
       ? 'Edit the English string'
@@ -112,9 +113,9 @@ export function UiTextDialog({ language, row, onClose, onChanged }: UiTextDialog
             {source ? 'As the app shows it: spaces at the start or end are kept.' : 'Spaces at the start or end are kept, as in the English.'}
           </DialogDescription>
         </DialogHeader>
-        {row ? (
+        {row || record ? (
           <Muted>
-            Key: <Code>{row.uiKey}</Code>
+            Key: <Code>{row?.uiKey ?? record?.uiKey}</Code>
           </Muted>
         ) : null}
         {english ? (
@@ -128,7 +129,7 @@ export function UiTextDialog({ language, row, onClose, onChanged }: UiTextDialog
           </Field>
         ) : null}
         <Stack component="form" noValidate onSubmit={(event) => void save(event)} sx={{ gap: 1.5 }}>
-          {row ? null : (
+          {row || record ? null : (
             <Field>
               <Label htmlFor={`${id}-key`}>Key</Label>
               <Input id={`${id}-key`} value={uiKey} onChange={(event) => setUiKey(event.target.value)} aria-describedby={`${id}-key-hint`} spellCheck={false} />

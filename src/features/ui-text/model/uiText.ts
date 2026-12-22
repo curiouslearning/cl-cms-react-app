@@ -4,6 +4,20 @@ import type { StatusTone } from '@/shared/ui/status-chip'
 /** The parent app's strings are written in English first; every other language translates them (Git Issue #43). */
 export const SOURCE_LANGUAGE = 'en'
 
+/** English has no strings yet: an editor imports them; a contributor, who can't, is told who does (Git Issue 150). */
+export function noUiText(editable: boolean): string {
+  return editable
+    ? 'No UI text yet. Import the parent app’s English file (en.json) to add its strings.'
+    : 'No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.'
+}
+
+/** No English strings yet, for a translation or the audit: the same rule (Git Issue 150). */
+export function noEnglishUiText(editable: boolean): string {
+  return editable
+    ? 'No English UI text yet. Choose English and import the parent app’s English file first.'
+    : 'No English UI text yet. An editor imports the parent app’s English file first.'
+}
+
 /** One app key on the page: its English string and, in another language, its translation. */
 export interface UiTextRow {
   readonly uiKey: string

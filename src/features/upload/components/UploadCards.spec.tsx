@@ -110,8 +110,10 @@ describe('upload forms (US5)', () => {
     expect(lang.getByLabelText('Reserved core slug (required for core-level engines)')).toBeDisabled()
     await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(screen.getByText('Pick a language (add new ones in the Languages tab)')).toBeInTheDocument()
-    expect(lang.getByRole('link', { name: 'Languages tab' })).toHaveAttribute('href', '/languages')
+    // Git Issue 150: Languages is a page of the sidebar, not a tab.
+    expect(screen.getByText('Pick a language (add new ones on the Languages page)')).toBeInTheDocument()
+    expect(lang.getByRole('link', { name: 'Languages page' })).toHaveAttribute('href', '/languages')
+    expect(lang.getByText(/Languages are managed on the/)).toBeInTheDocument()
 
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())

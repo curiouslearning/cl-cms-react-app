@@ -45,7 +45,7 @@ code; expectations of the old behaviour are changed in the same task.
   `ItemLine.spec.tsx` (the delete and notes names), `PreviewThumb.spec.tsx` (new: the preview's name); the specs that
   find these buttons by name (`InventoryPage.spec.tsx`, `NotesDialog.spec.tsx`, `PreviewDialog.spec.tsx`,
   `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx`) use the new names.
-- [ ] T007 [US7] Leftover wording (FR-007): `UploadCards.tsx`; `ui-text/model/uiText.ts` (`noUiText`,
+- [X] T007 [US7] Leftover wording (FR-007): `UploadCards.tsx`; `ui-text/model/uiText.ts` (`noUiText`,
   `noEnglishUiText`), `UiTextPage.tsx`, `UiTextAuditPanel.tsx` (by role);
   `UiTextDialog.tsx` (once saved); `confirm-dialog.tsx` (no hidden copy of the title). Tests: `UploadCards.spec.tsx`,
   `UiTextPage.spec.tsx` (a contributor's empty Strings and Audit; the Add dialog once saved), `confirm.spec.tsx` (a

@@ -22,6 +22,16 @@ function Asker() {
   )
 }
 
+/** Asks with a title only, as removing a recording does. */
+function BareAsker() {
+  const confirm = useConfirm()
+  return (
+    <button type="button" onClick={() => void confirm({ title: 'Remove the audio of "cat"?', confirmLabel: 'Remove', destructive: true })}>
+      Ask
+    </button>
+  )
+}
+
 const setup = () =>
   render(
     <ConfirmProvider>
@@ -38,6 +48,18 @@ describe('ConfirmProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('answer: yes')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('reads a confirmation without a description once: its title names it and nothing repeats it as a description (Git Issue 150, US7)', async () => {
+    render(
+      <ConfirmProvider>
+        <BareAsker />
+      </ConfirmProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove the audio of "cat"?' })
+    expect(dialog).not.toHaveAccessibleDescription()
+    expect(within(dialog).getAllByText('Remove the audio of "cat"?')).toHaveLength(1)
   })
 
   it('resolves false when cancelled', async () => {
