@@ -962,13 +962,16 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   `chosen`, `needsChoice` with its candidates, `pendingDraft` (id, author, time, source) or null, `supersededDraftId`,
   `content` an `AppContent` or null); the version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
   an editor on a content shown at a live version (not a draft, a prepared copy, a proposed document or a new content)
-  picks a pickable language other than the content's and a name (the content's to start with); "Check the library"
-  sends a dry run for the shown version's revision, and the result lists what is missing by type (at most 50 items,
-  counts complete), every pairing (`Pairings`, folded, `matchedLine`), the references that need a choice
-  (`choiceLine`; the page has no picker, so they block "Create draft") and, from `pendingDraft`, the draft creating
+  picks a pickable language other than the content's and a name (`defaultVersionName`: the content's, the source
+  language's name in it replaced by the chosen language's, until the editor types one); "Check the library" sends a
+  dry run for the shown version's revision, and the result lists, one row per distinct item with its places folded
+  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows),
+  what is missing, every pairing (`Pairings`, folded) and the references that need a choice (the page has no picker,
+  so they block "Create draft") and, from `pendingDraft`, the draft creating
   replaces; "Create draft", offered only when nothing is missing and nothing needs a choice, sends it without `dryRun`
   and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
-  navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored). A
+  navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored) and
+  moves the focus to the content's title (`focusTitle`, as after a draft's review). A
   draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
   client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the
   history says "generated from another language’s version" for a `generated` draft.
