@@ -13,7 +13,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
 import { draftAuthor } from '../model/drafts'
-import { choiceLine, matchedLine, missingGroups, missingLine, summaryLine } from '../model/languageVersion'
+import { choiceRows, choicesHeading, missingRows, pairingRows, pairingsSummary, summaryLine, type Placed } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
   readonly appId: string
@@ -26,25 +26,60 @@ interface LanguageVersionPanelProps {
 }
 
 /**
+ * Distinct rows by type (Git Issue 55, browser check): one row per item with how many places use it, the places
+ * (paths) folded behind the row, and how many rows are not listed.
+ */
+function PlacedLists({ rows, idPrefix }: { readonly rows: Placed; readonly idPrefix: string }) {
+  return (
+    <>
+      {rows.groups.map((group) => (
+        <Box key={group.type} sx={{ mt: 1 }}>
+          <Typography component="h4" variant="body2" id={`${idPrefix}-${group.type}`} sx={{ fontWeight: 600 }}>
+            {group.heading}
+          </Typography>
+          <Box component="ul" aria-labelledby={`${idPrefix}-${group.type}`} sx={{ m: 0, pl: 3 }}>
+            {group.rows.map((row) => (
+              <li key={row.key}>
+                <Box component="details">
+                  <Box component="summary" sx={{ cursor: 'pointer' }}>
+                    <Typography component="span" variant="body2">
+                      {row.text}
+                    </Typography>
+                  </Box>
+                  <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                    {row.places.map((place) => (
+                      <li key={place}>
+                        <Typography variant="body2">{place}</Typography>
+                      </li>
+                    ))}
+                  </Box>
+                </Box>
+              </li>
+            ))}
+          </Box>
+        </Box>
+      ))}
+      {rows.more > 0 ? <Muted>and {rows.more} more</Muted> : null}
+    </>
+  )
+}
+
+/**
  * Every pairing a language version made (Git Issue 55, review): the source item and the target item it became, so a
- * reviewer checks each one (a match by key can pair look-alike words). Folded, as a document can hold many.
+ * reviewer checks each one (a match by key can pair look-alike words); one row per distinct pairing, folded.
  */
 export function Pairings({ matched }: { readonly matched: readonly MatchedReference[] }) {
+  const id = useId()
   if (matched.length === 0) return null
+  const rows = pairingRows(matched)
   return (
     <Box component="details" sx={{ mt: 1 }}>
       <Box component="summary" sx={{ cursor: 'pointer' }}>
         <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
-          Pairings to check ({matched.length})
+          {pairingsSummary(rows)}
         </Typography>
       </Box>
-      <Box component="ul" sx={{ m: 0, pl: 3 }}>
-        {matched.map((m) => (
-          <li key={m.path}>
-            <Typography variant="body2">{matchedLine(m)}</Typography>
-          </li>
-        ))}
-      </Box>
+      <PlacedLists rows={rows} idPrefix={`${id}-pairs`} />
     </Box>
   )
 }
@@ -118,7 +153,8 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
     }
   }
 
-  const grouped = result ? missingGroups(result) : null
+  const grouped = result ? missingRows(result.missing) : null
+  const choicesNeeded = result ? choiceRows(result.needsChoice) : null
   const language = result ? languageName(result.langCode) : ''
   return (
     <SectionCard title="Another language’s version">
@@ -191,40 +227,20 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
               </Box>
             ) : (
               <>
-                {result.needsChoice.length ? (
+                {choicesNeeded && choicesNeeded.items > 0 ? (
                   <Box sx={{ mt: 1 }}>
-                    <Typography component="h4" variant="body2" id={`${id}-choice`} sx={{ fontWeight: 600 }}>
-                      Needs a choice ({result.needsChoice.length})
+                    <Typography component="h4" variant="body2" sx={{ fontWeight: 600 }}>
+                      {choicesHeading(choicesNeeded)}
                     </Typography>
                     <Typography variant="body2">
                       Several items in {language} could match these, so none was taken. This page cannot choose yet: tidy the library, or choose through the API, then check
                       again.
                     </Typography>
-                    <Box component="ul" aria-labelledby={`${id}-choice`} sx={{ m: 0, pl: 3 }}>
-                      {result.needsChoice.map((c) => (
-                        <li key={c.path}>
-                          <Typography variant="body2">{choiceLine(c)}</Typography>
-                        </li>
-                      ))}
-                    </Box>
+                    <PlacedLists rows={choicesNeeded} idPrefix={`${id}-choice`} />
                   </Box>
                 ) : null}
                 {result.missing.length ? <Typography variant="body2">Missing in {language}: add these to its library, then check again.</Typography> : null}
-                {grouped.groups.map((group) => (
-                  <Box key={group.type} sx={{ mt: 1 }}>
-                    <Typography component="h4" variant="body2" id={`${id}-${group.type}`} sx={{ fontWeight: 600 }}>
-                      {group.heading}
-                    </Typography>
-                    <Box component="ul" aria-labelledby={`${id}-${group.type}`} sx={{ m: 0, pl: 3 }}>
-                      {group.items.map((m) => (
-                        <li key={`${m.path}`}>
-                          <Typography variant="body2">{missingLine(m)}</Typography>
-                        </li>
-                      ))}
-                    </Box>
-                  </Box>
-                ))}
-                {grouped.more > 0 ? <Muted>and {grouped.more} more</Muted> : null}
+                <PlacedLists rows={grouped} idPrefix={`${id}-missing`} />
               </>
             )}
           </>

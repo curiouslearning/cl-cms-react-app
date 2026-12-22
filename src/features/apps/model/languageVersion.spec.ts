@@ -1,6 +1,6 @@
 import type { LanguageVersionResult, MissingReference } from '@/shared/api'
 
-import { choiceLine, MAX_LISTED, matchedLine, missingGroups, missingLine, summaryLine } from './languageVersion'
+import { choiceRows, choicesHeading, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
 
 const none = { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 }
 const result = (missing: readonly MissingReference[], references = 4): LanguageVersionResult => ({
@@ -31,40 +31,46 @@ describe('a language version in words (Git Issue 55)', () => {
     expect(summaryLine(result([], 0), 'Swahili')).toBe('The document has no library references: nothing to look up in Swahili.')
   })
 
-  it('names a missing item by its source text and place, or as gone from the library', () => {
-    expect(missingLine(m('sound', 'c /k/', 2))).toBe('c /k/ (at /Levels/2)')
-    expect(missingLine(m('word', null, 1))).toBe('An item no longer in the library (at /Levels/1)')
-  })
-
-  it('groups the missing items by type in the reference kinds’ order, each with its full count', () => {
-    const groups = missingGroups(result([m('sound', 'c /k/', 1), m('grapheme', 'c', 2), m('grapheme', 'x', 3)], 5))
-    expect(groups.groups.map((g) => [g.type, g.heading, g.items.length])).toEqual([
-      ['grapheme', 'Graphemes (2)', 2],
-      ['sound', 'Sounds (1)', 1],
+  it('lists each distinct missing item once, with the places it is used, by type in the reference kinds’ order (browser check)', () => {
+    const missing = [m('sound', 'c /k/', 1), m('grapheme', 'c', 2), m('grapheme', 'x', 3), m('grapheme', 'c', 4), { ...m('word', null, 5), sourceId: 'gone' }]
+    // One library item per source id: the same letter in two places has one id.
+    const rows = missingRows(missing.map((x) => (x.sourceId === 'gone' ? x : { ...x, sourceId: `${x.type}-${x.label ?? ''}` })))
+    expect(rows.groups.map((g) => [g.type, g.heading, g.rows.map((r) => [r.text, r.places])])).toEqual([
+      ['grapheme', 'Graphemes (2 items, 3 places)', [['c, in 2 places', ['/Levels/2', '/Levels/4']], ['x, in 1 place', ['/Levels/3']]]],
+      ['word', 'Words (1 item, 1 place)', [['An item no longer in the library, in 1 place', ['/Levels/5']]]],
+      ['sound', 'Sounds (1 item, 1 place)', [['c /k/, in 1 place', ['/Levels/1']]]],
     ])
-    expect(groups.more).toBe(0)
+    expect(rows).toMatchObject({ items: 4, places: 5, more: 0 })
   })
 
-  it(`lists at most ${String(MAX_LISTED)} items and counts the rest`, () => {
-    const many = Array.from({ length: MAX_LISTED + 7 }, (_, i) => m('word', `w${String(i)}`, i))
-    const groups = missingGroups(result(many, many.length))
-    expect(groups.groups[0]?.heading).toBe(`Words (${String(MAX_LISTED + 7)})`)
-    expect(groups.groups[0]?.items).toHaveLength(MAX_LISTED)
-    expect(groups.more).toBe(7)
+  it(`lists at most ${String(MAX_LISTED)} distinct rows and counts the rest, however many places they have`, () => {
+    const many = Array.from({ length: MAX_LISTED + 7 }, (_, i) => [m('word', `w${String(i)}`, i), m('word', `w${String(i)}`, i + 1000)]).flat()
+    const rows = missingRows(many.map((x) => ({ ...x, sourceId: `id-${x.label ?? ''}` })))
+    expect(rows.groups[0]?.heading).toBe(`Words (${String(MAX_LISTED + 7)} items, ${String(2 * (MAX_LISTED + 7))} places)`)
+    expect(rows.groups[0]?.rows).toHaveLength(MAX_LISTED)
+    expect(rows.more).toBe(7)
   })
 
-  it('names each pairing by its source and target text and place, a chosen one marked (review)', () => {
-    const pair = { path: '/Levels/0/Words/0', type: 'word' as const, sourceId: 's', targetId: 't', label: 'cat', targetLabel: 'paka', chosen: false }
-    expect(matchedLine(pair)).toBe('cat → paka (at /Levels/0/Words/0)')
-    expect(matchedLine({ ...pair, chosen: true })).toBe('cat → paka (at /Levels/0/Words/0), chosen')
-    expect(matchedLine({ ...pair, label: null, targetLabel: null })).toBe('An item no longer in the library → an item not in the library (at /Levels/0/Words/0)')
+  it('lists each distinct pairing once with its places, a chosen one apart and marked (browser check)', () => {
+    const pair = { path: '/a', type: 'grapheme' as const, sourceId: 's', targetId: 't', label: 'c', targetLabel: 'c', chosen: false }
+    const rows = pairingRows([pair, { ...pair, path: '/b' }, { ...pair, path: '/c', chosen: true }, { ...pair, path: '/d', type: 'word', sourceId: 'w', targetId: 'v', label: null, targetLabel: null }])
+    expect(rows.groups.map((g) => [g.heading, g.rows.map((r) => [r.text, r.places])])).toEqual([
+      ['Graphemes (2 items, 3 places)', [['c → c, in 2 places', ['/a', '/b']], ['c → c, chosen, in 1 place', ['/c']]]],
+      ['Words (1 item, 1 place)', [['An item no longer in the library → an item not in the library, in 1 place', ['/d']]]],
+    ])
+    expect(pairingsSummary(rows)).toBe('Pairings to check (3 pairings, 4 places)')
   })
 
-  it('names a reference that needs a choice with the items it could be (review)', () => {
+  it('lists each distinct reference that needs a choice once, with the items it could be and its places (browser check)', () => {
     const candidates = [
       { id: 'a', label: 'popo' },
       { id: 'b', label: 'gongo' },
     ]
-    expect(choiceLine({ path: '/Levels/0/Words/1', type: 'word', sourceId: 's', label: 'bat', candidates })).toBe('bat (at /Levels/0/Words/1): popo or gongo')
+    const choice = { path: '/Levels/0/Words/1', type: 'word' as const, sourceId: 's', label: 'bat', candidates }
+    const rows = choiceRows([choice, { ...choice, path: '/Levels/3/Words/0' }])
+    expect(rows.groups.map((g) => [g.heading, g.rows.map((r) => [r.text, r.places])])).toEqual([
+      ['Words (1 item, 2 places)', [['bat: popo or gongo, in 2 places', ['/Levels/0/Words/1', '/Levels/3/Words/0']]]],
+    ])
+    expect(choicesHeading(rows)).toBe('Needs a choice (1 item, 2 places)')
   })
 })

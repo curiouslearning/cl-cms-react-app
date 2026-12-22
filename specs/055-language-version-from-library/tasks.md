@@ -77,7 +77,7 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
 
 Each: its tests first and seen failing, then the code, one commit.
 
-- [ ] T021 [FR-011] One row per distinct missing item, pairing and reference that needs a choice, by type with the
+- [X] T021 [FR-011] One row per distinct missing item, pairing and reference that needs a choice, by type with the
   counts of items and places, the places folded per row; the cap counts rows (`model/languageVersion.ts`).
 - [ ] T022 [FR-012] The created draft opens with the focus on the content's title.
 - [ ] T023 [FR-013] The default name with the target language's name in place of the source's.
