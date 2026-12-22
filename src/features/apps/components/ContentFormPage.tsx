@@ -564,7 +564,8 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           setPrepared(null)
           if (saved) loaded.reload()
         }}
-        focusTitle={reviewed}
+        // Browser check (Git Issue 55): a language version's draft, opened with its pairings, takes the focus on its title too.
+        focusTitle={reviewed || (draft && pairingsOf(location.state, data.content?.version?.id) !== undefined)}
         onTitleFocused={titleFocused}
         onDraftReviewed={draftReviewed}
         onDraftReload={() => {

@@ -683,6 +683,8 @@ describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Create draft' }))
     // The created proposed document's draft (`?draft=true`): the draft banner of Git Issue 120, read only.
     expect(await screen.findByRole('region', { name: 'Draft, not live' })).toHaveTextContent('Draft for 3.0.0 (revision 2)')
+    // Browser check: the focus moves to the draft's title, as after an accept or a discard, not left on <body>.
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Content "/ })).toHaveFocus())
     expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
     expect(await screen.findByText('Language version created as a draft: "English – ready for 3.0.0" in Hindi')).toBeInTheDocument()
     // The review: the pairings the draft was made from, for its reviewer.
