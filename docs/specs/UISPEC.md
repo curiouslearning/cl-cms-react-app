@@ -486,7 +486,7 @@ left, panel named "Asset detail" right).
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
 | Populated | Table "<Noun>", "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
@@ -501,6 +501,16 @@ because the asset is in use shows a referenced notice with the count and a contr
 Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio", a remove control (confirm "Remove the
 audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
+
+**Waiting for review** (Git Issue #83, R-57, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
+first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
+accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
+"Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…") and
+"Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
+and cannot be accepted afterwards.", destructive "Discard draft"); toasts "Draft accepted: it is now the file the apps
+get" and "Draft discarded", then the panel reloads. Contributors see "An editor accepts or discards it." A 409 or 404
+shows "This draft is no longer waiting for review: someone reviewed it, or a newer one replaced it." with "Reload".
+The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
 changes since <id>", or the error in red.
@@ -988,10 +998,12 @@ words a link to S34 at the game and book in the address (or S34 with nothing pic
 
 ### S26. Upload content (`src/features/upload/components/UploadPage.tsx`, `ReserveCards.tsx`, `UploadCards.tsx`)
 
-**Route:** `/upload`. **Who:** all roles (contributors included). **Serves:** R-16, R-18, R-17, R-26.
+**Route:** `/upload`. **Who:** all roles; the upload cards for editors and admins only (Git Issue #83), contributors
+reserve slugs and see "Uploading a ZIP needs an editor or an admin. Contributors reserve slugs here." **Serves:** R-16,
+R-18, R-17, R-26.
 
 h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
-forms"), five cards in order:
+forms"), five cards in order (contributors get only the first two, then the note above):
 
 | Card | Fields and button |
 |---|---|
@@ -1016,8 +1028,7 @@ forms"), five cards in order:
 - Client checks (error toasts, nothing sent): "Choose a ZIP", "Pick a reserved engine", "Enter an engine slug", "Pick
   an engine and enter a core slug", "Pick a language (add new ones on the Languages page)", "Choose an app icon (PNG).
   Every new version needs one.", "The app icon must be 2 MB or smaller."
-- For a contributor uploading to an engine that already has settings, the settings fields are disabled with "This
-  engine's settings are managed by editors; your upload adds a new version."
+- (Removed, Git Issue #83: the locked engine settings for a contributor; contributors no longer upload.)
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
 - When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for

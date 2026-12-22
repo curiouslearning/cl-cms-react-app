@@ -41,6 +41,6 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 
 ## Phase 4: Documents
 
-- [ ] T004 UISPEC (S10's draft section; S26 for editors) and its fragment.
+- [X] T004 UISPEC (S10's draft section; S26 for editors) and its fragment.
 - [ ] T005 DEVSPEC (client, mock) and its fragment.
 - [ ] T006 PRD (R-57, R-18 for the web) and TESTSPEC rows, their fragments; CHANGELOG; `test-plan.md`.
