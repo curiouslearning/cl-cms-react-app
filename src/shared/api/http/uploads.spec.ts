@@ -41,6 +41,8 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
       item: { id: fx.contentItemJson.id, kind: 'engine' },
       // A server without the requirements feature (CLT-129) sends none.
       requirements: null,
+      // Nor does one without the schema file reading (Git Issue 119).
+      schema: null,
     })
     const call = fake.only()
     expect(call).toMatchObject({ method: 'POST', path: '/api/content-items', credentials: 'include' })
@@ -82,6 +84,26 @@ describe('HTTP uploads: engines (US4 scenario 1, FR-008)', () => {
     const { uploads } = setup({
       'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements: { outcome: 'lost' } } },
     })
+    await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
+      'The CMS server sent an unexpected answer',
+    )
+  })
+
+  it.each([
+    [{ outcome: 'none' }],
+    [{ outcome: 'proposed', appId: 'ftm' }],
+    [{ outcome: 'unchanged', appId: 'ftm', revision: 2 }],
+    [{ outcome: 'unlinked' }],
+    [{ outcome: 'invalid', message: 'content-schema.json: is not JSON' }],
+    [{ outcome: 'error', message: 'connection lost' }],
+  ])('passes on what became of the ZIP schema file: %o (Git Issue 119)', async (schema) => {
+    const { uploads } = setup({ 'POST /api/content-items': { status: 201, json: { ...result(engineItem), requirements: null, schema } } })
+    const answer = await uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })
+    expect(answer.schema).toEqual(schema)
+  })
+
+  it('refuses a schema outcome it does not know (Git Issue 119)', async () => {
+    const { uploads } = setup({ 'POST /api/content-items': { status: 201, json: { ...result(engineItem), schema: { outcome: 'saved', revision: 1 } } } })
     await expect(uploads.uploadEngine({ engineSlug: 'wordgarden', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
       'The CMS server sent an unexpected answer',
     )

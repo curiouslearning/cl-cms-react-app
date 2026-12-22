@@ -248,6 +248,13 @@ export const WORD_GARDEN_PROBLEMS: Problem[] = [
   { code: 'DEFINITION_CYCLE', severity: 'error', message: 'The definition "node" uses itself (node → node): its depth would be unbounded.', path: '/tree/child', at: '/definitions/node/fields/1/node' },
 ]
 
+/** The default seed with no app linked to an engine, for tests of linking (its schema proposal is then ignored, as the API does). */
+export function unlinkedSeed(): MockDb {
+  const seed = defaultSeed()
+  for (const app of seed.apps) app.engineSlug = null
+  return seed
+}
+
 /** An app whose stored schema could not be imported (`needs-import`), as the previous release left it. */
 export function legacyApp(id: string, name: string, schema: JsonObject, problems: Problem[], stamp: string): AppRecord {
   const version = schema['x-schema-version']
@@ -291,11 +298,12 @@ function ftmRevision1(appId: string, id: string, createdAt: string): SchemaVersi
  * Feed The Monster with its content schema 2.1.0 imported as revision 1 (active) and its English starter content pinned
  * to it. The app that needs an import (`WORD_GARDEN_SCHEMA`) is seeded with the other v5 apps (task T022).
  */
-function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'appContents' | 'contentVersions'> {
+function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'schemaProposals' | 'appContents' | 'contentVersions'> {
   const stamp = at(29)
   const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
   const app: AppRecord = {
     id: APP_SEED_IDS.ftm,
+    engineSlug: 'feed-the-monster',
     name: 'Feed The Monster',
     url: 'http://localhost:5720/',
     schema: structuredClone(revision1.compiled),
@@ -335,7 +343,18 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
   }
   // Revision 1 was activated with the start-up import (contract v5 §8.1a).
   const activation = { id: APP_SEED_IDS.ftmActivation1, appId: app.id, revision: 1, schemaVersion: revision1.schemaVersion, previousRevision: null, activatedAt: stamp, activatedBy: 'system' }
-  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], appContents: [content], contentVersions: [starterVersion] }
+  // Git Issue 119: the newest engine upload proposed the same schema at 2.2.0 (the mock opens no ZIP; this shows the screen).
+  const engineUpload = ITEMS.reduce((found, s, index) => (s.kind === 'engine' && s.engineSlug === 'feed-the-monster' ? index : found), -1)
+  const proposal = {
+    appId: app.id,
+    contentItemId: itemId(engineUpload),
+    engineSlug: 'feed-the-monster',
+    definition: { ...structuredClone(revision1.definition), schemaVersion: '2.2.0' },
+    warnings: [],
+    uploadedBy: MOCK_EMAILS.user,
+    createdAt: at(28),
+  }
+  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], schemaProposals: [proposal], appContents: [content], contentVersions: [starterVersion] }
 }
 
 export function defaultSeed(): MockDb {

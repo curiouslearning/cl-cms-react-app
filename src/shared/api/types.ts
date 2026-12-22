@@ -1083,6 +1083,20 @@ export interface ImportResult extends CheckResult {
   readonly sourceUrl: string | null
 }
 
+/**
+ * Git Issue 119: the schema an engine upload's content-schema.json proposed for the app linked to the engine, read as an
+ * import result (checked against the latest version when read) with where it came from. An admin saves it; nothing
+ * else does.
+ */
+export interface SchemaProposal extends ImportResult {
+  readonly appId: string
+  /** The engine version (content item) whose ZIP held the file. */
+  readonly contentItemId: string
+  readonly engineSlug: string
+  readonly uploadedBy: string
+  readonly createdAt: string
+}
+
 /** What an import reads: an uploaded JSON Schema, or the app's own schema fetched once (contract §8.1). */
 export type ImportSource = { readonly from: 'upload'; readonly schema: JsonObject } | { readonly from: 'app-url' }
 
@@ -1330,10 +1344,25 @@ export type RequirementsUploadNotice =
   | { readonly outcome: 'saved' | 'unchanged'; readonly revision: number }
   | { readonly outcome: 'invalid' | 'error'; readonly message: string }
 
-/** An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file (null: none read). */
+/**
+ * Git Issue 119: what became of an engine ZIP's content-schema.json. `proposed`: kept as the linked app's proposal (an
+ * admin saves it); `unchanged`: equal to that app's latest revision, nothing kept; `unlinked`: no app is linked to the
+ * engine, nothing kept.
+ */
+export type SchemaUploadNotice =
+  | { readonly outcome: 'none' | 'unlinked' }
+  | { readonly outcome: 'proposed'; readonly appId: string }
+  | { readonly outcome: 'unchanged'; readonly appId: string; readonly revision: number }
+  | { readonly outcome: 'invalid' | 'error'; readonly message: string }
+
+/**
+ * An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file and (engines
+ * only) its schema file (null: none read).
+ */
 export interface PackageUploadResult {
   readonly item: InventoryItem
   readonly requirements: RequirementsUploadNotice | null
+  readonly schema: SchemaUploadNotice | null
 }
 
 // ── Revisions: the v2 Publish (spec 021, CLT-211; the API's spec 032) ──────

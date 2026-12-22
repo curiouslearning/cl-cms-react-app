@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { isAdmin, useCurrentUser } from '@/features/auth'
 import {
   errorMessage,
   ORIENTATIONS,
@@ -13,6 +14,7 @@ import {
   type RequirementsUploadNotice,
   type ReservedCore,
   type ReservedEngine,
+  type SchemaUploadNotice,
 } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -35,6 +37,7 @@ import {
   MAX_ICON_BYTES,
   requirementsOutcome,
   requirementVersionsLink,
+  schemaOutcome,
   type EngineFormValues,
 } from '../model/uploadRules'
 
@@ -137,6 +140,24 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
+/** Git Issue 119: what an engine upload did with its ZIP's content-schema.json; kept until the next upload. */
+function SchemaNote({ notice }: { readonly notice: SchemaUploadNotice | null }) {
+  const user = useCurrentUser()
+  const outcome = schemaOutcome(notice, isAdmin(user.role))
+  if (outcome === null) return null
+  return (
+    <Notice tone={outcome.tone} role={outcome.tone === 'error' ? 'alert' : 'note'}>
+      {outcome.text}
+      {outcome.link ? (
+        <>
+          {' '}
+          <RouterLink to={outcome.link.to}>{outcome.link.label}</RouterLink>
+        </>
+      ) : null}
+    </Notice>
+  )
+}
+
 /**
  * Git Issue 148: since the API's Git Issue 121, Publish ships the versions the language manifests pin, and an upload
  * changes no manifest (its spec 121, FR-010): a new version ships only once a manifest pins it, by a pin moved to it or
@@ -157,6 +178,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   const [notes, setNotes] = useState('')
   const [shownFor, setShownFor] = useState(selected)
   const [uploaded, setUploaded] = useState<UploadedRequirements | null>(null)
+  const [schemaNotice, setSchemaNotice] = useState<SchemaUploadNotice | null>(null)
   if (shownFor !== selected) {
     // A different engine was picked (here or by reserving a new slug): show its metadata.
     setShownFor(selected)
@@ -172,10 +194,12 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     if (!zip) return toast.show('Choose a ZIP', 'error')
     if (!selected) return toast.show('Pick a reserved engine', 'error')
     setUploaded(null)
+    setSchemaNotice(null)
     try {
-      const { item, requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      const { item, requirements, schema } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
       toast.show(uploadedMessage('Engine', item.version))
       setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
+      setSchemaNotice(schema)
       file.clear()
       setNotes('')
       onUploaded()
@@ -246,6 +270,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         </Field>
         <UploadButton busy={flight.busy}>Upload engine</UploadButton>
         <RequirementsNote uploaded={uploaded} />
+        <SchemaNote notice={schemaNotice} />
       </Stack>
     </Card>
   )

@@ -178,3 +178,52 @@ describe('mock schema versions (spec 013, contract v5 §8.1, §3.4)', () => {
     await expect(editor.schemas.activate(FTM, 1)).rejects.toMatchObject({ status: 403 })
   })
 })
+
+describe('mock schema proposals (Git Issue 119)', () => {
+  it('seeds a proposal for FTM that anyone signed in reads as an import result, checked against the latest version', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const proposal = await api.schemas.proposal(FTM)
+    expect(proposal).toMatchObject({ appId: FTM, engineSlug: 'feed-the-monster', source: 'import-upload', sourceUrl: null, ok: true })
+    expect(proposal?.definition.schemaVersion).toBe('2.2.0')
+    expect(proposal?.versionSuggestion.latest).toBe('2.1.0')
+  })
+
+  it('answers null for an app without one, and for an unknown app (the API’s 404, as the HTTP client reads it)', async () => {
+    const { api } = createMockApi({ seed: withLegacy(), signedInAs: 'admin' })
+    await expect(api.schemas.proposal(WG)).resolves.toBeNull()
+    await expect(api.schemas.proposal('no-such-app')).resolves.toBeNull()
+  })
+
+  it('answers none once the app is unlinked or linked to another engine, as the API does, and again when re-linked to the proposal’s engine', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ engineSlug: 'feed-the-monster' })
+    await api.apps.update(FTM, { engineSlug: null })
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await api.apps.update(FTM, { engineSlug: 'story-reader' })
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await api.apps.update(FTM, { engineSlug: 'feed-the-monster' })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ engineSlug: 'feed-the-monster' })
+  })
+
+  it('lets admins dismiss it by its upload, 404 once gone, and refuses editors', async () => {
+    const user = createMockApi({ signedInAs: 'user' })
+    const upload = (await user.api.schemas.proposal(FTM))?.contentItemId ?? ''
+    await expect(user.api.schemas.dismissProposal(FTM, upload)).rejects.toMatchObject({ status: 403 })
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.schemas.dismissProposal(FTM, upload)
+    await expect(api.schemas.proposal(FTM)).resolves.toBeNull()
+    await expect(api.schemas.dismissProposal(FTM, upload)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('refuses to dismiss a proposal a newer upload replaced, as the API does (409 SCHEMA_PROPOSAL_REPLACED), keeping it', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const stored = (await api.schemas.proposal(FTM))?.contentItemId
+    await expect(api.schemas.dismissProposal(FTM, 'an-older-upload')).rejects.toMatchObject({
+      status: 409,
+      code: 'SCHEMA_PROPOSAL_REPLACED',
+      details: { contentItemId: stored },
+    })
+    await expect(api.schemas.proposal(FTM)).resolves.toMatchObject({ contentItemId: stored })
+  })
+})
+

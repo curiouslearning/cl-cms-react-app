@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.25 (Git Issue #150) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.31 · TESTSPEC v0.33
+**Status:** v0.26 (Git Issue #119) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.32 · TESTSPEC v0.34
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -689,7 +689,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 **Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
 
-h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
+h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
 | State | Visible |
 |---|---|
@@ -698,6 +698,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 | App card | Title = app name; facts "URL" (opens in a new tab), "Schema version" ("<version> (revision <n>, active)", "None yet" or "Needs import"), "Latest revision" when a newer revision is saved but not active ("Revision <n> is saved but not active."), "Updated"; buttons "Schema versions" and "Back to apps"; admins also "Edit", "Edit schema", "Delete" |
 | No schema yet | Note "This app has no schema yet." Admins: "Build its first version in the schema builder, or import a JSON Schema. Contents can be added once it has one." with "Build the first version" and "Import a JSON Schema". Others: "An admin has to build or import its first version before contents can be added." |
 | Needs import | "This app needs an import: its stored schema could not become a version." with the problems; admins get "Import a schema in the builder" |
+| Proposed schema | Read only, every role (Git Issue #119): a card with the note "Proposed schema", "A proposed schema from the latest engine upload is waiting for an admin: version <v>, from an upload of <engine> by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>."; admins also get "Open the proposal" (to S16, where it is opened and saved). No editing here; nothing shown without a proposal or when it can't be read |
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
 | Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
@@ -763,6 +764,7 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 |---|---|
 | No schema | Note "This app has no schema yet: build its first version here, or import a JSON Schema." "Its first saved version becomes active." and "Import a JSON Schema" |
 | Needs import | "This app needs an import: its stored schema could not become a version." with problems and "Import a JSON Schema" |
+| Proposed by an upload | Note "Proposed schema" (Git Issue #119): "A game upload proposed a schema: version <v>, uploaded by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>." and "Open it to review it in the builder, then save it as a version, or dismiss it." with "Open the proposal" and "Dismiss"; once opened, "It is open in the builder: saving a version dismisses it." and only "Dismiss". Failures in the note: "Couldn't dismiss the proposal: <reason>", "The version was saved, but the proposal could not be dismissed: <reason>". After Dismiss takes the note away, focus moves to the builder's heading. When a newer upload replaced the proposal dismissed or saved, nothing is dismissed and the note shows the newer one with the status "A newer game upload proposed a schema since this one was opened, so nothing was dismissed. The newer proposal is shown." |
 | Checking | "Checking…" after an edit until the server check answers |
 | Checked | "Checked: <n> errors, <m> warnings. Fix the errors before saving." or "Checked: No problems. Ready to save." |
 | Check failed | The failure with "Retry" |
@@ -772,13 +774,15 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 
 Confirmations: leaving with the "Back to app" link after edits ("Discard your changes?", "Your edits to the schema are not saved.",
 "Discard"; the sidebar, navigation drawer and browser Back ask the same way (§7.3), the breadcrumb has no links, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
-revision <n>?", "Your edits are discarded.", "Load").
+revision <n>?", "Your edits are discarded.", "Load"), dismissing a proposal ("Dismiss the proposed schema?", "The game upload's
+schema is dropped; the upload itself stays.", "Dismiss").
 
 **Import dialog** (`builder/ImportDialog.tsx`): title "Import a JSON Schema", "The schema is converted into the
 builder's fields. Nothing is saved until you save a version." Radio "Upload a file" or "Fetch once from the app URL";
 file field "JSON Schema file" ("No file chosen yet.", "Chosen: <name>", "The file isn't valid JSON: …", "The schema
 must be a JSON object."); button "Import" ("Importing…"). Afterwards: "Imported from <url> (or the file). Review it,
-then save a version."
+then save a version." Opening a proposal says "Opened the proposal from the game upload. Review it, then save a
+version." and keeps its version; saving it sends it as an upload import and then dismisses the proposal.
 
 - AC1. Given an app with versions, when the builder opens, then the latest version's definition shows as a tree and
   the start line names its revision.
@@ -786,6 +790,8 @@ then save a version."
 - AC3. Given `?import=1`, when the page opens, then the Import dialog is open.
 - AC4. Given a reference field, when its editor shows, then "Can point at" offers Grapheme, Word, Sound, Syllable and
   Sentence, and ticking Sentence alone makes the field point at sentences only.
+- AC5. Given an app with a schema proposal, when the builder opens, then the "Proposed schema" note names it; when it
+  is opened and saved, then the save is an upload import and the note goes (Git Issue #119).
 
 ### S17. Schema versions (`src/features/apps/components/SchemaVersionsPage.tsx`, `versions/ActivationHistory.tsx`)
 
@@ -1011,6 +1017,10 @@ forms"), five cards in order:
   engine's settings are managed by editors; your upload adds a new version."
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
+- When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for
+  its app ("Open the proposal", to the app's schema builder, for admins only; the text is the same for every role), matched a revision ("Schema versions"), was not kept
+  because no schema app is linked to the engine, or was not used (an alert with the reason). Wording in
+  `uploadRules.ts` (`schemaOutcome`).
 
 - AC1. Given no ZIP chosen, when an upload button is pressed, then "Choose a ZIP" shows and nothing is sent.
 - AC2. Given a language pack without an icon, or with one over 2 MB, when uploading, then the matching message shows
@@ -1589,3 +1599,9 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-22 — Bernhard Cena — S20, S26 and S34 say what the next Publish ships since the API's Git Issue 121: Content versions marks each version with the manifests that pin it ("Pinned by …", every name in a tooltip also shown on keyboard focus) instead of the newest as going live, the upload's message says a new version ships only once a manifest pins it, and the Activity library's versions table marks no version "Next Publish" (Git Issue #148).
 - 2026-12-22 — Bernhard Cena — S20 says the badge names manifests as the API gives them, as the "can't be deleted" message does, so two manifests with one name read alike (Git Issue #148).
 - 2026-12-22 — Bernhard Cena — 3.2, S7, S9, S20, S26, S31, S33, 7.3 and 7.5 follow the small fixes of the test of `develop`: the sidebar's icons for UI text and Activity library, focus on the status filter after a language is deleted ("Add language" after the last), "Goes live" only on apps that are on, "N lang" counting languages, version and preview buttons that name their game, the slug's format checked before the reservation's question, Languages called a page, UI text's empty text by role, the Add string dialog becoming the edit dialog once saved (with focus on its text field when the save took it away), a confirmation without a description read once, and no page scrolling sideways (Git Issue #150).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game (Git Issue #119): S16 adds the "Proposed schema" note (open, save then dismiss, dismiss with its confirmation, failures) and AC5, and the upload page says what became of an engine ZIP's content-schema.json.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16's proposal note keeps and shows a newer upload's proposal when the one dismissed or saved was replaced, and says so.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): the upload page's schema note links to the builder for admins only, with the same text for every role.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14 shows every role a read-only note that a proposed schema waits for an admin, with the builder link for admins.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16 moves focus to the builder's heading after Dismiss takes the proposal note away.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).

@@ -310,3 +310,40 @@ describe("upload forms: the ZIP's requirements file (CLT-129)", () => {
     expect(engine.queryByText(/asset-requirements.json/)).toBeNull()
   })
 })
+
+describe("upload forms: the engine ZIP's schema file (Git Issue 119)", () => {
+  it('keeps a note that the schema was proposed, without the builder link for a non-admin, until the next upload', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const uploadEngine = jest.fn(
+      async (u: EngineUpload): Promise<PackageUploadResult> => ({
+        ...(await api.uploads.uploadEngine(u)),
+        schema: { outcome: 'proposed', appId: 'ftm' },
+      }),
+    )
+    renderRoute(<UploadPage />, { path: '/upload', role: 'user', api: { ...api, uploads: { ...api.uploads, uploadEngine } }, controls })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await engine.findByText(/kept as a proposed schema for its app/)).toBeInTheDocument()
+    // Only an admin can open the builder, so only an admin gets the link.
+    expect(engine.queryByRole('link', { name: 'Open the proposal' })).toBeNull()
+  })
+
+  it('says why a schema file was not used', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const uploadEngine = jest.fn(
+      async (u: EngineUpload): Promise<PackageUploadResult> => ({
+        ...(await api.uploads.uploadEngine(u)),
+        schema: { outcome: 'invalid', message: 'content-schema.json: is not JSON' },
+      }),
+    )
+    renderRoute(<UploadPage />, { path: '/upload', role: 'user', api: { ...api, uploads: { ...api.uploads, uploadEngine } }, controls })
+    const engine = await card('Upload engine game ZIP')
+    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
+    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
+    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
+    expect(await engine.findByRole('alert')).toHaveTextContent('content-schema.json was not used: content-schema.json: is not JSON')
+  })
+})
+

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.33 (Git Issue #150) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 · DEVSPEC v0.31 · UISPEC v0.25
+**Status:** v0.34 (Git Issue #119) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 · DEVSPEC v0.32 · UISPEC v0.26
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 125 | 1355 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 125 | 1373 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
-| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 323 |
+| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 328 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 353 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 358 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **267** | **2684** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 172 |
+| **Total** | | **267** | **2713** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 174 |
 
 Checks outside Jest:
 
@@ -473,7 +473,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 45 fixtures, among them `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 46 fixtures, among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -488,7 +488,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
-| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
+| `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 23, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148) |
@@ -496,9 +496,9 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 11, 13, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47) |
-| `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 22 | R-16, R-18 |
+| `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
-| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 6, 5 | R-22 to R-24 (R-22: the engine link) |
+| `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 22, 9, 5 | R-22 to R-24 (R-22: the engine link; R-23: the schema proposal, Git Issue #119) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
@@ -516,7 +516,7 @@ references, versions). They test the mock, not the API.
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (18), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14 |
 | `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
-| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
+| `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (17, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
 | `revisions.spec.ts` (28) | R-32 to R-34, R-55 (Git Issue #148: Publish ships the language manifests' games that ship, with the versions they pin as the live ones; a new upload only once a pin moves to it; a game switched off or with a problem not shipped; the preview by the same rule. Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
@@ -633,16 +633,16 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | File (`src/features/upload/`) | Blocks | Checks |
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 6 | Reserve engine and core slugs; a slug's format checked before the "permanent" question, engine and core (Git Issue #150) (R-16) |
-| `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148), Languages called a page (Git Issue #150) (R-18, R-26) |
+| `components/UploadCards.spec.tsx` | 21 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148), Languages called a page (Git Issue #150), the schema note (R-18, R-23, R-26) |
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
-| `model/uploadRules.spec.ts` | 12 | Upload rules; the API's slug rule, `slugProblem` (Git Issue #150; R-16); requirements note after an engine or book upload (R-26) |
+| `model/uploadRules.spec.ts` | 17 | Upload rules; the API's slug rule, `slugProblem` (Git Issue #150; R-16); requirements note after an engine or book upload (R-26); schema note after an engine upload (R-18, R-23) |
 
 ## 25. Feature `apps` (R-22, R-23, R-24) [auto]
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
-| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 13, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
-| Schema builder | `SchemaBuilderPage` 25, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
+| Pages | `AppListPage` 8, `AppFormPage` 14, `AppDetailPage` 16, `EngineLinkCard` 14, `SchemaViewer` 3 | App list with its engine, create and edit (name, URL), detail, the engine link: see, link, move, unlink, refusals, which app took the engine still said when the reload after it fails (R-22) |
+| Schema builder | `SchemaBuilderPage` 33, `builder/SchemaBuilder` 7, `builder/NodeEditor` 15, `builder/ImportDialog` 8, `builder/useSchemaCheck` 5 | Builder tree, every type (a reference's five kinds), definitions, live checks, versions and saving, JSON Schema import (R-23) |
 | Schema versions | `SchemaVersionsPage` 4, `SchemaVersionPage` 5, `versions/ActivationPanel` 6, `versions/ActivationHistory` 1 | Version list and view, activation blocked by missing content versions, history (R-23) |
 | Content | `ContentFormPage` 35, `ContentsTable` 21, `ValidationIssues` 3, `editor/DocumentForm` 16, `editor/CmsPickerWidget` 24, `editor/CmsRefField` 15, `editor/cmsOptions` 16, `editor/schemaTools` 15, `editor/templates` 3, `editor/formSettings` 2 | Gameplay documents, form and JSON tabs, CMS pickers for letters, words and recordings, strict references (syllables and sentences included) (R-24) |
 | Content versions | `versions/ContentVersionHistory` 6, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6 | Version for another schema version, flags, re-resolve (R-24) |
@@ -751,7 +751,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
-| R-23 | Schema builder, versions and activation specs (§25), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` |
+| R-23 | Schema builder, versions and activation specs (§25; the upload's proposal in `SchemaBuilderPage.spec.tsx`), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` and `schemas.spec.ts`; the upload's schema note in `uploadRules.spec.ts` |
 | R-24 | Content, editor and content-version specs (§25), `http/apps.spec.ts` |
 | R-25 | Not served |
 | R-26 | `RequirementVersionsPage.spec.tsx` (versions, rules, activation, change log), `RequirementsBuilderPage.spec.tsx` (saving, import, leaving), `http/requirements.spec.ts`, `requirements/model/requirements.spec.ts`, `uploadRules.spec.ts`, `UploadCards.spec.tsx` (link only); the dry run: `RequirementsBuilderPage.spec.tsx`. The list in force, read only: `ActivityLibraryPage.spec.tsx` |
@@ -873,3 +873,8 @@ of these checks has a matching R-id.
 - 2026-12-22 — Bernhard Cena — Sections 9, 15, 18, 19, 22, 23, 24, 31 and 32 for the small fixes of the test of `develop` (Git Issue #150): 22 blocks added (`SideNav.spec.tsx` 2, shared UI `layout` 1, `table` 1, `dialog` 1 and `confirm` 1, `LanguagesPage.spec.tsx` 2, `appRows.spec.ts` 1, `AssetDetail.spec.tsx` 1, `ItemLine.spec.tsx` 2, the new `inventory/components/PreviewThumb.spec.tsx` 1, `buildTree.spec.ts` 2, `ReserveCards.spec.tsx` 2, `uploadRules.spec.ts` 3, `UiTextPage.spec.tsx` 2), none removed, the version and preview buttons' names updated where specs find them, and the counts of section 15's shared UI total and `PreviewDialog.spec.tsx` corrected to the grep's 126 and 17 before this branch's additions.
 - 2026-12-22 — Bernhard Cena — Sections 18, 22 and 31 for the review's test fixes of the small fixes (Git Issue #150): 6 blocks added (`LanguageAppsTab.spec.tsx` 1, `LanguagesPage.spec.tsx` 1, `InventoryPage.spec.tsx` 2, `ui-text/model/uiText.spec.ts` 1, `UiTextPage.spec.tsx` 1), and `LanguageAppsTab.spec.tsx`'s count corrected to the grep's 57 (the section gave 55 where the file had 56 before this branch).
 - 2026-12-22 — Bernhard Cena — Section 7 gives the branch's full run on its final head: 267 suites, 6151 tests, all passing (Git Issue #150).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game (Git Issue #119): sections 13, 14, 24 and 25 count the new tests of the schema notice and the schema proposal (20 added, none removed: http uploads 2, http schemas 3, mock schemas 3, upload rules 5, upload cards 2, schema builder 5; one fixture added), and R-23's row names them.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): sections 13, 14 and 25 count the tests of dismissing by upload and of a replaced proposal (4 added: `schemaErrors.spec.ts` 1, mock `schemas.spec.ts` 1, `SchemaBuilderPage.spec.tsx` 2).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts the app page's proposal note tests (2 added to `AppDetailPage.spec.tsx`).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts an axe check of the builder's proposal note and one of the app page's (2 added), and the focus after Dismiss.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts the mock's rule that an unlinked or re-linked app has no proposal (1 added to mock `schemas.spec.ts`; the seeded link changed no count).

@@ -4,7 +4,7 @@ import { axe } from 'jest-axe'
 
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
-import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { APP_SEED_IDS, unlinkedSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
 import { AppDetailPage } from './AppDetailPage'
@@ -12,13 +12,13 @@ import { AppDetailPage } from './AppDetailPage'
 const FTM = APP_SEED_IDS.ftm
 
 /** The whole app page, so the card is checked where people see it. */
-function render(role: Role, mock = createMockApi({ signedInAs: role })) {
+function render(role: Role, mock = createMockApi({ signedInAs: role, seed: unlinkedSeed() })) {
   return renderRoute(<AppDetailPage />, { path: '/apps/:id', url: `/apps/${FTM}`, role, api: mock.api, controls: mock.controls })
 }
 const card = async () => within(await screen.findByRole('region', { name: 'Engine' }))
 
 async function linkedMock(role: Role, engineSlug = 'feed-the-monster') {
-  const mock = createMockApi({ signedInAs: 'admin' })
+  const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
   await mock.api.apps.update(FTM, { engineSlug })
   mock.controls.signInAs(role)
   return mock
@@ -50,7 +50,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   afterEach(() => jest.restoreAllMocks())
 
   it('links an unlinked app without asking, toasts and shows the link (scenario 1)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const { container } = render('admin', mock)
     const select = await picker()
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -76,7 +76,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('lists an engine another app holds with that app\'s name, and it cannot be picked (scenario 2)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
     await mock.api.apps.update(other.id, { engineSlug: 'sight-words' })
     render('admin', mock)
@@ -85,7 +85,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('says which app took the engine meanwhile, with a link to it, and reloads the picker (scenario 3)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
     render('admin', mock)
     const select = await picker()
@@ -104,7 +104,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('keeps saying which app took the engine when reloading the picker then fails', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const other = await mock.api.apps.create({ name: 'Other game', url: 'https://other.example.org/' })
     render('admin', mock)
     const select = await picker()
@@ -119,7 +119,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('shows any other refusal as the server\'s message, changing nothing (scenario 4)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     jest.spyOn(mock.api.apps, 'update').mockRejectedValueOnce(new ApiError('Unknown engine "story-reader"', 400, { code: 'VALIDATION_ERROR' }))
     render('admin', mock)
     await userEvent.selectOptions(await picker(), 'story-reader')
@@ -132,7 +132,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('says when the engines cannot be loaded, with a retry, and still shows the link (scenario 5)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     jest.spyOn(mock.api.content, 'engines').mockRejectedValueOnce(new ApiError('Server down', 500))
     render('admin', mock)
     const engine = await card()
@@ -143,7 +143,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('says "Saving…", locks the picker and sends one request however often Save is pressed (edge case)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     const update = mock.api.apps.update.bind(mock.api.apps)
     let release: () => void = () => undefined
     const gate = new Promise<void>((resolve) => {
@@ -167,7 +167,7 @@ describe('EngineLinkCard, linking (spec 053, US2)', () => {
   })
 
   it('says there is nothing to link to while no engine is uploaded', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     jest.spyOn(mock.api.content, 'engines').mockResolvedValue([])
     render('admin', mock)
     expect(await (await card()).findByText('No engine has been uploaded yet, so there is nothing to link.')).toBeInTheDocument()

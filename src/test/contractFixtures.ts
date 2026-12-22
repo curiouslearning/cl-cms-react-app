@@ -285,6 +285,19 @@ export const checkResultJson = {
   versionSuggestion: versionSuggestionJson,
 }
 
+/** Git Issue 119: `GET /api/apps/{id}/schema/proposal`, the schema an engine upload proposed. */
+export const schemaProposalJson = {
+  ...checkResultJson,
+  definition: definitionJson,
+  source: 'import-upload',
+  sourceUrl: null,
+  appId: appSummaryJson.id,
+  contentItemId: '6f1c2a3b-0000-4000-8000-000000000301',
+  engineSlug: 'feed-the-monster',
+  uploadedBy: 'editor@curiouslearning.org',
+  createdAt: T,
+}
+
 export const contentSummaryJson = {
   id: '6f1c2a3b-0000-4000-8000-000000000601',
   appId: appSummaryJson.id,

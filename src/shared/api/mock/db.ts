@@ -23,6 +23,7 @@ import type {
   RevisionWarning,
   RunningRevision,
   SchemaActivation,
+  SchemaProposal,
   SchemaSource,
   SessionUser,
   VersionSuggestion,
@@ -195,6 +196,9 @@ export interface SchemaVersionRecord {
 /** One activation of a schema version (spec 013, contract v5 §8.1a). */
 export type SchemaActivationRecord = SchemaActivation
 
+/** Git Issue 119: one app's proposal as the API stores it: the import's definition and warnings, and the upload. */
+export type SchemaProposalRecord = Pick<SchemaProposal, 'appId' | 'contentItemId' | 'engineSlug' | 'uploadedBy' | 'createdAt' | 'definition' | 'warnings'>
+
 /** One of an app's contents (spec 008). */
 export interface AppContentRecord {
   readonly id: string
@@ -340,6 +344,8 @@ export interface MockDb {
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   schemaActivations: SchemaActivationRecord[]
+  /** Git Issue 119: at most one per app; the mock opens no ZIP, so only the seed makes one. */
+  schemaProposals: SchemaProposalRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
   /** Spec 021: the v2 publish's revisions. */

@@ -345,7 +345,7 @@ describe('mock API: slugs and uploads', () => {
     await expect(api.uploads.uploadEngine({ engineSlug: 'number-hop', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
       'required on the first upload',
     )
-    const { item, requirements } = await api.uploads.uploadEngine({
+    const { item, requirements, schema } = await api.uploads.uploadEngine({
       engineSlug: 'number-hop',
       file: zip(4096),
       versionNotes: ' first ',
@@ -354,6 +354,8 @@ describe('mock API: slugs and uploads', () => {
     expect(item).toMatchObject({ kind: 'engine', version: 1, size: 4096, versionNotes: 'first' })
     // The mock doesn't open ZIPs (CLT-129).
     expect(requirements).toEqual({ outcome: 'none' })
+    // Nor a schema file (Git Issue 119).
+    expect(schema).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
   })
 
@@ -369,8 +371,10 @@ describe('mock API: slugs and uploads', () => {
 
   it('uploads core content and language packs with the server rules', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
-    const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
+    const { item: core, schema } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
+    // Only engine uploads read a schema file (Git Issue 119).
+    expect(schema).toBeNull()
 
     const base = { versionNotes: '', file: zip(), icon: new File(['png'], 'icon.png', { type: 'image/png' }) }
     await expect(api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'en', bookSlug: null })).rejects.toThrow(
