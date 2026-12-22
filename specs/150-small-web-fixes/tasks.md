@@ -73,3 +73,8 @@ its own task and commit.
 - [X] T013 Fix T003's tests (review F2, LOW): no test read a core's "core · <n> lang" line (`InventoryTree.tsx`), only
   `CoreNode.countLabel` in `buildTree.spec.ts`. `InventoryPage.spec.tsx` uploads a second English pack for The Fox and
   checks its line says "core · 2 lang" (it fails with the version count put back). TESTSPEC 22 and its fragment.
+
+- [X] T014 Fix T007's tests (review F3, LOW): the empty texts by role (`noUiText`, `noEnglishUiText`) were proved only in
+  the page spec, and an editor's "Choose English and import … first" was asserted nowhere. `model/uiText.spec.ts`
+  gives all four texts; the page spec keeps the wiring (a contributor's texts on the Strings and Audit tabs, an
+  editor's on English). TESTSPEC 31 and its fragment.

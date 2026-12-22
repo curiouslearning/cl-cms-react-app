@@ -681,7 +681,7 @@ Removed by spec 044 with the feature (42 blocks). The new `manifests` feature of
 | File (`src/features/ui-text/`) | Blocks | Checks |
 |---|---|---|
 | `components/UiTextPage.spec.tsx` | 17 | The English list with spaces shown, the import preview and import, adding (the dialog then the string's edit dialog; Git Issue #150), editing and deleting strings and translations, placeholders, recordings, the states and their filter, approving, the audit and its counts, the download, contributors reading only, a contributor's empty texts saying an editor imports the file and an editor's keeping the import (Git Issue #150), axe on each state (R-47 to R-49, R-02, R-46) |
-| `model/uiText.spec.ts` | 9 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one (R-47, R-48) |
+| `model/uiText.spec.ts` | 10 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one, the empty texts for an editor and a contributor (Git Issue #150) (R-47, R-48) |
 
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts`, `SideNav.spec.tsx` and `TopBar.spec.tsx` (no language picker on it).

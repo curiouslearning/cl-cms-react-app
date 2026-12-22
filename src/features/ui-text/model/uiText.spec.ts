@@ -1,6 +1,20 @@
 import type { UiText, UiTextState } from '@/shared/api'
 
-import { count, parseStrings, placeholdersOf, readText, ROW_STATES, rowsOf, rowState, showOf, SOURCE_LANGUAGE, STATE_LABEL, STATE_TONE } from './uiText'
+import {
+  count,
+  noEnglishUiText,
+  noUiText,
+  parseStrings,
+  placeholdersOf,
+  readText,
+  ROW_STATES,
+  rowsOf,
+  rowState,
+  showOf,
+  SOURCE_LANGUAGE,
+  STATE_LABEL,
+  STATE_TONE,
+} from './uiText'
 
 const T = '2026-12-10T00:00:00.000Z'
 const text = (languageCode: string, uiKey: string, value: string, state: UiTextState | null = null): UiText => ({
@@ -16,6 +30,15 @@ const text = (languageCode: string, uiKey: string, value: string, state: UiTextS
   hasAudio: false,
   createdAt: T,
   updatedAt: T,
+})
+
+describe('the empty texts by role (Git Issue 150, US7.2, review)', () => {
+  it('tells an editor to import the English file, and a contributor that an editor imports it', () => {
+    expect(noUiText(true)).toBe('No UI text yet. Import the parent app’s English file (en.json) to add its strings.')
+    expect(noUiText(false)).toBe('No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.')
+    expect(noEnglishUiText(true)).toBe('No English UI text yet. Choose English and import the parent app’s English file first.')
+    expect(noEnglishUiText(false)).toBe('No English UI text yet. An editor imports the parent app’s English file first.')
+  })
 })
 
 describe('UI text rules (Git Issue #43)', () => {
