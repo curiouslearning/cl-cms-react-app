@@ -306,7 +306,7 @@ const versionSummaryFields = {
   contentId: string,
   schemaRevision: integer,
   schemaVersion: string,
-  source: knownOr(['editor', 're-resolve', 'adopted', 'accepted'], 'editor'),
+  source: knownOr(['editor', 're-resolve', 'adopted', 'accepted', 'generated'], 'editor'),
   basedOnVersionId: nullable(string),
   createdAt: string,
   createdBy: string,

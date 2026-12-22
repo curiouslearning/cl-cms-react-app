@@ -24,7 +24,7 @@ pass on the task's tree.
 
 ## Phase 1: Foundational (client and mock)
 
-- [ ] T001 Decode the result: `LanguageVersionResult`, `MissingReference`, the `generated` source; the contract
+- [X] T001 Decode the result: `LanguageVersionResult`, `MissingReference`, the `generated` source; the contract
   snapshot refreshed from the API branch; fixtures `languageVersionResultJson` and `languageVersionCreatedJson`.
   Tests: `http/dto.spec.ts`, `contractFixtures.spec.ts`.
 - [ ] T002 [US1] [US2] The call over HTTP and in the mock (one commit, as `AppContentsApi` gains it): the POST and its

@@ -271,6 +271,15 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.appContent, { ...fx.appContentJson, version: { ...fx.contentVersionSummaryJson, draftStatus: 'maybe' } })).toThrow('$.version.draftStatus')
   })
 
+  it('reads a language version: what is missing, and the stored draft with its generated source (Git Issue 55)', () => {
+    const missing = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(missing).toEqual(fx.languageVersionResultJson)
+    const created = decode(dto.languageVersionResult, fx.languageVersionCreatedJson)
+    expect(created.content).toMatchObject({ proposed: true, version: { source: 'generated', draftStatus: 'pending' } })
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missing: [{ ...fx.languageVersionResultJson.missing[0], type: 'phoneme' }] })).toThrow('$.missing[0].type')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
+  })
+
   it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
     expect(fx.appJson).not.toHaveProperty('schemaProblems')
     expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })

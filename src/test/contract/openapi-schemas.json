@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 833f421b",
+  "source": "cl-cms-express-api docs/openapi.yaml at 66ed0330",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -466,9 +466,10 @@
             "editor",
             "re-resolve",
             "adopted",
-            "accepted"
+            "accepted",
+            "generated"
           ],
-          "description": "`accepted`: stored from an accepted draft (`basedOnVersionId` = the draft)."
+          "description": "`accepted`: stored from an accepted draft (`basedOnVersionId` = the draft). `generated`: a draft filled from another language's document (#55)."
         },
         "basedOnVersionId": {
           "type": [
@@ -601,6 +602,142 @@
             "missing",
             "wrong-language",
             "snapshot-stale"
+          ]
+        }
+      }
+    },
+    "LanguageVersionResult": {
+      "type": "object",
+      "description": "#55: what a language version filled and what it could not, and the stored draft.",
+      "required": [
+        "sourceContentId",
+        "sourceVersionId",
+        "langCode",
+        "name",
+        "schemaRevision",
+        "schemaVersion",
+        "references",
+        "filled",
+        "missing",
+        "missingByType",
+        "ready",
+        "dryRun",
+        "content"
+      ],
+      "properties": {
+        "sourceContentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sourceVersionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The source's live version that was copied."
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "The target document's name."
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "references": {
+          "type": "integer",
+          "description": "References in the document."
+        },
+        "filled": {
+          "type": "integer",
+          "description": "References filled (matched or chosen)."
+        },
+        "missing": {
+          "type": "array",
+          "description": "In document order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The source item's text (a sound: its letter and phoneme); null when the source library no longer has it."
+              }
+            }
+          }
+        },
+        "missingByType": {
+          "type": "object",
+          "required": [
+            "grapheme",
+            "word",
+            "sound",
+            "syllable",
+            "sentence"
+          ],
+          "properties": {
+            "grapheme": {
+              "type": "integer"
+            },
+            "word": {
+              "type": "integer"
+            },
+            "sound": {
+              "type": "integer"
+            },
+            "syllable": {
+              "type": "integer"
+            },
+            "sentence": {
+              "type": "integer"
+            }
+          }
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "Nothing is missing."
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "content": {
+          "description": "The target document showing its new pending draft; null when nothing was stored.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AppContent"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }

@@ -776,8 +776,8 @@ export interface DraftContentVersion {
   readonly createdBy: string
 }
 
-/** `accepted`: stored from a draft an editor accepted (Git Issue 120). */
-export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted'
+/** `accepted`: stored from a draft an editor accepted (Git Issue 120). `generated`: a draft filled from another language's document (Git Issue 55). */
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted' | 'generated'
 
 /** A draft's status (Git Issue 120): pending until accepted or discarded; superseded by a newer draft. */
 export const DRAFT_STATUSES = ['pending', 'accepted', 'discarded', 'superseded'] as const
@@ -834,6 +834,45 @@ export interface AppContent extends ContentSummary {
   readonly version: ContentVersionSummary | null
   readonly resolvedAt: string | null
   readonly outdatedReferences: readonly OutdatedReference[]
+}
+
+/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision and a dry run. */
+export interface LanguageVersionInput {
+  readonly langCode: string
+  /** Default: the source's name. The draft goes on the target language's document of that name, else a proposed one. */
+  readonly name?: string
+  /** The revision whose live version is copied; default the active one. */
+  readonly schemaRevision?: number
+  /** Store nothing, only answer what would be filled. */
+  readonly dryRun?: boolean
+}
+
+/** A reference the target library could not fill (Git Issue 55). */
+export interface MissingReference {
+  /** JSON pointer of the reference in the document. */
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  /** The source item's text (a sound: its letter and phoneme); `null` when the source library no longer has it. */
+  readonly label: string | null
+}
+
+/** What a language version filled and what it could not (Git Issue 55); `content` is the stored draft, if any. */
+export interface LanguageVersionResult {
+  readonly sourceContentId: string
+  readonly sourceVersionId: string
+  readonly langCode: string
+  readonly name: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly references: number
+  readonly filled: number
+  readonly missing: readonly MissingReference[]
+  readonly missingByType: Readonly<Record<ReferenceKind, number>>
+  readonly ready: boolean
+  readonly dryRun: boolean
+  /** The target document showing its new pending draft; `null` when nothing was stored. */
+  readonly content: AppContent | null
 }
 
 export interface ContentInput {

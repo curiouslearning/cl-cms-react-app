@@ -8,6 +8,7 @@ import {
   LANGUAGE_SCRIPTS,
   LANGUAGE_STATUSES,
   ORIENTATIONS,
+  REFERENCE_KINDS,
   ROLES,
   type AllowedUser,
   type UserStatus,
@@ -24,6 +25,7 @@ import {
   type ItemKind,
   type Language,
   type LanguageCounts,
+  type LanguageVersionResult,
   type LanguageWithCounts,
   type McpToken,
   type Phoneme,
@@ -395,4 +397,21 @@ export const appContent: Decoder<AppContent> = object({
   version: nullable(contentVersionSummary),
   resolvedAt: nullable(string),
   outdatedReferences: array(outdatedReference),
+})
+
+/** Git Issue 55: a language version's result, its missing references and the stored draft. */
+export const languageVersionResult: Decoder<LanguageVersionResult> = object({
+  sourceContentId: string,
+  sourceVersionId: string,
+  langCode: string,
+  name: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  references: integer,
+  filled: integer,
+  missing: array(object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, label: nullable(string) })),
+  missingByType: object({ grapheme: integer, word: integer, sound: integer, syllable: integer, sentence: integer }),
+  ready: boolean,
+  dryRun: boolean,
+  content: nullable(appContent),
 })

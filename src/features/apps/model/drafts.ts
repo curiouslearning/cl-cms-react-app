@@ -10,6 +10,7 @@ const SOURCES: Readonly<Record<ContentVersionSource, string>> = {
   're-resolve': 're-resolved',
   adopted: 'adopted from the stored document',
   accepted: 'accepted from a draft',
+  generated: 'generated from the library',
 }
 
 /** How a version was made. */

@@ -398,6 +398,43 @@ export const appContentJson = {
   outdatedReferences: [],
 }
 
+/** A language version that could not be filled (Git Issue 55): what the target library lacks; nothing stored. */
+export const languageVersionResultJson = {
+  sourceContentId: contentSummaryJson.id,
+  sourceVersionId: contentVersionSummaryJson.id,
+  langCode: 'sw',
+  name: contentSummaryJson.name,
+  schemaRevision: 1,
+  schemaVersion: '1.0.0',
+  references: 3,
+  filled: 2,
+  missing: [{ path: '/Levels/0/Letter', type: 'grapheme', sourceId: '6f1c2a3b-0000-4000-8000-000000000905', label: 'c' }],
+  missingByType: { grapheme: 1, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  ready: false,
+  dryRun: false,
+  content: null,
+}
+
+/** A language version stored as a pending draft of a new proposed document (Git Issue 55). */
+export const languageVersionCreatedJson = {
+  ...languageVersionResultJson,
+  filled: 3,
+  missing: [],
+  missingByType: { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  ready: true,
+  content: {
+    ...appContentJson,
+    id: '6f1c2a3b-0000-4000-8000-000000000906',
+    langCode: 'sw',
+    schemaRevision: null,
+    versions: [],
+    publicStatus: 'missing-version',
+    proposed: true,
+    drafts: [{ ...draftContentVersionJson, id: '6f1c2a3b-0000-4000-8000-000000000907' }],
+    version: { ...contentVersionSummaryJson, id: '6f1c2a3b-0000-4000-8000-000000000907', contentId: '6f1c2a3b-0000-4000-8000-000000000906', source: 'generated', live: false, served: false, draftStatus: 'pending' },
+  },
+}
+
 /** A content whose sentence reference changed since it was resolved (Git Issue 114: the new kinds in outdated references). */
 export const outdatedSentenceContentJson = {
   ...appContentJson,

@@ -25,5 +25,7 @@ describe('drafts in words (Git Issue 120)', () => {
     expect(sourceWords('re-resolve')).toBe('re-resolved')
     expect(sourceWords('adopted')).toBe('adopted from the stored document')
     expect(sourceWords('accepted')).toBe('accepted from a draft')
+    // Git Issue 55: a draft filled from another language's document.
+    expect(sourceWords('generated')).toBe('generated from the library')
   })
 })
