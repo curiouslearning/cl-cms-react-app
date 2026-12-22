@@ -50,4 +50,4 @@ pass on the task's tree.
 - [X] T008 DEVSPEC: the client's call and the mock's rules; fragment `55-devspec.md`.
 - [X] T009 PRD: R-57 delivered by the web app; fragment `55-prd.md`.
 - [X] T010 TESTSPEC: the new and changed specs; fragment `55-testspec.md`.
-- [ ] T011 `CHANGELOG.md` and `test-plan.md`.
+- [X] T011 `CHANGELOG.md` and `test-plan.md`.
