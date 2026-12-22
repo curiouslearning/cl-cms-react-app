@@ -508,7 +508,8 @@ accepted", the file to look at (an image named "Picture waiting for review: <tex
 "Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…") and
 "Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
 and cannot be accepted afterwards.", destructive "Discard draft"); toasts "Draft accepted: it is now the file the apps
-get" and "Draft discarded", then the panel reloads. Contributors see "An editor accepts or discards it." A 409 or 404
+get" and "Draft discarded", then the panel reloads with focus on its heading (the item's text), as the section and
+its buttons are gone. Contributors see "An editor accepts or discards it." A 409 or 404
 shows "This draft is no longer waiting for review: someone reviewed it, or a newer one replaced it." with "Reload".
 The state is said in words and a border, never by colour alone; long emails wrap.
 

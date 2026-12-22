@@ -44,6 +44,8 @@ describe('AssetDetail: media drafts (Git Issue 83)', () => {
     expect(await screen.findByText('Draft accepted: it is now the file the apps get')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Waiting for review' })).not.toBeInTheDocument())
     expect(within(screen.getByRole('region', { name: 'Audio' })).queryByText('No audio yet')).not.toBeInTheDocument()
+    // The section and its buttons are gone, so focus goes to the panel's heading instead of the page.
+    expect(screen.getByRole('heading', { name: 'map' })).toHaveFocus()
   })
 
   it('discards: the draft goes and the recording stays as it was', async () => {
@@ -53,6 +55,7 @@ describe('AssetDetail: media drafts (Git Issue 83)', () => {
     expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Waiting for review' })).not.toBeInTheDocument())
     expect(within(screen.getByRole('region', { name: 'Audio' })).getByText('No audio yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'map' })).toHaveFocus()
   })
 
   it('shows a contributor the draft without Accept or Discard', async () => {

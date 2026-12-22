@@ -106,6 +106,8 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
         asset={asset}
         editable={editable}
         onReviewed={() => {
+          // The section (and the button that had focus) goes once the draft is reviewed: focus the panel's heading.
+          heading.current?.focus()
           reload()
           onChanged?.()
         }}

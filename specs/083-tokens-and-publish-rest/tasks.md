@@ -44,3 +44,9 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 - [X] T004 UISPEC (S10's draft section; S26 for editors) and its fragment.
 - [X] T005 DEVSPEC (client, mock) and its fragment.
 - [X] T006 PRD (R-57, R-18 for the web) and TESTSPEC rows, their fragments; CHANGELOG; `test-plan.md`.
+
+## Phase 5: Review (CHANGES REQUESTED) and the restated upload decision
+
+- [X] T007 (E) After Accept or Discard, focus moves to the panel's heading (the section and its buttons are gone);
+  UISPEC S10. The TESTSPEC per-file counts of `http/library.spec.ts`, `http/libraryDto.spec.ts` and mock
+  `library.spec.ts` follow the tests this change added. Tests: `AssetMediaDrafts.spec.tsx`.
