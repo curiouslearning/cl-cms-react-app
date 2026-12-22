@@ -83,4 +83,4 @@ Each: its tests first and seen failing, then the code, one commit.
 - [X] T023 [FR-013] The default name with the target language's name in place of the source's.
 - [X] T024 UISPEC; fragment `55-uispec.md`.
 - [X] T025 DEVSPEC; fragment `55-devspec.md`.
-- [ ] T026 TESTSPEC and `test-plan.md`; fragment `55-testspec.md`.
+- [X] T026 TESTSPEC and `test-plan.md`; fragment `55-testspec.md`.

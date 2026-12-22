@@ -67,6 +67,7 @@ Each rule is tested once, at the lowest layer that can prove it (TESTSPEC sectio
 - [X] Mock, user, "FTM references preview" → "English – ready for 3.0.0" at revision 2: Haitian Creole lists the letter c (18) and its sound (4) as missing, 61 of 83 found; Hindi finds 83 of 83, "Create draft" opens the draft with "Draft, not live" and the toast.
 - [X] 360 px: the section fits its card (its width equals its content's); the page's own width is unchanged by the section (measured with the section hidden).
 - [X] 1024 px: no sideways scroll (document width 1024).
+- [X] Browser check (coordinator, mock mode): Haitian Creole 61 of 83 with the missing letter c; Hindi 83 of 83, the draft created and opened read only with "Accept draft"/"Discard draft" and its author line; "This replaces the draft waiting for review" on a second run; no sideways scroll at 1024 px; at 360 px the page's existing 482 px overflow comes from the form, not this section. Fixed after it (T021 to T023, in tests): one row per distinct item ("c, in 18 places"; Haitian Creole 10 pairings in 61 places, Hindi 12 in 83), the created draft's title focused, the name "Hindi – ready for 3.0.0".
 - [X] Review (in tests, the mock as above): "Pairings to check (61)" for Haitian Creole; a second Swahili "c" makes the letter and its sound need a choice, with no "Create draft"; a second create warns "This replaces the draft waiting for review, generated from another language’s version by <email>." and the created draft shows "Pairings in this draft".
 
 ## 6. Results
@@ -82,6 +83,7 @@ From CI's `verify` on the pull request.
 ## 7. Known Gaps & Risks
 
 - The design canvas was not reachable (organisation sign-in): the section's placement, title and words may change.
+- The default name changes which target document a version finds: "Hindi – ready for 3.0.0" in Hindi, not the source's name; an editor who wants the source's name types it.
 - No picker for choices per missing item or per reference that needs a choice; no "create anyway" for a partial version.
 - The pairings shown on the created draft come from the create's answer (navigation state): the draft opened later does not show them, as the API stores none.
 
