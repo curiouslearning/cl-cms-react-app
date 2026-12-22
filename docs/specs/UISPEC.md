@@ -108,8 +108,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | (none: Home stands above the groups with no label) | Home | `/` | Home | all roles |
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
-| Language library | UI text | `/ui-text` | none (a blank space) | all roles |
-| Games | Activity library | `/activity-library` | none (a blank space) | all roles |
+| Language library | UI text | `/ui-text` | Text fields | all roles |
+| Games | Activity library | `/activity-library` | Extension (a puzzle piece) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
@@ -352,15 +352,16 @@ activity."
   it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast.
-- **Focus:** after a change, if the row left the filtered list, focus moves to the filter group; otherwise, if focus
-  was lost, to the row's "Edit" link.
+- **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
+  the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
+  otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
 
 **Acceptance criteria**
 
 - AC1. Given languages of several statuses, when a status chip is pressed, then only that status's rows show and the
   chip is the only pressed one.
-- AC2. Given an editor and a language with no games, when they press "Delete" and confirm, then the row is gone and
-  the toast says it was deleted; cancelling keeps it.
+- AC2. Given an editor and a language with no games, when they press "Delete" and confirm, then the row is gone, the
+  toast says it was deleted and focus is on the status filter; cancelling keeps it.
 - AC3. Given a language with games, when an editor looks at its row, then "Delete" is disabled and its tooltip says
   why.
 - AC4. Given a contributor, when the page opens, then there is no "Add language" button and no actions column, and the
@@ -430,7 +431,8 @@ manifest, version <n>, <Development|QA|Production>." with "Open in Manifests" (`
 
 **App row** (an `li` named by the title): drag handle (editors, tooltip "Drag to reorder"), icon or placeholder,
 title, "Default title" or "Edited title (default: <title>)", a state chip ("Visible" green, "Off" grey, "Not
-published" amber, "Removed" grey), a line "Engine <slug> · Book <slug> · Goes live: <packs>", and a red list named
+published" amber, "Removed" grey), a line "Engine <slug> · Book <slug> · Goes live: <packs>" ("Goes live" only on an
+app that is on, published or not: an app that is off or removed doesn't go live; Git Issue #150), and a red list named
 "Problems of <title>" (wording in `src/features/languages/model/problemText.ts`, for example "Missing game runtime:
 upload the <engine> engine ZIP", "Missing book: upload the "<book>" book ZIP", "Missing icon: upload language pack
 v<n> again with an icon").
@@ -556,8 +558,8 @@ access to UI text." Tabs named "UI text sections": "Strings" and "Audit".
 | Languages loading / failed / none | Header and picker, then what the Library page shows in that state (S10) |
 | Loading | "Loading…" |
 | Failed | "Couldn't load the UI text: <message>" with "Try again" |
-| No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings." |
-| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings."; a contributor, who has no Import button, reads "No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings." (Git Issue #150) |
+| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. An editor imports the parent app’s English file first." |
 | English | "<n> strings"; table "Key" (mono), "English", "Recording" ("Recorded" or "None"); editors' "Edit" per row |
 | Another language | "<x> of <n> strings translated"; filter "Show" with toggles "All (<n>)", "Missing (<n>)", "Draft (<n>)", "Out of date (<n>)", "Approved (<n>)"; table "Key", "English", "<Language>" (or "Not translated"), "State" (a chip with the word), "Recording"; editors' "Translate" or "Edit" per row |
 | Filter with nothing in it | "No <state> strings in <Language>." |
@@ -569,7 +571,7 @@ Texts are shown exactly, spaces at their ends kept, each marked with its languag
 | State | Visible |
 |---|---|
 | Loading / failed | "Loading…" / "Couldn't load the audit: <message>" with "Try again" |
-| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. An editor imports the parent app’s English file first." |
 | No language to translate into | "No languages to translate into yet." |
 | Populated | "<n> English strings. A language’s file for the app uses its approved, up-to-date translations and the English for the rest."; table "Language" (name and code), "Missing", "Draft", "Out of date", "Approved". Counts above 0, except Approved, are buttons named "Show the <n> <state> strings in <Language>" that open that language's strings in that state |
 
@@ -598,7 +600,8 @@ strings", "<a> new, <c> changed, <u> unchanged" (plus "; <k> in the CMS but not 
 
 ### S33. A string or translation (`src/features/ui-text/components/UiTextDialog.tsx`)
 
-Title "Add an English string", "Edit the English string", "Translate into <Language>" or "Edit the <Language>
+Title "Add an English string" (until it is saved: then the dialog is the string's edit dialog, "Edit the English
+string", with the key as text; Git Issue #150), "Edit the English string", "Translate into <Language>" or "Edit the <Language>
 translation". Description "As the app shows it: spaces at the start or end are kept." (English) or "Spaces at the
 start or end are kept, as in the English." Shows "Key: <key>" and, for a translation, the English. Fields: "Key" (when
 adding; hint "The app’s key, like common.tryAgain.") and the text, labelled "English" or the language. Buttons "Add",
@@ -866,10 +869,10 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 |---|---|
 | Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
-| Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>", controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang"; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
+| Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>" ("<n> core", or "<n> lang" with each language counted once, however many versions it has; Git Issue #150), controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang", languages counted the same way; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
 | Version line | Label, "v<n>", size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
-| Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n>") that opens S21 |
-| Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit" |
+| Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n> of <game>") that opens S21 |
+| Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit", named "Delete this version, <label> v<n> of <game>", "Add version notes for …" and "Edit version notes for …" |
 | Contributor | Badges with the orientation value and "Can be played offline" or "Online only"; no version actions |
 
 - Notes dialog (`NotesDialog.tsx`): title "Version notes", field "Notes" (placeholder "What changed in this version?");
@@ -887,6 +890,9 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
   present.
 - The badge names manifests as the API gives them, as the "can't be deleted" message does: two manifests with one
   name (names are not unique) read alike, "Pinned by English, Pilot and Pilot" (Git Issue #148).
+- `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
+  engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
+  share a name (Git Issue #150).
 - There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
 
 **Acceptance criteria**
@@ -984,8 +990,12 @@ forms"), five cards in order:
 | "Create core slug" | "Initialized core-level engine" select, "New core slug"; "Create core slug" |
 | "Upload engine game ZIP" | "Reserved engine slug" (options "<slug> — core required" / "— no core"), "Title (required on first upload)" (placeholder "Feed The Monster"), "URL template (required on first upload)", "Has core level?" ("No (engine + lang)" / "Yes (engine + core + lang)"), "Orientation" ("Portrait", "Landscape", "Auto (rotates with device)"), "Version notes (optional)", the ZIP; "Upload engine" |
 | "Upload core content ZIP (engines with a core level)" | "Initialized core-level engine", "Reserved core slug", "Core title" (placeholder "The Fox"), notes, the ZIP; "Upload core content" |
-| "Upload language pack (ZIP + app icon)" | "Initialized engine", "Language" (pickable languages only; a link to the "Languages tab"), "Reserved core slug (required for core-level engines)", notes, "App icon (PNG)"; "Upload language pack" |
+| "Upload language pack (ZIP + app icon)" | "Initialized engine", "Language" (pickable languages only; "Languages are managed on the Languages page — add a language there before uploading content for it.", linking "Languages page"), "Reserved core slug (required for core-level engines)", notes, "App icon (PNG)"; "Upload language pack" |
 
+- Before asking, the slug is checked against the API's rule (trimmed: lowercase letters, digits and hyphens, a letter
+  or digit first, at most 64 characters); one that breaks it gets the error toast "An engine slug uses lowercase
+  letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters." ("A core slug …"), no
+  question and nothing sent (Git Issue #150).
 - Reserve asks "Reserve engine slug "<slug>"?" or "Reserve core slug "<engine>/<slug>"?" with "This identity is
   permanent. It can never be renamed, deleted, or reused." and "Reserve". Toasts "Engine slug reserved", "Core slug
   reserved". A reserved slug is preselected in the matching upload card.
@@ -995,7 +1005,7 @@ forms"), five cards in order:
   or add the game, on Manifests." (Git Issue #148: an upload changes no manifest; one sentence names both routes, as
   the answer doesn't say whether the game is in the manifest).
 - Client checks (error toasts, nothing sent): "Choose a ZIP", "Pick a reserved engine", "Enter an engine slug", "Pick
-  an engine and enter a core slug", "Pick a language (add new ones in the Languages tab)", "Choose an app icon (PNG).
+  an engine and enter a core slug", "Pick a language (add new ones on the Languages page)", "Choose an app icon (PNG).
   Every new version needs one.", "The app icon must be 2 MB or smaller."
 - For a contributor uploading to an engine that already has settings, the settings fields are disabled with "This
   engine's settings are managed by editors; your upload adds a new version."
@@ -1371,7 +1381,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
 ### 7.3 Confirmations
 
 - Every destructive or irreversible action asks first through the shared alert dialog
-  (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description, "Cancel" (focused first, so Enter never
+  (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description when it has one (without one the title is all it
+  says, and a screen reader reads it once; Git Issue #150), "Cancel" (focused first, so Enter never
   confirms by accident) and a confirm button (red when destructive). Escape cancels; a click outside does nothing;
   focus returns to the control that asked.
 - Moving a manifest's pin (S37) asks through the same dialog, not red; removing a game from a manifest and deleting a
@@ -1424,7 +1435,10 @@ upload-only tokens. They can reserve slugs and upload on S26.
   clicks. The "Can be played offline" switch is the exception: it uses `disabled` while busy.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
   be closed.
-- After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
+- No page scrolls sideways at a 1,024 px window: text for screen readers only is 1 px and clipped, and stays inside a
+  table that scrolls sideways (Git Issue #150).
+- After a change removes the focused control, focus moves to the nearest sensible element (S7 filter, "Add language"
+  when no language is left, or Edit link, S9
   the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the row's
   action button after a deactivation or a reactivation, as the row stays, once and only if focus has not moved elsewhere). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
