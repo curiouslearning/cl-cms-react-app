@@ -78,6 +78,9 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
   (MUI `Tooltip`) and has the full sentence as its description, once, as `LocalTime` does (`pinnedByBadge` says
   whether every name is in the text: `allNamed`). Tests: `InventoryPage.spec.tsx` (the tooltip on hover and focus,
   the description), `model/pinnedBy.spec.ts`. UISPEC S20, DEVSPEC 17, TESTSPEC 22 and their fragments.
+- [X] T013 Fix T003's tests (review F2, LOW): US2.4 was checked only on a version that was both the newest and pinned.
+  `InventoryPage.spec.tsx` deletes the newest of two Zulu packs no manifest pins and checks the one left gains no
+  badge. TESTSPEC 22 and its fragment.
 
 ## Phase 6: Results
 

@@ -248,6 +248,22 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     await waitFor(async () => expect((await ftmLines()).filter((l) => l.startsWith('Engine runtime'))).toEqual([PINNED_V2]))
   })
 
+  it('marks nothing on the version left when the newest is deleted and no manifest pins the other (Git Issue 148, US2.4, review)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    // Zulu's manifest lists no game, so its two Feed The Monster packs are pinned by nothing.
+    const pack = { engineSlug: 'feed-the-monster', langCode: 'zu', bookSlug: null, versionNotes: '', file: new File(['zip'], 'zu.zip'), icon: new File(['png'], 'icon.png') }
+    await api.uploads.uploadLanguagePack(pack)
+    await api.uploads.uploadLanguagePack(pack)
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    const zulu = async () => (await ftmLines()).filter((l) => l.startsWith('Zulu'))
+    await waitFor(async () => expect(await zulu()).toEqual([expect.stringMatching(/^Zulu v2 \S+ \S+$/), expect.stringMatching(/^Zulu v1 \S+ \S+$/)]))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Zulu v2' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete Zulu v2?' })).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Version deleted')).toBeInTheDocument()
+    // The old rule marked the newest version left; the badge comes from the pins, so v1 stays unmarked.
+    await waitFor(async () => expect(await zulu()).toEqual([expect.stringMatching(/^Zulu v1 \S+ \S+$/)]))
+  })
+
   it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
     const { controls } = render()
     await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
