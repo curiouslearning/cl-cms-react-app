@@ -516,7 +516,7 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
 
   it('shows the pack icon from the server and plays its preview from the address the server gives', async () => {
     renderHttpApp({ url: '/inventory', routes: server })
-    const thumb = await screen.findByRole('button', { name: 'Preview Swahili v3' })
+    const thumb = await screen.findByRole('button', { name: 'Preview Swahili v3 of Word Garden' })
     expect(thumb.querySelector('img')).toHaveAttribute('src', `/api/content-items/${fx.contentItemJson.id}/icon`)
     await userEvent.click(thumb)
     const dialog = within(await screen.findByRole('dialog'))

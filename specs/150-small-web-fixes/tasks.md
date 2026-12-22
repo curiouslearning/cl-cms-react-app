@@ -39,7 +39,7 @@ code; expectations of the old behaviour are changed in the same task.
   (a bad engine slug and a bad core slug: the message, no confirmation, nothing sent).
 - [X] T005 [US5] The sidebar's icons for UI text and Activity library (FR-005): `src/app/layout/SideNav.tsx`. Tests:
   `SideNav.spec.tsx` (every item has an icon, for each role with Advanced open).
-- [ ] T006 [US6] Focus after deleting a language; version buttons name their game (FR-006): `LanguagesPage.tsx`,
+- [X] T006 [US6] Focus after deleting a language; version buttons name their game (FR-006): `LanguagesPage.tsx`,
   `inventory/model/buildTree.ts` (`gameTitle`), `ItemLine.tsx`, `PreviewThumb.tsx`. Tests: `LanguagesPage.spec.tsx`
   (focus on the filter group after a delete; on "Add language" after the last), `buildTree.spec.ts` (`gameTitle`),
   `ItemLine.spec.tsx` (the delete and notes names), `PreviewThumb.spec.tsx` (new: the preview's name); the specs that

@@ -14,7 +14,7 @@ const setup = async (role: 'user' | 'contributor' = 'user') => {
 describe('version notes and orientation (US3)', () => {
   it('edits existing notes', async () => {
     const { controls } = await setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' }))
     const dialog = screen.getByRole('dialog', { name: 'Version notes' })
     expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v2)')
     const box = within(dialog).getByLabelText('Notes')
@@ -30,12 +30,12 @@ describe('version notes and orientation (US3)', () => {
   it('adds notes to an item without any, and clears them again', async () => {
     await setup()
     const sight = within(screen.getByRole('list', { name: 'Sight Words content' }))
-    await userEvent.click(sight.getByRole('button', { name: 'Add version notes for Engine runtime v1' }))
+    await userEvent.click(sight.getByRole('button', { name: 'Add version notes for Engine runtime v1 of Sight Words' }))
     await userEvent.type(screen.getByLabelText('Notes'), 'First build')
     await userEvent.click(screen.getByRole('button', { name: 'Save notes' }))
     expect(await sight.findByText('First build')).toBeInTheDocument()
 
-    await userEvent.click(sight.getByRole('button', { name: 'Edit version notes for Engine runtime v1' }))
+    await userEvent.click(sight.getByRole('button', { name: 'Edit version notes for Engine runtime v1 of Sight Words' }))
     await userEvent.clear(screen.getByLabelText('Notes'))
     await userEvent.click(screen.getByRole('button', { name: 'Save notes' }))
     expect(await screen.findByText('Notes cleared')).toBeInTheDocument()
@@ -44,10 +44,10 @@ describe('version notes and orientation (US3)', () => {
 
   it('closes without saving when cancelled or unchanged', async () => {
     const { api } = await setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' }))
     const save = jest.spyOn(api.content, 'updateNotes')
     await userEvent.click(screen.getByRole('button', { name: 'Save notes' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

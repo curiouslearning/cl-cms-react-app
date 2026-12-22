@@ -175,6 +175,26 @@ describe('LanguagesPage (US2)', () => {
     expect(screen.getByText('Language "zu" deleted')).toBeInTheDocument()
   })
 
+  it('puts focus on the status filter once a deleted language has left the list (Git Issue 150, US6)', async () => {
+    render('user')
+    await screen.findByRole('table')
+    await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByText('zu', { selector: 'code' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Filter languages by status' })).toHaveFocus())
+  })
+
+  it('puts focus on "Add language" when the last language is deleted and the filter goes with the table (Git Issue 150, US6)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    mock.controls.db.languages = mock.controls.db.languages.filter((l) => l.code === 'zu')
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('No languages yet.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Add language' })).toHaveFocus())
+  })
+
   it('keeps the language when the deletion is cancelled', async () => {
     render('user')
     await screen.findByRole('table')

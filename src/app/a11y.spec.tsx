@@ -246,7 +246,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     it('version notes', async () => {
       renderApp({ url: '/inventory', signedInAs: 'user' })
       await sectionReady('Content versions')
-      await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' }))
       await screen.findByRole('dialog', { name: 'Version notes' })
       await expectNoViolations()
     })
@@ -274,7 +274,7 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     it('the game preview', async () => {
       renderApp({ url: '/inventory', signedInAs: 'contributor' })
       await sectionReady('Content versions')
-      await userEvent.click(within(screen.getByRole('list', { name: 'Feed The Monster content' })).getByRole('button', { name: 'Preview English v1' }))
+      await userEvent.click(within(screen.getByRole('list', { name: 'Feed The Monster content' })).getByRole('button', { name: 'Preview English v1 of Feed The Monster' }))
       const dialog = await screen.findByRole('dialog')
       await within(dialog).findByTitle(/^Preview:/)
       await expectNoViolations()

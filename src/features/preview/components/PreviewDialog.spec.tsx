@@ -34,7 +34,7 @@ describe('PreviewDialog (US9)', () => {
   afterEach(() => jest.useRealTimers())
 
   it('opens from a language pack thumbnail with title, orientation and boot status (no channel, spec 044)', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     expect(await dialog.findByRole('heading', { name: 'Feed The Monster — en' })).toBeInTheDocument()
     expect(dialog.getByRole('status')).toHaveTextContent('Booting')
     const frame = dialog.getByTitle('Preview: Feed The Monster — en')
@@ -46,13 +46,13 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('uses the landscape frame for landscape engines', async () => {
-    const { dialog } = await openPreview('The Fox content', 'Preview Swahili v1')
+    const { dialog } = await openPreview('The Fox content', 'Preview Swahili v1 of The Fox (Word Garden)')
     expect(await dialog.findByRole('heading', { name: 'Word Garden — the-fox — sw' })).toBeInTheDocument()
     expect(dialog.getByTitle(/^Preview:/).parentElement).toHaveAttribute('data-orientation', 'landscape')
   })
 
   it('lists the game console and switches to Running when it is ready', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('warn', 'Audio context suspended')
     gameSays('log', 'window.load — game ready')
@@ -62,7 +62,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('sandboxes the game frame like the API CSP, keeping the POC permissions (T035)', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     const frame = await dialog.findByTitle(/^Preview:/)
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups')
     // The POC's frame allowed these; the microphone is kept for games that listen (adminUi.ts preview-frame).
@@ -70,7 +70,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('log', 'from the opaque sandbox origin', 'null')
     gameSays('log', 'from a same-origin frame', window.location.origin)
@@ -85,7 +85,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('shows Error with a count when the game logs errors before it runs', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('error', 'Failed to load level.json')
     expect(dialog.getByRole('status')).toHaveTextContent('Error (1)')
@@ -95,7 +95,7 @@ describe('PreviewDialog (US9)', () => {
     jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
     renderApp({ url: '/inventory', signedInAs: 'contributor' })
-    await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     const dialog = within(await screen.findByRole('dialog'))
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     act(() => jest.advanceTimersByTime(WATCHDOG_MS))
@@ -108,7 +108,7 @@ describe('PreviewDialog (US9)', () => {
     jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
     renderApp({ url: '/inventory', signedInAs: 'contributor' })
-    await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     const dialog = within(await screen.findByRole('dialog'))
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     act(() => jest.advanceTimersByTime(WATCHDOG_MS))
@@ -125,7 +125,7 @@ describe('PreviewDialog (US9)', () => {
     jest.useFakeTimers()
     const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
     renderApp({ url: '/inventory', signedInAs: 'contributor' })
-    await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     const dialog = within(await screen.findByRole('dialog'))
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('info', '[CR-load] script running, readyState=loading')
@@ -135,7 +135,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('reads every level the console bridge sends (log, info, warn, error), as in the POC', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('info', '[CR-load] script running, readyState=loading')
     gameSays('warn', 'Audio context suspended')
@@ -147,7 +147,7 @@ describe('PreviewDialog (US9)', () => {
   it('says when the preview is unavailable', async () => {
     const view = renderApp({ url: '/inventory', signedInAs: 'contributor' })
     jest.spyOn(view.api.content, 'previewInfo').mockRejectedValueOnce(new ApiError('No engine runtime available'))
-    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     const dialog = within(await screen.findByRole('dialog'))
     expect(await dialog.findByRole('heading', { name: 'Preview unavailable' })).toBeInTheDocument()
     expect(dialog.getByRole('alert')).toHaveTextContent('No engine runtime available')
@@ -160,7 +160,7 @@ describe('PreviewDialog (US9)', () => {
     const view = renderApp({ url: '/inventory', signedInAs: 'contributor' })
     // Justified cast: the stand-in never resolves or only rejects, so its Promise<unknown> never yields a value.
     jest.spyOn(view.api.content, 'previewInfo').mockImplementationOnce(answer as typeof view.api.content.previewInfo)
-    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     const dialog = within(await screen.findByRole('dialog'))
     await dialog.findByRole('heading', { name: /Loading preview…|Preview unavailable/ })
     expect(dialog.queryByTitle(/^Preview:/)).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('clears the log and closes with Escape or Close', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     await userEvent.click(dialog.getByRole('button', { name: 'Clear log' }))
     expect(dialog.getByText('Waiting for the game to boot…')).toBeInTheDocument()
@@ -183,7 +183,7 @@ describe('PreviewDialog (US9)', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1'))
+    await userEvent.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -193,7 +193,7 @@ describe('PreviewDialog (US9)', () => {
       jest.useFakeTimers()
       const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
       const view = renderApp({ url: '/inventory', signedInAs: 'contributor' })
-      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
       const dialog = within(await screen.findByRole('dialog'))
       await dialog.findByRole('heading', { name: /Feed The Monster/ })
       act(() => jest.advanceTimersByTime(WATCHDOG_MS))
@@ -212,7 +212,7 @@ describe('PreviewDialog (US9)', () => {
       const { user, dialog } = await hungPreview()
       await user.click(dialog.getByRole('button', { name: 'Close' }))
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
       const again = within(await screen.findByRole('dialog'))
       await again.findByRole('heading', { name: /Feed The Monster/ })
       expect(again.queryByRole('alert')).not.toBeInTheDocument()
@@ -226,7 +226,7 @@ describe('PreviewDialog (US9)', () => {
       const removed = jest.spyOn(window, 'removeEventListener')
       const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) })
       renderApp({ url: '/inventory', signedInAs: 'contributor' })
-      await user.click(await thumb('Feed The Monster content', 'Preview English v1'))
+      await user.click(await thumb('Feed The Monster content', 'Preview English v1 of Feed The Monster'))
       const dialog = within(await screen.findByRole('dialog'))
       await dialog.findByRole('heading', { name: /Feed The Monster/ })
       const pending = jest.getTimerCount()
@@ -239,7 +239,7 @@ describe('PreviewDialog (US9)', () => {
   })
 
   it('shows a warn line in the warning style and an info line as a plain log line', async () => {
-    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1')
+    const { dialog } = await openPreview('Feed The Monster content', 'Preview English v1 of Feed The Monster')
     await dialog.findByRole('heading', { name: /Feed The Monster/ })
     gameSays('warn', 'Audio context suspended')
     gameSays('info', '[CR-load] DOMContentLoaded')

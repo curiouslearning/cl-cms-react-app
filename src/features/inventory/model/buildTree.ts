@@ -25,6 +25,15 @@ export function languageName(item: Pick<InventoryItem, 'languageDisplayName' | '
   return item.languageDisplayName ?? item.langCode ?? '(lang)'
 }
 
+/**
+ * The game a version belongs to, for its buttons' names (Git Issue 150): the engine's title for its runtimes and its
+ * own language packs; for a book's core and language packs, the book's title with the engine's in brackets (the
+ * book's slug while it has no title, as the tree's heading).
+ */
+export function gameTitle(item: Pick<InventoryItem, 'engineTitle' | 'bookSlug' | 'bookTitle'>): string {
+  return item.bookSlug ? `${item.bookTitle ?? item.bookSlug} (${item.engineTitle})` : item.engineTitle
+}
+
 /** How many languages these packs are in: one per language, however many versions it has (Git Issue 150). */
 function languageCount(langs: readonly InventoryItem[]): number {
   return new Set(langs.map((item) => item.langCode ?? languageName(item))).size

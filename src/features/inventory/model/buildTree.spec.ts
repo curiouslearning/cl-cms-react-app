@@ -1,7 +1,7 @@
 import { type InventoryItem } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
-import { buildTree, describeItem, languageName } from './buildTree'
+import { buildTree, describeItem, gameTitle, languageName } from './buildTree'
 
 /** A language pack of Word Garden's book The Fox, as the API lists it. */
 const foxPack = (id: string, langCode: string, languageDisplayName: string, version: number): InventoryItem => ({
@@ -73,6 +73,14 @@ describe('buildTree', () => {
 
   it('returns an empty tree for an empty inventory', () => {
     expect(buildTree([])).toEqual([])
+  })
+})
+
+describe('gameTitle (Git Issue 150, US6)', () => {
+  it('names the engine for its runtimes and packs, and a book with its engine for the book\'s packs', () => {
+    expect(gameTitle({ engineTitle: 'Feed The Monster', bookSlug: null, bookTitle: null })).toBe('Feed The Monster')
+    expect(gameTitle({ engineTitle: 'Word Garden', bookSlug: 'the-fox', bookTitle: 'The Fox' })).toBe('The Fox (Word Garden)')
+    expect(gameTitle({ engineTitle: 'Word Garden', bookSlug: 'the-fox', bookTitle: null })).toBe('the-fox (Word Garden)')
   })
 })
 

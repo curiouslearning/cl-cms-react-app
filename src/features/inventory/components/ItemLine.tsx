@@ -11,6 +11,7 @@ import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 
+import { gameTitle } from '../model/buildTree'
 import { pinnedByBadge } from '../model/pinnedBy'
 
 export interface ItemLineProps {
@@ -68,7 +69,8 @@ function PinnedBy({ badge }: { readonly badge: { readonly text: string; readonly
  * notes. Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
  */
 export function ItemLine({ item, label, thumbnail, onEditNotes, onDelete }: ItemLineProps) {
-  const notesLabel = `${label} v${item.version}`
+  // Names the version and its game: several games have an "Engine runtime v1" (Git Issue 150).
+  const notesLabel = `${label} v${item.version} of ${gameTitle(item)}`
   const pinned = pinnedByBadge(item.pinnedBy)
   return (
     <Box component="li" sx={{ listStyle: 'none', borderTop: 1, borderColor: 'divider', py: 0.75, pl: 2, '&:first-of-type': { borderTop: 0 } }}>
