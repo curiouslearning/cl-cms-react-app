@@ -181,5 +181,6 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
   to T011. Every acceptance scenario has a task and a spec file (tasks.md).
 - Contradictions with the living documents, changed by the document tasks: UISPEC S20 (the version line, AC2), S26
   (the message, AC5), S34 (the versions table, AC2); DEVSPEC 16, 17, 17.1, 26 and 27; PRD R-53's row (Content
-  versions shows the pins); TESTSPEC 9, 13, 14, 22, 22.1 and 24 (the counts and checks).
+  versions shows the pins); TESTSPEC 13, 14, 22, 22.1, 24 and 32 (the counts, checks and
+  requirement coverage; section 9 needs no change).
 - No product decision is made here beyond Bernhard's above.

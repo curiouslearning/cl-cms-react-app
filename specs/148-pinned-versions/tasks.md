@@ -90,6 +90,9 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
   with the green one). TESTSPEC 22 and 32 and the fragment.
 - [X] T016 Fix T006 (review F6, NIT): a comment in mock `languageApps.spec.ts` still said the newest packs go live;
   it says English's manifest pins them and Publish ships the pins.
+- [X] T017 Fix the spec folder (review F7, NIT): spec.md's Analyze named TESTSPEC section 9, which needed no change, and
+  left out 32, which T010 changed (T010's entry above keeps its words); plan.md put the decode test in
+  `http/content.spec.ts` (it is in `http/dto.spec.ts`) and its accessibility line predates T012.
 
 ## Phase 6: Results
 

@@ -22,14 +22,15 @@ change: `ContentItem.pinnedBy` is in the API contract since #121 and in the web 
 - III. Tests first: each task's `it(...)` cases fail before its code; the old expectations ("goes live on next
   Publish", "Next Publish" on the newest version, "It goes live on the next Publish.") are replaced in the same task;
   `model/newestVersions.spec.ts` goes with its module. Each rule is tested once at its lowest layer (TESTSPEC 2.2): the
-  decode in `http/content.spec.ts`, the mock in its specs, the badge's words in `inventory/model/pinnedBy.spec.ts`, the
+  decode in `http/dto.spec.ts`, the mock in its specs, the badge's words in `inventory/model/pinnedBy.spec.ts`, the
   badge on the page in `InventoryPage.spec.tsx`, the messages in `UploadCards.spec.tsx`; `App.spec.tsx` waits for an
   upload's success by its first sentence only.
 - IV. Gates: fast mode per commit (`Gates (fast mode): …`); the full run once at the end on the pushed head (the
   person's rule for this issue).
 - V. UI: the badge is the shared `Badge` (`default` variant, grey: pinned is not shipped).
-- VI. Accessibility: the badge is text; the tooltip only repeats it (the full list) and is not the only place for it
-  when three or fewer manifests pin a version. Existing axe checks on Content versions and the Activity library stay.
+- VI. Accessibility: the badge is text; when it leaves names out (more than three manifests) it is focusable, and the
+  full list shows in a tooltip on hover and keyboard focus and is its description, as `LocalTime` does (T012, after
+  the review). Existing axe checks on Content versions and the Activity library stay.
 - VII. No new chunk; `UploadCards.tsx` and `ItemLine.tsx` stay in their lazy sections.
 - VIII. Spec Kit straight through; the living documents in the last tasks, body and fragment, one commit each.
 - IX. No dependency.
