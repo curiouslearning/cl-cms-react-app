@@ -41,7 +41,7 @@ pass on the task's tree.
   `versions/ContentVersionHistory.spec.tsx`, `components/ContentsTable.spec.tsx`.
 - [X] T005 [US1] [US2] `versions/LanguageVersionPanel.tsx`: language and name, "Check", the result (live region,
   focus), "Create draft" when ready, refusals. Tests: `versions/LanguageVersionPanel.spec.tsx` (with axe).
-- [ ] T006 [US2] [US3] The content page composes the panel where it applies and opens the draft after a create.
+- [X] T006 [US2] [US3] The content page composes the panel where it applies and opens the draft after a create.
   Tests: `components/ContentFormPage.spec.tsx`.
 
 ## Phase 3: Living documents

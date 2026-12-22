@@ -668,3 +668,36 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()
   })
 })
+
+describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
+  const APP = PREVIEW_SEED_IDS.app
+  const MOVED = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}`
+  const section = () => screen.queryByRole('region', { name: 'Another language’s version' })
+
+  it('offers it to editors on a live version, and opens the created draft', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`${MOVED}?schemaRevision=2`, 'user', mock)
+    await ready()
+    await userEvent.selectOptions(within(await screen.findByRole('region', { name: 'Another language’s version' })).getByLabelText('Target language'), 'hi')
+    await userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Create draft' }))
+    // The created proposed document's draft (`?draft=true`): the draft banner of Git Issue 120, read only.
+    expect(await screen.findByRole('region', { name: 'Draft, not live' })).toHaveTextContent('Draft for 3.0.0 (revision 2)')
+    expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
+    expect(await screen.findByText('Language version created as a draft: "English – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+  })
+
+  it('is not offered to contributors, on a draft, or on a new content', async () => {
+    render(`${MOVED}?schemaRevision=2`, 'contributor')
+    await ready()
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.waiting}?schemaRevision=1&draft=true`)
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(NEW)
+    await ready()
+    expect(section()).not.toBeInTheDocument()
+  })
+})

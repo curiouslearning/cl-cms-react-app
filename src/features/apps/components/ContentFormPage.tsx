@@ -39,6 +39,7 @@ import { ContentVersionHistory } from '../versions/ContentVersionHistory'
 import { ContentVersionStatus } from '../versions/ContentVersionStatus'
 import { ContentVersionSwitcher } from '../versions/ContentVersionSwitcher'
 import { DraftReview } from '../versions/DraftReview'
+import { LanguageVersionPanel } from '../versions/LanguageVersionPanel'
 import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
 import { contentNameProblem } from '../model/contentRules'
 import { AppNotFound } from './AppFormPage'
@@ -481,6 +482,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   // Git Issue 120: `?draft=true` shows the pending draft of the revision.
   const draft = params.get('draft') === 'true'
   const navigate = useNavigate()
+  const toast = useToast()
   const app = useAsync(() => api.apps.get(appId), [api, appId])
   const languages = useAsync(() => loadPickableLanguages(api), [api])
   const languageNames = useLanguageNames()
@@ -555,6 +557,19 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           else draftReviewed()
         }}
       />
+      {/* Git Issue 55: editors make another language's version from a content's live version (not a draft, a copy or a proposal). */}
+      {data.content?.version && data.content.version.draftStatus === null && !data.content.proposed && !draft && !prepared && canEdit(user.role) ? (
+        <LanguageVersionPanel
+          key={data.content.version.id}
+          appId={appId}
+          content={data.content}
+          languages={languages.data}
+          onCreated={(created) => {
+            toast.show(`Language version created as a draft: "${created.name}" in ${languageNameOf(languageNames.status === 'ready' ? languageNames.data : NO_NAMES, created.langCode)}`)
+            void navigate(draftPath(appId, created.id, created.version?.schemaRevision ?? data.content?.version?.schemaRevision ?? 1))
+          }}
+        />
+      ) : null}
     </>
   )
 }
