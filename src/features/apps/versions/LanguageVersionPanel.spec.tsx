@@ -39,6 +39,18 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(within(section).getByLabelText('Name of the new version')).toHaveValue('English – ready for 3.0.0')
   })
 
+  it('names the new version after the chosen language, and keeps a name the editor typed (browser check)', async () => {
+    await render()
+    const field = screen.getByLabelText('Name of the new version')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    expect(field).toHaveValue('Hindi – ready for 3.0.0')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
+    expect(field).toHaveValue('Haitian Creole – ready for 3.0.0')
+    await userEvent.type(field, ' (draft)')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    expect(field).toHaveValue('Haitian Creole – ready for 3.0.0 (draft)')
+  })
+
   it('checks without storing and lists what the target library lacks, grouped by type, with the focus on the result', async () => {
     const { mock, view } = await render()
     const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion')
@@ -46,7 +58,7 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     await check()
     const heading = await screen.findByRole('heading', { name: 'Result for Haitian Creole' })
     await waitFor(() => expect(heading).toHaveFocus())
-    expect(call).toHaveBeenCalledWith(APP, CONTENT, { langCode: 'haitian-creole', name: 'English – ready for 3.0.0', schemaRevision: 2, dryRun: true })
+    expect(call).toHaveBeenCalledWith(APP, CONTENT, { langCode: 'haitian-creole', name: 'Haitian Creole – ready for 3.0.0', schemaRevision: 2, dryRun: true })
     // The references preview's sample data: 83 references, 61 in Haitian Creole's library, 18 letters and 4 sounds not.
     expect(screen.getByText('61 of 83 references found in Haitian Creole.')).toBeInTheDocument()
     expect(screen.getByText('Missing in Haitian Creole: add these to its library, then check again.')).toBeInTheDocument()
@@ -93,7 +105,8 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
 
   it('says before "Create draft" that it replaces the target’s draft waiting for review, and who wrote it (review)', async () => {
     const { mock } = await render()
-    await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2 })
+    // The draft waiting for review is on the target found by the default name, "Hindi – ready for 3.0.0".
+    await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', name: 'Hindi – ready for 3.0.0', schemaRevision: 2 })
     await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
     await check()
     expect(await screen.findByText('This replaces the draft waiting for review, generated from another language’s version by editor@curiouslearning.org.')).toBeInTheDocument()

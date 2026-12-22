@@ -686,7 +686,7 @@ describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
     // Browser check: the focus moves to the draft's title, as after an accept or a discard, not left on <body>.
     await waitFor(() => expect(screen.getByRole('heading', { name: /^Content "/ })).toHaveFocus())
     expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
-    expect(await screen.findByText('Language version created as a draft: "English – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+    expect(await screen.findByText('Language version created as a draft: "Hindi – ready for 3.0.0" in Hindi')).toBeInTheDocument()
     // The review: the pairings the draft was made from, for its reviewer.
     const pairings = screen.getByRole('region', { name: 'Pairings in this draft' })
     expect(within(pairings).getByText(/^Pairings to check \(\d+ pairings, 83 places\)$/)).toBeInTheDocument()

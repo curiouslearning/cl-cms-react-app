@@ -13,7 +13,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
 import { draftAuthor } from '../model/drafts'
-import { choiceRows, choicesHeading, missingRows, pairingRows, pairingsSummary, summaryLine, type Placed } from '../model/languageVersion'
+import { choiceRows, choicesHeading, defaultVersionName, missingRows, pairingRows, pairingsSummary, summaryLine, type Placed } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
   readonly appId: string
@@ -106,6 +106,8 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const id = useId()
   const [langCode, setLangCode] = useState('')
   const [name, setName] = useState(content.name)
+  // Browser check: the name follows the chosen language until the editor types one.
+  const [nameEdited, setNameEdited] = useState(false)
   const [langError, setLangError] = useState<string | null>(null)
   const [result, setResult] = useState<LanguageVersionResult | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
@@ -115,6 +117,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const revision = content.version?.schemaRevision
   const choices = languages.filter((l) => l.code !== content.langCode)
   const languageName = (code: string) => languages.find((l) => l.code === code)?.displayName ?? code
+  const sourceLanguage = languages.find((l) => l.code === content.langCode)?.displayName
 
   useEffect(() => {
     if (result) resultHeading.current?.focus()
@@ -170,6 +173,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
             value={langCode}
             onChange={(e) => {
               setLangCode(e.target.value)
+              if (!nameEdited) setName(defaultVersionName(content.name, sourceLanguage, languages.find((l) => l.code === e.target.value)?.displayName))
               setLangError(null)
               clear()
             }}
@@ -191,6 +195,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
             autoComplete="off"
             onChange={(e) => {
               setName(e.target.value)
+              setNameEdited(true)
               clear()
             }}
           />

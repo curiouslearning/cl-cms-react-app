@@ -102,3 +102,13 @@ export function choiceRows(choices: readonly ChoiceNeeded[]): Placed {
 export function choicesHeading(rows: Pick<Placed, 'items' | 'places'>): string {
   return `Needs a choice (${count(rows.items, 'item', 'items')}, ${count(rows.places, 'place', 'places')})`
 }
+
+/**
+ * The new version's name to start with (browser check): the source's name with the source language's name, wherever
+ * it is (any case), replaced by the target language's; else the source's name. Without either name, the source's.
+ */
+export function defaultVersionName(sourceName: string, from: string | undefined, to: string | undefined): string {
+  if (!from || !to) return sourceName
+  const at = sourceName.toLowerCase().indexOf(from.toLowerCase())
+  return at === -1 ? sourceName : `${sourceName.slice(0, at)}${to}${sourceName.slice(at + from.length)}`
+}

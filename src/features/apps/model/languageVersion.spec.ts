@@ -1,6 +1,6 @@
 import type { LanguageVersionResult, MissingReference } from '@/shared/api'
 
-import { choiceRows, choicesHeading, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
+import { choiceRows, choicesHeading, defaultVersionName, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
 
 const none = { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 }
 const result = (missing: readonly MissingReference[], references = 4): LanguageVersionResult => ({
@@ -72,5 +72,13 @@ describe('a language version in words (Git Issue 55)', () => {
       ['Words (1 item, 2 places)', [['bat: popo or gongo, in 2 places', ['/Levels/0/Words/1', '/Levels/3/Words/0']]]],
     ])
     expect(choicesHeading(rows)).toBe('Needs a choice (1 item, 2 places)')
+  })
+
+  it('names the new version after the target language where the source’s name names the source language (browser check)', () => {
+    expect(defaultVersionName('English – ready for 3.0.0', 'English', 'Hindi')).toBe('Hindi – ready for 3.0.0')
+    expect(defaultVersionName('Starter levels (english)', 'English', 'Haitian Creole')).toBe('Starter levels (Haitian Creole)')
+    expect(defaultVersionName('Starter levels', 'English', 'Hindi')).toBe('Starter levels')
+    expect(defaultVersionName('English – ready', undefined, 'Hindi')).toBe('English – ready')
+    expect(defaultVersionName('English – ready', 'English', undefined)).toBe('English – ready')
   })
 })
