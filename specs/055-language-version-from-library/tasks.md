@@ -49,5 +49,5 @@ pass on the task's tree.
 - [X] T007 UISPEC: S19's section, S14's proposed mark; fragment `55-uispec.md`.
 - [X] T008 DEVSPEC: the client's call and the mock's rules; fragment `55-devspec.md`.
 - [X] T009 PRD: R-57 delivered by the web app; fragment `55-prd.md`.
-- [ ] T010 TESTSPEC: the new and changed specs; fragment `55-testspec.md`.
+- [X] T010 TESTSPEC: the new and changed specs; fragment `55-testspec.md`.
 - [ ] T011 `CHANGELOG.md` and `test-plan.md`.
