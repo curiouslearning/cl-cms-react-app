@@ -72,6 +72,26 @@ describe('mock language versions (Git Issue 55)', () => {
     expect(generated(controls).map((d) => d.status)).toEqual(['superseded', 'pending'])
   })
 
+  it('lists every pairing with both texts, and a slug two target items share needs a choice, nothing stored (review)', async () => {
+    const { api, controls } = await setup()
+    swahiliC(controls)
+    const dry = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2, dryRun: true })
+    expect(dry.matched).toEqual([
+      { path: '/stone', type: 'grapheme', sourceId: seedIds.grapheme('c'), targetId: id(1), label: 'c', targetLabel: 'c', chosen: false },
+      { path: '/audio', type: 'sound', sourceId: seedIds.sound('c'), targetId: id(3), label: expect.stringMatching(/^c \/[^/]+\/$/), targetLabel: expect.stringMatching(/^c \/[^/]+\/$/), chosen: false },
+    ])
+    expect(dry.needsChoice).toEqual([])
+    // A second Swahili "c" (key sw.grapheme.c-2): the letter and its sound could be either.
+    controls.db.graphemes.push({ id: id(4), languageCode: 'sw', text: 'c', notes: '', image: null, createdAt: T, updatedAt: T })
+    const result = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })
+    expect(result).toMatchObject({ references: 2, filled: 0, matched: [], missing: [], ready: false, content: null })
+    expect(result.needsChoice).toEqual([
+      { path: '/stone', type: 'grapheme', sourceId: seedIds.grapheme('c'), label: 'c', candidates: [{ id: id(1), label: 'c' }, { id: id(4), label: 'c' }] },
+      { path: '/audio', type: 'sound', sourceId: seedIds.sound('c'), label: expect.stringMatching(/^c \//), candidates: [{ id: id(3), label: expect.stringMatching(/^c \//) }] },
+    ])
+    expect(generated(controls)).toHaveLength(0)
+  })
+
   it('puts the draft on the target language’s document of that name, based on its live version', async () => {
     const { api, controls } = await setup()
     swahiliC(controls)

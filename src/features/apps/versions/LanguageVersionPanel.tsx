@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionResult, type ValidationIssue } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionResult, type MatchedReference, type ValidationIssue } from '@/shared/api'
 import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -12,7 +12,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
-import { missingGroups, missingLine, summaryLine } from '../model/languageVersion'
+import { choiceLine, matchedLine, missingGroups, missingLine, summaryLine } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
   readonly appId: string
@@ -20,8 +20,32 @@ interface LanguageVersionPanelProps {
   readonly content: AppContent
   /** The languages an editor may pick (retired ones left out). */
   readonly languages: readonly Language[]
-  /** The stored draft's document (a proposed document, or the target document showing its draft). */
-  readonly onCreated: (content: AppContent) => void
+  /** The stored draft's document (a proposed document, or the target document showing its draft), and its pairings. */
+  readonly onCreated: (content: AppContent, matched: readonly MatchedReference[]) => void
+}
+
+/**
+ * Every pairing a language version made (Git Issue 55, review): the source item and the target item it became, so a
+ * reviewer checks each one (a match by key can pair look-alike words). Folded, as a document can hold many.
+ */
+export function Pairings({ matched }: { readonly matched: readonly MatchedReference[] }) {
+  if (matched.length === 0) return null
+  return (
+    <Box component="details" sx={{ mt: 1 }}>
+      <Box component="summary" sx={{ cursor: 'pointer' }}>
+        <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+          Pairings to check ({matched.length})
+        </Typography>
+      </Box>
+      <Box component="ul" sx={{ m: 0, pl: 3 }}>
+        {matched.map((m) => (
+          <li key={m.path}>
+            <Typography variant="body2">{matchedLine(m)}</Typography>
+          </li>
+        ))}
+      </Box>
+    </Box>
+  )
 }
 
 type Refusal = { readonly message: string; readonly issues: readonly ValidationIssue[] }
@@ -82,7 +106,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
         ...(revision === undefined ? {} : { schemaRevision: revision }),
         ...(dryRun ? { dryRun: true } : {}),
       })
-      if (!dryRun && answer.content) onCreated(answer.content)
+      if (!dryRun && answer.content) onCreated(answer.content, answer.matched)
       else setResult(answer)
     } catch (e) {
       setResult(null)
@@ -150,6 +174,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
               Result for {language}
             </Typography>
             <Typography variant="body2">{summaryLine(result, language)}</Typography>
+            <Pairings matched={result.matched} />
             {result.ready ? (
               <Box sx={{ mt: 1 }}>
                 <Row>
@@ -160,7 +185,25 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
               </Box>
             ) : (
               <>
-                <Typography variant="body2">Missing in {language}: add these to its library, then check again.</Typography>
+                {result.needsChoice.length ? (
+                  <Box sx={{ mt: 1 }}>
+                    <Typography component="h4" variant="body2" id={`${id}-choice`} sx={{ fontWeight: 600 }}>
+                      Needs a choice ({result.needsChoice.length})
+                    </Typography>
+                    <Typography variant="body2">
+                      Several items in {language} could match these, so none was taken. This page cannot choose yet: tidy the library, or choose through the API, then check
+                      again.
+                    </Typography>
+                    <Box component="ul" aria-labelledby={`${id}-choice`} sx={{ m: 0, pl: 3 }}>
+                      {result.needsChoice.map((c) => (
+                        <li key={c.path}>
+                          <Typography variant="body2">{choiceLine(c)}</Typography>
+                        </li>
+                      ))}
+                    </Box>
+                  </Box>
+                ) : null}
+                {result.missing.length ? <Typography variant="body2">Missing in {language}: add these to its library, then check again.</Typography> : null}
                 {grouped.groups.map((group) => (
                   <Box key={group.type} sx={{ mt: 1 }}>
                     <Typography component="h4" variant="body2" id={`${id}-${group.type}`} sx={{ fontWeight: 600 }}>

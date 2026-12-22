@@ -54,11 +54,11 @@ pass on the task's tree.
 
 ## Phase 4: Review findings (APPROVE WITH NITS)
 
-Each finding: its tests first and seen failing, then the code, one commit. The contract snapshot is refreshed once,
-in T012, from the API branch after its review tasks (`b6d6e2dc`, the last contract change), so T012's fixtures carry
-the fields T013 and T015 then decode.
+Each finding: its tests first and seen failing, then the code, one commit. The contract snapshot is refreshed in
+each task that changes the contract, from the API commit of the same finding (T012: `0d99742b`, T013: `33a757c5`,
+T015: `b6d6e2dc`), through a scratch clone of the API.
 
-- [ ] T012 [F1, medium] `matched` and `needsChoice`: types, decoder, fixtures, snapshot, the mock's rules (a collision
+- [X] T012 [F1, medium] `matched` and `needsChoice`: types, decoder, fixtures, snapshot, the mock's rules (a collision
   suffix on either side, or a slug several target items share, needs a choice), the section's "Pairings to check" and
   "Needs a choice" lists, the pairings on the draft page after a create.
 - [ ] T013 [F2, medium] `pendingDraft` and `supersededDraftId`: types, decoder, fixtures, snapshot, mock, and the

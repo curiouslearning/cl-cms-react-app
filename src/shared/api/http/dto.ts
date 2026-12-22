@@ -409,8 +409,14 @@ export const languageVersionResult: Decoder<LanguageVersionResult> = object({
   schemaVersion: string,
   references: integer,
   filled: integer,
+  matched: array(
+    object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, targetId: string, label: nullable(string), targetLabel: nullable(string), chosen: boolean }),
+  ),
   missing: array(object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, label: nullable(string) })),
   missingByType: object({ grapheme: integer, word: integer, sound: integer, syllable: integer, sentence: integer }),
+  needsChoice: array(
+    object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, label: string, candidates: array(object({ id: string, label: string })) }),
+  ),
   ready: boolean,
   dryRun: boolean,
   content: nullable(appContent),

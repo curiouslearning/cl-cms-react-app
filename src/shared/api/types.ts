@@ -857,6 +857,28 @@ export interface MissingReference {
   readonly label: string | null
 }
 
+/** A reference a language version filled (Git Issue 55), with both texts so a reviewer can check the pairing. */
+export interface MatchedReference {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly targetId: string
+  readonly label: string | null
+  /** The target item's text; `null` when the target library does not have it. */
+  readonly targetLabel: string | null
+  /** Filled by a choice rather than matched by key. */
+  readonly chosen: boolean
+}
+
+/** A reference only a choice can fill (Git Issue 55): its key has a collision suffix, or several target items share its slug. */
+export interface ChoiceNeeded {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly label: string
+  readonly candidates: readonly { readonly id: string; readonly label: string }[]
+}
+
 /** What a language version filled and what it could not (Git Issue 55); `content` is the stored draft, if any. */
 export interface LanguageVersionResult {
   readonly sourceContentId: string
@@ -867,8 +889,13 @@ export interface LanguageVersionResult {
   readonly schemaVersion: string
   readonly references: number
   readonly filled: number
+  /** The filled references, in document order. */
+  readonly matched: readonly MatchedReference[]
   readonly missing: readonly MissingReference[]
   readonly missingByType: Readonly<Record<ReferenceKind, number>>
+  /** The references that need a choice, in document order. */
+  readonly needsChoice: readonly ChoiceNeeded[]
+  /** Nothing is missing and nothing needs a choice. */
   readonly ready: boolean
   readonly dryRun: boolean
   /** The target document showing its new pending draft; `null` when nothing was stored. */

@@ -1,6 +1,6 @@
 import type { LanguageVersionResult, MissingReference } from '@/shared/api'
 
-import { MAX_LISTED, missingGroups, missingLine, summaryLine } from './languageVersion'
+import { choiceLine, MAX_LISTED, matchedLine, missingGroups, missingLine, summaryLine } from './languageVersion'
 
 const none = { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 }
 const result = (missing: readonly MissingReference[], references = 4): LanguageVersionResult => ({
@@ -12,7 +12,9 @@ const result = (missing: readonly MissingReference[], references = 4): LanguageV
   schemaVersion: '3.0.0',
   references,
   filled: references - missing.length,
+  matched: [],
   missing,
+  needsChoice: [],
   missingByType: { ...none, ...Object.fromEntries(['grapheme', 'word', 'sound', 'syllable', 'sentence'].map((k) => [k, missing.filter((m) => m.type === k).length])) },
   ready: missing.length === 0,
   dryRun: true,
@@ -47,5 +49,20 @@ describe('a language version in words (Git Issue 55)', () => {
     expect(groups.groups[0]?.heading).toBe(`Words (${String(MAX_LISTED + 7)})`)
     expect(groups.groups[0]?.items).toHaveLength(MAX_LISTED)
     expect(groups.more).toBe(7)
+  })
+
+  it('names each pairing by its source and target text and place, a chosen one marked (review)', () => {
+    const pair = { path: '/Levels/0/Words/0', type: 'word' as const, sourceId: 's', targetId: 't', label: 'cat', targetLabel: 'paka', chosen: false }
+    expect(matchedLine(pair)).toBe('cat → paka (at /Levels/0/Words/0)')
+    expect(matchedLine({ ...pair, chosen: true })).toBe('cat → paka (at /Levels/0/Words/0), chosen')
+    expect(matchedLine({ ...pair, label: null, targetLabel: null })).toBe('An item no longer in the library → an item not in the library (at /Levels/0/Words/0)')
+  })
+
+  it('names a reference that needs a choice with the items it could be (review)', () => {
+    const candidates = [
+      { id: 'a', label: 'popo' },
+      { id: 'b', label: 'gongo' },
+    ]
+    expect(choiceLine({ path: '/Levels/0/Words/1', type: 'word', sourceId: 's', label: 'bat', candidates })).toBe('bat (at /Levels/0/Words/1): popo or gongo')
   })
 })

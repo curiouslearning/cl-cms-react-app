@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import {
@@ -14,6 +14,7 @@ import {
   type ContentPatch,
   type JsonObject,
   type Language,
+  type MatchedReference,
   type PreparedContentVersion,
   type SchemaVersionSummary,
   type ValidationIssue,
@@ -32,6 +33,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { SectionCard } from '@/shared/ui/section-card'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { appPath, contentPath, draftPath, isMissing } from '../model/appRules'
@@ -39,7 +41,7 @@ import { ContentVersionHistory } from '../versions/ContentVersionHistory'
 import { ContentVersionStatus } from '../versions/ContentVersionStatus'
 import { ContentVersionSwitcher } from '../versions/ContentVersionSwitcher'
 import { DraftReview } from '../versions/DraftReview'
-import { LanguageVersionPanel } from '../versions/LanguageVersionPanel'
+import { LanguageVersionPanel, Pairings } from '../versions/LanguageVersionPanel'
 import type { DocumentEditorHandle, ProblemSnapshot } from '../editor'
 import { contentNameProblem } from '../model/contentRules'
 import { AppNotFound } from './AppFormPage'
@@ -474,6 +476,19 @@ async function load(api: ReturnType<typeof useApi>, appId: string, contentId: st
 }
 
 /** Loads the app, the CMS's languages and (on edit) the content. */
+/** What the page carries to a language version's draft (Git Issue 55): the draft and the pairings it was made from. */
+interface CreatedPairings {
+  readonly draftId: string
+  readonly matched: readonly MatchedReference[]
+}
+
+/** The pairings carried to the draft shown, if they are for it. */
+function pairingsOf(state: unknown, draftId: string | undefined): readonly MatchedReference[] | undefined {
+  if (draftId === undefined || typeof state !== 'object' || state === null || !('pairings' in state)) return undefined
+  const pairings = (state as { readonly pairings: CreatedPairings }).pairings
+  return pairings.draftId === draftId ? pairings.matched : undefined
+}
+
 function LoadedContent({ appId, contentId }: { readonly appId: string; readonly contentId: string | null }) {
   const api = useApi()
   const user = useCurrentUser()
@@ -482,6 +497,7 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
   // Git Issue 120: `?draft=true` shows the pending draft of the revision.
   const draft = params.get('draft') === 'true'
   const navigate = useNavigate()
+  const location = useLocation()
   const toast = useToast()
   const app = useAsync(() => api.apps.get(appId), [api, appId])
   const languages = useAsync(() => loadPickableLanguages(api), [api])
@@ -564,11 +580,19 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           appId={appId}
           content={data.content}
           languages={languages.data}
-          onCreated={(created) => {
+          onCreated={(created, matched) => {
             toast.show(`Language version created as a draft: "${created.name}" in ${languageNameOf(languageNames.status === 'ready' ? languageNames.data : NO_NAMES, created.langCode)}`)
-            void navigate(draftPath(appId, created.id, created.version?.schemaRevision ?? data.content?.version?.schemaRevision ?? 1))
+            const pairings: CreatedPairings = { draftId: created.version?.id ?? '', matched }
+            void navigate(draftPath(appId, created.id, created.version?.schemaRevision ?? data.content?.version?.schemaRevision ?? 1), { state: { pairings } })
           }}
         />
+      ) : null}
+      {/* Git Issue 55 (review): the draft just created, with the pairings it was made from, for its reviewer to check. */}
+      {draft && pairingsOf(location.state, data.content?.version?.id) ? (
+        <SectionCard title="Pairings in this draft">
+          <Muted>The language version that made this draft paired these items: check each one before accepting the draft.</Muted>
+          <Pairings matched={pairingsOf(location.state, data.content?.version?.id) ?? []} />
+        </SectionCard>
       ) : null}
     </>
   )

@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 66ed0330",
+  "source": "cl-cms-express-api docs/openapi.yaml at 0d99742b",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -618,8 +618,10 @@
         "schemaVersion",
         "references",
         "filled",
+        "matched",
         "missing",
         "missingByType",
+        "needsChoice",
         "ready",
         "dryRun",
         "content"
@@ -654,6 +656,64 @@
         "filled": {
           "type": "integer",
           "description": "References filled (matched or chosen)."
+        },
+        "matched": {
+          "type": "array",
+          "description": "The filled references in document order, with both texts so a reviewer can check each pairing.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "targetId",
+              "label",
+              "targetLabel",
+              "chosen"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "targetId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The source item's text (a sound: its letter and phoneme)."
+              },
+              "targetLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The target item's text; null when the target library does not have it."
+              },
+              "chosen": {
+                "type": "boolean",
+                "description": "Filled by a choice rather than matched by key."
+              }
+            }
+          }
         },
         "missing": {
           "type": "array",
@@ -722,9 +782,67 @@
             }
           }
         },
+        "needsChoice": {
+          "type": "array",
+          "description": "The references only a choice can fill, in document order: a key with a collision suffix (-2, -3, …) on either side, or a slug several target items share.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "label",
+              "candidates"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string",
+                "description": "The source item's text."
+              },
+              "candidates": {
+                "type": "array",
+                "description": "The target items it could be, by key.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "ready": {
           "type": "boolean",
-          "description": "Nothing is missing."
+          "description": "Nothing is missing and nothing needs a choice."
         },
         "dryRun": {
           "type": "boolean"

@@ -685,6 +685,10 @@ describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
     expect(await screen.findByRole('region', { name: 'Draft, not live' })).toHaveTextContent('Draft for 3.0.0 (revision 2)')
     expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
     expect(await screen.findByText('Language version created as a draft: "English – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+    // The review: the pairings the draft was made from, for its reviewer.
+    const pairings = screen.getByRole('region', { name: 'Pairings in this draft' })
+    expect(within(pairings).getByText(/^Pairings to check \(\d+\)$/)).toBeInTheDocument()
+    expect(within(pairings).getAllByRole('listitem').length).toBeGreaterThan(0)
   })
 
   it('is not offered to contributors, on a draft, or on a new content', async () => {

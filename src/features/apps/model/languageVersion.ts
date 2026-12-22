@@ -1,4 +1,4 @@
-import { REFERENCE_KINDS, type LanguageVersionResult, type MissingReference, type ReferenceKind } from '@/shared/api'
+import { REFERENCE_KINDS, type ChoiceNeeded, type LanguageVersionResult, type MatchedReference, type MissingReference, type ReferenceKind } from '@/shared/api'
 
 /** A language version in words (Git Issue 55): what the target library fills and what it lacks. */
 
@@ -38,4 +38,16 @@ export function missingGroups(result: Pick<LanguageVersionResult, 'missing' | 'm
     return { type, heading: `${GROUPS[type]} (${String(result.missingByType[type])})`, items }
   })
   return { groups, more: Math.max(result.missing.length - MAX_LISTED, 0) }
+}
+
+/** One pairing to check: the source item, the target item, where, and whether it was chosen rather than matched. */
+export function matchedLine(m: MatchedReference): string {
+  const from = m.label ?? 'An item no longer in the library'
+  const to = m.targetLabel ?? 'an item not in the library'
+  return `${from} → ${to} (at ${m.path})${m.chosen ? ', chosen' : ''}`
+}
+
+/** A reference only a choice can fill: the source item, where, and the items it could be. */
+export function choiceLine(c: ChoiceNeeded): string {
+  return `${c.label} (at ${c.path}): ${c.candidates.map((x) => x.label).join(' or ')}`
 }

@@ -70,6 +70,32 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(onCreated.mock.calls[0]?.[0]).toMatchObject({ name: 'Hindi – ready', langCode: 'hi', proposed: true, version: { source: 'generated', draftStatus: 'pending' } })
   })
 
+  it('lists every pairing to check before "Create draft", and hands them to the page (review)', async () => {
+    const { onCreated } = await render()
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    const summary = await screen.findByText(/^Pairings to check \((\d+)\)$/)
+    const items = within(summary.closest('details') as HTMLElement).getAllByRole('listitem')
+    expect(summary).toHaveTextContent(`Pairings to check (${String(items.length)})`)
+    expect(items[0]).toHaveTextContent(/^\S.* → \S.* \(at \//)
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(onCreated.mock.calls[0]?.[1]).toHaveLength(items.length)
+  })
+
+  it('lists the references that need a choice, with the items they could be, and offers no "Create draft" (review)', async () => {
+    const { mock } = await render()
+    const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
+    const choice = { path: '/Levels/0/Letter', type: 'grapheme' as const, sourceId: 's', label: 'c', candidates: [{ id: 'a', label: 'c' }, { id: 'b', label: 'ch' }] }
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockResolvedValueOnce({ ...answer, ready: false, needsChoice: [choice] })
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    expect(await screen.findByRole('list', { name: 'Needs a choice (1)' })).toHaveTextContent('c (at /Levels/0/Letter): c or ch')
+    expect(screen.getByText(/This page cannot choose yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Missing in Hindi/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+  })
+
   it('clears the result when the language or the name changes', async () => {
     await render()
     await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')

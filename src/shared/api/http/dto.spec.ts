@@ -280,6 +280,16 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
   })
 
+  it('reads a language version’s pairings and the references that need a choice, with their candidates (Git Issue 55, review)', () => {
+    const result = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(result.matched).toEqual([{ path: '/Levels/0/Words/0', type: 'word', sourceId: fx.languageVersionResultJson.matched[0]?.sourceId, targetId: fx.languageVersionResultJson.matched[0]?.targetId, label: 'cat', targetLabel: 'paka', chosen: false }])
+    expect(result.needsChoice[0]?.candidates.map((c) => c.label)).toEqual(['popo', 'gongo'])
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson).matched.filter((m) => m.chosen)).toHaveLength(1)
+    const choice = fx.languageVersionResultJson.needsChoice[0]
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, needsChoice: [{ ...choice, candidates: [{ id: 1, label: 'x' }] }] })).toThrow('$.needsChoice[0].candidates[0].id')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, matched: [{ ...fx.languageVersionResultJson.matched[0], chosen: 'no' }] })).toThrow('$.matched[0].chosen')
+  })
+
   it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
     expect(fx.appJson).not.toHaveProperty('schemaProblems')
     expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })

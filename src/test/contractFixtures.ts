@@ -407,9 +407,24 @@ export const languageVersionResultJson = {
   schemaRevision: 1,
   schemaVersion: '1.0.0',
   references: 3,
-  filled: 2,
+  filled: 1,
+  matched: [
+    { path: '/Levels/0/Words/0', type: 'word', sourceId: '6f1c2a3b-0000-4000-8000-000000000908', targetId: '6f1c2a3b-0000-4000-8000-000000000909', label: 'cat', targetLabel: 'paka', chosen: false },
+  ],
   missing: [{ path: '/Levels/0/Letter', type: 'grapheme', sourceId: '6f1c2a3b-0000-4000-8000-000000000905', label: 'c' }],
   missingByType: { grapheme: 1, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  needsChoice: [
+    {
+      path: '/Levels/0/Words/1',
+      type: 'word',
+      sourceId: '6f1c2a3b-0000-4000-8000-000000000910',
+      label: 'bat',
+      candidates: [
+        { id: '6f1c2a3b-0000-4000-8000-000000000911', label: 'popo' },
+        { id: '6f1c2a3b-0000-4000-8000-000000000912', label: 'gongo' },
+      ],
+    },
+  ],
   ready: false,
   dryRun: false,
   content: null,
@@ -419,8 +434,14 @@ export const languageVersionResultJson = {
 export const languageVersionCreatedJson = {
   ...languageVersionResultJson,
   filled: 3,
+  matched: [
+    ...languageVersionResultJson.matched,
+    { path: '/Levels/0/Letter', type: 'grapheme', sourceId: '6f1c2a3b-0000-4000-8000-000000000905', targetId: '6f1c2a3b-0000-4000-8000-000000000914', label: 'c', targetLabel: 'c', chosen: false },
+    { path: '/Levels/0/Words/1', type: 'word', sourceId: '6f1c2a3b-0000-4000-8000-000000000910', targetId: '6f1c2a3b-0000-4000-8000-000000000911', label: 'bat', targetLabel: 'popo', chosen: true },
+  ],
   missing: [],
   missingByType: { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  needsChoice: [],
   ready: true,
   content: {
     ...appContentJson,
