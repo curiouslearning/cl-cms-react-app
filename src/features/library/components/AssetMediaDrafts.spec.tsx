@@ -58,10 +58,12 @@ describe('AssetDetail: media drafts (Git Issue 83)', () => {
     expect(screen.getByRole('heading', { name: 'map' })).toHaveFocus()
   })
 
-  it('shows a contributor the draft without Accept or Discard', async () => {
+  // The API serves a pending draft's file to any signed-in caller (FR-006), so a contributor gets the player too.
+  it("shows a contributor the draft and its file, without Accept or Discard", async () => {
     open('contributor')
     const section = await review()
     expect(section.getByText('Not served to the apps until accepted')).toBeInTheDocument()
+    expect(section.getByLabelText('Recording waiting for review')).toHaveAttribute('src', expect.stringMatching(/^data:audio\//))
     expect(section.queryByRole('button')).not.toBeInTheDocument()
   })
 

@@ -650,7 +650,8 @@ contents and users include only the fields being changed.
 - **Media drafts** (Git Issue #83, R-57; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
   (decoded in `http/libraryDto.ts`, `[]` from an API without them; a draft whose `fileUrl` is not on the API's own
   origin is dropped, as audio addresses are) show as the panel's "Waiting for review" section for every role. The file
-  loads through its URL with the session (`<img>`, `<audio controls preload="none">`). Editors accept
+  loads through its URL with the session (`<img>`, `<audio controls preload="none">`); the API serves it to any
+  signed-in caller, contributors included (the mock hands every role the file as a data URL). Editors accept
   (`POST /api/library/media-drafts/:id/accept`) or discard (`…/discard`, after a confirmation); the panel reloads and
   the page's `onChanged` refreshes the row. A 409 or 404 says the draft is no longer waiting and offers Reload.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only

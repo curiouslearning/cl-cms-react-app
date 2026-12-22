@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at f615a10d",
+  "source": "cl-cms-express-api docs/openapi.yaml at 38555b42",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",

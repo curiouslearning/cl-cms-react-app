@@ -238,9 +238,12 @@ describe('mock library: media drafts (Git Issue 83)', () => {
     expect(await status(api.library.discardMediaDraft('nope'))).toBe(404)
   })
 
-  it('lets only editors review a draft (403 for a contributor)', async () => {
+  // As the API (FR-006): any signed-in caller gets a pending draft's file; only accepting and discarding need an editor.
+  it("gives a contributor the draft with its file, and lets only editors review it (403 for a contributor)", async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
-    expect((await api.library.asset(seedIds.word('map'))).mediaDrafts).toHaveLength(1)
+    const drafts = (await api.library.asset(seedIds.word('map'))).mediaDrafts
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0]?.fileUrl).toMatch(/^data:audio\//)
     expect(await status(api.library.acceptMediaDraft(seedIds.mediaDraft))).toBe(403)
     expect(await status(api.library.discardMediaDraft(seedIds.mediaDraft))).toBe(403)
   })

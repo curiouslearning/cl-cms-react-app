@@ -54,3 +54,6 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
   contributor's note on "Upload content" says an upload token still uploads through the API; `spec.md` records the
   decision verbatim; UISPEC S26 and 7.1, DEVSPEC 16 and the mock paragraph, PRD R-18, CHANGELOG and the fragments
   follow. Tests: `UploadCards.spec.tsx`.
+- [X] T009 (C) A contributor sees a pending draft's file as well as its words (the API now serves it to any
+  signed-in caller, FR-006), and the mock gives a contributor the file while refusing review; DEVSPEC 13. Tests:
+  `AssetMediaDrafts.spec.tsx`, mock `library.spec.ts`.
