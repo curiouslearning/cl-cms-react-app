@@ -85,6 +85,9 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
   not tested. `UploadCards.spec.tsx` answers with no `languageDisplayName` and checks the name comes from the
   languages list (and fails when that step is taken out). spec.md US1.3 says the code is only a type's fallback the
   page can't reach. TESTSPEC 24 and its fragment.
+- [X] T015 Fix T003's tests (review F5, NIT): nothing checked that the badge is neutral. The new
+  `components/ItemLine.spec.tsx` renders a version line with the theme and checks the badge's grey tone (it fails
+  with the green one). TESTSPEC 22 and 32 and the fragment.
 
 ## Phase 6: Results
 
