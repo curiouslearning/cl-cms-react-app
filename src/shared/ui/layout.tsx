@@ -3,6 +3,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
+import { VISUALLY_HIDDEN } from './visually-hidden'
+
 /**
  * Small layout pieces the pages share (spec 004), so every screen spaces and colors things the same way through the
  * theme instead of repeating `sx` objects.
@@ -61,17 +63,10 @@ export function Code({ children }: { readonly children: ReactNode }) {
   )
 }
 
-/**
- * Text for assistive technology only. Sizes are strings: in MUI `sx` a number 1 is 100%, which made the span as wide as
- * its container and the page scroll sideways (found in the browser, Git Issue 120).
- */
+/** Text for assistive technology only (1 px, clipped: `VISUALLY_HIDDEN`). */
 export function VisuallyHidden({ children, id }: { readonly children: ReactNode; readonly id?: string | undefined }) {
   return (
-    <Box
-      component="span"
-      id={id}
-      sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}
-    >
+    <Box component="span" id={id} sx={VISUALLY_HIDDEN}>
       {children}
     </Box>
   )

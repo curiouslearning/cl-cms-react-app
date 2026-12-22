@@ -94,6 +94,15 @@ export const contentItemJson = {
   createdAt: T,
 }
 
+/** Git Issue 148: a version two manifests pin (`pinnedBy`, since the API's Git Issue 121); left out when none does. */
+export const pinnedContentItemJson = {
+  ...contentItemJson,
+  pinnedBy: [
+    { id: '7a2b3c40-0000-4000-8000-000000000001', name: 'Swahili', langCode: 'sw' },
+    { id: '7a2b3c40-0000-4000-8000-000000000002', name: 'Swahili study', langCode: 'sw' },
+  ],
+}
+
 export const reservedEngineJson = {
   slug: 'wordgarden',
   initialized: true,
@@ -274,6 +283,19 @@ export const checkResultJson = {
   compiled: appSchemaJson,
   publicSchema: appSchemaJson,
   versionSuggestion: versionSuggestionJson,
+}
+
+/** Git Issue 119: `GET /api/apps/{id}/schema/proposal`, the schema an engine upload proposed. */
+export const schemaProposalJson = {
+  ...checkResultJson,
+  definition: definitionJson,
+  source: 'import-upload',
+  sourceUrl: null,
+  appId: appSummaryJson.id,
+  contentItemId: '6f1c2a3b-0000-4000-8000-000000000301',
+  engineSlug: 'feed-the-monster',
+  uploadedBy: 'editor@curiouslearning.org',
+  createdAt: T,
 }
 
 export const contentSummaryJson = {

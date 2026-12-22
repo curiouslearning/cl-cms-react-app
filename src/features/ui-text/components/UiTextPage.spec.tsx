@@ -79,8 +79,23 @@ describe('UiTextPage: English (Git Issue #43, piece 1)', () => {
     await user.type(within(dialog).getByLabelText('English'), 'Back')
     await user.click(within(dialog).getByRole('button', { name: 'Add' }))
     expect(await within(dialog).findByRole('button', { name: 'Upload recording' })).toBeInTheDocument()
+    // Git Issue 150: once saved, the dialog is the string's edit dialog: its title and its key as text.
+    expect(dialog).toHaveAccessibleName('Edit the English string')
+    expect(within(dialog).queryByLabelText('Key')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('common.back', { selector: 'code' })).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(bodyRows().map((row) => cells(row)[0])).toEqual(['common.cancel', 'parent.ofGoalMin', 'children.cancel', 'common.back']))
+  })
+
+  it('puts focus on the text field when a new string saved with Enter from its Key field takes that field away (Git Issue 150, US7.3, review)', async () => {
+    const user = userEvent.setup()
+    await render()
+    await user.click(await screen.findByRole('button', { name: 'Add a string' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add an English string' })
+    await user.type(within(dialog).getByLabelText('English'), 'Back')
+    await user.type(within(dialog).getByLabelText('Key'), 'common.back{Enter}')
+    expect(await within(dialog).findByRole('button', { name: 'Upload recording' })).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByLabelText('English')).toHaveFocus())
   })
 
   it('has no accessibility violations, with the list and the import preview', async () => {
@@ -293,6 +308,22 @@ describe('UiTextPage: review, audit and download (Git Issue #43, piece 2)', () =
 })
 
 describe('UiTextPage: contributors', () => {
+  it('tells a contributor with no UI text that an editor imports it, not to import it themselves (Git Issue 150, US7)', async () => {
+    const user = userEvent.setup()
+    const { unmount } = await render('en', 'contributor', false)
+    expect(await screen.findByText('No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Audit' }))
+    expect(await screen.findByText('No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.')).toBeInTheDocument()
+    unmount()
+    await render('sw', 'contributor', false)
+    expect(await screen.findByText('No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.')).toBeInTheDocument()
+  })
+
+  it('keeps the import route in the empty text for an editor, who has the Import button (Git Issue 150, US7)', async () => {
+    await render('en', 'user', false)
+    expect(await screen.findByText('No UI text yet. Import the parent app’s English file (en.json) to add its strings.')).toBeInTheDocument()
+  })
+
   it('read the strings but get no import, add or edit buttons', async () => {
     await render('en', 'contributor')
     await waitFor(() => expect(bodyRows()).toHaveLength(3))

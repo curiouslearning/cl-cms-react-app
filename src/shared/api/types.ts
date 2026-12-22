@@ -146,6 +146,13 @@ export interface Engine {
  */
 export type DeleteVersionResult = { readonly kind: 'deleted' } | { readonly kind: 'deleted-live'; readonly message: string }
 
+/** Git Issue 148: a manifest that pins a content version (the API's `ContentItem.pinnedBy`, since its Git Issue 121). */
+export interface PinningManifest {
+  readonly id: string
+  readonly name: string
+  readonly langCode: string
+}
+
 export interface InventoryItem {
   readonly id: string
   readonly kind: ItemKind
@@ -161,6 +168,11 @@ export interface InventoryItem {
   readonly hasIcon: boolean
   readonly versionNotes: string
   readonly createdAt: string
+  /**
+   * Git Issue 148: the manifests that pin this version, in the API's order; empty when none does (the API leaves the
+   * field out then, and on an upload's answer: a new version is never pinned).
+   */
+  readonly pinnedBy: readonly PinningManifest[]
 }
 
 export interface PreviewInfo {
@@ -1101,6 +1113,20 @@ export interface ImportResult extends CheckResult {
   readonly sourceUrl: string | null
 }
 
+/**
+ * Git Issue 119: the schema an engine upload's content-schema.json proposed for the app linked to the engine, read as an
+ * import result (checked against the latest version when read) with where it came from. An admin saves it; nothing
+ * else does.
+ */
+export interface SchemaProposal extends ImportResult {
+  readonly appId: string
+  /** The engine version (content item) whose ZIP held the file. */
+  readonly contentItemId: string
+  readonly engineSlug: string
+  readonly uploadedBy: string
+  readonly createdAt: string
+}
+
 /** What an import reads: an uploaded JSON Schema, or the app's own schema fetched once (contract §8.1). */
 export type ImportSource = { readonly from: 'upload'; readonly schema: JsonObject } | { readonly from: 'app-url' }
 
@@ -1348,10 +1374,25 @@ export type RequirementsUploadNotice =
   | { readonly outcome: 'saved' | 'unchanged'; readonly revision: number }
   | { readonly outcome: 'invalid' | 'error'; readonly message: string }
 
-/** An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file (null: none read). */
+/**
+ * Git Issue 119: what became of an engine ZIP's content-schema.json. `proposed`: kept as the linked app's proposal (an
+ * admin saves it); `unchanged`: equal to that app's latest revision, nothing kept; `unlinked`: no app is linked to the
+ * engine, nothing kept.
+ */
+export type SchemaUploadNotice =
+  | { readonly outcome: 'none' | 'unlinked' }
+  | { readonly outcome: 'proposed'; readonly appId: string }
+  | { readonly outcome: 'unchanged'; readonly appId: string; readonly revision: number }
+  | { readonly outcome: 'invalid' | 'error'; readonly message: string }
+
+/**
+ * An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file and (engines
+ * only) its schema file (null: none read).
+ */
 export interface PackageUploadResult {
   readonly item: InventoryItem
   readonly requirements: RequirementsUploadNotice | null
+  readonly schema: SchemaUploadNotice | null
 }
 
 // ── Revisions: the v2 Publish (spec 021, CLT-211; the API's spec 032) ──────
@@ -1581,6 +1622,19 @@ export interface LanguageAppList {
   readonly langCode: string
   readonly apps: readonly LanguageApp[]
   readonly visibleCount: number
+  /**
+   * Git Issue 124: the language manifest the list is (the API's Git Issue 121), its version and state (Git Issue 122);
+   * null when the language has none.
+   */
+  readonly manifest?: LanguageAppsManifest | null
+}
+
+/** Git Issue 124: which language manifest a language's app list is. */
+export interface LanguageAppsManifest {
+  readonly id: string
+  readonly version: number
+  /** Null from an API from before manifest states (the API's Git Issue 122): the tab then shows no state and no QA lock. */
+  readonly state: GameManifestState | null
 }
 
 /*
@@ -1607,7 +1661,7 @@ export interface TierVersion {
   readonly createdAt: string
 }
 
-/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+/** A tier's version count and its newest version, or null when it has none (Publish ships the pinned versions, Git Issue 148). */
 export interface TierSummary {
   readonly count: number
   readonly newest: TierVersion | null

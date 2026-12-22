@@ -17,6 +17,7 @@ import {
   type DraftContentVersion,
   type Field,
   type ImportResult,
+  type SchemaProposal,
   type JsonObject,
   type LiveContentVersion,
   type MapNode,
@@ -247,6 +248,19 @@ export const importResult: Decoder<ImportResult> = object({
   definition,
   source: oneOf(['import-upload', 'import-app-url'] as const),
   sourceUrl: nullable(string),
+})
+
+/** Git Issue 119: `SchemaProposal`, an import result with where the upload came from. */
+export const schemaProposal: Decoder<SchemaProposal> = object({
+  ...checkFields,
+  definition,
+  source: oneOf(['import-upload', 'import-app-url'] as const),
+  sourceUrl: nullable(string),
+  appId: string,
+  contentItemId: string,
+  engineSlug: string,
+  uploadedBy: string,
+  createdAt: string,
 })
 
 // ── Content versions (contract v5 §8.3) ──────────────────────────────────────

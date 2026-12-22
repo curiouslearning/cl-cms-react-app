@@ -111,7 +111,7 @@ export function InventoryTree({ engines, renderOrientation, renderItem }: Invent
                   <Box component="li" key={core.slug} sx={{ listStyle: 'none' }}>
                     <Paper component="details" variant="outlined" sx={{ my: 1, ml: 2, px: 1.5, bgcolor: 'action.hover' }}>
                       <Summary>
-                        <Title>{core.title}</Title> <Meta>core · {core.langs.length} lang</Meta>
+                        <Title>{core.title}</Title> <Meta>core · {core.countLabel}</Meta>
                       </Summary>
                       {core.coreItems.length === 0 && core.langs.length === 0 ? (
                         <Typography variant="caption" color="textSecondary" component="p" sx={{ pb: 1, pl: 2 }}>

@@ -21,7 +21,8 @@ const CHECK_STATUSES = ['complete', 'warnings', 'blocking', 'no-requirements', '
 const summaryFields = {
   id: string,
   purpose: oneOf(GAME_MANIFEST_PURPOSES),
-  state: oneOf(GAME_MANIFEST_STATES),
+  // Git Issue 124: an API from before manifest states (Git Issue 122) publishes every manifest, so none sends a state.
+  state: withDefault(oneOf(GAME_MANIFEST_STATES), 'production'),
   langCode: string,
   name: string,
   description: string,

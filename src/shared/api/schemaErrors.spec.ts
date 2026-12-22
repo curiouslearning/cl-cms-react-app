@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import { activationBlockedOf, contentVersionFailureOf, engineLinkedOf, referencedCountOf, saveFailureOf } from './schemaErrors'
+import { activationBlockedOf, contentVersionFailureOf, engineLinkedOf, proposalReplacedOf, referencedCountOf, saveFailureOf } from './schemaErrors'
 
 describe('reading refusals (spec 013, research R3)', () => {
   it('reads how many contents use an item from a 409 REFERENCED (contract §7.2)', () => {
@@ -11,6 +11,15 @@ describe('reading refusals (spec 013, research R3)', () => {
     expect(referencedCountOf(new ApiError('Used', 409, { code: 'REFERENCED', details: { contentCount: 'x' } }))).toBeNull()
     expect(referencedCountOf(new ApiError('Used', 409, { code: 'REFERENCED' }))).toBeNull()
     expect(referencedCountOf(new Error('x'))).toBeNull()
+  })
+})
+
+describe('proposalReplacedOf (Git Issue 119)', () => {
+  it('is true only for a 409 SCHEMA_PROPOSAL_REPLACED', () => {
+    expect(proposalReplacedOf(new ApiError('Replaced', 409, { code: 'SCHEMA_PROPOSAL_REPLACED' }))).toBe(true)
+    expect(proposalReplacedOf(new ApiError('Replaced', 409, { code: 'CONFLICT' }))).toBe(false)
+    expect(proposalReplacedOf(new ApiError('Gone', 404, { code: 'NOT_FOUND' }))).toBe(false)
+    expect(proposalReplacedOf(new Error('x'))).toBe(false)
   })
 })
 

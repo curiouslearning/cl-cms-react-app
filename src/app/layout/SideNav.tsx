@@ -1,4 +1,5 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
+import ExtensionOutlined from '@mui/icons-material/ExtensionOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import KeyOutlined from '@mui/icons-material/KeyOutlined'
@@ -7,6 +8,7 @@ import PeopleOutlined from '@mui/icons-material/PeopleOutlined'
 import PublishOutlined from '@mui/icons-material/PublishOutlined'
 import SortByAlphaOutlined from '@mui/icons-material/SortByAlphaOutlined'
 import SportsEsportsOutlined from '@mui/icons-material/SportsEsportsOutlined'
+import TextFieldsOutlined from '@mui/icons-material/TextFieldsOutlined'
 import TranslateOutlined from '@mui/icons-material/TranslateOutlined'
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
@@ -32,6 +34,8 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/': HomeOutlined,
   '/languages': TranslateOutlined,
   '/library': SortByAlphaOutlined,
+  '/ui-text': TextFieldsOutlined,
+  '/activity-library': ExtensionOutlined,
   '/apps': SportsEsportsOutlined,
   '/inventory': Inventory2Outlined,
   '/upload': UploadFileOutlined,

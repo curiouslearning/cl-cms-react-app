@@ -37,6 +37,12 @@ describe('layout pieces (spec 004, T012)', () => {
     expect(getComputedStyle(screen.getByRole('alert')).color).toBe('var(--mui-palette-error-main)')
   })
 
+  it('draws hidden text 1 px by 1 px, not as wide as the page, and keeps it in the document (Git Issue 150, US1)', () => {
+    render(<VisuallyHidden>Actions</VisuallyHidden>)
+    const hidden = getComputedStyle(screen.getByText('Actions'))
+    expect([hidden.position, hidden.width, hidden.height]).toEqual(['absolute', '1px', '1px'])
+  })
+
   it('draws code in the mono stack (spec 015, US1 scenario 5)', () => {
     render(
       <ThemeProvider theme={theme}>

@@ -35,9 +35,20 @@ export function packText(app: LanguageApp): string {
     .join(' · ')
 }
 
-/** Whether the app has anything Reset would clear: a state other than on, an edited title, or a saved order (D4). */
-export function hasOverride(app: LanguageApp): boolean {
-  return app.state !== 'on' || !app.isDefaultTitle || app.order !== null
+/**
+ * The pack versions an app's line says go live (AC2), only for an app that is on: one that is off or removed doesn't
+ * go live (Git Issue 150). Null when there is nothing to say.
+ */
+export function goesLiveText(app: LanguageApp): string | null {
+  return app.state === 'on' && app.packs.length > 0 ? packText(app) : null
+}
+
+/**
+ * Whether Reset would change the app (D4): it is not on, or has an edited title. Since Git Issue 124 its place is not
+ * a change: every game of the language manifest has one, and Reset keeps it.
+ */
+export function canReset(app: LanguageApp): boolean {
+  return app.state !== 'on' || !app.isDefaultTitle
 }
 
 /** A list with these apps and its visible count recounted. */
@@ -50,9 +61,16 @@ const withApps = (list: LanguageAppList, apps: readonly LanguageApp[]): Language
 const replace = (list: LanguageAppList, appKey: string, change: (app: LanguageApp) => LanguageApp): LanguageAppList =>
   withApps(list, list.apps.map((a) => (a.appKey === appKey ? change(a) : a)))
 
-/** The list as it will look once the state is saved, shown at once (D3); the API's answer replaces it. */
+/**
+ * The list as it will look once the state is saved, shown at once (D3); the API's answer replaces it. Git Issue 124: a
+ * removed app leaves the language manifest with its title, so it shows its default title, removed and re-added.
+ */
 export function withState(list: LanguageAppList, appKey: string, state: AppState): LanguageAppList {
-  return replace(list, appKey, (a) => ({ ...a, state, visible: state === 'on' && a.problems.length === 0 }))
+  return replace(list, appKey, (a) => {
+    const visible = state === 'on' && a.problems.length === 0
+    if (state !== 'removed' && a.state !== 'removed') return { ...a, state, visible }
+    return { ...a, state, visible, title: a.defaultTitle, isDefaultTitle: true, order: state === 'removed' ? null : a.order }
+  })
 }
 
 /** The list once the title is saved: an empty title shows the default (AC5). */
@@ -61,14 +79,13 @@ export function withTitle(list: LanguageAppList, appKey: string, title: string):
   return replace(list, appKey, (a) => ({ ...a, title: trimmed === '' ? a.defaultTitle : trimmed, isDefaultTitle: trimmed === '' }))
 }
 
-/** The list once the app is reset: on, its default title, no saved order (it keeps its place until the API answers). */
+/** The list once the app is reset: on, its default title, in the same place (Git Issue 124). */
 export function withReset(list: LanguageAppList, appKey: string): LanguageAppList {
   return replace(list, appKey, (a) => ({
     ...a,
     state: 'on',
     title: a.defaultTitle,
     isDefaultTitle: true,
-    order: null,
     visible: a.problems.length === 0,
   }))
 }

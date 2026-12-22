@@ -115,7 +115,15 @@ describe('contract DTO decoders', () => {
       hasIcon: true,
       versionNotes: 'Fix audio',
       createdAt: fx.T,
+      pinnedBy: [],
     })
+  })
+
+  it('reads the manifests that pin a content version, in the order sent (Git Issue 148)', () => {
+    expect(decode(dto.inventoryItem, fx.pinnedContentItemJson).pinnedBy).toEqual([
+      { id: '7a2b3c40-0000-4000-8000-000000000001', name: 'Swahili', langCode: 'sw' },
+      { id: '7a2b3c40-0000-4000-8000-000000000002', name: 'Swahili study', langCode: 'sw' },
+    ])
   })
 
   it('reads slug reservations', () => {
@@ -156,6 +164,13 @@ describe('contract DTO decoders', () => {
     ['a user with an unknown status (Git Issue 117)', dto.allowedUser, { ...fx.userJson, status: 'removed' }, '$.status'],
     ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
+    ['a content item whose pinning manifests are not a list (Git Issue 148)', dto.inventoryItem, { ...fx.contentItemJson, pinnedBy: null }, '$.pinnedBy'],
+    [
+      'a content item with a pinning manifest without its language (Git Issue 148)',
+      dto.inventoryItem,
+      { ...fx.contentItemJson, pinnedBy: [{ id: 'm1', name: 'Swahili' }] },
+      '$.pinnedBy[0].langCode',
+    ],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
     ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
     ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],

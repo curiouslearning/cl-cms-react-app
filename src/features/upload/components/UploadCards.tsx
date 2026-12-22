@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { isAdmin, useCurrentUser } from '@/features/auth'
 import {
   errorMessage,
   ORIENTATIONS,
@@ -13,6 +14,7 @@ import {
   type RequirementsUploadNotice,
   type ReservedCore,
   type ReservedEngine,
+  type SchemaUploadNotice,
 } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -35,6 +37,7 @@ import {
   MAX_ICON_BYTES,
   requirementsOutcome,
   requirementVersionsLink,
+  schemaOutcome,
   type EngineFormValues,
 } from '../model/uploadRules'
 
@@ -137,8 +140,32 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
   )
 }
 
-/** Spec 023 (US5): Manifest v2 has no channel; the newest version goes live on the next Publish. */
-const uploadedMessage = (what: string, version: number) => `${what} uploaded (v${String(version)}). It goes live on the next Publish.`
+/** Git Issue 119: what an engine upload did with its ZIP's content-schema.json; kept until the next upload. */
+function SchemaNote({ notice }: { readonly notice: SchemaUploadNotice | null }) {
+  const user = useCurrentUser()
+  const outcome = schemaOutcome(notice, isAdmin(user.role))
+  if (outcome === null) return null
+  return (
+    <Notice tone={outcome.tone} role={outcome.tone === 'error' ? 'alert' : 'note'}>
+      {outcome.text}
+      {outcome.link ? (
+        <>
+          {' '}
+          <RouterLink to={outcome.link.to}>{outcome.link.label}</RouterLink>
+        </>
+      ) : null}
+    </Notice>
+  )
+}
+
+/**
+ * Git Issue 148: since the API's Git Issue 121, Publish ships the versions the language manifests pin, and an upload
+ * changes no manifest (its spec 121, FR-010): a new version ships only once a manifest pins it, by a pin moved to it or
+ * by its game added, both on Manifests. The upload's answer doesn't say which applies, so one sentence names both.
+ * `manifest` is "<language>'s manifest" for a language pack.
+ */
+const uploadedMessage = (what: string, version: number, manifest = 'a manifest') =>
+  `${what} uploaded (v${String(version)}). Publish doesn't ship it until ${manifest} pins it: move the pin to it, or add the game, on Manifests.`
 
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
 export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
@@ -151,6 +178,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
   const [notes, setNotes] = useState('')
   const [shownFor, setShownFor] = useState(selected)
   const [uploaded, setUploaded] = useState<UploadedRequirements | null>(null)
+  const [schemaNotice, setSchemaNotice] = useState<SchemaUploadNotice | null>(null)
   if (shownFor !== selected) {
     // A different engine was picked (here or by reserving a new slug): show its metadata.
     setShownFor(selected)
@@ -166,10 +194,12 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     if (!zip) return toast.show('Choose a ZIP', 'error')
     if (!selected) return toast.show('Pick a reserved engine', 'error')
     setUploaded(null)
+    setSchemaNotice(null)
     try {
-      const { item, requirements } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      const { item, requirements, schema } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
       toast.show(uploadedMessage('Engine', item.version))
       setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
+      setSchemaNotice(schema)
       file.clear()
       setNotes('')
       onUploaded()
@@ -240,6 +270,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
         </Field>
         <UploadButton busy={flight.busy}>Upload engine</UploadButton>
         <RequirementsNote uploaded={uploaded} />
+        <SchemaNote notice={schemaNotice} />
       </Stack>
     </Card>
   )
@@ -360,7 +391,7 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
     event.preventDefault()
     const zip = file.get()
     if (!zip) return toast.show('Choose a ZIP', 'error')
-    if (!langCode) return toast.show('Pick a language (add new ones in the Languages tab)', 'error')
+    if (!langCode) return toast.show('Pick a language (add new ones on the Languages page)', 'error')
     // Spec 019: an app without an icon is not published, so the newest pack must carry one (the API refuses it too,
     // but only after the whole ZIP has been sent).
     const png = icon.get()
@@ -375,7 +406,8 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
         file: zip,
         icon: png,
       })
-      toast.show(uploadedMessage('Language pack', item.version))
+      const language = item.languageDisplayName ?? languages.find((l) => l.code === langCode)?.displayName ?? langCode
+      toast.show(uploadedMessage('Language pack', item.version, `${language}'s manifest`))
       file.clear()
       icon.clear()
       setNotes('')
@@ -440,8 +472,8 @@ export function LanguagePackCard({ engines, cores, languages, onUploaded }: Lang
           </Field>
         </Box>
         <CardDescription>
-          Languages are managed in the{' '}
-          <RouterLink to="/languages">Languages tab</RouterLink>{' '}
+          Languages are managed on the{' '}
+          <RouterLink to="/languages">Languages page</RouterLink>{' '}
           — add a language there before uploading content for it.
         </CardDescription>
         <Field id={`${id}-notes`} label="Version notes (optional)">

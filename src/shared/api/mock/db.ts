@@ -17,12 +17,14 @@ import type {
   LanguageStatus,
   LanguageWithCounts,
   McpToken,
+  PinningManifest,
   Problem,
   RevisionListItem,
   RevisionPreview,
   RevisionWarning,
   RunningRevision,
   SchemaActivation,
+  SchemaProposal,
   SchemaSource,
   SessionUser,
   VersionSuggestion,
@@ -195,6 +197,9 @@ export interface SchemaVersionRecord {
 /** One activation of a schema version (spec 013, contract v5 §8.1a). */
 export type SchemaActivationRecord = SchemaActivation
 
+/** Git Issue 119: one app's proposal as the API stores it: the import's definition and warnings, and the upload. */
+export type SchemaProposalRecord = Pick<SchemaProposal, 'appId' | 'contentItemId' | 'engineSlug' | 'uploadedBy' | 'createdAt' | 'definition' | 'warnings'>
+
 /** One of an app's contents (spec 008). */
 export interface AppContentRecord {
   readonly id: string
@@ -355,6 +360,8 @@ export interface MockDb {
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   schemaActivations: SchemaActivationRecord[]
+  /** Git Issue 119: at most one per app; the mock opens no ZIP, so only the seed makes one. */
+  schemaProposals: SchemaProposalRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
   /** Git Issue 120: the drafts, apart from the versions. */
@@ -446,7 +453,26 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,
     createdAt: item.createdAt,
+    pinnedBy: manifestsPinning(db, item.id),
   }
+}
+
+/** The manifest list's order, the API's (`byListOrder`): by language, its language manifest first, then by name. */
+export function byManifestListOrder(a: GameManifestRecord, b: GameManifestRecord): number {
+  if (a.langCode !== b.langCode) return a.langCode < b.langCode ? -1 : 1
+  if (a.purpose !== b.purpose && (a.purpose === 'language' || b.purpose === 'language')) return a.purpose === 'language' ? -1 : 1
+  return a.name.localeCompare(b.name, 'en')
+}
+
+/**
+ * The manifests already made that pin `itemId`, in the list's order: what blocks deleting it (409 `VERSION_IS_PINNED`,
+ * Git Issue 123) and, Git Issue 148, its `pinnedBy`.
+ */
+export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] {
+  return db.gameManifests
+    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
+    .sort(byManifestListOrder)
+    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

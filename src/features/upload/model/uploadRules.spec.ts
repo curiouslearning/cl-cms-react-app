@@ -10,7 +10,9 @@ import {
   engineUploadMeta,
   initializedEngines,
   languagePackEngineLabel,
+  slugProblem,
   requirementsOutcome,
+  schemaOutcome,
   requirementVersionsLink,
 } from './uploadRules'
 
@@ -64,6 +66,32 @@ describe('upload rules', () => {
   })
 })
 
+describe('a new slug, checked against the API\'s ContentSlug rule before it is reserved (Git Issue 150, US4)', () => {
+  it.each([
+    ['letters and hyphens', 'word-garden'],
+    ['a digit first', '2nd-try'],
+    ['one character', 'a'],
+    ['64 characters', 'a'.repeat(64)],
+    ['spaces around it, trimmed as the API does', '  the-fox  '],
+  ])('takes a slug with %s', (_case, slug) => {
+    expect(slugProblem('engine', slug)).toBeNull()
+  })
+
+  it.each([
+    ['a space and a sign', 'Bad Slug!'],
+    ['a capital', 'Fox'],
+    ['a hyphen first', '-fox'],
+    ['an underscore', 'the_fox'],
+    ['65 characters', 'a'.repeat(65)],
+  ])('refuses a slug with %s, saying the rule in the form\'s words', (_case, slug) => {
+    expect(slugProblem('engine', slug)).toBe('An engine slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
+  })
+
+  it('names a core slug as such', () => {
+    expect(slugProblem('core', 'The Fox')).toBe('A core slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
+  })
+})
+
 describe('the requirements note after an engine or book upload (CLT-129)', () => {
   it('says nothing when the ZIP has no requirements file, or for a language pack', () => {
     expect(requirementsOutcome({ outcome: 'none' })).toBeNull()
@@ -88,3 +116,50 @@ describe('the requirements note after an engine or book upload (CLT-129)', () =>
     expect(requirementVersionsLink('crwp', 'the cat')).toBe('/inventory/requirements/crwp/versions?book=the%20cat')
   })
 })
+
+describe('the schema note after an engine upload (Git Issue 119)', () => {
+  it('says nothing when the ZIP has no schema file, or for a book or language pack', () => {
+    expect(schemaOutcome({ outcome: 'none' }, true)).toBeNull()
+    expect(schemaOutcome(null, true)).toBeNull()
+  })
+
+  it('says a proposed schema waits for an admin, linking to its app’s builder for admins only', () => {
+    const text = "The ZIP's content-schema.json was kept as a proposed schema for its app. It isn't saved until an admin saves it as a version."
+    expect(schemaOutcome({ outcome: 'proposed', appId: 'ftm app' }, true)).toEqual({
+      tone: 'info',
+      text,
+      link: { to: '/apps/ftm%20app/schema', label: 'Open the proposal' },
+    })
+    expect(schemaOutcome({ outcome: 'proposed', appId: 'ftm app' }, false)).toEqual({ tone: 'info', text, link: null })
+  })
+
+  it('names the revision a matching file equals, linking to the versions', () => {
+    expect(schemaOutcome({ outcome: 'unchanged', appId: 'ftm', revision: 2 }, false)).toEqual({
+      tone: 'info',
+      text: "The ZIP's content-schema.json matches revision 2 of its app's schema, so nothing was kept.",
+      link: { to: '/apps/ftm/schema/versions', label: 'Schema versions' },
+    })
+  })
+
+  it('says a file for an engine without a schema app was not kept', () => {
+    expect(schemaOutcome({ outcome: 'unlinked' }, true)).toEqual({
+      tone: 'info',
+      text: "The ZIP's content-schema.json was not kept: no schema app is linked to this engine. Link the engine to an app first.",
+      link: null,
+    })
+  })
+
+  it('says why a file was not used or not kept', () => {
+    expect(schemaOutcome({ outcome: 'invalid', message: 'content-schema.json: is not JSON' }, true)).toEqual({
+      tone: 'error',
+      text: "The ZIP's content-schema.json was not used: content-schema.json: is not JSON",
+      link: null,
+    })
+    expect(schemaOutcome({ outcome: 'error', message: 'connection lost' }, true)).toEqual({
+      tone: 'error',
+      text: "The ZIP's content-schema.json could not be kept: connection lost",
+      link: null,
+    })
+  })
+})
+

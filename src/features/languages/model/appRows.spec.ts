@@ -1,6 +1,6 @@
 import type { LanguageApp, LanguageAppList } from '@/shared/api'
 
-import { controlId, hasOverride, withReset, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
+import { canReset, controlId, goesLiveText, withReset, packText, splitApps, stateLabel, withOrder, withState, withTitle } from './appRows'
 
 const app = (appKey: string, over: Partial<LanguageApp> = {}): LanguageApp => ({
   appKey,
@@ -44,11 +44,24 @@ describe('language app rows (spec 024)', () => {
     expect(packText(app('a', { packs }))).toBe('Engine v3 · Book v2 · Language v5')
   })
 
-  it('has an override when it is not on, has an edited title or a saved order', () => {
-    expect(hasOverride(app('a'))).toBe(false)
-    expect(hasOverride(app('a', { state: 'off' }))).toBe(true)
-    expect(hasOverride(app('a', { isDefaultTitle: false }))).toBe(true)
-    expect(hasOverride(app('a', { order: 1 }))).toBe(true)
+  it('says which pack versions go live for an app that is on, published or not: an app that is off or removed does not go live (Git Issue 150, US2)', () => {
+    const packs = [
+      { kind: 'engine', id: 'e', version: 1, size: 1 },
+      { kind: 'lang', id: 'l', version: 1, size: 1 },
+    ] as const
+    expect(goesLiveText(app('a', { packs }))).toBe('Engine v1 · Language v1')
+    expect(goesLiveText(app('a', { packs, state: 'off', visible: false }))).toBeNull()
+    expect(goesLiveText(app('a', { packs, state: 'removed', visible: false }))).toBeNull()
+    expect(goesLiveText(app('a'))).toBeNull()
+    // On but kept out by a problem: the line stays; the chip and the problems say why it isn't published.
+    expect(goesLiveText(app('a', { packs, visible: false, problems: [{ code: 'missing-icon', pack: { id: 'l', kind: 'lang', version: 1 } }] }))).toBe('Engine v1 · Language v1')
+  })
+
+  it('can be reset when it is off or has an edited title; its place is not a change (Git Issue 124)', () => {
+    expect(canReset(app('a'))).toBe(false)
+    expect(canReset(app('a', { state: 'off' }))).toBe(true)
+    expect(canReset(app('a', { isDefaultTitle: false }))).toBe(true)
+    expect(canReset(app('a', { order: 1 }))).toBe(false)
   })
 
   it('shows a state change at once, with visibility and the count', () => {
@@ -78,9 +91,18 @@ describe('language app rows (spec 024)', () => {
     expect(controlId(app('word-garden:the-fox'), 'remove')).toBe('word-garden:the-fox|remove')
   })
 
-  it('shows a reset at once: on, the default title, no saved order (T010)', () => {
+  it('shows a reset at once: on, the default title, in the same place (T010, Git Issue 124)', () => {
     const next = withReset(list(app('a', { state: 'off', visible: false, title: 'X', isDefaultTitle: false, order: 2 })), 'a')
-    expect(next.apps[0]).toMatchObject({ state: 'on', title: 'A', isDefaultTitle: true, order: null, visible: true })
+    expect(next.apps[0]).toMatchObject({ state: 'on', title: 'A', isDefaultTitle: true, order: 2, visible: true })
     expect(next.visibleCount).toBe(1)
+  })
+
+  it('shows a removed or re-added app with its default title at once (Git Issue 124)', () => {
+    const removed = withState(list(app('a', { title: 'X', isDefaultTitle: false, order: 1 })), 'a', 'removed')
+    expect(removed.apps[0]).toMatchObject({ state: 'removed', title: 'A', isDefaultTitle: true, order: null })
+    const back = withState(list(app('a', { state: 'removed', visible: false })), 'a', 'on')
+    expect(back.apps[0]).toMatchObject({ state: 'on', title: 'A', isDefaultTitle: true })
+    const off = withState(list(app('a', { title: 'X', isDefaultTitle: false })), 'a', 'off')
+    expect(off.apps[0]).toMatchObject({ title: 'X', isDefaultTitle: false })
   })
 })

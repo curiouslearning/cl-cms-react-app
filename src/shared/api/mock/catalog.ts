@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -10,6 +10,7 @@ import {
   findLanguage,
   newUuid,
   lineage,
+  manifestsPinning,
   newId,
   toInventoryItem,
   toLanguage,
@@ -20,7 +21,7 @@ import {
 import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
-import { manifestsPinning } from './gameManifests'
+import { ensureLanguageManifests } from './gameManifests'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -234,11 +235,11 @@ function normalizeOrientation(value: string): Orientation {
 export function mockContent(rt: MockRuntime): ContentApi {
   return {
     inventory: () =>
-      rt.call('signed-in', () =>
-        [...rt.db.items]
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-          .map((i) => toInventoryItem(rt.db, i)),
-      ),
+      rt.call('signed-in', () => {
+        // Git Issue 148: each version names the manifests that pin it; the API's start-up step has made them by then.
+        ensureLanguageManifests(rt.db, rt.nowIso())
+        return [...rt.db.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => toInventoryItem(rt.db, i))
+      }),
     engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
     setOrientation: (engineSlug, orientation) =>
       rt.call('editor', () => {
@@ -352,6 +353,9 @@ function addItem(
   versionNotes: string,
   hasIcon: boolean,
 ): InventoryItem {
+  // Git Issue 148: uploading changes no manifest (the API's spec 121, FR-010), so the language manifests are made
+  // before the new version exists, as the API's start-up step has made them; one made later would pin it.
+  ensureLanguageManifests(rt.db, rt.nowIso())
   const previous = lineage(rt.db, ref)[0]
   const record: ItemRecord = {
     id: newId(rt.db, 'item'),
@@ -376,6 +380,8 @@ function requireInitializedEngine(db: MockDb, slug: string) {
 
 /** CLT-129: the mock doesn't open ZIPs, so an engine or book upload never carries a requirements file. */
 const NO_REQUIREMENTS_FILE: RequirementsUploadNotice = { outcome: 'none' }
+/** Git Issue 119: nor a schema file; only engine uploads answer one (book uploads `null`, as the API). */
+const NO_SCHEMA_FILE: SchemaUploadNotice = { outcome: 'none' }
 
 export function mockUploads(rt: MockRuntime): UploadsApi {
   const isContributor = () => rt.user?.role === 'contributor'
@@ -402,7 +408,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         }
         const kind: ItemKind = 'engine'
         const item = addItem(rt, { kind, engineSlug: upload.engineSlug, bookSlug: null, langCode: null }, upload.file, upload.versionNotes, false)
-        return { item, requirements: NO_REQUIREMENTS_FILE }
+        return { item, requirements: NO_REQUIREMENTS_FILE, schema: NO_SCHEMA_FILE }
       }),
     uploadCore: (upload) =>
       rt.call('signed-in', () => {
@@ -417,7 +423,7 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         if (title && !isContributor()) core.title = title
         if (title && !core.title) core.title = title
         const item = addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
-        return { item, requirements: NO_REQUIREMENTS_FILE }
+        return { item, requirements: NO_REQUIREMENTS_FILE, schema: null }
       }),
     uploadLanguagePack: (upload) =>
       rt.call('signed-in', () => {

@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at e8482b59",
+  "source": "cl-cms-express-api docs/openapi.yaml at 833f421b",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -1253,6 +1253,44 @@
                 "string",
                 "null"
               ]
+            }
+          }
+        }
+      ]
+    },
+    "SchemaProposal": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ImportResult"
+        },
+        {
+          "type": "object",
+          "required": [
+            "appId",
+            "contentItemId",
+            "engineSlug",
+            "uploadedBy",
+            "createdAt"
+          ],
+          "properties": {
+            "appId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "contentItemId": {
+              "type": "string",
+              "description": "The engine upload that carried it."
+            },
+            "engineSlug": {
+              "type": "string"
+            },
+            "uploadedBy": {
+              "type": "string",
+              "description": "The uploader's email."
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         }
@@ -2791,6 +2829,7 @@
                 "SCHEMA_REVISION_CONFLICT",
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
+                "SCHEMA_PROPOSAL_REPLACED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",
@@ -4280,7 +4319,7 @@
     },
     "LanguageAppList": {
       "type": "object",
-      "description": "Spec 029, since #121 built from the language manifest: its games in position order, then the games with a language pack that are not in it (`removed`, in the automatic list's order).",
+      "description": "Spec 029, since #121 built from the language manifest: its games in position order, then the games with a language pack that are not in it (`removed`, by title then key, with their default title).",
       "required": [
         "langCode",
         "apps",
@@ -5215,7 +5254,7 @@
           "minimum": 0
         },
         "newest": {
-          "description": "The highest version (what the next Publish uses); null when the tier has none.",
+          "description": "The highest version, whatever its status; null when the tier has none. #121: a Publish ships the version each language manifest pins, not this one; a newer upload ships only once someone moves the pin.",
           "oneOf": [
             {
               "$ref": "#/components/schemas/TierVersion"
@@ -7370,6 +7409,48 @@
             "null"
           ],
           "description": "POC (CLT-129): what became of an engine or book ZIP asset-requirements.json. `outcome` is none, saved or unchanged (with `revision`), or invalid or error (with `message`); null for language packs and replays."
+        },
+        "schema": {
+          "description": "Git Issue #119: what became of an engine ZIP content-schema.json (root or one folder down, at most 5 MB). Never saved as a schema version; null for book and language packs and replays.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "outcome"
+              ],
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "proposed",
+                    "unchanged",
+                    "unlinked",
+                    "invalid",
+                    "error"
+                  ],
+                  "description": "none (no file), proposed (kept as the linked app's proposal), unchanged (equals the app's latest version; nothing kept), unlinked (no app is linked to the engine), invalid or error (refused, or keeping it failed; nothing kept)."
+                },
+                "appId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "With proposed and unchanged."
+                },
+                "revision": {
+                  "type": "integer",
+                  "description": "With unchanged",
+                  "the app's latest schema revision.": null
+                },
+                "message": {
+                  "type": "string",
+                  "description": "With invalid and error."
+                }
+              }
+            }
+          ]
         }
       }
     },

@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, useApi, type AppState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type AppState, type GameManifestState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ErrorText, Muted, VisuallyHidden } from '@/shared/ui/layout'
@@ -22,11 +22,15 @@ const UNPUBLISHED_STATUS: Partial<Record<Language['status'], string>> = {
   retired: 'This language is retired: it is not published while it is in that status. You can still set up its apps.',
 }
 
+/** Git Issue 124: a manifest state in words (the word is always shown, never a colour alone). */
+const STATE_WORD: Record<GameManifestState, string> = { development: 'Development', qa: 'QA', production: 'Production' }
+
 /**
  * The Apps tab of a language (spec 024, CLT-214): the apps that have a lang pack in it, what goes live with each and
  * why one can't, then the removed ones. Editors change them; every change shows at once and is undone, with the error,
  * when its save fails (AC10, D3). One save runs at a time: the controls stay focusable but do nothing meanwhile.
- * Changes go live only after Publish (AC12).
+ * Changes go live only after Publish (AC12). Git Issue 124: the list is the language's manifest, named with its version
+ * and state and linked to the Manifests page; every change changes that manifest, and none can while it is in QA.
  */
 export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const api = useApi()
@@ -42,9 +46,11 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
   const [announcement, setAnnouncement] = useState('')
   const [dragged, setDragged] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  const editable = canEdit(user.role)
   const statusNotice = UNPUBLISHED_STATUS[language.status]
   const saved = result.status === 'ready' ? result.data : null
+  const manifest = saved?.manifest ?? null
+  const inQa = manifest?.state === 'qa'
+  const editable = canEdit(user.role) && !inQa
   const shown = pending ?? saved
   /*
    * The control that keeps focus through a change: a moved row, or a removed or re-added app's new button, is rendered
@@ -143,8 +149,8 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
       )
     },
     onReset: (app) => {
-      // Shown at once as automatic (FR-017); Reset answers nothing (204), so the list is read again afterwards (T010).
-      // Its button goes with the override, so focus "Edit title" once done.
+      // Shown at once (FR-017); Reset answers nothing (204), so the list is read again afterwards (T010). Its button
+      // goes once the app is on with its default title, so focus "Edit title" once done.
       void change(
         (list) => withReset(list, app.appKey),
         async () => {
@@ -161,7 +167,7 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
       void (async () => {
         const ok = await confirm({
           title: `Remove "${app.title}" from ${language.displayName}?`,
-          description: `It leaves this language's apps and stays out, even when new packs are uploaded. You can re-add it from "Removed".`,
+          description: `It leaves this language's manifest, with its edited title, and stays out, even when new packs are uploaded. You can re-add it from "Removed": it comes back at the end with its default title.`,
           confirmLabel: 'Remove',
           destructive: true,
         })
@@ -178,6 +184,17 @@ export function LanguageAppsTab({ language }: { readonly language: Language }) {
         <Muted>
           Changes here go live for app users only after the next Publish. <RouterLink to="/publish">Go to Publish</RouterLink>
         </Muted>
+        {manifest ? (
+          <Muted>
+            These apps are the language manifest, version {manifest.version}{manifest.state === null ? '' : `, ${STATE_WORD[manifest.state]}`}.{' '}
+            <RouterLink to={`/manifests/${encodeURIComponent(manifest.id)}`}>Open in Manifests</RouterLink>
+          </Muted>
+        ) : null}
+        {inQa ? (
+          <Notice tone="info" role="note">
+            This language&apos;s manifest is in QA, so its apps can&apos;t be changed here. Move it back to Development on the Manifests page first.
+          </Notice>
+        ) : null}
         {statusNotice ? (
           <Notice tone="info" role="note">
             {statusNotice}
@@ -252,7 +269,10 @@ function AppLists({
       </SectionCard>
       {removed.length > 0 ? (
         <SectionCard title="Removed">
-          <Muted>Removed apps stay out of this language, even when new packs are uploaded.</Muted>
+          <Muted>
+            Removed apps are not in the language manifest and stay out, even when new packs are uploaded. Re-adding one puts it at the end with its
+            default title.
+          </Muted>
           <Box component="ul" aria-label="Removed apps" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {removed.map((app) => (
               <LanguageAppRow key={app.appKey} app={app} actions={actions} />

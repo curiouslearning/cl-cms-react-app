@@ -305,14 +305,17 @@ describe('mock API: v2 editor actions (spec 023)', () => {
     await expect(createMockApi({ signedInAs: 'user' }).api.content.deleteVersion('nope')).rejects.toMatchObject({ status: 404 })
   })
 
-  it('makes the newest version of every slot live on publish', async () => {
+  it('makes the pinned versions live on publish; one the live revision ships stays live after its pin moves (Git Issue 148)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     await api.revisions.publish()
-    // Feed The Monster's engine v2 (item-002) replaces v1 (item-001) as the live runtime.
-    expect(controls.db.revisions.liveItemIds).toContain('item-002')
-    expect(controls.db.revisions.liveItemIds).not.toContain('item-001')
-    await expect(api.content.deleteVersion('item-001')).resolves.toEqual({ kind: 'deleted' })
-    await expect(api.content.deleteVersion('item-002')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
+    // English's manifest pins Feed The Monster's engine v2 (item-002) and English v2 (item-004), not English v1 (item-003).
+    expect(controls.db.revisions.liveItemIds).toEqual(expect.arrayContaining(['item-002', 'item-004']))
+    expect(controls.db.revisions.liveItemIds).not.toContain('item-003')
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.pin(english.id, 'feed-the-monster', 'lang', 'item-003', english.version)
+    // English v2 is pinned by no manifest now, but revision 4 ships it until the next Publish.
+    await expect(api.content.deleteVersion('item-004')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
   })
 })
 
@@ -342,7 +345,7 @@ describe('mock API: slugs and uploads', () => {
     await expect(api.uploads.uploadEngine({ engineSlug: 'number-hop', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
       'required on the first upload',
     )
-    const { item, requirements } = await api.uploads.uploadEngine({
+    const { item, requirements, schema } = await api.uploads.uploadEngine({
       engineSlug: 'number-hop',
       file: zip(4096),
       versionNotes: ' first ',
@@ -351,6 +354,8 @@ describe('mock API: slugs and uploads', () => {
     expect(item).toMatchObject({ kind: 'engine', version: 1, size: 4096, versionNotes: 'first' })
     // The mock doesn't open ZIPs (CLT-129).
     expect(requirements).toEqual({ outcome: 'none' })
+    // Nor a schema file (Git Issue 119).
+    expect(schema).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
   })
 
@@ -366,8 +371,10 @@ describe('mock API: slugs and uploads', () => {
 
   it('uploads core content and language packs with the server rules', async () => {
     const { api } = createMockApi({ signedInAs: 'user' })
-    const { item: core } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
+    const { item: core, schema } = await api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'moon-song', bookTitle: 'Moon Song', versionNotes: '', file: zip() })
     expect(core).toMatchObject({ kind: 'core', bookTitle: 'Moon Song', version: 1 })
+    // Only engine uploads read a schema file (Git Issue 119).
+    expect(schema).toBeNull()
 
     const base = { versionNotes: '', file: zip(), icon: new File(['png'], 'icon.png', { type: 'image/png' }) }
     await expect(api.uploads.uploadLanguagePack({ ...base, engineSlug: 'story-reader', langCode: 'en', bookSlug: null })).rejects.toThrow(

@@ -1,16 +1,28 @@
 import type { GameManifestsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type {
+  AppProblem,
   AvailableGame,
+  ChosenPack,
   GameManifest,
   GameManifestEntry,
   GameManifestSummary,
   ItemKind,
+  LanguageApp,
   ManifestPart,
   ManifestProblem,
 } from '../types'
-import { findCore, findEngine, findLanguage, newUuid, type GameManifestEntryRecord, type GameManifestRecord, type ItemRecord, type MockDb } from './db'
-import { buildLanguageApps } from './languageApps'
+import {
+  byManifestListOrder,
+  findCore,
+  findEngine,
+  findLanguage,
+  newUuid,
+  type GameManifestEntryRecord,
+  type GameManifestRecord,
+  type ItemRecord,
+  type MockDb,
+} from './db'
 import type { MockRequirementLists } from './requirements'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -32,10 +44,71 @@ function slotItems(db: MockDb, kind: ItemKind, engine: string, book: string | nu
 
 const partsOf = (book: string | null): ItemKind[] => (book === null ? ['engine', 'lang'] : ['engine', 'core', 'lang'])
 
+const chosen = (item: ItemRecord): ChosenPack => ({ kind: item.kind, id: item.id, version: item.version, size: item.size })
+
+/** List order (the API's spec 029 FR-008): saved orders first, ascending; then title; then app key. */
+const byListOrder = (a: LanguageApp, b: LanguageApp): number => {
+  if (a.order !== null && b.order === null) return -1
+  if (a.order === null && b.order !== null) return 1
+  if (a.order !== null && b.order !== null && a.order !== b.order) return a.order - b.order
+  const byTitle = a.title.localeCompare(b.title, 'en')
+  if (byTitle !== 0) return byTitle
+  return a.appKey < b.appKey ? -1 : a.appKey > b.appKey ? 1 : 0
+}
+
+/**
+ * The automatic app list of a language, as the API's `assembleLanguageApps` builds it: one app per lang pack lineage,
+ * with the newest version of each part (the mock has no pack readiness), its problems, and the old override rows
+ * (`db.languageAppOverrides`; nothing writes them since Git Issue 124). The start-up change-over makes the language
+ * manifests from it; with no override rows it also describes the games a manifest does not list.
+ */
+export function automaticLanguageApps(db: MockDb, langCode: string, overrides = db.languageAppOverrides): LanguageApp[] {
+  const lineages = new Map<string, ItemRecord[]>()
+  for (const item of db.items) {
+    if (item.kind !== 'lang' || item.langCode !== langCode) continue
+    const key = appKeyOf(item.engineSlug, item.bookSlug)
+    lineages.set(key, [...(lineages.get(key) ?? []), item])
+  }
+  const apps: LanguageApp[] = []
+  for (const [appKey, versions] of lineages) {
+    const lang = newestOf(versions)
+    if (lang === undefined) continue
+    const { engineSlug, bookSlug } = lang
+    const engine = findEngine(db, engineSlug)
+    const enginePack = newestOf(slotItems(db, 'engine', engineSlug, bookSlug, langCode))
+    const corePack = bookSlug === null ? undefined : newestOf(slotItems(db, 'core', engineSlug, bookSlug, langCode))
+    const problems: AppProblem[] = []
+    if (engine === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
+    else if (enginePack === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
+    if (bookSlug !== null && corePack === undefined) problems.push({ code: 'missing-book-pack', bookSlug })
+    if (!lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+    const defaultTitle = defaultTitleOf(db, engineSlug, bookSlug)
+    const override = overrides.find((o) => o.langCode === langCode && o.appKey === appKey)
+    const savedTitle = override?.title?.trim() ?? ''
+    const state = override?.state ?? 'on'
+    apps.push({
+      appKey,
+      appId: `${appKey}::${langCode}`,
+      engineSlug,
+      bookSlug,
+      state,
+      title: savedTitle === '' ? defaultTitle : savedTitle,
+      defaultTitle,
+      isDefaultTitle: savedTitle === '',
+      order: override?.sortOrder ?? null,
+      packs: [enginePack, corePack, lang].filter((i): i is ItemRecord => i !== undefined).map(chosen),
+      hasIcon: lang.hasIcon,
+      problems,
+      visible: state === 'on' && problems.length === 0,
+    })
+  }
+  return apps.sort(byListOrder)
+}
+
 /**
  * Each language without a language manifest gets one, as the API's start-up step makes it (API DEVSPEC 39.4): by
- * `system`, named after the language, one game per app of its list that is not removed, in the list's order, with the
- * saved title, on when its state is `on`, each part pinned to the version the list chose.
+ * `system`, named after the language, one game per app of its automatic list that is not removed, in the list's order,
+ * with the saved title, on when its state is `on`, each part pinned to the version the list chose.
  */
 export function ensureLanguageManifests(db: MockDb, now: string): void {
   // Git Issue 122: the change-over keeps what each language ships (Production, or the seed's state); later ones start in Development.
@@ -43,8 +116,8 @@ export function ensureLanguageManifests(db: MockDb, now: string): void {
   db.manifestChangeOver = null
   for (const language of db.languages) {
     if (db.gameManifests.some((m) => m.purpose === 'language' && m.langCode === language.code)) continue
-    const entries: GameManifestEntryRecord[] = buildLanguageApps(db, language.code)
-      .apps.filter((app) => app.state !== 'removed')
+    const entries: GameManifestEntryRecord[] = automaticLanguageApps(db, language.code)
+      .filter((app) => app.state !== 'removed')
       .map((app) => {
         const pinOf = (kind: ItemKind) => app.packs.find((p) => p.kind === kind)?.id ?? null
         return {
@@ -83,23 +156,48 @@ export function languageManifestGames(db: MockDb, langCode: string, now: string,
   return record ? record.entries.map((e, i) => entryView(db, record, e, i, lists)) : []
 }
 
-/** The manifests already made that pin `itemId` (what blocks deleting it, 409 `VERSION_IS_PINNED`). */
-export function manifestsPinning(db: MockDb, itemId: string): { id: string; name: string; langCode: string }[] {
-  return db.gameManifests
-    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
-    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
-}
-
-function defaultTitleOf(db: MockDb, engine: string, book: string | null): string {
+export function defaultTitleOf(db: MockDb, engine: string, book: string | null): string {
   return book === null ? (findEngine(db, engine)?.title ?? engine) : (findCore(db, engine, book)?.title ?? book)
 }
 
-function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
-  const problems: ManifestProblem[] = []
-  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+/** The version an entry pins for `kind`, when it still exists. */
+function pinnedItem(db: MockDb, entry: GameManifestEntryRecord, kind: ItemKind): ItemRecord | undefined {
+  const id = entry.pins[kind]
+  return id === null ? undefined : db.items.find((i) => i.id === id)
+}
+
+/** A game's problems, as the API lists them: a pin whose version is gone, then the runtime, the book pack and the icon. */
+function entryProblems(db: MockDb, entry: GameManifestEntryRecord): ManifestProblem[] {
+  const problems: ManifestProblem[] = partsOf(entry.book).flatMap((kind): ManifestProblem[] => {
     const pinId = entry.pins[kind]
-    const item = pinId === null ? undefined : db.items.find((i) => i.id === pinId)
-    if (pinId !== null && item === undefined) problems.push({ code: 'pinned-version-missing', kind, itemId: pinId })
+    return pinId !== null && pinnedItem(db, entry, kind) === undefined ? [{ code: 'pinned-version-missing', kind, itemId: pinId }] : []
+  })
+  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
+  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
+  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
+  const lang = pinnedItem(db, entry, 'lang')
+  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  return problems
+}
+
+/**
+ * Git Issue 148: the games of a manifest that ship (on, no problem), with their titles and the versions they pin, in
+ * the manifest's order: what the API's Publish sends for a language manifest since its Git Issue 121.
+ */
+export function shippingGames(db: MockDb, record: GameManifestRecord): { appId: string; title: string; itemIds: string[] }[] {
+  return record.entries
+    .filter((entry) => entry.enabled && entryProblems(db, entry).length === 0)
+    .map((entry) => ({
+      appId: `${entry.appKey}::${record.langCode}`,
+      title: entry.title ?? defaultTitleOf(db, entry.engine, entry.book),
+      itemIds: [entry.pins.engine, entry.pins.core, entry.pins.lang].filter((id): id is string => id !== null),
+    }))
+}
+
+function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
+  const problems = entryProblems(db, entry)
+  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+    const item = pinnedItem(db, entry, kind)
     const newest = newestOf(slotItems(db, kind, entry.engine, entry.book, record.langCode))
     return {
       kind,
@@ -108,15 +206,7 @@ function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEn
       newerAvailable: item !== undefined && newest !== undefined && newest.version > item.version,
     }
   })
-  const pinned = (kind: ItemKind) => {
-    const id = entry.pins[kind]
-    return id === null ? undefined : db.items.find((i) => i.id === id)
-  }
-  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
-  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
-  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
-  const lang = pinned('lang')
-  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  const lang = pinnedItem(db, entry, 'lang')
   const defaultTitle = defaultTitleOf(db, entry.engine, entry.book)
   const appId = `${entry.appKey}::${record.langCode}`
   const title = entry.title ?? defaultTitle
@@ -194,8 +284,8 @@ const refused = (status: number, code: string, message: string, details?: unknow
 /**
  * Git Issue 123: the API's manifest routes (its Git Issue 121, DEVSPEC 39) in memory: list, read with checks, and the
  * writes, each with `expectedVersion` (Git Issue 116 adds create, rename/describe, delete, on/off and title, order; Git Issue 122
- * the state, promote and move back, and refuses changes in QA). The mock's Apps tab does not write the language manifest
- * (the API's does), and deleting a version checks only the manifests already made.
+ * the state, promote and move back, and refuses changes in QA). The mock's Apps tab writes the language manifest too
+ * (`mock/languageApps.ts`, Git Issue 124), and deleting a version checks only the manifests already made.
  */
 export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists): GameManifestsApi {
   const find = (id: string): GameManifestRecord => {
@@ -249,9 +339,8 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
     list: () =>
       rt.call('signed-in', () => {
         ensureLanguageManifests(rt.db, rt.nowIso())
-        const order = (m: GameManifestRecord) => (m.purpose === 'language' ? 0 : 1)
         return [...rt.db.gameManifests]
-          .sort((a, b) => (a.langCode < b.langCode ? -1 : a.langCode > b.langCode ? 1 : order(a) - order(b) || a.name.localeCompare(b.name, 'en')))
+          .sort(byManifestListOrder)
           .map((m) => view(rt.db, m, lists))
           .map(({ entries: _entries, available: _available, ...summary }) => summary)
       }),

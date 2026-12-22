@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #122) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 (R-01…R-51) · UISPEC v0.22 · TESTSPEC v0.30
+**Status:** v0.32 (Git Issue #119) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 (R-01…R-51) · UISPEC v0.26 · TESTSPEC v0.34
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -399,8 +399,7 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   manifest or the game is gone; a gone manifest then shows "doesn't exist"); any other refusal shows "Couldn't
   <action>: <reason>", in a toast or, for `DetailsDialog` and `GameTitleDialog`, in the dialog, which stays open with
   what was typed (the write answers done, refused with its reason, or read again; only done or read again closes it). When the versions can't be read the pins stay as text, with "Try again".
-- Not built: a state hint on the Languages Apps tab (its existing failure message shows the API's `MANIFEST_IN_QA`
-  reason), QA file links (#122, where they live is still to settle), "not native
+- Not built: QA file links (#122, where they live is still to settle), "not native
   reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
@@ -585,7 +584,9 @@ contents and users include only the fields being changed.
   when the transition has `confirm` text, a destructive confirmation is shown first. The move is
   `POST /api/languages/:code/status`; whether it is allowed is the API's answer (a refused move shows the API's
   message). After any attempt the list and the config reload and the header picker refreshes.
-- Focus after a change goes to the same row's control, or to the filter when the row left the filtered list.
+- Focus after a change or a delete (both set `changed` before the list reloads; Git Issue #150) goes to the same
+  row's control, or to the filter group when the row left the filtered list or was deleted, or to "Add language"
+  when no language is left and the filter went with the table.
 
 ### 12.2 Create and edit (R-06, R-08)
 
@@ -611,17 +612,27 @@ contents and users include only the fields being changed.
 - `LanguagePage` (`/languages/:code`) finds the language in `GET /api/languages` (no single-language call). Unknown
   code shows "Language not found". Tabs: Apps (default) and Details (`?tab=details`); Details links editors to the
   edit form.
-- `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`). A notice says that
-  `draft` and `retired` languages are not published.
+- `LanguageAppsTab` loads `GET /api/languages/:code/apps` (apps, problems, packs, `visibleCount`, and `manifest
+  { id, version, state? }`, null or left out when the language has none; an API from before manifest states leaves out
+  `state`, and the tab then shows no state word and applies no QA lock; the Manifests page reads a summary without
+  `state` as `production`). A notice says that `draft` and `retired`
+  languages are not published.
+- Git Issue #124: the list is the language's manifest (the API's #121, #124); a line names its version and state (a
+  word) and links `/manifests/<id>`. While its state is `qa` the tab is read-only for every role, with a note saying
+  why (the API refuses each change with 409 `MANIFEST_IN_QA`).
 - Editors can switch an app on or off, remove and re-add it, retitle it (empty restores the default; saved on blur
-  when changed), move it up or down or drag it, and reset it to automatic. Reordering sends the whole order of the
-  apps that are not removed in one `PUT …/apps/order`.
+  when changed), move it up or down or drag it, and reset it (on, default title, same place; offered when the app is
+  off or has an edited title, `canReset`). Reordering sends the whole order of the apps that are not removed in one
+  `PUT …/apps/order`. Each change changes the language manifest only; removing takes the game out with its title, so
+  a removed or re-added app shows its default title (`withState`), and the API adds a re-added app at the end.
 - **Optimistic updates.** Each change is shown at once (`withState`, `withTitle`, `withOrder`, `withReset` in
   `model/appRows.ts`), then saved; the API's answer replaces it. On failure the last answer is shown again with
   "Couldn't save the change, so it was undone: <message>". Reset answers 204, so the list is read again. One save
   runs at a time. A 404 while loading means the language was deleted.
 - Problems (`missing-runtime`, `invalid-engine-settings`, `missing-book-pack`, `missing-icon`, `pack-not-ready`, and
   any unknown code) are turned into sentences by `model/problemText.ts`. Changes go live only at the next Publish.
+- A row's "Goes live: <packs>" is `goesLiveText` (`model/appRows.ts`): the pack versions for an app that is on,
+  published or not, and nothing for one that is off or removed (Git Issue #150).
 
 ## 13. Library (R-10, R-11, R-12, R-13, R-14)
 
@@ -666,14 +677,17 @@ works in the current language (section 11) and carries the picker in its header,
   order (`model/uiText.ts` `rowsOf`); a key without a translation is "missing". The Audit tab reads `uiTexts.audit()`.
 - **English** (editors): "Import English file" (`ImportDialog`) reads the chosen file, refuses one that isn't a JSON
   object (`parseStrings`), shows `previewImport`'s report, and saves with `importStrings`; "Add a string" creates one
-  at the end.
+  at the end. Once saved, `UiTextDialog` is that string's edit dialog: its title and key follow the saved record, not
+  the empty row it was opened with (Git Issue #150).
 - **Rows** (editors): "Translate" or "Edit" opens `UiTextDialog`: save (`create` or `update`), delete with a
   confirmation, the recording (upload, replace, remove; the media rules of `src/shared/lib/media.ts`), and for a
   translation the review: its state, who approved it and when, the English it was written for when out of date, and
   "Approve" or "Approve as is" (`approve`), held back while an edit is unsaved.
 - **Download** (everyone): `uiTexts.exportFile(code)`, saved byte for byte as `<code>.json` through an object URL
   (`saveTextFile`); a failure is a toast.
-- **Contributors** see the lists, the audit and the download, with a read-only note.
+- **Contributors** see the lists, the audit and the download, with a read-only note. With no English strings, the
+  empty texts tell a contributor that an editor imports the English file, an editor to import it (`noUiText`,
+  `noEnglishUiText` in `model/uiText.ts`; Git Issue #150).
 - **Client checks**: only the file's JSON shape. Keys, lengths and placeholders are the API's to refuse, and its
   messages are shown as they come.
 
@@ -703,7 +717,10 @@ library.
 `src/features/upload`. `/upload`, all roles.
 
 - Loads `GET /api/engine-slugs`, `GET /api/core-slugs` and pickable languages.
-- **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16).
+- **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16). The slug
+  is checked first against the API's `ContentSlug` rule (`slugProblem` in `model/uploadRules.ts`: trimmed,
+  `^[a-z0-9][a-z0-9-]*$`, at most 64 characters), before the "permanent" question; one that breaks it gets a message
+  in the form's words and nothing is sent (Git Issue #150).
 - **Engine upload**: ZIP (`accept=".zip"`), notes, and engine settings (title, URL template, has core level,
   orientation). A contributor uploading a new version of an initialized engine sends no settings (the server refuses
   them otherwise).
@@ -717,16 +734,32 @@ library.
 - **Requirements notice** (R-26): an engine or core upload's answer may report what happened to the ZIP's
   `asset-requirements.json` (`saved`, `unchanged`, `invalid`, `error`); the card shows it until the next upload, with
   a link to that game's or book's requirement versions.
+- **Schema notice** (R-18, R-23; Git Issue #119): an engine upload's answer may report what happened to the ZIP's
+  `content-schema.json` (`schema`: `none`, `proposed` with `appId`, `unchanged` with `appId` and `revision`,
+  `unlinked`, `invalid` or `error` with `message`; absent or `null` reads as null). The engine card shows it until
+  the next upload (`schemaOutcome` in `model/uploadRules.ts`), linking a proposal to the app's schema builder (for
+  admins only, who alone can open it) and a match to its schema versions, by path.
 - Upload size limits are the server's (API DEVSPEC); the client checks only the icon size.
+- **Success message** (Git Issue #148): "<What> uploaded (v<n>). Publish doesn't ship it until a manifest pins it: move
+  the pin to it, or add the game, on Manifests."; a language pack says "<language>'s manifest" (the answer's
+  `languageDisplayName`, else the languages list's name, else the code). An upload changes no manifest (API spec 121,
+  FR-010), and the answer doesn't say whether the game is already in the language's manifest, so one sentence names
+  both routes.
 
 ## 17. Inventory: content versions (R-17, R-19, R-20)
 
 `src/features/inventory`. `/inventory`, all roles.
 
 - Loads `GET /api/content-items` and `GET /api/engines` together and groups items engine → core → language pack
-  (`model/buildTree.ts`).
-- Marks the newest version of each slot as the one the next Publish uses (`model/newestVersions.ts`: highest version,
-  ties broken by the greater id). There is no promote or demote control on this page.
+  (`model/buildTree.ts`). An engine's and a core's "<n> lang" count each language once (`languageCount`), not each
+  version; the version buttons ("Delete this version", the notes) and the preview name the version's game
+  (`gameTitle`: the engine's title, or "<book> (<engine>)" for a book's packs) (Git Issue #150).
+- Shows on each version the manifests that pin it, from `pinnedBy` (`model/pinnedBy.ts`: "Pinned by" the first three
+  names, then "and <n> more", every name in the tooltip; nothing when none does; a badge that leaves names out is
+  focusable, shows the tooltip on hover and keyboard focus and has the full sentence as its description, as
+  `LocalTime` does), not which version is newest: since
+  the API's #121, Publish ships the language manifests' pins (Git Issue #148). There is no promote or demote control on
+  this page.
 - Editors: set an engine's orientation and offline flag (`PATCH /api/engines/:slug`, R-17), edit version notes in a
   dialog (`PATCH /api/content-items/:id`), delete a version (R-19). Delete confirms first; a 409 `VERSION_IS_LIVE`
   asks again ("Delete anyway", `?force=true`) and tells the editor to publish again afterwards. A 409
@@ -737,6 +770,9 @@ library.
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app: removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
+- `InventoryItem.pinnedBy` lists the manifests that pin the version (`{ id, name, langCode }`, in the API's order: by
+  language, its language manifest first, then by name), decoded from `ContentItem.pinnedBy`; the API leaves it out when
+  none does and on an upload's answer, which reads as empty (Git Issue #148).
 
 ### 17.1 Activity library (R-21; R-17, R-19, R-26, R-27, R-28 read only)
 
@@ -748,7 +784,7 @@ library.
 - The pick is in the address (`?engine=`, `&book=`, `&language=`; `model/activityLibrary.ts` reads and writes it).
   Picking a node replaces the history entry, so Back leaves the page. The picked link has `aria-current`.
 - The detail panel (`ListDetailLayout`, named "Details") loads the pick's detail: an engine or a book from
-  `GET /api/activity-library/:engine` (settings, versions newest first with the newest marked "Next Publish", the
+  `GET /api/activity-library/:engine` (settings, versions newest first, none marked as what the next Publish uses (Git Issue #148), the
   requirements list in force: source, revision and rule count; a book's own list applies on top of the game's); a
   language tier from `GET …/languages/:code[?book=]` (versions, the language's app with its state, whether the next
   Publish ships it and its problems, and the library check per rule with failing items behind a toggle).
@@ -834,7 +870,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   message while it loads and if that reload fails; other refusals show the server's message. Linking on create and `GET /api/engines/:slug/schema` are not used.
 - The mock follows the API's link rules: initialized engines only (400 `VALIDATION_ERROR` at `engineSlug`), one app
   per engine (409 `ENGINE_ALREADY_LINKED`), a trimmed slug, re-linking the same engine is a no-op, admins only. Seeded
-  apps start unlinked.
+  apps start unlinked, except Feed The Monster, linked to `feed-the-monster` so that its schema proposal can exist.
 
 ### 20.2 Schema builder and versions (R-23)
 
@@ -851,12 +887,24 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - Import (`builder/ImportDialog.tsx`): a JSON file read in the browser (must be a JSON object), or "from the app URL",
   where the server fetches `content-schema.json` once (`POST …/schema/import`). The result opens in the builder;
   nothing is saved until the admin saves.
+- **Proposal** (Git Issue #119): the page reads `GET …/schema/proposal` with the app (`schemas.proposal`, a 404 or a
+  failed read is no proposal) and shows the "Proposed schema" note. "Open the proposal" runs the import path with the
+  proposal (an import result, `source` `import-upload`); a save of that tree sends `importedFrom: {source:
+  'import-upload'}` and then `DELETE …/schema/proposal?contentItemId=<the proposal's>` (`schemas.dismissProposal`), as
+  does "Dismiss" after its confirmation. When a newer upload has replaced the proposal shown, the API answers 409
+  `SCHEMA_PROPOSAL_REPLACED` (`proposalReplacedOf`) and drops nothing: the page reads the newer proposal, shows it and
+  says so. A file import or a loaded revision ends the link to the proposal; the upload itself is never saved
+  as a version by the web app.
 - Versions list and one version (all roles). Activation (`versions/ActivationPanel.tsx`, admins): readiness
   (`GET …/versions/:n/readiness`) lists contents that lack a version; Activate is blocked while that list is not
   empty, and a 409 `ACTIVATION_BLOCKED` shows the server's list. Activation history: `GET …/schema/activations`.
 - Schema error codes read in `src/shared/api/schemaErrors.ts`: `SCHEMA_DEFINITION_INVALID`,
   `SCHEMA_REVISION_CONFLICT`, `SCHEMA_VERSION_TAKEN`, `SCHEMA_VERSION_NOT_GREATER`, `SCHEMA_REVISION_UNKNOWN`,
-  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`.
+  `CONTENT_VERSION_UNKNOWN`, `CONTENT_VERSION_MISSING`, `ACTIVATION_BLOCKED`, `REFERENCED`, `ENGINE_ALREADY_LINKED`,
+  `SCHEMA_PROPOSAL_REPLACED` (Git Issue #119).
+- **Proposal on the app page** (Git Issue #119): `AppDetailPage` reads `schemas.proposal` beside the app, again when the
+  app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
+  opened and saved. A failed read shows nothing.
 
 ### 20.3 Contents (R-24, R-56)
 
@@ -1001,7 +1049,7 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 
 | Area | Old model (removed from the web app by spec 044) | v2 (current) |
 |---|---|---|
-| Making content live | Channels (`development`, `production`), promote and demote: removed | Newest version of each slot goes live at the next Publish (inventory, language Apps tab) |
+| Making content live | Channels (`development`, `production`), promote and demote: removed | The versions each language manifest pins go live at the next Publish (API #121): Manifests moves a pin, Content versions names the manifests that pin each version, an upload changes no manifest (Git Issue #148) |
 | What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
 | Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment`, summed for the delete rule (section 12.3), and shown as the Languages table's two count columns, until the API offers another count (#45) | |
@@ -1019,20 +1067,38 @@ specs describe it; the API DEVSPEC is authoritative where they differ. UI text (
 API's spec 043; the mock's library snapshots leave UI text out. The activity library (`mock/activityLibrary.ts`)
 is built from the mock's engine slugs, engines, cores and uploads, with the lists in force and the app check handed
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
-`child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally
-for its live-revision rule (spec 021) but has no old-model manifests, delivery state or promote/demote (spec 044).
+`child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally,
+for the languages' counts and the seed's revisions, but has no old-model manifests, delivery state or promote/demote
+(spec 044). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
+`schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
+Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
+answers null without one, or when the app's engine is not the proposal's (unlinked or re-linked), or for an unknown app (as the HTTP client reads the API's 404); `dismissProposal` is for
+admins, 404 when none, and 409 `SCHEMA_PROPOSAL_REPLACED` (`details.contentItemId`) when the upload named is not the
+stored proposal's, as the API answers.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
-Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. The mock's Apps tab does not
-write manifests, and its manifests carry no asset checks. Git Issue #122: each manifest has a `state`; the first read
+Deleting a content item a made manifest pins is refused with 409 `VERSION_IS_PINNED`. Git Issue #148: each content
+item carries `pinnedBy`, the manifests already made that pin it (`manifestsPinning` in `mock/db.ts`, in the list's
+order, `byManifestListOrder`); the inventory read and each upload make the language manifests first, as the API's
+start-up step has made them, so a new upload is never pinned. Git Issue #124: the mock's
+Apps tab (`mock/languageApps.ts`) is a view of the language manifest and writes it, as the API's does: the games in
+position order (`order` = position), then the games with a lang pack it does not list as `removed` (default title,
+`order` null, by title then key, from `automaticLanguageApps` with no override rows), with `manifest`; a write raises
+the version and names who made it (none when nothing changes); on, off or reset of a game not listed adds it at the
+end with its default title and the newest version of each part; a key not in the list, or a title on a removed app,
+is 404. The old override rows (`db.languageAppOverrides`) are read only by the change-over that makes the language
+manifests. Home and the activity library read the same list. The manifests carry no asset checks. Git Issue #122: each manifest has a `state`; the first read
 makes the language manifests with the states of `db.manifestChangeOver` (seed: Haitian Creole QA, Hindi and Zulu
 Development, the others Production), later ones and new manifests in Development (`languageManifestState` in
 `mock/db.ts` reads a language manifest's state before it is made). `promote` and `demote` check the state, the
 version, the cross-check of the games that would ship (`CROSS_CHECK_FAILED`, `details.games`) and `NOTHING_TO_PROMOTE`
 in the API's order, and answer without the per-game checks (`check: null`) as the API does; every change of a manifest in QA, and an Apps tab change of a language whose manifest is in QA, is
-409 `MANIFEST_IN_QA`. The mock's Publish skips an active language whose language manifest is in Development (drop
-reason `manifest-in-development`) and makes each language manifest it ships from QA Production. The Home
+409 `MANIFEST_IN_QA`. The mock's Publish ships what the API's does since its #121 (Git Issue #148): each Active
+language's language manifest's games that ship (on, no problem; `shippingGames`), with the versions they pin, which
+become the live versions (`VERSION_IS_LIVE`); the preview follows the same rule, with the API's app ids
+(`<engine>:<book>::<lang>` for a book game). It skips an active language whose language manifest is in Development
+(drop reason `manifest-in-development`) and makes each language manifest it ships from QA Production. The Home
 summary (`mock/home.ts`) is built in one call from the mock's languages, library counts (`libraryCounts`), UI text
 audit (`uiTextAudit`), language apps, the requirements mock's app checks and revisions (`liveOf`, `previewOf`), by
 the API DEVSPEC section 38's rules; the mock never fails a part, so `failed` is empty and `pendingError` null. Its checks come from the requirements
@@ -1112,6 +1178,11 @@ editor; the sidebar leaves the same way.
   announced in `role="status"` regions; errors use `role="alert"`; focus is moved deliberately after list changes,
   deletes and dialogs; a skip link targets `#main-content` (`src/app/layout/SkipLink.tsx`); the drawer is a labelled
   modal dialog; reordering has keyboard buttons besides drag and drop; the language picker is a native `<select>`.
+- Text for screen readers only has one style, `VISUALLY_HIDDEN` (`src/shared/ui/visually-hidden.ts`): 1 px by 1 px,
+  clipped, as strings, since a number from 0 to 1 in `sx` is a fraction and `1` made it as wide as the page.
+  `VisuallyHidden`, a dialog's hidden description and the library's detail-panel status use it. The shared table's
+  scroll box is positioned, so such text in a column it scrolls sideways stays inside it. The confirmation
+  (`confirm-dialog.tsx`) is described by its description only when it has one. (Git Issue #150)
 - The theme follows the operating system's light or dark setting until the person picks one in the top bar's
   "Appearance" select (section 7.2); it is one native `<select>` with a visible label. One focus ring, 2px in
   `primary.main` at offset 2, on every keyboard stop, the menu included.
@@ -1251,3 +1322,12 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): §7.4 says a write answers done, refused or read again, a 404 reads the manifest again, `ManifestsPage` leaves a deleted manifest only while it is shown and focuses the list, focus after a move uses `data-app-key`, and the assets card reads again at each version and skips switched-off games.
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): §7.4's one panel below `lg` read with `useMediaQuery`, the panel's `minmax(0, 1fr)` column and the "Games table" region, the assets card's checked and unchecked games, `Table`'s `label` in section 9, and the mock's language asset set answered as the API does.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): section 7.4's states (chips, Promote to QA and Move back to Development, refusals, the QA lock, the Publish note per state), the client's promote and demote and the decoded state, the mock's states, seed, refusals and Publish rule, and the contract snapshot from the API's pull request #156.
+- 2026-12-21 — George Dzavashvili — The Apps tab reads the list's manifest and locks itself while it is in QA (12.4, the "Not built" state hint removed), its optimistic rules show a removed or re-added app with its default title and keep the place on Reset, and the mock's Apps tab is a view of the mock's language manifest that writes it, as the API's does since Git Issue #124.
+- 2026-12-21 — George Dzavashvili — The Apps tab and the Manifests page decode a manifest without a state, as an API from before Git Issue #122 sends it (12.4): the tab shows no state word and no QA lock, the page reads it as in Production.
+- 2026-12-22 — Bernhard Cena — Sections 16, 17, 17.1, 26 and 27 follow the pins rule of the API's Git Issue 121: the upload's message, `InventoryItem.pinnedBy` and the "Pinned by" badge in place of the newest-version mark (`model/newestVersions.ts` removed), no "Next Publish" chip in the Activity library, and a mock whose content items carry `pinnedBy` and whose Publish ships the language manifests' pins (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — Sections 12.1, 12.4, 13.1, 16, 17 and 29 follow the small fixes of the test of `develop`: focus after a language is deleted, `goesLiveText`, the UI text dialog once saved and the empty texts by role, `slugProblem` before the reservation's question, `languageCount` and `gameTitle`, and one 1 px hidden-text style with the table's scroll box positioned and a confirmation described only by a description it has (Git Issue #150).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game (Git Issue #119): section 16 decodes and shows the engine upload's schema notice, 20.2 reads, opens, saves and dismisses an app's schema proposal on the builder, and 27 says the mock answers no schema file for uploads and keeps a seeded proposal per app.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 dismisses a proposal by the upload it came from and shows a newer one when the API answers 409 `SCHEMA_PROPOSAL_REPLACED`, and 27 says the mock answers the same.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 16's schema note links a proposal to the builder for admins only.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 reads the proposal on the app page for a read-only note and names `SCHEMA_PROPOSAL_REPLACED` among the codes read.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 27 says the mock seeds Feed The Monster linked to its engine and answers no proposal when the app's engine is not the proposal's, as the API does; section 20.1 notes the one linked seed.

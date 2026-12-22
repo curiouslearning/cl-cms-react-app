@@ -1,6 +1,6 @@
 import type { UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import type { ItemKind, PackageUploadResult, RequirementsUploadNotice } from '../types'
+import type { ItemKind, PackageUploadResult, RequirementsUploadNotice, SchemaUploadNotice } from '../types'
 import { nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import { inventoryItem } from './dto'
 import type { Transport } from './transport'
@@ -24,11 +24,38 @@ const requirementsNotice: Decoder<RequirementsUploadNotice> = (value, path) => {
   }
 }
 
+/** Git Issue 119: what became of an engine ZIP's content-schema.json. */
+const schemaNotice: Decoder<SchemaUploadNotice> = (value, path) => {
+  const { outcome } = object({ outcome: oneOf(['none', 'proposed', 'unchanged', 'unlinked', 'invalid', 'error']) })(value, path)
+  switch (outcome) {
+    case 'none':
+    case 'unlinked':
+      return { outcome }
+    case 'proposed':
+      return { outcome, appId: object({ appId: string })(value, path).appId }
+    case 'unchanged': {
+      const { appId, revision } = object({ appId: string, revision: number })(value, path)
+      return { outcome, appId, revision }
+    }
+    case 'invalid':
+    case 'error':
+      return { outcome, message: object({ message: string })(value, path).message }
+    default: {
+      const unknown: never = outcome
+      return unknown
+    }
+  }
+}
+
 /**
- * `UploadResult` → its item and what became of the ZIP's requirements file (`autoAddedTo` and `deduped` have no place
- * in `CmsApi`; http-mapping.md, mismatch 10). A server without the requirements feature sends none.
+ * `UploadResult` → its item and what became of the ZIP's requirements and schema files (`autoAddedTo` and `deduped`
+ * have no place in `CmsApi`; http-mapping.md, mismatch 10). A server without those features sends none.
  */
-const uploadResult = object({ item: inventoryItem, requirements: withDefault(nullable(requirementsNotice), null) })
+const uploadResult = object({
+  item: inventoryItem,
+  requirements: withDefault(nullable(requirementsNotice), null),
+  schema: withDefault(nullable(schemaNotice), null),
+})
 
 export interface UploadOptions {
   /** Makes an idempotency key; injectable for tests. */
