@@ -117,3 +117,7 @@ One medium and five low findings, and a lint warning; one task and commit each, 
   (`src/shared/ui/layout.tsx`) had `width: 1, height: 1`, which MUI `sx` reads as 100%, so the hidden description of
   a disabled Launch was as wide as the page (the same old overflow on the language Apps tab's "App order" status). Now
   `'1px'`, `'1px'` and `m: '-1px'`. TESTSPEC fragment. Tests: `src/shared/ui/layout.spec.tsx`.
+- [X] T032 After merging `develop`: #150 fixed `VisuallyHidden` the same way (`VISUALLY_HIDDEN`, 1 px by 1 px, in
+  `src/shared/ui/visually-hidden.ts`), and the merge took its implementation. Its test ("draws hidden text 1 px by 1 px")
+  stays; this branch's duplicate from T031 goes, with its TESTSPEC fragment line (section 15: `layout` 4,
+  `src/shared/ui/` 130 blocks). One block removed.
