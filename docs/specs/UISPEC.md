@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.23 (Git Issue #124) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 (R-01 to R-51) · DEVSPEC v0.29 · TESTSPEC v0.31
+**Status:** v0.24 (Git Issue #148) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.30 · TESTSPEC v0.32
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1572,3 +1572,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): S36 shows one panel below `lg` and never scrolls sideways from 360px, S37's games table scrolls in its own region "Games table", and the assets card says how many games are checked, that every one is when so, and only that a language has no asset set when it has none.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the state chips in S36 and S37, Promote to QA and Move back to Development with their confirmations, refusals and focus, a manifest in QA locked with its note, the language manifest's note per state, and S27's drop reason for a language manifest in Development.
 - 2026-12-21 — George Dzavashvili — The Apps tab is a view of the language manifest (Git Issue #124): it names the manifest, its version and state with a link to the Manifests page, is read-only while the manifest is in QA (new AC6), Reset shows only for an app that is off or has an edited title and keeps its place, and a removed or re-added app shows its default title.
+- 2026-12-22 — Bernhard Cena — S20, S26 and S34 say what the next Publish ships since the API's Git Issue 121: Content versions marks each version with the manifests that pin it ("Pinned by …", every name in a tooltip also shown on keyboard focus) instead of the newest as going live, the upload's message says a new version ships only once a manifest pins it, and the Activity library's versions table marks no version "Next Publish" (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — S20 says the badge names manifests as the API gives them, as the "can't be deleted" message does, so two manifests with one name read alike (Git Issue #148).

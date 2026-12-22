@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #124) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 · DEVSPEC v0.29 · UISPEC v0.23
+**Status:** v0.32 (Git Issue #148) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 · DEVSPEC v0.30 · UISPEC v0.24
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1332 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 124 | 1333 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 322 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 323 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 348 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 353 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **265** | **2649** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
+| **Total** | | **266** | **2656** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 169 |
 
 Checks outside Jest:
 
@@ -218,6 +218,18 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on what the next Publish ships, the pinned versions (Git Issue #148, `specs/148-pinned-versions`), in the gate container, 2026-12-22.** `node:22-bookworm-slim` (Docker Engine under WSL 2), `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, on the branch's final head, all passing:
+
+| Measure | Result |
+|---|---|
+| Lint | 0 warnings, 0 errors |
+| Test suites | 266 passed, 266 total |
+| Tests | 6107 passed, 6107 total |
+| Coverage (floor 80%) | statements 94.48%, branches 87.19% to 87.21% (two runs of the same code differed by two branches in `src/features/apps/editor`, which this branch doesn't touch: `DocumentForm.tsx` lines 106 to 110 and `CollectionField.tsx` line 174 are covered or not by the tests' timing), functions 96.89%, lines 96.23%; `src/build/` 100%, 81.95%, 100%, 100% |
+| Initial JS | 138.58 kB gzip (budget 150 kB) |
+
+The branch adds 14 blocks (`http/dto.spec.ts` 1, mock `gameManifests.spec.ts` 3 and `revisions.spec.ts` 2, `InventoryPage.spec.tsx` 4, `UploadCards.spec.tsx` 1, the new `ItemLine.spec.tsx` 1 and `model/pinnedBy.spec.ts` 2) and removes 7 (`InventoryPage.spec.tsx` 2, `model/newestVersions.spec.ts` 5 with its module): 266 spec files and 2656 blocks by grep (`develop`: 265, 2649).
 
 **Gates on the spec documents' numbers and fast mode (Git Issues #137 and #143, `specs/143-spec-numbers-fast-flow`), in the gate container, 2026-12-18.** `node:22-bookworm-slim`, arm64, `git` installed (`env.README.md` section 5): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) at `6f74872` (T018), all passing:
 
@@ -843,3 +855,5 @@ of these checks has a matching R-id.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.
 - 2026-12-21 — George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
 - 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).
+- 2026-12-22 — Bernhard Cena — Sections 13, 14, 22, 22.1, 24 and 32 for the pins rule (Git Issue #148): 14 blocks added (`http/dto.spec.ts` 1, mock `gameManifests.spec.ts` 3 and `revisions.spec.ts` 2, `InventoryPage.spec.tsx` 4, `UploadCards.spec.tsx` 1, the new `inventory/components/ItemLine.spec.tsx` 1, `inventory/model/pinnedBy.spec.ts` 2), 7 removed (`InventoryPage.spec.tsx` 2, `model/newestVersions.spec.ts` 5), several rewritten (the upload message, the Activity library's versions, the mock's live versions), one contract fixture added (`pinnedContentItemJson`), and `http/dto.spec.ts`'s count corrected to the grep's 23.
+- 2026-12-22 — Bernhard Cena — Section 7 gives the branch's full run on its final head: 266 suites, 6107 tests, all passing (Git Issue #148).
