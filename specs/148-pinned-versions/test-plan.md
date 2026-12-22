@@ -90,7 +90,8 @@ WSL 2, `git` installed, a fresh `node_modules`), on the branch's final head, all
 
 ### Coverage
 
-`npm run test:coverage` (floor 80%): statements 94.48%, branches 87.21%, functions 96.89%, lines 96.23%; `src/build/`
+`npm run test:coverage` (floor 80%): statements 94.48%, branches 87.19% to 87.21% 
+(two runs of the same code differed by two branches in `src/features/apps/editor`, which this branch doesn't touch: `DocumentForm.tsx` lines 106 to 110 and `CollectionField.tsx` line 174 are covered or not by the tests' timing), functions 96.89%, lines 96.23%; `src/build/`
 100%, 81.95%, 100%, 100%.
 
 ### Per commit

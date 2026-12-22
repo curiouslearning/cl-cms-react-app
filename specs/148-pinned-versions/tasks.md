@@ -102,3 +102,6 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T019 `test-plan.md` (the traceability matrix with the review's cases, the full run's results and coverage, review
   finding F4) and the TESTSPEC section 7 fragment `148-testspec-7.md`, with a line in `148-testspec.md`: the full
   run's counts, no commit id.
+- [X] T020 Fix T019: the full run on T019's head gave branch coverage 87.19%, the measuring run on the same code 87.21%.
+  Two branches in `src/features/apps/editor` (not touched here) are covered or not by the tests' timing, so
+  `test-plan.md` and `148-testspec-7.md` give the range 87.19% to 87.21% with the reason; every other figure was equal.
