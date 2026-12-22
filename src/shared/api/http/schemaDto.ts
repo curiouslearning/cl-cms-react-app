@@ -282,6 +282,9 @@ export const validationIssue: Decoder<ValidationIssue> = (value, path) => {
   }
 }
 
+/** How a content version was made; an unknown source reads as an editor's save. */
+export const contentVersionSource = knownOr(['editor', 're-resolve', 'adopted', 'accepted', 'generated'], 'editor')
+
 export const draftContentVersion: Decoder<DraftContentVersion> = object({
   id: string,
   schemaRevision: integer,
@@ -306,7 +309,7 @@ const versionSummaryFields = {
   contentId: string,
   schemaRevision: integer,
   schemaVersion: string,
-  source: knownOr(['editor', 're-resolve', 'adopted', 'accepted', 'generated'], 'editor'),
+  source: contentVersionSource,
   basedOnVersionId: nullable(string),
   createdAt: string,
   createdBy: string,

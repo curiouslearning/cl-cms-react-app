@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 0d99742b",
+  "source": "cl-cms-express-api docs/openapi.yaml at 33a757c5",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -624,6 +624,8 @@
         "needsChoice",
         "ready",
         "dryRun",
+        "pendingDraft",
+        "supersededDraftId",
         "content"
       ],
       "properties": {
@@ -846,6 +848,54 @@
         },
         "dryRun": {
           "type": "boolean"
+        },
+        "pendingDraft": {
+          "description": "The target document's draft waiting for review for the revision, which creating supersedes; null when there is none.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "createdBy",
+                "createdAt",
+                "source"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "editor",
+                    "re-resolve",
+                    "adopted",
+                    "accepted",
+                    "generated"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supersededDraftId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The draft the stored one superseded; null when nothing was stored or none was waiting."
         },
         "content": {
           "description": "The target document showing its new pending draft; null when nothing was stored.",

@@ -58,7 +58,7 @@ import {
   type Decoder,
   withDefault,
 } from './decode'
-import { contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
+import { contentVersionSource, contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
@@ -419,5 +419,7 @@ export const languageVersionResult: Decoder<LanguageVersionResult> = object({
   ),
   ready: boolean,
   dryRun: boolean,
+  pendingDraft: nullable(object({ id: string, createdBy: string, createdAt: string, source: contentVersionSource })),
+  supersededDraftId: nullable(string),
   content: nullable(appContent),
 })

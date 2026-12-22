@@ -92,6 +92,18 @@ describe('mock language versions (Git Issue 55)', () => {
     expect(generated(controls)).toHaveLength(0)
   })
 
+  it('names the target’s draft waiting for review on a check, and the one a create replaced (review)', async () => {
+    const { api, controls } = await setup()
+    swahiliC(controls)
+    const first = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })
+    expect(first).toMatchObject({ pendingDraft: null, supersededDraftId: null })
+    const waiting = first.content?.version
+    const check = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2, dryRun: true })
+    expect(check).toMatchObject({ pendingDraft: { id: waiting?.id, createdBy: waiting?.createdBy, createdAt: waiting?.createdAt, source: 'generated' }, supersededDraftId: null })
+    const again = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })
+    expect(again.supersededDraftId).toBe(waiting?.id)
+  })
+
   it('puts the draft on the target language’s document of that name, based on its live version', async () => {
     const { api, controls } = await setup()
     swahiliC(controls)

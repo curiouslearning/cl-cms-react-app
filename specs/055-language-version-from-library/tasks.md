@@ -61,7 +61,7 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
 - [X] T012 [F1, medium] `matched` and `needsChoice`: types, decoder, fixtures, snapshot, the mock's rules (a collision
   suffix on either side, or a slug several target items share, needs a choice), the section's "Pairings to check" and
   "Needs a choice" lists, the pairings on the draft page after a create.
-- [ ] T013 [F2, medium] `pendingDraft` and `supersededDraftId`: types, decoder, fixtures, snapshot, mock, and the
+- [X] T013 [F2, medium] `pendingDraft` and `supersededDraftId`: types, decoder, fixtures, snapshot, mock, and the
   section's warning before "Create draft".
 - [ ] T014 [F4, low] The mock's sound text (one pair of slashes) and its phoneme from the source language; deleted
   items never match.

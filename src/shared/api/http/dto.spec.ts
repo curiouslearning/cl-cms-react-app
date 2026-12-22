@@ -280,6 +280,13 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
   })
 
+  it('reads the target’s draft waiting for review that a language version replaces, and the one it replaced (Git Issue 55, review)', () => {
+    expect(decode(dto.languageVersionResult, fx.languageVersionResultJson).pendingDraft).toEqual({ id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: fx.languageVersionResultJson.pendingDraft.createdAt, source: 'editor' })
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson)).toMatchObject({ pendingDraft: null, supersededDraftId: null })
+    expect(decode(dto.languageVersionResult, { ...fx.languageVersionCreatedJson, supersededDraftId: '6f1c2a3b-0000-4000-8000-000000000913' }).supersededDraftId).toBe('6f1c2a3b-0000-4000-8000-000000000913')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, pendingDraft: { ...fx.languageVersionResultJson.pendingDraft, createdBy: null } })).toThrow('$.pendingDraft.createdBy')
+  })
+
   it('reads a language version’s pairings and the references that need a choice, with their candidates (Git Issue 55, review)', () => {
     const result = decode(dto.languageVersionResult, fx.languageVersionResultJson)
     expect(result.matched).toEqual([{ path: '/Levels/0/Words/0', type: 'word', sourceId: fx.languageVersionResultJson.matched[0]?.sourceId, targetId: fx.languageVersionResultJson.matched[0]?.targetId, label: 'cat', targetLabel: 'paka', chosen: false }])

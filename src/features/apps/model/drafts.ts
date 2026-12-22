@@ -13,6 +13,15 @@ const SOURCES: Readonly<Record<ContentVersionSource, string>> = {
   generated: 'generated from the library',
 }
 
+/**
+ * Who wrote a draft, in words (Git Issue 55, review), from its source: generated from another language's version by a
+ * person or a token's owner, else written with an AI client's token; an older API sends no source.
+ */
+export function draftAuthor(draft: { readonly createdBy: string; readonly source: ContentVersionSource | null }): string {
+  if (draft.source === null) return `written by ${draft.createdBy}`
+  return draft.source === 'generated' ? `generated from another language’s version by ${draft.createdBy}` : `written by an AI client with ${draft.createdBy}’s token`
+}
+
 /** How a version was made. */
 export function sourceWords(source: ContentVersionSource): string {
   return SOURCES[source]

@@ -83,6 +83,15 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(onCreated.mock.calls[0]?.[1]).toHaveLength(items.length)
   })
 
+  it('says before "Create draft" that it replaces the target’s draft waiting for review, and who wrote it (review)', async () => {
+    const { mock } = await render()
+    await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2 })
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    expect(await screen.findByText('This replaces the draft waiting for review, generated from another language’s version by editor@curiouslearning.org.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeInTheDocument()
+  })
+
   it('lists the references that need a choice, with the items they could be, and offers no "Create draft" (review)', async () => {
     const { mock } = await render()
     const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })

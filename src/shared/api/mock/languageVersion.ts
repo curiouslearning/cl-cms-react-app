@@ -6,6 +6,7 @@ import {
   type LanguageVersionResult,
   type MatchedReference,
   type MissingReference,
+  type PendingDraft,
   type ReferenceKind,
 } from '../types'
 import { assetKey } from './assetKeys'
@@ -139,6 +140,15 @@ export function createLanguageVersion(rt: MockRuntime, app: AppRecord, content: 
   }
   const name = input.name?.trim() || content.name
   const dryRun = input.dryRun === true
+  // The target: the language's document of that name, else its pending proposed document of that name; its draft
+  // waiting for review for the revision is named, as creating supersedes it.
+  const existing = db.appContents.find((c) => c.appId === app.id && c.langCode === langCode && c.name === name)
+  const proposed = existing
+    ? undefined
+    : db.contentDrafts.find((d) => d.status === 'pending' && d.appId === app.id && d.name === name && d.langCode === langCode && !db.appContents.some((c) => c.id === d.contentId))
+  const targetId = existing?.id ?? proposed?.contentId
+  const waiting = db.contentDrafts.find((d) => d.contentId === targetId && d.schemaRevision === target.revision && d.status === 'pending')
+  const pendingDraft: PendingDraft | null = waiting ? { id: waiting.id, createdBy: waiting.createdBy, createdAt: waiting.createdAt, source: waiting.source } : null
   const result = {
     sourceContentId: content.id,
     sourceVersionId: live.id,
@@ -154,6 +164,8 @@ export function createLanguageVersion(rt: MockRuntime, app: AppRecord, content: 
     needsChoice,
     ready: missing.length === 0 && needsChoice.length === 0,
     dryRun,
+    pendingDraft,
+    supersededDraftId: null,
   }
   if (!result.ready) return { ...result, content: null }
   const request = { target, data, langCode, source: 'generated' as const, basedOnVersionId: null }
@@ -161,13 +173,12 @@ export function createLanguageVersion(rt: MockRuntime, app: AppRecord, content: 
     checkedResolution(rt, request)
     return { ...result, content: null }
   }
-  const existing = db.appContents.find((c) => c.appId === app.id && c.langCode === langCode && c.name === name)
+  const stored = { ...result, supersededDraftId: pendingDraft?.id ?? null }
   if (existing) {
     const draft = writeDraft(rt, existing.id, { ...request, basedOnVersionId: liveVersions(db, existing.id).get(target.revision)?.id ?? null })
-    return { ...result, content: toContent(rt, app, existing, draft) }
+    return { ...stored, content: toContent(rt, app, existing, draft) }
   }
-  const proposed = db.contentDrafts.find((d) => d.status === 'pending' && d.appId === app.id && d.name === name && d.langCode === langCode && !db.appContents.some((c) => c.id === d.contentId))
   const contentId = proposed?.contentId ?? newUuid(db)
   const draft = writeDraft(rt, contentId, request, { appId: app.id, name, langCode })
-  return { ...result, content: toProposal(rt, app, proposalOf(db, app.id, contentId), draft) }
+  return { ...stored, content: toProposal(rt, app, proposalOf(db, app.id, contentId), draft) }
 }

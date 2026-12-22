@@ -12,6 +12,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
+import { draftAuthor } from '../model/drafts'
 import { choiceLine, matchedLine, missingGroups, missingLine, summaryLine } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
@@ -177,6 +178,11 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
             <Pairings matched={result.matched} />
             {result.ready ? (
               <Box sx={{ mt: 1 }}>
+                {result.pendingDraft ? (
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    This replaces the draft waiting for review, {draftAuthor(result.pendingDraft)}.
+                  </Typography>
+                ) : null}
                 <Row>
                   <Button aria-disabled={busy !== null || undefined} onClick={() => void run(false)}>
                     Create draft

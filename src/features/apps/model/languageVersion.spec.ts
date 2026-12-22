@@ -18,6 +18,8 @@ const result = (missing: readonly MissingReference[], references = 4): LanguageV
   missingByType: { ...none, ...Object.fromEntries(['grapheme', 'word', 'sound', 'syllable', 'sentence'].map((k) => [k, missing.filter((m) => m.type === k).length])) },
   ready: missing.length === 0,
   dryRun: true,
+  pendingDraft: null,
+  supersededDraftId: null,
   content: null,
 })
 const m = (type: MissingReference['type'], label: string | null, n = 0): MissingReference => ({ path: `/Levels/${String(n)}`, type, sourceId: `id-${String(n)}`, label })

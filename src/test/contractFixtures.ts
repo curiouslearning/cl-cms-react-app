@@ -427,6 +427,8 @@ export const languageVersionResultJson = {
   ],
   ready: false,
   dryRun: false,
+  pendingDraft: { id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: T, source: 'editor' },
+  supersededDraftId: null,
   content: null,
 }
 
@@ -443,6 +445,7 @@ export const languageVersionCreatedJson = {
   missingByType: { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 },
   needsChoice: [],
   ready: true,
+  pendingDraft: null,
   content: {
     ...appContentJson,
     id: '6f1c2a3b-0000-4000-8000-000000000906',

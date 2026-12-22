@@ -879,6 +879,14 @@ export interface ChoiceNeeded {
   readonly candidates: readonly { readonly id: string; readonly label: string }[]
 }
 
+/** The target document's draft waiting for review, which creating replaces (Git Issue 55). */
+export interface PendingDraft {
+  readonly id: string
+  readonly createdBy: string
+  readonly createdAt: string
+  readonly source: ContentVersionSource
+}
+
 /** What a language version filled and what it could not (Git Issue 55); `content` is the stored draft, if any. */
 export interface LanguageVersionResult {
   readonly sourceContentId: string
@@ -898,6 +906,10 @@ export interface LanguageVersionResult {
   /** Nothing is missing and nothing needs a choice. */
   readonly ready: boolean
   readonly dryRun: boolean
+  /** The target document's draft waiting for review for the revision, which creating replaces; `null` when none. */
+  readonly pendingDraft: PendingDraft | null
+  /** The draft the stored one replaced; `null` when nothing was stored or none was waiting. */
+  readonly supersededDraftId: string | null
   /** The target document showing its new pending draft; `null` when nothing was stored. */
   readonly content: AppContent | null
 }
