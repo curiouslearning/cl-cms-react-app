@@ -5,6 +5,7 @@ import { useId } from 'react'
 
 import { Button } from './button'
 import type { ConfirmOptions } from './confirm-context'
+import { VISUALLY_HIDDEN } from './visually-hidden'
 
 interface ConfirmDialogProps {
   readonly options: ConfirmOptions
@@ -39,7 +40,7 @@ export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps)
           variant="body2"
           color="textSecondary"
           id={`${id}-description`}
-          sx={options.description ? { whiteSpace: 'pre-line' } : visuallyHidden}
+          sx={options.description ? { whiteSpace: 'pre-line' } : VISUALLY_HIDDEN}
         >
           {options.description ?? options.title}
         </Typography>
@@ -55,13 +56,3 @@ export default function ConfirmDialog({ options, onAnswer }: ConfirmDialogProps)
     </Dialog>
   )
 }
-
-/** Hidden on screen, still read by assistive technology (the description falls back to the title). */
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const

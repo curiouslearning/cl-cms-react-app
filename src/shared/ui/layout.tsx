@@ -3,6 +3,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
+import { VISUALLY_HIDDEN } from './visually-hidden'
+
 /**
  * Small layout pieces the pages share (spec 004), so every screen spaces and colors things the same way through the
  * theme instead of repeating `sx` objects.
@@ -61,14 +63,10 @@ export function Code({ children }: { readonly children: ReactNode }) {
   )
 }
 
-/** Text for assistive technology only. */
+/** Text for assistive technology only (1 px, clipped: `VISUALLY_HIDDEN`). */
 export function VisuallyHidden({ children, id }: { readonly children: ReactNode; readonly id?: string | undefined }) {
   return (
-    <Box
-      component="span"
-      id={id}
-      sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -0.125, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}
-    >
+    <Box component="span" id={id} sx={VISUALLY_HIDDEN}>
       {children}
     </Box>
   )

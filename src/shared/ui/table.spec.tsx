@@ -34,6 +34,20 @@ describe('Table (spec 004, T008)', () => {
     expect(within(table).getByRole('cell', { name: 'No more' })).toHaveAttribute('colspan', '2')
   })
 
+  it('keeps hidden text inside its sideways scroll box, which is positioned, so it never widens the page (Git Issue 150, US1)', () => {
+    renderThemed(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>sw</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    const box = screen.getByRole('table').parentElement
+    expect(box && getComputedStyle(box).position).toBe('relative')
+  })
+
   it('names its scroll container as a region the keyboard can reach when given a label, and leaves it plain without one', () => {
     const { unmount } = renderThemed(
       <Table label="Games table">

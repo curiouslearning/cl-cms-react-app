@@ -11,6 +11,7 @@ import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
+import { VISUALLY_HIDDEN } from '@/shared/ui/visually-hidden'
 
 import { nounOf } from '../model/assetTypes'
 import { hasSecondLine } from '../model/rowText'
@@ -48,7 +49,7 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
   const [announcement, setAnnouncement] = useState('')
   return (
     <>
-      <Box role="status" sx={visuallyHidden}>
+      <Box role="status" sx={VISUALLY_HIDDEN}>
         {announcement}
       </Box>
       {assetId === null ? (
@@ -59,8 +60,6 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
     </>
   )
 }
-
-const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
 
 function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounce, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string; readonly onAnnounce: (text: string) => void }) {
   const api = useApi()

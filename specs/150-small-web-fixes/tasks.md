@@ -23,7 +23,7 @@ code; expectations of the old behaviour are changed in the same task.
 
 ## Phase 1: The fixes
 
-- [ ] T001 [US1] Hidden text 1 px from one shared style; the table's scroll box positioned (FR-001):
+- [X] T001 [US1] Hidden text 1 px from one shared style; the table's scroll box positioned (FR-001):
   `src/shared/ui/visually-hidden.ts` (new, `VISUALLY_HIDDEN`), `layout.tsx` (`VisuallyHidden`), `table.tsx`,
   `dialog.tsx`, `confirm-dialog.tsx`,
   `src/features/library/components/AssetDetail.tsx`. Tests: `layout.spec.tsx` (1 px by 1 px, still in the document),
