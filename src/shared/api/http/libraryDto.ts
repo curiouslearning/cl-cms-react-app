@@ -22,7 +22,7 @@ import {
   type SnapshotItemType,
   type SoundView,
 } from '../types'
-import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import { versioned } from './graphemes'
 import { integer } from './schemaDto'
 
@@ -89,6 +89,8 @@ const summaryFields = (absolute: (path: string | null, version: string) => strin
     soundsWithAudio: nullable(integer),
     soundsTotal: nullable(integer),
     usedByApps: array(object({ appId: string, appName: string })),
+    // Git Issue 83: 0 from an API without it.
+    pendingMediaDrafts: withDefault(integer, 0),
     createdAt: string,
     updatedAt: string,
   })

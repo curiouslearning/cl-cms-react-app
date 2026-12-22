@@ -17,6 +17,7 @@ const summaryJson = {
   soundsWithAudio: null,
   soundsTotal: null,
   usedByApps: [{ appId: 'a1', appName: 'Feed The Monster' }],
+  pendingMediaDrafts: 2,
   createdAt: fx.T,
   updatedAt: '2026-11-01T10:00:00.000Z',
 }
@@ -32,6 +33,13 @@ const soundJson = {
 }
 
 describe('library decoders (contract §1, §2)', () => {
+  it('reads how many media drafts wait for review, 0 from an older API (Git Issue 83)', () => {
+    const { asset } = libraryDecoders('https://api.test')
+    expect(decode(asset, summaryJson).pendingMediaDrafts).toBe(2)
+    const { pendingMediaDrafts: _left, ...older } = summaryJson
+    expect(decode(asset, older).pendingMediaDrafts).toBe(0)
+  })
+
   it('makes a relative audioUrl absolute against the API base and versions it with updatedAt', () => {
     const { asset } = libraryDecoders('https://api.test')
     expect(decode(asset, summaryJson).audioUrl).toBe('https://api.test/api/words/' + fx.wordJson.id + '/audio?v=2026-11-01T10%3A00%3A00.000Z')

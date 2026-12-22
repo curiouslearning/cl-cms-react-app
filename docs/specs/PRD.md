@@ -85,7 +85,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (each version names the manifests that pin it, Git Issue #148; a pinned version can't be deleted) |
 | R-55 | Manifest states (Development, QA, Production): editors promote to QA and move back; a manifest in QA can't be changed; Publish ships QA and Production, not Development | `manifests`; `publish` (the preview's drop reason) |
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
-| R-57 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor accepts or discards each | `library` |
+| R-57 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 

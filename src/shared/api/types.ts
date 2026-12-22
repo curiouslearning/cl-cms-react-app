@@ -463,6 +463,8 @@ export interface LibraryAssetSummary {
   /** Graphemes only. */
   readonly soundsTotal: number | null
   readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
+  /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
+  readonly pendingMediaDrafts: number
   readonly createdAt: string
   readonly updatedAt: string
 }

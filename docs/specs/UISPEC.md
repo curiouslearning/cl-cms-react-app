@@ -484,13 +484,14 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>", "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
 | Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
-**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Used by"
+**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 

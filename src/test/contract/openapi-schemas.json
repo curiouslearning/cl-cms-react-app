@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 38555b42",
+  "source": "cl-cms-express-api docs/openapi.yaml at af3e4976",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2076,6 +2076,7 @@
         "soundsWithAudio",
         "soundsTotal",
         "usedByApps",
+        "pendingMediaDrafts",
         "createdAt",
         "updatedAt"
       ],
@@ -2167,6 +2168,11 @@
               }
             }
           }
+        },
+        "pendingMediaDrafts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "#83: how many pictures or recordings a token sent wait for a person to accept or discard them (a letter counts its sounds' recordings)."
         },
         "createdAt": {
           "type": "string",

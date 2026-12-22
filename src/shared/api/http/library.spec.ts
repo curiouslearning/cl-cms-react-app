@@ -72,12 +72,12 @@ describe('HTTP library (contract §2, §3)', () => {
     const page = await library.assets({ language: 'sw', type: 'word' })
     expect(page).toMatchObject({ total: 512, limit: 50, offset: 0 })
     expect(page.items[0]?.audioUrl).toBe(`https://api.test/api/words/${ID}/audio?v=${encodeURIComponent(fx.T)}`)
-    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
+    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
     await library.assets({ language: 'sw', type: 'word', q: '' })
     // The page size is always sent, so a server default that changes cannot change the page arithmetic (T028).
     expect(fake.calls.map((c) => c.query)).toEqual([
       { language: 'sw', type: 'word', limit: '50' },
-      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
+      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
       { language: 'sw', type: 'word', limit: '50' },
     ])
   })

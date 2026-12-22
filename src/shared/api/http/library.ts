@@ -15,6 +15,7 @@ function assetsQuery(q: LibraryQuery): Record<string, string> {
   if (q.q !== undefined && q.q !== '') query['q'] = q.q
   if (q.tag !== undefined) query['tag'] = q.tag
   if (q.audio !== undefined) query['audio'] = q.audio
+  if (q.mediaDrafts !== undefined) query['mediaDrafts'] = q.mediaDrafts
   if (q.usedBy !== undefined) query['usedBy'] = q.usedBy
   if (q.sort !== undefined) query['sort'] = q.sort
   query['limit'] = String(q.limit ?? LIBRARY_PAGE_SIZE)

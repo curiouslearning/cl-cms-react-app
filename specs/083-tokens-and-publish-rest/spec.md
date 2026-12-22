@@ -38,6 +38,9 @@ recording of a sound), who sent it and when, the file to look at or play, and Ac
 4. **Given** a contributor, **When** they open the item, **Then** they see the draft and its words but no buttons.
 5. **Given** a refusal (409, the draft was reviewed meanwhile, or 404), **Then** the message says so and the panel reloads.
 
+6. **Given** an item with a draft waiting (added after the browser check), **Then** its library row says "Draft
+   waiting", and the filter bar's "Drafts" select ("Draft waiting") lists only such items.
+
 ### User Story 2 - Only editors upload (P1)
 
 1. **Given** a contributor on "Upload content", **Then** they see the two slug cards and "Signed in, only an

@@ -357,6 +357,8 @@ export interface LibraryQuery {
   /** Words only: an exact tag. The language library page does not offer it (research R9). */
   readonly tag?: string
   readonly audio?: 'missing' | 'linked'
+  /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
+  readonly mediaDrafts?: 'pending' | 'none'
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */

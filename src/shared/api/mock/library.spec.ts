@@ -218,6 +218,17 @@ describe('mock library: media drafts (Git Issue 83)', () => {
     expect((await api.library.asset(seedIds.word('cat'))).mediaDrafts).toEqual([])
   })
 
+  it('counts the drafts waiting on each listed item and finds the items that have one', async () => {
+    const { api } = editor()
+    const words = await api.library.assets({ language: 'en', type: 'word' })
+    expect(words.items.map((w) => [w.text, w.pendingMediaDrafts])).toEqual([['cat', 0], ['dog', 0], ['map', 1]])
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'pending' })).items.map((w) => w.text)).toEqual(['map'])
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'none' })).items.map((w) => w.text)).toEqual(['cat', 'dog'])
+    expect((await api.library.asset(seedIds.word('map'))).pendingMediaDrafts).toBe(1)
+    await api.library.acceptMediaDraft(seedIds.mediaDraft)
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'pending' })).total).toBe(0)
+  })
+
   it("accepts a draft: its file becomes the asset's recording and the draft is no longer pending", async () => {
     const { api } = editor()
     const accepted = await api.library.acceptMediaDraft(seedIds.mediaDraft)

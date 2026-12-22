@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { useId, type Ref } from 'react'
 
 import type { LibraryAssetSummary, Page } from '@/shared/api'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { ContentText } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
@@ -115,6 +116,9 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
             const second = hasSecondLine(asset)
             const textId = `${base}-${asset.id}-text`
             const noteId = `${base}-${asset.id}-note`
+            const draftId = `${base}-${asset.id}-draft`
+            const waiting = asset.pendingMediaDrafts > 0
+            const describedBy = [second ? noteId : null, waiting ? draftId : null].filter((id) => id !== null).join(' ')
             return (
               <TableRow key={asset.id} selected={selected} onActivate={() => onSelect(asset.id, false)}>
                 <TableCell>
@@ -123,7 +127,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                     type="button"
                     aria-current={selected ? 'true' : undefined}
                     aria-labelledby={textId}
-                    aria-describedby={second ? noteId : undefined}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
                     onClick={(event) => onSelect(asset.id, event.detail === 0)}
                     sx={{
                       all: 'unset',
@@ -144,6 +148,14 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                       </Box>
                     ) : null}
                   </Box>
+                  {/* Git Issue 83: an AI client's picture or recording waits for review; said in words, not colour alone. */}
+                  {waiting ? (
+                    <Box id={draftId} sx={{ mt: 0.5 }}>
+                      <Badge variant="warning">
+                        Draft waiting
+                      </Badge>
+                    </Box>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>

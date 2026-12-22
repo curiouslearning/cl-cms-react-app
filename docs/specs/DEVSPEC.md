@@ -639,7 +639,8 @@ contents and users include only the fields being changed.
 `src/features/library`. `/library`, inside `RequireLanguage` (the header's language).
 
 - **View in the URL** (`model/libraryParams.ts`): `tab` (`letters`, `phonemes`, `syllables`, `words`, `sentences`;
-  default `letters`), `audio` (`any`, `missing`, `linked`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
+  default `letters`), `audio` (`any`, `missing`, `linked`), `mediaDrafts` (`any`, `pending`, `none`; Git Issue #83,
+  sent as the list's `mediaDrafts`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
   characters), `page` (1-based, at most 1 000 000), `asset` (selected id). Unknown values fall back to defaults. A tab
   change or selection pushes a history entry; other changes replace it. Switching tab clears filters, page and
   selection. Switching language resets to page 1 with nothing selected.

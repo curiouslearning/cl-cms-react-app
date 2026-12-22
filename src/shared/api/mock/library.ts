@@ -84,9 +84,11 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
 function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
-  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps'>, targets: readonly Target[]) => ({
+  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts'>, targets: readonly Target[]) => ({
     ...base,
     usedByApps: appsOf(usagesOf(db, targets)),
+    // Git Issue 83: as the API, counted from the drafts kept apart.
+    pendingMediaDrafts: db.mediaDrafts.filter((d) => d.assetId === base.id && d.status === 'pending').length,
   })
 
   if (want('grapheme')) {
@@ -387,6 +389,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
   if (!(ASSET_TYPES as readonly string[]).includes(query.type)) throw badRequest('type is required and must be an asset type')
   if (query.q !== undefined && query.q.length > MAX_QUERY) throw badRequest(`q must be at most ${String(MAX_QUERY)} characters`)
   if (query.audio !== undefined && query.audio !== 'missing' && query.audio !== 'linked') throw badRequest('audio must be missing or linked')
+  if (query.mediaDrafts !== undefined && query.mediaDrafts !== 'pending' && query.mediaDrafts !== 'none') throw badRequest('mediaDrafts must be pending or none')
   if (query.sort !== undefined && query.sort !== 'text' && query.sort !== 'updatedAt') throw badRequest('sort must be text or updatedAt')
   const usedBy = query.usedBy
   if (usedBy !== undefined && usedBy !== 'any' && usedBy !== 'none' && !db.apps.some((a) => a.id === usedBy)) {
@@ -400,6 +403,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
     .filter((a) => (needle ? a.text.toLowerCase().includes(needle) : true))
     .filter((a) => (query.tag !== undefined && a.type === 'word' ? a.tags.includes(query.tag) : true))
     .filter((a) => (query.audio ? a.audioState === query.audio : true))
+    .filter((a) => (query.mediaDrafts ? (query.mediaDrafts === 'pending') === a.pendingMediaDrafts > 0 : true))
     .filter((a) => {
       if (usedBy === undefined || usedBy === 'any') return true
       if (usedBy === 'none') return a.usedByApps.length === 0

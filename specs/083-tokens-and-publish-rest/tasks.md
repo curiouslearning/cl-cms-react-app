@@ -57,3 +57,9 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 - [X] T009 (C) A contributor sees a pending draft's file as well as its words (the API now serves it to any
   signed-in caller, FR-006), and the mock gives a contributor the file while refusing review; DEVSPEC 13. Tests:
   `AssetMediaDrafts.spec.tsx`, mock `library.spec.ts`.
+- [X] T010 (browser check) The library list marks an item with a draft waiting ("Draft waiting" badge, describing the
+  row's button) and the filter bar's "Drafts" select finds them (`mediaDrafts` in the URL and the request); client,
+  decoder (0 from an older API), contract snapshot and mock in step; UISPEC S10, DEVSPEC 13, PRD R-57, TESTSPEC.
+  Tests: `AssetTable.spec.tsx` (with axe), `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`,
+  `LibraryPage.keyboard.spec.tsx`, `libraryParams.spec.ts`, `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock
+  `library.spec.ts`.
