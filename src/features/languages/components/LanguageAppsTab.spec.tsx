@@ -55,6 +55,19 @@ describe('LanguageAppsTab: see a language\'s apps (spec 024, US1)', () => {
     expect(fox.getByText('Visible')).toBeInTheDocument()
   })
 
+  it('says "Goes live" on an app that is on, a "Not published" one included, and not on one that is off or removed (Git Issue 150, US2, review)', async () => {
+    const { unmount } = renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'off' }) })
+    expect(within(await row('The Fox')).getByText('Off')).toBeInTheDocument()
+    expect(within(await row('The Fox')).queryByText(/Goes live/)).not.toBeInTheDocument()
+    expect(within(await row('Sight Words')).getByText(/Goes live: /)).toBeInTheDocument()
+    unmount()
+    renderApp({ url: '/languages/en', signedInAs: 'user', seed: withOverride('en', 'word-garden:the-fox', { state: 'removed' }) })
+    const removed = await screen.findByRole('list', { name: 'Removed apps' })
+    const fox = within(within(removed).getByRole('listitem', { name: 'The Fox' }))
+    expect(fox.getByText('word-garden')).toBeInTheDocument()
+    expect(fox.queryByText(/Goes live/)).not.toBeInTheDocument()
+  })
+
   it('marks an edited title with its default (AC2)', async () => {
     renderApp({ url: '/languages/sw', signedInAs: 'user', seed: withTitle(defaultSeed()) })
     expect(within(await row('Lisha Mnyama')).getByText('Edited title (default: Feed The Monster)')).toBeInTheDocument()

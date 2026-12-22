@@ -20,6 +20,8 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import {
   count,
+  noEnglishUiText,
+  noUiText,
   ROW_STATES,
   rowState,
   rowsOf,
@@ -214,15 +216,7 @@ interface StringsProps {
 
 function Strings({ language, rows, editable, show, onShow, onOpen }: StringsProps) {
   const source = language.code === SOURCE_LANGUAGE
-  if (rows.length === 0) {
-    return (
-      <Muted>
-        {source
-          ? 'No UI text yet. Import the parent app’s English file (en.json) to add its strings.'
-          : 'No English UI text yet. Choose English and import the parent app’s English file first.'}
-      </Muted>
-    )
-  }
+  if (rows.length === 0) return <Muted>{source ? noUiText(editable) : noEnglishUiText(editable)}</Muted>
   const translated = rows.filter((row) => row.own !== null).length
   const visible = source || show === 'all' ? rows : rows.filter((row) => rowState(row) === show)
   return (

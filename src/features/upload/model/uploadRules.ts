@@ -31,6 +31,24 @@ export function engineUploadMeta(reserved: ReservedEngine | undefined, canEdit: 
   return { ...values, title: values.title.trim(), urlTemplate: values.urlTemplate.trim() }
 }
 
+/** The API's rule for a content slug (`ContentSlug`): lowercase letters, digits and hyphens, a letter or digit first. */
+const CONTENT_SLUG = /^[a-z0-9][a-z0-9-]*$/
+
+/** The API's longest content slug (`ContentSlug`'s `maxLength`). */
+const SLUG_MAX = 64
+
+/**
+ * What is wrong with a new engine or core slug, in the form's words, or null when the API's `ContentSlug` rule takes
+ * it. Checked before the "permanent" question, so no one confirms a slug the API then refuses (Git Issue 150). The
+ * value is trimmed first, as the API does.
+ */
+export function slugProblem(kind: 'engine' | 'core', value: string): string | null {
+  const slug = value.trim()
+  if (CONTENT_SLUG.test(slug) && slug.length <= SLUG_MAX) return null
+  const which = kind === 'engine' ? 'An engine' : 'A core'
+  return `${which} slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most ${String(SLUG_MAX)} characters.`
+}
+
 export function engineUploadLabel(reserved: ReservedEngine): string {
   return `${reserved.slug}${reserved.initialized ? ' — ready' : ' — reserved, first upload needed'}`
 }

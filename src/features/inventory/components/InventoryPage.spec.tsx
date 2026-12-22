@@ -33,11 +33,30 @@ describe('InventoryPage (US3)', () => {
       .filter((g) => g.parentElement?.closest('details') === null)
       .map((g) => [...(g.querySelector('summary')?.querySelectorAll(':scope > span') ?? [])].map((el) => el.textContent).join(' '))
     expect(summaries).toEqual([
-      'Feed The Monster feed-the-monster · 5 lang',
+      'Feed The Monster feed-the-monster · 4 lang',
       'Sight Words sight-words · 1 lang',
       'Story Reader story-reader · 1 core',
       'Word Garden word-garden · 2 core',
     ])
+  })
+
+  it('counts a book\'s languages once each in its "core · <n> lang" line, however many versions (Git Issue 150, US3.2, review)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.uploads.uploadLanguagePack({ engineSlug: 'word-garden', langCode: 'en', bookSlug: 'the-fox', versionNotes: '', file: new File(['zip'], 'fox-en.zip'), icon: new File(['png'], 'icon.png') })
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    const fox = (await screen.findByRole('list', { name: 'The Fox content', hidden: true })).closest('details')
+    // English v1 and v2, Swahili v1: two languages.
+    expect(fox?.querySelector(':scope > summary')?.textContent).toBe('The Fox core · 2 lang')
+  })
+
+  it('gives no two version or preview buttons the same name, across every game (Git Issue 150, US6.3, review)', async () => {
+    render()
+    await screen.findByRole('list', { name: 'Word Garden content' })
+    const names = screen
+      .getAllByRole('button', { name: /^(Delete this version, |Add version notes for |Edit version notes for |Preview )/, hidden: true })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names.length).toBeGreaterThan(20)
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
   })
 
   it('marks every engine and book as expandable with a chevron that turns when it opens (QA MUI-4, T035)', async () => {
@@ -221,11 +240,11 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('gives editors "Delete this version" per line, named with the version (scenario 1)', async () => {
     render()
-    const button = await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' })
+    const button = await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' })
     expect(button).toHaveTextContent('Delete this version')
     // WCAG 2.5.3 (label in name, T012): the name starts with the words on the button.
     expect(button.textContent).toBe('Delete this version')
-    expect((await ftm()).getByRole('button', { name: 'Delete this version, Swahili v1' })).toBeInTheDocument()
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Swahili v1 of Feed The Monster' })).toBeInTheDocument()
   })
 
   it('offers no delete to contributors (scenario 1)', async () => {
@@ -237,7 +256,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
   it('deletes a version that is not live after one confirmation (scenario 2)', async () => {
     const { controls } = render()
     notLive(controls)
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })
     expect(dialog).toHaveTextContent('Engine runtime — feed-the-monster (v1)')
     expect(dialog).toHaveTextContent('cannot be undone')
@@ -257,7 +276,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
     const zulu = async () => (await ftmLines()).filter((l) => l.startsWith('Zulu'))
     await waitFor(async () => expect(await zulu()).toEqual([expect.stringMatching(/^Zulu v2 \S+ \S+$/), expect.stringMatching(/^Zulu v1 \S+ \S+$/)]))
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Zulu v2' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Zulu v2 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete Zulu v2?' })).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Version deleted')).toBeInTheDocument()
     // The old rule marked the newest version left; the badge comes from the pins, so v1 stays unmarked.
@@ -266,7 +285,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('sends nothing when the confirmation is cancelled (scenario 3)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(has(controls, 'item-002')).toBe(true)
@@ -275,7 +294,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
   it('explains a live version and deletes it with "Delete anyway", saying to publish again (scenarios 4, 5, 8)', async () => {
     const { controls } = render()
     // Engine runtime v1 (item-001) is used by the live revision 3 in the seed.
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })).getByRole('button', { name: 'Delete' }))
     const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
     expect(live).toHaveTextContent('Version 1 is used by the live revision 3.')
@@ -290,18 +309,18 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('keeps a live version when the second dialog is cancelled (scenario 6)', async () => {
     const { controls } = render()
-    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     const live = await screen.findByRole('alertdialog', { name: 'Engine runtime v1 is live' })
     await userEvent.click(within(live).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(has(controls, 'item-001')).toBe(true)
-    expect((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1' })).toBeInTheDocument()
+    expect((await ftm()).getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' })).toBeInTheDocument()
   })
 
   it('shows any other failure and keeps the version (scenario 7)', async () => {
     const { controls } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' }))
     controls.failNext('Storage is unavailable')
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Storage is unavailable')).toBeInTheDocument()
@@ -314,7 +333,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     jest
       .spyOn(api.content, 'deleteVersion')
       .mockRejectedValueOnce(new ApiError('Another delete of this version is running.', 409, { code: 'CONFLICT' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Another delete of this version is running.')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -336,7 +355,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     jest
       .spyOn(api.content, 'deleteVersion')
       .mockRejectedValueOnce(new ApiError('The version is pinned.', 409, { code: 'VERSION_IS_PINNED', details: manifests ? { manifests } : undefined }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -348,9 +367,9 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
     notLive(controls)
     const remove = jest.spyOn(api.content, 'deleteVersion')
     const list = await ftm()
-    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click(list.getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' }))
     await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v1?' })
-    fireEvent.click(list.getByRole('button', { name: 'Delete this version, Swahili v1', hidden: true }))
+    fireEvent.click(list.getByRole('button', { name: 'Delete this version, Swahili v1 of Feed The Monster', hidden: true }))
     expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await screen.findByText('Version deleted')
@@ -360,7 +379,7 @@ describe('InventoryPage: delete a version (spec 023, US4)', () => {
 
   it('passes axe with the delete buttons and the first confirmation (Constitution VI)', async () => {
     const { container } = render()
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' }))
     await screen.findByRole('alertdialog', { name: 'Delete Engine runtime v2?' })
     expect(await axe(container.ownerDocument.body)).toHaveNoViolations()
   })
@@ -384,7 +403,7 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
     controls.db.revisions.liveItemIds = controls.db.revisions.liveItemIds.filter((id) => id !== 'item-001')
     const { book } = await openBook('The Fox')
     const ftm = within(screen.getByRole('list', { name: 'Feed The Monster content' }))
-    await userEvent.click(ftm.getByRole('button', { name: 'Delete this version, Engine runtime v1' }))
+    await userEvent.click(ftm.getByRole('button', { name: 'Delete this version, Engine runtime v1 of Feed The Monster' }))
     await confirmDelete()
     expect(await screen.findByText('Version deleted')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('list', { name: 'Feed The Monster content' })).toHaveFocus())
@@ -401,10 +420,10 @@ describe('InventoryPage: after a delete (spec 023, T013)', () => {
     await api.gameManifests.removeEntry(english.id, 'word-garden:big-tree', english.version)
     const engine = screen.getByRole('list', { name: 'Word Garden content' }).closest('details')?.querySelector(':scope > summary')
     const list = () => within(screen.getByRole('list', { name: 'The Big Tree content' }))
-    await userEvent.click(list().getByRole('button', { name: 'Delete this version, Core pack v1' }))
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, Core pack v1 of The Big Tree (Word Garden)' }))
     await confirmDelete()
     await screen.findByText('Version deleted')
-    await userEvent.click(list().getByRole('button', { name: 'Delete this version, English v1' }))
+    await userEvent.click(list().getByRole('button', { name: 'Delete this version, English v1 of The Big Tree (Word Garden)' }))
     await confirmDelete()
     await waitFor(() => expect(screen.queryByRole('list', { name: 'The Big Tree content' })).not.toBeInTheDocument())
     await waitFor(() => expect(engine).toHaveFocus())

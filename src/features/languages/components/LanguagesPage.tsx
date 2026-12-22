@@ -33,6 +33,7 @@ export function LanguagesPage() {
   const states = useStateMachine(LANGUAGE_STATES_PATH)
   const [filter, setFilter] = useState<StatusFilter>(ALL)
   const filterGroup = useRef<HTMLDivElement>(null)
+  const addLanguage = useRef<HTMLAnchorElement>(null)
   // The code of the row someone just changed: once the list has reloaded, focus is put somewhere that still exists.
   const changed = useRef<string | null>(null)
   const staff = canEdit(user.role)
@@ -54,8 +55,10 @@ export function LanguagesPage() {
     changed.current = null
     const language = listData.find((l) => l.code === code)
     if (!language || filterByStatus([language], filterNow.current).length === 0) {
-      // The row left the filtered list (WCAG 2.4.3): focus its filter, not the page top.
-      filterGroup.current?.focus()
+      // The row left the filtered list, or was deleted (WCAG 2.4.3): focus its filter, not the page top. With no
+      // language left the filter goes with the table, so "Add language" takes focus (Git Issue 150).
+      const target = filterGroup.current ?? addLanguage.current
+      target?.focus()
     } else if (!document.activeElement || document.activeElement === document.body) {
       // Its button went away with the move: land on the row's Edit link.
       document.querySelector<HTMLElement>(`[data-language-edit="${code}"]`)?.focus()
@@ -74,6 +77,8 @@ export function LanguagesPage() {
     try {
       await api.languages.remove(language.code)
       toast.show(`Language "${language.code}" deleted`)
+      // Its row and Delete button go: focus moves once the list has reloaded (Git Issue 150).
+      changed.current = language.code
       result.reload()
       // The header's picker drops it now (spec 007, T036; spec 077: navigation no longer refreshes it).
       refreshLanguages()
@@ -94,7 +99,9 @@ export function LanguagesPage() {
         {staff ? (
           <Row>
             <Button asChild>
-              <Link to="/languages/new">Add language</Link>
+              <Link ref={addLanguage} to="/languages/new">
+                Add language
+              </Link>
             </Button>
           </Row>
         ) : (

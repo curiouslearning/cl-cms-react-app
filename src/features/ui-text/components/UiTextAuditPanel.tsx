@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 
+import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, useApi, type UiTextAuditLanguage } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
@@ -8,7 +9,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { count, ROW_STATES, STATE_LABEL, type RowState } from '../model/uiText'
+import { count, noEnglishUiText, ROW_STATES, STATE_LABEL, type RowState } from '../model/uiText'
 
 /**
  * The UI text audit (Git Issue #43, piece 2): for every language but English and retired ones, how many of the English
@@ -17,11 +18,12 @@ import { count, ROW_STATES, STATE_LABEL, type RowState } from '../model/uiText'
  */
 export function UiTextAuditPanel({ onPick }: { readonly onPick: (code: string, state: RowState) => void }) {
   const api = useApi()
+  const editable = canEdit(useCurrentUser().role)
   const audit = useAsync(() => api.uiTexts.audit(), [api])
   if (audit.status === 'loading') return <LoadState />
   if (audit.status === 'error') return <LoadFailure message={`Couldn't load the audit: ${errorMessage(audit.error)}`} onRetry={audit.reload} />
   const { total, languages } = audit.data
-  if (total === 0) return <Muted>No English UI text yet. Choose English and import the parent app’s English file first.</Muted>
+  if (total === 0) return <Muted>{noEnglishUiText(editable)}</Muted>
   if (languages.length === 0) return <Muted>No languages to translate into yet.</Muted>
   return (
     <>

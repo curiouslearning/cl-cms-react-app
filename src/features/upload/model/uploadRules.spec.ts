@@ -10,6 +10,7 @@ import {
   engineUploadMeta,
   initializedEngines,
   languagePackEngineLabel,
+  slugProblem,
   requirementsOutcome,
   requirementVersionsLink,
 } from './uploadRules'
@@ -61,6 +62,32 @@ describe('upload rules', () => {
     expect(coreSelectDisabled(list, '')).toBe(true)
     expect(coreSelectDisabled(list, 'feed-the-monster')).toBe(true)
     expect(coreSelectDisabled(list, 'word-garden')).toBe(false)
+  })
+})
+
+describe('a new slug, checked against the API\'s ContentSlug rule before it is reserved (Git Issue 150, US4)', () => {
+  it.each([
+    ['letters and hyphens', 'word-garden'],
+    ['a digit first', '2nd-try'],
+    ['one character', 'a'],
+    ['64 characters', 'a'.repeat(64)],
+    ['spaces around it, trimmed as the API does', '  the-fox  '],
+  ])('takes a slug with %s', (_case, slug) => {
+    expect(slugProblem('engine', slug)).toBeNull()
+  })
+
+  it.each([
+    ['a space and a sign', 'Bad Slug!'],
+    ['a capital', 'Fox'],
+    ['a hyphen first', '-fox'],
+    ['an underscore', 'the_fox'],
+    ['65 characters', 'a'.repeat(65)],
+  ])('refuses a slug with %s, saying the rule in the form\'s words', (_case, slug) => {
+    expect(slugProblem('engine', slug)).toBe('An engine slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
+  })
+
+  it('names a core slug as such', () => {
+    expect(slugProblem('core', 'The Fox')).toBe('A core slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
   })
 })
 

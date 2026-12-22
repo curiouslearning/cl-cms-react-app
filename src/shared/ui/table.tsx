@@ -11,11 +11,12 @@ import type { MouseEvent, ReactNode } from 'react'
  * Data tables on MUI `Table` (spec 004). The names follow the former primitives: `TableHeader` is the `<thead>`,
  * `TableHead` a header cell. Wide tables scroll inside their container. With a `label` the container is a region of
  * that name in the tab order, so keyboard users can scroll a table wider than the page sideways (axe
- * `scrollable-region-focusable`) and screen readers announce it.
+ * `scrollable-region-focusable`) and screen readers announce it. The container is positioned, so hidden text in a cell
+ * (placed absolutely, such as an "Actions" header) stays inside it rather than widening the page (Git Issue 150).
  */
 function Table({ children, label }: { readonly children: ReactNode; readonly label?: string | undefined }) {
   return (
-    <TableContainer {...(label === undefined ? {} : { role: 'region', 'aria-label': label, tabIndex: 0 })}>
+    <TableContainer sx={{ position: 'relative' }} {...(label === undefined ? {} : { role: 'region', 'aria-label': label, tabIndex: 0 })}>
       <MuiTable size="small">{children}</MuiTable>
     </TableContainer>
   )

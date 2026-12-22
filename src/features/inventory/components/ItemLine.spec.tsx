@@ -23,6 +23,36 @@ const item: InventoryItem = {
   pinnedBy: [{ id: 'm1', name: 'English', langCode: 'en' }],
 }
 
+describe('ItemLine: the version buttons name their game (Git Issue 150, US6)', () => {
+  const noop = () => undefined
+
+  it('names the delete and notes buttons with the version and its game', () => {
+    const { rerender } = renderThemed(
+      <ul>
+        <ItemLine item={item} label="Engine runtime" onEditNotes={noop} onDelete={noop} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add version notes for Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
+    rerender(
+      <ul>
+        <ItemLine item={{ ...item, versionNotes: 'Faster boot' }} label="Engine runtime" onEditNotes={noop} onDelete={noop} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
+  })
+
+  it('names a book\'s version with the book and its engine', () => {
+    const pack: InventoryItem = { ...item, kind: 'lang', engineSlug: 'word-garden', engineTitle: 'Word Garden', bookSlug: 'the-fox', bookTitle: 'The Fox', langCode: 'sw', languageDisplayName: 'Swahili', version: 1 }
+    renderThemed(
+      <ul>
+        <ItemLine item={pack} label="Swahili" onEditNotes={noop} onDelete={noop} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: 'Delete this version, Swahili v1 of The Fox (Word Garden)' })).toBeInTheDocument()
+  })
+})
+
 describe('ItemLine (Git Issue 148)', () => {
   it('shows "Pinned by" in the neutral grey tone, not green: a pin is not a promise that the version ships (review)', () => {
     renderThemed(

@@ -5,6 +5,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { createContext, useContext, useId, type ReactNode } from 'react'
 
+import { VISUALLY_HIDDEN } from './visually-hidden'
+
 /**
  * Modal dialogs on MUI `Dialog` (spec 004, research §R6): focus moves into the dialog, is trapped there, and returns
  * to the element that had it when the dialog opened (WCAG 2.4.3). Escape and the Close button close it.
@@ -33,19 +35,6 @@ function Dialog({ open, onOpenChange, children }: Pick<DialogState, 'open' | 'on
     </DialogContext.Provider>
   )
 }
-
-/** Hides an element visually while keeping it in the accessibility tree. */
-const HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  p: 0,
-  m: -0.125,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const
 
 interface DialogContentProps {
   readonly children?: ReactNode
@@ -130,7 +119,7 @@ function DialogDescription({ children, visuallyHidden = false }: DialogDescripti
       variant="body2"
       color="textSecondary"
       id={descriptionId}
-      sx={{ whiteSpace: 'pre-line', ...(visuallyHidden ? HIDDEN : {}) }}
+      sx={{ whiteSpace: 'pre-line', ...(visuallyHidden ? VISUALLY_HIDDEN : {}) }}
     >
       {children}
     </Typography>

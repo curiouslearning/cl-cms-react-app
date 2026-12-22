@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #148) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 · DEVSPEC v0.30 · UISPEC v0.24
+**Status:** v0.33 (Git Issue #150) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 · DEVSPEC v0.31 · UISPEC v0.25
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 124 | 1333 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 125 | 1355 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
-| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
+| App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 323 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 353 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **266** | **2656** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 169 |
+| **Total** | | **267** | **2684** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 172 |
 
 Checks outside Jest:
 
@@ -218,6 +218,18 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the small web fixes from the test of `develop` (Git Issue #150, `specs/150-small-web-fixes`), in the gate container, 2026-12-22.** `node:22-bookworm-slim` (Docker Engine under WSL 2), `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, on the branch's final head, all passing:
+
+| Measure | Result |
+|---|---|
+| Lint | 0 warnings, 0 errors |
+| Test suites | 267 passed, 267 total |
+| Tests | 6151 passed, 6151 total |
+| Coverage (floor 80%) | statements 94.5%, branches 87.26%, functions 96.89%, lines 96.24%; `src/build/` 100%, 81.95%, 100%, 100% |
+| Initial JS | 138.56 kB gzip (budget 150 kB) |
+
+The branch adds 28 blocks (22 with the fixes, 6 with the review's tests) and removes none, with one new spec file (`inventory/components/PreviewThumb.spec.tsx`): 267 spec files and 2684 blocks by grep (`develop`: 266, 2656).
 
 **Gates on what the next Publish ships, the pinned versions (Git Issue #148, `specs/148-pinned-versions`), in the gate container, 2026-12-22.** `node:22-bookworm-slim` (Docker Engine under WSL 2), `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, on the branch's final head, all passing:
 
@@ -407,7 +419,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
-| `src/app/layout/SideNav.spec.tsx` | 20 | Menu groups and items per role (the Release group: Manifests then Publish); Home first with no group label, current only at `/` (Git Issue #111); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
+| `src/app/layout/SideNav.spec.tsx` | 22 | Menu groups and items per role (the Release group: Manifests then Publish); Home first with no group label, current only at `/` (Git Issue #111); every item with its icon, none a blank space (`it.each`, three roles), UI text's and Activity library's by name (Git Issue #150); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
 | `src/app/layout/NavDrawer.spec.tsx` | 13 | Narrow-screen drawer on the paper colour, widening, skip link |
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
@@ -515,9 +527,9 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 125 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 8, `content-text` 3, `dialog` 5,
-  `filter-bar` 7, `input` 4, `layout` 3, `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
-  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 5 (a cell as the row header; with a label, the scroll container a region in the tab order), `textarea` 1, `toaster` 4,
+- `src/shared/ui/` (23 files, 130 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
+  `filter-bar` 7, `input` 4, `layout` 4 (hidden text 1 px by 1 px; Git Issue #150), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
+  `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 6 (a cell as the row header; with a label, the scroll container a region in the tab order; the scroll container positioned, so hidden text stays in it, Git Issue #150), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
@@ -548,12 +560,12 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/languages/`) | Blocks | Checks |
 |---|---|---|
-| `components/LanguagesPage.spec.tsx` | 21 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step |
+| `components/LanguagesPage.spec.tsx` | 24 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step; focus on the status filter after a delete, on "Add language" after the last, none after a refused delete (Git Issue #150) |
 | `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |
-| `components/LanguageAppsTab.spec.tsx` | 55 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30); Git Issue #124: the language manifest named with its version and state and linked, no controls while it is in QA, a re-added app at the end with its default title; the saves checked in the mock's language manifest (R-55) |
-| `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 10, 2 | App order, rows (Git Issue #124: `canReset`, a removed or re-added app with its default title, a reset keeping its place), problems in plain words (R-29, R-30) |
+| `components/LanguageAppsTab.spec.tsx` | 57 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30); Git Issue #124: the language manifest named with its version and state and linked, no controls while it is in QA, a re-added app at the end with its default title; the saves checked in the mock's language manifest (R-55); Git Issue #150: "Goes live" only on an app that is on, a not-published one included |
+| `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 11, 2 | App order, rows (Git Issue #124: `canReset`, a removed or re-added app with its default title, a reset keeping its place; Git Issue #150: "Goes live" only for an app that is on, published or not), problems in plain words (R-29, R-30) |
 | `model/languageRules.spec.ts`, `model/statusFilter.spec.ts`, `model/statusTone.spec.ts` | 4, 3, 2 | Form rules, status filter, status tone (R-06, R-07) |
 
 ## 19. Feature `library` (R-10, R-11, R-12, R-13, R-14) [auto]
@@ -562,7 +574,7 @@ references, versions). They test the mock, not the API.
 |---|---|---|
 | `components/LibraryPage.spec.tsx` | 48 | Header and tabs, filter bar, table, add or upload, edit, delete (R-10, R-13) |
 | `components/LibraryPage.keyboard.spec.tsx` | 5 | The library by keyboard alone (R-46) |
-| `components/AssetDetail.spec.tsx` | 18 | Detail panel, where used (R-12, R-13) |
+| `components/AssetDetail.spec.tsx` | 19 | Detail panel, where used, its hidden status line 1 px (Git Issue #150) (R-12, R-13) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
 | `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 12, 4 | Recordings: attach, replace, remove, play (R-11) |
 | `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 9, 7 | Add and edit dialogs (R-10) |
@@ -592,11 +604,12 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 31 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete (nor appearing on the version left when the newest, unpinned, is deleted), every name of a badge that names three in a tooltip on hover and keyboard focus and as its description; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 33 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete (nor appearing on the version left when the newest, unpinned, is deleted), every name of a badge that names three in a tooltip on hover and keyboard focus and as its description; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123), a book's "core · <n> lang" counting languages, no two version or preview buttons with one name (Git Issue #150) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
-| `components/ItemLine.spec.tsx` | 1 | The "Pinned by" badge in the neutral grey tone, not green: a pin is not a promise that the version ships (Git Issue #148) (R-53) |
+| `components/ItemLine.spec.tsx` | 3 | The "Pinned by" badge in the neutral grey tone, not green: a pin is not a promise that the version ships (Git Issue #148) (R-53); the delete and notes buttons name the version's game, a book's with its engine (Git Issue #150) (R-46) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
-| `model/buildTree.spec.ts`, `model/pinnedBy.spec.ts` | 6, 2 | Tree building; the "Pinned by" badge's words and tooltip, one to five manifests (Git Issue #148; `newestVersions.spec.ts`, 5 blocks, removed with its module) |
+| `components/PreviewThumb.spec.tsx` | 1 | The preview button names the version's game (Git Issue #150) (R-20, R-46) |
+| `model/buildTree.spec.ts`, `model/pinnedBy.spec.ts` | 8, 2 | Tree building, each language counted once in "<n> lang" for an engine and a core, `gameTitle` (Git Issue #150); the "Pinned by" badge's words and tooltip, one to five manifests (Git Issue #148; `newestVersions.spec.ts`, 5 blocks, removed with its module) |
 
 ### 22.1 Feature `activity-library` (R-21; R-17, R-19, R-26 to R-28 read only) [auto]
 
@@ -612,17 +625,17 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/preview/components/PreviewDialog.spec.tsx` | 16 | Title without a channel (spec 044), sandboxed game frame, console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/PreviewDialog.spec.tsx` | 17 | Title without a channel (spec 044), sandboxed game frame, console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
 
 | File (`src/features/upload/`) | Blocks | Checks |
 |---|---|---|
-| `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
-| `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148) (R-18, R-26) |
+| `components/ReserveCards.spec.tsx` | 6 | Reserve engine and core slugs; a slug's format checked before the "permanent" question, engine and core (Git Issue #150) (R-16) |
+| `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148), Languages called a page (Git Issue #150) (R-18, R-26) |
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
-| `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
+| `model/uploadRules.spec.ts` | 12 | Upload rules; the API's slug rule, `slugProblem` (Git Issue #150; R-16); requirements note after an engine or book upload (R-26) |
 
 ## 25. Feature `apps` (R-22, R-23, R-24) [auto]
 
@@ -679,8 +692,8 @@ Removed by spec 044 with the feature (42 blocks). The new `manifests` feature of
 
 | File (`src/features/ui-text/`) | Blocks | Checks |
 |---|---|---|
-| `components/UiTextPage.spec.tsx` | 15 | The English list with spaces shown, the import preview and import, adding, editing and deleting strings and translations, placeholders, recordings, the states and their filter, approving, the audit and its counts, the download, contributors reading only, axe on each state (R-47 to R-49, R-02, R-46) |
-| `model/uiText.spec.ts` | 9 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one (R-47, R-48) |
+| `components/UiTextPage.spec.tsx` | 18 | The English list with spaces shown, the import preview and import, adding (the dialog then the string's edit dialog, focus on its text field after a save with Enter from the Key field; Git Issue #150), editing and deleting strings and translations, placeholders, recordings, the states and their filter, approving, the audit and its counts, the download, contributors reading only, a contributor's empty texts saying an editor imports the file and an editor's keeping the import (Git Issue #150), axe on each state (R-47 to R-49, R-02, R-46) |
+| `model/uiText.spec.ts` | 10 | Rows in the English order, the states' labels and tones, `?show=`, placeholders, counts, reading the English file and refusing what isn't one, the empty texts for an editor and a contributor (Git Issue #150) (R-47, R-48) |
 
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts`, `SideNav.spec.tsx` and `TopBar.spec.tsx` (no language picker on it).
@@ -731,7 +744,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-13 | `LibraryPage`, `AssetFilterBar`, `libraryParams`, `LanguageSelector`, `LibraryRedirect` |
 | R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
-| R-16 | `ReserveCards.spec.tsx`, `http/slugs.spec.ts` |
+| R-16 | `ReserveCards.spec.tsx`, `uploadRules.spec.ts` (the slug's format, Git Issue #150), `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx`, `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx` |
 | R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
@@ -759,7 +772,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-42 | Not served (web shows who-and-when fields; not a web requirement) |
 | R-43 | Not automated (no test asserts the absence of learner data) |
 | R-44, R-45 | Not served |
-| R-46 | `a11y.spec.tsx` and `a11y.<role>.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast |
+| R-46 | `a11y.spec.tsx` and `a11y.<role>.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast; Git Issue #150: hidden text 1 px (`layout`, `dialog`, `table`, `AssetDetail`), a confirmation read once (`confirm`), focus after a language is deleted (`LanguagesPage`), buttons that name their game (`ItemLine`, `PreviewThumb`) |
 | R-47 | `UiTextPage.spec.tsx` (§31: import, strings, translations, placeholders, recordings), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
@@ -857,3 +870,6 @@ of these checks has a matching R-id.
 - 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).
 - 2026-12-22 — Bernhard Cena — Sections 13, 14, 22, 22.1, 24 and 32 for the pins rule (Git Issue #148): 14 blocks added (`http/dto.spec.ts` 1, mock `gameManifests.spec.ts` 3 and `revisions.spec.ts` 2, `InventoryPage.spec.tsx` 4, `UploadCards.spec.tsx` 1, the new `inventory/components/ItemLine.spec.tsx` 1, `inventory/model/pinnedBy.spec.ts` 2), 7 removed (`InventoryPage.spec.tsx` 2, `model/newestVersions.spec.ts` 5), several rewritten (the upload message, the Activity library's versions, the mock's live versions), one contract fixture added (`pinnedContentItemJson`), and `http/dto.spec.ts`'s count corrected to the grep's 23.
 - 2026-12-22 — Bernhard Cena — Section 7 gives the branch's full run on its final head: 266 suites, 6107 tests, all passing (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — Sections 9, 15, 18, 19, 22, 23, 24, 31 and 32 for the small fixes of the test of `develop` (Git Issue #150): 22 blocks added (`SideNav.spec.tsx` 2, shared UI `layout` 1, `table` 1, `dialog` 1 and `confirm` 1, `LanguagesPage.spec.tsx` 2, `appRows.spec.ts` 1, `AssetDetail.spec.tsx` 1, `ItemLine.spec.tsx` 2, the new `inventory/components/PreviewThumb.spec.tsx` 1, `buildTree.spec.ts` 2, `ReserveCards.spec.tsx` 2, `uploadRules.spec.ts` 3, `UiTextPage.spec.tsx` 2), none removed, the version and preview buttons' names updated where specs find them, and the counts of section 15's shared UI total and `PreviewDialog.spec.tsx` corrected to the grep's 126 and 17 before this branch's additions.
+- 2026-12-22 — Bernhard Cena — Sections 18, 22 and 31 for the review's test fixes of the small fixes (Git Issue #150): 6 blocks added (`LanguageAppsTab.spec.tsx` 1, `LanguagesPage.spec.tsx` 1, `InventoryPage.spec.tsx` 2, `ui-text/model/uiText.spec.ts` 1, `UiTextPage.spec.tsx` 1), and `LanguageAppsTab.spec.tsx`'s count corrected to the grep's 57 (the section gave 55 where the file had 56 before this branch).
+- 2026-12-22 — Bernhard Cena — Section 7 gives the branch's full run on its final head: 267 suites, 6151 tests, all passing (Git Issue #150).
