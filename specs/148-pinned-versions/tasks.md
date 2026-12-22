@@ -88,6 +88,8 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T015 Fix T003's tests (review F5, NIT): nothing checked that the badge is neutral. The new
   `components/ItemLine.spec.tsx` renders a version line with the theme and checks the badge's grey tone (it fails
   with the green one). TESTSPEC 22 and 32 and the fragment.
+- [X] T016 Fix T006 (review F6, NIT): a comment in mock `languageApps.spec.ts` still said the newest packs go live;
+  it says English's manifest pins them and Publish ships the pins.
 
 ## Phase 6: Results
 
