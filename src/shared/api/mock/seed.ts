@@ -9,11 +9,13 @@ import type {
   ContentVersionRecord,
   GraphemeRecord,
   ItemRecord,
+  MediaDraftRecord,
   MockDb,
   PhonemeRecord,
   SchemaVersionRecord,
   SoundRecord,
   SentenceRecord,
+  StoredFile,
   SyllableRecord,
   WordRecord,
 } from './db'
@@ -141,7 +143,54 @@ export const seedIds = {
   phoneme: (letter: string) => seedUuid(2, letterNumber(letter === 'k' ? 'c' : letter)),
   sound: (letter: string) => seedUuid(3, letterNumber(letter)),
   word: (text: string) => seedUuid(6, WORDS.indexOf(text) + 1),
+  /** Git Issue 83: the seeded media draft, a recording of "map" an AI client sent. */
+  mediaDraft: seedUuid(9, 1),
 } as const
+
+/** A short silent WAV (8 kHz, 8-bit, mono, 0.05 s) as a `data:` URL: the seeded draft's recording. */
+function silentWav(): StoredFile {
+  const samples = 400
+  const bytes = new Uint8Array(44 + samples)
+  const view = new DataView(bytes.buffer)
+  const ascii = (at: number, text: string) => [...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
+  ascii(0, 'RIFF')
+  view.setUint32(4, 36 + samples, true)
+  ascii(8, 'WAVEfmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, 8000, true)
+  view.setUint32(28, 8000, true)
+  view.setUint16(32, 1, true)
+  view.setUint16(34, 8, true)
+  ascii(36, 'data')
+  view.setUint32(40, samples, true)
+  bytes.fill(0x80, 44)
+  return { dataUrl: `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`, type: 'audio/wav' }
+}
+
+/**
+ * Git Issue 83: one pending media draft, so a person can see what an AI client's recording looks like before anyone
+ * accepts it: the word "map" (which has no recording yet) with a recording sent through an editor's token.
+ */
+function mediaDrafts(): MediaDraftRecord[] {
+  return [
+    {
+      id: seedIds.mediaDraft,
+      assetId: seedIds.word('map'),
+      assetType: 'word',
+      field: 'audio',
+      soundId: null,
+      file: silentWav(),
+      bytes: 444,
+      status: 'pending',
+      createdAt: at(25),
+      createdBy: MOCK_EMAILS.user,
+      reviewedBy: null,
+      reviewedAt: null,
+    },
+  ]
+}
 
 function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> {
   const stamp = at(2)
@@ -437,6 +486,7 @@ export function defaultSeed(): MockDb {
     ],
     ...lexicon(),
     ...phrases(),
+    mediaDrafts: mediaDrafts(),
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},

@@ -383,20 +383,17 @@ const NO_REQUIREMENTS_FILE: RequirementsUploadNotice = { outcome: 'none' }
 /** Git Issue 119: nor a schema file; only engine uploads answer one (book uploads `null`, as the API). */
 const NO_SCHEMA_FILE: SchemaUploadNotice = { outcome: 'none' }
 
+// Git Issue 83: only editors and admins upload, as the API answers (403 for a contributor).
 export function mockUploads(rt: MockRuntime): UploadsApi {
-  const isContributor = () => rt.user?.role === 'contributor'
   return {
     uploadEngine: (upload) =>
-      rt.call('signed-in', () => {
+      rt.call('editor', () => {
         if (!rt.db.engineSlugs.includes(upload.engineSlug)) {
           throw badRequest(`Engine slug "${upload.engineSlug}" is not reserved`)
         }
         const index = rt.db.engines.findIndex((e) => e.slug === upload.engineSlug)
         const existing = rt.db.engines[index]
         const meta = upload.meta
-        if (existing && meta && isContributor()) {
-          throw new ApiError('Contributors cannot change the configuration of an existing engine', 403)
-        }
         if (!existing) {
           if (!meta?.title.trim() || !meta.urlTemplate.trim()) {
             throw badRequest('Title and URL template are required on the first upload')
@@ -411,22 +408,18 @@ export function mockUploads(rt: MockRuntime): UploadsApi {
         return { item, requirements: NO_REQUIREMENTS_FILE, schema: NO_SCHEMA_FILE }
       }),
     uploadCore: (upload) =>
-      rt.call('signed-in', () => {
+      rt.call('editor', () => {
         const engine = requireInitializedEngine(rt.db, upload.engineSlug)
         if (!engine.hasCoreLevel) throw badRequest(`Engine "${engine.slug}" has no core level`)
         const core = findCore(rt.db, upload.engineSlug, upload.bookSlug)
         if (!core) throw badRequest(`Core slug "${upload.engineSlug}/${upload.bookSlug}" is not reserved`)
         const title = upload.bookTitle.trim()
-        if (title && core.title && title !== core.title && isContributor()) {
-          throw new ApiError('Contributors cannot rename an existing core', 403)
-        }
-        if (title && !isContributor()) core.title = title
-        if (title && !core.title) core.title = title
+        if (title) core.title = title
         const item = addItem(rt, { kind: 'core', engineSlug: engine.slug, bookSlug: core.slug, langCode: null }, upload.file, upload.versionNotes, false)
         return { item, requirements: NO_REQUIREMENTS_FILE, schema: null }
       }),
     uploadLanguagePack: (upload) =>
-      rt.call('signed-in', () => {
+      rt.call('editor', () => {
         const engine = requireInitializedEngine(rt.db, upload.engineSlug)
         if (!findLanguage(rt.db, upload.langCode)) {
           throw badRequest(`Unknown language "${upload.langCode}" — add it in the Languages tab first`)

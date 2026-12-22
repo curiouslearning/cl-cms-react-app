@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.27 (Git Issue #120) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.22 (R-01 to R-51) · DEVSPEC v0.33 · TESTSPEC v0.35
+**Status:** v0.28 (Git Issue #83) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.23 (R-01 to R-51) · DEVSPEC v0.34 · TESTSPEC v0.36
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -484,13 +484,14 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>", "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
-**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Used by"
+**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
@@ -501,6 +502,18 @@ because the asset is in use shows a referenced notice with the count and a contr
 Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio", a remove control (confirm "Remove the
 audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
+
+**Waiting for review** (Git Issue #83, R-57, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
+first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
+accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
+"Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
+c", so two drafts' buttons differ) and
+"Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
+and cannot be accepted afterwards.", destructive "Discard draft"); toasts "Draft accepted: it is now the file the apps
+get" and "Draft discarded", then the panel reloads with focus on its heading (the item's text), as the section and
+its buttons are gone. Contributors see "An editor accepts or discards it." A 409 or 404
+shows "This draft is no longer waiting for review: someone reviewed it, or a newer one replaced it." with "Reload".
+The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
 changes since <id>", or the error in red.
@@ -988,10 +1001,12 @@ words a link to S34 at the game and book in the address (or S34 with nothing pic
 
 ### S26. Upload content (`src/features/upload/components/UploadPage.tsx`, `ReserveCards.tsx`, `UploadCards.tsx`)
 
-**Route:** `/upload`. **Who:** all roles (contributors included). **Serves:** R-16, R-18, R-17, R-26.
+**Route:** `/upload`. **Who:** all roles; the upload cards for editors and admins only (Git Issue #83), contributors
+reserve slugs and see "Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API." **Serves:** R-16,
+R-18, R-17, R-26.
 
 h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
-forms"), five cards in order:
+forms"), five cards in order (contributors get only the first two, then the note above):
 
 | Card | Fields and button |
 |---|---|
@@ -1016,8 +1031,7 @@ forms"), five cards in order:
 - Client checks (error toasts, nothing sent): "Choose a ZIP", "Pick a reserved engine", "Enter an engine slug", "Pick
   an engine and enter a core slug", "Pick a language (add new ones on the Languages page)", "Choose an app icon (PNG).
   Every new version needs one.", "The app icon must be 2 MB or smaller."
-- For a contributor uploading to an engine that already has settings, the settings fields are disabled with "This
-  engine's settings are managed by editors; your upload adds a new version."
+- (Removed, Git Issue #83: the locked engine settings for a contributor; contributors no longer upload.)
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
 - When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for
@@ -1381,7 +1395,8 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
   for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
 - Inside open pages, controls a role may not use are not rendered (not shown disabled), with these exceptions: the
-  language "Delete" is shown disabled when blocked; a contributor's engine settings in S26 are shown disabled.
+  language "Delete" is shown disabled when blocked. (A contributor's engine settings in S26 are no longer shown: the
+  upload cards are for editors and admins, Git Issue #83.)
 
 ### 7.2 Read-only for contributors
 
@@ -1611,3 +1626,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).
 - 2026-12-22 — George Dzavashvili — S14 marks a content with an AI client's pending draft and lists the documents an AI client proposed, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard (focus on the title afterwards, the app's page after a proposed document's discard), with drafts named in the version history and no "Create version from this" on a draft (Git Issue 120).
 - 2026-12-22 — George Dzavashvili — S19's refused draft review says plainly when a proposed document can't be accepted because another document of its language now has its name (discard it, no "Reload"), and "Reload" after a 409 shows a proposed document's newer draft rather than the app's page (Git Issue 120, second review).
+- 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): S10's asset panel adds the "Waiting for review" section, where every role sees an AI client's pending picture or recording in words with its file and editors accept or discard it; S26 shows the upload cards to editors and admins only, contributors keeping the slug cards with a note, and drops the locked engine settings; after an Accept or a Discard the panel's heading takes the focus; S26's note to a contributor says that an upload token still uploads through the API; S10's list marks an item with a draft waiting ("Draft waiting") and its filter bar has a "Drafts" select; each Accept and Discard is named for the draft and the item ("Accept the recording of map").

@@ -52,8 +52,17 @@ describe('upload forms (US5)', () => {
     expect(controls.db.items).toHaveLength(19)
   })
 
+  // Git Issue 83 (restated 22 Dec 2026): a contributor signed in no longer uploads; upload tokens still do, on the API.
+  it('shows a contributor the slug cards only, and says who uploads', async () => {
+    render('contributor')
+    expect(await screen.findByRole('region', { name: 'Create engine slug' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Create core slug' })).toBeInTheDocument()
+    expect(screen.getByText('Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API.')).toBeInTheDocument()
+    for (const name of ['Upload engine game ZIP', 'Upload core content ZIP', LANG_CARD]) expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+  })
+
   it('initializes a reserved engine with its first upload', async () => {
-    const { controls } = render('contributor')
+    const { controls } = render()
     const engine = await card('Upload engine game ZIP')
     await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'number-hop')
     await userEvent.type(engine.getByLabelText('Title (required on first upload)'), 'Number Hop')
@@ -66,17 +75,6 @@ describe('upload forms (US5)', () => {
     expect(screen.queryByText(/goes live/)).not.toBeInTheDocument()
     expect(controls.db.engines.find((e) => e.slug === 'number-hop')).toMatchObject({ title: 'Number Hop', orientation: 'auto' })
     expect(controls.db.items.find((i) => i.engineSlug === 'number-hop')).toMatchObject({ kind: 'engine', status: 'development', version: 1 })
-  })
-
-  it('locks engine settings for contributors uploading a new version', async () => {
-    const { controls } = render('contributor')
-    const engine = await card('Upload engine game ZIP')
-    await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
-    expect(engine.getByLabelText('Title (required on first upload)')).toBeDisabled()
-    await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
-    await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. /)).toBeInTheDocument()
-    expect(controls.db.items.filter((i) => i.kind === 'engine' && i.engineSlug === 'feed-the-monster')).toHaveLength(3)
   })
 
   it('preselects a newly reserved engine slug in the engine upload', async () => {

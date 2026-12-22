@@ -83,11 +83,12 @@ function Library({ language }: { readonly language: Language }) {
         type,
         ...(view.q === '' ? {} : { q: view.q }),
         ...(view.audio === 'any' ? {} : { audio: view.audio }),
+        ...(view.mediaDrafts === 'any' ? {} : { mediaDrafts: view.mediaDrafts }),
         ...(view.usedBy === 'any' ? {} : { usedBy: view.usedBy }),
         limit: PAGE_SIZE,
         offset: offsetOf(view.page),
       }),
-    [api, language.code, type, view.q, view.audio, view.usedBy, view.page],
+    [api, language.code, type, view.q, view.audio, view.mediaDrafts, view.usedBy, view.page],
   )
 
   // The last result set of this language and type stays on screen while the next one loads.
@@ -107,7 +108,7 @@ function Library({ language }: { readonly language: Language }) {
     (change: FilterChange) => show({ ...latestView.current, ...change, page: 1 }, true),
     [show],
   )
-  const clearFilters = useCallback(() => show({ ...latestView.current, audio: 'any', usedBy: 'any', q: '', page: 1 }, true), [show])
+  const clearFilters = useCallback(() => show({ ...latestView.current, audio: 'any', mediaDrafts: 'any', usedBy: 'any', q: '', page: 1 }, true), [show])
   const user = useCurrentUser()
   const editable = canEdit(user.role)
   // The type of the item being added, while its dialog is open.
@@ -117,7 +118,7 @@ function Library({ language }: { readonly language: Language }) {
   const stopPlayback = playback.stop
   useEffect(() => {
     stopPlayback()
-  }, [stopPlayback, language.code, view.tab, view.q, view.audio, view.usedBy, view.page])
+  }, [stopPlayback, language.code, view.tab, view.q, view.audio, view.mediaDrafts, view.usedBy, view.page])
   const selected = view.asset
   useEffect(() => {
     if (selected === null) stopPlayback()
@@ -147,7 +148,7 @@ function Library({ language }: { readonly language: Language }) {
     setRefresh((n) => n + 1)
     reloadList()
   }, [reloadList])
-  const filtered = view.q !== '' || view.audio !== 'any' || view.usedBy !== 'any'
+  const filtered = view.q !== '' || view.audio !== 'any' || view.mediaDrafts !== 'any' || view.usedBy !== 'any'
   const refused = list.status === 'error' && view.usedBy !== 'any' && isBadRequest(list.error)
 
   return (

@@ -112,7 +112,6 @@ interface EngineUploadCardProps {
   readonly engines: readonly ReservedEngine[]
   readonly selected: string
   readonly onSelect: (slug: string) => void
-  readonly canEdit: boolean
   readonly onUploaded: () => void
 }
 
@@ -168,7 +167,7 @@ const uploadedMessage = (what: string, version: number, manifest = 'a manifest')
   `${what} uploaded (v${String(version)}). Publish doesn't ship it until ${manifest} pins it: move the pin to it, or add the game, on Manifests.`
 
 /** Upload an engine game ZIP; the first upload also sets the engine's metadata (US5 scenarios 3, 4, 7). */
-export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploaded }: EngineUploadCardProps) {
+export function EngineUploadCard({ engines, selected, onSelect, onUploaded }: EngineUploadCardProps) {
   const api = useApi()
   const toast = useToast()
   const id = useId()
@@ -184,7 +183,6 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     setShownFor(selected)
     setValues(engineFormFor(reserved))
   }
-  const metaLocked = reserved?.initialized === true && !canEdit
   const set = (patch: Partial<EngineFormValues>) => setValues((v) => ({ ...v, ...patch }))
 
   const flight = useInFlight()
@@ -196,7 +194,7 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
     setUploaded(null)
     setSchemaNotice(null)
     try {
-      const { item, requirements, schema } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(reserved, canEdit, values) })
+      const { item, requirements, schema } = await api.uploads.uploadEngine({ engineSlug: selected, file: zip, versionNotes: notes.trim(), meta: engineUploadMeta(values) })
       toast.show(uploadedMessage('Engine', item.version))
       setUploaded({ notice: requirements, engineSlug: selected, coreSlug: null })
       setSchemaNotice(schema)
@@ -229,16 +227,16 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
             )}
           </Field>
           <Field id={`${id}-title`} label="Title (required on first upload)">
-            {(fid) => <Input id={fid} value={values.title} disabled={metaLocked} onChange={(e) => set({ title: e.target.value })} placeholder="Feed The Monster" />}
+            {(fid) => <Input id={fid} value={values.title} onChange={(e) => set({ title: e.target.value })} placeholder="Feed The Monster" />}
           </Field>
           <Field id={`${id}-url`} label="URL template (required on first upload)">
             {(fid) => (
-              <Input id={fid} value={values.urlTemplate} disabled={metaLocked} onChange={(e) => set({ urlTemplate: e.target.value })} placeholder="https://…/?cr_lang={lang}" />
+              <Input id={fid} value={values.urlTemplate} onChange={(e) => set({ urlTemplate: e.target.value })} placeholder="https://…/?cr_lang={lang}" />
             )}
           </Field>
           <Field id={`${id}-core`} label="Has core level?">
             {(fid) => (
-              <NativeSelect id={fid} value={values.hasCoreLevel ? 'true' : 'false'} disabled={metaLocked} onChange={(e) => set({ hasCoreLevel: e.target.value === 'true' })}>
+              <NativeSelect id={fid} value={values.hasCoreLevel ? 'true' : 'false'} onChange={(e) => set({ hasCoreLevel: e.target.value === 'true' })}>
                 <option value="false">No (engine + lang)</option>
                 <option value="true">Yes (engine + core + lang)</option>
               </NativeSelect>
@@ -249,7 +247,6 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
               <NativeSelect
                 id={fid}
                 value={values.orientation}
-                disabled={metaLocked}
                 onChange={(e) => set({ orientation: ORIENTATIONS.find((o) => o === e.target.value) ?? 'portrait' })}
               >
                 {ORIENTATIONS.map((o) => (
@@ -261,7 +258,6 @@ export function EngineUploadCard({ engines, selected, onSelect, canEdit, onUploa
             )}
           </Field>
         </Box>
-        {metaLocked ? <Typography variant="body2" color="textSecondary">This engine's settings are managed by editors; your upload adds a new version.</Typography> : null}
         <Field id={`${id}-notes`} label="Version notes (optional)">
           {(fid) => <Input id={fid} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What changed in this version?" />}
         </Field>

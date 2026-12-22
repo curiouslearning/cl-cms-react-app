@@ -31,9 +31,11 @@ describe('LibraryPage by keyboard alone (spec 016, T020)', () => {
     expect(letters).toHaveFocus()
     expect(search(router).get('tab')).toBeNull()
 
-    // Filters: Tab reaches the audio and "Used by" selects and the search box; typing filters the list.
+    // Filters: Tab reaches the audio, drafts and "Used by" selects and the search box; typing filters the list.
     await userEvent.tab()
     expect(screen.getByRole('combobox', { name: 'Audio' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('combobox', { name: 'Drafts' })).toHaveFocus()
     await userEvent.tab()
     expect(screen.getByRole('combobox', { name: 'Used by' })).toHaveFocus()
     await userEvent.tab()

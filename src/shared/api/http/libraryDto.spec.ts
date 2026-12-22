@@ -17,6 +17,7 @@ const summaryJson = {
   soundsWithAudio: null,
   soundsTotal: null,
   usedByApps: [{ appId: 'a1', appName: 'Feed The Monster' }],
+  pendingMediaDrafts: 2,
   createdAt: fx.T,
   updatedAt: '2026-11-01T10:00:00.000Z',
 }
@@ -32,6 +33,13 @@ const soundJson = {
 }
 
 describe('library decoders (contract §1, §2)', () => {
+  it('reads how many media drafts wait for review, 0 from an older API (Git Issue 83)', () => {
+    const { asset } = libraryDecoders('https://api.test')
+    expect(decode(asset, summaryJson).pendingMediaDrafts).toBe(2)
+    const { pendingMediaDrafts: _left, ...older } = summaryJson
+    expect(decode(asset, older).pendingMediaDrafts).toBe(0)
+  })
+
   it('makes a relative audioUrl absolute against the API base and versions it with updatedAt', () => {
     const { asset } = libraryDecoders('https://api.test')
     expect(decode(asset, summaryJson).audioUrl).toBe('https://api.test/api/words/' + fx.wordJson.id + '/audio?v=2026-11-01T10%3A00%3A00.000Z')
@@ -109,6 +117,41 @@ describe('library decoders (contract §1, §2)', () => {
       },
     ]
     expect(decode(detail, { ...summaryJson, usedBy, detail: { type: 'sentence' } }).usedBy).toEqual(usedBy)
+  })
+
+  // Git Issue 83: a token's picture or recording waits as a draft; its file is served only to signed-in people.
+  const draftJson = {
+    id: 'd1',
+    assetId: fx.wordJson.id,
+    assetType: 'word',
+    field: 'audio',
+    soundId: null,
+    contentType: 'audio/mpeg',
+    bytes: 2048,
+    status: 'pending',
+    createdAt: fx.T,
+    createdBy: 'ai@curiouslearning.org',
+    reviewedBy: null,
+    reviewedAt: null,
+    fileUrl: '/api/library/media-drafts/d1/file',
+  }
+
+  it('reads pending media drafts, the file address made absolute on the API origin (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    const read = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'word', segments: [] }, mediaDrafts: [draftJson] })
+    expect(read.mediaDrafts).toEqual([{ ...draftJson, fileUrl: 'https://api.test/api/library/media-drafts/d1/file' }])
+  })
+
+  it('reads no media drafts from an older API, and drops a draft whose file is elsewhere (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    expect(decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' } }).mediaDrafts).toEqual([])
+    const elsewhere = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [{ ...draftJson, fileUrl: 'https://evil.test/x' }] })
+    expect(elsewhere.mediaDrafts).toEqual([])
+  })
+
+  it('refuses a media draft of an unknown field (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('')
+    expect(() => decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [{ ...draftJson, field: 'video' }] })).toThrow('$.mediaDrafts[0].field')
   })
 
   it.each([
