@@ -110,3 +110,6 @@ its own task and commit.
   hyphens, must start with a letter or digit, and can be at most 64 characters." ("A core slug …") and "No English UI
   text yet. Once an editor imports the parent app's English file, its strings can be translated here." spec.md
   (US4.1, US7.2, Decisions), UISPEC S26 and S31.
+
+- [X] T022 Fix T012: section 18 gave `LanguageAppsTab.spec.tsx` 55 blocks where the file had 56 before this branch, so
+  T012's 56 is one short; the grep gives 57. TESTSPEC 18 and its fragment.
