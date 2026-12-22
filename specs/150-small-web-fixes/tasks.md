@@ -1,0 +1,61 @@
+---
+description: "Tasks for Git Issue 150 (web): small web fixes from the test of develop"
+---
+
+# Tasks: Small web fixes from the test of `develop` (Git Issue #150)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md)
+
+**Tests**: MANDATORY. Each task's `it(...)` cases are written first and seen failing on the tree before the task's
+code; expectations of the old behaviour are changed in the same task.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here:
+  `<type>(150-small-web-fixes): <TaskID> <summary>`, body `Spec: specs/150-small-web-fixes/tasks.md#<TaskID>`,
+  `Part of curiouslearning/cl-cms-express-api#150`, `Gates (fast mode): …`, then the `Co-Authored-By` trailer.
+- Fast mode: lint, typecheck, the touched folders' specs (Jest at two workers) and, for any change under `src/`, the
+  five whole-tree specs (`src/app/styling.spec.ts`, `architecture.spec.ts`, `fonts.spec.ts`, `startup.spec.ts`,
+  `indexHtml.spec.ts`). A documents-only commit: lint and `src/app/docs.spec.ts`, `indexHtml.spec.ts`,
+  `architecture.spec.ts`.
+- Source comments say "Git Issue 150", never "#" and the number.
+- One task per part of the issue, in its order; the documents last.
+
+## Phase 1: The fixes
+
+- [ ] T001 [US1] Hidden text 1 px from one shared style; the table's scroll box positioned (FR-001):
+  `src/shared/ui/visually-hidden.ts` (new, `VISUALLY_HIDDEN`), `layout.tsx` (`VisuallyHidden`), `table.tsx`,
+  `dialog.tsx`, `confirm-dialog.tsx`,
+  `src/features/library/components/AssetDetail.tsx`. Tests: `layout.spec.tsx` (1 px by 1 px, still in the document),
+  `table.spec.tsx` (the scroll box is positioned), `dialog.spec.tsx` (a hidden description is 1 px),
+  `AssetDetail.spec.tsx` (the status line is 1 px).
+- [ ] T002 [US2] "Goes live" only on apps that are on (FR-002): `languages/model/appRows.ts` (`goesLiveText`),
+  `LanguageAppRow.tsx`. Tests: `appRows.spec.ts` (on with packs; on but not published; off; removed; on without packs).
+- [ ] T003 [US3] "N lang" counts languages (FR-003): `inventory/model/buildTree.ts` (`languageCount`,
+  `CoreNode.countLabel`), `InventoryTree.tsx`. Tests: `buildTree.spec.ts` (Feed The Monster "4 lang"; a core with a
+  language in two versions), `InventoryPage.spec.tsx` (the engine's line).
+- [ ] T004 [US4] The slug's format before the confirmation (FR-004): `upload/model/uploadRules.ts` (`slugProblem`),
+  `ReserveCards.tsx`. Tests: `uploadRules.spec.ts` (the rule: pattern, 64 characters, trimmed), `ReserveCards.spec.tsx`
+  (a bad engine slug and a bad core slug: the message, no confirmation, nothing sent).
+- [ ] T005 [US5] The sidebar's icons for UI text and Activity library (FR-005): `src/app/layout/SideNav.tsx`. Tests:
+  `SideNav.spec.tsx` (every item has an icon, for each role with Advanced open).
+- [ ] T006 [US6] Focus after deleting a language; version buttons name their game (FR-006): `LanguagesPage.tsx`,
+  `inventory/model/buildTree.ts` (`gameTitle`), `ItemLine.tsx`, `PreviewThumb.tsx`. Tests: `LanguagesPage.spec.tsx`
+  (focus on the filter group after a delete; on "Add language" after the last), `buildTree.spec.ts` (`gameTitle`),
+  `ItemLine.spec.tsx` (the delete and notes names), `PreviewThumb.spec.tsx` (new: the preview's name); the specs that
+  find these buttons by name (`InventoryPage.spec.tsx`, `NotesDialog.spec.tsx`, `PreviewDialog.spec.tsx`,
+  `src/app/a11y.spec.tsx`, `src/app/App.spec.tsx`) use the new names.
+- [ ] T007 [US7] Leftover wording (FR-007): `UploadCards.tsx`; `ui-text/model/uiText.ts` (`noUiText`,
+  `noEnglishUiText`), `UiTextPage.tsx`, `UiTextAuditPanel.tsx` (by role);
+  `UiTextDialog.tsx` (once saved); `confirm-dialog.tsx` (no hidden copy of the title). Tests: `UploadCards.spec.tsx`,
+  `UiTextPage.spec.tsx` (a contributor's empty Strings and Audit; the Add dialog once saved), `confirm.spec.tsx` (a
+  confirmation without a description is named by its title and has no description).
+
+## Phase 2: Living documents (FR-008)
+
+- [ ] T008 UISPEC: 3.2 (the icons), S7 (focus after a delete), S9 (the "Goes live" line), S20 (the count, the
+  buttons' names), S26 (the slug check, the wording), S31 (the empty text by role), S33 (the title once saved), 7.3
+  (a confirmation without a description), 7.5 (S7's focus); fragment `docs/specs/changes/150-uispec.md`.
+- [ ] T009 DEVSPEC: 12.1 and 12.4, 13.1, 16, 17 and 29 (hidden text and table scroll boxes); fragment `150-devspec.md`.
+- [ ] T010 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `150-testspec.md`.
+- [ ] T011 `CHANGELOG.md` under Unreleased.
