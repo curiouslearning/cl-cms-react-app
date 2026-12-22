@@ -31,12 +31,10 @@ describe('upload rules', () => {
     expect(engineFormFor(find(list, 'number-hop'))).toEqual({ title: '', urlTemplate: '', hasCoreLevel: false, orientation: 'portrait' })
   })
 
-  it('sends no engine metadata when a contributor uploads a version of an initialized engine', async () => {
-    const list = await reserved()
+  it('sends the engine metadata, trimmed, with every engine upload', () => {
     const values = { title: ' T ', urlTemplate: ' u ', hasCoreLevel: false, orientation: 'auto' as const }
-    expect(engineUploadMeta(find(list, 'feed-the-monster'), false, values)).toBeNull()
-    expect(engineUploadMeta(find(list, 'feed-the-monster'), true, values)).toEqual({ ...values, title: 'T', urlTemplate: 'u' })
-    expect(engineUploadMeta(find(list, 'number-hop'), false, values)).toMatchObject({ title: 'T' })
+    // Git Issue 83: only editors upload, so the settings are always sent, trimmed.
+    expect(engineUploadMeta(values)).toEqual({ ...values, title: 'T', urlTemplate: 'u' })
   })
 
   it('labels engines for each upload form', async () => {

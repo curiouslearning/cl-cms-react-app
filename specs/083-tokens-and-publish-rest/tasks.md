@@ -35,7 +35,7 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 
 ## Phase 3: User Story 2 - Only editors upload (P1)
 
-- [ ] T003 [US2] The upload cards for editors only, with a note for contributors (who still reserve slugs on the
+- [X] T003 [US2] The upload cards for editors only, with a note for contributors (who still reserve slugs on the
   page); the mock's uploads for editors; the contributor-only upload rules removed (engine settings locked, a book's
   title kept) with their tests. Tests: `UploadCards.spec.tsx`, `uploadRules.spec.ts`, mock `createMockApi.spec.ts`.
 
