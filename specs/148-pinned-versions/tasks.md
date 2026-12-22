@@ -93,6 +93,9 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T017 Fix the spec folder (review F7, NIT): spec.md's Analyze named TESTSPEC section 9, which needed no change, and
   left out 32, which T010 changed (T010's entry above keeps its words); plan.md put the decode test in
   `http/content.spec.ts` (it is in `http/dto.spec.ts`) and its accessibility line predates T012.
+- [X] T018 Record Bernhard's decision on review F8 (NIT; 2026-12-22): two manifests with one name read alike on the badge,
+  names only, as the "can't be deleted" message does; no code. spec.md (Edge Cases, Decisions), UISPEC S20 and its
+  fragment.
 
 ## Phase 6: Results
 

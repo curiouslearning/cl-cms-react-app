@@ -120,6 +120,9 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
 - An upload's answer carries no `pinnedBy`: the new version shows no badge until the page reads the list again (a new
   upload is never pinned, FR-010 of API spec 121).
 - A contributor sees the same badges (read only).
+- Two manifests with one name (the API doesn't keep names unique; for example a study "Pilot" in English and another
+  in Swahili): the badge names them alike ("Pinned by English, Pilot and Pilot"), as the "can't be deleted" message
+  does (decided by Bernhard on 2026-12-22, review F8).
 
 ## Requirements
 
@@ -174,6 +177,9 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
 - The mock's Publish: ships what the real API ships, each language manifest's games that ship with their pinned
   versions; preview, history and "this version is live" on delete follow the pins (US5.3; the issue's part 4; the
   other options were only the live versions, or no change).
+- Two manifests with one name (review F8): names only, as the "can't be deleted, pinned by …" message shows them; the
+  case is written into the spec and UISPEC, with no code (the other option was to add the language to manifests that
+  aren't a language's own, "Pilot (sw)").
 
 ### Analyze (2026-12-22)
 

@@ -885,6 +885,9 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
   <A> and <B> pin it. Move their pins …"; "a manifest pins it" when the answer names none), and the version stays
   (Git Issue #123). Toast "Version deleted" (or the API's message). Focus moves to the nearest list or summary still
   present.
+- The badge names manifests as the API gives them, as the "can't be deleted" message does: two manifests with one
+  name (names are not unique) read alike, "Pinned by English, Pilot and Pilot" (decided by Bernhard on 2026-12-22,
+  Git Issue #148).
 - There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
 
 **Acceptance criteria**
