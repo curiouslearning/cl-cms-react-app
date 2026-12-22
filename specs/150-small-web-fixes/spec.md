@@ -152,8 +152,8 @@ message says what a slug may hold, no confirmation opens and nothing is sent.
 
 ## Requirements
 
-- **FR-001**: Hidden text is 1 px by 1 px, from one shared style (`src/shared/ui/layout.tsx`) used by `VisuallyHidden`,
-  the dialog's hidden description, the confirmation's and Library's detail-panel status; the shared table's sideways
+- **FR-001**: Hidden text is 1 px by 1 px, from one shared style (`VISUALLY_HIDDEN`, `src/shared/ui/visually-hidden.ts`)
+  used by `VisuallyHidden`, a dialog's hidden description and Library's detail-panel status; the shared table's sideways
   scroll box is positioned, so hidden text inside it stays in it (US1).
 - **FR-002**: An app row says "Goes live: <packs>" only when the app's state is on and it has packs (US2).
 - **FR-003**: An engine's and a core's "<n> lang" count distinct languages (US3).

@@ -19,7 +19,7 @@ React 19, TypeScript strict, MUI, Jest with Testing Library and `jest-axe`. No n
 - I. Strict types: new pure functions are typed; no cast, no `any`.
 - II. Features: `src/shared/ui` (`visually-hidden.ts`, `layout.tsx`, `table.tsx`, `dialog.tsx`, `confirm-dialog.tsx`), `src/app/layout`
   (`SideNav.tsx`), `src/features/languages`, `src/features/inventory`, `src/features/upload`, `src/features/ui-text`,
-  `src/features/library`. Features import the shared style from `@/shared/ui/layout`; no import across features'
+  `src/features/library`. Features import the shared style from `@/shared/ui/visually-hidden`; no import across features'
   internals.
 - III. Tests first: each task's `it(...)` cases fail before its code; expectations of the old behaviour ("5 lang", the
   old button names, the old wording) change in the same task. Each rule is tested once at its lowest layer (TESTSPEC
@@ -40,7 +40,8 @@ React 19, TypeScript strict, MUI, Jest with Testing Library and `jest-axe`. No n
 
 - `src/shared/ui/visually-hidden.ts` (new): `VISUALLY_HIDDEN`, an `sx` object (absolute, `'1px'` by `'1px'`, clipped,
   no wrap, `m: -0.125`), in a file of its own so `layout.tsx` exports components only. `VisuallyHidden`
-  (`layout.tsx`), `AssetDetail.tsx`, `dialog.tsx` (`HIDDEN`) and `confirm-dialog.tsx` use it in place of their copies.
+  (`layout.tsx`), `AssetDetail.tsx` and `dialog.tsx` (`HIDDEN`) use it in place of their copies; `confirm-dialog.tsx`
+  had one too, used for its hidden copy of the title, which T007 removes.
 - `src/shared/ui/table.tsx`: `TableContainer` with `position: 'relative'`.
 - `src/features/languages/model/appRows.ts`: `goesLiveText(app)`: `packText(app)` when the state is on and there are
   packs, else `null`; `LanguageAppRow.tsx` shows " · Goes live: …" from it.
