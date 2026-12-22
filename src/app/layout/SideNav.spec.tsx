@@ -64,6 +64,22 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(shown.sort()).toEqual(navItemsFor(role).map((item) => item.label).sort())
   })
 
+  it.each(['admin', 'user', 'contributor'] as const)('gives every link a decorative icon, none a blank space, signed in as %s (Git Issue 150, US5)', async (role) => {
+    await shell(role)
+    await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))
+    const blank = nav()
+      .getAllByRole('link')
+      .filter((a) => a.querySelector('svg[aria-hidden="true"]') === null)
+      .map((a) => a.textContent)
+    expect(blank).toEqual([])
+  })
+
+  it('draws UI text with the text-fields icon and Activity library with the extension (puzzle piece) icon (Git Issue 150, US5)', async () => {
+    await shell('user')
+    expect(within(nav().getByRole('link', { name: 'UI text' })).getByTestId('TextFieldsOutlinedIcon')).toBeInTheDocument()
+    expect(within(nav().getByRole('link', { name: 'Activity library' })).getByTestId('ExtensionOutlinedIcon')).toBeInTheDocument()
+  })
+
   it('shows Users under Advanced to an admin only', async () => {
     const { unmount } = await shell('admin')
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))

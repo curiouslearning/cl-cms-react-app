@@ -37,7 +37,7 @@ code; expectations of the old behaviour are changed in the same task.
 - [X] T004 [US4] The slug's format before the confirmation (FR-004): `upload/model/uploadRules.ts` (`slugProblem`),
   `ReserveCards.tsx`. Tests: `uploadRules.spec.ts` (the rule: pattern, 64 characters, trimmed), `ReserveCards.spec.tsx`
   (a bad engine slug and a bad core slug: the message, no confirmation, nothing sent).
-- [ ] T005 [US5] The sidebar's icons for UI text and Activity library (FR-005): `src/app/layout/SideNav.tsx`. Tests:
+- [X] T005 [US5] The sidebar's icons for UI text and Activity library (FR-005): `src/app/layout/SideNav.tsx`. Tests:
   `SideNav.spec.tsx` (every item has an icon, for each role with Advanced open).
 - [ ] T006 [US6] Focus after deleting a language; version buttons name their game (FR-006): `LanguagesPage.tsx`,
   `inventory/model/buildTree.ts` (`gameTitle`), `ItemLine.tsx`, `PreviewThumb.tsx`. Tests: `LanguagesPage.spec.tsx`
