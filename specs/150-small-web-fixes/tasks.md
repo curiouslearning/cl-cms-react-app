@@ -34,7 +34,7 @@ code; expectations of the old behaviour are changed in the same task.
 - [X] T003 [US3] "N lang" counts languages (FR-003): `inventory/model/buildTree.ts` (`languageCount`,
   `CoreNode.countLabel`), `InventoryTree.tsx`. Tests: `buildTree.spec.ts` (Feed The Monster "4 lang"; a core with a
   language in two versions), `InventoryPage.spec.tsx` (the engine's line).
-- [ ] T004 [US4] The slug's format before the confirmation (FR-004): `upload/model/uploadRules.ts` (`slugProblem`),
+- [X] T004 [US4] The slug's format before the confirmation (FR-004): `upload/model/uploadRules.ts` (`slugProblem`),
   `ReserveCards.tsx`. Tests: `uploadRules.spec.ts` (the rule: pattern, 64 characters, trimmed), `ReserveCards.spec.tsx`
   (a bad engine slug and a bad core slug: the message, no confirmation, nothing sent).
 - [ ] T005 [US5] The sidebar's icons for UI text and Activity library (FR-005): `src/app/layout/SideNav.tsx`. Tests:
