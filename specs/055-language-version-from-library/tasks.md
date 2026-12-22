@@ -46,7 +46,7 @@ pass on the task's tree.
 
 ## Phase 3: Living documents
 
-- [ ] T007 UISPEC: S19's section, S14's proposed mark; fragment `55-uispec.md`.
+- [X] T007 UISPEC: S19's section, S14's proposed mark; fragment `55-uispec.md`.
 - [ ] T008 DEVSPEC: the client's call and the mock's rules; fragment `55-devspec.md`.
 - [ ] T009 PRD: R-57 delivered by the web app; fragment `55-prd.md`.
 - [ ] T010 TESTSPEC: the new and changed specs; fragment `55-testspec.md`.
