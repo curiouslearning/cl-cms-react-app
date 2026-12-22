@@ -865,22 +865,26 @@ a new content), a section "Another language’s version": "Copies this version a
 syllables and sentences with the same items of another language’s library. Nothing is stored until you create the
 draft, and the app is not served the draft until an editor accepts it." Fields "Target language" (the pickable
 languages but the content's own; "Choose a language") and "Name of the new version" (the content's name to start
-with); "Check the library" ("Checking…") checks the shown version's revision without storing anything ("Choose a
+with, the source language's name in it replaced by the chosen language's, "English – ready for 3.0.0" becoming
+"Hindi – ready for 3.0.0"; once typed in, a change of language keeps it); "Check the library" ("Checking…") checks the shown version's revision without storing anything ("Choose a
 language." without one). The result, in a polite live region whose heading "Result for <language>" takes the focus:
 "<filled> of <n> references found in <language>." (or "The document has no library references: nothing to look up in
 <language>."); when something is missing, "Missing in <language>: add these to its library, then check again." and,
-per type in the reference kinds' order, a heading "<Graphemes|Words|Sounds|Syllables|Sentences> (<count>)" over a list
-of "<source text> (at <path>)" ("An item no longer in the library" when the source item is gone), at most 50 listed
-and "and <n> more". Every filled reference is listed, folded, under "Pairings to check (<n>)": "<source text> →
-<target text> (at <path>)", with ", chosen" when a choice filled it. A reference whose key has a collision suffix
+per type in the reference kinds' order, a heading "<Graphemes|Words|Sounds|Syllables|Sentences> (<n> items, <m>
+places)" over one row per distinct item, "<source text>, in <k> places" ("An item no longer in the library" when the
+source item is gone), its places (paths) behind it as a disclosure; at most 50 rows listed and "and <n> more". Every
+filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> places)", by type the same way: one
+row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
+choice filled it. A reference whose key has a collision suffix
 (`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
-choice (<n>)", "Several items in <language> could match these, so none was taken. This page cannot choose yet: tidy
-the library, or choose through the API, then check again." over "<source text> (at <path>): <candidate> or
-<candidate>", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
+choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
+<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
 nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
-document of that name, or a proposed document) with a card "Pairings in this draft" ("The language version that made
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
 stored, so the draft opened later shows no such card. A change of language or name clears the result.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
