@@ -120,5 +120,5 @@ amended, so it is recorded here and in the pull request.
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | Claude | 2026-12-22 | Ready |
+| Developer | Claude (agent) | 2026-12-22 | Ready |
 | Reviewer  |      |      |          |

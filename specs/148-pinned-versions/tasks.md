@@ -109,3 +109,5 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
   checklist, this file (the review's paragraph, T018), test-plan.md (edge case, sign-off), UISPEC S20 and DEVSPEC 16
   with the UISPEC fragment's second line, and the comments of `UploadCards.tsx` (`uploadedMessage`) and
   `model/pinnedBy.ts` (`NAMED`). No behaviour changes.
+- [X] T022 Fix T021: the test plan's sign-off keeps the team's format, "Claude (agent)", as the team's test plans give it
+  (T021's entry above keeps its words).
