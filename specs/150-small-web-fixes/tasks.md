@@ -69,3 +69,7 @@ its own task and commit.
   putting the old condition back in `LanguageAppRow.tsx` left every test green. `LanguageAppsTab.spec.tsx` checks an
   app that is off and one that is removed have no "Goes live", and an app that is on but not published keeps it (it
   fails with the old condition put back). TESTSPEC 18 and its fragment.
+
+- [X] T013 Fix T003's tests (review F2, LOW): no test read a core's "core · <n> lang" line (`InventoryTree.tsx`), only
+  `CoreNode.countLabel` in `buildTree.spec.ts`. `InventoryPage.spec.tsx` uploads a second English pack for The Fox and
+  checks its line says "core · 2 lang" (it fails with the version count put back). TESTSPEC 22 and its fragment.

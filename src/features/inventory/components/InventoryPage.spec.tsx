@@ -40,6 +40,15 @@ describe('InventoryPage (US3)', () => {
     ])
   })
 
+  it('counts a book\'s languages once each in its "core · <n> lang" line, however many versions (Git Issue 150, US3.2, review)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    await api.uploads.uploadLanguagePack({ engineSlug: 'word-garden', langCode: 'en', bookSlug: 'the-fox', versionNotes: '', file: new File(['zip'], 'fox-en.zip'), icon: new File(['png'], 'icon.png') })
+    renderRoute(<InventoryPage />, { path: '/inventory', role: 'user', api, controls })
+    const fox = (await screen.findByRole('list', { name: 'The Fox content', hidden: true })).closest('details')
+    // English v1 and v2, Swahili v1: two languages.
+    expect(fox?.querySelector(':scope > summary')?.textContent).toBe('The Fox core · 2 lang')
+  })
+
   it('marks every engine and book as expandable with a chevron that turns when it opens (QA MUI-4, T035)', async () => {
     render()
     const groups = await screen.findAllByRole('group')
