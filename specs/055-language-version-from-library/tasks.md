@@ -68,7 +68,7 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
 - [X] T015 [F6, low] `source` in a content's draft summaries (decoded, null from an older API), the mock, and the
   truthful author words in the draft note, the history and the proposed mark.
 - [X] T016 [F8, low] The panel's tests assert the real counts.
-- [ ] T017 UISPEC; fragment `55-uispec.md`.
+- [X] T017 UISPEC; fragment `55-uispec.md`.
 - [ ] T018 DEVSPEC; fragment `55-devspec.md`.
 - [ ] T019 TESTSPEC; fragment `55-testspec.md`.
 - [ ] T020 `CHANGELOG.md` and `test-plan.md`.
