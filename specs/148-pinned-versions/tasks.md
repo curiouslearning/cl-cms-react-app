@@ -99,5 +99,6 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 
 ## Phase 6: Results
 
-(Added at the end: `test-plan.md` and the TESTSPEC section 7 fragment `148-testspec-7.md`, with the full run's counts
-and no commit id.)
+- [X] T019 `test-plan.md` (the traceability matrix with the review's cases, the full run's results and coverage, review
+  finding F4) and the TESTSPEC section 7 fragment `148-testspec-7.md`, with a line in `148-testspec.md`: the full
+  run's counts, no commit id.
