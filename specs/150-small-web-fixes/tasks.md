@@ -113,3 +113,7 @@ its own task and commit.
 
 - [X] T022 Fix T012: section 18 gave `LanguageAppsTab.spec.tsx` 55 blocks where the file had 56 before this branch, so
   T012's 56 is one short; the grep gives 57. TESTSPEC 18 and its fragment.
+
+- [X] T023 `test-plan.md` (the traceability matrix with the review's cases, the full run's results and coverage, the
+  manual checks not run with their evidence) and the TESTSPEC section 7 fragment `150-testspec-7.md`, with a line in
+  `150-testspec.md`: the full run's counts, no commit id.
