@@ -947,7 +947,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - **Proposed documents** (Git Issue #120): a document an AI client creates has only a draft and no content on the API
   (drafts live in their own table there, so an API rolled back to the previous release never sees one). The client
   decodes `proposed` (false from an older API) and `appContents.list(…, { proposed: true })` sends `proposed=true`;
-  the contents table asks for them, marks each "Proposed, waiting for review" (a language version makes them too) without a content's
+  the contents table asks for them, marks each by its draft's source (`proposedMark`: "Proposed by an AI client", "Generated from another language’s version", or "Proposed" with no source, then ", waiting for review"; a language version makes them too) without a content's
   flags and links to its draft (`?schemaRevision=<n>&draft=true`; the plain read is 404). Accepting its draft makes it
   a content with the same id; after a discard the app's page opens. A proposal never blocks a person: when a person's
   document has taken its name, accepting it answers 409 and the banner says so and asks to discard it (the page tells
@@ -958,15 +958,20 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - **Language versions** (R-57, Git Issue #55; `versions/LanguageVersionPanel.tsx`, `model/languageVersion.ts`):
   `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun? })` posts to
   `…/contents/:cid/language-version` with only the fields given and decodes `LanguageVersionResult` (`missing` items'
-  `type` one of the five reference kinds, `missingByType` with every kind, `content` an `AppContent` or null); the
-  version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
+  `type` one of the five reference kinds, `missingByType` with every kind, `matched` the pairings with both texts and
+  `chosen`, `needsChoice` with its candidates, `pendingDraft` (id, author, time, source) or null, `supersededDraftId`,
+  `content` an `AppContent` or null); the version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
   an editor on a content shown at a live version (not a draft, a prepared copy, a proposed document or a new content)
   picks a pickable language other than the content's and a name (the content's to start with); "Check the library"
   sends a dry run for the shown version's revision, and the result lists what is missing by type (at most 50 items,
-  counts complete); "Create draft", offered only when nothing is missing, sends it without `dryRun` and opens the
-  stored draft (`draftPath`, the target document's id and the revision). A draft summary carries no source, so the
-  draft note says "written by <email>" and the proposed mark names no AI client; the history, which has the version's
-  source, says "generated from the library" for a `generated` draft.
+  counts complete), every pairing (`Pairings`, folded, `matchedLine`), the references that need a choice
+  (`choiceLine`; the page has no picker, so they block "Create draft") and, from `pendingDraft`, the draft creating
+  replaces; "Create draft", offered only when nothing is missing and nothing needs a choice, sends it without `dryRun`
+  and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
+  navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored). A
+  draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
+  client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the
+  history says "generated from another language’s version" for a `generated` draft.
 - R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
 
 ## 21. Publish, v2 (R-32, R-33, R-34)
@@ -1144,8 +1149,13 @@ A language version follows the API's Git Issue #55 rules (`mock/languageVersion.
 version for the revision (default active; none: 409 `CONTENT_VERSION_MISSING`) is copied and each reference
 (`collectReferences`) is filled with the target language's item of the same type whose library key (`assetKey`) has
 the same slug, a sound with the target sound of the same-key letter and same-key phoneme (a phoneme's key comes from
-its label). Anything missing is listed (`label`: the source item's text, a sound `<letter> /<phoneme>/`, null for a
-source item that is gone) and nothing is stored; a dry run checks and resolves the filled document (422) and stores
+its label; the letter and the phoneme both of the source language, and of the target one), as the API's review rules:
+a key with a collision suffix (`-2`, `-3`, …) on either side, or a slug several target items share, is not matched
+but listed in `needsChoice` with its candidates, and a deleted item is gone, so it never matches. Every filled
+reference is listed in `matched`. Anything missing is listed (`label`: the source item's text, a sound
+`<letter> /<phoneme>/` with the phoneme's own slashes stripped, null for a source item that is gone) and nothing is
+stored; every answer names the target's draft waiting for review (`pendingDraft`) and a create the one it replaced
+(`supersededDraftId`); a dry run checks and resolves the filled document (422) and stores
 nothing; otherwise a pending draft, `source: generated`, is written (`writeDraft` in `mock/contentVersions.ts`) on the
 app's content of that name in the target language (based on its live version for the revision), else on the pending
 proposed document of that name there (the same id, its earlier draft superseded), else on a new proposed document.
