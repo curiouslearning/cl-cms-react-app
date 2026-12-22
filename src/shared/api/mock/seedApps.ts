@@ -100,7 +100,31 @@ function revision(id: string, appId: string, n: number, definition: Definition, 
 }
 
 /** Adds the demo apps of spec 013 to a seed (which already has the lexicon). */
+/** The letters the references preview's documents use (`starterWithReferences`). */
+const PREVIEW_LETTERS = ['a', 'c', 'm', 'n', 'p', 't'] as const
+
+/**
+ * Git Issue 55: small libraries so a person sees a language version on the references preview. Hindi has the six
+ * letters, their phonemes (the English labels, so their keys match) and sounds: a check is ready. Haitian Creole has
+ * them without `c`: a check lists the letter and its sound as missing.
+ */
+function addLanguageVersionDemo(db: MockDb, stamp: string): void {
+  const id = (kind: number, n: number) => `a5500000-0000-4000-8${String(kind)}00-${String(n).padStart(12, '0')}`
+  let n = 0
+  for (const language of ['hi', 'haitian-creole']) {
+    for (const letter of PREVIEW_LETTERS) {
+      if (language === 'haitian-creole' && letter === 'c') continue
+      n += 1
+      const label = db.phonemes.find((p) => p.id === seedIds.phoneme(letter))?.label ?? letter
+      db.graphemes.push({ id: id(1, n), languageCode: language, text: letter, notes: '', image: null, createdAt: stamp, updatedAt: stamp })
+      db.phonemes.push({ id: id(2, n), languageCode: language, label, ipa: null, createdAt: stamp, updatedAt: stamp })
+      db.sounds.push({ id: id(3, n), graphemeId: id(1, n), phonemeId: id(2, n), audio: null, sortOrder: 0, createdAt: stamp, updatedAt: stamp })
+    }
+  }
+}
+
 export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string): void {
+  addLanguageVersionDemo(db, stamp(25))
   const appId = PREVIEW_SEED_IDS.app
   const v2 = decode(definitionDecoder, ftmDefinitionJson)
   const v3 = ftm3Definition()

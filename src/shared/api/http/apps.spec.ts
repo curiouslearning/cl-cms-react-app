@@ -238,6 +238,17 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     expect(fake.calls.slice(2).map((c) => c.body)).toEqual([{ schemaRevision: 2, fromVersionId: 'v1' }, {}, { schemaRevision: 2 }])
   })
 
+  it('asks for a language version with POST …/language-version, sending only the fields given (Git Issue 55)', async () => {
+    const base = `/api/apps/${A}/contents/${C}`
+    const { fake, contents } = setup({ [`POST ${base}/language-version`]: { json: fx.languageVersionResultJson } })
+    await expect(contents.createLanguageVersion(A, C, { langCode: 'sw' })).resolves.toEqual(fx.languageVersionResultJson)
+    await contents.createLanguageVersion(A, C, { langCode: 'sw', name: 'Swahili', schemaRevision: 2, dryRun: true })
+    expect(fake.calls.map((c) => [c.method, c.body])).toEqual([
+      ['POST', { langCode: 'sw' }],
+      ['POST', { langCode: 'sw', name: 'Swahili', schemaRevision: 2, dryRun: true }],
+    ])
+  })
+
   it('reads the pending draft with ?draft=true, and accepts or discards one with POST …/versions/{id}/accept|discard and no body (Git Issue 120)', async () => {
     const base = `/api/apps/${A}/contents/${C}`
     const discarded = { ...fx.pendingDraftVersionJson, draftStatus: 'discarded', reviewedBy: 'editor@curiouslearning.org', reviewedAt: fx.T }

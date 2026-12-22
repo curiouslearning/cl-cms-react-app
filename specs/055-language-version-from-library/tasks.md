@@ -27,7 +27,7 @@ pass on the task's tree.
 - [X] T001 Decode the result: `LanguageVersionResult`, `MissingReference`, the `generated` source; the contract
   snapshot refreshed from the API branch; fixtures `languageVersionResultJson` and `languageVersionCreatedJson`.
   Tests: `http/dto.spec.ts`, `contractFixtures.spec.ts`.
-- [ ] T002 [US1] [US2] The call over HTTP and in the mock (one commit, as `AppContentsApi` gains it): the POST and its
+- [X] T002 [US1] [US2] The call over HTTP and in the mock (one commit, as `AppContentsApi` gains it): the POST and its
   body; the mock's match by key, choices, dry run, nothing stored when missing, a pending `generated` draft on the
   target document or a proposed one, the refusals; the seed's Haitian Creole and Hindi letters. Tests:
   `http/apps.spec.ts`, `mock/languageVersion.spec.ts`, `mock/seedApps.spec.ts`.

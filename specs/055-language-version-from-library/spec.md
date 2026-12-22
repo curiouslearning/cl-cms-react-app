@@ -94,7 +94,7 @@ being prepared) shown at a live version of a versioned app. Contributors do not 
 - **FR-002** The contract snapshot (`src/test/contract/openapi-schemas.json`) is refreshed from the API branch, and
   fixtures `languageVersionResultJson` (missing) and `languageVersionCreatedJson` (stored) match it.
 - **FR-003** The mock implements the call as the API does (match by library key, a sound by its letter and phoneme,
-  choices first, nothing stored when missing, a dry run, a pending draft with source `generated` on the target
+  nothing stored when missing (the client sends no choices, so the mock takes none), a dry run, a pending draft with source `generated` on the target
   document of that name or a proposed one), and the seed lets a person see both a missing and a ready check.
 - **FR-004** The content page offers the "Another language's version" section (US1 to US3).
 - **FR-005** Drafts are named without assuming who wrote them where the client cannot tell (the draft note, the

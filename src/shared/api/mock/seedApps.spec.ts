@@ -18,6 +18,16 @@ describe('the spec 013 demo seed (research R15, FR-015)', () => {
     expect(JSON.stringify(v3.compiled)).toContain('"x-cms-ref":["sound"]')
   })
 
+  it('lets a person see a language version: Haitian Creole lacks the letter c and its sound, Hindi has every letter (Git Issue 55)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const creole = await api.appContents.createLanguageVersion(APP, PREVIEW_SEED_IDS.moved, { langCode: 'haitian-creole', schemaRevision: 2, dryRun: true })
+    expect(creole).toMatchObject({ ready: false, missingByType: { word: 0, syllable: 0, sentence: 0 } })
+    expect(creole.missingByType.grapheme).toBeGreaterThan(0)
+    expect(creole.missingByType.sound).toBeGreaterThan(0)
+    expect([...new Set(creole.missing.map((m) => m.label))].sort()).toEqual(['c', expect.stringMatching(/^c \//)])
+    await expect(api.appContents.createLanguageVersion(APP, PREVIEW_SEED_IDS.moved, { langCode: 'hi', schemaRevision: 2, dryRun: true })).resolves.toMatchObject({ ready: true, missing: [] })
+  })
+
   it('has a content ready for 3.0.0, one waiting for it (blocking activation) and one with outdated references', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const contents = await api.appContents.list(APP)

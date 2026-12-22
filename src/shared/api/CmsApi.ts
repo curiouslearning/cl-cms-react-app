@@ -50,6 +50,8 @@ import type {
   PhonemeInput,
   PhonemePatch,
   PreparedContentVersion,
+  LanguageVersionInput,
+  LanguageVersionResult,
   Sentence,
   SentenceInput,
   SentencePatch,
@@ -489,6 +491,13 @@ export interface AppContentsApi {
   acceptDraft(appId: string, contentId: string, versionId: string): Promise<AppContent>
   /** Git Issue 120: marks the pending draft discarded; resolves to it. 409 `CONFLICT` when it is not a pending draft. */
   discardDraft(appId: string, contentId: string, versionId: string): Promise<ContentVersionSummary>
+  /**
+   * Git Issue 55, editors: another language's version of the content, filled from that language's library. Resolves to
+   * what was filled and what is missing; when nothing is missing and it is not a dry run, the stored pending draft
+   * (`source: generated`) is `content`. 400 for the same or an unknown language; 404 for a proposed document; 409
+   * `CONTENT_VERSION_MISSING`; 422 `CONTENT_INVALID`.
+   */
+  createLanguageVersion(appId: string, contentId: string, input: LanguageVersionInput): Promise<LanguageVersionResult>
 }
 
 /**

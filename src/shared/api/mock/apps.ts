@@ -25,6 +25,7 @@ import {
   versionsOfContent,
   writeVersion,
 } from './contentVersions'
+import { createLanguageVersion } from './languageVersion'
 import { findEngine, findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentDraftRecord, type ContentVersionRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
@@ -539,6 +540,13 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         const draft = pendingDraftOf(rt.db, contentId, versionId)
         review(rt, draft, 'discarded')
         return toVersionSummary(rt.db, app, draft)
+      }),
+    createLanguageVersion: (appId, contentId, input) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        // A proposed document has no content record: 404, as the API.
+        const content = findContent(rt.db, appId, contentId)
+        return createLanguageVersion(rt, app, content, requireLanguage(rt.db, input.langCode), input)
       }),
   }
 }
