@@ -94,3 +94,7 @@ its own task and commit.
 - [X] T018 Name the issue's "shifted left after a dialog" (review F9, NIT): spec.md US1 and research.md R1 say it follows
   from the overflow (a dialog gives focus back to an opener past the window's edge, which scrolls the page sideways),
   and US1.3's check by hand includes closing a dialog from the "Actions" column on Languages and Users.
+
+- [X] T019 Fix T006's tests (review F10, NIT): US6.3's "no two versions' buttons share a name" was claimed, not checked.
+  `InventoryPage.spec.tsx` collects every delete, notes and preview button's name on the sample data and expects no
+  repeat (it fails with the game left out of the names). TESTSPEC 22 and its fragment.

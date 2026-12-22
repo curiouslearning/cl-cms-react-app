@@ -49,6 +49,16 @@ describe('InventoryPage (US3)', () => {
     expect(fox?.querySelector(':scope > summary')?.textContent).toBe('The Fox core · 2 lang')
   })
 
+  it('gives no two version or preview buttons the same name, across every game (Git Issue 150, US6.3, review)', async () => {
+    render()
+    await screen.findByRole('list', { name: 'Word Garden content' })
+    const names = screen
+      .getAllByRole('button', { name: /^(Delete this version, |Add version notes for |Edit version notes for |Preview )/, hidden: true })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names.length).toBeGreaterThan(20)
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
+  })
+
   it('marks every engine and book as expandable with a chevron that turns when it opens (QA MUI-4, T035)', async () => {
     render()
     const groups = await screen.findAllByRole('group')
