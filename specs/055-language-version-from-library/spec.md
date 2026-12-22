@@ -101,6 +101,16 @@ being prepared) shown at a live version of a versioned app. Contributors do not 
   contents table's proposed mark); the history names a `generated` version "generated from the library".
 - **FR-006** Accessible: labelled controls, the result announced in a polite live region, focus moves to the result
   heading after a check, no sideways scroll at 360 px and 1024 px; axe clean.
+- **FR-007** (review): The section lists every filled reference with its source and target text ("Pairings to
+  check") before "Create draft", and the draft page opened after a create lists them again; the references that need a
+  choice are listed with their candidates and block "Create draft" (the page has no picker).
+- **FR-008** (review): When the target document has a draft waiting for review, the section says so before "Create
+  draft": "This replaces the draft waiting for review, <who wrote it>."
+- **FR-009** (review): The mock follows the API: a sound's text has one pair of slashes, its phoneme is taken from the
+  source language, deleted items never match, `needsChoice`, `matched`, `pendingDraft` and `supersededDraftId`.
+- **FR-010** (review): Drafts are named truthfully from their `source`: "written by an AI client with <email>’s token",
+  "generated from another language’s version by <email>", or "written by <email>" when an older API sends no source;
+  the history and the proposed mark follow the same rule.
 
 ## Success Criteria
 
@@ -129,9 +139,17 @@ being prepared) shown at a live version of a versioned app. Contributors do not 
 - Coverage: FR-001/002 → T001; FR-003 → T002; FR-005 → T003, T004; FR-004/006 → T005, T006. Documents → T007–T010.
 - No new library; no new route; the section is part of the content page's chunk.
 
+### Review (APPROVE WITH NITS, 2026-12-22)
+
+Two medium and six low findings; the web's share is T012 to T016, then the living documents (T017 to T020). The
+pairings shown on the draft page come from the create's answer (the page's navigation state): a draft opened later
+does not show them, as the API stores no pairing (that would need a migration).
+
 ## Open for the product owner and design
 
 - The design canvas needs an organisation sign-in that this session does not have: the section's placement, its
   title and words, a picker for choices per missing item, and a "create anyway" for a partial version are design
   decisions that can change this screen.
 - The mapping rule (same library key slug) is the API's decision, open on the issue.
+- Matching by key slug can pair look-alike words: the page now shows every pairing, and a key with a collision suffix
+  needs a choice, which the page cannot make yet (no picker).

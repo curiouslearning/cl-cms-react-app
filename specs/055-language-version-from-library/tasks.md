@@ -51,3 +51,24 @@ pass on the task's tree.
 - [X] T009 PRD: R-57 delivered by the web app; fragment `55-prd.md`.
 - [X] T010 TESTSPEC: the new and changed specs; fragment `55-testspec.md`.
 - [X] T011 `CHANGELOG.md` and `test-plan.md`.
+
+## Phase 4: Review findings (APPROVE WITH NITS)
+
+Each finding: its tests first and seen failing, then the code, one commit. The contract snapshot is refreshed once,
+in T012, from the API branch after its review tasks (`b6d6e2dc`, the last contract change), so T012's fixtures carry
+the fields T013 and T015 then decode.
+
+- [ ] T012 [F1, medium] `matched` and `needsChoice`: types, decoder, fixtures, snapshot, the mock's rules (a collision
+  suffix on either side, or a slug several target items share, needs a choice), the section's "Pairings to check" and
+  "Needs a choice" lists, the pairings on the draft page after a create.
+- [ ] T013 [F2, medium] `pendingDraft` and `supersededDraftId`: types, decoder, fixtures, snapshot, mock, and the
+  section's warning before "Create draft".
+- [ ] T014 [F4, low] The mock's sound text (one pair of slashes) and its phoneme from the source language; deleted
+  items never match.
+- [ ] T015 [F6, low] `source` in a content's draft summaries (decoded, null from an older API), the mock, and the
+  truthful author words in the draft note, the history and the proposed mark.
+- [ ] T016 [F8, low] The panel's tests assert the real counts.
+- [ ] T017 UISPEC; fragment `55-uispec.md`.
+- [ ] T018 DEVSPEC; fragment `55-devspec.md`.
+- [ ] T019 TESTSPEC; fragment `55-testspec.md`.
+- [ ] T020 `CHANGELOG.md` and `test-plan.md`.
