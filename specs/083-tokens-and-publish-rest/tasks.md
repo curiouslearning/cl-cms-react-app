@@ -29,7 +29,7 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 
 ## Phase 2: User Story 1 - See and review a media draft (P1)
 
-- [ ] T002 [US1] The words (`model/mediaDrafts.ts`) and the panel's "Waiting for review" section with Accept and
+- [X] T002 [US1] The words (`model/mediaDrafts.ts`) and the panel's "Waiting for review" section with Accept and
   Discard (confirmed) for editors, the refusal and Reload, axe and wrapping. Tests: `model/mediaDrafts.spec.ts`,
   `AssetMediaDrafts.spec.tsx`.
 

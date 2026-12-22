@@ -17,6 +17,7 @@ import { nounOf } from '../model/assetTypes'
 import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from './useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
+import { AssetMediaDrafts } from './AssetMediaDrafts'
 import { AssetSounds } from './AssetSounds'
 import { AssetUsedBy } from './AssetUsedBy'
 import { SecondLine } from './SecondLine'
@@ -101,6 +102,14 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
       <Header asset={asset} headingRef={heading} />
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
+      <AssetMediaDrafts
+        asset={asset}
+        editable={editable}
+        onReviewed={() => {
+          reload()
+          onChanged?.()
+        }}
+      />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
       {typeof children === 'function' ? children(asset) : children}
     </Stack>
