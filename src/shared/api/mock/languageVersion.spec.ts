@@ -104,6 +104,23 @@ describe('mock language versions (Git Issue 55)', () => {
     expect(again.supersededDraftId).toBe(waiting?.id)
   })
 
+  it('labels a sound with one pair of slashes, takes its phoneme from the source language only, and never matches a deleted item (review)', async () => {
+    const { api, controls } = await setup()
+    swahiliC(controls)
+    const english = controls.db.phonemes.find((p) => p.id === seedIds.phoneme('c'))
+    if (english) english.label = '//k//'
+    controls.db.graphemes = controls.db.graphemes.filter((g) => g.id !== id(1))
+    const gone = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })
+    expect(gone.missing.map((m) => [m.path, m.label])).toEqual([
+      ['/stone', 'c'],
+      ['/audio', 'c /k/'],
+    ])
+    // A sound whose phoneme is another language's is not the source language's sound: missing, with no text.
+    controls.db.sounds = controls.db.sounds.map((s) => (s.id === seedIds.sound('c') ? { ...s, phonemeId: id(2) } : s))
+    const other = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2 })
+    expect(other.missing.find((m) => m.path === '/audio')?.label).toBeNull()
+  })
+
   it('puts the draft on the target language’s document of that name, based on its live version', async () => {
     const { api, controls } = await setup()
     swahiliC(controls)

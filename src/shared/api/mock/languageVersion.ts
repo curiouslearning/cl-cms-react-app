@@ -19,9 +19,10 @@ import { segments } from './schema/pointer'
 /**
  * A language version (Git Issue 55), as the API makes it: the source's live version for the revision is copied and each
  * library reference is filled with the target language's item of the same type whose key has the same slug (a sound:
- * the target sound of the same-key letter and phoneme). A key with a collision suffix (`-2`, `-3`, …) on either side,
- * or a slug several target items share, is not matched: it needs a choice among the candidates. The client sends no
- * choices, so the mock takes none.
+ * the target sound of the same-key letter and phoneme, both of the right language). A key with a collision suffix
+ * (`-2`, `-3`, …) on either side, or a slug several target items share, is not matched: it needs a choice among the
+ * candidates. Deleted items are gone from the mock, so they never match (the API skips retired ones). The client sends
+ * no choices, so the mock takes none.
  */
 
 type Match =
@@ -43,8 +44,11 @@ function slugOf(db: MockDb, type: AssetType, row: Keyed, text: string): string {
 }
 
 /** The source row, its target candidates (same type, same slug without its suffix, by key) and the one taken by itself. */
-function lookup<R extends Keyed>(db: MockDb, type: AssetType, rows: readonly R[], text: (r: R) => string, id: string, from: string | undefined, to: string): { from?: R; candidates: R[]; to?: R } {
-  const source = rows.find((r) => r.id === id && (from === undefined || r.languageCode === from))
+/** A phoneme's label without the slashes it may be written between. */
+const bare = (label: string): string => label.replace(/^\/+|\/+$/g, '')
+
+function lookup<R extends Keyed>(db: MockDb, type: AssetType, rows: readonly R[], text: (r: R) => string, id: string, from: string, to: string): { from?: R; candidates: R[]; to?: R } {
+  const source = rows.find((r) => r.id === id && r.languageCode === from)
   if (!source) return { candidates: [] }
   const slug = slugOf(db, type, source, text(source))
   const base = slug.replace(SUFFIX, '')
@@ -78,9 +82,9 @@ function matchOf(db: MockDb, ref: CollectedReference, from: string, to: string):
     case 'sound': {
       const sound = db.sounds.find((s) => s.id === ref.id)
       const letter = sound ? lookup(db, 'grapheme', db.graphemes, (g) => g.text, sound.graphemeId, from, to) : undefined
-      const phoneme = sound ? lookup(db, 'phoneme', db.phonemes, (p) => p.label, sound.phonemeId, undefined, to) : undefined
+      const phoneme = sound ? lookup(db, 'phoneme', db.phonemes, (p) => p.label, sound.phonemeId, from, to) : undefined
       if (!letter?.from || !phoneme?.from) return { missing: true, label: null }
-      const said = (l: { text: string }, p: { label: string }) => `${l.text} ${p.label.startsWith('/') ? p.label : `/${p.label}/`}`
+      const said = (l: { text: string }, p: { label: string }) => `${l.text} /${bare(p.label)}/`
       const label = said(letter.from, phoneme.from)
       const labelOf = (s: { graphemeId: string; phonemeId: string }) => {
         const l = db.graphemes.find((g) => g.id === s.graphemeId)

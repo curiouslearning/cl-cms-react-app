@@ -63,7 +63,7 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
   "Needs a choice" lists, the pairings on the draft page after a create.
 - [X] T013 [F2, medium] `pendingDraft` and `supersededDraftId`: types, decoder, fixtures, snapshot, mock, and the
   section's warning before "Create draft".
-- [ ] T014 [F4, low] The mock's sound text (one pair of slashes) and its phoneme from the source language; deleted
+- [X] T014 [F4, low] The mock's sound text (one pair of slashes) and its phoneme from the source language; deleted
   items never match.
 - [ ] T015 [F6, low] `source` in a content's draft summaries (decoded, null from an older API), the mock, and the
   truthful author words in the draft note, the history and the proposed mark.
