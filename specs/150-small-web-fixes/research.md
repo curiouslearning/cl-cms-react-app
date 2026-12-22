@@ -26,6 +26,9 @@ changed in the page only to test the fix.
   its card. Its scroll box (MUI `TableContainer`, `overflow-x: auto`) is not positioned, so the absolutely placed text
   takes the page as its containing block and is not clipped by the box. A positioned box keeps it in.
 - Home, Game library, Content versions, Upload content, Publish and Activity library did not scroll sideways.
+- The issue's "after a dialog the page can sit shifted left with the sidebar hidden" is the same overflow: closing a
+  dialog gives focus back to the control that opened it, and the browser scrolls a control past the window's edge
+  (a row's action in the "Actions" column) into view, sideways. With no overflow there is nothing to scroll.
 
 ## R2. "N lang"
 

@@ -90,3 +90,7 @@ its own task and commit.
 - [X] T017 Fix T004's tests (review F7, NIT): "nothing is sent" was checked on the mock's data, which the mock keeps
   free of a bad slug itself. `ReserveCards.spec.tsx` spies on `api.slugs.reserveEngine` and `reserveCore` and expects
   no call.
+
+- [X] T018 Name the issue's "shifted left after a dialog" (review F9, NIT): spec.md US1 and research.md R1 say it follows
+  from the overflow (a dialog gives focus back to an opener past the window's edge, which scrolls the page sideways),
+  and US1.3's check by hand includes closing a dialog from the "Actions" column on Languages and Users.

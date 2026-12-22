@@ -44,7 +44,9 @@ number from 0 to 1 in `sx` as a fraction, so `width: 1` made it as wide as its c
 also escapes a table's sideways scroll box unless that box is positioned.
 
 **Independent Test**: at a 1,024 px window, Languages, Users, MCP & developer tools, UI text, Library and a language's
-Apps tab are no wider than the window (`document.documentElement.scrollWidth` equals `clientWidth`).
+Apps tab are no wider than the window (`document.documentElement.scrollWidth` equals `clientWidth`). The page sitting
+shifted left after a dialog closes, with the sidebar out of view, follows from the same overflow: the dialog gives
+focus back to its opener, and an opener past the window's edge (the "Actions" column) scrolls the page sideways to it.
 
 **Acceptance Scenarios**:
 
@@ -53,7 +55,8 @@ Apps tab are no wider than the window (`document.documentElement.scrollWidth` eq
 2. **Given** a table wider than its card (it scrolls sideways inside it), **When** it holds hidden text, **Then** the
    hidden text stays inside the table's scroll box (the box is positioned), so the page doesn't widen.
 3. **Given** a 1,024 px window, **When** Languages, Users, MCP & developer tools, UI text, Library or a language's Apps
-   tab shows, **Then** the page doesn't scroll sideways (checked by hand in a browser: jsdom has no layout).
+   tab shows, or a dialog opened from the "Actions" column on Languages or Users closes, **Then** the page doesn't
+   scroll sideways and the sidebar stays in view (checked by hand in a browser: jsdom has no layout).
 4. **Given** hidden text, **When** a screen reader reads the page, **Then** it is still read (it stays in the
    accessibility tree).
 
