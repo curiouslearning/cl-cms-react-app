@@ -772,8 +772,10 @@ export interface DraftContentVersion {
   readonly schemaRevision: number
   readonly schemaVersion: string
   readonly createdAt: string
-  /** The email of the token's owner. */
+  /** The email of the person, or of the token's owner, who wrote it. */
   readonly createdBy: string
+  /** How it was written (Git Issue 55, review): `generated` from another language's version, else with a token; `null` from an older API. */
+  readonly source: ContentVersionSource | null
 }
 
 /** `accepted`: stored from a draft an editor accepted (Git Issue 120). `generated`: a draft filled from another language's document (Git Issue 55). */

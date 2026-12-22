@@ -338,6 +338,7 @@ export const draftContentVersionJson = {
   schemaVersion: '1.0.0',
   createdAt: T,
   createdBy: 'editor@curiouslearning.org',
+  source: 'editor',
 }
 
 export const contentVersionSummaryJson = {

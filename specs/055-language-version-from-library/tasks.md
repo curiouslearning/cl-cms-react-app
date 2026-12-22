@@ -65,7 +65,7 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
   section's warning before "Create draft".
 - [X] T014 [F4, low] The mock's sound text (one pair of slashes) and its phoneme from the source language; deleted
   items never match.
-- [ ] T015 [F6, low] `source` in a content's draft summaries (decoded, null from an older API), the mock, and the
+- [X] T015 [F6, low] `source` in a content's draft summaries (decoded, null from an older API), the mock, and the
   truthful author words in the draft note, the history and the proposed mark.
 - [ ] T016 [F8, low] The panel's tests assert the real counts.
 - [ ] T017 UISPEC; fragment `55-uispec.md`.

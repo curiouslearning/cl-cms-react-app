@@ -1,20 +1,28 @@
-import { draftDescription, draftLine, draftOrigin, sourceWords, versionStateWords } from './drafts'
+import { draftDescription, draftLine, draftOrigin, proposedMark, sourceWords, versionStateWords } from './drafts'
 
 const E = 'editor@curiouslearning.org'
 const version = { draftStatus: null, reviewedBy: null, live: true, served: true } as const
 
 describe('drafts in words (Git Issue 120)', () => {
-  it('names a pending draft by its revision, who wrote it and that the app is not served it, without assuming an AI client (Git Issue 55)', () => {
-    expect(draftLine({ schemaVersion: '1.0.0', schemaRevision: 2, createdBy: E })).toBe(
-      `Draft for 1.0.0 (revision 2), written by ${E}. The app is not served it until an editor accepts it.`,
-    )
+  it('names a pending draft by its revision, who wrote it and how, and that the app is not served it (Git Issue 55, review)', () => {
+    const draft = { schemaVersion: '1.0.0', schemaRevision: 2, createdBy: E }
+    expect(draftLine({ ...draft, source: 'editor' })).toBe(`Draft for 1.0.0 (revision 2), written by an AI client with ${E}’s token. The app is not served it until an editor accepts it.`)
+    expect(draftLine({ ...draft, source: 'generated' })).toBe(`Draft for 1.0.0 (revision 2), generated from another language’s version by ${E}. The app is not served it until an editor accepts it.`)
+    // An older API sends no source: the line names the person only.
+    expect(draftLine({ ...draft, source: null })).toBe(`Draft for 1.0.0 (revision 2), written by ${E}. The app is not served it until an editor accepts it.`)
   })
 
-  it('says where a draft came from: generated from the library, else an AI client (Git Issue 55)', () => {
+  it('marks a proposed document in the contents table by how its draft was written (review)', () => {
+    expect(proposedMark('editor')).toBe('Proposed by an AI client, waiting for review')
+    expect(proposedMark('generated')).toBe('Generated from another language’s version, waiting for review')
+    expect(proposedMark(null)).toBe('Proposed, waiting for review')
+  })
+
+  it('says where a draft came from: generated from another language’s version, else an AI client (Git Issue 55, review)', () => {
     const pending = { ...version, live: false, served: false, draftStatus: 'pending' } as const
-    expect(draftOrigin({ source: 'generated' })).toBe('generated from the library')
+    expect(draftOrigin({ source: 'generated' })).toBe('generated from another language’s version')
     expect(draftOrigin({ source: 'editor' })).toBe('written by an AI client')
-    expect(draftDescription({ ...pending, source: 'generated' })).toBe('A draft generated from the library (draft, waiting for review): never served to the app.')
+    expect(draftDescription({ ...pending, source: 'generated' })).toBe('A draft generated from another language’s version (draft, waiting for review): never served to the app.')
     expect(draftDescription({ ...pending, source: 'editor' })).toBe('An AI client’s draft (draft, waiting for review): never served to the app.')
   })
 
@@ -34,6 +42,6 @@ describe('drafts in words (Git Issue 120)', () => {
     expect(sourceWords('adopted')).toBe('adopted from the stored document')
     expect(sourceWords('accepted')).toBe('accepted from a draft')
     // Git Issue 55: a draft filled from another language's document.
-    expect(sourceWords('generated')).toBe('generated from the library')
+    expect(sourceWords('generated')).toBe('generated from another language’s version')
   })
 })

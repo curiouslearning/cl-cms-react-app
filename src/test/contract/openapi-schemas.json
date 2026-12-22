@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 33a757c5",
+  "source": "cl-cms-express-api docs/openapi.yaml at b6d6e2dc",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -360,7 +360,8 @@
         "schemaRevision",
         "schemaVersion",
         "createdAt",
-        "createdBy"
+        "createdBy",
+        "source"
       ],
       "properties": {
         "id": {
@@ -379,7 +380,18 @@
         },
         "createdBy": {
           "type": "string",
-          "description": "The email of the token's owner."
+          "description": "Who wrote it: the token's owner, or the person who generated it (#55)."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "re-resolve",
+            "adopted",
+            "accepted",
+            "generated"
+          ],
+          "description": "#55: generated from another language's version, else written with an AI client's token."
         }
       }
     },

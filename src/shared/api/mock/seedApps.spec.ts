@@ -73,7 +73,7 @@ describe('the default seed’s AI drafts on Feed The Monster (Git Issue 120, fou
     const { api } = createMockApi({ signedInAs: 'admin' })
     const shown = await api.appContents.get(FTM, STARTER)
     expect(shown.version).toMatchObject({ id: APP_SEED_IDS.ftmEnglishStarterVersion1, served: true })
-    expect(shown.drafts).toEqual([{ id: APP_SEED_IDS.ftmEnglishStarterDraft, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org' }])
+    expect(shown.drafts).toEqual([{ id: APP_SEED_IDS.ftmEnglishStarterDraft, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org', source: 'editor' }])
     const draft = await api.appContents.get(FTM, STARTER, { draft: true })
     expect(draft.data).not.toEqual(shown.data)
     expect(draft).toMatchObject({ data: { title: 'Feed the Monster (AI suggestion)' }, version: { id: APP_SEED_IDS.ftmEnglishStarterDraft, draftStatus: 'pending', live: false, served: false, reviewedBy: null } })

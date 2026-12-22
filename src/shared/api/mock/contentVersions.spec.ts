@@ -230,7 +230,7 @@ describe('mock drafts, as the API (Git Issue 120)', () => {
     const shown = await api.appContents.get(FTM, STARTER)
     expect(shown.data).toEqual(ftmEnglishStarter)
     expect(shown.version).toMatchObject({ id: APP_SEED_IDS.ftmEnglishStarterVersion1, served: true })
-    expect(shown.drafts).toEqual([{ id: DRAFT, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org' }])
+    expect(shown.drafts).toEqual([{ id: DRAFT, schemaRevision: 1, schemaVersion: '2.1.0', createdAt: expect.any(String) as unknown, createdBy: 'editor@curiouslearning.org', source: 'editor' }])
     expect(shown.versions.map((v) => v.id)).toEqual([APP_SEED_IDS.ftmEnglishStarterVersion1])
     await expect(api.appContents.get(FTM, STARTER, { schemaRevision: 1 })).resolves.toMatchObject({ version: { id: APP_SEED_IDS.ftmEnglishStarterVersion1 } })
     const draft = await api.appContents.get(FTM, STARTER, { draft: true })

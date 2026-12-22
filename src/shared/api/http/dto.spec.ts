@@ -280,6 +280,12 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
   })
 
+  it('reads how each of a content’s drafts was written, an older API’s summary without one as unknown (Git Issue 55, review)', () => {
+    const { source: _source, ...older } = fx.draftContentVersionJson
+    const drafts = [fx.draftContentVersionJson, { ...fx.draftContentVersionJson, source: 'generated' }, older]
+    expect(decode(dto.appContent, { ...fx.appContentJson, drafts }).drafts.map((d) => d.source)).toEqual(['editor', 'generated', null])
+  })
+
   it('reads the target’s draft waiting for review that a language version replaces, and the one it replaced (Git Issue 55, review)', () => {
     expect(decode(dto.languageVersionResult, fx.languageVersionResultJson).pendingDraft).toEqual({ id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: fx.languageVersionResultJson.pendingDraft.createdAt, source: 'editor' })
     expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson)).toMatchObject({ pendingDraft: null, supersededDraftId: null })

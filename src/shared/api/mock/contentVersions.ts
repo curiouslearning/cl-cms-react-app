@@ -151,6 +151,7 @@ function draftViews(db: MockDb, appId: string, drafts: readonly ContentDraftReco
     schemaVersion: schemaVersionOf(db, appId, v.schemaRevision)?.schemaVersion ?? '',
     createdAt: v.createdAt,
     createdBy: v.createdBy,
+    source: v.source,
   }))
 }
 

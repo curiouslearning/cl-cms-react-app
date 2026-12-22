@@ -12,7 +12,7 @@ import { DraftReview } from './DraftReview'
 const APP = PREVIEW_SEED_IDS.app
 const CONTENT = PREVIEW_SEED_IDS.waiting
 const DRAFT = PREVIEW_SEED_IDS.waitingDraft
-const LINE = 'Draft for 2.1.0 (revision 1), written by editor@curiouslearning.org. The app is not served it until an editor accepts it.'
+const LINE = 'Draft for 2.1.0 (revision 1), written by an AI client with editor@curiouslearning.org’s token. The app is not served it until an editor accepts it.'
 
 jest.setTimeout(30_000)
 

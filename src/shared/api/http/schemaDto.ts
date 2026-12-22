@@ -291,6 +291,7 @@ export const draftContentVersion: Decoder<DraftContentVersion> = object({
   schemaVersion: string,
   createdAt: string,
   createdBy: string,
+  source: withDefault(nullable(contentVersionSource), null),
 })
 
 export const liveContentVersion: Decoder<LiveContentVersion> = object({
