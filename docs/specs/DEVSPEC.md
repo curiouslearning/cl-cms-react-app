@@ -645,7 +645,14 @@ contents and users include only the fields being changed.
   selection. Switching language resets to page 1 with nothing selected.
 - **Data.** `GET /api/library/summary?language=` (counts and latest snapshot id), `GET /api/apps` (for the "Used by"
   filter), and `GET /api/library/assets` with `language`, `type`, filters, `limit` 50 and `offset`. The search box is
-  debounced 300 ms. The selected asset's panel loads `GET /api/library/assets/:id` (detail with `usedBy`).
+  debounced 300 ms. The selected asset's panel loads `GET /api/library/assets/:id` (detail with `usedBy` and
+  `mediaDrafts`).
+- **Media drafts** (Git Issue #83, R-57; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
+  (decoded in `http/libraryDto.ts`, `[]` from an API without them; a draft whose `fileUrl` is not on the API's own
+  origin is dropped, as audio addresses are) show as the panel's "Waiting for review" section for every role. The file
+  loads through its URL with the session (`<img>`, `<audio controls preload="none">`). Editors accept
+  (`POST /api/library/media-drafts/:id/accept`) or discard (`…/discard`, after a confirmation); the panel reloads and
+  the page's `onChanged` refreshes the row. A 409 or 404 says the draft is no longer waiting and offers Reload.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -714,7 +721,8 @@ library.
 
 ## 16. Upload (R-16, R-18, R-26)
 
-`src/features/upload`. `/upload`, all roles.
+`src/features/upload`. `/upload`, all roles; the three upload cards for editors and admins only (Git Issue #83: the
+API answers 403 to a contributor and to every `upload` token), contributors seeing the reserve cards and a note.
 
 - Loads `GET /api/engine-slugs`, `GET /api/core-slugs` and pickable languages.
 - **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16). The slug
@@ -722,8 +730,7 @@ library.
   `^[a-z0-9][a-z0-9-]*$`, at most 64 characters), before the "permanent" question; one that breaks it gets a message
   in the form's words and nothing is sent (Git Issue #150).
 - **Engine upload**: ZIP (`accept=".zip"`), notes, and engine settings (title, URL template, has core level,
-  orientation). A contributor uploading a new version of an initialized engine sends no settings (the server refuses
-  them otherwise).
+  orientation), always sent, trimmed (`engineUploadMeta`).
 - **Core upload**: engine, book slug, book title, notes, ZIP. Only for initialized core-level engines.
 - **Language pack upload**: engine, language, book (only for core-level engines), notes, ZIP and a PNG icon
   (required; at most 2 MiB, checked in the browser before sending).
@@ -1069,7 +1076,12 @@ is built from the mock's engine slugs, engines, cores and uploads, with the list
 to it by the requirements mock (which keeps them) and the app from the language-app list; its engines answer user type
 `child`, and it knows no pack sizes or file counts. The mock still keeps each content item's old channel internally,
 for the languages' counts and the seed's revisions, but has no old-model manifests, delivery state or promote/demote
-(spec 044). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
+(spec 044). Media drafts (Git Issue #83) are kept in `db.mediaDrafts`, apart from the files the assets serve, with one seeded
+pending recording of the word "map" (which has no recording), so a person sees the review section; the asset detail
+lists the pending ones newest first; `library.acceptMediaDraft` (editors) points the word, syllable, sentence, letter
+picture or sound at the draft's file and marks it `accepted` with the reviewer and time, 404 when the draft or its
+asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Uploads are for editors (403 for a
+contributor), as on the API. The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
 answers null without one, or when the app's engine is not the proposal's (unlinked or re-linked), or for an unknown app (as the HTTP client reads the API's 404); `dismissProposal` is for
