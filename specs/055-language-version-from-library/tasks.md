@@ -34,7 +34,7 @@ pass on the task's tree.
 
 ## Phase 2: User Stories
 
-- [ ] T003 [US1] The words: `model/languageVersion.ts` (summary, groups, item lines, the 50 cap). Tests:
+- [X] T003 [US1] The words: `model/languageVersion.ts` (summary, groups, item lines, the 50 cap). Tests:
   `model/languageVersion.spec.ts`.
 - [ ] T004 [US2] Drafts that may be a person's: `sourceWords('generated')`, `draftLine` and the history and contents
   table words without "AI client" where the source is unknown. Tests: `model/drafts.spec.ts`,
