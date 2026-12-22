@@ -607,7 +607,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | File (`src/features/upload/`) | Blocks | Checks |
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
-| `components/UploadCards.spec.tsx` | 18 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin (Git Issue #148) (R-18, R-26) |
+| `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148) (R-18, R-26) |
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
 | `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
 

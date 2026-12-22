@@ -81,6 +81,10 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T013 Fix T003's tests (review F2, LOW): US2.4 was checked only on a version that was both the newest and pinned.
   `InventoryPage.spec.tsx` deletes the newest of two Zulu packs no manifest pins and checks the one left gains no
   badge. TESTSPEC 22 and its fragment.
+- [X] T014 Fix T005's tests (review F3, LOW): the language-pack message's name when the upload's answer has none was
+  not tested. `UploadCards.spec.tsx` answers with no `languageDisplayName` and checks the name comes from the
+  languages list (and fails when that step is taken out). spec.md US1.3 says the code is only a type's fallback the
+  page can't reach. TESTSPEC 24 and its fragment.
 
 ## Phase 6: Results
 

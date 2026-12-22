@@ -185,6 +185,33 @@ describe('language pack upload: the app icon is required (spec 019)', () => {
     expect(uploadLanguagePack).toHaveBeenCalledTimes(1)
   })
 
+  it("names the language from the languages list when the upload's answer has no name for it (Git Issue 148, review)", async () => {
+    const answer: InventoryItem = {
+      id: 'item-new',
+      kind: 'lang',
+      engineSlug: 'feed-the-monster',
+      engineTitle: 'Feed The Monster',
+      engineHasCoreLevel: false,
+      bookSlug: null,
+      bookTitle: null,
+      langCode: 'zu',
+      languageDisplayName: null,
+      version: 4,
+      size: 3000,
+      hasIcon: true,
+      versionNotes: '',
+      createdAt: '2026-12-22T00:00:00.000Z',
+      pinnedBy: [],
+    }
+    renderWithLangUpload(() => Promise.resolve(answer))
+    const lang = await fillLanguagePack()
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(
+      await screen.findByText("Language pack uploaded (v4). Publish doesn't ship it until Zulu's manifest pins it: move the pin to it, or add the game, on Manifests."),
+    ).toBeInTheDocument()
+  })
+
   it("shows the server's message when it refuses the icon", async () => {
     renderWithLangUpload(() => Promise.reject(new ApiError('The icon is not a PNG image (request r-1)', 400)))
     const lang = await fillLanguagePack()

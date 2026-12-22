@@ -57,7 +57,8 @@ shipped until a manifest pins it, and none says it goes live on the next Publish
    content uploaded (v<n>)".
 3. **Given** a language pack uploaded for English, **When** it finishes, **Then** the message reads "Language pack
    uploaded (v<n>). Publish doesn't ship it until English's manifest pins it: move the pin to it, or add the game, on
-   Manifests." (the language by its display name, the code when the list doesn't have it).
+   Manifests." (the language's name from the upload's answer, else from the languages list; its code only if neither
+   names it, which the page can't reach, as it offers only listed languages).
 4. **Given** any upload, **When** it finishes, **Then** no message says the version "goes live" on the next Publish.
 
 ### US2: Content versions names the manifests that pin each version (P1)
