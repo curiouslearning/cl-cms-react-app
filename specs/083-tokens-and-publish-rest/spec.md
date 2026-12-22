@@ -34,7 +34,8 @@ recording of a sound), who sent it and when, the file to look at or play, and Ac
 
 ### User Story 2 - Only editors upload (P1)
 
-1. **Given** a contributor, **Then** the sidebar has no "Upload content" and `/upload` shows the role refusal.
+1. **Given** a contributor on "Upload content", **Then** they see the two slug cards and "Uploading a ZIP needs an
+   editor or an admin. Contributors reserve slugs here." but no upload card (they still reserve slugs: the page stays).
 2. **Given** the mock, **When** a contributor uploads, **Then** it answers 403, as the API does.
 
 ### Edge cases
@@ -52,7 +53,9 @@ recording of a sound), who sent it and when, the file to look at or play, and Ac
   discard leaves it; a reviewed draft answers 409; editors only; the seed holds one pending recording draft.
 - **FR-004** The asset panel shows pending drafts as described in US1, in words, for every role; Accept and Discard for
   editors only; accessible (axe), keyboard reachable, no sideways scroll.
-- **FR-005** "Upload content" and `/upload` are for editors and admins; the mock refuses a contributor's upload (403).
+- **FR-005** The upload cards are for editors and admins; contributors keep the page for slug reservation, with a note;
+  the mock refuses a contributor's upload (403). The contributor-only upload rules (engine settings locked, a book's
+  title kept) can no longer be reached and go.
 
 ## Clarifications (answered by the implementer)
 
@@ -60,6 +63,8 @@ recording of a sound), who sent it and when, the file to look at or play, and Ac
   the item it changes; the list rows are unchanged (out of scope).
 - Q: How is a recording draft of a letter's sound named? A: "Recording of the sound /<phoneme>/".
 - Q: What does a contributor see? A: The section without buttons, as with gameplay drafts (Git Issue 120).
+- Q: Hide "Upload content" from contributors? A: No: the page also holds the slug reservation cards, which contributors
+  still use (R-17); only the upload cards are hidden.
 - Q: Does the client need the draft file route as a call? A: No: the file is shown through its URL (`<img>`, `<audio>`),
   which the browser loads with the session cookie.
 

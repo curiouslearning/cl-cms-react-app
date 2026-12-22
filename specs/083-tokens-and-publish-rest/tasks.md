@@ -21,24 +21,26 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 
 ## Phase 1: Client and mock
 
-- [ ] T001 Decode `mediaDrafts` and the `MediaDraft`; the accept and discard calls; the contract snapshot refreshed
-  from the API branch. Tests: `http/library.spec.ts` (or the library DTO spec), `contractFixtures.spec.ts`.
-- [ ] T002 The mock's media drafts: kept apart, accept and discard (editors, 409 once reviewed), one seeded pending
-  recording draft. Tests: `mock/library.spec.ts`.
+- [ ] T001 Decode `mediaDrafts` and the `MediaDraft`; the accept and discard calls over HTTP and in the mock (one
+  commit, as `LibraryApi` gains them): the mock's media drafts kept apart from the served files, accept (the draft's
+  file served) and discard, editors only, 404 and 409 as the API, one seeded pending recording draft on "map"; the
+  contract snapshot refreshed from the API branch. Tests: `http/libraryDto.spec.ts`, `http/library.spec.ts`,
+  `mock/library.spec.ts`.
 
 ## Phase 2: User Story 1 - See and review a media draft (P1)
 
-- [ ] T003 [US1] The words (`model/mediaDrafts.ts`) and the panel's "Waiting for review" section with Accept and
-  Discard for editors, refusals, axe and wrapping. Tests: `model/mediaDrafts.spec.ts`, `AssetMediaDrafts.spec.tsx`,
-  `AssetDetail.spec.tsx`.
+- [ ] T002 [US1] The words (`model/mediaDrafts.ts`) and the panel's "Waiting for review" section with Accept and
+  Discard (confirmed) for editors, the refusal and Reload, axe and wrapping. Tests: `model/mediaDrafts.spec.ts`,
+  `AssetMediaDrafts.spec.tsx`.
 
 ## Phase 3: User Story 2 - Only editors upload (P1)
 
-- [ ] T004 [US2] "Upload content" and `/upload` for editors; the mock's uploads `editor`. Tests: `permissions.spec.ts`,
-  `SideNav.spec.tsx`, mock `catalog.spec.ts`, App specs that uploaded as a contributor.
+- [ ] T003 [US2] The upload cards for editors only, with a note for contributors (who still reserve slugs on the
+  page); the mock's uploads for editors; the contributor-only upload rules removed (engine settings locked, a book's
+  title kept) with their tests. Tests: `UploadCards.spec.tsx`, `uploadRules.spec.ts`, mock `createMockApi.spec.ts`.
 
 ## Phase 4: Documents
 
-- [ ] T005 UISPEC (the library panel's draft section; Upload for editors) and its fragment.
-- [ ] T006 DEVSPEC (client, mock) and its fragment.
-- [ ] T007 PRD (R-57, R-18 for the web) and TESTSPEC rows, their fragments; CHANGELOG; `test-plan.md`.
+- [ ] T004 UISPEC (S10's draft section; S26 for editors) and its fragment.
+- [ ] T005 DEVSPEC (client, mock) and its fragment.
+- [ ] T006 PRD (R-57, R-18 for the web) and TESTSPEC rows, their fragments; CHANGELOG; `test-plan.md`.

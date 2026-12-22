@@ -20,7 +20,8 @@ branch (`scripts/contract/refresh-schemas.mjs --api`).
 - `src/shared/api/mock/library.ts` + `db.ts` + `seed.ts`: `mediaDrafts` records holding the file, accept and discard,
   the seed's pending draft; `catalog.ts`: uploads `editor`.
 - `src/features/library/components/AssetMediaDrafts.tsx`: the section; `model/mediaDrafts.ts`: the words.
-- `src/features/auth/model/permissions.ts` and `src/app/routes.tsx`: Upload content `requires: 'editor'`.
+- `src/features/upload/components/UploadPage.tsx`: the upload cards for editors, a note for contributors;
+  `UploadCards.tsx` and `model/uploadRules.ts` lose the contributor-only engine lock.
 
 ## Constitution Check
 
