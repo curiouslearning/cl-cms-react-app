@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.24 (Git Issue #148) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.30 · TESTSPEC v0.32
+**Status:** v0.25 (Git Issue #150) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.31 · TESTSPEC v0.33
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1588,3 +1588,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-21 — George Dzavashvili — The Apps tab is a view of the language manifest (Git Issue #124): it names the manifest, its version and state with a link to the Manifests page, is read-only while the manifest is in QA (new AC6), Reset shows only for an app that is off or has an edited title and keeps its place, and a removed or re-added app shows its default title.
 - 2026-12-22 — Bernhard Cena — S20, S26 and S34 say what the next Publish ships since the API's Git Issue 121: Content versions marks each version with the manifests that pin it ("Pinned by …", every name in a tooltip also shown on keyboard focus) instead of the newest as going live, the upload's message says a new version ships only once a manifest pins it, and the Activity library's versions table marks no version "Next Publish" (Git Issue #148).
 - 2026-12-22 — Bernhard Cena — S20 says the badge names manifests as the API gives them, as the "can't be deleted" message does, so two manifests with one name read alike (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — 3.2, S7, S9, S20, S26, S31, S33, 7.3 and 7.5 follow the small fixes of the test of `develop`: the sidebar's icons for UI text and Activity library, focus on the status filter after a language is deleted ("Add language" after the last), "Goes live" only on apps that are on, "N lang" counting languages, version and preview buttons that name their game, the slug's format checked before the reservation's question, Languages called a page, UI text's empty text by role, the Add string dialog becoming the edit dialog once saved (with focus on its text field when the save took it away), a confirmation without a description read once, and no page scrolling sideways (Git Issue #150).

@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.30 (Git Issue #148) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01…R-51) · UISPEC v0.24 · TESTSPEC v0.32
+**Status:** v0.31 (Git Issue #150) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 (R-01…R-51) · UISPEC v0.25 · TESTSPEC v0.33
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1269,3 +1269,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-21 — George Dzavashvili — The Apps tab reads the list's manifest and locks itself while it is in QA (12.4, the "Not built" state hint removed), its optimistic rules show a removed or re-added app with its default title and keep the place on Reset, and the mock's Apps tab is a view of the mock's language manifest that writes it, as the API's does since Git Issue #124.
 - 2026-12-21 — George Dzavashvili — The Apps tab and the Manifests page decode a manifest without a state, as an API from before Git Issue #122 sends it (12.4): the tab shows no state word and no QA lock, the page reads it as in Production.
 - 2026-12-22 — Bernhard Cena — Sections 16, 17, 17.1, 26 and 27 follow the pins rule of the API's Git Issue 121: the upload's message, `InventoryItem.pinnedBy` and the "Pinned by" badge in place of the newest-version mark (`model/newestVersions.ts` removed), no "Next Publish" chip in the Activity library, and a mock whose content items carry `pinnedBy` and whose Publish ships the language manifests' pins (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — Sections 12.1, 12.4, 13.1, 16, 17 and 29 follow the small fixes of the test of `develop`: focus after a language is deleted, `goesLiveText`, the UI text dialog once saved and the empty texts by role, `slugProblem` before the reservation's question, `languageCount` and `gameTitle`, and one 1 px hidden-text style with the table's scroll box positioned and a confirmation described only by a description it has (Git Issue #150).
