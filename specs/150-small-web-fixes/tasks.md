@@ -59,3 +59,13 @@ code; expectations of the old behaviour are changed in the same task.
 - [X] T009 DEVSPEC: 12.1 and 12.4, 13.1, 16, 17 and 29 (hidden text and table scroll boxes); fragment `150-devspec.md`.
 - [X] T010 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `150-testspec.md`.
 - [X] T011 `CHANGELOG.md` under Unreleased.
+
+## Phase 3: Review findings
+
+The independent review found no HIGH or MEDIUM problems: 5 LOW and 5 NIT (`F1` to `F10`). Each one fixed here is
+its own task and commit.
+
+- [X] T012 Fix T002's tests (review F1, LOW): no test read the row's "Goes live", only the rule in `model/appRows.ts`;
+  putting the old condition back in `LanguageAppRow.tsx` left every test green. `LanguageAppsTab.spec.tsx` checks an
+  app that is off and one that is removed have no "Goes live", and an app that is on but not published keeps it (it
+  fails with the old condition put back). TESTSPEC 18 and its fragment.
