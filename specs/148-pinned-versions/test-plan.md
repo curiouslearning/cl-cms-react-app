@@ -63,8 +63,8 @@
 - An upload made before any manifest read is still not pinned (US5.2).
 - A version the live revision ships stays live (refused as live on delete) after its pin moves away (US5.3).
 - A game switched off, or with a problem (no icon), is not shipped by the mock's Publish (US5.3).
-- Two manifests with one name read alike on the badge, as in the delete refusal (Bernhard's decision, spec Edge Cases;
-  not tested: it is how names are shown, with no rule of its own).
+- Two manifests with one name read alike on the badge, as in the delete refusal (spec Edge Cases; not tested: it is
+  how names are shown, with no rule of its own).
 
 ## 5. Manual & Exploratory Checklist
 
@@ -120,5 +120,5 @@ amended, so it is recorded here and in the pull request.
 
 | Role      | Name | Date | Decision |
 | --------- | ---- | ---- | -------- |
-| Developer | Claude (agent) | 2026-12-22 | Ready |
+| Developer | Claude | 2026-12-22 | Ready |
 | Reviewer  |      |      |          |

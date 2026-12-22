@@ -11,7 +11,7 @@ Publish, but Publish ships the pinned version": the web app tells people truthfu
 now that Publish ships each language manifest's pins (API #121). Found in the 2026-12-18 test of `develop`.
 
 **Issue**: #148 in curiouslearning/cl-cms-express-api; the folder number matches it. Web only: the API does not change
-(decided by Bernhard on 2026-12-22; the Activity library needs no new API data).
+(the Activity library needs no new API data).
 
 **Requirements touched**: R-18 (the upload's success message), R-19 (Content versions: the version line names the
 manifests that pin it), R-21 (the Activity library's versions table), R-53 (a manifest's pins, as Content versions
@@ -122,7 +122,7 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
 - A contributor sees the same badges (read only).
 - Two manifests with one name (the API doesn't keep names unique; for example a study "Pilot" in English and another
   in Swahili): the badge names them alike ("Pinned by English, Pilot and Pilot"), as the "can't be deleted" message
-  does (decided by Bernhard on 2026-12-22, review F8).
+  does (review F8).
 
 ## Requirements
 
@@ -140,7 +140,7 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
 
 ## Clarifications
 
-### Session 2026-12-22 (answered by the agent from the issue, the brief, the living documents and API `develop` `a983467`)
+### Answered from the issue, the living documents and API `develop` `a983467`
 
 - Q: Is part 3 (move a pin from the web app) built here? → No. Git Issue #123's Manifests page does it (a version select
   per part on `/manifests/<id>`), on `main` and `develop` since 2026-12-18. The upload message names Manifests.
@@ -161,27 +161,23 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
 - Q: Which code comments state the old rule? → `UploadCards.tsx` (`uploadedMessage`), `ItemLine.tsx`,
   `InventoryPage.tsx`, `VersionsTable.tsx`, `types.ts` (`TierSummary`), `mock/revisions.ts` (`newestOfEachSlot`).
 
-### Decisions (Bernhard, 2026-12-22)
+### Decisions
 
 - Content versions badge: "Pinned by <manifest names>" on each version a manifest pins, from the API's `pinnedBy`;
   nothing on versions no manifest pins. It doesn't claim the version ships.
-- Activity library chip: removed. The language rows already say whether the next Publish ships the app. No new API
-  data.
-- Stamp: at merge, the team default.
-- Upload message: one sentence for both cases, no extra request (the upload's answer doesn't say whether the game is
-  in the language's manifest; the other option was to read the manifest after the upload and name the one route that
-  applies): "Language pack uploaded (v3). Publish doesn't ship it until English's manifest pins it: move the pin to it,
-  or add the game, on Manifests."; engines and books the same sentence without the language (US1).
-- Many pins: the first three names, then "and <n> more"; the full list in the tooltip (US2.3; the other option was
-  every name).
-- The mock's Publish: ships what the real API ships, each language manifest's games that ship with their pinned
-  versions; preview, history and "this version is live" on delete follow the pins (US5.3; the issue's part 4; the
-  other options were only the live versions, or no change).
-- Two manifests with one name (review F8): names only, as the "can't be deleted, pinned by …" message shows them; the
-  case is written into the spec and UISPEC, with no code (the other option was to add the language to manifests that
-  aren't a language's own, "Pilot (sw)").
+- Activity library: no "Next Publish" chip. The language rows already say whether the next Publish ships the app; no
+  new API data.
+- Upload message: one sentence names both routes, with no extra request (the upload's answer doesn't say whether the
+  game is in the language's manifest): "Language pack uploaded (v3). Publish doesn't ship it until English's manifest
+  pins it: move the pin to it, or add the game, on Manifests."; engines and books the same sentence without the
+  language (US1).
+- Many pins: the first three names, then "and <n> more"; the full list in the tooltip (US2.3).
+- The mock's Publish ships what the real API ships: each language manifest's games that ship, with their pinned
+  versions; preview, history and "this version is live" on delete follow the pins (US5.3; the issue's part 4).
+- Two manifests with one name: the badge names them as the API gives them, as the "can't be deleted, pinned by …"
+  message does (Edge Cases); no code.
 
-### Analyze (2026-12-22)
+### Analyze
 
 - Coverage: FR-001 → T001; FR-002 → T005; FR-003 → T003; FR-004 → T004; FR-005 → T002; FR-006 → T006; FR-007 → T003
   to T011. Every acceptance scenario has a task and a spec file (tasks.md).
@@ -189,4 +185,4 @@ v2 "Pinned by English" and v1 with nothing, and a new upload v3 with nothing.
   (the message, AC5), S34 (the versions table, AC2); DEVSPEC 16, 17, 17.1, 26 and 27; PRD R-53's row (Content
   versions shows the pins); TESTSPEC 13, 14, 22, 22.1, 24 and 32 (the counts, checks and
   requirement coverage; section 9 needs no change).
-- No product decision is made here beyond Bernhard's above.
+- No product decision is made here beyond the Decisions above.

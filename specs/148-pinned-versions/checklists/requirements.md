@@ -7,4 +7,4 @@
 - [x] Scope bounded; what is left out is listed (#150, #151, #152, the API, the contract snapshot)
 - [x] Requirement ids (R-18, R-19, R-21, R-53, R-32) and the issue named
 - [x] Part 3 of the issue accounted for (met by Git Issue #123's Manifests page)
-- [x] Bernhard's six choices of 2026-12-22 recorded (spec.md, "Decisions")
+- [x] The feature's decisions stated as its rules (spec.md, "Decisions")

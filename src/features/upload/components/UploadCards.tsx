@@ -140,8 +140,8 @@ function RequirementsNote({ uploaded }: { readonly uploaded: UploadedRequirement
 /**
  * Git Issue 148: since the API's Git Issue 121, Publish ships the versions the language manifests pin, and an upload
  * changes no manifest (its spec 121, FR-010): a new version ships only once a manifest pins it, by a pin moved to it or
- * by its game added, both on Manifests. The upload's answer doesn't say which applies, so one sentence names both
- * (Bernhard, 2026-12-22). `manifest` is "<language>'s manifest" for a language pack.
+ * by its game added, both on Manifests. The upload's answer doesn't say which applies, so one sentence names both.
+ * `manifest` is "<language>'s manifest" for a language pack.
  */
 const uploadedMessage = (what: string, version: number, manifest = 'a manifest') =>
   `${what} uploaded (v${String(version)}). Publish doesn't ship it until ${manifest} pins it: move the pin to it, or add the game, on Manifests.`

@@ -1,6 +1,6 @@
 import type { PinningManifest } from '@/shared/api'
 
-/** How many manifests the badge names before "and <n> more" (Git Issue 148, decided on 2026-12-22). */
+/** How many manifests the badge names before "and <n> more" (Git Issue 148). */
 const NAMED = 3
 
 /** "A", "A and B", "A, B and C". */

@@ -69,7 +69,7 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 5: Review findings
 
-The independent review (2026-12-22, a separate agent) found no HIGH or MEDIUM problems: 4 LOW, 4 NIT
+The independent review found no HIGH or MEDIUM problems: 4 LOW, 4 NIT
 (`F1` to `F8` below). F4 (T007's gates line names a `specs:check` that reported only the section 3 counts, before
 T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; task commits are never amended.
 
@@ -93,9 +93,8 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T017 Fix the spec folder (review F7, NIT): spec.md's Analyze named TESTSPEC section 9, which needed no change, and
   left out 32, which T010 changed (T010's entry above keeps its words); plan.md put the decode test in
   `http/content.spec.ts` (it is in `http/dto.spec.ts`) and its accessibility line predates T012.
-- [X] T018 Record Bernhard's decision on review F8 (NIT; 2026-12-22): two manifests with one name read alike on the badge,
-  names only, as the "can't be deleted" message does; no code. spec.md (Edge Cases, Decisions), UISPEC S20 and its
-  fragment.
+- [X] T018 Record the rule for review F8 (NIT): two manifests with one name read alike on the badge, names only, as
+  the "can't be deleted" message does; no code. spec.md (Edge Cases, Decisions), UISPEC S20 and its fragment.
 
 ## Phase 6: Results
 
@@ -105,3 +104,8 @@ T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; ta
 - [X] T020 Fix T019: the full run on T019's head gave branch coverage 87.19%, the measuring run on the same code 87.21%.
   Two branches in `src/features/apps/editor` (not touched here) are covered or not by the tests' timing, so
   `test-plan.md` and `148-testspec-7.md` give the range 87.19% to 87.21% with the reason; every other figure was equal.
+- [X] T021 State each decision of the feature as the rule it follows, with no name or discussion date: spec.md (the
+  Issue line, Edge Cases, the clarify answers' heading, Decisions, Analyze), research.md (R2, R4), plan.md (IV), the
+  checklist, this file (the review's paragraph, T018), test-plan.md (edge case, sign-off), UISPEC S20 and DEVSPEC 16
+  with the UISPEC fragment's second line, and the comments of `UploadCards.tsx` (`uploadedMessage`) and
+  `model/pinnedBy.ts` (`NAMED`). No behaviour changes.

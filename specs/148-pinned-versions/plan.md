@@ -25,8 +25,7 @@ change: `ContentItem.pinnedBy` is in the API contract since #121 and in the web 
   decode in `http/dto.spec.ts`, the mock in its specs, the badge's words in `inventory/model/pinnedBy.spec.ts`, the
   badge on the page in `InventoryPage.spec.tsx`, the messages in `UploadCards.spec.tsx`; `App.spec.tsx` waits for an
   upload's success by its first sentence only.
-- IV. Gates: fast mode per commit (`Gates (fast mode): …`); the full run once at the end on the pushed head (the
-  person's rule for this issue).
+- IV. Gates: fast mode per commit (`Gates (fast mode): …`); the full run once at the end, on the pushed head.
 - V. UI: the badge is the shared `Badge` (`default` variant, grey: pinned is not shipped).
 - VI. Accessibility: the badge is text; when it leaves names out (more than three manifests) it is focusable, and the
   full list shows in a tooltip on hover and keyboard focus and is its description, as `LocalTime` does (T012, after

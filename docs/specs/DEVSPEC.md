@@ -729,7 +729,7 @@ library.
   the pin to it, or add the game, on Manifests."; a language pack says "<language>'s manifest" (the answer's
   `languageDisplayName`, else the languages list's name, else the code). An upload changes no manifest (API spec 121,
   FR-010), and the answer doesn't say whether the game is already in the language's manifest, so one sentence names
-  both routes (decided by Bernhard on 2026-12-22).
+  both routes.
 
 ## 17. Inventory: content versions (R-17, R-19, R-20)
 
