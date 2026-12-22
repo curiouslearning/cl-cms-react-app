@@ -8,18 +8,24 @@ import {
   contentVersionMissing,
   contentVersionUnknown,
   defaultShown,
+  draftsOfContent,
   liveVersions,
+  pendingDrafts,
   prepareVersion,
+  proposalOf,
   schemaRevisionUnknown,
+  schemaVersionOf,
   targetOf,
   toContent,
   toContentSummary,
   toContentVersion,
+  toProposal,
+  toProposalSummary,
   toVersionSummary,
   versionsOfContent,
   writeVersion,
 } from './contentVersions'
-import { findEngine, findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentVersionRecord, type MockDb } from './db'
+import { findEngine, findLanguage, newUuid, type AppContentRecord, type AppRecord, type ContentDraftRecord, type ContentVersionRecord, type MockDb } from './db'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 import { checkAgainstLatest, definitionInvalid, latestOf, saveVersion } from './schemas'
@@ -291,6 +297,8 @@ export function mockApps(rt: MockRuntime): AppsApi {
         }
         rt.db.apps = rt.db.apps.filter((a) => a.id !== id)
         rt.db.schemaVersions = rt.db.schemaVersions.filter((v) => v.appId !== id)
+        // Git Issue 120: its proposed documents go with it, as on the API (a proposal never blocks a person).
+        rt.db.contentDrafts = rt.db.contentDrafts.filter((d) => d.appId !== id)
       }),
   }
 }
@@ -322,20 +330,42 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
     content.updatedBy = rt.actor()
   }
   return {
-    list: (appId, langCode) =>
+    list: (appId, langCode, options) =>
       rt.call('signed-in', () => {
         const app = findApp(rt.db, appId)
         // An unknown language just lists nothing, as the real API does.
-        return rt.db.appContents
-          .filter((c) => c.appId === appId && (langCode === undefined || c.langCode === langCode))
-          .sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.id.localeCompare(b.id))
-          .map((c) => toContentSummary(rt, app, c))
+        const contents = rt.db.appContents.filter((c) => c.appId === appId && (langCode === undefined || c.langCode === langCode)).map((c) => toContentSummary(rt, app, c))
+        // Git Issue 120: the proposed documents only on request.
+        const proposals =
+          options?.proposed === true
+            ? [...new Set(rt.db.contentDrafts.map((d) => d.contentId))]
+                .map((id) => proposalOf(rt.db, appId, id))
+                .filter((drafts) => drafts.length > 0)
+                .map((drafts) => toProposalSummary(rt, app, drafts))
+                .filter((p) => langCode === undefined || p.langCode === langCode)
+            : []
+        return [...contents, ...proposals].sort((a, b) => a.name.localeCompare(b.name) || a.langCode.localeCompare(b.langCode) || a.id.localeCompare(b.id))
       }),
     get: (appId, contentId, options) =>
       rt.call('signed-in', () => {
         const app = findApp(rt.db, appId)
-        const content = findContent(rt.db, appId, contentId)
         const revision = options?.schemaRevision
+        const proposal = proposalOf(rt.db, appId, contentId)
+        if (proposal.length > 0) {
+          // Git Issue 120: a proposed document is read only as its draft.
+          const wanted = revision ?? app.activeRevision
+          const draft = options?.draft === true ? proposal.find((d) => d.schemaRevision === wanted) : undefined
+          if (!draft) throw notFound('Content not found')
+          return toProposal(rt, app, proposal, draft)
+        }
+        const content = findContent(rt.db, appId, contentId)
+        if (options?.draft === true) {
+          // Git Issue 120: the pending draft for the revision (default: the active one), as the API.
+          const wanted = revision ?? app.activeRevision
+          const draft = pendingDrafts(rt.db, contentId).find((v) => v.schemaRevision === wanted)
+          if (!draft) throw notFound(`Content ${contentId} has no pending draft for schema revision ${String(wanted ?? 'none')}`)
+          return toContent(rt, app, content, draft)
+        }
         if (revision === undefined) return toContent(rt, app, content, defaultShown(rt.db, app, contentId))
         const live = liveVersions(rt.db, contentId).get(revision)
         if (!live) throw notFound(`The content has no version for schema revision ${String(revision)}`)
@@ -431,22 +461,32 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
       }),
     remove: (appId, contentId) =>
       rt.call('editor', () => {
-        findContent(rt.db, appId, contentId)
+        if (proposalOf(rt.db, appId, contentId).length === 0) findContent(rt.db, appId, contentId)
         rt.db.appContents = rt.db.appContents.filter((c) => c.id !== contentId)
         rt.db.contentVersions = rt.db.contentVersions.filter((v) => v.contentId !== contentId)
+        rt.db.contentDrafts = rt.db.contentDrafts.filter((d) => d.contentId !== contentId)
       }),
     versions: (appId, contentId) =>
       rt.call('signed-in', () => {
         const app = findApp(rt.db, appId)
-        findContent(rt.db, appId, contentId)
-        return versionsOfContent(rt.db, contentId)
-          .reverse()
-          .map((v) => toVersionSummary(rt.db, app, v))
+        if (proposalOf(rt.db, appId, contentId).length === 0) findContent(rt.db, appId, contentId)
+        // Newest first, the drafts merged in by time (ties: the draft first), as the API.
+        const shown: (ContentVersionRecord | ContentDraftRecord)[] = [...versionsOfContent(rt.db, contentId), ...draftsOfContent(rt.db, contentId)]
+        return shown
+          .map((v, i) => ({ v, i }))
+          .sort((a, b) => b.v.createdAt.localeCompare(a.v.createdAt) || Number('status' in b.v) - Number('status' in a.v) || b.i - a.i)
+          .map(({ v }) => toVersionSummary(rt.db, app, v))
       }),
     version: (appId, contentId, versionId) =>
       rt.call('signed-in', () => {
         const app = findApp(rt.db, appId)
+        const draft = draftsOfContent(rt.db, contentId).find((d) => d.id === versionId)
+        if (proposalOf(rt.db, appId, contentId).length > 0 || (draft && !rt.db.appContents.some((c) => c.id === contentId))) {
+          if (!draft) throw notFound('Content version not found')
+          return { ...toVersionSummary(rt.db, app, draft), data: structuredClone(draft.data), referencesOutdated: false, outdatedReferences: [] }
+        }
         const content = findContent(rt.db, appId, contentId)
+        if (draft) return toContentVersion(rt.db, app, content, draft)
         return toContentVersion(rt.db, app, content, findVersion(rt.db, contentId, versionId))
       }),
     prepare: (appId, contentId, input) =>
@@ -476,7 +516,74 @@ export function mockAppContents(rt: MockRuntime): AppContentsApi {
         stamp(content)
         return toContent(rt, app, content, version)
       }),
+    // Git Issue 120: the mock's callers are all signed-in sessions, so the API's bearer refusal has no counterpart here.
+    acceptDraft: (appId, contentId, versionId) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        const proposal = proposalOf(rt.db, appId, contentId)
+        if (proposal.length > 0) return acceptProposal(rt, app, pendingDraftOf(rt.db, contentId, versionId))
+        const content = findContent(rt.db, appId, contentId)
+        const draft = pendingDraftOf(rt.db, contentId, versionId)
+        const target = schemaVersionOf(rt.db, appId, draft.schemaRevision)
+        if (!target) throw schemaRevisionUnknown(draft.schemaRevision)
+        // Checked and resolved again (422, nothing changes), then stored as the live version.
+        const version = writeVersion(rt, app, content, { target, data: draft.data, langCode: content.langCode, source: 'accepted', basedOnVersionId: draft.id })
+        review(rt, draft, 'accepted')
+        stamp(content)
+        return toContent(rt, app, content, version)
+      }),
+    discardDraft: (appId, contentId, versionId) =>
+      rt.call('editor', () => {
+        const app = findApp(rt.db, appId)
+        if (proposalOf(rt.db, appId, contentId).length === 0) findContent(rt.db, appId, contentId)
+        const draft = pendingDraftOf(rt.db, contentId, versionId)
+        review(rt, draft, 'discarded')
+        return toVersionSummary(rt.db, app, draft)
+      }),
   }
+}
+
+/** A pending draft of the content: 404 for an unknown version, 409 `CONFLICT` for a version or a reviewed draft. */
+function pendingDraftOf(db: MockDb, contentId: string, versionId: string): ContentDraftRecord {
+  const draft = draftsOfContent(db, contentId).find((d) => d.id === versionId)
+  if (draft?.status === 'pending') return draft
+  if (!draft) findVersion(db, contentId, versionId)
+  throw new ApiError(`Content version ${versionId} is not a pending draft: only a pending draft can be accepted or discarded`, 409, { code: 'CONFLICT' })
+}
+
+/** Accepts a proposed document's draft (Git Issue 120): its content and first live version, or 422 and nothing changes. */
+function acceptProposal(rt: MockRuntime, app: AppRecord, draft: ContentDraftRecord) {
+  const target = schemaVersionOf(rt.db, app.id, draft.schemaRevision)
+  if (!target) throw schemaRevisionUnknown(draft.schemaRevision)
+  const now = rt.nowIso()
+  const content: AppContentRecord = {
+    id: draft.contentId,
+    appId: app.id,
+    name: draft.name ?? '',
+    langCode: draft.langCode ?? '',
+    schemaVersion: target.schemaVersion,
+    data: structuredClone(draft.data),
+    createdAt: now,
+    updatedAt: now,
+    createdBy: draft.createdBy,
+    updatedBy: rt.actor(),
+    previousReleaseEdit: false,
+  }
+  // A proposal never blocks a person: a document a person created with its name since wins (the API's 409 `CONFLICT`).
+  if (rt.db.appContents.some((c) => c.appId === app.id && c.name === content.name && c.langCode === content.langCode)) {
+    throw new ApiError(`A content named "${content.name}" already exists for this app in "${content.langCode}"`, 409, { code: 'CONFLICT' })
+  }
+  // Checked and resolved again first: a refusal stores neither the content nor its version.
+  const version = writeVersion(rt, app, content, { target, data: draft.data, langCode: content.langCode, source: 'accepted', basedOnVersionId: draft.id })
+  rt.db.appContents.push(content)
+  review(rt, draft, 'accepted')
+  return toContent(rt, app, content, version)
+}
+
+function review(rt: MockRuntime, draft: ContentDraftRecord, status: 'accepted' | 'discarded'): void {
+  draft.status = status
+  draft.reviewedBy = rt.actor() ?? 'system'
+  draft.reviewedAt = rt.nowIso()
 }
 
 /** `basedOnVersionId` must be a version of this content (422 `CONTENT_VERSION_UNKNOWN`). */

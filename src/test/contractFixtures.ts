@@ -326,6 +326,18 @@ export const contentSummaryJson = {
   referencesOutdated: false,
   previousReleaseEdit: false,
   publicStatus: 'served',
+  // Git Issue 120: the pending drafts an AI client wrote; `proposed` for a document an AI client created.
+  drafts: [],
+  proposed: false,
+}
+
+/** A pending draft as a content lists it (Git Issue 120). */
+export const draftContentVersionJson = {
+  id: '6f1c2a3b-0000-4000-8000-000000000802',
+  schemaRevision: 1,
+  schemaVersion: '1.0.0',
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
 }
 
 export const contentVersionSummaryJson = {
@@ -342,6 +354,37 @@ export const contentVersionSummaryJson = {
   schemaOutdated: false,
   hasReferences: false,
   resolvedAt: null,
+  draftStatus: null,
+  reviewedBy: null,
+  reviewedAt: null,
+}
+
+/** A content with an AI client's pending draft, shown on its live version (Git Issue 120). */
+export const contentWithDraftJson = {
+  ...contentSummaryJson,
+  drafts: [draftContentVersionJson],
+}
+
+/** A proposed document (Git Issue 120): an AI client created it, its draft waits; no version, not served. */
+export const proposedContentJson = {
+  ...contentSummaryJson,
+  id: '6f1c2a3b-0000-4000-8000-000000000803',
+  name: 'English – from AI',
+  schemaRevision: null,
+  versions: [],
+  schemaOutdated: true,
+  publicStatus: 'missing-version',
+  drafts: [{ ...draftContentVersionJson, id: '6f1c2a3b-0000-4000-8000-000000000804' }],
+  proposed: true,
+}
+
+/** The draft's own version summary: never live or served. */
+export const pendingDraftVersionJson = {
+  ...contentVersionSummaryJson,
+  id: draftContentVersionJson.id,
+  live: false,
+  served: false,
+  draftStatus: 'pending',
 }
 
 export const appContentJson = {

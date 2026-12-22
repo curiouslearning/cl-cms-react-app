@@ -4,6 +4,7 @@ import type {
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
+  DraftStatus,
   Engine,
   GameManifestPurpose,
   GameManifestState,
@@ -232,6 +233,21 @@ export interface ContentVersionRecord {
   readonly references: readonly StoredReference[]
 }
 
+/**
+ * A draft an AI client wrote (Git Issue 120), kept apart from the versions as the API keeps it in its own table: never
+ * live or served; accept and discard change its status. With `name` and `langCode` it is a proposed document's (no
+ * content record yet). The mock has no bearer caller, so only the seed and tests make drafts.
+ */
+export interface ContentDraftRecord extends ContentVersionRecord {
+  status: DraftStatus
+  reviewedBy?: string
+  reviewedAt?: string
+  /** A proposed document's app, name and language (its versions' app is its content's otherwise). */
+  readonly appId?: string
+  readonly name?: string
+  readonly langCode?: string
+}
+
 /** A refusal the next publish answers with (spec 021, `MockControls.failNextRevision`). */
 export interface MockRevisionFailure {
   readonly status: number
@@ -348,6 +364,8 @@ export interface MockDb {
   schemaProposals: SchemaProposalRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
+  /** Git Issue 120: the drafts, apart from the versions. */
+  contentDrafts: ContentDraftRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */

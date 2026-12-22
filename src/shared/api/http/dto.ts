@@ -56,7 +56,7 @@ import {
   type Decoder,
   withDefault,
 } from './decode'
-import { contentVersionSummary, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
+import { contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
@@ -382,6 +382,9 @@ const contentSummaryFields = {
   referencesOutdated: boolean,
   previousReleaseEdit: boolean,
   publicStatus: knownOr(['served', 'legacy', 'not-resolved', 'missing-version'], 'served'),
+  // Git Issue 120; an API without drafts leaves it out.
+  drafts: withDefault(array(draftContentVersion), []),
+  proposed: withDefault(boolean, false),
 }
 
 export const contentSummary: Decoder<ContentSummary> = object(contentSummaryFields)

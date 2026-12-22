@@ -5,6 +5,7 @@ import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
   AppRecord,
+  ContentDraftRecord,
   ContentVersionRecord,
   GraphemeRecord,
   ItemRecord,
@@ -218,6 +219,10 @@ export const APP_SEED_IDS = {
   ftmRevision1: '70000000-0000-4000-8000-000000000001',
   ftmEnglishStarterVersion1: '80000000-0000-4000-8000-000000000001',
   ftmActivation1: '90000000-0000-4000-8000-000000000001',
+  /** Git Issue 120: an AI client's pending draft of the English starter, and a Swahili document it proposed. */
+  ftmEnglishStarterDraft: '80000000-0000-4000-8000-0000000001d1',
+  ftmProposed: '50000000-0000-4000-8000-0000000001d2',
+  ftmProposedDraft: '80000000-0000-4000-8000-0000000001d3',
 } as const
 
 /**
@@ -298,7 +303,7 @@ function ftmRevision1(appId: string, id: string, createdAt: string): SchemaVersi
  * Feed The Monster with its content schema 2.1.0 imported as revision 1 (active) and its English starter content pinned
  * to it. The app that needs an import (`WORD_GARDEN_SCHEMA`) is seeded with the other v5 apps (task T022).
  */
-function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'schemaProposals' | 'appContents' | 'contentVersions'> {
+function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'schemaProposals' | 'appContents' | 'contentVersions' | 'contentDrafts'> {
   const stamp = at(29)
   const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
   const app: AppRecord = {
@@ -343,6 +348,27 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
   }
   // Revision 1 was activated with the start-up import (contract v5 §8.1a).
   const activation = { id: APP_SEED_IDS.ftmActivation1, appId: app.id, revision: 1, schemaVersion: revision1.schemaVersion, previousRevision: null, activatedAt: stamp, activatedBy: 'system' }
+  // Git Issue 120: what an AI client wrote with the editor's token, as the API stores a token's writes (the mock has no
+  // bearer caller, so sample data has them only from here): a pending draft of the starter for the active revision, and
+  // a proposed Swahili document (its first draft, no content record).
+  const draftOf = (id: string, contentId: string, title: string): ContentDraftRecord => ({
+    id,
+    contentId,
+    schemaRevision: 1,
+    source: 'editor',
+    basedOnVersionId: null,
+    createdAt: at(30),
+    createdBy: MOCK_EMAILS.user,
+    data: { ...structuredClone(ftmEnglishStarter), title },
+    resolved: null,
+    resolvedAt: null,
+    references: [],
+    status: 'pending',
+  })
+  const contentDrafts: ContentDraftRecord[] = [
+    draftOf(APP_SEED_IDS.ftmEnglishStarterDraft, content.id, 'Feed the Monster (AI suggestion)'),
+    { ...draftOf(APP_SEED_IDS.ftmProposedDraft, APP_SEED_IDS.ftmProposed, 'Feed the Monster (Kiswahili, proposed by AI)'), appId: app.id, name: 'Swahili – proposed by AI', langCode: 'sw' },
+  ]
   // Git Issue 119: the newest engine upload proposed the same schema at 2.2.0 (the mock opens no ZIP; this shows the screen).
   const engineUpload = ITEMS.reduce((found, s, index) => (s.kind === 'engine' && s.engineSlug === 'feed-the-monster' ? index : found), -1)
   const proposal = {
@@ -354,7 +380,18 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
     uploadedBy: MOCK_EMAILS.user,
     createdAt: at(28),
   }
-  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], schemaProposals: [proposal], appContents: [content], contentVersions: [starterVersion] }
+  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], schemaProposals: [proposal], appContents: [content], contentVersions: [starterVersion], contentDrafts }
+}
+
+/**
+ * The default seed without Feed The Monster's AI drafts (Git Issue 120): for specs about a content, a list or an empty
+ * app that the seeded draft and proposed document are not part of.
+ */
+export function seedWithoutFtmDrafts(): MockDb {
+  const seed = defaultSeed()
+  const ftmDrafts = new Set<string>([APP_SEED_IDS.ftmEnglishStarterDraft, APP_SEED_IDS.ftmProposedDraft])
+  seed.contentDrafts = seed.contentDrafts.filter((d) => !ftmDrafts.has(d.id))
+  return seed
 }
 
 export function defaultSeed(): MockDb {

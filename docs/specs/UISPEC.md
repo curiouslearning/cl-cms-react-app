@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.26 (Git Issue #119) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01 to R-51) · DEVSPEC v0.32 · TESTSPEC v0.34
+**Status:** v0.27 (Git Issue #120) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.22 (R-01 to R-51) · DEVSPEC v0.33 · TESTSPEC v0.35
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -687,7 +687,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
-**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
+**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56.
 
 h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
@@ -701,7 +701,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 | Proposed schema | Read only, every role (Git Issue #119): a card with the note "Proposed schema", "A proposed schema from the latest engine upload is waiting for an admin: version <v>, from an upload of <engine> by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>."; admins also get "Open the proposal" (to S16, where it is opened and saved). No editing here; nothing shown without a proposal or when it can't be read |
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
-| Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
+| Contents populated | Table "Name", "Language", "Schema version" (with flag badges, and "Draft waiting for review" on a content with an AI client's pending draft), "Updated", and a row per document an AI client proposed (badge "Proposed by an AI client, waiting for review", no other flags, the name linking to its draft), "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
 | Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
 | Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
 | Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; the message stays while the engines reload and if that reload fails; any other refusal: the server's message in red |
@@ -829,7 +829,7 @@ revision: "Version not found" with "All versions".
 ### S19. Content form (`src/features/apps/components/ContentFormPage.tsx`, `src/features/apps/editor/*`, `src/features/apps/versions/*`)
 
 **Route:** `/apps/:id/contents/new` (editors), `/apps/:id/contents/:contentId` (all roles; read-only for
-contributors). **Serves:** R-24.
+contributors); `?schemaRevision=<n>&draft=true` shows that revision's pending draft. **Serves:** R-24, R-56.
 
 h1 "Game library"; card "New content" or "Content "<name>"" with "Back to the app". Contributors see "Contributors
 have read-only access to contents." Fields "Name" and "Content language" (placeholder option "Choose a language";
@@ -842,7 +842,7 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | State | Visible |
 |---|---|
 | Loading / error | "Loading…" / "Couldn't load the content: <message>" with "Try again" |
-| Not found | "Content not found" (or "The content "<id>" has no version for revision <n>.") |
+| Not found | "Content not found" (or "The content "<id>" has no version for revision <n>.", or on a draft's address "The content "<id>" has no draft waiting for review for revision <n>.") |
 | Local check fails | "The document has <n> problem(s) for schema <v>. Nothing was sent." and a list "Problems", each also on its field |
 | Server refuses (422) | The server's problems listed and on their fields |
 | Too large (413) | "The document is too large to save: the server accepts at most <size>." |
@@ -851,7 +851,10 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | Reference field | One picker labelled by the field's title; groups "Graphemes", "Words", "Sounds", "Syllables", "Sentences" (those the field allows); help "Pick a <kinds> of the content’s language."; "Play <label>" for a chosen item with a recording; a stored item the language lacks: "Unknown <kind> <id>: the content’s language has no such item. Choose another." |
 | CMS items not ready | Reference pickers disabled. No language: the note "Choose the content language to pick the CMS’s items." Lists failed: the alert "Couldn't load the CMS's items: <message>." (plus " Fields with suggestions accept any text meanwhile." when the form has such fields) with "Retry". A language with none of the field's kinds: the open picker says "No options" |
 | Outdated references | A list "Outdated references" ("<Kind> <id> at <path>: <reason>.", the kind in words, Syllable and Sentence included) and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
-| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded; opening one shows it read-only ("Live and served: the app receives it." etc.) with "Close" |
+| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded, and drafts "draft, waiting for review", "draft, accepted by <email>", "draft, discarded by <email>" or "draft, replaced by a newer draft" (made "written by an AI client"; the accepted version "accepted from a draft"); opening one shows it read-only ("Live and served: the app receives it.", or for a draft "An AI client’s draft (<state>): never served to the app.") with "Close"; a draft has no "Create version from this" |
+| Pending drafts (on the live version) | A note "Draft waiting for review" (or "<n> drafts waiting for review"), one line per draft: "Draft for <v> (revision <n>), written by an AI client with <email>'s token. The app is not served it until an editor accepts it. Written <time>." with "View draft" |
+| Draft shown | A region "Draft, not live": "Draft, not live: you are looking at a draft. Read only." and the draft's line; the form, name and language are read only, with no "Save" and no "Schema version shown". Editors get "Accept draft" ("Accepting…"; toast "Draft accepted: it is now the live version", then the revision's live version) and "Discard draft" ("Discarding…"; asks "Discard this draft?" with "The draft stays in the version history as discarded. The live version does not change." and destructive "Discard draft"; toast "Draft discarded"); contributors read "An editor accepts or discards drafts."; "Back to the live version" when the content has one. A document an AI client proposed opens on its draft; accepted, it is a content; discarded, the app's page opens. After an accept or a discard the content's title ("Content "<name>"") has the focus; Cancel on the confirmation returns it to "Discard draft". The banner and the draft lines wrap long emails and versions |
+| Draft review refused | 422: "The draft can’t be accepted: <message>" with the problems; 409: "This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it." with "Reload" (a content's live version; a proposed document's draft address again, showing its newer draft); 409 on a proposed document whose name another document of its language now has: "This proposed document can’t be accepted: another document in this language is now named “<name>”. Discard this proposal." with no "Reload"; else the server's message in red |
 
 Buttons: "Create content" or "Save" and, for editors on an existing content, "Delete" ("Saving…", "Deleting…").
 Toasts "Content "<name>" created", "Content saved", "Version for <v> saved".
@@ -1479,6 +1482,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
+| `src/features/apps/model/drafts.ts` | S19 draft lines, version sources and version states (drafts included) |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
@@ -1605,3 +1609,5 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14 shows every role a read-only note that a proposed schema waits for an admin, with the builder link for admins.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16 moves focus to the builder's heading after Dismiss takes the proposal note away.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).
+- 2026-12-22 — George Dzavashvili — S14 marks a content with an AI client's pending draft and lists the documents an AI client proposed, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard (focus on the title afterwards, the app's page after a proposed document's discard), with drafts named in the version history and no "Create version from this" on a draft (Git Issue 120).
+- 2026-12-22 — George Dzavashvili — S19's refused draft review says plainly when a proposed document can't be accepted because another document of its language now has its name (discard it, no "Reload"), and "Reload" after a 409 shows a proposed document's newer draft rather than the app's page (Git Issue 120, second review).

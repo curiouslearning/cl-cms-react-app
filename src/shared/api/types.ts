@@ -754,9 +754,34 @@ export interface ContentSummary {
   /** The previous release edited the content after this release did (contract §8.3.4). */
   readonly previousReleaseEdit: boolean
   readonly publicStatus: PublicStatus
+  /**
+   * Git Issue 120: the pending drafts, at most one per revision, by revision: versions an AI client wrote (an MCP tool or
+   * a bearer token) that a signed-in editor has not accepted or discarded yet. The app is never served a draft.
+   */
+  readonly drafts: readonly DraftContentVersion[]
+  /**
+   * Git Issue 120: a proposed document, which an AI client created and no editor accepted yet: drafts only, no version,
+   * not a content of the app (listed only on request, read only as its draft) until its draft is accepted.
+   */
+  readonly proposed: boolean
 }
 
-export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted'
+/** A pending draft of a content (Git Issue 120). */
+export interface DraftContentVersion {
+  readonly id: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly createdAt: string
+  /** The email of the token's owner. */
+  readonly createdBy: string
+}
+
+/** `accepted`: stored from a draft an editor accepted (Git Issue 120). */
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted'
+
+/** A draft's status (Git Issue 120): pending until accepted or discarded; superseded by a newer draft. */
+export const DRAFT_STATUSES = ['pending', 'accepted', 'discarded', 'superseded'] as const
+export type DraftStatus = (typeof DRAFT_STATUSES)[number]
 
 /** One immutable version of a content (contract v5 §8.3). */
 export interface ContentVersionSummary {
@@ -768,7 +793,7 @@ export interface ContentVersionSummary {
   readonly basedOnVersionId: string | null
   readonly createdAt: string
   readonly createdBy: string
-  /** The newest for its schema version. */
+  /** The newest non-draft version for its schema version. */
   readonly live: boolean
   /** Live, and its schema version is the active one. */
   readonly served: boolean
@@ -776,6 +801,11 @@ export interface ContentVersionSummary {
   readonly hasReferences: boolean
   /** `null` when it has no resolved snapshot. */
   readonly resolvedAt: string | null
+  /** `null` for a version a person saved; a draft's status otherwise. A draft is never live (Git Issue 120). */
+  readonly draftStatus: DraftStatus | null
+  /** Who accepted or discarded the draft, and when. */
+  readonly reviewedBy: string | null
+  readonly reviewedAt: string | null
 }
 
 export interface ContentVersion extends ContentVersionSummary {

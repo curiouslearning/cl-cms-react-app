@@ -455,12 +455,15 @@ export interface SchemasApi {
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
 export interface AppContentsApi {
   /** The app's contents without their documents, optionally only those of one language. */
-  list(appId: string, langCode?: string): Promise<ContentSummary[]>
+  /** With `proposed`, the proposed documents too (Git Issue 120), in the same order. */
+  list(appId: string, langCode?: string, options?: { readonly proposed?: boolean }): Promise<ContentSummary[]>
   /**
    * Rejects with `ApiError` status 404 when the content does not exist. Shows the live version for `schemaRevision`
-   * (404 when there is none), else the served version, else the newest live one (contract v5 §8.3).
+   * (404 when there is none), else the served version, else the newest live one, else (a content an AI client created)
+   * its newest pending draft (contract v5 §8.3). With `draft`, the pending draft for `schemaRevision` (default: the
+   * active one), 404 when there is none (Git Issue 120).
    */
-  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number }): Promise<AppContent>
+  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number; readonly draft?: boolean }): Promise<AppContent>
   /**
    * Creates the content and its first version for `schemaRevision` (default: active). 422 with `ApiError.issues` when
    * `data` doesn't match that version's schema; 409 for a name taken in that language.
@@ -479,6 +482,13 @@ export interface AppContentsApi {
   prepare(appId: string, contentId: string, input: { readonly schemaRevision: number; readonly fromVersionId?: string }): Promise<PreparedContentVersion>
   /** Re-resolves the live version of `schemaRevision` (default: active) as a new version; 409 `CONTENT_VERSION_MISSING`. */
   resolve(appId: string, contentId: string, input?: { readonly schemaRevision?: number }): Promise<AppContent>
+  /**
+   * Git Issue 120, signed-in editors only: the pending draft, checked and resolved again (422 `CONTENT_INVALID`, nothing
+   * changes), becomes the live version; resolves to the content showing it. 409 `CONFLICT` when it is not a pending draft.
+   */
+  acceptDraft(appId: string, contentId: string, versionId: string): Promise<AppContent>
+  /** Git Issue 120: marks the pending draft discarded; resolves to it. 409 `CONFLICT` when it is not a pending draft. */
+  discardDraft(appId: string, contentId: string, versionId: string): Promise<ContentVersionSummary>
 }
 
 /**

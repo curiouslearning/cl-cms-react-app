@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #119) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01…R-51) · UISPEC v0.26 · TESTSPEC v0.34
+**Status:** v0.33 (Git Issue #120) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.22 (R-01…R-51) · UISPEC v0.27 · TESTSPEC v0.35
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -501,7 +501,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `requirements` | `GET scope`; `GET scope/versions[/:n]`; `POST scope`; `POST scope/versions/:n/activate`; `GET scope/log`; `GET scope/check?language=`; `POST scope/dry-run`; `POST scope/import`; `GET /api/languages/:code/assets` |
 | `apps` | `GET/POST /api/apps`; `GET/PATCH/DELETE /api/apps/:id` |
 | `schemas` | `GET /api/apps/:id/schema` (active); `GET …/schema/versions[/:n]`; `POST …/schema/versions`; `POST …/schema/check`; `POST …/schema/import`; `POST …/versions/:n/activate`; `GET …/versions/:n/readiness`; `GET …/schema/activations` |
-| `appContents` | `GET /api/apps/:id/contents[?lang=]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve` |
+| `appContents` | `GET /api/apps/:id/contents[?lang=][&proposed=true]`; `POST`; `GET/PATCH/DELETE …/contents/:cid[?schemaRevision=][&draft=true]`; `GET …/versions[/:vid]`; `POST …/versions/prepare`; `POST …/resolve`; `POST …/versions/:vid/accept` and `…/discard` (Git Issue #120) |
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
@@ -851,7 +851,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -906,7 +906,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24)
+### 20.3 Contents (R-24, R-56)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -934,6 +934,27 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   for X" calls `POST …/versions/prepare` and edits the prepared copy until saved (with `schemaRevision` and
   `basedOnVersionId`) or discarded; version history (`GET …/versions`, one version read-only); Re-resolve
   (`POST …/resolve`, one content version per call) for editors.
+- **Drafts** (R-56, Git Issue #120; `versions/DraftReview.tsx`, `model/drafts.ts`): a version an AI client wrote (an
+  MCP tool or a bearer token) is a pending draft, never live or served. The client decodes `drafts` on a content and
+  `draftStatus`, `reviewedBy`, `reviewedAt` and the `accepted` source on a version, defaulting them (`[]`, `null`)
+  when an older API leaves them out. The content page notes the pending drafts with "View draft", which opens
+  `?schemaRevision=<n>&draft=true` (`GET …/contents/:cid?draft=true`); there the form is read only and editors get
+  Accept (`POST …/versions/:vid/accept`, then that revision's live version) and Discard (`…/discard`, after a
+  confirmation). A 422 lists the problems; a 409 says the draft is no longer waiting, with Reload. After an accept or a
+  discard the content's title takes the focus. The web app writes only with a session, so it never makes a draft
+  itself. The contents table marks a content with a draft. A draft's history entry offers no "Create version from
+  this": accepting is the only way the web app makes a draft live.
+- **Proposed documents** (Git Issue #120): a document an AI client creates has only a draft and no content on the API
+  (drafts live in their own table there, so an API rolled back to the previous release never sees one). The client
+  decodes `proposed` (false from an older API) and `appContents.list(…, { proposed: true })` sends `proposed=true`;
+  the contents table asks for them, marks each "Proposed by an AI client, waiting for review" without a content's
+  flags and links to its draft (`?schemaRevision=<n>&draft=true`; the plain read is 404). Accepting its draft makes it
+  a content with the same id; after a discard the app's page opens. A proposal never blocks a person: when a person's
+  document has taken its name, accepting it answers 409 and the banner says so and asks to discard it (the page tells
+  the two 409s apart by listing the language's documents); "Reload" after another 409 shows its newer draft. Released
+  together with the API, API first: the
+  web app on `develop` never lists or opens a proposed document, but its version history shows a pending draft as
+  "superseded" with "Create version from this".
 - R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
 
 ## 21. Publish, v2 (R-32, R-33, R-34)
@@ -1093,6 +1114,19 @@ resolves to `{ type, id, text, audioUrl }` with a `/api/public/{syllables,senten
 refused with 409 `REFERENCED`. The mock words that refusal as the API does for every kind ("This <kind> is used by N
 content(s); see its usages") and a reference's `REFERENCE_TYPES_INVALID` problems with the API's two messages (no
 kind, a kind listed twice).
+Drafts follow the API's Git Issue #120 rules (`mock/contentVersions.ts`): drafts are kept apart from the versions
+(`db.contentDrafts`, with a `status`), so they are never live or served, never count for a schema version's contents
+and never block an activation; a content lists its pending drafts and is never shown by one by default;
+`get(…, { draft: true })` reads the pending draft of a revision (default the active one, else 404); the versions list
+merges drafts in by time; accept checks and resolves the draft again (422, nothing changes) and stores a live version
+`source: accepted` based on it; accept and discard answer 409 `CONFLICT` for a version or a reviewed draft. A proposed
+document is drafts with an `appId`, `name` and `langCode` and no content record: listed only with `proposed`, read
+only as its draft, counted nowhere, made a content (same id) by accepting its draft (409 `CONFLICT`, nothing changed,
+when a content of its language has its name), and gone after a discard, a delete or its app's delete. The mock has no bearer caller, so the API's 403s and superseding have no counterpart; the seed holds, as a
+token's writes would be stored, a pending draft and a proposed document in each of two apps: on Feed The Monster (the
+sample data's app) a draft of "English – starter levels" for its active revision and "Swahili – proposed by AI"; in
+the references preview "English – waiting for 3.0.0"'s draft and "English – proposed by AI". `seedWithoutFtmDrafts()`
+gives the seed without Feed The Monster's two, and tests add others to `controls.db`.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -1297,3 +1331,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 16's schema note links a proposal to the builder for admins only.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 reads the proposal on the app page for a read-only note and names `SCHEMA_PROPOSAL_REPLACED` among the codes read.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 27 says the mock seeds Feed The Monster linked to its engine and answers no proposal when the app's engine is not the proposal's, as the API does; section 20.1 notes the one linked seed.
+- 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules describe drafts (Git Issue #120, R-56): the client's draft fields, `?draft=true`, accept and discard, the draft review on the content page (focus on the title after a review), the contents table's mark, no "Create version from this" on a draft, proposed documents (`proposed`, `proposed=true`, listed, marked and reviewed), the mock's drafts kept apart from its versions with one seeded proposed document, and what the web app on `develop` does with a draft.
+- 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules say a proposal never blocks a person (Git Issue #120, second review): accepting a proposed document whose name a content of its language has taken answers 409 `CONFLICT` and changes nothing, the page says why and asks to discard it, "Reload" after another 409 shows its newer draft, and an app's delete deletes its proposed documents.
+- 2026-12-22 — George Dzavashvili — The mock's rules say the sample data shows drafts (Git Issue #120, found in the browser): the seed holds a pending draft of Feed The Monster's "English – starter levels" and a proposed "Swahili – proposed by AI" in that app, as a token's writes are stored, and `seedWithoutFtmDrafts()` leaves them out for specs that are not about them.

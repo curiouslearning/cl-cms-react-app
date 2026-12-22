@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **AI drafts of gameplay documents** ([spec](specs/120-ai-prefill-draft/spec.md), Git Issue #120, F9): when an AI
+  client (an MCP tool or a token) changes a gameplay document, the change now waits as a draft that the app is not
+  served. The document's page says a draft is waiting, who wrote it and when, and opens it read only under "Draft, not
+  live"; an editor accepts it, which makes it the live version, or discards it after a confirmation. The app's contents
+  table marks documents with a draft, and the version history names each draft's status. A document an AI client
+  creates is listed as proposed until an editor accepts it; if someone has since given another document its name, the
+  page says so and asks to discard the proposal. Needs the API's part, which is released first.
+
 - **Schema proposed by an uploaded game** ([spec](specs/119-schema-from-upload/spec.md), Git Issue #119, F9): after
   an engine upload, a note says what became of a `content-schema.json` in the ZIP: kept as a proposed schema for the
   linked app, the same as a saved revision, not kept because no app is linked, or not used and why. On an app's schema

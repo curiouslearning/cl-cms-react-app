@@ -6,6 +6,7 @@ import { createMockApi } from './createMockApi'
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
 import ftmContentSchema from './fixtures/ftm-content-schema.json'
 import { APP_SEED_IDS, unlinkedSeed } from './seed'
+import { PREVIEW_SEED_IDS } from './seedApps'
 
 const FTM = APP_SEED_IDS.ftm
 const STARTER = APP_SEED_IDS.ftmEnglishStarter
@@ -143,6 +144,19 @@ describe('mock apps (spec 008, contract §2)', () => {
     await api.apps.remove(FTM)
     expect((await api.apps.list()).map((a) => a.id)).not.toContain(FTM)
   })
+
+  it('deletes an app whose only documents are proposed ones, and their drafts with it: a proposal never blocks (Git Issue 120)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const seeded = controls.db.contentDrafts.find((d) => d.id === PREVIEW_SEED_IDS.proposedDraft)
+    if (!seeded) throw new Error('The seed changed')
+    controls.db.contentDrafts.push({ ...seeded, id: '80000000-0000-4000-8000-0000000009f1', contentId: '50000000-0000-4000-8000-0000000009f2', appId: FTM })
+    await api.appContents.remove(FTM, STARTER)
+    await api.apps.remove(FTM)
+    expect((await api.apps.list()).map((a) => a.id)).not.toContain(FTM)
+    expect(controls.db.contentDrafts.filter((d) => d.appId === FTM)).toEqual([])
+    // Another app's proposed document stays.
+    expect(controls.db.contentDrafts.some((d) => d.id === PREVIEW_SEED_IDS.proposedDraft)).toBe(true)
+  })
 })
 
 describe('mock app contents (spec 008, contract §2)', () => {
@@ -165,6 +179,9 @@ describe('mock app contents (spec 008, contract §2)', () => {
         referencesOutdated: false,
         previousReleaseEdit: false,
         publicStatus: 'served',
+        // Git Issue 120: the AI client's pending draft the seed holds (found in the browser).
+        drafts: [expect.objectContaining({ id: APP_SEED_IDS.ftmEnglishStarterDraft, schemaRevision: 1 })],
+        proposed: false,
       },
     ])
     const content = await api.appContents.get(FTM, STARTER)
