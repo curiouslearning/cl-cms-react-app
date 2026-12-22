@@ -580,7 +580,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 29 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 30 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete, every name of a badge that names three in a tooltip on hover and keyboard focus and as its description; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `model/buildTree.spec.ts`, `model/pinnedBy.spec.ts` | 6, 2 | Tree building; the "Pinned by" badge's words and tooltip, one to five manifests (Git Issue #148; `newestVersions.spec.ts`, 5 blocks, removed with its module) |

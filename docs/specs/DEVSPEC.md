@@ -738,7 +738,9 @@ library.
 - Loads `GET /api/content-items` and `GET /api/engines` together and groups items engine → core → language pack
   (`model/buildTree.ts`).
 - Shows on each version the manifests that pin it, from `pinnedBy` (`model/pinnedBy.ts`: "Pinned by" the first three
-  names, then "and <n> more", every name in the tooltip; nothing when none does), not which version is newest: since
+  names, then "and <n> more", every name in the tooltip; nothing when none does; a badge that leaves names out is
+  focusable, shows the tooltip on hover and keyboard focus and has the full sentence as its description, as
+  `LocalTime` does), not which version is newest: since
   the API's #121, Publish ships the language manifests' pins (Git Issue #148). There is no promote or demote control on
   this page.
 - Editors: set an engine's orientation and offline flag (`PATCH /api/engines/:slug`, R-17), edit version notes in a

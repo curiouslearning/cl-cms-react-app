@@ -2,8 +2,9 @@ import EditIcon from '@mui/icons-material/Edit'
 import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import type { InventoryItem } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
@@ -41,6 +42,28 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
 }
 
 /**
+ * Git Issue 148: the "Pinned by" badge. When its text leaves names out, every name is reachable as `LocalTime` makes
+ * its full time: the badge is focusable, a tooltip shows them on hover and on keyboard focus, and the full sentence is
+ * its description, once (a `hidden` element, so it isn't read again in the reading order).
+ */
+function PinnedBy({ badge }: { readonly badge: { readonly text: string; readonly title: string; readonly allNamed: boolean } }) {
+  const id = useId()
+  if (badge.allNamed) return <Badge title={badge.title}>{badge.text}</Badge>
+  return (
+    <>
+      <Tooltip title={badge.title} describeChild placement="top" arrow>
+        <Box component="span" tabIndex={0} aria-describedby={id} title={undefined} sx={{ display: 'inline-flex' }}>
+          <Badge>{badge.text}</Badge>
+        </Box>
+      </Tooltip>
+      <span id={id} hidden>
+        {badge.title}
+      </span>
+    </>
+  )
+}
+
+/**
  * One content item in the inventory tree: label, version, size, the manifests that pin it (Git Issue 148), and version
  * notes. Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
  */
@@ -56,7 +79,7 @@ export function ItemLine({ item, label, thumbnail, onEditNotes, onDelete }: Item
         </Box>{' '}
         <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 1, color: 'text.secondary' }}>
           <span>v{item.version}</span> <span>{fmtBytes(item.size)}</span>{' '}
-          {pinned ? <Badge title={pinned.title}>{pinned.text}</Badge> : null}
+          {pinned ? <PinnedBy badge={pinned} /> : null}
           {onDelete ? (
             <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>
               Delete this version

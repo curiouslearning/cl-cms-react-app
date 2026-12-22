@@ -69,7 +69,15 @@ code; old expectations of the newest-version rule are replaced in the same task.
 
 ## Phase 5: Review findings
 
-(Added after the independent review: one task per finding.)
+The independent review (2026-12-22, a separate agent) found no HIGH or MEDIUM problems: 4 LOW, 4 NIT
+(`F1` to `F8` below). F4 (T007's gates line names a `specs:check` that reported only the section 3 counts, before
+T010's TESTSPEC fragment) is recorded in the pull request and `test-plan.md`; task commits are never amended.
+
+- [X] T012 Fix T003 (review F1, LOW): a badge that names only three of four or more manifests lists the rest only in a `title`,
+  which keyboard and touch users can't reach. It is focusable now, shows the tooltip on hover and keyboard focus
+  (MUI `Tooltip`) and has the full sentence as its description, once, as `LocalTime` does (`pinnedByBadge` says
+  whether every name is in the text: `allNamed`). Tests: `InventoryPage.spec.tsx` (the tooltip on hover and focus,
+  the description), `model/pinnedBy.spec.ts`. UISPEC S20, DEVSPEC 17, TESTSPEC 22 and their fragments.
 
 ## Phase 6: Results
 

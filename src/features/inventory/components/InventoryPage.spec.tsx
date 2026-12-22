@@ -9,11 +9,11 @@ import { renderRoute } from '@/test/render'
 
 import { InventoryPage } from './InventoryPage'
 
-/** A version line's text without its buttons ("Delete this version"), whitespace collapsed. */
+/** A version line's visible text: without its buttons ("Delete this version") and hidden descriptions, whitespace collapsed. */
 const lineText = (li: HTMLElement): string => {
   const row = li.firstElementChild?.cloneNode(true)
   if (!(row instanceof HTMLElement)) return ''
-  for (const button of row.querySelectorAll('button')) button.remove()
+  for (const element of row.querySelectorAll('button, [hidden]')) element.remove()
   return (row.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
@@ -109,10 +109,28 @@ describe('InventoryPage: the manifests that pin each version (Git Issue 148, US2
       'Engine runtime v1 18.0 MB',
     ])
     expect(ftm.filter((l) => l.startsWith('English'))).toEqual([expect.stringMatching(/^English v2 .* Pinned by English$/), expect.stringMatching(/^English v1 \S+ \S+$/)])
-    expect(screen.getByTitle('The manifests that pin this version: English, Haitian Creole, Hindi and Swahili')).toHaveTextContent(
-      'Pinned by English, Haitian Creole, Hindi and 1 more',
-    )
+    // A badge that names every manifest has its sentence as a tooltip (English v2).
+    const list = within(screen.getByRole('list', { name: 'Feed The Monster content' }))
+    expect(list.getByTitle('The manifests that pin this version: English')).toHaveTextContent('Pinned by English')
     expect(screen.queryByText(/goes live/)).not.toBeInTheDocument()
+  })
+
+  it('shows every manifest of a badge that names only three in a tooltip on hover and keyboard focus, and as its description (review)', async () => {
+    render('contributor')
+    const ftm = within(await screen.findByRole('list', { name: 'Feed The Monster content' }))
+    const full = 'The manifests that pin this version: English, Haitian Creole, Hindi and Swahili'
+    const badge = ftm.getByText('Pinned by English, Haitian Creole, Hindi and 1 more').closest<HTMLElement>('[tabindex="0"]')
+    if (!badge) throw new Error('the badge is not focusable')
+    expect(badge).toHaveAccessibleDescription(full)
+    // Described once: the full sentence is hidden from the reading order, so it isn't read twice.
+    expect(document.getElementById(badge.getAttribute('aria-describedby') ?? '')).toHaveAttribute('hidden')
+    await userEvent.hover(badge)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(full)
+    await userEvent.unhover(badge)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+    await userEvent.keyboard('{Shift}')
+    act(() => badge.focus())
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(full)
   })
 
   it('marks the version a manifest pins, not the newest (US2.2)', async () => {
