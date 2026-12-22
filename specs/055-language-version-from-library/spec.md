@@ -111,6 +111,15 @@ being prepared) shown at a live version of a versioned app. Contributors do not 
 - **FR-010** (review): Drafts are named truthfully from their `source`: "written by an AI client with <email>’s token",
   "generated from another language’s version by <email>", or "written by <email>" when an older API sends no source;
   the history and the proposed mark follow the same rule.
+- **FR-011** (browser check): The missing items, the pairings (in the section and on the created draft) and the
+  references that need a choice list one row per distinct item ("c, in 18 places"; "c → c, in 20 places"), by type
+  with the counts of distinct items and of places, each row's places (paths) folded behind it; the cap of 50 counts
+  distinct rows ("and <n> more"). "<filled> of <n> references found" stays.
+- **FR-012** (browser check): When the created draft opens, the focus moves to the content's title, as after an
+  accept or a discard.
+- **FR-013** (browser check): The name defaults to the source's name with the source language's name replaced by the
+  target language's ("English – ready for 3.0.0" → "Hindi – ready for 3.0.0") when it contains it, else the source's
+  name; it stays editable, and once edited a change of language keeps it.
 
 ## Success Criteria
 
@@ -127,7 +136,9 @@ being prepared) shown at a live version of a versioned app. Contributors do not 
   callers); the screen lists what is missing so the editor adds it to the library and checks again. A picker per
   missing item would be a design decision (see "Open").
 - Q: Name? → A: defaults to the source's name; the API uses the target document of that name in that language if
-  there is one (the draft goes on it), else a proposed document.
+  there is one (the draft goes on it), else a proposed document. Changed by the browser check (FR-013): the source
+  language's name in it becomes the target language's. No conflict with the target rule: the name still finds the
+  target document, and an editor who wants the source's name types it.
 - Q: A "generated" draft in the draft screens of Git Issue 120? → A: the summaries of drafts carry no source, so the
   note and the proposed mark stop saying "AI client" and say who wrote the draft; the history, which has the source,
   says "generated from the library".
@@ -145,6 +156,12 @@ Two medium and six low findings; the web's share is T012 to T016, then the livin
 pairings shown on the draft page come from the create's answer (the page's navigation state): a draft opened later
 does not show them, as the API stores no pairing (that would need a migration).
 
+### Browser check (2026-12-23)
+
+The coordinator's check on the mock found three things, T021 to T023, then the living documents (T024 to T026): the
+lists repeated an item once per place, the focus stayed on `<body>` when the created draft opened, and a Hindi
+version was proposed under the English name.
+
 ## Open for the product owner and design
 
 - The design canvas needs an organisation sign-in that this session does not have: the section's placement, its
@@ -153,3 +170,5 @@ does not show them, as the API stores no pairing (that would need a migration).
 - The mapping rule (same library key slug) is the API's decision, open on the issue.
 - Matching by key slug can pair look-alike words: the page now shows every pairing, and a key with a collision suffix
   needs a choice, which the page cannot make yet (no picker).
+- The default name replaces the source language's name with the target's (FR-013); a team that keeps one name across
+  languages would type it.

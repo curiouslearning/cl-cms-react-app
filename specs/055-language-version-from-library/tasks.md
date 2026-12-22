@@ -72,3 +72,15 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
 - [X] T018 DEVSPEC; fragment `55-devspec.md`.
 - [X] T019 TESTSPEC; fragment `55-testspec.md`.
 - [X] T020 `CHANGELOG.md` and `test-plan.md`.
+
+## Phase 5: Browser check
+
+Each: its tests first and seen failing, then the code, one commit.
+
+- [ ] T021 [FR-011] One row per distinct missing item, pairing and reference that needs a choice, by type with the
+  counts of items and places, the places folded per row; the cap counts rows (`model/languageVersion.ts`).
+- [ ] T022 [FR-012] The created draft opens with the focus on the content's title.
+- [ ] T023 [FR-013] The default name with the target language's name in place of the source's.
+- [ ] T024 UISPEC; fragment `55-uispec.md`.
+- [ ] T025 DEVSPEC; fragment `55-devspec.md`.
+- [ ] T026 TESTSPEC and `test-plan.md`; fragment `55-testspec.md`.
