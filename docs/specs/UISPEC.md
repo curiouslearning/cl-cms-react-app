@@ -601,7 +601,7 @@ strings", "<a> new, <c> changed, <u> unchanged" (plus "; <k> in the CMS but not 
 ### S33. A string or translation (`src/features/ui-text/components/UiTextDialog.tsx`)
 
 Title "Add an English string" (until it is saved: then the dialog is the string's edit dialog, "Edit the English
-string", with the key as text; Git Issue #150), "Edit the English string", "Translate into <Language>" or "Edit the <Language>
+string", with the key as text, and focus moves to the text field if it was in the Key field; Git Issue #150), "Edit the English string", "Translate into <Language>" or "Edit the <Language>
 translation". Description "As the app shows it: spaces at the start or end are kept." (English) or "Spaces at the
 start or end are kept, as in the English." Shows "Key: <key>" and, for a translation, the English. Fields: "Key" (when
 adding; hint "The app’s key, like common.tryAgain.") and the text, labelled "English" or the language. Buttons "Add",

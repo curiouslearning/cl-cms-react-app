@@ -140,7 +140,8 @@ message says what a slug may hold, no confirmation opens and nothing is sent.
    for another language, and on the Audit tab, "No English UI text yet. An editor imports the parent app’s English file
    first." Editors keep today's wording, which tells them to import.
 3. **Given** an editor adds an English string, **When** it is saved and the dialog stays open on it, **Then** its
-   title is "Edit the English string" and its key shows as text ("Key: <key>"), as when a string is edited.
+   title is "Edit the English string" and its key shows as text ("Key: <key>"), as when a string is edited. When it
+   was saved with Enter from its Key field, which goes, focus moves to its text field.
 4. **Given** a confirmation without a description (removing a library item's audio, a UI text recording or a media
    file; deleting a UI text string or translation), **When** it opens, **Then** a screen reader reads its title once:
    the dialog has no hidden copy of the title as its description.
@@ -208,7 +209,8 @@ message says what a slug may hold, no confirmation opens and nothing is sent.
   no longer repeats its title as a hidden description. This holds for every confirmation without one (removing a
   library item's audio, a UI text recording or a media file; deleting a UI text string or translation) (US7.4).
 - The Add string dialog, once its string is saved, is that string's edit dialog: title "Edit the English string", the
-  key shown as text, no Key field (US7.3).
+  key shown as text, no Key field (US7.3). When that first save took focus away (saved with Enter from the Key
+  field), focus moves to the string's text field ("English").
 - Focus after deleting the last language, when the status filter goes with the table: "Add language" (US6.2).
 - Hidden text: one shared style, 1 px by 1 px, in every place that hides text (`VisuallyHidden`, a dialog's hidden
   description, Library's detail-panel status); the shared table's sideways scroll box is positioned (US1).

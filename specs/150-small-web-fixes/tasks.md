@@ -98,3 +98,8 @@ its own task and commit.
 - [X] T019 Fix T006's tests (review F10, NIT): US6.3's "no two versions' buttons share a name" was claimed, not checked.
   `InventoryPage.spec.tsx` collects every delete, notes and preview button's name on the sample data and expects no
   repeat (it fails with the game left out of the names). TESTSPEC 22 and its fragment.
+
+- [X] T020 Fix T007 (review F4, LOW): a new string saved with Enter from its Key field lost focus, as that field goes
+  once the string is saved, and it fell to the page. Once saved, focus moves to the string's text field when it has
+  left the dialog; saved with the "Add" button, focus stays on that button. Test: `UiTextPage.spec.tsx` (Enter in the
+  Key field, then focus on the text field). spec.md (US7.3, Decisions), UISPEC S33, TESTSPEC 31 and their fragments.

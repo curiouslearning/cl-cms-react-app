@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { errorMessage, useApi, type Language, type UiText } from '@/shared/api'
 import { acceptFor, checkFile } from '@/shared/lib/media'
@@ -46,6 +46,15 @@ export function UiTextDialog({ language, row, onClose, onChanged }: UiTextDialog
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const english = row && !source ? row.english : null
+  const textField = useRef<HTMLTextAreaElement>(null)
+  // A new string's Key field goes once it is first saved (the dialog becomes its edit dialog): when it had focus
+  // (saved with Enter), focus moves to the text field rather than falling to the page (Git Issue 150).
+  const wasSaved = useRef(record !== null)
+  useEffect(() => {
+    if (wasSaved.current || record === null) return
+    wasSaved.current = true
+    if (!document.activeElement || document.activeElement === document.body) textField.current?.focus()
+  }, [record])
   const keep = english ? placeholdersOf(english.text) : []
 
   // Once a new string is saved the dialog stays open on it as its edit dialog (Git Issue 150).
@@ -139,6 +148,7 @@ export function UiTextDialog({ language, row, onClose, onChanged }: UiTextDialog
           <Field>
             <Label htmlFor={`${id}-text`}>{source ? 'English' : language.displayName}</Label>
             <Textarea
+              ref={textField}
               id={`${id}-text`}
               rows={2}
               value={text}

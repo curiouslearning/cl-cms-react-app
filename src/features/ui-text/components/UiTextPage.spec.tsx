@@ -87,6 +87,17 @@ describe('UiTextPage: English (Git Issue #43, piece 1)', () => {
     await waitFor(() => expect(bodyRows().map((row) => cells(row)[0])).toEqual(['common.cancel', 'parent.ofGoalMin', 'children.cancel', 'common.back']))
   })
 
+  it('puts focus on the text field when a new string saved with Enter from its Key field takes that field away (Git Issue 150, US7.3, review)', async () => {
+    const user = userEvent.setup()
+    await render()
+    await user.click(await screen.findByRole('button', { name: 'Add a string' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add an English string' })
+    await user.type(within(dialog).getByLabelText('English'), 'Back')
+    await user.type(within(dialog).getByLabelText('Key'), 'common.back{Enter}')
+    expect(await within(dialog).findByRole('button', { name: 'Upload recording' })).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByLabelText('English')).toHaveFocus())
+  })
+
   it('has no accessibility violations, with the list and the import preview', async () => {
     const user = userEvent.setup()
     const { container } = await render()
