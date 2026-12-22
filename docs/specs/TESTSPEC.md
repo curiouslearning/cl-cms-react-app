@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #124) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 · DEVSPEC v0.29 · UISPEC v0.23
+**Status:** v0.32 (Git Issue #119) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.20 · DEVSPEC v0.30 · UISPEC v0.24
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1332 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1350 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
-| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 322 |
+| API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 327 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 348 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 353 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **265** | **2649** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
+| **Total** | | **265** | **2678** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 170 |
 
 Checks outside Jest:
 
@@ -842,3 +842,8 @@ of these checks has a matching R-id.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.
 - 2026-12-21 — George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
 - 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game (Git Issue #119): sections 13, 14, 24 and 25 count the new tests of the schema notice and the schema proposal (20 added, none removed: http uploads 2, http schemas 3, mock schemas 3, upload rules 5, upload cards 2, schema builder 5; one fixture added), and R-23's row names them.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): sections 13, 14 and 25 count the tests of dismissing by upload and of a replaced proposal (4 added: `schemaErrors.spec.ts` 1, mock `schemas.spec.ts` 1, `SchemaBuilderPage.spec.tsx` 2).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts the app page's proposal note tests (2 added to `AppDetailPage.spec.tsx`).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts an axe check of the builder's proposal note and one of the app page's (2 added), and the focus after Dismiss.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 25 counts the mock's rule that an unlinked or re-linked app has no proposal (1 added to mock `schemas.spec.ts`; the seeded link changed no count).
