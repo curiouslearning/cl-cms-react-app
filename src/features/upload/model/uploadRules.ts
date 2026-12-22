@@ -46,7 +46,7 @@ export function slugProblem(kind: 'engine' | 'core', value: string): string | nu
   const slug = value.trim()
   if (CONTENT_SLUG.test(slug) && slug.length <= SLUG_MAX) return null
   const which = kind === 'engine' ? 'An engine' : 'A core'
-  return `${which} slug uses lowercase letters, digits and hyphens, starts with a letter or digit, and is at most ${String(SLUG_MAX)} characters.`
+  return `${which} slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most ${String(SLUG_MAX)} characters.`
 }
 
 export function engineUploadLabel(reserved: ReservedEngine): string {

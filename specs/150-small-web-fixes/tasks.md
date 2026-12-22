@@ -103,3 +103,10 @@ its own task and commit.
   once the string is saved, and it fell to the page. Once saved, focus moves to the string's text field when it has
   left the dialog; saved with the "Add" button, focus stays on that button. Test: `UiTextPage.spec.tsx` (Enter in the
   Key field, then focus on the text field). spec.md (US7.3, Decisions), UISPEC S33, TESTSPEC 31 and their fragments.
+
+- [X] T021 Fix T004's and T007's wording (review F8, NIT): the slug message didn't say "only", so it read as a
+  description rather than the reason for the refusal, and a contributor's "An editor imports the parent app's English
+  file first." had nothing for "first" to refer to. Now "An engine slug can have only lowercase letters, digits and
+  hyphens, must start with a letter or digit, and can be at most 64 characters." ("A core slug …") and "No English UI
+  text yet. Once an editor imports the parent app's English file, its strings can be translated here." spec.md
+  (US4.1, US7.2, Decisions), UISPEC S26 and S31.

@@ -313,10 +313,10 @@ describe('UiTextPage: contributors', () => {
     const { unmount } = await render('en', 'contributor', false)
     expect(await screen.findByText('No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Audit' }))
-    expect(await screen.findByText('No English UI text yet. An editor imports the parent app’s English file first.')).toBeInTheDocument()
+    expect(await screen.findByText('No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.')).toBeInTheDocument()
     unmount()
     await render('sw', 'contributor', false)
-    expect(await screen.findByText('No English UI text yet. An editor imports the parent app’s English file first.')).toBeInTheDocument()
+    expect(await screen.findByText('No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.')).toBeInTheDocument()
   })
 
   it('keeps the import route in the empty text for an editor, who has the Import button (Git Issue 150, US7)', async () => {

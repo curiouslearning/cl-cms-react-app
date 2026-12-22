@@ -559,7 +559,7 @@ access to UI text." Tabs named "UI text sections": "Strings" and "Audit".
 | Loading | "Loading…" |
 | Failed | "Couldn't load the UI text: <message>" with "Try again" |
 | No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings."; a contributor, who has no Import button, reads "No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings." (Git Issue #150) |
-| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. An editor imports the parent app’s English file first." |
+| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here." |
 | English | "<n> strings"; table "Key" (mono), "English", "Recording" ("Recorded" or "None"); editors' "Edit" per row |
 | Another language | "<x> of <n> strings translated"; filter "Show" with toggles "All (<n>)", "Missing (<n>)", "Draft (<n>)", "Out of date (<n>)", "Approved (<n>)"; table "Key", "English", "<Language>" (or "Not translated"), "State" (a chip with the word), "Recording"; editors' "Translate" or "Edit" per row |
 | Filter with nothing in it | "No <state> strings in <Language>." |
@@ -571,7 +571,7 @@ Texts are shown exactly, spaces at their ends kept, each marked with its languag
 | State | Visible |
 |---|---|
 | Loading / failed | "Loading…" / "Couldn't load the audit: <message>" with "Try again" |
-| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. An editor imports the parent app’s English file first." |
+| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here." |
 | No language to translate into | "No languages to translate into yet." |
 | Populated | "<n> English strings. A language’s file for the app uses its approved, up-to-date translations and the English for the rest."; table "Language" (name and code), "Missing", "Draft", "Out of date", "Approved". Counts above 0, except Approved, are buttons named "Show the <n> <state> strings in <Language>" that open that language's strings in that state |
 
@@ -993,9 +993,9 @@ forms"), five cards in order:
 | "Upload language pack (ZIP + app icon)" | "Initialized engine", "Language" (pickable languages only; "Languages are managed on the Languages page — add a language there before uploading content for it.", linking "Languages page"), "Reserved core slug (required for core-level engines)", notes, "App icon (PNG)"; "Upload language pack" |
 
 - Before asking, the slug is checked against the API's rule (trimmed: lowercase letters, digits and hyphens, a letter
-  or digit first, at most 64 characters); one that breaks it gets the error toast "An engine slug uses lowercase
-  letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters." ("A core slug …"), no
-  question and nothing sent (Git Issue #150).
+  or digit first, at most 64 characters); one that breaks it gets the error toast "An engine slug can have only
+  lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters." ("A
+  core slug …"), no question and nothing sent (Git Issue #150).
 - Reserve asks "Reserve engine slug "<slug>"?" or "Reserve core slug "<engine>/<slug>"?" with "This identity is
   permanent. It can never be renamed, deleted, or reused." and "Reserve". Toasts "Engine slug reserved", "Core slug
   reserved". A reserved slug is preselected in the matching upload card.

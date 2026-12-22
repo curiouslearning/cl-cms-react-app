@@ -83,11 +83,11 @@ describe('a new slug, checked against the API\'s ContentSlug rule before it is r
     ['an underscore', 'the_fox'],
     ['65 characters', 'a'.repeat(65)],
   ])('refuses a slug with %s, saying the rule in the form\'s words', (_case, slug) => {
-    expect(slugProblem('engine', slug)).toBe('An engine slug uses lowercase letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters.')
+    expect(slugProblem('engine', slug)).toBe('An engine slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
   })
 
   it('names a core slug as such', () => {
-    expect(slugProblem('core', 'The Fox')).toBe('A core slug uses lowercase letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters.')
+    expect(slugProblem('core', 'The Fox')).toBe('A core slug can have only lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters.')
   })
 })
 

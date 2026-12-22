@@ -37,7 +37,7 @@ describe('the empty texts by role (Git Issue 150, US7.2, review)', () => {
     expect(noUiText(true)).toBe('No UI text yet. Import the parent app’s English file (en.json) to add its strings.')
     expect(noUiText(false)).toBe('No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.')
     expect(noEnglishUiText(true)).toBe('No English UI text yet. Choose English and import the parent app’s English file first.')
-    expect(noEnglishUiText(false)).toBe('No English UI text yet. An editor imports the parent app’s English file first.')
+    expect(noEnglishUiText(false)).toBe('No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.')
   })
 })
 

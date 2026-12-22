@@ -15,7 +15,7 @@ export function noUiText(editable: boolean): string {
 export function noEnglishUiText(editable: boolean): string {
   return editable
     ? 'No English UI text yet. Choose English and import the parent app’s English file first.'
-    : 'No English UI text yet. An editor imports the parent app’s English file first.'
+    : 'No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here.'
 }
 
 /** One app key on the page: its English string and, in another language, its translation. */

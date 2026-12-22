@@ -97,8 +97,8 @@ message says what a slug may hold, no confirmation opens and nothing is sent.
 **Acceptance Scenarios**:
 
 1. **Given** a new engine slug that breaks the rule (`Bad Slug!`, `-fox`, 65 characters), **When** "Create engine
-   slug" is pressed, **Then** the error toast "An engine slug uses lowercase letters, digits and hyphens, starts with a
-   letter or digit, and is at most 64 characters." shows, no confirmation opens and nothing is sent.
+   slug" is pressed, **Then** the error toast "An engine slug can have only lowercase letters, digits and hyphens, must
+   start with a letter or digit, and can be at most 64 characters." shows, no confirmation opens and nothing is sent.
 2. **Given** a new core slug that breaks the rule, with an engine picked, **When** "Create core slug" is pressed,
    **Then** the same message with "A core slug …" shows, no confirmation opens and nothing is sent.
 3. **Given** a slug that keeps the rule (`word-garden`, `2nd-try`, 64 characters, or with spaces around it), **When**
@@ -137,8 +137,8 @@ message says what a slug may hold, no confirmation opens and nothing is sent.
    Languages page — add a language there before uploading content for it.", linking "Languages page" to `/languages`.
 2. **Given** a contributor (no Import button) and no English UI text, **When** UI text's Strings tab shows English,
    **Then** it reads "No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings.";
-   for another language, and on the Audit tab, "No English UI text yet. An editor imports the parent app’s English file
-   first." Editors keep today's wording, which tells them to import.
+   for another language, and on the Audit tab, "No English UI text yet. Once an editor imports the parent app’s English
+   file, its strings can be translated here." Editors keep today's wording, which tells them to import.
 3. **Given** an editor adds an English string, **When** it is saved and the dialog stays open on it, **Then** its
    title is "Edit the English string" and its key shows as text ("Key: <key>"), as when a string is edited. When it
    was saved with Enter from its Key field, which goes, focus moves to its text field.
