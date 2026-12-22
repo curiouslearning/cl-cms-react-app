@@ -18,9 +18,23 @@ export function sourceWords(source: ContentVersionSource): string {
   return SOURCES[source]
 }
 
-/** One pending draft: its revision, whose token wrote it, and that the app is not served it. */
+/**
+ * One pending draft: its revision, who wrote it, and that the app is not served it. A draft summary carries no source,
+ * and since Git Issue 55 a person's language version is a draft too, so the line names no AI client.
+ */
 export function draftLine(draft: Pick<DraftContentVersion, 'schemaVersion' | 'schemaRevision' | 'createdBy'>): string {
-  return `Draft for ${draft.schemaVersion} (revision ${String(draft.schemaRevision)}), written by an AI client with ${draft.createdBy}'s token. The app is not served it until an editor accepts it.`
+  return `Draft for ${draft.schemaVersion} (revision ${String(draft.schemaRevision)}), written by ${draft.createdBy}. The app is not served it until an editor accepts it.`
+}
+
+/** Where a draft came from (its version knows its source): generated from the library (Git Issue 55), else an AI client. */
+export function draftOrigin(v: Pick<ContentVersionSummary, 'source'>): string {
+  return v.source === 'generated' ? 'generated from the library' : 'written by an AI client'
+}
+
+/** A draft version's description in its dialog. */
+export function draftDescription(v: Pick<ContentVersionSummary, 'source' | 'draftStatus' | 'reviewedBy' | 'live' | 'served'>): string {
+  const state = versionStateWords(v)
+  return v.source === 'generated' ? `A draft generated from the library (${state}): never served to the app.` : `An AI client’s draft (${state}): never served to the app.`
 }
 
 /** A version's state in the history: a draft by its status, any other version by served, live or superseded. */

@@ -36,7 +36,7 @@ pass on the task's tree.
 
 - [X] T003 [US1] The words: `model/languageVersion.ts` (summary, groups, item lines, the 50 cap). Tests:
   `model/languageVersion.spec.ts`.
-- [ ] T004 [US2] Drafts that may be a person's: `sourceWords('generated')`, `draftLine` and the history and contents
+- [X] T004 [US2] Drafts that may be a person's: `sourceWords('generated')`, `draftLine` and the history and contents
   table words without "AI client" where the source is unknown. Tests: `model/drafts.spec.ts`,
   `versions/ContentVersionHistory.spec.tsx`, `components/ContentsTable.spec.tsx`.
 - [ ] T005 [US1] [US2] `versions/LanguageVersionPanel.tsx`: language and name, "Check", the result (live region,

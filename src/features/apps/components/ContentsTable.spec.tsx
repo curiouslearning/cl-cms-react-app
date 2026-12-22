@@ -142,7 +142,7 @@ describe('ContentsTable (spec 008, US4)', () => {
     await table()
     expect(row(STARTER_NAME).getByText('Draft waiting for review')).toBeInTheDocument()
     const proposed = row('Swahili – proposed by AI')
-    expect(proposed.getByText('Proposed by an AI client, waiting for review')).toBeInTheDocument()
+    expect(proposed.getByText('Proposed, waiting for review')).toBeInTheDocument()
     expect(proposed.getByRole('link', { name: 'Swahili – proposed by AI' })).toHaveAttribute('href', `/apps/${FTM}/contents/${APP_SEED_IDS.ftmProposed}?schemaRevision=1&draft=true`)
   })
 
@@ -150,7 +150,7 @@ describe('ContentsTable (spec 008, US4)', () => {
     render('user', undefined, `/apps/${PREVIEW}`)
     await table()
     const proposed = row('English – proposed by AI')
-    expect(proposed.getByText('Proposed by an AI client, waiting for review')).toBeInTheDocument()
+    expect(proposed.getByText('Proposed, waiting for review')).toBeInTheDocument()
     expect(proposed.queryByText('Draft waiting for review')).not.toBeInTheDocument()
     expect(proposed.getByRole('link', { name: 'English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
     expect(proposed.getByRole('link', { name: 'Edit English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
