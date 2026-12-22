@@ -36,6 +36,14 @@ export function packText(app: LanguageApp): string {
 }
 
 /**
+ * The pack versions an app's line says go live (AC2), only for an app that is on: one that is off or removed doesn't
+ * go live (Git Issue 150). Null when there is nothing to say.
+ */
+export function goesLiveText(app: LanguageApp): string | null {
+  return app.state === 'on' && app.packs.length > 0 ? packText(app) : null
+}
+
+/**
  * Whether Reset would change the app (D4): it is not on, or has an edited title. Since Git Issue 124 its place is not
  * a change: every game of the language manifest has one, and Reset keeps it.
  */

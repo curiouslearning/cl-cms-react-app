@@ -35,6 +35,12 @@ describe('AssetDetail (spec 016, US3)', () => {
     expect(panel().getByText('Select an item to see its details.')).toBeInTheDocument()
   })
 
+  it('keeps its hidden status line 1 px wide, so it never widens the page (Git Issue 150, US1)', () => {
+    open(null)
+    const status = getComputedStyle(panel().getByRole('status'))
+    expect([status.position, status.width, status.height]).toEqual(['absolute', '1px', '1px'])
+  })
+
   it('shows a word: type · key (key in mono), the text large, “gloss” · /pronunciation/, tags, audio and used by (scenario 1)', async () => {
     open(seedIds.word('cat'))
     expect(await panel().findByRole('heading', { level: 3, name: 'cat' })).toBeInTheDocument()

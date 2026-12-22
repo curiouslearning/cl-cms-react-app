@@ -424,7 +424,8 @@ export function defaultSeed(): MockDb {
         '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' }],
         '3': [
           { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' },
-          { langCode: 'en', appId: 'word-garden::en', title: 'Word Garden' },
+          // A book game's app id names its book, as the API's (Git Issue 148: the mock now publishes those ids).
+          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox' },
           { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
         ],
       },

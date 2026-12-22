@@ -93,6 +93,20 @@ describe('DialogContent: focus', () => {
     expect(title.textOverflow).toBe('ellipsis')
   })
 
+  it('draws a visually hidden description 1 px by 1 px (Git Issue 150, US1)', async () => {
+    render(
+      <Dialog open onOpenChange={() => undefined}>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Preview</DialogTitle>
+          <DialogDescription visuallyHidden>Game preview with its console output</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+    await screen.findByRole('dialog', { name: 'Preview' })
+    const hidden = getComputedStyle(screen.getByText('Game preview with its console output'))
+    expect([hidden.position, hidden.width, hidden.height]).toEqual(['absolute', '1px', '1px'])
+  })
+
   it('can refuse to close on a click outside it', async () => {
     const user = userEvent.setup()
     render(<Opener dismissOnBackdrop={false} />)

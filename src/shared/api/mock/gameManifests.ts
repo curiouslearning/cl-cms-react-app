@@ -12,7 +12,17 @@ import type {
   ManifestPart,
   ManifestProblem,
 } from '../types'
-import { findCore, findEngine, findLanguage, newUuid, type GameManifestEntryRecord, type GameManifestRecord, type ItemRecord, type MockDb } from './db'
+import {
+  byManifestListOrder,
+  findCore,
+  findEngine,
+  findLanguage,
+  newUuid,
+  type GameManifestEntryRecord,
+  type GameManifestRecord,
+  type ItemRecord,
+  type MockDb,
+} from './db'
 import type { MockRequirementLists } from './requirements'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -146,23 +156,48 @@ export function languageManifestGames(db: MockDb, langCode: string, now: string,
   return record ? record.entries.map((e, i) => entryView(db, record, e, i, lists)) : []
 }
 
-/** The manifests already made that pin `itemId` (what blocks deleting it, 409 `VERSION_IS_PINNED`). */
-export function manifestsPinning(db: MockDb, itemId: string): { id: string; name: string; langCode: string }[] {
-  return db.gameManifests
-    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
-    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
-}
-
 export function defaultTitleOf(db: MockDb, engine: string, book: string | null): string {
   return book === null ? (findEngine(db, engine)?.title ?? engine) : (findCore(db, engine, book)?.title ?? book)
 }
 
-function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
-  const problems: ManifestProblem[] = []
-  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+/** The version an entry pins for `kind`, when it still exists. */
+function pinnedItem(db: MockDb, entry: GameManifestEntryRecord, kind: ItemKind): ItemRecord | undefined {
+  const id = entry.pins[kind]
+  return id === null ? undefined : db.items.find((i) => i.id === id)
+}
+
+/** A game's problems, as the API lists them: a pin whose version is gone, then the runtime, the book pack and the icon. */
+function entryProblems(db: MockDb, entry: GameManifestEntryRecord): ManifestProblem[] {
+  const problems: ManifestProblem[] = partsOf(entry.book).flatMap((kind): ManifestProblem[] => {
     const pinId = entry.pins[kind]
-    const item = pinId === null ? undefined : db.items.find((i) => i.id === pinId)
-    if (pinId !== null && item === undefined) problems.push({ code: 'pinned-version-missing', kind, itemId: pinId })
+    return pinId !== null && pinnedItem(db, entry, kind) === undefined ? [{ code: 'pinned-version-missing', kind, itemId: pinId }] : []
+  })
+  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
+  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
+  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
+  const lang = pinnedItem(db, entry, 'lang')
+  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  return problems
+}
+
+/**
+ * Git Issue 148: the games of a manifest that ship (on, no problem), with their titles and the versions they pin, in
+ * the manifest's order: what the API's Publish sends for a language manifest since its Git Issue 121.
+ */
+export function shippingGames(db: MockDb, record: GameManifestRecord): { appId: string; title: string; itemIds: string[] }[] {
+  return record.entries
+    .filter((entry) => entry.enabled && entryProblems(db, entry).length === 0)
+    .map((entry) => ({
+      appId: `${entry.appKey}::${record.langCode}`,
+      title: entry.title ?? defaultTitleOf(db, entry.engine, entry.book),
+      itemIds: [entry.pins.engine, entry.pins.core, entry.pins.lang].filter((id): id is string => id !== null),
+    }))
+}
+
+function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEntryRecord, index: number, lists: MockRequirementLists): GameManifestEntry {
+  const problems = entryProblems(db, entry)
+  const parts: ManifestPart[] = partsOf(entry.book).map((kind) => {
+    const item = pinnedItem(db, entry, kind)
     const newest = newestOf(slotItems(db, kind, entry.engine, entry.book, record.langCode))
     return {
       kind,
@@ -171,15 +206,7 @@ function entryView(db: MockDb, record: GameManifestRecord, entry: GameManifestEn
       newerAvailable: item !== undefined && newest !== undefined && newest.version > item.version,
     }
   })
-  const pinned = (kind: ItemKind) => {
-    const id = entry.pins[kind]
-    return id === null ? undefined : db.items.find((i) => i.id === id)
-  }
-  if (findEngine(db, entry.engine) === undefined) problems.push({ code: 'missing-runtime', missing: 'engine-record' })
-  else if (entry.pins.engine === null) problems.push({ code: 'missing-runtime', missing: 'engine-pack' })
-  if (entry.book !== null && entry.pins.core === null) problems.push({ code: 'missing-book-pack', bookSlug: entry.book })
-  const lang = pinned('lang')
-  if (lang && !lang.hasIcon) problems.push({ code: 'missing-icon', pack: { id: lang.id, kind: lang.kind, version: lang.version } })
+  const lang = pinnedItem(db, entry, 'lang')
   const defaultTitle = defaultTitleOf(db, entry.engine, entry.book)
   const appId = `${entry.appKey}::${record.langCode}`
   const title = entry.title ?? defaultTitle
@@ -312,9 +339,8 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
     list: () =>
       rt.call('signed-in', () => {
         ensureLanguageManifests(rt.db, rt.nowIso())
-        const order = (m: GameManifestRecord) => (m.purpose === 'language' ? 0 : 1)
         return [...rt.db.gameManifests]
-          .sort((a, b) => (a.langCode < b.langCode ? -1 : a.langCode > b.langCode ? 1 : order(a) - order(b) || a.name.localeCompare(b.name, 'en')))
+          .sort(byManifestListOrder)
           .map((m) => view(rt.db, m, lists))
           .map(({ entries: _entries, available: _available, ...summary }) => summary)
       }),

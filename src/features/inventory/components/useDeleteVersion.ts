@@ -33,7 +33,7 @@ function pinnedMessage(name: string, details: unknown): string {
  * "Delete this version" (spec 023, US4): confirm, delete; when the live revision uses the version (409
  * `VERSION_IS_LIVE`), explain and offer "Delete anyway" (`force`), then say to publish again. A version a manifest pins (409 `VERSION_IS_PINNED`, Git Issue 123) can't be deleted at
  * all, `force` included: the toast names the manifests. Calls `onDeleted` with
- * the deleted version, so the page drops it in place and the newest-version mark moves (T013).
+ * the deleted version, so the page drops it in place (T013).
  */
 export function useDeleteVersion(onDeleted: (item: InventoryItem) => void) {
   const api = useApi()

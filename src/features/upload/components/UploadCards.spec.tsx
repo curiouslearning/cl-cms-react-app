@@ -61,7 +61,9 @@ describe('upload forms (US5)', () => {
     await userEvent.selectOptions(engine.getByLabelText('Orientation'), 'auto')
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText('Engine uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
+    // Git Issue 148: an upload changes no manifest; Publish ships the pinned versions.
+    expect(await screen.findByText("Engine uploaded (v1). Publish doesn't ship it until a manifest pins it: move the pin to it, or add the game, on Manifests.")).toBeInTheDocument()
+    expect(screen.queryByText(/goes live/)).not.toBeInTheDocument()
     expect(controls.db.engines.find((e) => e.slug === 'number-hop')).toMatchObject({ title: 'Number Hop', orientation: 'auto' })
     expect(controls.db.items.find((i) => i.engineSlug === 'number-hop')).toMatchObject({ kind: 'engine', status: 'development', version: 1 })
   })
@@ -73,7 +75,7 @@ describe('upload forms (US5)', () => {
     expect(engine.getByLabelText('Title (required on first upload)')).toBeDisabled()
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. /)).toBeInTheDocument()
     expect(controls.db.items.filter((i) => i.kind === 'engine' && i.engineSlug === 'feed-the-monster')).toHaveLength(3)
   })
 
@@ -97,7 +99,7 @@ describe('upload forms (US5)', () => {
     await userEvent.type(core.getByLabelText('Core title'), 'Moon Song')
     await userEvent.upload(core.getByLabelText('ZIP file'), zip())
     await userEvent.click(core.getByRole('button', { name: 'Upload core content' }))
-    expect(await screen.findByText('Core content uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
+    expect(await screen.findByText("Core content uploaded (v1). Publish doesn't ship it until a manifest pins it: move the pin to it, or add the game, on Manifests.")).toBeInTheDocument()
     expect(controls.db.cores.find((c) => c.slug === 'moon-song')?.title).toBe('Moon Song')
   })
 
@@ -108,13 +110,18 @@ describe('upload forms (US5)', () => {
     expect(lang.getByLabelText('Reserved core slug (required for core-level engines)')).toBeDisabled()
     await userEvent.upload(lang.getByLabelText('ZIP file'), zip())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(screen.getByText('Pick a language (add new ones in the Languages tab)')).toBeInTheDocument()
-    expect(lang.getByRole('link', { name: 'Languages tab' })).toHaveAttribute('href', '/languages')
+    // Git Issue 150: Languages is a page of the sidebar, not a tab.
+    expect(screen.getByText('Pick a language (add new ones on the Languages page)')).toBeInTheDocument()
+    expect(lang.getByRole('link', { name: 'Languages page' })).toHaveAttribute('href', '/languages')
+    expect(lang.getByText(/Languages are managed on the/)).toBeInTheDocument()
 
     await userEvent.selectOptions(lang.getByLabelText('Language'), 'zu')
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(await screen.findByText('Language pack uploaded (v1). It goes live on the next Publish.')).toBeInTheDocument()
+    // Git Issue 148: a pack waits for its language's manifest, whether the game is in it (move the pin) or not (add it).
+    expect(
+      await screen.findByText("Language pack uploaded (v1). Publish doesn't ship it until Zulu's manifest pins it: move the pin to it, or add the game, on Manifests."),
+    ).toBeInTheDocument()
     // AC3 (spec 019): the icon is sent with the pack; the mock's stored hasIcon alone would not prove it.
     expect(uploadLanguagePack).toHaveBeenCalledWith(expect.objectContaining({ langCode: 'zu', icon: expect.any(File) }))
     expect(controls.db.items.find((i) => i.langCode === 'zu')).toMatchObject({ engineSlug: 'feed-the-monster', hasIcon: true, status: 'development' })
@@ -176,8 +183,35 @@ describe('language pack upload: the app icon is required (spec 019)', () => {
     const lang = await fillLanguagePack()
     await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png(TWO_MB))
     await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
-    expect(await screen.findByText(/^Language pack uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Language pack uploaded \(v\d+\)\. /)).toBeInTheDocument()
     expect(uploadLanguagePack).toHaveBeenCalledTimes(1)
+  })
+
+  it("names the language from the languages list when the upload's answer has no name for it (Git Issue 148, review)", async () => {
+    const answer: InventoryItem = {
+      id: 'item-new',
+      kind: 'lang',
+      engineSlug: 'feed-the-monster',
+      engineTitle: 'Feed The Monster',
+      engineHasCoreLevel: false,
+      bookSlug: null,
+      bookTitle: null,
+      langCode: 'zu',
+      languageDisplayName: null,
+      version: 4,
+      size: 3000,
+      hasIcon: true,
+      versionNotes: '',
+      createdAt: '2026-12-22T00:00:00.000Z',
+      pinnedBy: [],
+    }
+    renderWithLangUpload(() => Promise.resolve(answer))
+    const lang = await fillLanguagePack()
+    await userEvent.upload(lang.getByLabelText('App icon (PNG)'), png())
+    await userEvent.click(lang.getByRole('button', { name: 'Upload language pack' }))
+    expect(
+      await screen.findByText("Language pack uploaded (v4). Publish doesn't ship it until Zulu's manifest pins it: move the pin to it, or add the game, on Manifests."),
+    ).toBeInTheDocument()
   })
 
   it("shows the server's message when it refuses the icon", async () => {
@@ -223,7 +257,7 @@ describe('upload forms: one upload at a time per card (T040)', () => {
     expect(button).toHaveAccessibleName('Upload engine')
     expect(engine.getByRole('status')).toHaveTextContent('Uploading…')
     act(() => finish())
-    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. /)).toBeInTheDocument()
     expect(button).not.toHaveAttribute('aria-disabled')
     expect(button.querySelector('[role="progressbar"]')).toBeNull()
     expect(engine.getByRole('status')).toHaveTextContent('')
@@ -272,7 +306,7 @@ describe("upload forms: the ZIP's requirements file (CLT-129)", () => {
     await userEvent.selectOptions(engine.getByLabelText('Reserved engine slug'), 'feed-the-monster')
     await userEvent.upload(engine.getByLabelText('ZIP file'), zip())
     await userEvent.click(engine.getByRole('button', { name: 'Upload engine' }))
-    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. It goes live on the next Publish\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Engine uploaded \(v\d+\)\. /)).toBeInTheDocument()
     expect(engine.queryByText(/asset-requirements.json/)).toBeNull()
   })
 })

@@ -609,6 +609,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Small fixes from the test of `develop`** ([spec](specs/150-small-web-fixes/spec.md), Git Issue #150):
+  - No page scrolls sideways at a 1,024 px window any more (Languages, Users, MCP & developer tools, UI text, Library
+    and a language's Apps tab did): text kept for screen readers only is 1 px, not as wide as the page, and stays
+    inside a table that scrolls sideways.
+  - A language's Apps tab says "Goes live" only on apps that are on, not on one that is off or removed.
+  - Content versions' "<n> lang" counts languages, not language-pack versions ("4 lang", not "5 lang").
+  - Upload content checks a new engine or core slug's format (lowercase letters, digits and hyphens, at most 64
+    characters) before asking whether to reserve it for good, and says what a slug may hold.
+  - UI text and Activity library have their icons in the sidebar.
+  - After a language is deleted, focus moves to the status filter (or to "Add language" after the last one) instead
+    of the page; Content versions' delete, notes and preview buttons name their game, so screen-reader users can tell
+    them apart.
+  - Wording: Upload content calls Languages a page; UI text tells a contributor with no strings that an editor imports
+    them; the Add string dialog becomes "Edit the English string" once saved; a confirmation without a description,
+    such as removing a recording, is read once.
+
+- **The web app says what the next Publish ships: the pinned versions** ([spec](specs/148-pinned-versions/spec.md),
+  Git Issue #148): since the API's Git Issue #121, Publish ships the versions each language manifest pins, but the
+  app still said a new upload goes live on the next Publish. After an upload the message now says Publish doesn't
+  ship the new version until a manifest pins it, and to move the pin to it, or add the game, on Manifests (a language
+  pack names its language's manifest). Content versions names the manifests that pin each version ("Pinned by
+  English, Swahili and 1 more", every name in the tooltip) instead of marking the newest "goes live on next Publish",
+  and the Activity library's versions table no longer marks the newest "Next Publish". Moving a pin was already on the
+  Manifests page (Git Issue #123). The mock API gives each content version the manifests that pin it and publishes the
+  language manifests' pins, as the API does.
+
 - **Review fixes for the work merged on 11 December** (Git Issues #44, #46, #47, #53, #76 and #77): the unsaved-edit
   guard asks again on a second Back while its question is open (checked in jsdom only, not yet in real browsers),
   Discard on a tab's first page goes to the home page without the browser's own prompt afterwards, Discard also leaves

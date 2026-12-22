@@ -3,6 +3,7 @@ import { createMockApi } from './createMockApi'
 import { defaultSeed } from './seed'
 
 const NOW = new Date('2026-11-25T12:00:00.000Z')
+const zip = () => new File([new Uint8Array(64)], 'pack.zip', { type: 'application/zip' })
 const running = { number: 9, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
 
 describe('mock revisions (spec 021)', () => {
@@ -22,7 +23,7 @@ describe('mock revisions (spec 021)', () => {
     await expect(api.revisions.live()).resolves.toEqual({ live: null, running: null })
   })
 
-  it('publishes the next revision with the counts of active languages and their production apps', async () => {
+  it("publishes the next revision with the counts of the active languages and the games their language manifests ship", async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user', now: () => NOW })
     const before = Math.max(...controls.db.revisions.list.map((r) => r.number))
     const revision = await api.revisions.publish()
@@ -99,12 +100,16 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     expect(preview.comparedTo).toEqual({ number: 3, rollbackOf: null })
     expect(preview.anythingToPublish).toBe(true)
     expect(preview.summary).toEqual({ languageCount: 3, appCount: 6 })
+    // Git Issue 148: the language manifests' games that ship. English's lists The Lost Kite and The Big Tree too;
+    // Swahili's ships only Feed The Monster, as revision 3 did (its Word Garden "The Fox" has no icon).
     expect(preview.changes.map((c) => [c.langCode, c.change])).toEqual([
       ['en', 'changed'],
       ['haitian-creole', 'added'],
-      ['sw', 'changed'],
     ])
-    expect(preview.changes[0]?.apps.map((a) => [a.appId, a.change])).toEqual([['story-reader::en', 'added']])
+    expect(preview.changes[0]?.apps.map((a) => [a.appId, a.change])).toEqual([
+      ['story-reader:lost-kite::en', 'added'],
+      ['word-garden:big-tree::en', 'added'],
+    ])
     expect(preview.problems).toEqual([])
   })
 
@@ -139,6 +144,34 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     const live = await api.revisions.live()
     const files = controls.db.revisions.files[String(live.live?.number)] ?? []
     expect(new Set(files.map((f) => f.langCode))).toEqual(new Set(['haitian-creole', 'sw']))
+  })
+
+  it('makes live the versions the language manifests pin, not the newest: a new upload once a pin moves to it (Git Issue 148)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const { item } = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
+    await api.revisions.publish()
+    expect(controls.db.revisions.liveItemIds).toContain('item-002')
+    expect(controls.db.revisions.liveItemIds).not.toContain(item.id)
+    await expect(api.content.deleteVersion(item.id)).resolves.toEqual({ kind: 'deleted' })
+    const { item: next } = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.pin(english.id, 'feed-the-monster', 'engine', next.id, english.version)
+    await api.revisions.publish()
+    // English ships the new version; Haitian Creole and Swahili still ship v2.
+    expect(controls.db.revisions.liveItemIds).toEqual(expect.arrayContaining([next.id, 'item-002']))
+  })
+
+  it('ships no game that is switched off or has a problem (Git Issue 148)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.changeEntry(english.id, 'feed-the-monster', { enabled: false }, english.version)
+    const revision = await api.revisions.publish()
+    const files = controls.db.revisions.files[String(revision.number)] ?? []
+    expect(files.filter((f) => f.langCode === 'en').map((f) => f.appId)).toEqual(['story-reader:lost-kite::en', 'word-garden:big-tree::en', 'word-garden:the-fox::en'])
+    // Swahili's Word Garden "The Fox" has no icon, a problem: only Feed The Monster ships.
+    expect(files.filter((f) => f.langCode === 'sw').map((f) => f.appId)).toEqual(['feed-the-monster::sw'])
   })
 
   it('compares with no revision before the first publish', async () => {

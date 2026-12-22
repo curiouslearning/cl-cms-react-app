@@ -2,21 +2,23 @@ import EditIcon from '@mui/icons-material/Edit'
 import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import type { InventoryItem } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 
+import { gameTitle } from '../model/buildTree'
+import { pinnedByBadge } from '../model/pinnedBy'
+
 export interface ItemLineProps {
   readonly item: InventoryItem
   readonly label: string
   /** Leading slot (the language-pack preview thumbnail). */
   readonly thumbnail?: ReactNode
-  /** Spec 023 (D1): the newest version of its slot, which the next Publish uses. */
-  readonly newest?: boolean
   /** Opens the version-notes editor; absent for read-only viewers. */
   readonly onEditNotes?: (item: InventoryItem) => void
   /** Spec 023 (US4): "Delete this version"; absent for read-only viewers. */
@@ -41,11 +43,35 @@ function NotesButton({ label, onClick, children }: { readonly label: string; rea
 }
 
 /**
- * One content item in the inventory tree: label, version, size, whether the next Publish uses it, and version notes.
- * Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
+ * Git Issue 148: the "Pinned by" badge. When its text leaves names out, every name is reachable as `LocalTime` makes
+ * its full time: the badge is focusable, a tooltip shows them on hover and on keyboard focus, and the full sentence is
+ * its description, once (a `hidden` element, so it isn't read again in the reading order).
  */
-export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, onDelete }: ItemLineProps) {
-  const notesLabel = `${label} v${item.version}`
+function PinnedBy({ badge }: { readonly badge: { readonly text: string; readonly title: string; readonly allNamed: boolean } }) {
+  const id = useId()
+  if (badge.allNamed) return <Badge title={badge.title}>{badge.text}</Badge>
+  return (
+    <>
+      <Tooltip title={badge.title} describeChild placement="top" arrow>
+        <Box component="span" tabIndex={0} aria-describedby={id} title={undefined} sx={{ display: 'inline-flex' }}>
+          <Badge>{badge.text}</Badge>
+        </Box>
+      </Tooltip>
+      <span id={id} hidden>
+        {badge.title}
+      </span>
+    </>
+  )
+}
+
+/**
+ * One content item in the inventory tree: label, version, size, the manifests that pin it (Git Issue 148), and version
+ * notes. Manifest v2 (spec 023) has no channel; spec 044 removed it from the client.
+ */
+export function ItemLine({ item, label, thumbnail, onEditNotes, onDelete }: ItemLineProps) {
+  // Names the version and its game: several games have an "Engine runtime v1" (Git Issue 150).
+  const notesLabel = `${label} v${item.version} of ${gameTitle(item)}`
+  const pinned = pinnedByBadge(item.pinnedBy)
   return (
     <Box component="li" sx={{ listStyle: 'none', borderTop: 1, borderColor: 'divider', py: 0.75, pl: 2, '&:first-of-type': { borderTop: 0 } }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, typography: 'body2' }}>
@@ -55,11 +81,7 @@ export function ItemLine({ item, label, thumbnail, newest = false, onEditNotes, 
         </Box>{' '}
         <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 1, color: 'text.secondary' }}>
           <span>v{item.version}</span> <span>{fmtBytes(item.size)}</span>{' '}
-          {newest ? (
-            <Badge variant="success" title="The next Publish uses this version">
-              goes live on next Publish
-            </Badge>
-          ) : null}
+          {pinned ? <PinnedBy badge={pinned} /> : null}
           {onDelete ? (
             <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>
               Delete this version
