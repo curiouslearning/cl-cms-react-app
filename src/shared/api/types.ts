@@ -506,9 +506,38 @@ export interface AssetUsedBy {
   readonly contents: readonly AssetUsedByContent[]
 }
 
+export const MEDIA_DRAFT_STATUSES = ['pending', 'superseded', 'discarded', 'accepted'] as const
+export type MediaDraftStatus = (typeof MEDIA_DRAFT_STATUSES)[number]
+export const MEDIA_DRAFT_ASSET_TYPES = ['grapheme', 'word', 'syllable', 'sentence'] as const
+export const MEDIA_DRAFT_FIELDS = ['image', 'audio'] as const
+
+/**
+ * Git Issue 83: a picture or recording an AI client (a token) sent, which the apps are not served until an editor signed
+ * in with a session accepts it. `fileUrl` is the signed-in route of its file, made absolute on the API's own origin.
+ */
+export interface MediaDraft {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: (typeof MEDIA_DRAFT_ASSET_TYPES)[number]
+  readonly field: (typeof MEDIA_DRAFT_FIELDS)[number]
+  /** The letter's sound that holds the recording; `null` otherwise. */
+  readonly soundId: string | null
+  readonly contentType: string
+  readonly bytes: number
+  readonly status: MediaDraftStatus
+  readonly createdAt: string
+  /** The token owner's email. */
+  readonly createdBy: string
+  readonly reviewedBy: string | null
+  readonly reviewedAt: string | null
+  readonly fileUrl: string
+}
+
 export interface LibraryAssetDetail extends LibraryAssetSummary {
   readonly detail: AssetDetailPart
   readonly usedBy: readonly AssetUsedBy[]
+  /** Git Issue 83: the pending media drafts, newest first (`[]` from an API without them). */
+  readonly mediaDrafts: readonly MediaDraft[]
 }
 
 export interface LibrarySummary {

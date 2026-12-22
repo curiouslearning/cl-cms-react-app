@@ -6,6 +6,8 @@ import { usage } from './schemaDto'
 import type { Transport } from './transport'
 
 const assetPath = (id: string) => `/api/library/assets/${encodeURIComponent(id)}`
+/** Git Issue 83: a media draft's review routes. */
+const draftPath = (id: string) => `/api/library/media-drafts/${encodeURIComponent(id)}`
 
 /** The query string of a list request: unset values are left out (contract §2). */
 function assetsQuery(q: LibraryQuery): Record<string, string> {
@@ -22,7 +24,7 @@ function assetsQuery(q: LibraryQuery): Record<string, string> {
 
 /** The language library (contract §2 and §3: `/api/library`). */
 export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
-  const { asset, detail } = libraryDecoders(baseUrl)
+  const { asset, detail, mediaDraft } = libraryDecoders(baseUrl)
   return {
     summary: (language) => transport.request('GET', '/api/library/summary', librarySummary, { query: { language } }),
     assets: (query) => transport.request('GET', '/api/library/assets', page(asset), { query: assetsQuery(query) }),
@@ -39,5 +41,7 @@ export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
           ...(paging.offset === undefined ? {} : { offset: String(paging.offset) }),
         },
       }),
+    acceptMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/accept`, mediaDraft),
+    discardMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/discard`, mediaDraft),
   }
 }

@@ -14,6 +14,7 @@ import type {
   LibrarySnapshot,
   LibrarySnapshotDetail,
   LibrarySummary,
+  MediaDraft,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -387,6 +388,13 @@ export interface LibraryApi {
   snapshot(id: string): Promise<LibrarySnapshotDetail>
   /** Newest first. */
   snapshots(language: string, page?: { readonly limit?: number; readonly offset?: number }): Promise<Page<LibrarySnapshot>>
+  /**
+   * Git Issue 83, editors signed in with a session: the pending media draft becomes the asset's served file; resolves to
+   * the draft, `accepted`. 404 for an unknown draft or a gone asset; 409 when it is not pending or its file is gone.
+   */
+  acceptMediaDraft(id: string): Promise<MediaDraft>
+  /** Git Issue 83: marks the pending media draft discarded; resolves to it. 409 when it is not pending. */
+  discardMediaDraft(id: string): Promise<MediaDraft>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

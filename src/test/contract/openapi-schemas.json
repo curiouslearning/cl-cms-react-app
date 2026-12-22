@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 833f421b",
+  "source": "cl-cms-express-api docs/openapi.yaml at f615a10d",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2459,7 +2459,8 @@
           "type": "object",
           "required": [
             "detail",
-            "usedBy"
+            "usedBy",
+            "mediaDrafts"
           ],
           "properties": {
             "detail": {
@@ -2471,10 +2472,111 @@
                 "$ref": "#/components/schemas/LibraryUsedByApp"
               },
               "description": "By app name, then content name; empty when unused."
+            },
+            "mediaDrafts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/MediaDraft"
+              },
+              "description": "Git Issue #83: the pending pictures and recordings a token wrote, newest first; empty when none."
             }
           }
         }
       ]
+    },
+    "MediaDraft": {
+      "type": "object",
+      "description": "Git Issue #83: a picture or recording written with a bearer token, never served until an editor signed in with a session accepts it. One pending draft per asset, field and (for a grapheme's recording) sound.",
+      "required": [
+        "id",
+        "assetId",
+        "assetType",
+        "field",
+        "soundId",
+        "contentType",
+        "bytes",
+        "status",
+        "createdAt",
+        "createdBy",
+        "reviewedBy",
+        "reviewedAt",
+        "fileUrl"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetType": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "word",
+            "syllable",
+            "sentence"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "image",
+            "audio"
+          ]
+        },
+        "soundId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The grapheme's sound that holds the recording; null otherwise."
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "superseded",
+            "discarded",
+            "accepted"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The token owner's email."
+        },
+        "reviewedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The signed-in route of the file (`/api/library/media-drafts/{id}/file`); never public."
+        }
+      }
     },
     "LibraryCounts": {
       "type": "object",

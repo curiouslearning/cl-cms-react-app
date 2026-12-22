@@ -111,6 +111,41 @@ describe('library decoders (contract §1, §2)', () => {
     expect(decode(detail, { ...summaryJson, usedBy, detail: { type: 'sentence' } }).usedBy).toEqual(usedBy)
   })
 
+  // Git Issue 83: a token's picture or recording waits as a draft; its file is served only to signed-in people.
+  const draftJson = {
+    id: 'd1',
+    assetId: fx.wordJson.id,
+    assetType: 'word',
+    field: 'audio',
+    soundId: null,
+    contentType: 'audio/mpeg',
+    bytes: 2048,
+    status: 'pending',
+    createdAt: fx.T,
+    createdBy: 'ai@curiouslearning.org',
+    reviewedBy: null,
+    reviewedAt: null,
+    fileUrl: '/api/library/media-drafts/d1/file',
+  }
+
+  it('reads pending media drafts, the file address made absolute on the API origin (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    const read = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'word', segments: [] }, mediaDrafts: [draftJson] })
+    expect(read.mediaDrafts).toEqual([{ ...draftJson, fileUrl: 'https://api.test/api/library/media-drafts/d1/file' }])
+  })
+
+  it('reads no media drafts from an older API, and drops a draft whose file is elsewhere (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    expect(decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' } }).mediaDrafts).toEqual([])
+    const elsewhere = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [{ ...draftJson, fileUrl: 'https://evil.test/x' }] })
+    expect(elsewhere.mediaDrafts).toEqual([])
+  })
+
+  it('refuses a media draft of an unknown field (Git Issue 83)', () => {
+    const { detail } = libraryDecoders('')
+    expect(() => decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [{ ...draftJson, field: 'video' }] })).toThrow('$.mediaDrafts[0].field')
+  })
+
   it.each([
     ['a detail of an unknown type', { type: 'paragraph' }, '$.detail.type'],
     ['a grapheme detail without sounds', { type: 'grapheme', notes: '', hasImage: false }, '$.detail.sounds'],

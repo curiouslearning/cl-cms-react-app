@@ -103,6 +103,31 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(asset.usedBy[0]?.contents[0]?.references).toEqual([{ path: '/a', type: 'word', id: ID }])
   })
 
+  it('accepts and discards a media draft with POST /api/library/media-drafts/{id}/accept|discard (Git Issue 83)', async () => {
+    const draft = {
+      id: 'd1',
+      assetId: ID,
+      assetType: 'word',
+      field: 'audio',
+      soundId: null,
+      contentType: 'audio/mpeg',
+      bytes: 10,
+      status: 'accepted',
+      createdAt: fx.T,
+      createdBy: 'ai@curiouslearning.org',
+      reviewedBy: 'ed@curiouslearning.org',
+      reviewedAt: fx.T,
+      fileUrl: '/api/library/media-drafts/d1/file',
+    }
+    const { fake, library } = setup({
+      'POST /api/library/media-drafts/d1/accept': { json: draft },
+      'POST /api/library/media-drafts/d2/discard': { json: { ...draft, id: 'd2', status: 'discarded' } },
+    })
+    expect((await library.acceptMediaDraft('d1')).status).toBe('accepted')
+    expect((await library.discardMediaDraft('d2')).status).toBe('discarded')
+    expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /api/library/media-drafts/d1/accept', 'POST /api/library/media-drafts/d2/discard'])
+  })
+
   it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {
     const used = { appId: 'a1', appName: 'FTM', contentId: 'c1', contentName: 'English', langCode: 'en', contentVersionId: 'v1', schemaRevision: 2, schemaVersion: '3.0.0', active: true, references: [{ path: '/a', type: 'syllable', id: 'x' }] }
     const { library } = setup({ [`GET /api/library/assets/${ID}/usages`]: { json: [used] } })

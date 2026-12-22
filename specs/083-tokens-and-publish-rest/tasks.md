@@ -21,7 +21,7 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 
 ## Phase 1: Client and mock
 
-- [ ] T001 Decode `mediaDrafts` and the `MediaDraft`; the accept and discard calls over HTTP and in the mock (one
+- [X] T001 Decode `mediaDrafts` and the `MediaDraft`; the accept and discard calls over HTTP and in the mock (one
   commit, as `LibraryApi` gains them): the mock's media drafts kept apart from the served files, accept (the draft's
   file served) and discard, editors only, 404 and 409 as the API, one seeded pending recording draft on "map"; the
   contract snapshot refreshed from the API branch. Tests: `http/libraryDto.spec.ts`, `http/library.spec.ts`,
