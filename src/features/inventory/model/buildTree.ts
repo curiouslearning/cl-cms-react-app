@@ -5,6 +5,8 @@ export interface CoreNode {
   readonly title: string
   readonly coreItems: readonly InventoryItem[]
   readonly langs: readonly InventoryItem[]
+  /** `"2 lang"`: the languages of its packs, each counted once (Git Issue 150). */
+  readonly countLabel: string
 }
 
 export interface EngineNode {
@@ -15,12 +17,17 @@ export interface EngineNode {
   readonly cores: readonly CoreNode[]
   /** Language packs directly under the engine (engines without a core level). */
   readonly langs: readonly InventoryItem[]
-  /** `"2 core"` for core-level engines, otherwise `"3 lang"`. */
+  /** `"2 core"` for core-level engines, otherwise `"3 lang"`: the languages of its packs, each counted once. */
   readonly countLabel: string
 }
 
 export function languageName(item: Pick<InventoryItem, 'languageDisplayName' | 'langCode'>): string {
   return item.languageDisplayName ?? item.langCode ?? '(lang)'
+}
+
+/** How many languages these packs are in: one per language, however many versions it has (Git Issue 150). */
+function languageCount(langs: readonly InventoryItem[]): number {
+  return new Set(langs.map((item) => item.langCode ?? languageName(item))).size
 }
 
 const byVersionDesc = (a: InventoryItem, b: InventoryItem) => b.version - a.version
@@ -75,7 +82,14 @@ export function buildTree(items: readonly InventoryItem[]): EngineNode[] {
   return [...engines.entries()]
     .map(([slug, e]): EngineNode => {
       const cores = [...e.cores.values()]
-        .map((c): CoreNode => ({ ...c, coreItems: [...c.coreItems].sort(byVersionDesc), langs: [...c.langs].sort(byLanguage) }))
+        .map(
+          (c): CoreNode => ({
+            ...c,
+            coreItems: [...c.coreItems].sort(byVersionDesc),
+            langs: [...c.langs].sort(byLanguage),
+            countLabel: `${String(languageCount(c.langs))} lang`,
+          }),
+        )
         .sort((a, b) => a.title.localeCompare(b.title))
       const langs = [...e.langs].sort(byLanguage)
       return {
@@ -85,7 +99,7 @@ export function buildTree(items: readonly InventoryItem[]): EngineNode[] {
         engineItems: [...e.engineItems].sort(byVersionDesc),
         cores,
         langs,
-        countLabel: e.hasCoreLevel ? `${cores.length} core` : `${langs.length} lang`,
+        countLabel: e.hasCoreLevel ? `${cores.length} core` : `${String(languageCount(langs))} lang`,
       }
     })
     .sort((a, b) => a.title.localeCompare(b.title))

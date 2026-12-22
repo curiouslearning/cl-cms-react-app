@@ -31,7 +31,7 @@ code; expectations of the old behaviour are changed in the same task.
   `AssetDetail.spec.tsx` (the status line is 1 px).
 - [X] T002 [US2] "Goes live" only on apps that are on (FR-002): `languages/model/appRows.ts` (`goesLiveText`),
   `LanguageAppRow.tsx`. Tests: `appRows.spec.ts` (on with packs; on but not published; off; removed; on without packs).
-- [ ] T003 [US3] "N lang" counts languages (FR-003): `inventory/model/buildTree.ts` (`languageCount`,
+- [X] T003 [US3] "N lang" counts languages (FR-003): `inventory/model/buildTree.ts` (`languageCount`,
   `CoreNode.countLabel`), `InventoryTree.tsx`. Tests: `buildTree.spec.ts` (Feed The Monster "4 lang"; a core with a
   language in two versions), `InventoryPage.spec.tsx` (the engine's line).
 - [ ] T004 [US4] The slug's format before the confirmation (FR-004): `upload/model/uploadRules.ts` (`slugProblem`),

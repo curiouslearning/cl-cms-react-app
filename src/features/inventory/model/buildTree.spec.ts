@@ -3,6 +3,25 @@ import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { buildTree, describeItem, languageName } from './buildTree'
 
+/** A language pack of Word Garden's book The Fox, as the API lists it. */
+const foxPack = (id: string, langCode: string, languageDisplayName: string, version: number): InventoryItem => ({
+  id,
+  kind: 'lang',
+  engineSlug: 'word-garden',
+  engineTitle: 'Word Garden',
+  engineHasCoreLevel: true,
+  bookSlug: 'the-fox',
+  bookTitle: 'The Fox',
+  langCode,
+  languageDisplayName,
+  version,
+  size: 1,
+  hasIcon: true,
+  versionNotes: '',
+  createdAt: '2026-12-22T00:00:00.000Z',
+  pinnedBy: [],
+})
+
 async function seedInventory(): Promise<InventoryItem[]> {
   const { api } = createMockApi({ signedInAs: 'user' })
   return api.content.inventory()
@@ -12,7 +31,7 @@ describe('buildTree', () => {
   it('groups engines by title with a count label', async () => {
     const tree = buildTree(await seedInventory())
     expect(tree.map((e) => `${e.title} · ${e.slug} · ${e.countLabel}`)).toEqual([
-      'Feed The Monster · feed-the-monster · 5 lang',
+      'Feed The Monster · feed-the-monster · 4 lang',
       'Sight Words · sight-words · 1 lang',
       'Story Reader · story-reader · 1 core',
       'Word Garden · word-garden · 2 core',
@@ -42,6 +61,14 @@ describe('buildTree', () => {
       'Hindi v1',
       'Swahili v1',
     ])
+  })
+
+  it('counts each language once, whatever its number of versions, for an engine and for a core (Git Issue 150, US3)', async () => {
+    const ftm = buildTree(await seedInventory()).find((e) => e.slug === 'feed-the-monster')
+    expect(ftm?.langs).toHaveLength(5)
+    expect(ftm?.countLabel).toBe('4 lang')
+    const [engine] = buildTree([foxPack('a', 'en', 'English', 1), foxPack('b', 'en', 'English', 2), foxPack('c', 'sw', 'Swahili', 1)])
+    expect(engine?.cores.map((c) => c.countLabel)).toEqual(['2 lang'])
   })
 
   it('returns an empty tree for an empty inventory', () => {

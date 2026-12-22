@@ -33,7 +33,7 @@ describe('InventoryPage (US3)', () => {
       .filter((g) => g.parentElement?.closest('details') === null)
       .map((g) => [...(g.querySelector('summary')?.querySelectorAll(':scope > span') ?? [])].map((el) => el.textContent).join(' '))
     expect(summaries).toEqual([
-      'Feed The Monster feed-the-monster · 5 lang',
+      'Feed The Monster feed-the-monster · 4 lang',
       'Sight Words sight-words · 1 lang',
       'Story Reader story-reader · 1 core',
       'Word Garden word-garden · 2 core',
