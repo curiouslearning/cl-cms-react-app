@@ -188,6 +188,8 @@ export const inventoryItem: Decoder<InventoryItem> = object({
   hasIcon: boolean,
   versionNotes: string,
   createdAt: string,
+  // Git Issue 148: absent when no manifest pins the version.
+  pinnedBy: withDefault(array(object({ id: string, name: string, langCode: string })), []),
 })
 
 /** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */

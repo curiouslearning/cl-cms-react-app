@@ -94,6 +94,15 @@ export const contentItemJson = {
   createdAt: T,
 }
 
+/** Git Issue 148: a version two manifests pin (`pinnedBy`, since the API's Git Issue 121); left out when none does. */
+export const pinnedContentItemJson = {
+  ...contentItemJson,
+  pinnedBy: [
+    { id: '7a2b3c40-0000-4000-8000-000000000001', name: 'Swahili', langCode: 'sw' },
+    { id: '7a2b3c40-0000-4000-8000-000000000002', name: 'Swahili study', langCode: 'sw' },
+  ],
+}
+
 export const reservedEngineJson = {
   slug: 'wordgarden',
   initialized: true,

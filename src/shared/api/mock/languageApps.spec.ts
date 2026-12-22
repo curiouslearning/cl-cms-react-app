@@ -14,7 +14,7 @@ describe('mock language apps (spec 024)', () => {
     expect(keys(list)).toEqual(['feed-the-monster', 'sight-words', 'word-garden:big-tree', 'word-garden:the-fox', 'story-reader:lost-kite'])
     const ftm = list.apps.find((a) => a.appKey === 'feed-the-monster')
     expect(ftm).toMatchObject({ state: 'on', isDefaultTitle: true, order: 1, hasIcon: true, problems: [], visible: true })
-    // The newest language pack (v2) goes live with the newest engine pack.
+    // English's manifest pins the newest language pack (v2) and engine pack (v2); Publish ships the pins (Git Issue 148).
     expect(ftm?.packs.map((p) => `${p.kind} v${String(p.version)}`)).toEqual(['engine v2', 'lang v2'])
   })
 

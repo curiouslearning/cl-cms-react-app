@@ -146,6 +146,13 @@ export interface Engine {
  */
 export type DeleteVersionResult = { readonly kind: 'deleted' } | { readonly kind: 'deleted-live'; readonly message: string }
 
+/** Git Issue 148: a manifest that pins a content version (the API's `ContentItem.pinnedBy`, since its Git Issue 121). */
+export interface PinningManifest {
+  readonly id: string
+  readonly name: string
+  readonly langCode: string
+}
+
 export interface InventoryItem {
   readonly id: string
   readonly kind: ItemKind
@@ -161,6 +168,11 @@ export interface InventoryItem {
   readonly hasIcon: boolean
   readonly versionNotes: string
   readonly createdAt: string
+  /**
+   * Git Issue 148: the manifests that pin this version, in the API's order; empty when none does (the API leaves the
+   * field out then, and on an upload's answer: a new version is never pinned).
+   */
+  readonly pinnedBy: readonly PinningManifest[]
 }
 
 export interface PreviewInfo {
@@ -1590,7 +1602,7 @@ export interface TierVersion {
   readonly createdAt: string
 }
 
-/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+/** A tier's version count and its newest version, or null when it has none (Publish ships the pinned versions, Git Issue 148). */
 export interface TierSummary {
   readonly count: number
   readonly newest: TierVersion | null

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #124) · **Last updated:** 2026-12-21
-**Trace targets:** PRD v0.20 · DEVSPEC v0.29 · UISPEC v0.23
+**Status:** v0.32 (Git Issue #148) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.21 · DEVSPEC v0.30 · UISPEC v0.24
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 123 | 1332 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 124 | 1333 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 99 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 67 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 322 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 323 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 348 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 353 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 126 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **265** | **2649** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 168 |
+| **Total** | | **266** | **2656** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 169 |
 
 Checks outside Jest:
 
@@ -218,6 +218,18 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on what the next Publish ships, the pinned versions (Git Issue #148, `specs/148-pinned-versions`), in the gate container, 2026-12-22.** `node:22-bookworm-slim` (Docker Engine under WSL 2), `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, on the branch's final head, all passing:
+
+| Measure | Result |
+|---|---|
+| Lint | 0 warnings, 0 errors |
+| Test suites | 266 passed, 266 total |
+| Tests | 6107 passed, 6107 total |
+| Coverage (floor 80%) | statements 94.48%, branches 87.19% to 87.21% (two runs of the same code differed by two branches in `src/features/apps/editor`, which this branch doesn't touch: `DocumentForm.tsx` lines 106 to 110 and `CollectionField.tsx` line 174 are covered or not by the tests' timing), functions 96.89%, lines 96.23%; `src/build/` 100%, 81.95%, 100%, 100% |
+| Initial JS | 138.58 kB gzip (budget 150 kB) |
+
+The branch adds 14 blocks (`http/dto.spec.ts` 1, mock `gameManifests.spec.ts` 3 and `revisions.spec.ts` 2, `InventoryPage.spec.tsx` 4, `UploadCards.spec.tsx` 1, the new `ItemLine.spec.tsx` 1 and `model/pinnedBy.spec.ts` 2) and removes 7 (`InventoryPage.spec.tsx` 2, `model/newestVersions.spec.ts` 5 with its module): 266 spec files and 2656 blocks by grep (`develop`: 265, 2649).
 
 **Gates on the spec documents' numbers and fast mode (Git Issues #137 and #143, `specs/143-spec-numbers-fast-flow`), in the gate container, 2026-12-18.** `node:22-bookworm-slim`, arm64, `git` installed (`env.README.md` section 5): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) at `6f74872` (T018), all passing:
 
@@ -449,7 +461,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 44 fixtures, among them `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 45 fixtures, among them `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -467,7 +479,7 @@ refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs -
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 9 | R-41, R-32, R-34, R-23, R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 20, 3 | R-41 (error envelope, network errors, 401, request ids) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 23, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04 |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
@@ -494,11 +506,11 @@ references, versions). They test the mock, not the API.
 | `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
 | `apps.spec.ts` (33, with the engine link rules), `schemas.spec.ts` (13), `contentVersions.spec.ts` (13), `seedApps.spec.ts` (3), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `curation.spec.ts` (13) | R-04 (tokens, with their expiry); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases) |
-| `revisions.spec.ts` (26) | R-32 to R-34, R-55 (Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
+| `revisions.spec.ts` (28) | R-32 to R-34, R-55 (Git Issue #148: Publish ships the language manifests' games that ship, with the versions they pin as the live ones; a new upload only once a pin moves to it; a game switched off or with a problem not shipped; the preview by the same rule. Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
-| `gameManifests.spec.ts` (22) | R-52, R-53, R-19, R-55 (one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
+| `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -580,16 +592,17 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/inventory/`) | Blocks | Checks |
 |---|---|---|
-| `components/InventoryPage.spec.tsx` | 29 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "goes live on next Publish", offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
+| `components/InventoryPage.spec.tsx` | 31 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete (nor appearing on the version left when the newest, unpinned, is deleted), every name of a badge that names three in a tooltip on hover and keyboard focus and as its description; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
+| `components/ItemLine.spec.tsx` | 1 | The "Pinned by" badge in the neutral grey tone, not green: a pin is not a promise that the version ships (Git Issue #148) (R-53) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
-| `model/buildTree.spec.ts`, `model/newestVersions.spec.ts` | 6, 5 | Tree building, newest version per slot |
+| `model/buildTree.spec.ts`, `model/pinnedBy.spec.ts` | 6, 2 | Tree building; the "Pinned by" badge's words and tooltip, one to five manifests (Git Issue #148; `newestVersions.spec.ts`, 5 blocks, removed with its module) |
 
 ### 22.1 Feature `activity-library` (R-21; R-17, R-19, R-26 to R-28 read only) [auto]
 
 | File (`src/features/activity-library/`) | Blocks | Checks |
 |---|---|---|
-| `components/ActivityLibraryPage.spec.tsx` | 39 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (newest marked) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, focus on the opened node's heading (a language with no versions, named by its code when the list doesn't have it, and a tier) with the history entry replaced, a failed language list with "Try again", a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
+| `components/ActivityLibraryPage.spec.tsx` | 39 | The tree with kinds, counts and "Not set up"; empty and failed loads with "Try again"; the pick in the address and `aria-current`; focus moves to the detail heading after a pick (scrolled to when stacked), not on the first load from the address, not to the previous node's heading while loading, and stays on the picked link when the details fail or name nothing; no data-changing control for any role; an engine's settings, versions (none marked "Next Publish", Git Issue #148) and list in force; a book's own list; a language tier's app, problems and library check with its failing-items toggle; no list, no check, a failed check, unknown nodes (404 or 400); a detail load failure with "Try again"; a language tier's link to its language assets (with the tier's game) for each role, none when the tier names nothing (Git Issue #75); the check path: "Check a language" on a game for each role and on a book, focus on the opened node's heading (a language with no versions, named by its code when the list doesn't have it, and a tier) with the history entry replaced, a failed language list with "Try again", a language with no versions checked per rule, a tier with no app checked, an unknown language, a failed check with "Try again", axe with the picker and the check (R-27, Git Issue #75); axe with nothing and with a tier picked (R-21, R-02, R-46) |
 | `model/activityLibrary.spec.ts` | 10 | Reading and writing the pick, tier labels, list wording, requirement-versions and language-assets links (with the game and book), the requirements check read as the library check, app problem, failed-check and status wording |
 
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
@@ -607,7 +620,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | File (`src/features/upload/`) | Blocks | Checks |
 |---|---|---|
 | `components/ReserveCards.spec.tsx` | 4 | Reserve engine and core slugs (R-16) |
-| `components/UploadCards.spec.tsx` | 18 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions (R-18, R-26) |
+| `components/UploadCards.spec.tsx` | 19 | Upload forms, required icon for language packs, one upload at a time, link to requirement versions, the success message that a new version waits for a manifest's pin, its language named from the languages list when the answer has no name (Git Issue #148) (R-18, R-26) |
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
 | `model/uploadRules.spec.ts` | 9 | Upload rules; requirements note after an engine or book upload (R-26) |
 
@@ -752,7 +765,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
 | R-50 | Not served (content copy is API only) |
 | R-52 | `ManifestsPage.spec.tsx` (the grouped list, creating a manifest), `ManifestPage.spec.tsx` (the header, renaming, describing and deleting), `model/manifestWords.spec.ts`, `model/manifestList.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `a11y.<role>.spec.tsx`, `App.spec.tsx` |
-| R-53 | `ManifestPage.spec.tsx` (pins, add and remove, on or off, retitle, reorder, the language library assets card), `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts`, `model/deliveredAssets.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted) |
+| R-53 | `ManifestPage.spec.tsx` (pins, add and remove, on or off, retitle, reorder, the language library assets card), `model/manifestWords.spec.ts`, `model/pinVersions.spec.ts`, `model/deliveredAssets.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `InventoryPage.spec.tsx` (a pinned version can't be deleted; the manifests that pin each version), `ItemLine.spec.tsx`, `inventory/model/pinnedBy.spec.ts`, `http/dto.spec.ts` (`pinnedBy`; Git Issue #148) |
 | R-55 | `ManifestPage.spec.tsx` (the chip, promote and move back, refusals, the QA lock), `ManifestsPage.spec.tsx` (the list's chips), `model/manifestStates.spec.ts` (§31.2), `http/gameManifests.spec.ts`, mock `gameManifests.spec.ts`, `languageApps.spec.ts` and `revisions.spec.ts`, `http/revisions.spec.ts`, `http/home.spec.ts`, `previewWords.spec.ts` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
@@ -842,3 +855,5 @@ of these checks has a matching R-id.
 - 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the rows and counts of the specs it changed (36 blocks added, none removed: `manifestStates.spec.ts` new, `ManifestPage.spec.tsx` 62, `ManifestsPage.spec.tsx` 12, `http/gameManifests.spec.ts` 18, mock `gameManifests.spec.ts` 22, `languageApps.spec.ts` 14, `revisions.spec.ts` 26, `http/revisions.spec.ts` 18, `http/home.spec.ts` 6), the R-55 coverage row, and the contract fixtures checked against the snapshot from the API's pull request #156.
 - 2026-12-21 — George Dzavashvili — The Apps tab as a view of the language manifest (Git Issue #124): the counts of http/languageApps.spec.ts (10), mock languageApps.spec.ts (15), appRows.spec.ts (10) and LanguageAppsTab.spec.tsx (55), and the R-30 coverage row; 9 blocks added, 3 removed (the mock's override-row cases).
 - 2026-12-21 — George Dzavashvili — The decoders of the Apps tab's manifest and of the Manifests page accept a manifest without a state, and the Apps tab lists its apps with no state word and no QA lock (Git Issue #124).
+- 2026-12-22 — Bernhard Cena — Sections 13, 14, 22, 22.1, 24 and 32 for the pins rule (Git Issue #148): 14 blocks added (`http/dto.spec.ts` 1, mock `gameManifests.spec.ts` 3 and `revisions.spec.ts` 2, `InventoryPage.spec.tsx` 4, `UploadCards.spec.tsx` 1, the new `inventory/components/ItemLine.spec.tsx` 1, `inventory/model/pinnedBy.spec.ts` 2), 7 removed (`InventoryPage.spec.tsx` 2, `model/newestVersions.spec.ts` 5), several rewritten (the upload message, the Activity library's versions, the mock's live versions), one contract fixture added (`pinnedContentItemJson`), and `http/dto.spec.ts`'s count corrected to the grep's 23.
+- 2026-12-22 — Bernhard Cena — Section 7 gives the branch's full run on its final head: 266 suites, 6107 tests, all passing (Git Issue #148).

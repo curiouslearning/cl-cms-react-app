@@ -305,14 +305,17 @@ describe('mock API: v2 editor actions (spec 023)', () => {
     await expect(createMockApi({ signedInAs: 'user' }).api.content.deleteVersion('nope')).rejects.toMatchObject({ status: 404 })
   })
 
-  it('makes the newest version of every slot live on publish', async () => {
+  it('makes the pinned versions live on publish; one the live revision ships stays live after its pin moves (Git Issue 148)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     await api.revisions.publish()
-    // Feed The Monster's engine v2 (item-002) replaces v1 (item-001) as the live runtime.
-    expect(controls.db.revisions.liveItemIds).toContain('item-002')
-    expect(controls.db.revisions.liveItemIds).not.toContain('item-001')
-    await expect(api.content.deleteVersion('item-001')).resolves.toEqual({ kind: 'deleted' })
-    await expect(api.content.deleteVersion('item-002')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
+    // English's manifest pins Feed The Monster's engine v2 (item-002) and English v2 (item-004), not English v1 (item-003).
+    expect(controls.db.revisions.liveItemIds).toEqual(expect.arrayContaining(['item-002', 'item-004']))
+    expect(controls.db.revisions.liveItemIds).not.toContain('item-003')
+    const english = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!english) throw new Error('no English manifest')
+    await api.gameManifests.pin(english.id, 'feed-the-monster', 'lang', 'item-003', english.version)
+    // English v2 is pinned by no manifest now, but revision 4 ships it until the next Publish.
+    await expect(api.content.deleteVersion('item-004')).rejects.toMatchObject({ code: 'VERSION_IS_LIVE', details: { liveRevision: 4 } })
   })
 })
 

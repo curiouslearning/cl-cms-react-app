@@ -92,7 +92,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists, now: string): HomeSu
     })
   }
 
-  const preview = previewOf(db)
+  const preview = previewOf(db, now)
   return {
     counts: {
       languages: {

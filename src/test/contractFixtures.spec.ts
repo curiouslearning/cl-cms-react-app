@@ -75,6 +75,7 @@ const SCHEMA_OF: Readonly<Record<string, string | { readonly notAFixture: string
   languageJson: 'Language',
   engineJson: 'Engine',
   contentItemJson: 'ContentItem',
+  pinnedContentItemJson: 'ContentItem',
   reservedEngineJson: 'ReservedEngine',
   coreSlugJson: 'CoreSlugReservation',
   tokenJson: 'McpToken',

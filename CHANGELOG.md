@@ -603,6 +603,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The web app says what the next Publish ships: the pinned versions** ([spec](specs/148-pinned-versions/spec.md),
+  Git Issue #148): since the API's Git Issue #121, Publish ships the versions each language manifest pins, but the
+  app still said a new upload goes live on the next Publish. After an upload the message now says Publish doesn't
+  ship the new version until a manifest pins it, and to move the pin to it, or add the game, on Manifests (a language
+  pack names its language's manifest). Content versions names the manifests that pin each version ("Pinned by
+  English, Swahili and 1 more", every name in the tooltip) instead of marking the newest "goes live on next Publish",
+  and the Activity library's versions table no longer marks the newest "Next Publish". Moving a pin was already on the
+  Manifests page (Git Issue #123). The mock API gives each content version the manifests that pin it and publishes the
+  language manifests' pins, as the API does.
+
 - **Review fixes for the work merged on 11 December** (Git Issues #44, #46, #47, #53, #76 and #77): the unsaved-edit
   guard asks again on a second Back while its question is open (checked in jsdom only, not yet in real browsers),
   Discard on a tab's first page goes to the home page without the browser's own prompt afterwards, Discard also leaves
