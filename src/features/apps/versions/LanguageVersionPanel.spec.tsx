@@ -1,0 +1,102 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { ApiError, type Language } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
+import { renderRoute } from '@/test/render'
+
+import { LanguageVersionPanel } from './LanguageVersionPanel'
+
+const APP = PREVIEW_SEED_IDS.app
+const CONTENT = PREVIEW_SEED_IDS.moved
+
+jest.setTimeout(30_000)
+
+/** The references preview's "English – ready for 3.0.0" at revision 2, which references letters and sounds. */
+async function render() {
+  const mock = createMockApi({ signedInAs: 'user' })
+  const content = await mock.api.appContents.get(APP, CONTENT, { schemaRevision: 2 })
+  const languages: Language[] = (await mock.api.languages.list()).filter((l) => l.status !== 'retired')
+  const onCreated = jest.fn()
+  const view = renderRoute(<LanguageVersionPanel appId={APP} content={content} languages={languages} onCreated={onCreated} />, { role: 'user', api: mock.api, controls: mock.controls })
+  await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
+  return { mock, onCreated, view }
+}
+
+const check = () => userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
+
+describe('LanguageVersionPanel: another language’s version, filled from its library (Git Issue 55)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('offers every pickable language but the document’s own, and the source’s name to start with', async () => {
+    await render()
+    const section = screen.getByRole('region', { name: 'Another language’s version' })
+    const options = within(within(section).getByLabelText('Target language')).getAllByRole('option').map((o) => o.textContent)
+    expect(options).toContain('Hindi (hi)')
+    expect(options).not.toContain('English (en)')
+    expect(within(section).getByLabelText('Name of the new version')).toHaveValue('English – ready for 3.0.0')
+  })
+
+  it('checks without storing and lists what the target library lacks, grouped by type, with the focus on the result', async () => {
+    const { mock, view } = await render()
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
+    await check()
+    const heading = await screen.findByRole('heading', { name: 'Result for Haitian Creole' })
+    await waitFor(() => expect(heading).toHaveFocus())
+    expect(call).toHaveBeenCalledWith(APP, CONTENT, { langCode: 'haitian-creole', name: 'English – ready for 3.0.0', schemaRevision: 2, dryRun: true })
+    expect(screen.getByText(/^\d+ of \d+ references found in Haitian Creole\.$/)).toBeInTheDocument()
+    expect(screen.getByText('Missing in Haitian Creole: add these to its library, then check again.')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: /^Graphemes \(\d+\)$/ })).toHaveTextContent(/^c \(at \//)
+    expect(screen.getByRole('list', { name: /^Sounds \(\d+\)$/ })).toHaveTextContent(/^c \//)
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(0)
+    expect(await axe(view.container)).toHaveNoViolations()
+  })
+
+  it('creates the draft when nothing is missing and hands it to the page', async () => {
+    const { mock, onCreated } = await render()
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await userEvent.clear(screen.getByLabelText('Name of the new version'))
+    await userEvent.type(screen.getByLabelText('Name of the new version'), 'Hindi – ready')
+    await check()
+    expect(await screen.findByText(/^(\d+) of \1 references found in Hindi\.$/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(call).toHaveBeenLastCalledWith(APP, CONTENT, { langCode: 'hi', name: 'Hindi – ready', schemaRevision: 2 })
+    expect(onCreated.mock.calls[0]?.[0]).toMatchObject({ name: 'Hindi – ready', langCode: 'hi', proposed: true, version: { source: 'generated', draftStatus: 'pending' } })
+  })
+
+  it('clears the result when the language or the name changes', async () => {
+    await render()
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    expect(await screen.findByRole('button', { name: 'Create draft' })).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Name of the new version'), '!')
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^Result for/ })).not.toBeInTheDocument()
+  })
+
+  it('asks for a language before checking', async () => {
+    const { mock } = await render()
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion')
+    await check()
+    expect(screen.getByText('Choose a language.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Target language')).toHaveAttribute('aria-invalid', 'true')
+    expect(call).not.toHaveBeenCalled()
+  })
+
+  it('says why a check was refused, with the problems of a 422', async () => {
+    const { mock } = await render()
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockRejectedValueOnce(
+      new ApiError('Content does not match the app schema 3.0.0 (1 problem)', 422, { code: 'CONTENT_INVALID', issues: [{ path: '/title', code: 'required', message: 'is required' }] }),
+    )
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    expect(await screen.findByText('Content does not match the app schema 3.0.0 (1 problem)')).toBeInTheDocument()
+    expect(screen.getByText(/is required/)).toBeInTheDocument()
+  })
+})

@@ -39,7 +39,7 @@ pass on the task's tree.
 - [X] T004 [US2] Drafts that may be a person's: `sourceWords('generated')`, `draftLine` and the history and contents
   table words without "AI client" where the source is unknown. Tests: `model/drafts.spec.ts`,
   `versions/ContentVersionHistory.spec.tsx`, `components/ContentsTable.spec.tsx`.
-- [ ] T005 [US1] [US2] `versions/LanguageVersionPanel.tsx`: language and name, "Check", the result (live region,
+- [X] T005 [US1] [US2] `versions/LanguageVersionPanel.tsx`: language and name, "Check", the result (live region,
   focus), "Create draft" when ready, refusals. Tests: `versions/LanguageVersionPanel.spec.tsx` (with axe).
 - [ ] T006 [US2] [US3] The content page composes the panel where it applies and opens the draft after a create.
   Tests: `components/ContentFormPage.spec.tsx`.
