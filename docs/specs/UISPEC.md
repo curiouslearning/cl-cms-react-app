@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.27 (Git Issue #120) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.22 (R-01 to R-51) · DEVSPEC v0.33 · TESTSPEC v0.35
+**Status:** v0.28 (Git Issue #83) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.23 (R-01 to R-51) · DEVSPEC v0.34 · TESTSPEC v0.36
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1626,3 +1626,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).
 - 2026-12-22 — George Dzavashvili — S14 marks a content with an AI client's pending draft and lists the documents an AI client proposed, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard (focus on the title afterwards, the app's page after a proposed document's discard), with drafts named in the version history and no "Create version from this" on a draft (Git Issue 120).
 - 2026-12-22 — George Dzavashvili — S19's refused draft review says plainly when a proposed document can't be accepted because another document of its language now has its name (discard it, no "Reload"), and "Reload" after a 409 shows a proposed document's newer draft rather than the app's page (Git Issue 120, second review).
+- 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): S10's asset panel adds the "Waiting for review" section, where every role sees an AI client's pending picture or recording in words with its file and editors accept or discard it; S26 shows the upload cards to editors and admins only, contributors keeping the slug cards with a note, and drops the locked engine settings; after an Accept or a Discard the panel's heading takes the focus; S26's note to a contributor says that an upload token still uploads through the API; S10's list marks an item with a draft waiting ("Draft waiting") and its filter bar has a "Drafts" select; each Accept and Discard is named for the draft and the item ("Accept the recording of map").

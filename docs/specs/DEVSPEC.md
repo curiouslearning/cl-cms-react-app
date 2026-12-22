@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.33 (Git Issue #120) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.22 (R-01…R-51) · UISPEC v0.27 · TESTSPEC v0.35
+**Status:** v0.34 (Git Issue #83) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.23 (R-01…R-51) · UISPEC v0.28 · TESTSPEC v0.36
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1349,3 +1349,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules describe drafts (Git Issue #120, R-56): the client's draft fields, `?draft=true`, accept and discard, the draft review on the content page (focus on the title after a review), the contents table's mark, no "Create version from this" on a draft, proposed documents (`proposed`, `proposed=true`, listed, marked and reviewed), the mock's drafts kept apart from its versions with one seeded proposed document, and what the web app on `develop` does with a draft.
 - 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules say a proposal never blocks a person (Git Issue #120, second review): accepting a proposed document whose name a content of its language has taken answers 409 `CONFLICT` and changes nothing, the page says why and asks to discard it, "Reload" after another 409 shows its newer draft, and an app's delete deletes its proposed documents.
 - 2026-12-22 — George Dzavashvili — The mock's rules say the sample data shows drafts (Git Issue #120, found in the browser): the seed holds a pending draft of Feed The Monster's "English – starter levels" and a proposed "Swahili – proposed by AI" in that app, as a token's writes are stored, and `seedWithoutFtmDrafts()` leaves them out for specs that are not about them.
+- 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): 13 adds media drafts (the detail's `mediaDrafts`, the review section, the accept and discard calls); 16 limits the upload cards to editors and admins and always sends an engine's settings; 27 adds the mock's media drafts with one seeded draft and its editor-only uploads; 16 says the API refuses only a contributor's session, tokens still uploading; 13 says the API serves a pending draft's file to every signed-in role, as the mock does; 13 adds `pendingMediaDrafts` to the list rows, the `mediaDrafts` list filter and its place in the URL, and the mock counts and filters the same way.
