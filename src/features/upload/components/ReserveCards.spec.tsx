@@ -33,24 +33,26 @@ describe('slug reservation (US5)', () => {
   })
 
   it('checks an engine slug\'s format before asking whether to reserve it, and sends nothing when it is wrong (Git Issue 150, US4)', async () => {
-    const { controls } = renderRoute(<UploadPage />, { path: '/upload', role: 'user' })
+    const { api } = renderRoute(<UploadPage />, { path: '/upload', role: 'user' })
+    const reserve = jest.spyOn(api.slugs, 'reserveEngine')
     const engine = await card('Create engine slug')
     await userEvent.type(engine.getByLabelText('New engine slug'), 'Bad Slug!')
     await userEvent.click(engine.getByRole('button', { name: 'Create engine slug' }))
     expect(await screen.findByText('An engine slug uses lowercase letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters.')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(controls.db.engineSlugs).not.toContain('Bad Slug!')
+    expect(reserve).not.toHaveBeenCalled()
   })
 
   it('checks a core slug\'s format before asking whether to reserve it (Git Issue 150, US4)', async () => {
-    const { controls } = renderRoute(<UploadPage />, { path: '/upload', role: 'user' })
+    const { api } = renderRoute(<UploadPage />, { path: '/upload', role: 'user' })
+    const reserve = jest.spyOn(api.slugs, 'reserveCore')
     const core = await card('Create core slug')
     await userEvent.selectOptions(core.getByLabelText('Initialized core-level engine'), 'word-garden')
     await userEvent.type(core.getByLabelText('New core slug'), 'The River')
     await userEvent.click(core.getByRole('button', { name: 'Create core slug' }))
     expect(await screen.findByText('A core slug uses lowercase letters, digits and hyphens, starts with a letter or digit, and is at most 64 characters.')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(controls.db.cores).not.toContainEqual(expect.objectContaining({ slug: 'The River' }))
+    expect(reserve).not.toHaveBeenCalled()
   })
 
   it('does nothing when the reservation is cancelled', async () => {

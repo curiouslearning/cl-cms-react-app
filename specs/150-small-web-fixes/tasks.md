@@ -86,3 +86,7 @@ its own task and commit.
 - [X] T016 Fix T006's tests (review F6, NIT): the spec's edge case "a delete that fails moves no focus" had no test,
   nor did a refused delete on Languages. `LanguagesPage.spec.tsx` refuses one: the API's message shows, the row stays
   and focus is back on its "Delete" button. TESTSPEC 18 and its fragment.
+
+- [X] T017 Fix T004's tests (review F7, NIT): "nothing is sent" was checked on the mock's data, which the mock keeps
+  free of a bad slug itself. `ReserveCards.spec.tsx` spies on `api.slugs.reserveEngine` and `reserveCore` and expects
+  no call.
