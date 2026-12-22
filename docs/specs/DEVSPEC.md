@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #119) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.21 (R-01…R-51) · UISPEC v0.26 · TESTSPEC v0.34
+**Status:** v0.33 (Git Issue #120) · **Last updated:** 2026-12-22
+**Trace targets:** PRD v0.22 (R-01…R-51) · UISPEC v0.27 · TESTSPEC v0.35
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1331,3 +1331,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 16's schema note links a proposal to the builder for admins only.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 20.2 reads the proposal on the app page for a read-only note and names `SCHEMA_PROPOSAL_REPLACED` among the codes read.
 - 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): section 27 says the mock seeds Feed The Monster linked to its engine and answers no proposal when the app's engine is not the proposal's, as the API does; section 20.1 notes the one linked seed.
+- 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules describe drafts (Git Issue #120, R-56): the client's draft fields, `?draft=true`, accept and discard, the draft review on the content page (focus on the title after a review), the contents table's mark, no "Create version from this" on a draft, proposed documents (`proposed`, `proposed=true`, listed, marked and reviewed), the mock's drafts kept apart from its versions with one seeded proposed document, and what the web app on `develop` does with a draft.
+- 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules say a proposal never blocks a person (Git Issue #120, second review): accepting a proposed document whose name a content of its language has taken answers 409 `CONFLICT` and changes nothing, the page says why and asks to discard it, "Reload" after another 409 shows its newer draft, and an app's delete deletes its proposed documents.
+- 2026-12-22 — George Dzavashvili — The mock's rules say the sample data shows drafts (Git Issue #120, found in the browser): the seed holds a pending draft of Feed The Monster's "English – starter levels" and a proposed "Swahili – proposed by AI" in that app, as a token's writes are stored, and `seedWithoutFtmDrafts()` leaves them out for specs that are not about them.
