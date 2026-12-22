@@ -71,4 +71,4 @@ T015: `b6d6e2dc`), through a scratch clone of the API.
 - [X] T017 UISPEC; fragment `55-uispec.md`.
 - [X] T018 DEVSPEC; fragment `55-devspec.md`.
 - [X] T019 TESTSPEC; fragment `55-testspec.md`.
-- [ ] T020 `CHANGELOG.md` and `test-plan.md`.
+- [X] T020 `CHANGELOG.md` and `test-plan.md`.

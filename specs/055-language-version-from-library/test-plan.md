@@ -67,12 +67,13 @@ Each rule is tested once, at the lowest layer that can prove it (TESTSPEC sectio
 - [X] Mock, user, "FTM references preview" → "English – ready for 3.0.0" at revision 2: Haitian Creole lists the letter c (18) and its sound (4) as missing, 61 of 83 found; Hindi finds 83 of 83, "Create draft" opens the draft with "Draft, not live" and the toast.
 - [X] 360 px: the section fits its card (its width equals its content's); the page's own width is unchanged by the section (measured with the section hidden).
 - [X] 1024 px: no sideways scroll (document width 1024).
+- [X] Review (in tests, the mock as above): "Pairings to check (61)" for Haitian Creole; a second Swahili "c" makes the letter and its sound need a choice, with no "Create draft"; a second create warns "This replaces the draft waiting for review, generated from another language’s version by <email>." and the created draft shows "Pairings in this draft".
 
 ## 6. Results
 
 ### Latest `npm run verify`
 
-Fast mode: no full local run. CI's `verify` on the pull request is the full run. Per-task gates are in each commit body; one whole-suite Jest run during T002 (270 suites, one failure fixed in that task).
+Fast mode: no full local run. CI's `verify` on the pull request is the full run. Per-task gates are in each commit body; one whole-suite Jest run during T002 (270 suites, one failure fixed in that task). The review's tasks (T012 to T016) ran the `apps`, `shared/api` and `test` folders with the five whole-tree specs (116 suites, about 4050 tests); two timing-sensitive tests failed once under load and passed alone (named in T012's and T013's bodies).
 
 ### Coverage (`npm run test:coverage`)
 
@@ -81,7 +82,8 @@ From CI's `verify` on the pull request.
 ## 7. Known Gaps & Risks
 
 - The design canvas was not reachable (organisation sign-in): the section's placement, title and words may change.
-- No picker for choices per missing item; no "create anyway" for a partial version.
+- No picker for choices per missing item or per reference that needs a choice; no "create anyway" for a partial version.
+- The pairings shown on the created draft come from the create's answer (navigation state): the draft opened later does not show them, as the API stores none.
 
 ## 8. Sign-off
 

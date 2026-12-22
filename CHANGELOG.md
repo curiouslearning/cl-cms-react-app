@@ -12,9 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
   document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be
-  added to the library; when nothing is missing, "Create draft" makes the other language's version as a draft and
-  opens it for review. Drafts are no longer all called an AI client's: the draft note names who wrote it, and a
-  language version is "generated from the library". Needs the API's part, which is released first.
+  added to the library, and every pairing it made ("cat → paka") so each can be checked; an item that several items of
+  the other language could match is listed as needing a choice and is never filled by itself. When nothing is missing,
+  "Create draft" makes the other language's version as a draft and opens it for review with its pairings, saying first
+  when it replaces a draft already waiting for review. A draft names truthfully who wrote it and how: with an AI
+  client's token, or generated from another language's version by a person. Needs the API's part, which is released
+  first.
 
 - **AI drafts of gameplay documents** ([spec](specs/120-ai-prefill-draft/spec.md), Git Issue #120, F9): when an AI
   client (an MCP tool or a token) changes a gameplay document, the change now waits as a draft that the app is not
