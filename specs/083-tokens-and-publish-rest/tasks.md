@@ -63,3 +63,6 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
   Tests: `AssetTable.spec.tsx` (with axe), `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`,
   `LibraryPage.keyboard.spec.tsx`, `libraryParams.spec.ts`, `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock
   `library.spec.ts`.
+- [X] T011 (browser check) Each Accept and Discard is named for the draft and the item ("Accept the recording of
+  map", "Discard the picture of c"; "Accepting …" while busy), the visible text staying short; UISPEC S10. Tests:
+  `AssetMediaDrafts.spec.tsx`.

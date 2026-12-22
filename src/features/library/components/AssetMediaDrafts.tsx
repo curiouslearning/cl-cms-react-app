@@ -43,6 +43,8 @@ function Draft({ draft, what, assetText, editable, onReviewed }: { readonly draf
   const [stale, setStale] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
+  // Two drafts on one item (a picture and a recording) get buttons told apart by name: "Accept the recording of map".
+  const named = `the ${what.charAt(0).toLowerCase()}${what.slice(1)} of ${assetText}`
 
   const run = async (kind: 'accepting' | 'discarding', action: () => Promise<void>) => {
     if (inFlight.current) return
@@ -100,10 +102,16 @@ function Draft({ draft, what, assetText, editable, onReviewed }: { readonly draf
       </Muted>
       {editable ? (
         <Row>
-          <Button size="sm" aria-disabled={busy !== null || undefined} onClick={busy ? undefined : () => void accept()}>
+          <Button size="sm" aria-label={busy === 'accepting' ? `Accepting ${named}…` : `Accept ${named}`} aria-disabled={busy !== null || undefined} onClick={busy ? undefined : () => void accept()}>
             {busy === 'accepting' ? 'Accepting…' : 'Accept'}
           </Button>
-          <Button variant="destructive" size="sm" aria-disabled={busy !== null || undefined} onClick={busy ? undefined : () => void discard()}>
+          <Button
+            variant="destructive"
+            size="sm"
+            aria-label={busy === 'discarding' ? `Discarding ${named}…` : `Discard ${named}`}
+            aria-disabled={busy !== null || undefined}
+            onClick={busy ? undefined : () => void discard()}
+          >
             {busy === 'discarding' ? 'Discarding…' : 'Discard'}
           </Button>
         </Row>

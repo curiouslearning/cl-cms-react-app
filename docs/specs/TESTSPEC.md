@@ -576,7 +576,7 @@ references, versions). They test the mock, not the API.
 | `components/LibraryPage.spec.tsx` | 49 | Header and tabs, filter bar, table (a row's "Draft waiting" and its filter, Git Issue #83), add or upload, edit, delete (R-10, R-13, R-57) |
 | `components/LibraryPage.keyboard.spec.tsx` | 5 | The library by keyboard alone (R-46) |
 | `components/AssetDetail.spec.tsx` | 19 | Detail panel, where used, its hidden status line 1 px (Git Issue #150) (R-12, R-13) |
-| `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 6, 1 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-57) |
+| `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 8, 1 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-57) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
 | `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 12, 4 | Recordings: attach, replace, remove, play (R-11) |
 | `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 9, 7 | Add and edit dialogs (R-10) |

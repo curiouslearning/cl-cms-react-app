@@ -506,7 +506,8 @@ audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toa
 **Waiting for review** (Git Issue #83, R-57, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
 accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
-"Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…") and
+"Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
+c", so two drafts' buttons differ) and
 "Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
 and cannot be accepted afterwards.", destructive "Discard draft"); toasts "Draft accepted: it is now the file the apps
 get" and "Draft discarded", then the panel reloads with focus on its heading (the item's text), as the section and
