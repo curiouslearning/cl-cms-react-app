@@ -548,7 +548,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/languages/`) | Blocks | Checks |
 |---|---|---|
-| `components/LanguagesPage.spec.tsx` | 23 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step; focus on the status filter after a delete, on "Add language" after the last (Git Issue #150) |
+| `components/LanguagesPage.spec.tsx` | 24 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step; focus on the status filter after a delete, on "Add language" after the last, none after a refused delete (Git Issue #150) |
 | `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |

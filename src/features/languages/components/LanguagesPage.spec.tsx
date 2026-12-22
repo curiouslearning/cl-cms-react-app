@@ -195,6 +195,19 @@ describe('LanguagesPage (US2)', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: 'Add language' })).toHaveFocus())
   })
 
+  it('keeps the row and its Delete button in focus when the API refuses a delete (Git Issue 150, US6, review)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.languages, 'remove').mockRejectedValueOnce(new ApiError('Cannot delete: this language has content'))
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    const button = row('zu').getByRole('button', { name: 'Delete zu' })
+    await userEvent.click(button)
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Cannot delete: this language has content')).toBeInTheDocument()
+    expect(screen.getByText('zu', { selector: 'code' })).toBeInTheDocument()
+    await waitFor(() => expect(button).toHaveFocus())
+  })
+
   it('keeps the language when the deletion is cancelled', async () => {
     render('user')
     await screen.findByRole('table')

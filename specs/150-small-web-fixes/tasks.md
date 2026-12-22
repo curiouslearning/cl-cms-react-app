@@ -82,3 +82,7 @@ its own task and commit.
 - [X] T015 Fix the spec folder (review F5, LOW): spec.md's FR-001 and plan.md put the shared hidden-text style in
   `layout.tsx` (`@/shared/ui/layout`) and had the confirmation use it. It is `VISUALLY_HIDDEN` in
   `src/shared/ui/visually-hidden.ts`, and since T007 the confirmation hides nothing.
+
+- [X] T016 Fix T006's tests (review F6, NIT): the spec's edge case "a delete that fails moves no focus" had no test,
+  nor did a refused delete on Languages. `LanguagesPage.spec.tsx` refuses one: the API's message shows, the row stays
+  and focus is back on its "Delete" button. TESTSPEC 18 and its fragment.
