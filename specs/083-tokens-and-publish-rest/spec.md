@@ -16,6 +16,12 @@ The product owner decided on 22 Dec 2026 (recorded word for word in the API's `s
 3. Activating a schema version needs a signed-in admin (the web app already activates with a session: no change).
 4. Rebuild requests from token edits: not built (Git Issue #45).
 
+After review, the product owner restated decision 1 (George, 22 Dec 2026), verbatim; it replaces decision 1's reading:
+"Keep upload tokens working: editors and admins can upload, and so can a token with the upload scope, as today.
+Contributors signed in to the web app can no longer upload. Game developers' existing upload tokens keep working."
+For the web app nothing changes but the note's words: the upload cards stay for editors and admins, a contributor
+signed in sees the slug cards and a note that says upload tokens still upload through the API (T008).
+
 ## User Scenarios & Testing
 
 ### User Story 1 - See an AI client's picture or recording and accept or discard it (P1)
@@ -34,8 +40,9 @@ recording of a sound), who sent it and when, the file to look at or play, and Ac
 
 ### User Story 2 - Only editors upload (P1)
 
-1. **Given** a contributor on "Upload content", **Then** they see the two slug cards and "Uploading a ZIP needs an
-   editor or an admin. Contributors reserve slugs here." but no upload card (they still reserve slugs: the page stays).
+1. **Given** a contributor on "Upload content", **Then** they see the two slug cards and "Signed in, only an
+   editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through
+   the API." but no upload card (they still reserve slugs: the page stays).
 2. **Given** the mock, **When** a contributor uploads, **Then** it answers 403, as the API does.
 
 ### Edge cases

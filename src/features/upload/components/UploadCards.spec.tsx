@@ -52,12 +52,12 @@ describe('upload forms (US5)', () => {
     expect(controls.db.items).toHaveLength(19)
   })
 
-  // Git Issue 83: uploading a ZIP needs an editor or an admin; contributors still reserve slugs here.
+  // Git Issue 83 (restated 22 Dec 2026): a contributor signed in no longer uploads; upload tokens still do, on the API.
   it('shows a contributor the slug cards only, and says who uploads', async () => {
     render('contributor')
     expect(await screen.findByRole('region', { name: 'Create engine slug' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Create core slug' })).toBeInTheDocument()
-    expect(screen.getByText('Uploading a ZIP needs an editor or an admin. Contributors reserve slugs here.')).toBeInTheDocument()
+    expect(screen.getByText('Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API.')).toBeInTheDocument()
     for (const name of ['Upload engine game ZIP', 'Upload core content ZIP', LANG_CARD]) expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
   })
 

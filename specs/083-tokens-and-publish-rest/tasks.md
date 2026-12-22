@@ -50,3 +50,7 @@ description: "Tasks for spec 083, tokens can't change app-facing content without
 - [X] T007 (E) After Accept or Discard, focus moves to the panel's heading (the section and its buttons are gone);
   UISPEC S10. The TESTSPEC per-file counts of `http/library.spec.ts`, `http/libraryDto.spec.ts` and mock
   `library.spec.ts` follow the tests this change added. Tests: `AssetMediaDrafts.spec.tsx`.
+- [X] T008 (A) Decision 1 restated (upload tokens keep uploading; a contributor signed in no longer uploads): the
+  contributor's note on "Upload content" says an upload token still uploads through the API; `spec.md` records the
+  decision verbatim; UISPEC S26 and 7.1, DEVSPEC 16 and the mock paragraph, PRD R-18, CHANGELOG and the fragments
+  follow. Tests: `UploadCards.spec.tsx`.

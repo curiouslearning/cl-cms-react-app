@@ -58,7 +58,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-14 | Library snapshots | `library` |
 | R-16 | Engine and core slug reservation | `upload` |
 | R-17 | Engine settings (orientation, cacheable) and cores | `inventory`; `activity-library` (read only) |
-| R-18 | Upload ZIP packs as versions and extract them to the content store (editors and admins; Git Issue #83) | `upload` |
+| R-18 | Upload ZIP packs as versions and extract them to the content store (editors and admins signed in, and any token on the API; a contributor signed in no longer, Git Issue #83) | `upload` |
 | R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory`; `activity-library` (read only) |
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
 | R-20 | Pack preview through a capability URL | `preview`, `inventory` |

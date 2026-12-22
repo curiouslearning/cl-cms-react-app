@@ -1000,7 +1000,7 @@ words a link to S34 at the game and book in the address (or S34 with nothing pic
 ### S26. Upload content (`src/features/upload/components/UploadPage.tsx`, `ReserveCards.tsx`, `UploadCards.tsx`)
 
 **Route:** `/upload`. **Who:** all roles; the upload cards for editors and admins only (Git Issue #83), contributors
-reserve slugs and see "Uploading a ZIP needs an editor or an admin. Contributors reserve slugs here." **Serves:** R-16,
+reserve slugs and see "Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API." **Serves:** R-16,
 R-18, R-17, R-26.
 
 h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
@@ -1393,7 +1393,8 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
   for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
 - Inside open pages, controls a role may not use are not rendered (not shown disabled), with these exceptions: the
-  language "Delete" is shown disabled when blocked; a contributor's engine settings in S26 are shown disabled.
+  language "Delete" is shown disabled when blocked. (A contributor's engine settings in S26 are no longer shown: the
+  upload cards are for editors and admins, Git Issue #83.)
 
 ### 7.2 Read-only for contributors
 

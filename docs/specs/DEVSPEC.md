@@ -722,7 +722,8 @@ library.
 ## 16. Upload (R-16, R-18, R-26)
 
 `src/features/upload`. `/upload`, all roles; the three upload cards for editors and admins only (Git Issue #83: the
-API answers 403 to a contributor and to every `upload` token), contributors seeing the reserve cards and a note.
+API answers 403 to a contributor's session; tokens, `upload` tokens included, still upload), contributors seeing the reserve
+cards and a note.
 
 - Loads `GET /api/engine-slugs`, `GET /api/core-slugs` and pickable languages.
 - **Reserve** an engine slug, or a core (book) slug for an initialized engine that has a core level (R-16). The slug
@@ -1081,7 +1082,7 @@ pending recording of the word "map" (which has no recording), so a person sees t
 lists the pending ones newest first; `library.acceptMediaDraft` (editors) points the word, syllable, sentence, letter
 picture or sound at the draft's file and marks it `accepted` with the reviewer and time, 404 when the draft or its
 asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Uploads are for editors (403 for a
-contributor), as on the API. The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
+contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
 answers null without one, or when the app's engine is not the proposal's (unlinked or re-linked), or for an unknown app (as the HTTP client reads the API's 404); `dismissProposal` is for

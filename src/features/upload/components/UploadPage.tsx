@@ -40,7 +40,7 @@ export function UploadPage() {
               result.reload()
             }}
           />
-          {/* Git Issue 83: uploading needs an editor or an admin, as the API answers; contributors reserve slugs. */}
+          {/* Git Issue 83 (restated 22 Dec 2026): the API refuses a contributor's session, not tokens; contributors reserve slugs. */}
           {canEdit(user.role) ? (
             <>
               <EngineUploadCard engines={result.data.engines} selected={engineUpload} onSelect={setEngineUpload} onUploaded={result.reload} />
@@ -49,7 +49,7 @@ export function UploadPage() {
             </>
           ) : (
             <Notice tone="info" role="note">
-              Uploading a ZIP needs an editor or an admin. Contributors reserve slugs here.
+              Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API.
             </Notice>
           )}
         </>
