@@ -78,6 +78,25 @@ export interface StoredFile {
   readonly type: string
 }
 
+/**
+ * Git Issue 83: a picture or recording a token sent, kept apart from the asset's own file until an editor accepts it.
+ * Only `status` and the review change.
+ */
+export interface MediaDraftRecord {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: 'grapheme' | 'word' | 'syllable' | 'sentence'
+  readonly field: 'image' | 'audio'
+  readonly soundId: string | null
+  readonly file: StoredFile
+  readonly bytes: number
+  status: 'pending' | 'superseded' | 'discarded' | 'accepted'
+  readonly createdAt: string
+  readonly createdBy: string
+  reviewedBy: string | null
+  reviewedAt: string | null
+}
+
 export interface GraphemeRecord {
   readonly id: string
   readonly languageCode: string
@@ -366,6 +385,8 @@ export interface MockDb {
   contentVersions: ContentVersionRecord[]
   /** Git Issue 120: the drafts, apart from the versions. */
   contentDrafts: ContentDraftRecord[]
+  /** Git Issue 83: an AI client's pictures and recordings, apart from the files the assets serve. */
+  mediaDrafts: MediaDraftRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */

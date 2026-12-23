@@ -116,6 +116,13 @@ describe('mock API: session', () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     await expect(api.content.updateNotes('item-002', 'x')).rejects.toMatchObject({ status: 403 })
   })
+
+  // Git Issue 83: only editors and admins upload, as the API answers.
+  it('refuses uploads from contributors (403), whatever the kind', async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    await expect(api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })).rejects.toMatchObject({ status: 403 })
+    await expect(api.uploads.uploadCore({ engineSlug: 'story-reader', bookSlug: 'lost-kite', bookTitle: '', file: zip(), versionNotes: '' })).rejects.toMatchObject({ status: 403 })
+  })
 })
 
 describe('mock API: languages', () => {
@@ -341,7 +348,7 @@ describe('mock API: slugs and uploads', () => {
   })
 
   it('initializes an engine on its first upload and requires its metadata', async () => {
-    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const { api } = createMockApi({ signedInAs: 'user' })
     await expect(api.uploads.uploadEngine({ engineSlug: 'number-hop', file: zip(), versionNotes: '', meta: null })).rejects.toThrow(
       'required on the first upload',
     )
@@ -357,16 +364,6 @@ describe('mock API: slugs and uploads', () => {
     // Nor a schema file (Git Issue 119).
     expect(schema).toEqual({ outcome: 'none' })
     expect((await api.slugs.engines()).find((e) => e.slug === 'number-hop')?.initialized).toBe(true)
-  })
-
-  it('stops contributors from changing an existing engine configuration', async () => {
-    const { api } = createMockApi({ signedInAs: 'contributor' })
-    const meta = { title: 'X', urlTemplate: 'u', hasCoreLevel: false, orientation: 'portrait' as const }
-    await expect(api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta })).rejects.toMatchObject({
-      status: 403,
-    })
-    const { item } = await api.uploads.uploadEngine({ engineSlug: 'feed-the-monster', file: zip(), versionNotes: '', meta: null })
-    expect(item.version).toBe(3)
   })
 
   it('uploads core content and language packs with the server rules', async () => {

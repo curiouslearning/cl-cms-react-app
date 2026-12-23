@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when it replaces a draft already waiting for review. A draft names truthfully who wrote it and how: with an AI
   client's token, or generated from another language's version by a person. Needs the API's part, which is released
   first.
+- **AI pictures and recordings wait for review** ([spec](specs/083-tokens-and-publish-rest/spec.md), Git Issue #83):
+  when an AI client (an MCP tool or a token) sends a letter picture or a recording of a sound, word, syllable or
+  sentence, it now waits as a draft that the apps are not served. The library's item panel shows it under "Waiting for
+  review", in words, with the file to look at or play and who sent it; an editor accepts it, which makes it the item's
+  file, or discards it after a confirmation. The sample data holds one, on the word "map". Signed in, only editors and
+  admins upload ZIPs now: contributors keep the slug cards on "Upload content", with a note, and upload tokens (game
+  developers' among them) still upload through the API. Needs the API's part, which is
+  released first.
 
 - **AI drafts of gameplay documents** ([spec](specs/120-ai-prefill-draft/spec.md), Git Issue #120, F9): when an AI
   client (an MCP tool or a token) changes a gameplay document, the change now waits as a draft that the app is not

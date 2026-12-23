@@ -72,12 +72,12 @@ describe('HTTP library (contract §2, §3)', () => {
     const page = await library.assets({ language: 'sw', type: 'word' })
     expect(page).toMatchObject({ total: 512, limit: 50, offset: 0 })
     expect(page.items[0]?.audioUrl).toBe(`https://api.test/api/words/${ID}/audio?v=${encodeURIComponent(fx.T)}`)
-    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
+    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
     await library.assets({ language: 'sw', type: 'word', q: '' })
     // The page size is always sent, so a server default that changes cannot change the page arithmetic (T028).
     expect(fake.calls.map((c) => c.query)).toEqual([
       { language: 'sw', type: 'word', limit: '50' },
-      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
+      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
       { language: 'sw', type: 'word', limit: '50' },
     ])
   })
@@ -101,6 +101,31 @@ describe('HTTP library (contract §2, §3)', () => {
     const asset = await library.asset(ID)
     expect(asset.detail).toEqual({ type: 'word', segments: [] })
     expect(asset.usedBy[0]?.contents[0]?.references).toEqual([{ path: '/a', type: 'word', id: ID }])
+  })
+
+  it('accepts and discards a media draft with POST /api/library/media-drafts/{id}/accept|discard (Git Issue 83)', async () => {
+    const draft = {
+      id: 'd1',
+      assetId: ID,
+      assetType: 'word',
+      field: 'audio',
+      soundId: null,
+      contentType: 'audio/mpeg',
+      bytes: 10,
+      status: 'accepted',
+      createdAt: fx.T,
+      createdBy: 'ai@curiouslearning.org',
+      reviewedBy: 'ed@curiouslearning.org',
+      reviewedAt: fx.T,
+      fileUrl: '/api/library/media-drafts/d1/file',
+    }
+    const { fake, library } = setup({
+      'POST /api/library/media-drafts/d1/accept': { json: draft },
+      'POST /api/library/media-drafts/d2/discard': { json: { ...draft, id: 'd2', status: 'discarded' } },
+    })
+    expect((await library.acceptMediaDraft('d1')).status).toBe('accepted')
+    expect((await library.discardMediaDraft('d2')).status).toBe('discarded')
+    expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /api/library/media-drafts/d1/accept', 'POST /api/library/media-drafts/d2/discard'])
   })
 
   it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {

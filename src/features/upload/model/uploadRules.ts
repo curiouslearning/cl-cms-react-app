@@ -22,12 +22,8 @@ export function engineFormFor(reserved: ReservedEngine | undefined): EngineFormV
   return { title: engine.title, urlTemplate: engine.urlTemplate, hasCoreLevel: engine.hasCoreLevel, orientation: engine.orientation }
 }
 
-/**
- * The engine metadata to send with an engine upload. Contributors may initialize a reservation, but an initialized
- * engine's metadata is protected: they send none (the server rejects it otherwise).
- */
-export function engineUploadMeta(reserved: ReservedEngine | undefined, canEdit: boolean, values: EngineFormValues): EngineMeta | null {
-  if (reserved?.initialized && !canEdit) return null
+/** The engine metadata to send with an engine upload, trimmed (Git Issue 83: only editors and admins upload). */
+export function engineUploadMeta(values: EngineFormValues): EngineMeta {
   return { ...values, title: values.title.trim(), urlTemplate: values.urlTemplate.trim() }
 }
 

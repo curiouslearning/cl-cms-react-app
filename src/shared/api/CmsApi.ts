@@ -14,6 +14,7 @@ import type {
   LibrarySnapshot,
   LibrarySnapshotDetail,
   LibrarySummary,
+  MediaDraft,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -358,6 +359,8 @@ export interface LibraryQuery {
   /** Words only: an exact tag. The language library page does not offer it (research R9). */
   readonly tag?: string
   readonly audio?: 'missing' | 'linked'
+  /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
+  readonly mediaDrafts?: 'pending' | 'none'
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */
@@ -389,6 +392,13 @@ export interface LibraryApi {
   snapshot(id: string): Promise<LibrarySnapshotDetail>
   /** Newest first. */
   snapshots(language: string, page?: { readonly limit?: number; readonly offset?: number }): Promise<Page<LibrarySnapshot>>
+  /**
+   * Git Issue 83, editors signed in with a session: the pending media draft becomes the asset's served file; resolves to
+   * the draft, `accepted`. 404 for an unknown draft or a gone asset; 409 when it is not pending or its file is gone.
+   */
+  acceptMediaDraft(id: string): Promise<MediaDraft>
+  /** Git Issue 83: marks the pending media draft discarded; resolves to it. 409 when it is not pending. */
+  discardMediaDraft(id: string): Promise<MediaDraft>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

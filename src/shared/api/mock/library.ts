@@ -9,15 +9,17 @@ import {
   type LibraryAssetSummary,
   type LibrarySnapshotDetail,
   type LibrarySummary,
+  type MediaDraft,
   type SnapshotItem,
   type SnapshotItemType,
   type SoundView,
   type Usage,
 } from '../types'
 import { assetKey } from './assetKeys'
-import type { MockDb, SoundRecord, StoredFile } from './db'
+import type { MediaDraftRecord, MockDb, SoundRecord, StoredFile } from './db'
 import { findLanguage } from './db'
 import { graphemeTargets, soundsOf } from './lexicon'
+import { ApiError } from '../errors'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 import { usagesOf, type Target } from './usages'
 
@@ -82,9 +84,11 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
 function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
-  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps'>, targets: readonly Target[]) => ({
+  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts'>, targets: readonly Target[]) => ({
     ...base,
     usedByApps: appsOf(usagesOf(db, targets)),
+    // Git Issue 83: as the API, counted from the drafts kept apart.
+    pendingMediaDrafts: db.mediaDrafts.filter((d) => d.assetId === base.id && d.status === 'pending').length,
   })
 
   if (want('grapheme')) {
@@ -276,9 +280,19 @@ function usedByOf(usages: readonly Usage[]): AssetUsedBy[] {
     .sort((a, b) => a.appName.localeCompare(b.appName))
 }
 
+/** Git Issue 83: a media draft as the API answers it; the mock's file address is its `data:` URL. */
+function toMediaDraft(record: MediaDraftRecord): MediaDraft {
+  const { file, ...rest } = record
+  return { ...rest, contentType: file.type, fileUrl: file.dataUrl }
+}
+
 function detailOf(db: MockDb, entry: Entry): LibraryAssetDetail {
   const { summary } = entry
-  const base = { ...summary, usedBy: usedByOf(usagesOf(db, entry.targets)) }
+  const mediaDrafts = db.mediaDrafts
+    .filter((d) => d.assetId === summary.id && d.status === 'pending')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(toMediaDraft)
+  const base = { ...summary, usedBy: usedByOf(usagesOf(db, entry.targets)), mediaDrafts }
   switch (summary.type) {
     case 'grapheme': {
       const record = db.graphemes.find((g) => g.id === summary.id)
@@ -327,6 +341,37 @@ function detailOf(db: MockDb, entry: Entry): LibraryAssetDetail {
   }
 }
 
+/** Git Issue 83: a pending draft, or 404 (unknown) and 409 (reviewed already), as the API answers. */
+function pendingMediaDraft(db: MockDb, id: string): MediaDraftRecord {
+  const draft = db.mediaDrafts.find((d) => d.id === id)
+  if (!draft) throw notFound('Media draft not found')
+  if (draft.status !== 'pending') throw new ApiError(`Media draft ${id} is not pending: only a pending draft can be accepted or discarded`, 409, { code: 'CONFLICT' })
+  return draft
+}
+
+/** Git Issue 83: points the asset (or its sound) at the draft's file; 404 when the asset is gone. */
+function serveDraft(rt: MockRuntime, draft: MediaDraftRecord): void {
+  const { db } = rt
+  const now = rt.nowIso()
+  const target =
+    draft.field === 'image'
+      ? db.graphemes.find((g) => g.id === draft.assetId)
+      : draft.soundId !== null
+        ? db.sounds.find((s) => s.id === draft.soundId && s.graphemeId === draft.assetId)
+        : (db.words.find((w) => w.id === draft.assetId) ?? db.syllables.find((x) => x.id === draft.assetId) ?? db.sentences.find((x) => x.id === draft.assetId))
+  if (!target) throw notFound('The asset of this media draft no longer exists')
+  if ('image' in target) target.image = draft.file
+  else target.audio = draft.file
+  target.updatedAt = now
+}
+
+function review(rt: MockRuntime, draft: MediaDraftRecord, status: 'accepted' | 'discarded'): MediaDraft {
+  draft.status = status
+  draft.reviewedBy = rt.actor() ?? 'unknown'
+  draft.reviewedAt = rt.nowIso()
+  return toMediaDraft(draft)
+}
+
 function requireCode(value: string | undefined, what: string): string {
   if (!value?.trim()) throw badRequest(`${what} is required`)
   return value
@@ -344,6 +389,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
   if (!(ASSET_TYPES as readonly string[]).includes(query.type)) throw badRequest('type is required and must be an asset type')
   if (query.q !== undefined && query.q.length > MAX_QUERY) throw badRequest(`q must be at most ${String(MAX_QUERY)} characters`)
   if (query.audio !== undefined && query.audio !== 'missing' && query.audio !== 'linked') throw badRequest('audio must be missing or linked')
+  if (query.mediaDrafts !== undefined && query.mediaDrafts !== 'pending' && query.mediaDrafts !== 'none') throw badRequest('mediaDrafts must be pending or none')
   if (query.sort !== undefined && query.sort !== 'text' && query.sort !== 'updatedAt') throw badRequest('sort must be text or updatedAt')
   const usedBy = query.usedBy
   if (usedBy !== undefined && usedBy !== 'any' && usedBy !== 'none' && !db.apps.some((a) => a.id === usedBy)) {
@@ -357,6 +403,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
     .filter((a) => (needle ? a.text.toLowerCase().includes(needle) : true))
     .filter((a) => (query.tag !== undefined && a.type === 'word' ? a.tags.includes(query.tag) : true))
     .filter((a) => (query.audio ? a.audioState === query.audio : true))
+    .filter((a) => (query.mediaDrafts ? (query.mediaDrafts === 'pending') === a.pendingMediaDrafts > 0 : true))
     .filter((a) => {
       if (usedBy === undefined || usedBy === 'any') return true
       if (usedBy === 'none') return a.usedByApps.length === 0
@@ -501,5 +548,13 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         const all = rt.db.snapshots.filter((s) => s.languageCode === code).reverse()
         return { items: all.slice(offset, offset + limit).map(withoutItems).map((s) => forReader(rt, s)), total: all.length, limit, offset }
       }),
+    // Git Issue 83: the mock's callers are all signed-in sessions, so the API's bearer refusal has no counterpart here.
+    acceptMediaDraft: (id) =>
+      rt.call('editor', () => {
+        const draft = pendingMediaDraft(rt.db, id)
+        serveDraft(rt, draft)
+        return review(rt, draft, 'accepted')
+      }),
+    discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
   }
 }

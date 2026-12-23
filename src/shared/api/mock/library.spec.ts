@@ -205,6 +205,61 @@ describe('mock library: asset detail and usages (contract §2)', () => {
   })
 })
 
+// Git Issue 83: an AI client's picture or recording waits as a draft, apart from the file the apps are served.
+describe('mock library: media drafts (Git Issue 83)', () => {
+  it('seeds one pending recording draft on the word "map", which is not its audio yet', async () => {
+    const { api } = editor()
+    const map = await api.library.asset(seedIds.word('map'))
+    expect(map.audioState).toBe('missing')
+    expect(map.mediaDrafts).toEqual([
+      expect.objectContaining({ id: seedIds.mediaDraft, assetId: seedIds.word('map'), assetType: 'word', field: 'audio', soundId: null, status: 'pending', reviewedBy: null }),
+    ])
+    expect(map.mediaDrafts[0]?.fileUrl).toMatch(/^data:audio\//)
+    expect((await api.library.asset(seedIds.word('cat'))).mediaDrafts).toEqual([])
+  })
+
+  it('counts the drafts waiting on each listed item and finds the items that have one', async () => {
+    const { api } = editor()
+    const words = await api.library.assets({ language: 'en', type: 'word' })
+    expect(words.items.map((w) => [w.text, w.pendingMediaDrafts])).toEqual([['cat', 0], ['dog', 0], ['map', 1]])
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'pending' })).items.map((w) => w.text)).toEqual(['map'])
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'none' })).items.map((w) => w.text)).toEqual(['cat', 'dog'])
+    expect((await api.library.asset(seedIds.word('map'))).pendingMediaDrafts).toBe(1)
+    await api.library.acceptMediaDraft(seedIds.mediaDraft)
+    expect((await api.library.assets({ language: 'en', type: 'word', mediaDrafts: 'pending' })).total).toBe(0)
+  })
+
+  it("accepts a draft: its file becomes the asset's recording and the draft is no longer pending", async () => {
+    const { api } = editor()
+    const accepted = await api.library.acceptMediaDraft(seedIds.mediaDraft)
+    expect(accepted).toMatchObject({ status: 'accepted', reviewedBy: expect.any(String), reviewedAt: '2026-11-06T10:00:00.000Z' })
+    const map = await api.library.asset(seedIds.word('map'))
+    expect(map.mediaDrafts).toEqual([])
+    expect(map.audioState).toBe('linked')
+    expect(map.audioUrl).toBe(accepted.fileUrl)
+  })
+
+  it('discards a draft and leaves the recording as it was; a reviewed or unknown draft answers 409 or 404', async () => {
+    const { api } = editor()
+    expect((await api.library.discardMediaDraft(seedIds.mediaDraft)).status).toBe('discarded')
+    const map = await api.library.asset(seedIds.word('map'))
+    expect(map.mediaDrafts).toEqual([])
+    expect(map.audioState).toBe('missing')
+    expect(await status(api.library.acceptMediaDraft(seedIds.mediaDraft))).toBe(409)
+    expect(await status(api.library.discardMediaDraft('nope'))).toBe(404)
+  })
+
+  // As the API (FR-006): any signed-in caller gets a pending draft's file; only accepting and discarding need an editor.
+  it("gives a contributor the draft with its file, and lets only editors review it (403 for a contributor)", async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const drafts = (await api.library.asset(seedIds.word('map'))).mediaDrafts
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0]?.fileUrl).toMatch(/^data:audio\//)
+    expect(await status(api.library.acceptMediaDraft(seedIds.mediaDraft))).toBe(403)
+    expect(await status(api.library.discardMediaDraft(seedIds.mediaDraft))).toBe(403)
+  })
+})
+
 describe('mock library: snapshots (contract §3)', () => {
   it('creates a snapshot with id <lang>-<date>.<n>, a digest, counts and sorted items; the summary then shows it', async () => {
     const { api } = editor()
