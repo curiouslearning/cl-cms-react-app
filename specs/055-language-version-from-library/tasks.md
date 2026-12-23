@@ -84,3 +84,9 @@ Each: its tests first and seen failing, then the code, one commit.
 - [X] T024 UISPEC; fragment `55-uispec.md`.
 - [X] T025 DEVSPEC; fragment `55-devspec.md`.
 - [X] T026 TESTSPEC and `test-plan.md`; fragment `55-testspec.md`.
+
+## Phase 6: Merge with develop (#83's web half)
+
+- [X] T027 Requirement ids: #83's web half cited R-57, which the API's PRD gives to #55; its references in the living
+  documents cite R-58 (the merged `specs/083-…` folder is not edited). The API's #83 branch claims R-57 too and needs
+  the same change when it merges the API's develop.

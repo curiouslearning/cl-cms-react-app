@@ -648,7 +648,7 @@ contents and users include only the fields being changed.
   filter), and `GET /api/library/assets` with `language`, `type`, filters, `limit` 50 and `offset`. The search box is
   debounced 300 ms. The selected asset's panel loads `GET /api/library/assets/:id` (detail with `usedBy` and
   `mediaDrafts`).
-- **Media drafts** (Git Issue #83, R-57; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
+- **Media drafts** (Git Issue #83, R-58; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
   (decoded in `http/libraryDto.ts`, `[]` from an API without them; a draft whose `fileUrl` is not on the API's own
   origin is dropped, as audio addresses are) show as the panel's "Waiting for review" section for every role. The file
   loads through its URL with the session (`<img>`, `<audio controls preload="none">`); the API serves it to any

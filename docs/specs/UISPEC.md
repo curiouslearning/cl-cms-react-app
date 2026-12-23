@@ -503,7 +503,7 @@ Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio",
 audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
-**Waiting for review** (Git Issue #83, R-57, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
+**Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
 accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
 "Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
