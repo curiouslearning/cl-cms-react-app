@@ -803,12 +803,14 @@ export interface DraftContentVersion {
   readonly schemaRevision: number
   readonly schemaVersion: string
   readonly createdAt: string
-  /** The email of the token's owner. */
+  /** The email of the person, or of the token's owner, who wrote it. */
   readonly createdBy: string
+  /** How it was written (Git Issue 55, review): `generated` from another language's version, else with a token; `null` from an older API. */
+  readonly source: ContentVersionSource | null
 }
 
-/** `accepted`: stored from a draft an editor accepted (Git Issue 120). */
-export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted'
+/** `accepted`: stored from a draft an editor accepted (Git Issue 120). `generated`: a draft filled from another language's document (Git Issue 55). */
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted' | 'generated'
 
 /** A draft's status (Git Issue 120): pending until accepted or discarded; superseded by a newer draft. */
 export const DRAFT_STATUSES = ['pending', 'accepted', 'discarded', 'superseded'] as const
@@ -865,6 +867,84 @@ export interface AppContent extends ContentSummary {
   readonly version: ContentVersionSummary | null
   readonly resolvedAt: string | null
   readonly outdatedReferences: readonly OutdatedReference[]
+}
+
+/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision and a dry run. */
+export interface LanguageVersionInput {
+  readonly langCode: string
+  /** Default: the source's name. The draft goes on the target language's document of that name, else a proposed one. */
+  readonly name?: string
+  /** The revision whose live version is copied; default the active one. */
+  readonly schemaRevision?: number
+  /** Store nothing, only answer what would be filled. */
+  readonly dryRun?: boolean
+}
+
+/** A reference the target library could not fill (Git Issue 55). */
+export interface MissingReference {
+  /** JSON pointer of the reference in the document. */
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  /** The source item's text (a sound: its letter and phoneme); `null` when the source library no longer has it. */
+  readonly label: string | null
+}
+
+/** A reference a language version filled (Git Issue 55), with both texts so a reviewer can check the pairing. */
+export interface MatchedReference {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly targetId: string
+  readonly label: string | null
+  /** The target item's text; `null` when the target library does not have it. */
+  readonly targetLabel: string | null
+  /** Filled by a choice rather than matched by key. */
+  readonly chosen: boolean
+}
+
+/** A reference only a choice can fill (Git Issue 55): its key has a collision suffix, or several target items share its slug. */
+export interface ChoiceNeeded {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly label: string
+  readonly candidates: readonly { readonly id: string; readonly label: string }[]
+}
+
+/** The target document's draft waiting for review, which creating replaces (Git Issue 55). */
+export interface PendingDraft {
+  readonly id: string
+  readonly createdBy: string
+  readonly createdAt: string
+  readonly source: ContentVersionSource
+}
+
+/** What a language version filled and what it could not (Git Issue 55); `content` is the stored draft, if any. */
+export interface LanguageVersionResult {
+  readonly sourceContentId: string
+  readonly sourceVersionId: string
+  readonly langCode: string
+  readonly name: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly references: number
+  readonly filled: number
+  /** The filled references, in document order. */
+  readonly matched: readonly MatchedReference[]
+  readonly missing: readonly MissingReference[]
+  readonly missingByType: Readonly<Record<ReferenceKind, number>>
+  /** The references that need a choice, in document order. */
+  readonly needsChoice: readonly ChoiceNeeded[]
+  /** Nothing is missing and nothing needs a choice. */
+  readonly ready: boolean
+  readonly dryRun: boolean
+  /** The target document's draft waiting for review for the revision, which creating replaces; `null` when none. */
+  readonly pendingDraft: PendingDraft | null
+  /** The draft the stored one replaced; `null` when nothing was stored or none was waiting. */
+  readonly supersededDraftId: string | null
+  /** The target document showing its new pending draft; `null` when nothing was stored. */
+  readonly content: AppContent | null
 }
 
 export interface ContentInput {

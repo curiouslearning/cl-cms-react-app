@@ -271,6 +271,38 @@ describe('contract DTO decoders', () => {
     expect(() => decode(dto.appContent, { ...fx.appContentJson, version: { ...fx.contentVersionSummaryJson, draftStatus: 'maybe' } })).toThrow('$.version.draftStatus')
   })
 
+  it('reads a language version: what is missing, and the stored draft with its generated source (Git Issue 55)', () => {
+    const missing = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(missing).toEqual(fx.languageVersionResultJson)
+    const created = decode(dto.languageVersionResult, fx.languageVersionCreatedJson)
+    expect(created.content).toMatchObject({ proposed: true, version: { source: 'generated', draftStatus: 'pending' } })
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missing: [{ ...fx.languageVersionResultJson.missing[0], type: 'phoneme' }] })).toThrow('$.missing[0].type')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
+  })
+
+  it('reads how each of a content’s drafts was written, an older API’s summary without one as unknown (Git Issue 55, review)', () => {
+    const { source: _source, ...older } = fx.draftContentVersionJson
+    const drafts = [fx.draftContentVersionJson, { ...fx.draftContentVersionJson, source: 'generated' }, older]
+    expect(decode(dto.appContent, { ...fx.appContentJson, drafts }).drafts.map((d) => d.source)).toEqual(['editor', 'generated', null])
+  })
+
+  it('reads the target’s draft waiting for review that a language version replaces, and the one it replaced (Git Issue 55, review)', () => {
+    expect(decode(dto.languageVersionResult, fx.languageVersionResultJson).pendingDraft).toEqual({ id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: fx.languageVersionResultJson.pendingDraft.createdAt, source: 'editor' })
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson)).toMatchObject({ pendingDraft: null, supersededDraftId: null })
+    expect(decode(dto.languageVersionResult, { ...fx.languageVersionCreatedJson, supersededDraftId: '6f1c2a3b-0000-4000-8000-000000000913' }).supersededDraftId).toBe('6f1c2a3b-0000-4000-8000-000000000913')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, pendingDraft: { ...fx.languageVersionResultJson.pendingDraft, createdBy: null } })).toThrow('$.pendingDraft.createdBy')
+  })
+
+  it('reads a language version’s pairings and the references that need a choice, with their candidates (Git Issue 55, review)', () => {
+    const result = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(result.matched).toEqual([{ path: '/Levels/0/Words/0', type: 'word', sourceId: fx.languageVersionResultJson.matched[0]?.sourceId, targetId: fx.languageVersionResultJson.matched[0]?.targetId, label: 'cat', targetLabel: 'paka', chosen: false }])
+    expect(result.needsChoice[0]?.candidates.map((c) => c.label)).toEqual(['popo', 'gongo'])
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson).matched.filter((m) => m.chosen)).toHaveLength(1)
+    const choice = fx.languageVersionResultJson.needsChoice[0]
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, needsChoice: [{ ...choice, candidates: [{ id: 1, label: 'x' }] }] })).toThrow('$.needsChoice[0].candidates[0].id')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, matched: [{ ...fx.languageVersionResultJson.matched[0], chosen: 'no' }] })).toThrow('$.matched[0].chosen')
+  })
+
   it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {
     expect(fx.appJson).not.toHaveProperty('schemaProblems')
     expect(decode(dto.app, fx.appJson)).toMatchObject({ schemaStatus: 'current', schemaProblems: [] })

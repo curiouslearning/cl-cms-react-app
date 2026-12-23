@@ -9,7 +9,7 @@ import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 
-import { sourceWords, versionStateWords } from '../model/drafts'
+import { draftDescription, draftOrigin, sourceWords, versionStateWords } from '../model/drafts'
 
 
 function versionName(v: Pick<ContentVersionSummary, 'schemaVersion' | 'schemaRevision'>): string {
@@ -43,7 +43,7 @@ function VersionDialog({
           <DialogTitle>Version for {versionName(summary)}</DialogTitle>
           <DialogDescription>
             {summary.draftStatus !== null
-              ? `An AI client’s draft (${versionStateWords(summary)}): never served to the app.`
+              ? draftDescription(summary)
               : summary.live
                 ? summary.served
                   ? 'Live and served: the app receives it.'
@@ -137,7 +137,7 @@ export function ContentVersionHistory({
                 const based = v.basedOnVersionId === null ? null : byId.get(v.basedOnVersionId)
                 return (
                   <li key={v.id}>
-                    {versionName(v)}, {v.draftStatus === null ? sourceWords(v.source) : 'written by an AI client'} by {v.createdBy} <LocalTime value={v.createdAt} />
+                    {versionName(v)}, {v.draftStatus === null ? sourceWords(v.source) : draftOrigin(v)} by {v.createdBy} <LocalTime value={v.createdAt} />
                     {based && v.source !== 'accepted' ? `, based on the version for ${versionName(based)}` : ''}
                     {` · ${versionStateWords(v)}`}{' '}
                     <Button variant="link" size="sm" onClick={() => setShown(v)} aria-label={`Open the version for ${versionName(v)} of ${v.createdAt}`}>

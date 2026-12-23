@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #83) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.23 (R-01 to R-51) · DEVSPEC v0.34 · TESTSPEC v0.36
+**Status:** v0.29 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** PRD v0.24 (R-01 to R-51) · DEVSPEC v0.35 · TESTSPEC v0.37
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -503,7 +503,7 @@ Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio",
 audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
-**Waiting for review** (Git Issue #83, R-57, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
+**Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
 accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
 "Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
@@ -714,7 +714,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 | Proposed schema | Read only, every role (Git Issue #119): a card with the note "Proposed schema", "A proposed schema from the latest engine upload is waiting for an admin: version <v>, from an upload of <engine> by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>."; admins also get "Open the proposal" (to S16, where it is opened and saved). No editing here; nothing shown without a proposal or when it can't be read |
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
-| Contents populated | Table "Name", "Language", "Schema version" (with flag badges, and "Draft waiting for review" on a content with an AI client's pending draft), "Updated", and a row per document an AI client proposed (badge "Proposed by an AI client, waiting for review", no other flags, the name linking to its draft), "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
+| Contents populated | Table "Name", "Language", "Schema version" (with flag badges, and "Draft waiting for review" on a content with an AI client's pending draft), "Updated", and a row per proposed document, which an AI client or a language version created (badge "Proposed by an AI client, waiting for review", or "Generated from another language’s version, waiting for review" for a language version, or "Proposed, waiting for review" when the API sends no source; no other flags, the name linking to its draft), "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
 | Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
 | Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
 | Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; the message stays while the engines reload and if that reload fails; any other refusal: the server's message in red |
@@ -842,7 +842,7 @@ revision: "Version not found" with "All versions".
 ### S19. Content form (`src/features/apps/components/ContentFormPage.tsx`, `src/features/apps/editor/*`, `src/features/apps/versions/*`)
 
 **Route:** `/apps/:id/contents/new` (editors), `/apps/:id/contents/:contentId` (all roles; read-only for
-contributors); `?schemaRevision=<n>&draft=true` shows that revision's pending draft. **Serves:** R-24, R-56.
+contributors); `?schemaRevision=<n>&draft=true` shows that revision's pending draft. **Serves:** R-24, R-56, R-57.
 
 h1 "Game library"; card "New content" or "Content "<name>"" with "Back to the app". Contributors see "Contributors
 have read-only access to contents." Fields "Name" and "Content language" (placeholder option "Choose a language";
@@ -864,13 +864,44 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | Reference field | One picker labelled by the field's title; groups "Graphemes", "Words", "Sounds", "Syllables", "Sentences" (those the field allows); help "Pick a <kinds> of the content’s language."; "Play <label>" for a chosen item with a recording; a stored item the language lacks: "Unknown <kind> <id>: the content’s language has no such item. Choose another." |
 | CMS items not ready | Reference pickers disabled. No language: the note "Choose the content language to pick the CMS’s items." Lists failed: the alert "Couldn't load the CMS's items: <message>." (plus " Fields with suggestions accept any text meanwhile." when the form has such fields) with "Retry". A language with none of the field's kinds: the open picker says "No options" |
 | Outdated references | A list "Outdated references" ("<Kind> <id> at <path>: <reason>.", the kind in words, Syllable and Sentence included) and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
-| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded, and drafts "draft, waiting for review", "draft, accepted by <email>", "draft, discarded by <email>" or "draft, replaced by a newer draft" (made "written by an AI client"; the accepted version "accepted from a draft"); opening one shows it read-only ("Live and served: the app receives it.", or for a draft "An AI client’s draft (<state>): never served to the app.") with "Close"; a draft has no "Create version from this" |
-| Pending drafts (on the live version) | A note "Draft waiting for review" (or "<n> drafts waiting for review"), one line per draft: "Draft for <v> (revision <n>), written by an AI client with <email>'s token. The app is not served it until an editor accepts it. Written <time>." with "View draft" |
+| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded, and drafts "draft, waiting for review", "draft, accepted by <email>", "draft, discarded by <email>" or "draft, replaced by a newer draft" (made "written by an AI client", or "generated from another language’s version" for a language version; the accepted version "accepted from a draft"); opening one shows it read-only ("Live and served: the app receives it.", or for a draft "An AI client’s draft (<state>): never served to the app." or "A draft generated from another language’s version (<state>): never served to the app.") with "Close"; a draft has no "Create version from this" |
+| Pending drafts (on the live version) | A note "Draft waiting for review" (or "<n> drafts waiting for review"), one line per draft: "Draft for <v> (revision <n>), <author>. The app is not served it until an editor accepts it. Written <time>." with "View draft"; <author> is "written by an AI client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>" when the API sends no source |
 | Draft shown | A region "Draft, not live": "Draft, not live: you are looking at a draft. Read only." and the draft's line; the form, name and language are read only, with no "Save" and no "Schema version shown". Editors get "Accept draft" ("Accepting…"; toast "Draft accepted: it is now the live version", then the revision's live version) and "Discard draft" ("Discarding…"; asks "Discard this draft?" with "The draft stays in the version history as discarded. The live version does not change." and destructive "Discard draft"; toast "Draft discarded"); contributors read "An editor accepts or discards drafts."; "Back to the live version" when the content has one. A document an AI client proposed opens on its draft; accepted, it is a content; discarded, the app's page opens. After an accept or a discard the content's title ("Content "<name>"") has the focus; Cancel on the confirmation returns it to "Discard draft". The banner and the draft lines wrap long emails and versions |
 | Draft review refused | 422: "The draft can’t be accepted: <message>" with the problems; 409: "This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it." with "Reload" (a content's live version; a proposed document's draft address again, showing its newer draft); 409 on a proposed document whose name another document of its language now has: "This proposed document can’t be accepted: another document in this language is now named “<name>”. Discard this proposal." with no "Reload"; else the server's message in red |
 
 Buttons: "Create content" or "Save" and, for editors on an existing content, "Delete" ("Saving…", "Deleting…").
 Toasts "Content "<name>" created", "Content saved", "Version for <v> saved".
+
+**Another language's version** (Git Issue #55, R-57; `versions/LanguageVersionPanel.tsx`): under the content's card,
+for editors on a content shown at a live version (not on a draft, a copy for another version, a proposed document or
+a new content), a section "Another language’s version": "Copies this version and fills its letters, sounds, words,
+syllables and sentences with the same items of another language’s library. Nothing is stored until you create the
+draft, and the app is not served the draft until an editor accepts it." Fields "Target language" (the pickable
+languages but the content's own; "Choose a language") and "Name of the new version" (the content's name to start
+with, the source language's name in it replaced by the chosen language's, "English – ready for 3.0.0" becoming
+"Hindi – ready for 3.0.0"; once typed in, a change of language keeps it); "Check the library" ("Checking…") checks the shown version's revision without storing anything ("Choose a
+language." without one). The result, in a polite live region whose heading "Result for <language>" takes the focus:
+"<filled> of <n> references found in <language>." (or "The document has no library references: nothing to look up in
+<language>."); when something is missing, "Missing in <language>: add these to its library, then check again." and,
+per type in the reference kinds' order, a heading "<Graphemes|Words|Sounds|Syllables|Sentences> (<n> items, <m>
+places)" over one row per distinct item, "<source text>, in <k> places" ("An item no longer in the library" when the
+source item is gone), its places (paths) behind it as a disclosure; at most 50 rows listed and "and <n> more". Every
+filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> places)", by type the same way: one
+row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
+choice filled it. A reference whose key has a collision suffix
+(`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
+choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
+<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
+nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+card "Pairings in this draft" ("The language version that made
+this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
+stored, so the draft opened later shows no such card. A change of language or name clears the result.
+Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
+or the API's message.
 
 - AC1. Given a saved content, when it opens, then the name, language, Form tab and JSON tab show its document.
 - AC2. Given an invalid document, when "Save" is pressed, then nothing is sent and the problems are listed and shown on
@@ -1498,6 +1529,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
 | `src/features/apps/model/drafts.ts` | S19 draft lines, version sources and version states (drafts included) |
+| `src/features/apps/model/languageVersion.ts` | S19 "Another language’s version": the result line, the missing groups and item lines |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
@@ -1627,3 +1659,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-22 — George Dzavashvili — S14 marks a content with an AI client's pending draft and lists the documents an AI client proposed, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard (focus on the title afterwards, the app's page after a proposed document's discard), with drafts named in the version history and no "Create version from this" on a draft (Git Issue 120).
 - 2026-12-22 — George Dzavashvili — S19's refused draft review says plainly when a proposed document can't be accepted because another document of its language now has its name (discard it, no "Reload"), and "Reload" after a 409 shows a proposed document's newer draft rather than the app's page (Git Issue 120, second review).
 - 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): S10's asset panel adds the "Waiting for review" section, where every role sees an AI client's pending picture or recording in words with its file and editors accept or discard it; S26 shows the upload cards to editors and admins only, contributors keeping the slug cards with a note, and drops the locked engine settings; after an Accept or a Discard the panel's heading takes the focus; S26's note to a contributor says that an upload token still uploads through the API; S10's list marks an item with a draft waiting ("Draft waiting") and its filter bar has a "Drafts" select; each Accept and Discard is named for the draft and the item ("Accept the recording of map").
+- 2026-12-23 — George Dzavashvili — S19 gains the section "Another language’s version" for editors on a live version (target language and name, "Check the library" with the found count and the missing items grouped by type, "Create draft" when nothing is missing, which opens the draft), and S14 and S19 name drafts without assuming an AI client where the source is unknown ("Proposed, waiting for review", "written by <email>") and a generated draft "generated from the library" (Git Issue #55).
+- 2026-12-23 — George Dzavashvili — The review of Git Issue #55: S19's "Another language’s version" lists every pairing under "Pairings to check", the references that need a choice (with their candidates, and no "Create draft"), the draft waiting for review that creating replaces, and the pairings on the created draft; a draft's author is named truthfully (with an AI client's token, generated from another language's version, or by email), and S14 marks a proposed document by how its draft was written.
+- 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: S19's lists show one row per distinct item or pairing with its places folded (counts of items and places per type, the cap on rows), the created draft opens with the focus on its title, and the new version's name starts with the target language's name in place of the source's.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

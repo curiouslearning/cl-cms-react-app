@@ -8,6 +8,7 @@ import {
   LANGUAGE_SCRIPTS,
   LANGUAGE_STATUSES,
   ORIENTATIONS,
+  REFERENCE_KINDS,
   ROLES,
   type AllowedUser,
   type UserStatus,
@@ -24,6 +25,7 @@ import {
   type ItemKind,
   type Language,
   type LanguageCounts,
+  type LanguageVersionResult,
   type LanguageWithCounts,
   type McpToken,
   type Phoneme,
@@ -56,7 +58,7 @@ import {
   type Decoder,
   withDefault,
 } from './decode'
-import { contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
+import { contentVersionSource, contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
 const TOKEN_PERMISSIONS: readonly TokenPermission[] = ['upload', 'edit']
@@ -395,4 +397,29 @@ export const appContent: Decoder<AppContent> = object({
   version: nullable(contentVersionSummary),
   resolvedAt: nullable(string),
   outdatedReferences: array(outdatedReference),
+})
+
+/** Git Issue 55: a language version's result, its missing references and the stored draft. */
+export const languageVersionResult: Decoder<LanguageVersionResult> = object({
+  sourceContentId: string,
+  sourceVersionId: string,
+  langCode: string,
+  name: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  references: integer,
+  filled: integer,
+  matched: array(
+    object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, targetId: string, label: nullable(string), targetLabel: nullable(string), chosen: boolean }),
+  ),
+  missing: array(object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, label: nullable(string) })),
+  missingByType: object({ grapheme: integer, word: integer, sound: integer, syllable: integer, sentence: integer }),
+  needsChoice: array(
+    object({ path: string, type: oneOf(REFERENCE_KINDS), sourceId: string, label: string, candidates: array(object({ id: string, label: string })) }),
+  ),
+  ready: boolean,
+  dryRun: boolean,
+  pendingDraft: nullable(object({ id: string, createdBy: string, createdAt: string, source: contentVersionSource })),
+  supersededDraftId: nullable(string),
+  content: nullable(appContent),
 })

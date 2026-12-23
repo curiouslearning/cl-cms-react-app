@@ -151,6 +151,7 @@ function draftViews(db: MockDb, appId: string, drafts: readonly ContentDraftReco
     schemaVersion: schemaVersionOf(db, appId, v.schemaRevision)?.schemaVersion ?? '',
     createdAt: v.createdAt,
     createdBy: v.createdBy,
+    source: v.source,
   }))
 }
 
@@ -312,7 +313,8 @@ export interface WriteRequest {
   readonly basedOnVersionId: string | null
 }
 
-function checkedResolution(rt: MockRuntime, request: WriteRequest) {
+/** Validates and resolves a document to write, or throws 422 `CONTENT_INVALID`. */
+export function checkedResolution(rt: MockRuntime, request: WriteRequest) {
   const checked = check(rt, request.target, request.data, request.langCode)
   if (!checked.ok) throw contentInvalid(checked.issues, request.target.schemaVersion)
   return checked.resolution
@@ -349,6 +351,42 @@ export function writeVersion(rt: MockRuntime, app: AppRecord, content: AppConten
   content.previousReleaseEdit = false
   syncMirror(rt.db, app, content)
   return version
+}
+
+/**
+ * Stores a pending draft of `contentId` (Git Issue 55: a language version), checked like a save (422 `CONTENT_INVALID`);
+ * it supersedes the content's pending draft for the same revision. `proposal` names a proposed document's app, name
+ * and language (no content record).
+ */
+export function writeDraft(
+  rt: MockRuntime,
+  contentId: string,
+  request: WriteRequest,
+  proposal?: { readonly appId: string; readonly name: string; readonly langCode: string },
+): ContentDraftRecord {
+  if (!isRecord(request.data)) throw new ApiError('data must be a JSON object', 400)
+  const { resolved, references } = checkedResolution(rt, request)
+  for (const d of rt.db.contentDrafts) {
+    if (d.contentId === contentId && d.schemaRevision === request.target.revision && d.status === 'pending') d.status = 'superseded'
+  }
+  const now = rt.nowIso()
+  const draft: ContentDraftRecord = {
+    id: newUuid(rt.db),
+    contentId,
+    schemaRevision: request.target.revision,
+    source: request.source,
+    basedOnVersionId: request.basedOnVersionId,
+    createdAt: now,
+    createdBy: rt.actor() ?? 'system',
+    data: structuredClone(request.data),
+    resolved,
+    resolvedAt: resolved === null ? null : now,
+    references,
+    status: 'pending',
+    ...proposal,
+  }
+  rt.db.contentDrafts.push(draft)
+  return draft
 }
 
 /** Keeps the stored document equal to the served version, else the newest live one (§8.3.4). */

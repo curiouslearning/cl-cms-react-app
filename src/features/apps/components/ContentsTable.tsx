@@ -24,6 +24,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { contentPath, draftPath, newContentPath } from '../model/appRules'
 import { contentFlags, launchBlocked } from '../model/contentFlags'
+import { proposedMark } from '../model/drafts'
 
 /**
  * The filter's options: the pickable languages, plus the filtered code when it is not among them (a retired language, or one
@@ -171,9 +172,9 @@ export function ContentsTable({ app }: { readonly app: App }) {
                           {flag.label}
                         </Badge>
                       ))}
-                      {/* Git Issue 120: an AI client's draft waits for an editor; the app is not served it. */}
+                      {/* Git Issue 120: a proposed document's draft waits for an editor (an AI client's, or a person's language version, Git Issue 55); the app is not served it. */}
                       {content.proposed ? (
-                        <Badge variant="warning">Proposed by an AI client, waiting for review</Badge>
+                        <Badge variant="warning">{proposedMark(content.drafts[0]?.source ?? null)}</Badge>
                       ) : content.drafts.length ? (
                         <Badge variant="warning">Draft waiting for review</Badge>
                       ) : null}

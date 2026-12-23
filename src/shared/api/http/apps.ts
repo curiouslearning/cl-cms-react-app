@@ -1,6 +1,6 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { array } from './decode'
-import { app, appContent, appSummary, contentSummary } from './dto'
+import { app, appContent, appSummary, contentSummary, languageVersionResult } from './dto'
 import { contentVersion, contentVersionSummary, preparedContentVersion } from './schemaDto'
 import type { Transport } from './transport'
 
@@ -87,5 +87,14 @@ export function httpAppContents(transport: Transport): AppContentsApi {
       transport.request('POST', `${contentPath(appId, contentId)}/versions/${encodeURIComponent(versionId)}/accept`, appContent),
     discardDraft: (appId, contentId, versionId) =>
       transport.request('POST', `${contentPath(appId, contentId)}/versions/${encodeURIComponent(versionId)}/discard`, contentVersionSummary),
+    createLanguageVersion: (appId, contentId, input) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/language-version`, languageVersionResult, {
+        body: {
+          langCode: input.langCode,
+          ...(input.name === undefined ? {} : { name: input.name }),
+          ...(input.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision }),
+          ...(input.dryRun === undefined ? {} : { dryRun: input.dryRun }),
+        },
+      }),
   }
 }

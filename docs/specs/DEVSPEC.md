@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.34 (Git Issue #83) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.23 (R-01…R-51) · UISPEC v0.28 · TESTSPEC v0.36
+**Status:** v0.35 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** PRD v0.24 (R-01…R-51) · UISPEC v0.29 · TESTSPEC v0.37
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -648,7 +648,7 @@ contents and users include only the fields being changed.
   filter), and `GET /api/library/assets` with `language`, `type`, filters, `limit` 50 and `offset`. The search box is
   debounced 300 ms. The selected asset's panel loads `GET /api/library/assets/:id` (detail with `usedBy` and
   `mediaDrafts`).
-- **Media drafts** (Git Issue #83, R-57; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
+- **Media drafts** (Git Issue #83, R-58; `AssetMediaDrafts.tsx`, `model/mediaDrafts.ts`): the detail's `mediaDrafts`
   (decoded in `http/libraryDto.ts`, `[]` from an API without them; a draft whose `fileUrl` is not on the API's own
   origin is dropped, as audio addresses are) show as the panel's "Waiting for review" section for every role. The file
   loads through its URL with the session (`<img>`, `<audio controls preload="none">`); the API serves it to any
@@ -861,7 +861,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -916,7 +916,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24, R-56)
+### 20.3 Contents (R-24, R-56, R-57)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -957,7 +957,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - **Proposed documents** (Git Issue #120): a document an AI client creates has only a draft and no content on the API
   (drafts live in their own table there, so an API rolled back to the previous release never sees one). The client
   decodes `proposed` (false from an older API) and `appContents.list(…, { proposed: true })` sends `proposed=true`;
-  the contents table asks for them, marks each "Proposed by an AI client, waiting for review" without a content's
+  the contents table asks for them, marks each by its draft's source (`proposedMark`: "Proposed by an AI client", "Generated from another language’s version", or "Proposed" with no source, then ", waiting for review"; a language version makes them too) without a content's
   flags and links to its draft (`?schemaRevision=<n>&draft=true`; the plain read is 404). Accepting its draft makes it
   a content with the same id; after a discard the app's page opens. A proposal never blocks a person: when a person's
   document has taken its name, accepting it answers 409 and the banner says so and asks to discard it (the page tells
@@ -965,6 +965,26 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   together with the API, API first: the
   web app on `develop` never lists or opens a proposed document, but its version history shows a pending draft as
   "superseded" with "Create version from this".
+- **Language versions** (R-57, Git Issue #55; `versions/LanguageVersionPanel.tsx`, `model/languageVersion.ts`):
+  `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun? })` posts to
+  `…/contents/:cid/language-version` with only the fields given and decodes `LanguageVersionResult` (`missing` items'
+  `type` one of the five reference kinds, `missingByType` with every kind, `matched` the pairings with both texts and
+  `chosen`, `needsChoice` with its candidates, `pendingDraft` (id, author, time, source) or null, `supersededDraftId`,
+  `content` an `AppContent` or null); the version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
+  an editor on a content shown at a live version (not a draft, a prepared copy, a proposed document or a new content)
+  picks a pickable language other than the content's and a name (`defaultVersionName`: the content's, the source
+  language's name in it replaced by the chosen language's, until the editor types one); "Check the library" sends a
+  dry run for the shown version's revision, and the result lists, one row per distinct item with its places folded
+  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows),
+  what is missing, every pairing (`Pairings`, folded) and the references that need a choice (the page has no picker,
+  so they block "Create draft") and, from `pendingDraft`, the draft creating
+  replaces; "Create draft", offered only when nothing is missing and nothing needs a choice, sends it without `dryRun`
+  and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
+  navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored) and
+  moves the focus to the content's title (`focusTitle`, as after a draft's review). A
+  draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
+  client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the
+  history says "generated from another language’s version" for a `generated` draft.
 - R-25 (public content reads) is served by the API; the app only builds launch addresses to it.
 
 ## 21. Publish, v2 (R-32, R-33, R-34)
@@ -1142,6 +1162,25 @@ token's writes would be stored, a pending draft and a proposed document in each 
 sample data's app) a draft of "English – starter levels" for its active revision and "Swahili – proposed by AI"; in
 the references preview "English – waiting for 3.0.0"'s draft and "English – proposed by AI". `seedWithoutFtmDrafts()`
 gives the seed without Feed The Monster's two, and tests add others to `controls.db`.
+A language version follows the API's Git Issue #55 rules (`mock/languageVersion.ts`): the source must be a content
+(a proposed document is 404) of a versioned app, the target language must exist and differ (400); the source's live
+version for the revision (default active; none: 409 `CONTENT_VERSION_MISSING`) is copied and each reference
+(`collectReferences`) is filled with the target language's item of the same type whose library key (`assetKey`) has
+the same slug, a sound with the target sound of the same-key letter and same-key phoneme (a phoneme's key comes from
+its label; the letter and the phoneme both of the source language, and of the target one), as the API's review rules:
+a key with a collision suffix (`-2`, `-3`, …) on either side, or a slug several target items share, is not matched
+but listed in `needsChoice` with its candidates, and a deleted item is gone, so it never matches. Every filled
+reference is listed in `matched`. Anything missing is listed (`label`: the source item's text, a sound
+`<letter> /<phoneme>/` with the phoneme's own slashes stripped, null for a source item that is gone) and nothing is
+stored; every answer names the target's draft waiting for review (`pendingDraft`) and a create the one it replaced
+(`supersededDraftId`); a dry run checks and resolves the filled document (422) and stores
+nothing; otherwise a pending draft, `source: generated`, is written (`writeDraft` in `mock/contentVersions.ts`) on the
+app's content of that name in the target language (based on its live version for the revision), else on the pending
+proposed document of that name there (the same id, its earlier draft superseded), else on a new proposed document.
+The mock takes no `choices`. The references preview's seed holds Hindi (the letters a, c, m, n, p and t, their
+phonemes with the English labels, and their sounds) and Haitian Creole (the same without c), so a check of
+"English – ready for 3.0.0" at revision 2 is ready in Hindi and lists the letter c and its sound as missing in
+Haitian Creole.
 
 ## 28. Error handling (R-41, R-46)
 
@@ -1350,3 +1389,7 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-22 — George Dzavashvili — Section 20.3 and the mock's rules say a proposal never blocks a person (Git Issue #120, second review): accepting a proposed document whose name a content of its language has taken answers 409 `CONFLICT` and changes nothing, the page says why and asks to discard it, "Reload" after another 409 shows its newer draft, and an app's delete deletes its proposed documents.
 - 2026-12-22 — George Dzavashvili — The mock's rules say the sample data shows drafts (Git Issue #120, found in the browser): the seed holds a pending draft of Feed The Monster's "English – starter levels" and a proposed "Swahili – proposed by AI" in that app, as a token's writes are stored, and `seedWithoutFtmDrafts()` leaves them out for specs that are not about them.
 - 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): 13 adds media drafts (the detail's `mediaDrafts`, the review section, the accept and discard calls); 16 limits the upload cards to editors and admins and always sends an engine's settings; 27 adds the mock's media drafts with one seeded draft and its editor-only uploads; 16 says the API refuses only a contributor's session, tokens still uploading; 13 says the API serves a pending draft's file to every signed-in role, as the mock does; 13 adds `pendingMediaDrafts` to the list rows, the `mediaDrafts` list filter and its place in the URL, and the mock counts and filters the same way.
+- 2026-12-23 — George Dzavashvili — Section 20.3 describes the language version (Git Issue #55, R-57): the client call `appContents.createLanguageVersion` and its decoded result, the content page's section (check, then create the draft and open it) and the draft words that no longer assume an AI client; the mock's rules (match by library key, a sound by its letter and phoneme, nothing stored when missing, a pending `generated` draft on the target document or a proposed one) and the seed's Hindi and Haitian Creole letters.
+- 2026-12-23 — George Dzavashvili — The review of Git Issue #55: section 20.3's client decodes the pairings, the references that need a choice, the draft waiting for review and the one replaced, and a draft summary's source, which names a draft's author truthfully; the page shows the pairings before "Create draft" and on the created draft, and the mock follows the API's suffix rule, strips a phoneme's slashes and takes it from the source language.
+- 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

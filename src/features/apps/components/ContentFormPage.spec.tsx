@@ -668,3 +668,42 @@ describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
     expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()
   })
 })
+
+describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
+  const APP = PREVIEW_SEED_IDS.app
+  const MOVED = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}`
+  const section = () => screen.queryByRole('region', { name: 'Another language’s version' })
+
+  it('offers it to editors on a live version, and opens the created draft', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`${MOVED}?schemaRevision=2`, 'user', mock)
+    await ready()
+    await userEvent.selectOptions(within(await screen.findByRole('region', { name: 'Another language’s version' })).getByLabelText('Target language'), 'hi')
+    await userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Create draft' }))
+    // The created proposed document's draft (`?draft=true`): the draft banner of Git Issue 120, read only.
+    expect(await screen.findByRole('region', { name: 'Draft, not live' })).toHaveTextContent('Draft for 3.0.0 (revision 2)')
+    // Browser check: the focus moves to the draft's title, as after an accept or a discard, not left on <body>.
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Content "/ })).toHaveFocus())
+    expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
+    expect(await screen.findByText('Language version created as a draft: "Hindi – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+    // The review: the pairings the draft was made from, for its reviewer.
+    const pairings = screen.getByRole('region', { name: 'Pairings in this draft' })
+    expect(within(pairings).getByText(/^Pairings to check \(\d+ pairings, 83 places\)$/)).toBeInTheDocument()
+    expect(within(pairings).getAllByRole('listitem').length).toBeGreaterThan(0)
+  })
+
+  it('is not offered to contributors, on a draft, or on a new content', async () => {
+    render(`${MOVED}?schemaRevision=2`, 'contributor')
+    await ready()
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.waiting}?schemaRevision=1&draft=true`)
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(NEW)
+    await ready()
+    expect(section()).not.toBeInTheDocument()
+  })
+})

@@ -338,6 +338,7 @@ export const draftContentVersionJson = {
   schemaVersion: '1.0.0',
   createdAt: T,
   createdBy: 'editor@curiouslearning.org',
+  source: 'editor',
 }
 
 export const contentVersionSummaryJson = {
@@ -396,6 +397,67 @@ export const appContentJson = {
   version: contentVersionSummaryJson,
   resolvedAt: null,
   outdatedReferences: [],
+}
+
+/** A language version that could not be filled (Git Issue 55): what the target library lacks; nothing stored. */
+export const languageVersionResultJson = {
+  sourceContentId: contentSummaryJson.id,
+  sourceVersionId: contentVersionSummaryJson.id,
+  langCode: 'sw',
+  name: contentSummaryJson.name,
+  schemaRevision: 1,
+  schemaVersion: '1.0.0',
+  references: 3,
+  filled: 1,
+  matched: [
+    { path: '/Levels/0/Words/0', type: 'word', sourceId: '6f1c2a3b-0000-4000-8000-000000000908', targetId: '6f1c2a3b-0000-4000-8000-000000000909', label: 'cat', targetLabel: 'paka', chosen: false },
+  ],
+  missing: [{ path: '/Levels/0/Letter', type: 'grapheme', sourceId: '6f1c2a3b-0000-4000-8000-000000000905', label: 'c' }],
+  missingByType: { grapheme: 1, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  needsChoice: [
+    {
+      path: '/Levels/0/Words/1',
+      type: 'word',
+      sourceId: '6f1c2a3b-0000-4000-8000-000000000910',
+      label: 'bat',
+      candidates: [
+        { id: '6f1c2a3b-0000-4000-8000-000000000911', label: 'popo' },
+        { id: '6f1c2a3b-0000-4000-8000-000000000912', label: 'gongo' },
+      ],
+    },
+  ],
+  ready: false,
+  dryRun: false,
+  pendingDraft: { id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: T, source: 'editor' },
+  supersededDraftId: null,
+  content: null,
+}
+
+/** A language version stored as a pending draft of a new proposed document (Git Issue 55). */
+export const languageVersionCreatedJson = {
+  ...languageVersionResultJson,
+  filled: 3,
+  matched: [
+    ...languageVersionResultJson.matched,
+    { path: '/Levels/0/Letter', type: 'grapheme', sourceId: '6f1c2a3b-0000-4000-8000-000000000905', targetId: '6f1c2a3b-0000-4000-8000-000000000914', label: 'c', targetLabel: 'c', chosen: false },
+    { path: '/Levels/0/Words/1', type: 'word', sourceId: '6f1c2a3b-0000-4000-8000-000000000910', targetId: '6f1c2a3b-0000-4000-8000-000000000911', label: 'bat', targetLabel: 'popo', chosen: true },
+  ],
+  missing: [],
+  missingByType: { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 },
+  needsChoice: [],
+  ready: true,
+  pendingDraft: null,
+  content: {
+    ...appContentJson,
+    id: '6f1c2a3b-0000-4000-8000-000000000906',
+    langCode: 'sw',
+    schemaRevision: null,
+    versions: [],
+    publicStatus: 'missing-version',
+    proposed: true,
+    drafts: [{ ...draftContentVersionJson, id: '6f1c2a3b-0000-4000-8000-000000000907' }],
+    version: { ...contentVersionSummaryJson, id: '6f1c2a3b-0000-4000-8000-000000000907', contentId: '6f1c2a3b-0000-4000-8000-000000000906', source: 'generated', live: false, served: false, draftStatus: 'pending' },
+  },
 }
 
 /** A content whose sentence reference changed since it was resolved (Git Issue 114: the new kinds in outdated references). */
