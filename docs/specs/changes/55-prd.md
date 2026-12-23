@@ -1,2 +1,0 @@
-- George Dzavashvili — R-57 delivered by `apps` (Git Issue #55, F7): the content form's "Another language’s version" lists what the target library lacks by type and, when nothing is missing, stores the draft and opens it, with the note of what is not built.
-- George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

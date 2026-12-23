@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.23 (Git Issue #83) · **Last updated:** 2026-12-22
-**Trace targets:** DEVSPEC v0.34 · UISPEC v0.28 · TESTSPEC v0.36
+**Status:** v0.24 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** DEVSPEC v0.35 · UISPEC v0.29 · TESTSPEC v0.37
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -195,3 +195,5 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-22 — Bernhard Cena — R-53's row says Content versions names the manifests that pin each version (Git Issue #148).
 - 2026-12-22 — George Dzavashvili — R-56 delivered by `apps` (Git Issue #120, F9): an AI client's draft shown plainly as a draft that a signed-in editor accepts or discards, with the note of what is not built.
 - 2026-12-22 — George Dzavashvili — R-57 delivered by `library` (the web half of Git Issue #83): an AI client's picture or recording shown plainly as waiting for review, which a signed-in editor accepts or discards, with the note of what is not built; R-18 names editors and admins as the ones who upload signed in, while any token, an `upload` token included, still uploads on the API; R-57's web half also lets an editor find the items with a draft waiting from the list.
+- 2026-12-23 — George Dzavashvili — R-57 delivered by `apps` (Git Issue #55, F7): the content form's "Another language’s version" lists what the target library lacks by type and, when nothing is missing, stores the draft and opens it, with the note of what is not built.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

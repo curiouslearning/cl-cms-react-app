@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.36 (Git Issue #83) · **Last updated:** 2026-12-22
-**Trace targets:** PRD v0.23 · DEVSPEC v0.34 · UISPEC v0.28
+**Status:** v0.37 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** PRD v0.24 · DEVSPEC v0.35 · UISPEC v0.29
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 129 | 1411 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 131 | 1431 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 336 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 341 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 28 | 374 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 29 | 383 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **271** | **2775** |
+| **Total** | | **274** | **2809** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 174 |
 
 Checks outside Jest:
@@ -889,3 +889,7 @@ of these checks has a matching R-id.
 - 2026-12-22 — George Dzavashvili — Second review of drafts (Git Issue #120): section 25 adds a proposed document's taken name and "Reload" on the draft banner, the newer draft after a 409 and a whole-page axe check on the content page (40 files, 367 blocks), and section 14 the mock's 409 for a proposal whose name a person took and an app's delete taking its proposed documents (five blocks added, none removed).
 - 2026-12-22 — George Dzavashvili — Drafts in the sample data (Git Issue #120, found in the browser): section 25 adds Feed The Monster's seeded draft mark, proposed document and draft note (40 files, 369 blocks), and section 14 the seed's draft and proposed document on Feed The Monster (four blocks added, none removed).
 - 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): section 19 adds `AssetMediaDrafts.spec.tsx` and `model/mediaDrafts.spec.ts`; sections 13 and 14 name the media-draft blocks of the library client and mock specs; section 24's `UploadCards.spec.tsx` shows a contributor the slug cards only and drops the locked engine settings test, `uploadRules.spec.ts` always sends the settings, and the mock refuses a contributor's upload; the R-57 trace row is added and R-18's extended; the per-file counts of `http/library.spec.ts`, `http/libraryDto.spec.ts` and mock `library.spec.ts` follow the tests this change added; the library rows count the "Draft waiting" mark and filter tests; `AssetMediaDrafts.spec.tsx` counts the button-name tests.
+- 2026-12-23 — George Dzavashvili — Create a language version (Git Issue #55, R-57): 21 blocks added and none removed, with three new spec files (`versions/LanguageVersionPanel` 6, `model/languageVersion` 4, mock `languageVersion` 5) and blocks in `http/dto` 1, `http/apps` 1, mock `seedApps` 1, `model/drafts` 1 and `ContentFormPage` 2; section 13's snapshot comes from the API branch `055-language-version-from-library` (52 fixtures), section 25 has 42 files and 382 blocks, and section 32 maps R-57.
+- 2026-12-23 — George Dzavashvili — The review of Git Issue #55: 12 blocks added and none removed (`http/dto` 3, `model/languageVersion` 2, `model/drafts` 1, `versions/LanguageVersionPanel` 3, mock `languageVersion` 3), section 25 has 42 files and 388 blocks, and section 13's snapshot comes from the API branch at `b6d6e2dc`, with the review's result fields and a draft summary's source.
+- 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: 6 blocks added and 5 removed (`model/languageVersion` 6, its per-place blocks replaced by the distinct-row and default-name ones; `versions/LanguageVersionPanel` 10), section 25 has 42 files and 389 blocks.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
