@@ -1,6 +1,6 @@
 import type { LanguageAppsApi } from '../CmsApi'
-import { APP_STATES, type AppPackRef, type AppProblem, type ChosenPack, type LanguageApp, type LanguageAppList } from '../types'
-import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { APP_STATES, GAME_MANIFEST_STATES, type AppPackRef, type AppProblem, type ChosenPack, type LanguageApp, type LanguageAppList } from '../types'
+import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import type { Transport } from './transport'
 
 const KINDS = ['engine', 'core', 'lang'] as const
@@ -61,7 +61,13 @@ const app: Decoder<LanguageApp> = (value, path) => {
   return { ...rest, hasIcon: icon !== null }
 }
 
-const appList: Decoder<LanguageAppList> = object({ langCode: string, apps: array(app), visibleCount: number })
+const appList: Decoder<LanguageAppList> = object({
+  langCode: string,
+  apps: array(app),
+  visibleCount: number,
+  // Git Issue 124: the language manifest the list is; an older API leaves it out (the API's Git Issue 121), or its state (Git Issue 122).
+  manifest: withDefault(nullable(object({ id: string, version: number, state: withDefault(nullable(oneOf(GAME_MANIFEST_STATES)), null) })), null),
+})
 
 /** Spec 024: a language's app list and its overrides (the API's CLT-213 routes). */
 export function httpLanguageApps(transport: Transport): LanguageAppsApi {

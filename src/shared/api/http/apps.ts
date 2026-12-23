@@ -1,6 +1,6 @@
 import type { AppContentsApi, AppsApi } from '../CmsApi'
 import { array } from './decode'
-import { app, appContent, appSummary, contentSummary } from './dto'
+import { app, appContent, appSummary, contentSummary, languageVersionResult } from './dto'
 import { contentVersion, contentVersionSummary, preparedContentVersion } from './schemaDto'
 import type { Transport } from './transport'
 
@@ -35,15 +35,22 @@ export function httpApps(transport: Transport): AppsApi {
 /** An app's contents (spec 008, contract §2: `/api/apps/:id/contents`). */
 export function httpAppContents(transport: Transport): AppContentsApi {
   return {
-    list: (appId, langCode) =>
-      transport.request('GET', contentsPath(appId), array(contentSummary), langCode === undefined ? {} : { query: { lang: langCode } }),
-    get: (appId, contentId, options) =>
-      transport.request(
-        'GET',
-        contentPath(appId, contentId),
-        appContent,
-        options?.schemaRevision === undefined ? {} : { query: { schemaRevision: String(options.schemaRevision) } },
-      ),
+    list: (appId, langCode, options) => {
+      const query = {
+        ...(langCode === undefined ? {} : { lang: langCode }),
+        // Git Issue 120: the proposed documents too.
+        ...(options?.proposed === true ? { proposed: 'true' } : {}),
+      }
+      return transport.request('GET', contentsPath(appId), array(contentSummary), Object.keys(query).length ? { query } : {})
+    },
+    get: (appId, contentId, options) => {
+      const query = {
+        ...(options?.schemaRevision === undefined ? {} : { schemaRevision: String(options.schemaRevision) }),
+        // Git Issue 120: the pending draft.
+        ...(options?.draft === true ? { draft: 'true' } : {}),
+      }
+      return transport.request('GET', contentPath(appId, contentId), appContent, Object.keys(query).length ? { query } : {})
+    },
     create: (appId, input) =>
       transport.request('POST', contentsPath(appId), appContent, {
         body: {
@@ -75,6 +82,19 @@ export function httpAppContents(transport: Transport): AppContentsApi {
     resolve: (appId, contentId, input) =>
       transport.request('POST', `${contentPath(appId, contentId)}/resolve`, appContent, {
         body: input?.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision },
+      }),
+    acceptDraft: (appId, contentId, versionId) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/versions/${encodeURIComponent(versionId)}/accept`, appContent),
+    discardDraft: (appId, contentId, versionId) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/versions/${encodeURIComponent(versionId)}/discard`, contentVersionSummary),
+    createLanguageVersion: (appId, contentId, input) =>
+      transport.request('POST', `${contentPath(appId, contentId)}/language-version`, languageVersionResult, {
+        body: {
+          langCode: input.langCode,
+          ...(input.name === undefined ? {} : { name: input.name }),
+          ...(input.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision }),
+          ...(input.dryRun === undefined ? {} : { dryRun: input.dryRun }),
+        },
       }),
   }
 }

@@ -4,7 +4,7 @@ import { axe } from 'jest-axe'
 
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
-import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { APP_SEED_IDS, seedWithoutFtmDrafts } from '@/shared/api/mock/seed'
 import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
@@ -26,6 +26,9 @@ const row = (name: string) => {
   return within(tr)
 }
 
+/** Feed The Monster without the seeded AI draft and proposed document (Git Issue 120): the specs about its plain list. */
+const withoutDrafts = () => createMockApi({ signedInAs: 'user', seed: seedWithoutFtmDrafts() })
+
 async function addContent(mock: ReturnType<typeof createMockApi>, name: string, langCode: string) {
   const starter = await mock.api.appContents.get(FTM, STARTER)
   return mock.api.appContents.create(FTM, { name, langCode, data: starter.data })
@@ -35,7 +38,7 @@ describe('ContentsTable (spec 008, US4)', () => {
   afterEach(() => jest.restoreAllMocks())
 
   it('lists the app’s contents with name, language, schema version, update and actions (scenario 1)', async () => {
-    render()
+    render('user', withoutDrafts())
     const list = await table()
     expect(list.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Language', 'Schema version', 'Updated', 'Actions'])
     const cells = row(STARTER_NAME).getAllByRole('cell')
@@ -62,7 +65,7 @@ describe('ContentsTable (spec 008, US4)', () => {
   })
 
   it('opens filtered from ?lang=, saying when that language has none (scenarios 3, 5)', async () => {
-    render('user', undefined, `/apps/${FTM}?lang=sw`)
+    render('user', withoutDrafts(), `/apps/${FTM}?lang=sw`)
     const region = await contents()
     expect(await region.findByText('No contents in Swahili.')).toBeInTheDocument()
     expect(region.getByRole('combobox', { name: 'Filter by language' })).toHaveValue('sw')
@@ -103,7 +106,7 @@ describe('ContentsTable (spec 008, US4)', () => {
   })
 
   it('says when the app has no contents (scenario 5)', async () => {
-    const mock = createMockApi({ signedInAs: 'user' })
+    const mock = withoutDrafts()
     mock.controls.db.appContents = []
     render('user', mock)
     expect(await (await contents()).findByText('No contents yet.')).toBeInTheDocument()
@@ -125,6 +128,32 @@ describe('ContentsTable (spec 008, US4)', () => {
     await userEvent.click(launch)
     expect(open).not.toHaveBeenCalled()
     expect(row('English – ready for 3.0.0').queryByText(/outdated|Not published/)).not.toBeInTheDocument()
+  })
+
+  it('marks a content with an AI client’s pending draft, and only that one (Git Issue 120)', async () => {
+    render('user', undefined, `/apps/${PREVIEW}`)
+    await table()
+    expect(row('English – waiting for 3.0.0').getByText('Draft waiting for review')).toBeInTheDocument()
+    expect(screen.getAllByText('Draft waiting for review')).toHaveLength(1)
+  })
+
+  it('shows the sample data’s AI drafts on Feed The Monster: the English starter marked, the Swahili proposal listed (found in the browser)', async () => {
+    render()
+    await table()
+    expect(row(STARTER_NAME).getByText('Draft waiting for review')).toBeInTheDocument()
+    const proposed = row('Swahili – proposed by AI')
+    expect(proposed.getByText('Proposed by an AI client, waiting for review')).toBeInTheDocument()
+    expect(proposed.getByRole('link', { name: 'Swahili – proposed by AI' })).toHaveAttribute('href', `/apps/${FTM}/contents/${APP_SEED_IDS.ftmProposed}?schemaRevision=1&draft=true`)
+  })
+
+  it('lists a document an AI client proposed, marked and linked to its draft, without the flags of a content (Git Issue 120)', async () => {
+    render('user', undefined, `/apps/${PREVIEW}`)
+    await table()
+    const proposed = row('English – proposed by AI')
+    expect(proposed.getByText('Proposed by an AI client, waiting for review')).toBeInTheDocument()
+    expect(proposed.queryByText('Draft waiting for review')).not.toBeInTheDocument()
+    expect(proposed.getByRole('link', { name: 'English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
+    expect(proposed.getByRole('link', { name: 'Edit English – proposed by AI' })).toHaveAttribute('href', `/apps/${PREVIEW}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`)
   })
 
   it('flags the served version’s outdated references once their schema version is active (US6 scenario 1)', async () => {
@@ -170,7 +199,7 @@ describe('ContentsTable (spec 008, US4)', () => {
   })
 
   it('deletes a content after confirming; cancelling keeps it (scenario 12)', async () => {
-    const mock = createMockApi({ signedInAs: 'user' })
+    const mock = withoutDrafts()
     render('user', mock)
     await table()
     await userEvent.click(row(STARTER_NAME).getByRole('button', { name: `Delete ${STARTER_NAME}` }))

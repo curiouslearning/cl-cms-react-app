@@ -9,6 +9,8 @@ export type { AssetTabId }
 export interface LibraryView {
   readonly tab: AssetTabId
   readonly audio: 'any' | 'missing' | 'linked'
+  /** Git Issue 83: the items with a picture or recording waiting for review (`pending`), or without (`none`). */
+  readonly mediaDrafts: 'any' | 'pending' | 'none'
   /** `'any'`, `'none'` or an app id. */
   readonly usedBy: 'any' | 'none' | string
   /** At most 100 characters. */
@@ -24,19 +26,22 @@ export const MAX_QUERY_LENGTH = 100
 /** The largest `?page` accepted: a link with more is read as page 1. */
 export const MAX_PAGE = 1_000_000
 
-export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', usedBy: 'any', q: '', page: 1, asset: null }
+export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', mediaDrafts: 'any', usedBy: 'any', q: '', page: 1, asset: null }
 
 /** Reads the view from the URL; an unknown or malformed value falls back to its default. */
 export function parseView(params: URLSearchParams): LibraryView {
   const tab = ASSET_TABS.find((t) => t.id === params.get('tab'))?.id ?? DEFAULT_TAB
   const audioParam = params.get('audio')
   const audio = audioParam === 'missing' || audioParam === 'linked' ? audioParam : 'any'
+  const draftsParam = params.get('mediaDrafts')
+  const mediaDrafts = draftsParam === 'pending' || draftsParam === 'none' ? draftsParam : 'any'
   const usedByParam = params.get('usedBy')
   const usedBy = usedByParam === null || usedByParam === '' ? 'any' : usedByParam
   const page = Number(params.get('page'))
   return {
     tab,
     audio,
+    mediaDrafts,
     usedBy,
     q: truncate(params.get('q') ?? '', MAX_QUERY_LENGTH),
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
@@ -49,6 +54,7 @@ export function writeView(view: LibraryView): URLSearchParams {
   const params = new URLSearchParams()
   params.set('tab', view.tab)
   if (view.audio !== 'any') params.set('audio', view.audio)
+  if (view.mediaDrafts !== 'any') params.set('mediaDrafts', view.mediaDrafts)
   if (view.usedBy !== 'any') params.set('usedBy', view.usedBy)
   if (view.q !== '') params.set('q', truncate(view.q, MAX_QUERY_LENGTH))
   if (view.page > 1) params.set('page', String(view.page))

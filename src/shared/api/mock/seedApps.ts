@@ -16,6 +16,7 @@ import { legacyApp, MOCK_EMAILS, seedIds, WORD_GARDEN_PROBLEMS, WORD_GARDEN_SCHE
  * - **FTM references preview**: revision 1 = FTM 2.1.0 (active); revision 2 = 3.0.0 with grapheme, word and sound
  *   references (contract §11's shape), latest and not active. Three contents: one with versions for both (3.0.0
  *   resolving), one with a 2.1.0 version only (it blocks activating 3.0.0), one whose 3.0.0 references are outdated.
+ *   The second has an AI client's pending draft for 2.1.0, and an AI client proposed a fourth (Git Issue 120).
  * - **Word Garden (legacy)**: a stored schema that cannot be imported (`needs-import`), and an unversioned content the
  *   previous release edited.
  */
@@ -27,6 +28,11 @@ export const PREVIEW_SEED_IDS = {
   activation: '90000000-0000-4000-8000-000000000002',
   moved: '50000000-0000-4000-8000-000000000002',
   waiting: '50000000-0000-4000-8000-000000000003',
+  /** Git Issue 120: the pending draft of `waiting`. */
+  waitingDraft: '80000000-0000-4000-8000-000000000199',
+  /** Git Issue 120: a proposed document an AI client created (no content yet), and its draft. */
+  proposed: '50000000-0000-4000-8000-000000000098',
+  proposedDraft: '80000000-0000-4000-8000-000000000198',
   outdated: '50000000-0000-4000-8000-000000000004',
   wordGardenContent: '50000000-0000-4000-8000-000000000005',
 } as const
@@ -94,7 +100,31 @@ function revision(id: string, appId: string, n: number, definition: Definition, 
 }
 
 /** Adds the demo apps of spec 013 to a seed (which already has the lexicon). */
+/** The letters the references preview's documents use (`starterWithReferences`). */
+const PREVIEW_LETTERS = ['a', 'c', 'm', 'n', 'p', 't'] as const
+
+/**
+ * Git Issue 55: small libraries so a person sees a language version on the references preview. Hindi has the six
+ * letters, their phonemes (the English labels, so their keys match) and sounds: a check is ready. Haitian Creole has
+ * them without `c`: a check lists the letter and its sound as missing.
+ */
+function addLanguageVersionDemo(db: MockDb, stamp: string): void {
+  const id = (kind: number, n: number) => `a5500000-0000-4000-8${String(kind)}00-${String(n).padStart(12, '0')}`
+  let n = 0
+  for (const language of ['hi', 'haitian-creole']) {
+    for (const letter of PREVIEW_LETTERS) {
+      if (language === 'haitian-creole' && letter === 'c') continue
+      n += 1
+      const label = db.phonemes.find((p) => p.id === seedIds.phoneme(letter))?.label ?? letter
+      db.graphemes.push({ id: id(1, n), languageCode: language, text: letter, notes: '', image: null, createdAt: stamp, updatedAt: stamp })
+      db.phonemes.push({ id: id(2, n), languageCode: language, label, ipa: null, createdAt: stamp, updatedAt: stamp })
+      db.sounds.push({ id: id(3, n), graphemeId: id(1, n), phonemeId: id(2, n), audio: null, sortOrder: 0, createdAt: stamp, updatedAt: stamp })
+    }
+  }
+}
+
 export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string): void {
+  addLanguageVersionDemo(db, stamp(25))
   const appId = PREVIEW_SEED_IDS.app
   const v2 = decode(definitionDecoder, ftmDefinitionJson)
   const v3 = ftm3Definition()
@@ -156,6 +186,31 @@ export function addSchemaBuilderDemo(db: MockDb, stamp: (day: number) => string)
       basedOnVersionId: outdated1.id,
       references: resolved.references.map((r) => (r.id === seedIds.grapheme('c') || r.id === seedIds.sound('c') ? { ...r, fingerprint: 'resolved-before-a-change' } : r)),
     }),
+  )
+  // Git Issue 120: an AI client's pending draft (written with the editor's token) for the served revision: not live.
+  db.contentDrafts.push(
+    {
+      ...version(PREVIEW_SEED_IDS.waiting, 1, {
+        id: PREVIEW_SEED_IDS.waitingDraft,
+        source: 'editor',
+        createdAt: stamp(29),
+        data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (AI suggestion)' },
+      }),
+      status: 'pending',
+    },
+    // A document an AI client proposed: its draft alone until an editor accepts it.
+    {
+      ...version(PREVIEW_SEED_IDS.proposed, 1, {
+        id: PREVIEW_SEED_IDS.proposedDraft,
+        source: 'editor',
+        createdAt: stamp(29),
+        data: { ...structuredClone(ftmEnglishStarter), title: 'Feed the Monster (proposed by AI)' },
+      }),
+      status: 'pending',
+      appId,
+      name: 'English – proposed by AI',
+      langCode: 'en',
+    },
   )
 
   const wordGarden = legacyApp('40000000-0000-4000-8000-000000000002', 'Word Garden (legacy)', WORD_GARDEN_SCHEMA, WORD_GARDEN_PROBLEMS, stamp(20))

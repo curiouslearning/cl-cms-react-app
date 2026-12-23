@@ -115,7 +115,15 @@ describe('contract DTO decoders', () => {
       hasIcon: true,
       versionNotes: 'Fix audio',
       createdAt: fx.T,
+      pinnedBy: [],
     })
+  })
+
+  it('reads the manifests that pin a content version, in the order sent (Git Issue 148)', () => {
+    expect(decode(dto.inventoryItem, fx.pinnedContentItemJson).pinnedBy).toEqual([
+      { id: '7a2b3c40-0000-4000-8000-000000000001', name: 'Swahili', langCode: 'sw' },
+      { id: '7a2b3c40-0000-4000-8000-000000000002', name: 'Swahili study', langCode: 'sw' },
+    ])
   })
 
   it('reads slug reservations', () => {
@@ -156,6 +164,13 @@ describe('contract DTO decoders', () => {
     ['a user with an unknown status (Git Issue 117)', dto.allowedUser, { ...fx.userJson, status: 'removed' }, '$.status'],
     ['a session with an unknown provider', dto.sessionAnswer, { ...fx.signedOutJson, provider: 'saml' }, '$.provider'],
     ['a content item of an unknown kind', dto.inventoryItem, { ...fx.contentItemJson, kind: 'video' }, '$.kind'],
+    ['a content item whose pinning manifests are not a list (Git Issue 148)', dto.inventoryItem, { ...fx.contentItemJson, pinnedBy: null }, '$.pinnedBy'],
+    [
+      'a content item with a pinning manifest without its language (Git Issue 148)',
+      dto.inventoryItem,
+      { ...fx.contentItemJson, pinnedBy: [{ id: 'm1', name: 'Swahili' }] },
+      '$.pinnedBy[0].langCode',
+    ],
     ['a language without counts', dto.languageWithCounts, { code: 'sw', displayName: 'Swahili' }, '$.displayNameNative'],
     ['a phoneme without a label', dto.phoneme, { ...fx.phonemeJson, label: undefined }, '$.label'],
     ['a phoneme whose IPA is missing (it is null, not absent)', dto.phoneme, { ...fx.phonemeJson, ipa: undefined }, '$.ipa'],
@@ -235,6 +250,57 @@ describe('contract DTO decoders', () => {
     // A document may be any JSON value, null and arrays included.
     expect(decode(dto.appContent, { ...fx.appContentJson, data: null }).data).toBeNull()
     expect(decode(dto.appContent, { ...fx.appContentJson, data: [1] }).data).toEqual([1])
+  })
+
+  it('reads a content\'s pending drafts and a version\'s draft status, as none from an API without drafts (Git Issue 120)', () => {
+    expect(decode(dto.contentSummary, fx.contentWithDraftJson).drafts).toEqual([fx.draftContentVersionJson])
+    const { drafts: _drafts, ...older } = fx.contentSummaryJson
+    expect(decode(dto.contentSummary, older).drafts).toEqual([])
+    expect(decode(dto.contentSummary, fx.proposedContentJson)).toMatchObject({ proposed: true, versions: [] })
+    const { proposed: _proposed, ...beforeProposals } = fx.contentSummaryJson
+    expect(decode(dto.contentSummary, beforeProposals).proposed).toBe(false)
+    const accepted = { ...fx.contentVersionSummaryJson, source: 'accepted', draftStatus: 'accepted', reviewedBy: 'editor@curiouslearning.org', reviewedAt: fx.T }
+    expect(decode(dto.appContent, { ...fx.appContentJson, version: accepted }).version).toMatchObject({
+      source: 'accepted',
+      draftStatus: 'accepted',
+      reviewedBy: 'editor@curiouslearning.org',
+      reviewedAt: fx.T,
+    })
+    const { draftStatus: _s, reviewedBy: _b, reviewedAt: _a, ...olderVersion } = fx.contentVersionSummaryJson
+    expect(decode(dto.appContent, { ...fx.appContentJson, version: olderVersion }).version).toMatchObject({ draftStatus: null, reviewedBy: null, reviewedAt: null })
+    expect(() => decode(dto.appContent, { ...fx.appContentJson, version: { ...fx.contentVersionSummaryJson, draftStatus: 'maybe' } })).toThrow('$.version.draftStatus')
+  })
+
+  it('reads a language version: what is missing, and the stored draft with its generated source (Git Issue 55)', () => {
+    const missing = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(missing).toEqual(fx.languageVersionResultJson)
+    const created = decode(dto.languageVersionResult, fx.languageVersionCreatedJson)
+    expect(created.content).toMatchObject({ proposed: true, version: { source: 'generated', draftStatus: 'pending' } })
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missing: [{ ...fx.languageVersionResultJson.missing[0], type: 'phoneme' }] })).toThrow('$.missing[0].type')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, missingByType: { grapheme: 1 } })).toThrow('$.missingByType.word')
+  })
+
+  it('reads how each of a content’s drafts was written, an older API’s summary without one as unknown (Git Issue 55, review)', () => {
+    const { source: _source, ...older } = fx.draftContentVersionJson
+    const drafts = [fx.draftContentVersionJson, { ...fx.draftContentVersionJson, source: 'generated' }, older]
+    expect(decode(dto.appContent, { ...fx.appContentJson, drafts }).drafts.map((d) => d.source)).toEqual(['editor', 'generated', null])
+  })
+
+  it('reads the target’s draft waiting for review that a language version replaces, and the one it replaced (Git Issue 55, review)', () => {
+    expect(decode(dto.languageVersionResult, fx.languageVersionResultJson).pendingDraft).toEqual({ id: '6f1c2a3b-0000-4000-8000-000000000913', createdBy: 'editor@curiouslearning.org', createdAt: fx.languageVersionResultJson.pendingDraft.createdAt, source: 'editor' })
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson)).toMatchObject({ pendingDraft: null, supersededDraftId: null })
+    expect(decode(dto.languageVersionResult, { ...fx.languageVersionCreatedJson, supersededDraftId: '6f1c2a3b-0000-4000-8000-000000000913' }).supersededDraftId).toBe('6f1c2a3b-0000-4000-8000-000000000913')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, pendingDraft: { ...fx.languageVersionResultJson.pendingDraft, createdBy: null } })).toThrow('$.pendingDraft.createdBy')
+  })
+
+  it('reads a language version’s pairings and the references that need a choice, with their candidates (Git Issue 55, review)', () => {
+    const result = decode(dto.languageVersionResult, fx.languageVersionResultJson)
+    expect(result.matched).toEqual([{ path: '/Levels/0/Words/0', type: 'word', sourceId: fx.languageVersionResultJson.matched[0]?.sourceId, targetId: fx.languageVersionResultJson.matched[0]?.targetId, label: 'cat', targetLabel: 'paka', chosen: false }])
+    expect(result.needsChoice[0]?.candidates.map((c) => c.label)).toEqual(['popo', 'gongo'])
+    expect(decode(dto.languageVersionResult, fx.languageVersionCreatedJson).matched.filter((m) => m.chosen)).toHaveLength(1)
+    const choice = fx.languageVersionResultJson.needsChoice[0]
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, needsChoice: [{ ...choice, candidates: [{ id: 1, label: 'x' }] }] })).toThrow('$.needsChoice[0].candidates[0].id')
+    expect(() => decode(dto.languageVersionResult, { ...fx.languageVersionResultJson, matched: [{ ...fx.languageVersionResultJson.matched[0], chosen: 'no' }] })).toThrow('$.matched[0].chosen')
   })
 
   it('reads an app without schemaProblems, which the API sends only for needs-import, as no problems (contract v5.1 §8.2)', () => {

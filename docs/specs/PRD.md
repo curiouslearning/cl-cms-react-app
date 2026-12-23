@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.17 (Git Issue #123) · **Last updated:** 2026-12-18
-**Trace targets:** DEVSPEC v0.25 · UISPEC v0.19 · TESTSPEC v0.26
+**Status:** v0.24 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** DEVSPEC v0.35 · UISPEC v0.29 · TESTSPEC v0.37
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-53) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-58) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -58,7 +58,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-14 | Library snapshots | `library` |
 | R-16 | Engine and core slug reservation | `upload` |
 | R-17 | Engine settings (orientation, cacheable) and cores | `inventory`; `activity-library` (read only) |
-| R-18 | Upload ZIP packs as versions and extract them to the content store | `upload` |
+| R-18 | Upload ZIP packs as versions and extract them to the content store (editors and admins signed in, and any token on the API; a contributor signed in no longer, Git Issue #83) | `upload` |
 | R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory`; `activity-library` (read only) |
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
 | R-20 | Pack preview through a capability URL | `preview`, `inventory` |
@@ -81,8 +81,12 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-48 | UI text review (draft, out of date, approved) and audit | `ui-text` |
 | R-49 | A language's UI text file for the app, to download | `ui-text` |
 | R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
-| R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change | `manifests` |
-| R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin | `manifests`; `inventory` (a pinned version can't be deleted) |
+| R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change; create, rename, describe, delete | `manifests` |
+| R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (each version names the manifests that pin it, Git Issue #148; a pinned version can't be deleted) |
+| R-55 | Manifest states (Development, QA, Production): editors promote to QA and move back; a manifest in QA can't be changed; Publish ships QA and Production, not Development | `manifests`; `publish` (the preview's drop reason) |
+| R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
+| R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
+| R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -96,11 +100,32 @@ Notes on what is partly built in the web app, as found while writing these specs
   the requirements screens (`requirements`), kept as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15).
 - R-51: the Home page (Git Issue #111) shows the API's summary read only; the "manifest failing its cross-check" row
   is not built: the Manifests page (Git Issue #123) shows each manifest's cross-check, but Home does not yet.
-- R-52: the Manifests page (Git Issue #123) lists and shows manifests for every role; creating, renaming, describing
-  and deleting a manifest are not built in the web app (the API has them).
-- R-53: editors add and remove games and move a pin there; switching a game on or off, retitling and reordering are
-  not built in the web app (the API has them). Content versions names the manifests that pin a version it can't
-  delete (R-19).
+- R-52: the Manifests page (Git Issues #123 and #116) lists the manifests, grouped, beside the selected one, for every
+  role; editors create study, pilot and other manifests, rename and describe any, and delete all but a language
+  manifest. A manifest in QA can't be changed: the page offers no change and says why (Git Issue #122).
+- R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
+  Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
+  games that fail). Publish's preview names a language dropped because its language manifest is in Development. Not
+  built: links to the QA files (where they live is still to settle with the parent app team) and a state hint on the
+  Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
+  request #156) are released together.
+- R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
+  "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
+  "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
+  releases first.
+- R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
+  read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
+  draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
+  editing a draft before accepting it (accept, then edit the live version). The API's part releases first.
+- R-57: the content form (Git Issue #55) has "Another language’s version" for editors on a live version: a check of
+  the target language's library lists what is missing by type, and when nothing is, "Create draft" stores the draft
+  and opens it for review (R-56). Not built: choosing another target item for a source item (the API takes `choices`;
+  the screen does not send them), a partial version, a worklist of missing items (#41) and starting from an empty
+  journey. The API's part releases first.
+- R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
+  shows the language library assets the language's visible apps need and what the manifest's games are short of (from
+  the language's asset set; a per-manifest set and a download size need an API change). Content versions names the
+  manifests that pin a version it can't delete (R-19).
 
 ## 5. Requirements with no web part
 
@@ -129,7 +154,7 @@ change (Git Issue #45).
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
 the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
-spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`). Details are in the TESTSPEC.
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -164,3 +189,11 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-16 — George Dzavashvili — R-03 (Git Issue #117): the Users page lists every user, active or deactivated, and reactivates a deactivated one from its row; trace targets DEVSPEC v0.22, UISPEC v0.17 and TESTSPEC v0.22.
 - 2026-12-17 — George Dzavashvili — R-12, R-23 and R-24 (Git Issue #114, F9): reference fields may point at syllables and sentences, the content form picks them and their usages block deletes; trace targets DEVSPEC v0.23, UISPEC v0.18 and TESTSPEC v0.24.
 - 2026-12-18 — George Dzavashvili — R-52 and R-53 (manifests, Git Issue #123) delivered by the new `manifests` feature, partly, with `inventory` naming the manifests that pin a version it can't delete, and `/manifests` no longer redirects to the languages list.
+- 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 6 names the per-role accessibility spec files beside `a11y.spec.tsx`.
+- 2026-12-19 — George Dzavashvili — R-52 and R-53 (Git Issue #116): the Manifests page now creates, renames, describes and deletes manifests and switches, retitles and reorders their games, and shows the language library assets a manifest's games need.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): R-55 delivered by `manifests` and `publish`, the R-52 note that a manifest in QA can't be changed, and the R-55 note with what is not built and the joint release with the API's part.
+- 2026-12-22 — Bernhard Cena — R-53's row says Content versions names the manifests that pin each version (Git Issue #148).
+- 2026-12-22 — George Dzavashvili — R-56 delivered by `apps` (Git Issue #120, F9): an AI client's draft shown plainly as a draft that a signed-in editor accepts or discards, with the note of what is not built.
+- 2026-12-22 — George Dzavashvili — R-57 delivered by `library` (the web half of Git Issue #83): an AI client's picture or recording shown plainly as waiting for review, which a signed-in editor accepts or discards, with the note of what is not built; R-18 names editors and admins as the ones who upload signed in, while any token, an `upload` token included, still uploads on the API; R-57's web half also lets an editor find the items with a draft waiting from the list.
+- 2026-12-23 — George Dzavashvili — R-57 delivered by `apps` (Git Issue #55, F7): the content form's "Another language’s version" lists what the target library lacks by type and, when nothing is missing, stores the draft and opens it, with the note of what is not built.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

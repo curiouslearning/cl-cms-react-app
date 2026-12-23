@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.19 (Git Issue #123) · **Last updated:** 2026-12-18
-**Trace targets:** PRD v0.17 (R-01 to R-51) · DEVSPEC v0.25 · TESTSPEC v0.26
+**Status:** v0.29 (Git Issue #55) · **Last updated:** 2026-12-23
+**Trace targets:** PRD v0.24 (R-01 to R-51) · DEVSPEC v0.35 · TESTSPEC v0.37
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -108,8 +108,8 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | (none: Home stands above the groups with no label) | Home | `/` | Home | all roles |
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
-| Language library | UI text | `/ui-text` | none (a blank space) | all roles |
-| Games | Activity library | `/activity-library` | none (a blank space) | all roles |
+| Language library | UI text | `/ui-text` | Text fields | all roles |
+| Games | Activity library | `/activity-library` | Extension (a puzzle piece) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
@@ -352,15 +352,16 @@ activity."
   it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast.
-- **Focus:** after a change, if the row left the filtered list, focus moves to the filter group; otherwise, if focus
-  was lost, to the row's "Edit" link.
+- **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
+  the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
+  otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
 
 **Acceptance criteria**
 
 - AC1. Given languages of several statuses, when a status chip is pressed, then only that status's rows show and the
   chip is the only pressed one.
-- AC2. Given an editor and a language with no games, when they press "Delete" and confirm, then the row is gone and
-  the toast says it was deleted; cancelling keeps it.
+- AC2. Given an editor and a language with no games, when they press "Delete" and confirm, then the row is gone, the
+  toast says it was deleted and focus is on the status filter; cancelling keeps it.
 - AC3. Given a language with games, when an editor looks at its row, then "Delete" is disabled and its tooltip says
   why.
 - AC4. Given a contributor, when the page opens, then there is no "Add language" button and no actions column, and the
@@ -419,25 +420,31 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Apps, every app removed | "Every app of this language is removed." in "Apps" |
 | No app visible | Error notice "No app is visible: <name> will not be published until at least one app is visible." |
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
+| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists without any controls, for every role |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
 | Contributor | The same lists without any controls |
 | Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
-Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish".
+Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish". Git
+Issue #124: the list is the language's manifest; when the API names it, a line says "These apps are the language
+manifest, version <n>, <Development|QA|Production>." with "Open in Manifests" (`/manifests/<id>`).
 
 **App row** (an `li` named by the title): drag handle (editors, tooltip "Drag to reorder"), icon or placeholder,
 title, "Default title" or "Edited title (default: <title>)", a state chip ("Visible" green, "Off" grey, "Not
-published" amber, "Removed" grey), a line "Engine <slug> · Book <slug> · Goes live: <packs>", and a red list named
+published" amber, "Removed" grey), a line "Engine <slug> · Book <slug> · Goes live: <packs>" ("Goes live" only on an
+app that is on, published or not: an app that is off or removed doesn't go live; Git Issue #150), and a red list named
 "Problems of <title>" (wording in `src/features/languages/model/problemText.ts`, for example "Missing game runtime:
 upload the <engine> engine ZIP", "Missing book: upload the "<book>" book ZIP", "Missing icon: upload language pack
 v<n> again with an icon").
 
 Editor controls per row: a "Show" switch, move up and move down icon buttons ("Move <title> up/down"), "Edit title"
-(opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app has an
-override (tooltip "Clear this app's title, on/off and order in this language"), and "Remove". Removed apps show only
-"Re-add". Remove asks "Remove "<title>" from <language>?" with "It leaves this language's apps and stays out, even
-when new packs are uploaded. You can re-add it from "Removed"." and a destructive "Remove". The "Removed" card says
-"Removed apps stay out of this language, even when new packs are uploaded." Each change shows at once; one save runs
+(opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app is off or
+has an edited title (tooltip "Switch this app on with its default title; it keeps its place"; Git Issue #124), and
+"Remove". Removed apps show only "Re-add", with their default title. Remove asks "Remove "<title>" from <language>?"
+with "It leaves this language's manifest, with its edited title, and stays out, even when new packs are uploaded. You
+can re-add it from "Removed": it comes back at the end with its default title." and a destructive "Remove". The
+"Removed" card says "Removed apps are not in the language manifest and stay out, even when new packs are uploaded.
+Re-adding one puts it at the end with its default title." Each change shows at once; one save runs
 at a time (other controls stay focusable but do nothing). Each reorder is announced: "Moved <title> to position <i>
 of <n>."
 
@@ -449,6 +456,8 @@ of <n>."
 - AC3. Given every app hidden, when the tab shows, then the "No app is visible" notice is shown.
 - AC4. Given a contributor on the Details tab, when it shows, then there is no "Edit language" link.
 - AC5. Given a language with no lang packs, when the Apps tab shows, then it links to the Upload page.
+- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls and says
+  why (Git Issue #124).
 
 ### S10. Library (`src/features/library/components/LibraryPage.tsx` and siblings)
 
@@ -475,13 +484,14 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>", "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
-**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Used by"
+**Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
@@ -492,6 +502,18 @@ because the asset is in use shows a referenced notice with the count and a contr
 Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio", a remove control (confirm "Remove the
 audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
+
+**Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
+first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
+accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
+"Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
+c", so two drafts' buttons differ) and
+"Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
+and cannot be accepted afterwards.", destructive "Discard draft"); toasts "Draft accepted: it is now the file the apps
+get" and "Draft discarded", then the panel reloads with focus on its heading (the item's text), as the section and
+its buttons are gone. Contributors see "An editor accepts or discards it." A 409 or 404
+shows "This draft is no longer waiting for review: someone reviewed it, or a newer one replaced it." with "Reload".
+The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
 changes since <id>", or the error in red.
@@ -549,8 +571,8 @@ access to UI text." Tabs named "UI text sections": "Strings" and "Audit".
 | Languages loading / failed / none | Header and picker, then what the Library page shows in that state (S10) |
 | Loading | "Loading…" |
 | Failed | "Couldn't load the UI text: <message>" with "Try again" |
-| No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings." |
-| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| No English yet (English) | "No UI text yet. Import the parent app’s English file (en.json) to add its strings."; a contributor, who has no Import button, reads "No UI text yet. An editor imports the parent app’s English file (en.json) to add its strings." (Git Issue #150) |
+| No English yet (another language) | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here." |
 | English | "<n> strings"; table "Key" (mono), "English", "Recording" ("Recorded" or "None"); editors' "Edit" per row |
 | Another language | "<x> of <n> strings translated"; filter "Show" with toggles "All (<n>)", "Missing (<n>)", "Draft (<n>)", "Out of date (<n>)", "Approved (<n>)"; table "Key", "English", "<Language>" (or "Not translated"), "State" (a chip with the word), "Recording"; editors' "Translate" or "Edit" per row |
 | Filter with nothing in it | "No <state> strings in <Language>." |
@@ -562,7 +584,7 @@ Texts are shown exactly, spaces at their ends kept, each marked with its languag
 | State | Visible |
 |---|---|
 | Loading / failed | "Loading…" / "Couldn't load the audit: <message>" with "Try again" |
-| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first." |
+| No English yet | "No English UI text yet. Choose English and import the parent app’s English file first."; a contributor reads "No English UI text yet. Once an editor imports the parent app’s English file, its strings can be translated here." |
 | No language to translate into | "No languages to translate into yet." |
 | Populated | "<n> English strings. A language’s file for the app uses its approved, up-to-date translations and the English for the rest."; table "Language" (name and code), "Missing", "Draft", "Out of date", "Approved". Counts above 0, except Approved, are buttons named "Show the <n> <state> strings in <Language>" that open that language's strings in that state |
 
@@ -591,7 +613,8 @@ strings", "<a> new, <c> changed, <u> unchanged" (plus "; <k> in the CMS but not 
 
 ### S33. A string or translation (`src/features/ui-text/components/UiTextDialog.tsx`)
 
-Title "Add an English string", "Edit the English string", "Translate into <Language>" or "Edit the <Language>
+Title "Add an English string" (until it is saved: then the dialog is the string's edit dialog, "Edit the English
+string", with the key as text, and focus moves to the text field if it was in the Key field; Git Issue #150), "Edit the English string", "Translate into <Language>" or "Edit the <Language>
 translation". Description "As the app shows it: spaces at the start or end are kept." (English) or "Spaces at the
 start or end are kept, as in the English." Shows "Key: <key>" and, for a translation, the English. Fields: "Key" (when
 adding; hint "The app’s key, like common.tryAgain.") and the text, labelled "English" or the language. Buttons "Add",
@@ -632,7 +655,7 @@ the page does not use it.
 | Language picked | h2 "<name> (<code>)", "<book> · <game>"; "App": Title, State (On, Off, Removed), Next Publish ("Ships it" / "Doesn't ship it"), a list "Problems" when any, a link "<name>'s app list" (S9); "Library check": an overall status chip and a table "Rule", "Type", "Needed", "Matching", "Passing", "Short", "Status", "Failing items" (toggle "Show <n>", named "Show <n> failing items: <rule>", `aria-expanded`; "none" when empty), then "Every published app of the language, with the download size: <name>'s language assets" (a link to S25 for that language with the tier's game and book, every role); "Language versions" |
 | Check a language (engine or book picked; every role) | h3 "Check a language", "What the game (or book) needs from a language's library and what is missing, also for a language with no versions yet.", a select "Language to check" ("Choose a language", then the pickable languages as "<name> (<code>)"); once one is chosen, a link "Check <name> (<code>)" to that language's node (choosing alone does not change the page; following it is a pick, as in the tree). "Couldn't load the languages: <message>" with "Try again" (named "Try again: load the languages") if they fail |
 | Language with no versions picked (or a tier with no app) | h2 "<name> (<code>)" (the code alone when the languages list doesn't have it) with "No “<code>” versions for this game." (or "book") under it, then "Library check": the same status chip and table as a tier's, from the game's (and the book's) lists in force (R-27). A tier whose language has no app shows that check in place of "No check" |
-| Versions table | "Version" ("v<n>", green "Next Publish" on the newest), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
+| Versions table | "Version" ("v<n>"; none is marked as what the next Publish uses, Git Issue #148), "Notes" ("none"), "Size", "Uploaded", "By" ("unknown"); "No versions." when empty |
 | Check states | "No check: “<code>” isn't in the languages list, or the game or book isn't known."; "The game has no requirements list in use, so nothing is checked." (or "Neither the game nor this book …"); "The check couldn't run: <message>"; "Couldn't check the language: <message>" with "Try again" (named "Try again: check the language") |
 | Detail not found (404, or 400 for an address the API refuses) | "“<slug>” isn't in the activity library.", "“<slug>” isn't a book of <game>.", "No “<code>” versions for this game." (or "book") |
 | Detail error | "Couldn't load the details: <message>" with "Try again" (named "Try again: load the details") |
@@ -653,8 +676,8 @@ the page does not use it.
 
 - AC1. Given uploads and reservations, when the page opens, then every engine shows with its books and language tiers,
   versions counted, and unset-up nodes marked.
-- AC2. Given an engine is picked, then its settings, versions newest first (the newest marked) and its list in force
-  show.
+- AC2. Given an engine is picked, then its settings, versions newest first (none marked, Git Issue #148) and its list
+  in force show.
 - AC3. Given a language tier is picked, then its app, why it isn't shipped, and the library check per rule show.
 - AC4. Given any role, then the page has no control that changes data.
 - AC5. Given the tree, when the person picks a node, then focus is on the detail's heading once it loads, or stays on
@@ -677,9 +700,9 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
-**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24.
+**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56.
 
-h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
+h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
 | State | Visible |
 |---|---|
@@ -688,9 +711,10 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema.
 | App card | Title = app name; facts "URL" (opens in a new tab), "Schema version" ("<version> (revision <n>, active)", "None yet" or "Needs import"), "Latest revision" when a newer revision is saved but not active ("Revision <n> is saved but not active."), "Updated"; buttons "Schema versions" and "Back to apps"; admins also "Edit", "Edit schema", "Delete" |
 | No schema yet | Note "This app has no schema yet." Admins: "Build its first version in the schema builder, or import a JSON Schema. Contents can be added once it has one." with "Build the first version" and "Import a JSON Schema". Others: "An admin has to build or import its first version before contents can be added." |
 | Needs import | "This app needs an import: its stored schema could not become a version." with the problems; admins get "Import a schema in the builder" |
+| Proposed schema | Read only, every role (Git Issue #119): a card with the note "Proposed schema", "A proposed schema from the latest engine upload is waiting for an admin: version <v>, from an upload of <engine> by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>."; admins also get "Open the proposal" (to S16, where it is opened and saved). No editing here; nothing shown without a proposal or when it can't be read |
 | Contents card | "Filter by language" ("All languages" or a language); editors get "New content"; contributors see "Contributors have read-only access to contents." |
 | Contents empty | "No contents yet." or "No contents in <language>." |
-| Contents populated | Table "Name", "Language", "Schema version" (with flag badges), "Updated", "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
+| Contents populated | Table "Name", "Language", "Schema version" (with flag badges, and "Draft waiting for review" on a content with an AI client's pending draft), "Updated", and a row per proposed document, which an AI client or a language version created (badge "Proposed by an AI client, waiting for review", or "Generated from another language’s version, waiting for review" for a language version, or "Proposed, waiting for review" when the API sends no source; no other flags, the name linking to its draft), "Actions": "Edit" (or "View" for contributors), "Launch", and "Delete" for editors |
 | Engine card | Linked: "This app's active schema version is the gameplay data schema of the engine "<slug>"." Not linked: "This app is not linked to an engine." with "Link it to the engine whose gameplay data it describes." (admins) or "An admin links it to its engine." (others) |
 | Engine card, admins | Select "Engine": "Not linked", then each uploaded engine as "<title> (<slug>)"; an engine another app holds reads "<title> (<slug>) — linked to <app>" and cannot be picked. Button "Save engine" ("Saving…"), `aria-disabled` with "Pick another engine to save." while the pick is the current link. While the engines load: "Loading…"; failure: "Couldn't load the engines: <message>" with "Try again" (named "Try again to load the engines"); none: "No engine has been uploaded yet, so there is nothing to link." |
 | Engine card, refused | Another app holds the engine: "The engine "<slug>" is already linked to the app "<app>"." with the link "Open <app>", and the select is read again; the message stays while the engines reload and if that reload fails; any other refusal: the server's message in red |
@@ -753,6 +777,7 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 |---|---|
 | No schema | Note "This app has no schema yet: build its first version here, or import a JSON Schema." "Its first saved version becomes active." and "Import a JSON Schema" |
 | Needs import | "This app needs an import: its stored schema could not become a version." with problems and "Import a JSON Schema" |
+| Proposed by an upload | Note "Proposed schema" (Git Issue #119): "A game upload proposed a schema: version <v>, uploaded by <email> on <time, shown as elsewhere in the CMS, e.g. `2026-09-29 14:00`>." and "Open it to review it in the builder, then save it as a version, or dismiss it." with "Open the proposal" and "Dismiss"; once opened, "It is open in the builder: saving a version dismisses it." and only "Dismiss". Failures in the note: "Couldn't dismiss the proposal: <reason>", "The version was saved, but the proposal could not be dismissed: <reason>". After Dismiss takes the note away, focus moves to the builder's heading. When a newer upload replaced the proposal dismissed or saved, nothing is dismissed and the note shows the newer one with the status "A newer game upload proposed a schema since this one was opened, so nothing was dismissed. The newer proposal is shown." |
 | Checking | "Checking…" after an edit until the server check answers |
 | Checked | "Checked: <n> errors, <m> warnings. Fix the errors before saving." or "Checked: No problems. Ready to save." |
 | Check failed | The failure with "Retry" |
@@ -762,13 +787,15 @@ point at": Grapheme, Word, Sound, Syllable, Sentence, in that order, the last ti
 
 Confirmations: leaving with the "Back to app" link after edits ("Discard your changes?", "Your edits to the schema are not saved.",
 "Discard"; the sidebar, navigation drawer and browser Back ask the same way (§7.3), the breadcrumb has no links, and closing or reloading the tab gets the browser's own prompt), import over edits ("Replace your edits?", "Replace"), loading another revision after a conflict ("Load
-revision <n>?", "Your edits are discarded.", "Load").
+revision <n>?", "Your edits are discarded.", "Load"), dismissing a proposal ("Dismiss the proposed schema?", "The game upload's
+schema is dropped; the upload itself stays.", "Dismiss").
 
 **Import dialog** (`builder/ImportDialog.tsx`): title "Import a JSON Schema", "The schema is converted into the
 builder's fields. Nothing is saved until you save a version." Radio "Upload a file" or "Fetch once from the app URL";
 file field "JSON Schema file" ("No file chosen yet.", "Chosen: <name>", "The file isn't valid JSON: …", "The schema
 must be a JSON object."); button "Import" ("Importing…"). Afterwards: "Imported from <url> (or the file). Review it,
-then save a version."
+then save a version." Opening a proposal says "Opened the proposal from the game upload. Review it, then save a
+version." and keeps its version; saving it sends it as an upload import and then dismisses the proposal.
 
 - AC1. Given an app with versions, when the builder opens, then the latest version's definition shows as a tree and
   the start line names its revision.
@@ -776,6 +803,8 @@ then save a version."
 - AC3. Given `?import=1`, when the page opens, then the Import dialog is open.
 - AC4. Given a reference field, when its editor shows, then "Can point at" offers Grapheme, Word, Sound, Syllable and
   Sentence, and ticking Sentence alone makes the field point at sentences only.
+- AC5. Given an app with a schema proposal, when the builder opens, then the "Proposed schema" note names it; when it
+  is opened and saved, then the save is an upload import and the note goes (Git Issue #119).
 
 ### S17. Schema versions (`src/features/apps/components/SchemaVersionsPage.tsx`, `versions/ActivationHistory.tsx`)
 
@@ -813,7 +842,7 @@ revision: "Version not found" with "All versions".
 ### S19. Content form (`src/features/apps/components/ContentFormPage.tsx`, `src/features/apps/editor/*`, `src/features/apps/versions/*`)
 
 **Route:** `/apps/:id/contents/new` (editors), `/apps/:id/contents/:contentId` (all roles; read-only for
-contributors). **Serves:** R-24.
+contributors); `?schemaRevision=<n>&draft=true` shows that revision's pending draft. **Serves:** R-24, R-56, R-57.
 
 h1 "Game library"; card "New content" or "Content "<name>"" with "Back to the app". Contributors see "Contributors
 have read-only access to contents." Fields "Name" and "Content language" (placeholder option "Choose a language";
@@ -826,7 +855,7 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | State | Visible |
 |---|---|
 | Loading / error | "Loading…" / "Couldn't load the content: <message>" with "Try again" |
-| Not found | "Content not found" (or "The content "<id>" has no version for revision <n>.") |
+| Not found | "Content not found" (or "The content "<id>" has no version for revision <n>.", or on a draft's address "The content "<id>" has no draft waiting for review for revision <n>.") |
 | Local check fails | "The document has <n> problem(s) for schema <v>. Nothing was sent." and a list "Problems", each also on its field |
 | Server refuses (422) | The server's problems listed and on their fields |
 | Too large (413) | "The document is too large to save: the server accepts at most <size>." |
@@ -835,10 +864,44 @@ document the previous release stored." Document editor tabs "Form" (disabled whe
 | Reference field | One picker labelled by the field's title; groups "Graphemes", "Words", "Sounds", "Syllables", "Sentences" (those the field allows); help "Pick a <kinds> of the content’s language."; "Play <label>" for a chosen item with a recording; a stored item the language lacks: "Unknown <kind> <id>: the content’s language has no such item. Choose another." |
 | CMS items not ready | Reference pickers disabled. No language: the note "Choose the content language to pick the CMS’s items." Lists failed: the alert "Couldn't load the CMS's items: <message>." (plus " Fields with suggestions accept any text meanwhile." when the form has such fields) with "Retry". A language with none of the field's kinds: the open picker says "No options" |
 | Outdated references | A list "Outdated references" ("<Kind> <id> at <path>: <reason>.", the kind in words, Syllable and Sentence included) and "Re-resolve" ("Re-resolving…"); toast "References re-resolved" |
-| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded; opening one shows it read-only ("Live and served: the app receives it." etc.) with "Close" |
+| Version history | "Show version history" / "Hide version history"; entries marked served, live or superseded, and drafts "draft, waiting for review", "draft, accepted by <email>", "draft, discarded by <email>" or "draft, replaced by a newer draft" (made "written by an AI client", or "generated from another language’s version" for a language version; the accepted version "accepted from a draft"); opening one shows it read-only ("Live and served: the app receives it.", or for a draft "An AI client’s draft (<state>): never served to the app." or "A draft generated from another language’s version (<state>): never served to the app.") with "Close"; a draft has no "Create version from this" |
+| Pending drafts (on the live version) | A note "Draft waiting for review" (or "<n> drafts waiting for review"), one line per draft: "Draft for <v> (revision <n>), <author>. The app is not served it until an editor accepts it. Written <time>." with "View draft"; <author> is "written by an AI client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>" when the API sends no source |
+| Draft shown | A region "Draft, not live": "Draft, not live: you are looking at a draft. Read only." and the draft's line; the form, name and language are read only, with no "Save" and no "Schema version shown". Editors get "Accept draft" ("Accepting…"; toast "Draft accepted: it is now the live version", then the revision's live version) and "Discard draft" ("Discarding…"; asks "Discard this draft?" with "The draft stays in the version history as discarded. The live version does not change." and destructive "Discard draft"; toast "Draft discarded"); contributors read "An editor accepts or discards drafts."; "Back to the live version" when the content has one. A document an AI client proposed opens on its draft; accepted, it is a content; discarded, the app's page opens. After an accept or a discard the content's title ("Content "<name>"") has the focus; Cancel on the confirmation returns it to "Discard draft". The banner and the draft lines wrap long emails and versions |
+| Draft review refused | 422: "The draft can’t be accepted: <message>" with the problems; 409: "This draft is no longer waiting for review: someone reviewed it, or a newer draft replaced it." with "Reload" (a content's live version; a proposed document's draft address again, showing its newer draft); 409 on a proposed document whose name another document of its language now has: "This proposed document can’t be accepted: another document in this language is now named “<name>”. Discard this proposal." with no "Reload"; else the server's message in red |
 
 Buttons: "Create content" or "Save" and, for editors on an existing content, "Delete" ("Saving…", "Deleting…").
 Toasts "Content "<name>" created", "Content saved", "Version for <v> saved".
+
+**Another language's version** (Git Issue #55, R-57; `versions/LanguageVersionPanel.tsx`): under the content's card,
+for editors on a content shown at a live version (not on a draft, a copy for another version, a proposed document or
+a new content), a section "Another language’s version": "Copies this version and fills its letters, sounds, words,
+syllables and sentences with the same items of another language’s library. Nothing is stored until you create the
+draft, and the app is not served the draft until an editor accepts it." Fields "Target language" (the pickable
+languages but the content's own; "Choose a language") and "Name of the new version" (the content's name to start
+with, the source language's name in it replaced by the chosen language's, "English – ready for 3.0.0" becoming
+"Hindi – ready for 3.0.0"; once typed in, a change of language keeps it); "Check the library" ("Checking…") checks the shown version's revision without storing anything ("Choose a
+language." without one). The result, in a polite live region whose heading "Result for <language>" takes the focus:
+"<filled> of <n> references found in <language>." (or "The document has no library references: nothing to look up in
+<language>."); when something is missing, "Missing in <language>: add these to its library, then check again." and,
+per type in the reference kinds' order, a heading "<Graphemes|Words|Sounds|Syllables|Sentences> (<n> items, <m>
+places)" over one row per distinct item, "<source text>, in <k> places" ("An item no longer in the library" when the
+source item is gone), its places (paths) behind it as a disclosure; at most 50 rows listed and "and <n> more". Every
+filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> places)", by type the same way: one
+row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
+choice filled it. A reference whose key has a collision suffix
+(`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
+choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
+<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
+nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+card "Pairings in this draft" ("The language version that made
+this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
+stored, so the draft opened later shows no such card. A change of language or name clears the result.
+Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
+or the API's message.
 
 - AC1. Given a saved content, when it opens, then the name, language, Form tab and JSON tab show its document.
 - AC2. Given an invalid document, when "Save" is pressed, then nothing is sent and the problems are listed and shown on
@@ -859,10 +922,10 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 |---|---|
 | Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
-| Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>", controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang"; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
-| Version line | Label, "v<n>", size, a green badge "goes live on next Publish" on the newest version of each slot (tooltip "The next Publish uses this version"), version notes with an edit control, or "add notes" |
-| Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n>") that opens S21 |
-| Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit" |
+| Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>" ("<n> core", or "<n> lang" with each language counted once, however many versions it has; Git Issue #150), controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang", languages counted the same way; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
+| Version line | Label, "v<n>", size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
+| Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n> of <game>") that opens S21 |
+| Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit", named "Delete this version, <label> v<n> of <game>", "Add version notes for …" and "Edit version notes for …" |
 | Contributor | Badges with the orientation value and "Can be played offline" or "Online only"; no version actions |
 
 - Notes dialog (`NotesDialog.tsx`): title "Version notes", field "Notes" (placeholder "What changed in this version?");
@@ -878,13 +941,18 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
   <A> and <B> pin it. Move their pins …"; "a manifest pins it" when the answer names none), and the version stays
   (Git Issue #123). Toast "Version deleted" (or the API's message). Focus moves to the nearest list or summary still
   present.
+- The badge names manifests as the API gives them, as the "can't be deleted" message does: two manifests with one
+  name (names are not unique) read alike, "Pinned by English, Pilot and Pilot" (Git Issue #148).
+- `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
+  engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
+  share a name (Git Issue #150).
 - There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
 
 **Acceptance criteria**
 
 - AC1. Given uploads, when the page opens, then content is grouped by engine, sorted by title, with slug and count.
-- AC2. Given several versions in a slot, when the page shows, then only the newest is marked "goes live on next
-  Publish".
+- AC2. Given versions that manifests pin and one that none pins, when the page shows, then each pinned version names
+  its manifests ("Pinned by …") and the other has no badge, whichever is newest (Git Issue #148).
 - AC3. Given a user or contributor, when the page shows, then there is no promote or demote and no development or
   production label.
 - AC4. Given an editor toggles "Can be played offline" and the save fails, when it answers, then the old value stays
@@ -964,10 +1032,12 @@ words a link to S34 at the game and book in the address (or S34 with nothing pic
 
 ### S26. Upload content (`src/features/upload/components/UploadPage.tsx`, `ReserveCards.tsx`, `UploadCards.tsx`)
 
-**Route:** `/upload`. **Who:** all roles (contributors included). **Serves:** R-16, R-18, R-17, R-26.
+**Route:** `/upload`. **Who:** all roles; the upload cards for editors and admins only (Git Issue #83), contributors
+reserve slugs and see "Signed in, only an editor or an admin uploads a ZIP here. Contributors reserve slugs here, and an upload token still uploads through the API." **Serves:** R-16,
+R-18, R-17, R-26.
 
 h1 "Upload content". After loading ("Loading…", or the error with "Try again" named "Try again loading the upload
-forms"), five cards in order:
+forms"), five cards in order (contributors get only the first two, then the note above):
 
 | Card | Fields and button |
 |---|---|
@@ -975,86 +1045,178 @@ forms"), five cards in order:
 | "Create core slug" | "Initialized core-level engine" select, "New core slug"; "Create core slug" |
 | "Upload engine game ZIP" | "Reserved engine slug" (options "<slug> — core required" / "— no core"), "Title (required on first upload)" (placeholder "Feed The Monster"), "URL template (required on first upload)", "Has core level?" ("No (engine + lang)" / "Yes (engine + core + lang)"), "Orientation" ("Portrait", "Landscape", "Auto (rotates with device)"), "Version notes (optional)", the ZIP; "Upload engine" |
 | "Upload core content ZIP (engines with a core level)" | "Initialized core-level engine", "Reserved core slug", "Core title" (placeholder "The Fox"), notes, the ZIP; "Upload core content" |
-| "Upload language pack (ZIP + app icon)" | "Initialized engine", "Language" (pickable languages only; a link to the "Languages tab"), "Reserved core slug (required for core-level engines)", notes, "App icon (PNG)"; "Upload language pack" |
+| "Upload language pack (ZIP + app icon)" | "Initialized engine", "Language" (pickable languages only; "Languages are managed on the Languages page — add a language there before uploading content for it.", linking "Languages page"), "Reserved core slug (required for core-level engines)", notes, "App icon (PNG)"; "Upload language pack" |
 
+- Before asking, the slug is checked against the API's rule (trimmed: lowercase letters, digits and hyphens, a letter
+  or digit first, at most 64 characters); one that breaks it gets the error toast "An engine slug can have only
+  lowercase letters, digits and hyphens, must start with a letter or digit, and can be at most 64 characters." ("A
+  core slug …"), no question and nothing sent (Git Issue #150).
 - Reserve asks "Reserve engine slug "<slug>"?" or "Reserve core slug "<engine>/<slug>"?" with "This identity is
   permanent. It can never be renamed, deleted, or reused." and "Reserve". Toasts "Engine slug reserved", "Core slug
   reserved". A reserved slug is preselected in the matching upload card.
-- Uploading shows a spinner and a polite "Uploading…". Success toast: "<Engine|Core content|Language pack> uploaded
-  (v<n>). It goes live on the next Publish."
+- Uploading shows a spinner and a polite "Uploading…". Success toast: "<Engine|Core content> uploaded (v<n>). Publish
+  doesn't ship it until a manifest pins it: move the pin to it, or add the game, on Manifests.", and for a language
+  pack "Language pack uploaded (v<n>). Publish doesn't ship it until <language>'s manifest pins it: move the pin to it,
+  or add the game, on Manifests." (Git Issue #148: an upload changes no manifest; one sentence names both routes, as
+  the answer doesn't say whether the game is in the manifest).
 - Client checks (error toasts, nothing sent): "Choose a ZIP", "Pick a reserved engine", "Enter an engine slug", "Pick
-  an engine and enter a core slug", "Pick a language (add new ones in the Languages tab)", "Choose an app icon (PNG).
+  an engine and enter a core slug", "Pick a language (add new ones on the Languages page)", "Choose an app icon (PNG).
   Every new version needs one.", "The app icon must be 2 MB or smaller."
-- For a contributor uploading to an engine that already has settings, the settings fields are disabled with "This
-  engine's settings are managed by editors; your upload adds a new version."
+- (Removed, Git Issue #83: the locked engine settings for a contributor; contributors no longer upload.)
 - When the ZIP held `asset-requirements.json`, a notice says it was saved as a waiting version, matched an existing
   one, or was not used, with a "Requirement versions" link (wording in `src/features/upload/model/uploadRules.ts`).
+- When an engine ZIP held `content-schema.json` (Git Issue #119), a note says it was kept as a proposed schema for
+  its app ("Open the proposal", to the app's schema builder, for admins only; the text is the same for every role), matched a revision ("Schema versions"), was not kept
+  because no schema app is linked to the engine, or was not used (an alert with the reason). Wording in
+  `uploadRules.ts` (`schemaOutcome`).
 
 - AC1. Given no ZIP chosen, when an upload button is pressed, then "Choose a ZIP" shows and nothing is sent.
 - AC2. Given a language pack without an icon, or with one over 2 MB, when uploading, then the matching message shows
   and nothing is sent; exactly 2 MB is accepted.
 - AC3. Given a contributor and an initialized engine, when they pick it, then its settings are locked.
 - AC4. Given the language select, when it lists languages, then retired languages are not offered.
-- AC5. Given the page, when it renders, then it mentions neither a manifest nor the development channel.
+- AC5. Given the page, when it renders, then it mentions neither the old model's manifests nor the development
+  channel (spec 044); only the success toast names the manifests that pin a version (Git Issue #148).
 
-### S36. Manifests (`src/features/manifests/components/ManifestsPage.tsx`)
+### S36. Manifests (`src/features/manifests/components/ManifestsPage.tsx`, `ManifestList.tsx`, `ManifestDialogs.tsx`)
 
-**Route:** `/manifests`. **Who:** all roles; changes happen on S37, for editors. **Serves:** R-52. Git Issue #123 (F12).
+**Route:** `/manifests` and `/manifests/:id` (one page, two panels; Git Issue #116). **Who:** all roles; changes for
+editors. **Serves:** R-52, R-55. Git Issues #123 and #116 (F12), #122 (F13, the states).
 
 Header: h1 "Manifests", description "The games each manifest lists, and the version of each part it pins. A
-language's manifest is what Publish ships." Contributors see "Contributors have read-only access to manifests."
+language's manifest is what Publish ships.", and for editors "New manifest". Contributors see "Contributors have
+read-only access to manifests."
+
+Two panels: on the left the list, on the right the manifest of `/manifests/:id` (S37) or, at `/manifests`, "Choose a
+manifest from the list." (not shown when there are none). The page is the parent route of both addresses, so choosing
+another manifest keeps the list; the list is read again after every change. Below the `lg` breakpoint (1200px) one
+panel shows at a time: the list at `/manifests`, the manifest at `/manifests/:id` (with "All manifests"). From 360px
+up the page never scrolls sideways: the manifest's header actions wrap, and its games table scrolls in its own region
+(S37).
 
 | State | Visible |
 |---|---|
-| Loading | "Loading…" |
+| Loading | "Loading…" in the list panel |
 | Error | "Couldn't load the manifests: <message>" with "Try again" (named "Try again: load the manifests") |
 | Empty | "There are no manifests yet. Each language gets its language manifest when it is added on Languages." (a link to S7) |
-| Populated | A card "All manifests" with a table, in the API's order (by language, the language manifest first): "Manifest" (the row header, a link to S37), "Language" (name and code), "Purpose" (chip: "Language manifest" blue, "Study" purple, "Pilot" amber, "Other" grey), "Version" ("v<n>"), "Games" ("No games", or "<shipping> of <games> ship", with " · <n> with problems"), "Last changed" (local time, "by <email>", "by the CMS" for the CMS's own changes) |
+| Populated | A navigation named "Manifests list": the group headings (h2) "Language manifests" then "Other manifests" (study, pilot and other; an empty group is left out), each in the API's order; each row a link to `/manifests/<id>` with the name, its state chip ("Development" grey, "QA" amber, "Production" green; Git Issue #122; name and chip wrap) and "<language> · <purpose>" ("Language manifest", "Study", "Pilot", "Other"); the selected one is `aria-current="page"`, on `selectedRow` with the primary bar |
+
+- "New manifest" (editors) opens the dialog "New manifest": "Purpose" (Study, Pilot, Other; a language's own manifest
+  is made with the language), "Language" (draft and active languages, "<name> (<code>)"), "Name" and "Description
+  (optional)", "Create manifest" and "Cancel". An empty name says "Give the manifest a name." and sends nothing. The
+  new manifest opens and the list shows it. A refusal stays in the dialog: "Couldn't create the manifest: <reason>".
 
 **Acceptance criteria**
 
-- AC1. Given anyone signed in, when they choose "Manifests" in the Release group, then every manifest is listed with
-  its language, purpose, version, games and last change, and "Manifests" is current in the menu and the breadcrumb.
-- AC2. Given a contributor, then the page says they have read-only access.
+- AC1. Given anyone signed in, when they choose "Manifests" in the Release group, then every manifest is listed,
+  grouped, with its language and purpose, and "Manifests" is current in the menu and the breadcrumb.
+- AC2. Given a contributor, then the page says they have read-only access and offers no "New manifest".
+- AC3. Given a link to `/manifests/<id>`, when it opens, then that manifest shows beside the list with its row
+  current; Back returns to the one before.
+- AC4. Given an editor, when they create a study, pilot or other manifest, then it opens and the list shows it.
+- AC5. Given manifests in each state, then each row shows its state in words (Git Issue #122).
 
-### S37. Manifest (`src/features/manifests/components/ManifestPage.tsx`, `ManifestGames.tsx`, `PinSelect.tsx`, `AddGame.tsx`)
+### S37. Manifest (`src/features/manifests/components/ManifestPage.tsx`, `ManifestGames.tsx`, `PinSelect.tsx`, `AddGame.tsx`, `LanguageAssetsCard.tsx`, `ManifestDialogs.tsx`)
 
-**Route:** `/manifests/:id`. **Who:** all roles; changes for editors. **Serves:** R-53 (and R-52's header). Git
-Issue #123 (F12). The menu item "Manifests" stays current.
+**Route:** `/manifests/:id`, the right panel of S36. **Who:** all roles; changes for editors. **Serves:** R-53 (and
+R-52's header), R-55 (states, promote, move back). Git Issues #123 and #116 (F12), #122 (F13). The menu item
+"Manifests" stays current.
 
-Header: h1 the manifest's name, the line "<language> (<code>) · <purpose> · Version <n>, changed <local time> by
-<who>", and "All manifests" (outlined, to S36). Below: the description when there is one; contributors' read-only
-line; a note: for a language manifest "This is <language>'s language manifest: the next Publish ships its games that
-ship, with the versions pinned here." with "Go to Publish" (S27), otherwise "This manifest is not published: only a
-language's language manifest is."; and, when games' checks are short or couldn't run, a notice "<n> game(s) need(s)
-library assets this language doesn't have, or couldn't be checked." with "See the language assets" (S25 for the
-manifest's language).
+A region named by its h2, the manifest's name, with the purpose chip and the state chip ("Development", "QA",
+"Production", as in S36) beside it, the line "<language> (<code>) · Version <n> · changed <local time> by <who>", and
+on the right the editor's "Promote to QA" (in Development) or "Move back to Development" (in QA; neither in
+Production, which only Publish reaches), "Edit name and description" and, for a study, pilot or other manifest, "Delete
+manifest", then "All manifests" (outlined, to `/manifests`). Below: a refused promote or move back (below); the
+description when there is one; a note: for a language manifest, by its state, "This is <language>'s language manifest:
+the next Publish ships its games that ship, with the versions pinned here, once the language is Active." (Production), "This is <language>'s
+language manifest, in QA: the next Publish ships its games that ship, with the versions pinned here, once the language is Active, and makes it
+Production." or "This is <language>'s language manifest, in Development: the next Publish skips <language>. Promote it
+to QA so that the next Publish ships it once the language is Active.", each with "Go to Publish" (S27), otherwise "This manifest is not published:
+only a language's language manifest is."; for editors on a manifest in QA, "This manifest is in QA, so it can't be
+changed: QA keeps exactly what was promoted. Move it back to Development to change it."; and, when games' checks are
+short or couldn't run, a notice "<n> game(s) need(s) library assets this language doesn't have, or couldn't be
+checked." with "See the language assets" (S25 for the manifest's language). No link to the QA files (where they live is
+still to settle with the parent app team).
 
 | State | Visible |
 |---|---|
-| Loading | The h1 "Manifest", "All manifests" and "Loading…" |
+| Loading | The h2 "Manifest", "All manifests" and "Loading…" |
 | Error | "Couldn't load the manifest: <message>" with "Try again" (named "Try again: load the manifest") |
 | Unknown id | "This manifest doesn't exist." with a link "All manifests"; no "Try again" |
 | No games | A card "Games" with "This manifest has no games yet." |
-| Games | A card "Games" with a table in position order: "#", "Game" (the row header: title and app key), "Pinned versions" (a list named "Pinned versions of <game>": "Engine:", "Book:" (book games), "Language pack:", each with its pin "v<n>" and a "not ready" chip while its pack is not stored, "Pinned version is gone" when the game's problems say the pinned version no longer exists, or "Nothing pinned"; a blue chip "Newer version available: v<n>"), "Ships" ("Ships" green, "Off" grey with a muted line under it, "This game is switched off. It can't be switched on from this page yet.", and for a language manifest a link "<language>'s app list" (S9, where editors switch it on), or "Has problems" red with a list named "Problems of <game>": "Its pinned <part> version no longer exists: pin another version", "No engine version: upload the <engine> engine ZIP", "The engine "<engine>" is not set up in the CMS", "Engine settings need fixing: <field> <reason>", "No book version: upload the "<book>" book ZIP", "Language pack v<n> has no icon", "<Part> v<n> is not ready yet: its files are still being prepared", an unknown code "Can't be shipped (<code>)"), "Asset check" ("Complete" green, "Warnings" amber, "Short" red, "No requirements" grey, "Couldn't run" amber, "Not checked" grey, with the server's message under it) |
-| Editor | Each pin is a select named "<Part> version of <game>": the part's uploaded versions, newest first ("v<n> (newest)"), or first "Nothing pinned" (or "Pinned version is gone", when the game's problems say the pinned version no longer exists). A column "Actions" with "Remove" (named "Remove <game>"). Below the games, a card "Add a game": "It is added at the end, pinned to the newest ready version of each part.", the select "Game to add" ("<title> (<key>)") and "Add game"; or "Every game with a language pack in <language> is already in this manifest." |
+| Games | A card "Games" with a table in position order: "#", "Game" (the row header: title and app key), "Pinned versions" (a list named "Pinned versions of <game>": "Engine:", "Book:" (book games), "Language pack:", each with its pin "v<n>" and a "not ready" chip while its pack is not stored, "Pinned version is gone" when the game's problems say the pinned version no longer exists, or "Nothing pinned"; a blue chip "Newer version available: v<n>"), "Ships" ("Ships" green, "Off" grey, or "Has problems" red with a list named "Problems of <game>": "Its pinned <part> version no longer exists: pin another version", "No engine version: upload the <engine> engine ZIP", "The engine "<engine>" is not set up in the CMS", "Engine settings need fixing: <field> <reason>", "No book version: upload the "<book>" book ZIP", "Language pack v<n> has no icon", "<Part> v<n> is not ready yet: its files are still being prepared", an unknown code "Can't be shipped (<code>)"), "Asset check" ("Complete" green, "Warnings" amber, "Short" red, "No requirements" grey, "Couldn't run" amber, "Not checked" grey, with the server's message under it) |
+| Editor, manifest in QA (Git Issue #122) | As for a contributor (pins as text, no actions column, no "Add a game", no "Edit name and description" or "Delete manifest"), with the QA note and "Move back to Development" |
+| Editor | Each pin is a select named "<Part> version of <game>": the part's uploaded versions, newest first ("v<n> (newest)"), or first "Nothing pinned" (or "Pinned version is gone", when the game's problems say the pinned version no longer exists). A column "Actions": "Move up" and "Move down" (named "Move <game> up/down"; none up on the first game, none down on the last), "Switch off" or "Switch on" (named "Switch <game> off/on"), "Rename" (named "Rename <game>") and "Remove" (named "Remove <game>"). Below, a card "Add a game": "It is added at the end, pinned to the newest ready version of each part.", the select "Game to add" ("<title> (<key>)") and "Add game"; or "Every game with a language pack in <language> is already in this manifest." |
 | Versions not loaded (editor) | The pins as text, and "Couldn't load the versions to pin: <message>" with "Try again" (named "Try again: load the versions to pin") |
 
+The games table is in a region named "Games table", in the tab order, which scrolls sideways when the panel is
+narrower than the table; its columns keep a readable width (the title and key, the pin selects, each button on one
+line).
+
+A card "Language library assets delivered", under the games, from the language's asset set (`GET
+/api/languages/{code}/assets`, read again at each new version of the manifest). A language with no asset set (no
+library item, no game checked) gets only "<language> has no asset set yet.". Otherwise: "The library items that
+<language>'s games that ship need and its live content uses, counted for the language, not for this manifest
+alone."; a list named "Library items by type" with a tile per type it has ("Letters", "Sounds", "Syllables", "Words",
+"Sentences", each with its count), or "<language>'s asset set has no library items yet."; a list named "What is
+missing", one line per short rule of a switched-on game of this manifest that the answer checks ("<game>: <rule> —
+<n> short (<matching> of <needed> <type>)"), or, when a game is checked, "Nothing is missing for the <n> game(s)
+checked."; and "Every game of this manifest is checked.", "<n> game(s) of this manifest is/are not checked: it
+is/each is switched off, or not among the games <language> ships." or, when none is, "None of this manifest's games
+is checked: each is switched off, or not among the games <language> ships." No
+download size and no UI audio or UI text counts (the API gives none per manifest). Loading: "Loading…"; failure:
+"Couldn't load the language's assets: <message>" with "Try again" (named "Try again: load the language's assets"),
+the games staying on screen.
+
+- "Promote to QA" asks "Promote <manifest> to QA?" ("Its games that ship must pass their asset check. In QA it can't
+  be changed, and it is ready for QA testing." then "The next Publish ships it to <language>'s apps once the
+  language is Active, and makes it Production." for a language manifest, or "It is not published."), "Promote to QA" and "Cancel"; toast "Promoted
+  to QA". "Move back to Development" asks "Move <manifest> back to Development?" ("It can be changed again, and it
+  is no longer in QA testing.", and for a language manifest "The next Publish skips <language> until it is promoted
+  again."), "Move back" and "Cancel"; toast "Moved back to Development". The header and the list follow, and focus
+  goes to the other action. A refusal shows in the panel as an alert until the next change: the cross-check
+  "Couldn't promote it to QA: these games that ship fail their asset check. Add the library assets they need, or
+  switch them off, then try again." with a list named "Games that fail their asset check" ("<game>: short of library
+  assets" or "<game>: its asset check couldn't run", the API's message in brackets when it gives one) and "See the
+  language assets"; "Couldn't promote it to QA: no game of this manifest ships. Switch on a game that has no problems,
+  then try again."; any other "Couldn't promote it to QA: <reason>" / "Couldn't move it back: <reason>". When the
+  state changed meanwhile: the error toast "Someone else changed the state of this manifest. It was loaded again, so
+  check it and try again." and the page reads it again (and the list).
 - Moving a pin asks "Move the pin of <game>?" ("<Part> goes from v<a> to v<b>. The next Publish ships v<b> in
   <language>." or "… This manifest is not published."), "Move pin" and "Cancel". The select keeps the pinned
   version until the answer; toast "Pin moved to v<n>".
 - Removing asks "Remove <game> from <manifest>?" ("Its pins are dropped. The game stays on Apps and can be added
   again.", destructive "Remove"); toast "Game removed". Adding asks nothing; toast "Game added".
+- Switching asks nothing (switching back undoes it); toast "<game> switched off" / "<game> switched on".
+- "Rename" opens the dialog "Title of <game>" ("The title this manifest gives the game. Leave it empty to use the
+  default title, "<default>"."), "Title", "Save" and "Cancel"; empty brings back the default; toast "Title saved". A
+  refusal keeps the dialog open with what was typed and "Couldn't save the title: <reason>" in it.
+- Moving a game up or down sends the whole order; toast "<game> moved up/down"; focus stays on the moved game's
+  button, or its other move button when it reached an end (found by the game's key, so two games with one title
+  can't swap it).
+- "Edit name and description" opens the dialog "Name and description" ("Of <manifest>. Saving raises its version by
+  one."), "Name", "Description (optional)", "Save" and "Cancel"; nothing changed sends nothing; an empty name says
+  "Give the manifest a name."; toast "Name and description saved". A refusal keeps the dialog open with what was typed
+  and "Couldn't save the name and description: <reason>" in it.
+- "Delete manifest" asks "Delete <manifest>?" ("Its games list goes with it. Language manifests aren't affected.",
+  destructive "Delete"); toast "Manifest deleted"; the list drops it, and the page goes to `/manifests` with focus on
+  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A
+  language manifest offers no delete (the API refuses it).
 - Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
-  else changed this manifest. It was loaded again, so check it and try again." and the page reads it again. Any
-  other refusal: "Couldn't move the pin: <reason>", "Couldn't add the game: <reason>", "Couldn't remove the game:
-  <reason>". One change at a time; the controls are `aria-disabled` while one runs.
+  else changed this manifest. It was loaded again, so check it and try again." and the page reads it again (and the
+  list). Any other refusal: "Couldn't <what>: <reason>" ("move the pin", "add the game", "remove the game", "switch
+  <game> off/on", "save the title", "move <game> up/down", "save the name and description", "delete the manifest"),
+  as an error toast, or in the dialog for the title and the name and description. A change refused because the manifest
+was promoted to QA meanwhile: "This manifest is in QA now, so it can't be changed. It was loaded again." and the page
+reads it again. A change answered 404 (the manifest
+  or the game is gone): "Couldn't <what>: it no longer exists. The manifest was loaded again." and the page reads the
+  manifest and the list again, so "This manifest doesn't exist." shows when it is gone. One change at a time; the controls are `aria-disabled` while one runs.
 - A limit: the select offers every uploaded version of the part, also one whose files are not stored yet (the list
   can't tell). Choosing it is refused after the confirmation (422 `PACK_NOT_READY`) with "Couldn't move the pin: that
   version's files are not stored yet. Nothing was changed." (the same for adding a game); the pin stays.
-- Not on this page (Git Issue #123 leaves them out): creating, renaming, describing or deleting a manifest; switching
-  a game on or off, retitling, reordering; manifest states and promote (#122); "not native reviewed" (#40); "Open
-  worklist" (#41); "Preview on device"; the language's library asset counts and download size (S25 is linked).
+- Not on this page: links to the QA files (#122, where they live is still to settle); "not native reviewed" (#40); "Open
+  worklist" (#41); "Preview on device" (no such feature); who receives a manifest (#65); a download size for a new
+  device, UI audio and UI text counts (the API gives none per manifest).
 
 **Acceptance criteria**
 
@@ -1065,6 +1227,17 @@ manifest's language).
 - AC3. Given an editor, when they add or remove a game (removing after a confirm), then the games list follows.
 - AC4. Given a stale page, when an editor changes it, then they are told and the manifest is read again.
 - AC5. Given a contributor, then no control that changes data is rendered.
+- AC6. Given an editor, when they switch a game, rename it or move it, then the games list follows and the version
+  rises.
+- AC7. Given an editor, when they rename or describe the manifest, or delete a study, pilot or other one after a
+  confirm, then the header and the list follow.
+- AC8. Given the language's asset set, then the counts by type and what this manifest's games are short of show.
+- AC9. Given an editor and a manifest in Development, when they promote it and confirm, then it is in QA, the header
+  and the list say so and focus is on "Move back to Development"; moving back works the same way; Cancel sends nothing
+  (Git Issue #122).
+- AC10. Given a refused promote, then the reason shows in the panel, with the failing games for the cross-check.
+- AC11. Given an editor and a manifest in QA, then no change is offered and the page says why; Production stays
+  editable.
 
 ### S27. Publish (`src/features/publish/components/PublishPage.tsx` and siblings)
 
@@ -1088,7 +1261,8 @@ while a publish is running.
 A line "Compared with the live revision <n>." (or "Nothing published yet: everything below would be new."), then "A
 publish now: <n> languages and <m> apps will be live." or "Nothing to publish: no Active language has an app that can
 be published." / "Nothing to publish: the live revision already has the current content."; a list "Changes by
-language" ("Added", "Dropped: <reason>", "Changed: <fields>", pack and title changes); an amber list "Problems". A
+language" ("Added", "Dropped: <reason>" — "no longer Active", "no app can be published", "deleted from the CMS", "its
+language manifest is in Development" (Git Issue #122) —, "Changed: <fields>", pack and title changes); an amber list "Problems". A
 missing engine or book pack reads "Its engine has no uploaded pack." or "The book "<slug>" has no uploaded pack.",
 never "in production".
 
@@ -1252,23 +1426,26 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
   for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
 - Inside open pages, controls a role may not use are not rendered (not shown disabled), with these exceptions: the
-  language "Delete" is shown disabled when blocked; a contributor's engine settings in S26 are shown disabled.
+  language "Delete" is shown disabled when blocked. (A contributor's engine settings in S26 are no longer shown: the
+  upload cards are for editors and admins, Git Issue #83.)
 
 ### 7.2 Read-only for contributors
 
 Contributors can open every page except the guarded ones and see the same data. Pages say so in muted text:
 "Contributors have read-only access to languages." (S7), "…to the library." (S10), "…to contents." (S14, S19),
-"…to manifests." (S36, S37). On
+"…to manifests." (S36, once for the page and the S37 panel beside it). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
 upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.3 Confirmations
 
 - Every destructive or irreversible action asks first through the shared alert dialog
-  (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description, "Cancel" (focused first, so Enter never
+  (`src/shared/ui/confirm-dialog.tsx`): a title (h2), a description when it has one (without one the title is all it
+  says, and a screen reader reads it once; Git Issue #150), "Cancel" (focused first, so Enter never
   confirms by accident) and a confirm button (red when destructive). Escape cancels; a click outside does nothing;
   focus returns to the control that asked.
-- Moving a manifest's pin (S37) asks through the same dialog, not red; removing a game from a manifest is red.
+- Moving a manifest's pin (S37) asks through the same dialog, not red; removing a game from a manifest and deleting a
+  manifest are red. Switching a game on or off, retitling and moving it ask nothing: each is undone the same way.
 - Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
   old engine is left without a gameplay data schema.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
@@ -1304,8 +1481,9 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` checks: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
-  for each role, the
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+  for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
+  are checked in the manifests feature's own specs), the
   editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
@@ -1316,7 +1494,10 @@ upload-only tokens. They can reserve slugs and upload on S26.
   clicks. The "Can be played offline" switch is the exception: it uses `disabled` while busy.
 - Modal dialogs trap focus and return it on close (`src/shared/ui/dialog.tsx`); dialogs with a running request cannot
   be closed.
-- After a change removes the focused control, focus moves to the nearest sensible element (S7 filter or Edit link, S9
+- No page scrolls sideways at a 1,024 px window: text for screen readers only is 1 px and clipped, and stays inside a
+  table that scrolls sideways (Git Issue #150).
+- After a change removes the focused control, focus moves to the nearest sensible element (S7 filter, "Add language"
+  when no language is left, or Edit link, S9
   the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the row's
   action button after a deactivation or a reactivation, as the row stays, once and only if focus has not moved elsewhere). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
@@ -1347,9 +1528,11 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
+| `src/features/apps/model/drafts.ts` | S19 draft lines, version sources and version states (drafts included) |
+| `src/features/apps/model/languageVersion.ts` | S19 "Another language’s version": the result line, the missing groups and item lines |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
-| `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, games counts, parts, game problems, shipping and check chips, the cross-check notice |
+| `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
@@ -1387,7 +1570,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S24 Edit requirements | Yes | S6 | S6 | No |
 | S25 Language assets | View | View | View | No |
 | S26 Upload content | Yes | Yes | Yes (engine settings locked once set) | No |
-| S36 Manifests | View | View | View | No |
+| S36 Manifests | Yes | Yes | View | No |
 | S37 Manifest | Yes | Yes | View | No |
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
@@ -1419,6 +1602,9 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Reserve slugs, upload ZIPs | S26 | Yes | Yes | Yes |
 | Change an initialized engine's settings on upload | S26 | Yes | Yes | No |
 | Move a pin, add or remove a game in a manifest | S37 | Yes | Yes | No |
+| Switch a game on or off, retitle or reorder it in a manifest | S37 | Yes | Yes | No |
+| Create a study, pilot or other manifest | S36 | Yes | Yes | No |
+| Rename or describe a manifest; delete a study, pilot or other one | S37 | Yes | Yes | No |
 | Publish, roll back | S27 | Yes | Yes | No |
 | Refresh preview, check again | S27 | Yes | Yes | Yes |
 | Create upload-only token | S28 | Yes | Yes | Yes |
@@ -1455,3 +1641,25 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-17 — George Dzavashvili — Syllable and sentence references (Git Issue #114, F9): S16's "Can point at" and type label name the five kinds (AC4), S19's reference picker offers "Syllables" and "Sentences" and names them in outdated references (AC5).
 - 2026-12-18 — George Dzavashvili — Review of syllable and sentence references (Git Issue #114): S19 gains the "CMS items not ready" state (disabled pickers, the note and alert naming the CMS's items, the free-text clause only for fields with suggestions, "No options" for a language without the field's kinds).
 - 2026-12-18 — George Dzavashvili — Manifests (Git Issue #123): new screens S36 (the list) and S37 (a manifest, with moving a pin, adding and removing a game), Manifests in the Release group (§3.2), S20's pinned-version message, §6.2 without the `/manifests` redirect, §6.3, §7.2, §7.3, §7.5 (25 URLs, S36 and S37; it said 23 where `develop` checks 24), §8 and §9.
+- 2026-12-19 — George Dzavashvili — Faster web CI (Git Issue #132): section 7.5 names the per-role accessibility spec files beside `a11y.spec.tsx`.
+- 2026-12-19 — George Dzavashvili — Manifests in two panels (Git Issue #116): S36 becomes the grouped list beside the selected manifest with "New manifest", S37 gains rename, describe and delete, switching a game on or off, retitling and reordering, and the "Language library assets delivered" card, with §7.2, §7.3, §7.5, §8 and §9 to match.
+- 2026-12-19 — George Dzavashvili — Manifests after review (Git Issue #116): the edit and title dialogs stay open with the reason on a refusal, a change answered 404 shows that the manifest no longer exists, a delete moves focus to the list and leaves another chosen manifest alone, and the assets card counts only switched-on games, is read again after each change and says the set includes what live content uses.
+- 2026-12-19 — George Dzavashvili — Manifests found in the browser (Git Issue #116): S36 shows one panel below `lg` and never scrolls sideways from 360px, S37's games table scrolls in its own region "Games table", and the assets card says how many games are checked, that every one is when so, and only that a language has no asset set when it has none.
+- 2026-12-21 — George Dzavashvili — Manifest states (Git Issue #122, F13): the state chips in S36 and S37, Promote to QA and Move back to Development with their confirmations, refusals and focus, a manifest in QA locked with its note, the language manifest's note per state, and S27's drop reason for a language manifest in Development.
+- 2026-12-21 — George Dzavashvili — The Apps tab is a view of the language manifest (Git Issue #124): it names the manifest, its version and state with a link to the Manifests page, is read-only while the manifest is in QA (new AC6), Reset shows only for an app that is off or has an edited title and keeps its place, and a removed or re-added app shows its default title.
+- 2026-12-22 — Bernhard Cena — S20, S26 and S34 say what the next Publish ships since the API's Git Issue 121: Content versions marks each version with the manifests that pin it ("Pinned by …", every name in a tooltip also shown on keyboard focus) instead of the newest as going live, the upload's message says a new version ships only once a manifest pins it, and the Activity library's versions table marks no version "Next Publish" (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — S20 says the badge names manifests as the API gives them, as the "can't be deleted" message does, so two manifests with one name read alike (Git Issue #148).
+- 2026-12-22 — Bernhard Cena — 3.2, S7, S9, S20, S26, S31, S33, 7.3 and 7.5 follow the small fixes of the test of `develop`: the sidebar's icons for UI text and Activity library, focus on the status filter after a language is deleted ("Add language" after the last), "Goes live" only on apps that are on, "N lang" counting languages, version and preview buttons that name their game, the slug's format checked before the reservation's question, Languages called a page, UI text's empty text by role, the Add string dialog becoming the edit dialog once saved (with focus on its text field when the save took it away), a confirmation without a description read once, and no page scrolling sideways (Git Issue #150).
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game (Git Issue #119): S16 adds the "Proposed schema" note (open, save then dismiss, dismiss with its confirmation, failures) and AC5, and the upload page says what became of an engine ZIP's content-schema.json.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16's proposal note keeps and shows a newer upload's proposal when the one dismissed or saved was replaced, and says so.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): the upload page's schema note links to the builder for admins only, with the same text for every role.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14 shows every role a read-only note that a proposed schema waits for an admin, with the builder link for admins.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S16 moves focus to the builder's heading after Dismiss takes the proposal note away.
+- 2026-12-22 — George Dzavashvili — Schema from an uploaded game, review (Git Issue #119): S14's and S16's proposal notes print the upload time in the CMS's usual form (`2026-09-29 14:00`).
+- 2026-12-22 — George Dzavashvili — S14 marks a content with an AI client's pending draft and lists the documents an AI client proposed, and S19 shows pending drafts as a note and a shown draft as a read-only "Draft, not live" region that editors accept or discard (focus on the title afterwards, the app's page after a proposed document's discard), with drafts named in the version history and no "Create version from this" on a draft (Git Issue 120).
+- 2026-12-22 — George Dzavashvili — S19's refused draft review says plainly when a proposed document can't be accepted because another document of its language now has its name (discard it, no "Reload"), and "Reload" after a 409 shows a proposed document's newer draft rather than the app's page (Git Issue 120, second review).
+- 2026-12-22 — George Dzavashvili — Tokens can't change app-facing content without a person, the web half of Git Issue #83 (`specs/083-tokens-and-publish-rest`): S10's asset panel adds the "Waiting for review" section, where every role sees an AI client's pending picture or recording in words with its file and editors accept or discard it; S26 shows the upload cards to editors and admins only, contributors keeping the slug cards with a note, and drops the locked engine settings; after an Accept or a Discard the panel's heading takes the focus; S26's note to a contributor says that an upload token still uploads through the API; S10's list marks an item with a draft waiting ("Draft waiting") and its filter bar has a "Drafts" select; each Accept and Discard is named for the draft and the item ("Accept the recording of map").
+- 2026-12-23 — George Dzavashvili — S19 gains the section "Another language’s version" for editors on a live version (target language and name, "Check the library" with the found count and the missing items grouped by type, "Create draft" when nothing is missing, which opens the draft), and S14 and S19 name drafts without assuming an AI client where the source is unknown ("Proposed, waiting for review", "written by <email>") and a generated draft "generated from the library" (Git Issue #55).
+- 2026-12-23 — George Dzavashvili — The review of Git Issue #55: S19's "Another language’s version" lists every pairing under "Pairings to check", the references that need a choice (with their candidates, and no "Create draft"), the draft waiting for review that creating replaces, and the pairings on the created draft; a draft's author is named truthfully (with an AI client's token, generated from another language's version, or by email), and S14 marks a proposed document by how its draft was written.
+- 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: S19's lists show one row per distinct item or pairing with its places folded (counts of items and places per type, the cap on rows), the created draft opens with the focus on its title, and the new version's name starts with the target language's name in place of the source's.
+- 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.

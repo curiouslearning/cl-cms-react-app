@@ -15,7 +15,7 @@ import { Input } from '@/shared/ui/input'
 import { Code, Muted } from '@/shared/ui/layout'
 import { StatusChip, type StatusTone } from '@/shared/ui/status-chip'
 
-import { controlId, hasOverride, packText, stateLabel, type AppStateLabel } from '../model/appRows'
+import { canReset, controlId, goesLiveText, stateLabel, type AppStateLabel } from '../model/appRows'
 import { problemText } from '../model/problemText'
 
 const TONES: Record<AppStateLabel, StatusTone> = { Visible: 'green', Off: 'grey', 'Not published': 'amber', Removed: 'grey' }
@@ -31,7 +31,7 @@ export interface AppRowActions {
   readonly onReAdd: (app: LanguageApp) => void
   /** Saves the title as typed (the tab trims it; empty restores the default). Called only when it changed. */
   readonly onTitle: (app: LanguageApp, title: string) => void
-  /** Clears every override of the app: state, title and order. */
+  /** Switches the app on with its default title; it keeps its place (Git Issue 124). */
   readonly onReset: (app: LanguageApp) => void
   /** Moves an app that is not removed to `to` (0-based) in the list; `control` keeps focus on the button pressed. */
   readonly onMove: (app: LanguageApp, to: number, control?: 'move-up' | 'move-down') => void
@@ -136,6 +136,7 @@ export function LanguageAppRow({
 }) {
   const label = stateLabel(app)
   const dimmed = app.state !== 'on'
+  const goesLive = goesLiveText(app)
   const busy = actions?.busy === true
   const drag = actions && place ? actions.drag : null
   const dropTarget = drag !== null && drag.dragged !== null && drag.over === app.appKey && drag.dragged !== app.appKey
@@ -224,7 +225,7 @@ export function LanguageAppRow({
               {' · '}Book <Code>{app.bookSlug}</Code>
             </>
           )}
-          {app.packs.length > 0 ? ` · Goes live: ${packText(app)}` : null}
+          {goesLive === null ? null : ` · Goes live: ${goesLive}`}
         </Muted>
         {app.problems.length > 0 ? (
           <Box component="ul" aria-label={`Problems of ${app.title}`} sx={{ m: 0, pl: 2.5, color: 'error.main', typography: 'body2' }}>
@@ -315,13 +316,13 @@ export function LanguageAppRow({
                   Edit title
                 </Button>
               )}
-              {hasOverride(app) ? (
+              {canReset(app) ? (
                 <Button
                   variant="outline"
                   size="sm"
                   aria-disabled={busy || undefined}
                   aria-label={`Reset ${app.title}`}
-                  title="Clear this app's title, on/off and order in this language"
+                  title="Switch this app on with its default title; it keeps its place"
                   data-app-control={controlId(app, 'reset')}
                   onClick={() => {
                     if (!busy) actions.onReset(app)

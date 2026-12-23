@@ -1,6 +1,7 @@
 import type { GameManifestsApi } from '../CmsApi'
 import {
   GAME_MANIFEST_PURPOSES,
+  GAME_MANIFEST_STATES,
   type AvailableGame,
   type GameManifest,
   type GameManifestEntry,
@@ -20,6 +21,8 @@ const CHECK_STATUSES = ['complete', 'warnings', 'blocking', 'no-requirements', '
 const summaryFields = {
   id: string,
   purpose: oneOf(GAME_MANIFEST_PURPOSES),
+  // Git Issue 124: an API from before manifest states (Git Issue 122) publishes every manifest, so none sends a state.
+  state: withDefault(oneOf(GAME_MANIFEST_STATES), 'production'),
   langCode: string,
   name: string,
   description: string,
@@ -103,5 +106,15 @@ export function httpGameManifests(transport: Transport): GameManifestsApi {
       transport.request('DELETE', entryPath(id, appKey), manifest, { query: { expectedVersion: String(expectedVersion) } }),
     pin: (id, appKey, kind, itemId, expectedVersion) =>
       transport.request('PUT', `${entryPath(id, appKey)}/pins/${kind}`, manifest, { body: { itemId, expectedVersion } }),
+    // Git Issue 116: the manifest's own writes and the games' on/off, title and order.
+    create: (input) => transport.request('POST', '/api/game-manifests', manifest, { body: input }),
+    update: (id, change, expectedVersion) => transport.request('PATCH', one(id), manifest, { body: { ...change, expectedVersion } }),
+    remove: (id, expectedVersion) => transport.send('DELETE', one(id), { query: { expectedVersion: String(expectedVersion) } }),
+    changeEntry: (id, appKey, change, expectedVersion) =>
+      transport.request('PATCH', entryPath(id, appKey), manifest, { body: { ...change, expectedVersion } }),
+    order: (id, appKeys, expectedVersion) => transport.request('PUT', `${one(id)}/order`, manifest, { body: { appKeys, expectedVersion } }),
+    // Git Issue 122: promote (Development to QA) and move back (QA to Development).
+    promote: (id, expectedVersion) => transport.request('POST', `${one(id)}/promotion`, manifest, { body: { expectedVersion } }),
+    demote: (id, expectedVersion) => transport.request('POST', `${one(id)}/demotion`, manifest, { body: { expectedVersion } }),
   }
 }

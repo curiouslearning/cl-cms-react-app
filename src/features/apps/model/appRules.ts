@@ -54,6 +54,8 @@ export function schemaFileName(appName: string, version: string): string {
 /** An app's content page, and the new-content page (carrying a language filter as `?lang=`). */
 export const contentPath = (appId: string, contentId: string, schemaRevision?: number) =>
   `${appPath(appId)}/contents/${encodeURIComponent(contentId)}${schemaRevision === undefined ? '' : `?schemaRevision=${String(schemaRevision)}`}`
+/** A content's pending draft for a revision (Git Issue 120): read only, never live. */
+export const draftPath = (appId: string, contentId: string, schemaRevision: number) => `${contentPath(appId, contentId, schemaRevision)}&draft=true`
 export const newContentPath = (appId: string, langCode = '') =>
   `${appPath(appId)}/contents/new${langCode ? `?lang=${encodeURIComponent(langCode)}` : ''}`
 

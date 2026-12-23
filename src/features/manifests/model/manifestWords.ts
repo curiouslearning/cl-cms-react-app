@@ -1,4 +1,4 @@
-import type { GameManifestEntry, GameManifestPurpose, GameManifestSummary, ItemKind, ManifestCheck, ManifestPart, ManifestProblem } from '@/shared/api'
+import type { GameManifestEntry, GameManifestPurpose, ItemKind, ManifestCheck, ManifestPart, ManifestProblem } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-tones'
 
 /** A purpose in words, with its chip's tone. */
@@ -17,13 +17,6 @@ export function purposeLabel(purpose: GameManifestPurpose): { readonly label: st
       return exhaustive
     }
   }
-}
-
-/** "<shipping> of <games> ship", or that it has none, then how many have problems. */
-export function gamesText(summary: Pick<GameManifestSummary, 'entryCount' | 'visibleCount' | 'problemCount'>): string {
-  if (summary.entryCount === 0) return 'No games'
-  const ship = `${String(summary.visibleCount)} of ${String(summary.entryCount)} ship`
-  return summary.problemCount === 0 ? ship : `${ship} · ${String(summary.problemCount)} with problems`
 }
 
 /** Who changed it: an email, or "the CMS" for the manifests the CMS made itself (`system`). */
@@ -87,9 +80,6 @@ export function shipChip(entry: Pick<GameManifestEntry, 'visible' | 'enabled'>):
   if (!entry.enabled) return { label: 'Off', tone: 'grey' }
   return { label: 'Has problems', tone: 'red' }
 }
-
-/** What a switched-off game shows under its chip: it stays off, since this page has no on/off switch yet. */
-export const SWITCHED_OFF_TEXT = "This game is switched off. It can't be switched on from this page yet."
 
 /** A game's asset check, as a chip; null when the answer carries none. */
 export function checkChip(check: ManifestCheck | null): { readonly label: string; readonly tone: StatusTone } {

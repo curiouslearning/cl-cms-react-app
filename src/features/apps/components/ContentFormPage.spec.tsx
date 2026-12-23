@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -6,7 +6,8 @@ import { renderApp } from '@/app/test/renderApp'
 import { ApiError, type Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import ftmEnglishStarter from '@/shared/api/mock/fixtures/ftm-english-starter.json'
-import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { APP_SEED_IDS, seedWithoutFtmDrafts } from '@/shared/api/mock/seed'
+import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
 import { ContentFormPage } from './ContentFormPage'
@@ -362,7 +363,8 @@ describe('ContentFormPage (spec 008, US4)', () => {
   })
 
   it('sends unchecked, saying so, when the schema can’t be compiled in the browser (edge case)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    // Without the seeded AI draft, whose note would be a second note on the page.
+    const mock = createMockApi({ signedInAs: 'admin', seed: seedWithoutFtmDrafts() })
     // A schema the browser can't compile (spec 013: an app's schema only changes on activation, so it is set directly).
     const app = mock.controls.db.apps.find((a) => a.id === FTM)
     if (app) app.schema = { 'x-schema-version': '9', type: 'object', unknownKeyword: true }
@@ -549,5 +551,159 @@ describe('ContentFormPage: CMS pickers (spec 009, US1)', () => {
     expect(prompt).toHaveAttribute('aria-invalid', 'true')
     expect(prompt).toHaveAccessibleDescription(/must be a letter of the level/)
     expect(levels().getByText('must be a letter of the level')).toBeInTheDocument()
+  })
+})
+
+describe('ContentFormPage: an AI client’s draft (Git Issue 120)', () => {
+  const APP = PREVIEW_SEED_IDS.app
+  const WAITING = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.waiting}`
+  afterEach(() => jest.restoreAllMocks())
+
+  it('opens a pending draft read only from the note, with no Save and no schema switcher', async () => {
+    render(WAITING)
+    expect(await ready()).toHaveValue('Feed the Monster')
+    await userEvent.click(screen.getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    const banner = await screen.findByRole('region', { name: 'Draft, not live' })
+    const title = await ready()
+    expect(title).toHaveValue('Feed the Monster (AI suggestion)')
+    expect(title).toBeDisabled()
+    expect(screen.getByLabelText('Name')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Schema version shown' })).not.toBeInTheDocument()
+    await userEvent.click(within(banner).getByRole('button', { name: 'Back to the live version' }))
+    expect(await screen.findByRole('note', { name: 'Draft waiting for review' })).toBeInTheDocument()
+  })
+
+  it('shows the accepted draft as the live version, with no draft left', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`${WAITING}?schemaRevision=1&draft=true`, 'user', mock)
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept draft' }))
+    expect(await screen.findByText('Draft accepted: it is now the live version')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Save' })
+    expect(await ready()).toHaveValue('Feed the Monster (AI suggestion)')
+    expect(screen.queryByRole('note', { name: 'Draft waiting for review' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Draft, not live' })).not.toBeInTheDocument()
+  })
+
+  it('reloads the live version after a discard from the note’s page', async () => {
+    render(WAITING)
+    await screen.findByRole('note', { name: 'Draft waiting for review' })
+    await userEvent.click(screen.getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
+    expect(await ready()).toHaveValue('Feed the Monster')
+    expect(screen.queryByRole('note', { name: 'Draft waiting for review' })).not.toBeInTheDocument()
+  })
+
+  it('reviews a proposed document: accepted, it is a content; discarded, the app’s page opens', async () => {
+    const PROPOSED = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`
+    render(PROPOSED)
+    const banner = await screen.findByRole('region', { name: 'Draft, not live' })
+    expect(await ready()).toHaveValue('Feed the Monster (proposed by AI)')
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Back to the live version' })).not.toBeInTheDocument()
+    await userEvent.click(within(banner).getByRole('button', { name: 'Accept draft' }))
+    // Now a content: its live version, editable, with no draft left.
+    await screen.findByRole('button', { name: 'Save' })
+    expect(screen.queryByRole('region', { name: 'Draft, not live' })).not.toBeInTheDocument()
+
+    cleanup()
+    render(PROPOSED)
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    expect(await screen.findByText('Draft discarded')).toBeInTheDocument()
+    await waitFor(async () => expect(await location()).toHaveTextContent(new RegExp(`^/apps/${APP}$`)))
+  })
+
+  it('reloads a proposed document’s address after a 409, showing the newer draft that replaced the one shown (second review)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.proposed}?schemaRevision=1&draft=true`, 'user', mock)
+    expect(await ready()).toHaveValue('Feed the Monster (proposed by AI)')
+    // Meanwhile the AI client wrote a newer draft of it, which supersedes the one shown.
+    const shown = mock.controls.db.contentDrafts.find((d) => d.id === PREVIEW_SEED_IDS.proposedDraft)
+    if (!shown) throw new Error('The seed changed')
+    shown.status = 'superseded'
+    mock.controls.db.contentDrafts.push({ ...shown, id: '80000000-0000-4000-8000-0000000009e1', status: 'pending', data: { ...shown.data, title: 'Newer idea' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Accept draft' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload' }))
+    await waitFor(async () => expect(await ready()).toHaveValue('Newer idea'))
+    expect(screen.getByRole('region', { name: 'Draft, not live' })).toBeInTheDocument()
+  })
+
+  it('moves focus to the content’s title after an accept or a discard, and back to "Discard draft" after Cancel (review)', async () => {
+    render(`${WAITING}?schemaRevision=1&draft=true`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Discard draft' })).toHaveFocus())
+    await userEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard draft' }))
+    await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
+
+    cleanup()
+    render(`${WAITING}?schemaRevision=1&draft=true`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept draft' }))
+    await waitFor(() => expect(screen.getByText('Content "English – waiting for 3.0.0"')).toHaveFocus())
+  })
+
+  it('notes the sample data’s pending draft on Feed The Monster’s English starter (found in the browser)', async () => {
+    render(EDIT)
+    expect(await ready()).toHaveValue('Feed the Monster')
+    const note = await screen.findByRole('note', { name: 'Draft waiting for review' })
+    await userEvent.click(within(note).getByRole('button', { name: 'View the draft for 2.1.0 (revision 1)' }))
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    await waitFor(async () => expect(await ready()).toHaveValue('Feed the Monster (AI suggestion)'))
+  })
+
+  it('passes axe on the whole page with a draft shown (second review)', async () => {
+    renderApp({ url: `${WAITING}?schemaRevision=1&draft=true`, signedInAs: 'user' })
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    await ready()
+    // jest-axe turns `region` off by default (components are usually checked alone); this is the whole page.
+    expect(await axe(document.body, { rules: { region: { enabled: true } } })).toHaveNoViolations()
+  })
+
+  it('says a draft address without a pending draft has no draft waiting', async () => {
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}?schemaRevision=1&draft=true`)
+    expect(await screen.findByText(`The content "${PREVIEW_SEED_IDS.moved}" has no draft waiting for review for revision 1.`)).toBeInTheDocument()
+  })
+})
+
+describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
+  const APP = PREVIEW_SEED_IDS.app
+  const MOVED = `/apps/${APP}/contents/${PREVIEW_SEED_IDS.moved}`
+  const section = () => screen.queryByRole('region', { name: 'Another language’s version' })
+
+  it('offers it to editors on a live version, and opens the created draft', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    render(`${MOVED}?schemaRevision=2`, 'user', mock)
+    await ready()
+    await userEvent.selectOptions(within(await screen.findByRole('region', { name: 'Another language’s version' })).getByLabelText('Target language'), 'hi')
+    await userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Create draft' }))
+    // The created proposed document's draft (`?draft=true`): the draft banner of Git Issue 120, read only.
+    expect(await screen.findByRole('region', { name: 'Draft, not live' })).toHaveTextContent('Draft for 3.0.0 (revision 2)')
+    // Browser check: the focus moves to the draft's title, as after an accept or a discard, not left on <body>.
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Content "/ })).toHaveFocus())
+    expect(mock.controls.db.contentDrafts.filter((d) => d.source === 'generated')).toHaveLength(1)
+    expect(await screen.findByText('Language version created as a draft: "Hindi – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+    // The review: the pairings the draft was made from, for its reviewer.
+    const pairings = screen.getByRole('region', { name: 'Pairings in this draft' })
+    expect(within(pairings).getByText(/^Pairings to check \(\d+ pairings, 83 places\)$/)).toBeInTheDocument()
+    expect(within(pairings).getAllByRole('listitem').length).toBeGreaterThan(0)
+  })
+
+  it('is not offered to contributors, on a draft, or on a new content', async () => {
+    render(`${MOVED}?schemaRevision=2`, 'contributor')
+    await ready()
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(`/apps/${APP}/contents/${PREVIEW_SEED_IDS.waiting}?schemaRevision=1&draft=true`)
+    await screen.findByRole('region', { name: 'Draft, not live' })
+    expect(section()).not.toBeInTheDocument()
+    cleanup()
+    render(NEW)
+    await ready()
+    expect(section()).not.toBeInTheDocument()
   })
 })

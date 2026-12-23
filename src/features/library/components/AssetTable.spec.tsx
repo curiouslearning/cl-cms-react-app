@@ -22,6 +22,7 @@ const arabic: LibraryAssetSummary = {
   soundsWithAudio: null,
   soundsTotal: null,
   usedByApps: [],
+  pendingMediaDrafts: 0,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
 }
@@ -78,5 +79,21 @@ describe('AssetTable content text (spec 016, T024)', () => {
   it('has no accessibility violations', async () => {
     const { container } = table()
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+// Git Issue 83: an AI client's picture or recording waits for review; the list says so, so it is not left unseen.
+describe('AssetTable: a draft waiting (Git Issue 83)', () => {
+  it('marks a row whose item has a draft waiting in words, and the row button is described by it', async () => {
+    const { container } = table({ ...arabic, pendingMediaDrafts: 2 })
+    const mark = screen.getByText('Draft waiting')
+    expect(screen.getByRole('button', { name: 'كتاب' })).toHaveAccessibleDescription(/Draft waiting/)
+    expect(mark).toBeVisible()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('shows no mark when nothing waits', () => {
+    table()
+    expect(screen.queryByText('Draft waiting')).not.toBeInTheDocument()
   })
 })

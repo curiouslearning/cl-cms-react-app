@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -146,5 +146,49 @@ describe('AppDetailPage (spec 008, US3)', () => {
     const { container } = render('admin')
     await info()
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('AppDetailPage: the schema a game upload proposed (Git Issue 119)', () => {
+  afterEach(() => jest.restoreAllMocks())
+  const note = async () => within(await screen.findByRole('note', { name: 'Proposed schema' }))
+
+  it.each<Role>(['contributor', 'user', 'admin'])('tells %s that a proposal waits for an admin, read only; the builder link is for admins', async (role) => {
+    render(role)
+    const proposal = await note()
+    expect(
+      proposal.getByText(/^A proposed schema from the latest engine upload is waiting for an admin: version 2\.2\.0, from an upload of feed-the-monster by editor@curiouslearning\.org on /),
+    ).toBeInTheDocument()
+    expect(proposal.getByText('2026-09-28 10:00')).toBeInTheDocument()
+    expect(proposal.queryByRole('button')).toBeNull()
+    if (role === 'admin') expect(proposal.getByRole('link', { name: 'Open the proposal' })).toHaveAttribute('href', `/apps/${FTM}/schema`)
+    else expect(proposal.queryByRole('link')).toBeNull()
+  })
+
+  it('has no axe violations with the proposal note', async () => {
+    const { container } = render('admin')
+    await note()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('shows no note without a proposal, or when it cannot be read', async () => {
+    const empty = createMockApi({ signedInAs: 'user', now: () => NOW })
+    empty.controls.db.schemaProposals = []
+    const none = jest.spyOn(empty.api.schemas, 'proposal')
+    const view = render('user', empty)
+    await info()
+    await waitFor(() => expect(none).toHaveBeenCalledWith(FTM))
+    await act(() => none.mock.results[0]?.value)
+    expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull()
+    view.unmount()
+    const failing = createMockApi({ signedInAs: 'user', now: () => NOW })
+    const refused = jest.spyOn(failing.api.schemas, 'proposal').mockRejectedValue(new ApiError('boom', 500))
+    render('user', failing)
+    await info()
+    await waitFor(() => expect(refused).toHaveBeenCalledWith(FTM))
+    await act(async () => {
+      await refused.mock.results[0]?.value.catch(() => undefined)
+    })
+    expect(screen.queryByRole('note', { name: 'Proposed schema' })).toBeNull()
   })
 })

@@ -226,11 +226,13 @@ describe('ActivityLibraryPage: an engine (Git Issue #46, US2)', () => {
     expect(within(details()).getByRole('link', { name: 'Content versions' })).toHaveAttribute('href', '/inventory')
   })
 
-  it('lists every engine version, newest first, and marks the one the next Publish uses', async () => {
+  it('lists every engine version, newest first, and marks none as what the next Publish uses (Git Issue 148, US3)', async () => {
     render('/activity-library?engine=feed-the-monster')
     const versions = await within(await screen.findByRole('complementary', { name: 'Details' })).findByRole('region', { name: 'Engine versions' })
     const rows = rowsOf(versions)
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(['v2Next Publish', 'v1'])
+    // Publish ships the versions the language manifests pin, not the newest (the API's Git Issue 121).
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(['v2', 'v1'])
+    expect(versions).not.toHaveTextContent('Next Publish')
     expect(rows[0]).toHaveTextContent('Faster boot on low-end devices')
     expect(rows[0]).toHaveTextContent('18.3 MB')
   })

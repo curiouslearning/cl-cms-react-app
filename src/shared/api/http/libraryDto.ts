@@ -13,12 +13,16 @@ import {
   type LibrarySnapshot,
   type LibrarySnapshotDetail,
   type LibrarySummary,
+  MEDIA_DRAFT_ASSET_TYPES,
+  MEDIA_DRAFT_FIELDS,
+  MEDIA_DRAFT_STATUSES,
+  type MediaDraft,
   type Page,
   type SnapshotItem,
   type SnapshotItemType,
   type SoundView,
 } from '../types'
-import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { array, boolean, DecodeError, isRecord, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import { versioned } from './graphemes'
 import { integer } from './schemaDto'
 
@@ -85,6 +89,8 @@ const summaryFields = (absolute: (path: string | null, version: string) => strin
     soundsWithAudio: nullable(integer),
     soundsTotal: nullable(integer),
     usedByApps: array(object({ appId: string, appName: string })),
+    // Git Issue 83: 0 from an API without it.
+    pendingMediaDrafts: withDefault(integer, 0),
     createdAt: string,
     updatedAt: string,
   })
@@ -185,6 +191,41 @@ export function libraryDecoders(baseUrl: string) {
     }),
   )
 
+  const draftFields = object({
+    id: string,
+    assetId: string,
+    assetType: oneOf(MEDIA_DRAFT_ASSET_TYPES),
+    field: oneOf(MEDIA_DRAFT_FIELDS),
+    soundId: optionalString,
+    contentType: string,
+    bytes: number,
+    status: oneOf(MEDIA_DRAFT_STATUSES),
+    createdAt: string,
+    createdBy: string,
+    reviewedBy: optionalString,
+    reviewedAt: optionalString,
+    fileUrl: string,
+  })
+  /**
+   * Git Issue 83: a media draft, its file address made absolute like audio (never versioned: a draft's file never
+   * changes). `null` when the address is not on the API's own origin.
+   */
+  const draftOrNull = (value: unknown, path: string): MediaDraft | null => {
+    const decoded = draftFields(value, path)
+    const fileUrl = absolute(decoded.fileUrl, '')
+    return fileUrl === null ? null : { ...decoded, fileUrl }
+  }
+  const mediaDraft: Decoder<MediaDraft> = (value, path) => {
+    const decoded = draftOrNull(value, path)
+    if (decoded === null) throw new DecodeError(`${path}.fileUrl`, 'an address on the API')
+    return decoded
+  }
+  const mediaDrafts = (value: unknown, path: string): MediaDraft[] => {
+    if (value === undefined) return []
+    if (!Array.isArray(value)) throw new DecodeError(path, 'an array')
+    return value.flatMap((item: unknown, i) => draftOrNull(item, `${path}[${String(i)}]`) ?? [])
+  }
+
   const detail: Decoder<LibraryAssetDetail> = (value, path) => {
     const summary = asset(value, path)
     if (!isRecord(value)) throw new DecodeError(path, 'an object')
@@ -192,8 +233,9 @@ export function libraryDecoders(baseUrl: string) {
       ...summary,
       detail: detailPart(summary.updatedAt)(value['detail'], `${path}.detail`),
       usedBy: usedBy(value['usedBy'], `${path}.usedBy`),
+      mediaDrafts: mediaDrafts(value['mediaDrafts'], `${path}.mediaDrafts`),
     }
   }
 
-  return { asset, detail }
+  return { asset, detail, mediaDraft }
 }

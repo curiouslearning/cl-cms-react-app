@@ -75,6 +75,13 @@ describe('HTTP revisions: preview, history and rollback (spec 025)', () => {
     await expect(revisions.preview()).resolves.toEqual(fx.revisionPreviewJson)
   })
 
+  it('reads the drop reason of a language whose language manifest is in Development (Git Issue 122)', async () => {
+    const [dropped, ...rest] = fx.revisionPreviewJson.changes
+    const json = { ...fx.revisionPreviewJson, changes: [{ ...dropped, reason: 'manifest-in-development' }, ...rest] }
+    const { revisions } = setup({ 'GET /api/revisions/preview': { json } })
+    expect((await revisions.preview()).changes[0]?.reason).toBe('manifest-in-development')
+  })
+
   it('reads a first-publish preview that compares with no revision', async () => {
     const first = { ...fx.revisionPreviewJson, comparedTo: null, problems: [] }
     const { revisions } = setup({ 'GET /api/revisions/preview': { json: first } })

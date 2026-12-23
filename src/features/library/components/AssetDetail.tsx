@@ -11,11 +11,13 @@ import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
+import { VISUALLY_HIDDEN } from '@/shared/ui/visually-hidden'
 
 import { nounOf } from '../model/assetTypes'
 import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from './useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
+import { AssetMediaDrafts } from './AssetMediaDrafts'
 import { AssetSounds } from './AssetSounds'
 import { AssetUsedBy } from './AssetUsedBy'
 import { SecondLine } from './SecondLine'
@@ -48,7 +50,7 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
   const [announcement, setAnnouncement] = useState('')
   return (
     <>
-      <Box role="status" sx={visuallyHidden}>
+      <Box role="status" sx={VISUALLY_HIDDEN}>
         {announcement}
       </Box>
       {assetId === null ? (
@@ -59,8 +61,6 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
     </>
   )
 }
-
-const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
 
 function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounce, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string; readonly onAnnounce: (text: string) => void }) {
   const api = useApi()
@@ -102,6 +102,16 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
       <Header asset={asset} headingRef={heading} />
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
+      <AssetMediaDrafts
+        asset={asset}
+        editable={editable}
+        onReviewed={() => {
+          // The section (and the button that had focus) goes once the draft is reviewed: focus the panel's heading.
+          heading.current?.focus()
+          reload()
+          onChanged?.()
+        }}
+      />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />
       {typeof children === 'function' ? children(asset) : children}
     </Stack>

@@ -225,6 +225,20 @@ const rowOf = (text: string) => {
 describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
   afterEach(() => jest.restoreAllMocks())
 
+  // Git Issue 83: the seeded word "map" has a recording an AI client sent, waiting for review.
+  it('marks the row of an item with a draft waiting, and "Draft waiting" in the filter finds it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library?tab=words', 'user', mock)
+    await table()
+    expect(rowOf('map').getByText('Draft waiting')).toBeInTheDocument()
+    expect(rowOf('cat').queryByText('Draft waiting')).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Drafts' }), 'pending')
+    await waitFor(() => expect(assets).toHaveBeenLastCalledWith({ language: 'en', type: 'word', mediaDrafts: 'pending', limit: 50, offset: 0 }))
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'words', mediaDrafts: 'pending' })
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
+  })
+
   it('lists a tab’s items with the type’s column, audio and used by; the second line is "gloss · /pronunciation/"', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())

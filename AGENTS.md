@@ -88,8 +88,9 @@ before its pull request, and human review of the PR or branch before merge (cons
   whether or not that document has a fragment; that is why an old-rule branch adds none, and a new-rule branch never
   edits those lines.
 - Machine load: up to five agents at once. Each runs one test, typecheck, lint or build process at a time, in the
-  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` uses two
-  workers only when `CI=true`), and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
+  foreground, with Jest at two workers: run the gate as `CI=true npm run verify` (`jest.config.js` gives Jest two
+  workers when `CI=true` and `GITHUB_ACTIONS` is unset; on a GitHub runner, one fewer than the CPUs, from two to
+  four, so three on a four-CPU runner, Git Issue #132) and pass `--maxWorkers=2` to a direct `npx jest` run. A full local run (the release
   check, full local mode) is a heavy job: at most two run on the machine at once. Run it in the gate container named
   `cl-cms-gates-web-<issue>` (`env.README.md` section 5); the heavy jobs running are those containers and the API's
   `cl-cms-gates-pg-*` ones (`docker ps --format '{{.Names}}'`); wait while two are up. Documents-only work never waits
@@ -107,6 +108,13 @@ before its pull request, and human review of the PR or branch before merge (cons
    they fail, then implement. Tests are never optional, whatever the `/speckit-tasks` skill says. A change that
    removes code removes that code's tests in the same commit; the pull request says how many tests it added and
    removed, and the TESTSPEC counts are updated to match (section 3's by the stamp, the per-section ones by hand).
+   New tests test each rule once, at the lowest layer that can prove it (TESTSPEC section 2.2): a pure rule in its
+   `model/` spec, a component's behaviour in its component spec, and a page spec only the wiring of the page (what it
+   fetches, what it composes, what it does on success and on failure). A page spec does not repeat what a component
+   spec proves, and whole-page accessibility checks live in the accessibility suite (a new page is added to the `SECTIONS`
+   list in `src/test/a11y.tsx`, which the three per-role files `a11y.<role>.spec.tsx` share, and `a11y.spec.tsx` only takes
+   checks that are not a sweep over the roles; a dialog keeps its own axe check in its spec, Principle VI). This applies to new tests only;
+   never remove the only test of a behaviour, and never cut by coverage figures.
 4. **One commit per task, revertable on its own.** A commit holds the task's code, its tests, and the `[X]` for that
    task in `tasks.md`, and nothing else, so `git revert <sha>` undoes exactly that task. Fast mode (§6) passes before
    every commit; CI on the pull request is the full run. Never squash, amend or rewrite task commits before human review.

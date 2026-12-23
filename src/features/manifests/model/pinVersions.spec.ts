@@ -17,6 +17,7 @@ const item = (id: string, kind: InventoryItem['kind'], version: number, bookSlug
   hasIcon: true,
   versionNotes: '',
   createdAt: '2026-12-01T00:00:00.000Z',
+  pinnedBy: [],
 })
 
 const ITEMS = [

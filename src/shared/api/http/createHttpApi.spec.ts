@@ -102,6 +102,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['library.latestSnapshot', 'GET /api/library/snapshots/latest', (a) => a.library.latestSnapshot('sw')],
   ['library.snapshot', 'GET /api/library/snapshots/sw-2026-11-06.1', (a) => a.library.snapshot('sw-2026-11-06.1')],
   ['library.snapshots', 'GET /api/library/snapshots', (a) => a.library.snapshots('sw')],
+  ['library.acceptMediaDraft', 'POST /api/library/media-drafts/d1/accept', (a) => a.library.acceptMediaDraft('d1')],
+  ['library.discardMediaDraft', 'POST /api/library/media-drafts/d1/discard', (a) => a.library.discardMediaDraft('d1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
   ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
@@ -119,6 +121,8 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['words.usages', 'GET /api/words/w1/usages', (a) => a.words.usages('w1')],
   ['schemas.readiness', 'GET /api/apps/a1/schema/versions/2/readiness', (a) => a.schemas.readiness('a1', 2)],
   ['schemas.activations', 'GET /api/apps/a1/schema/activations', (a) => a.schemas.activations('a1')],
+  ['schemas.proposal', 'GET /api/apps/a1/schema/proposal', (a) => a.schemas.proposal('a1')],
+  ['schemas.dismissProposal', 'DELETE /api/apps/a1/schema/proposal', (a) => a.schemas.dismissProposal('a1', 'i1')],
   ['appContents.list', 'GET /api/apps/a1/contents', (a) => a.appContents.list('a1', 'en')],
   ['appContents.get', 'GET /api/apps/a1/contents/c1', (a) => a.appContents.get('a1', 'c1')],
   ['appContents.create', 'POST /api/apps/a1/contents', (a) => a.appContents.create('a1', { name: 'C', langCode: 'en', data: {} })],
@@ -128,6 +132,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['appContents.version', 'GET /api/apps/a1/contents/c1/versions/v1', (a) => a.appContents.version('a1', 'c1', 'v1')],
   ['appContents.prepare', 'POST /api/apps/a1/contents/c1/versions/prepare', (a) => a.appContents.prepare('a1', 'c1', { schemaRevision: 2 })],
   ['appContents.resolve', 'POST /api/apps/a1/contents/c1/resolve', (a) => a.appContents.resolve('a1', 'c1')],
+  ['appContents.acceptDraft', 'POST /api/apps/a1/contents/c1/versions/v1/accept', (a) => a.appContents.acceptDraft('a1', 'c1', 'v1')],
+  ['appContents.discardDraft', 'POST /api/apps/a1/contents/c1/versions/v1/discard', (a) => a.appContents.discardDraft('a1', 'c1', 'v1')],
+  ['appContents.createLanguageVersion', 'POST /api/apps/a1/contents/c1/language-version', (a) => a.appContents.createLanguageVersion('a1', 'c1', { langCode: 'sw' })],
   [
     'uploads.uploadEngine',
     'POST /api/content-items',
@@ -206,6 +213,15 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['gameManifests.addEntry', 'POST /api/game-manifests/m1/entries', (a) => a.gameManifests.addEntry('m1', 'wg', 1)],
   ['gameManifests.removeEntry', 'DELETE /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.removeEntry('m1', 'wg', 1)],
   ['gameManifests.pin', 'PUT /api/game-manifests/m1/entries/wg/pins/lang', (a) => a.gameManifests.pin('m1', 'wg', 'lang', 'i1', 1)],
+  // Git Issue 116: create, rename/describe, delete, switch/retitle, order.
+  ['gameManifests.create', 'POST /api/game-manifests', (a) => a.gameManifests.create({ purpose: 'study', langCode: 'sw', name: 'S' })],
+  ['gameManifests.update', 'PATCH /api/game-manifests/m1', (a) => a.gameManifests.update('m1', { name: 'S' }, 1)],
+  ['gameManifests.remove', 'DELETE /api/game-manifests/m1', (a) => a.gameManifests.remove('m1', 1)],
+  ['gameManifests.changeEntry', 'PATCH /api/game-manifests/m1/entries/wg', (a) => a.gameManifests.changeEntry('m1', 'wg', { enabled: true }, 1)],
+  ['gameManifests.order', 'PUT /api/game-manifests/m1/order', (a) => a.gameManifests.order('m1', ['wg'], 1)],
+  // Git Issue 122: promote and move back.
+  ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
+  ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
 ]
 
 /** Members that send no request of their own. */
@@ -228,12 +244,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 155 CmsApi members: 147 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 169 CmsApi members: 161 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(155)
+    expect(names).toHaveLength(169)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(147)
+    expect(REQUESTS).toHaveLength(161)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

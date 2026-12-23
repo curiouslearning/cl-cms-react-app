@@ -4,6 +4,7 @@
  * because the builder edits it; unknown keys are dropped like everywhere else in the client.
  */
 import {
+  DRAFT_STATUSES,
   PICK_FROM,
   REFERENCE_KINDS,
   type ActivationReadiness,
@@ -13,8 +14,10 @@ import {
   type ContentVersionSummary,
   type Definition,
   type DefinitionNode,
+  type DraftContentVersion,
   type Field,
   type ImportResult,
+  type SchemaProposal,
   type JsonObject,
   type LiveContentVersion,
   type MapNode,
@@ -34,7 +37,7 @@ import {
   type ValidationIssue,
   type VersionSuggestion,
 } from '../types'
-import { array, boolean, DecodeError, isRecord, knownOr, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { array, boolean, DecodeError, isRecord, knownOr, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 
 /** A JSON object kept as it is (a compiled schema, a raw fragment). */
 export const jsonObject: Decoder<JsonObject> = (value, path) => {
@@ -247,6 +250,19 @@ export const importResult: Decoder<ImportResult> = object({
   sourceUrl: nullable(string),
 })
 
+/** Git Issue 119: `SchemaProposal`, an import result with where the upload came from. */
+export const schemaProposal: Decoder<SchemaProposal> = object({
+  ...checkFields,
+  definition,
+  source: oneOf(['import-upload', 'import-app-url'] as const),
+  sourceUrl: nullable(string),
+  appId: string,
+  contentItemId: string,
+  engineSlug: string,
+  uploadedBy: string,
+  createdAt: string,
+})
+
 // ── Content versions (contract v5 §8.3) ──────────────────────────────────────
 
 export const outdatedReference: Decoder<OutdatedReference> = object({
@@ -266,6 +282,18 @@ export const validationIssue: Decoder<ValidationIssue> = (value, path) => {
   }
 }
 
+/** How a content version was made; an unknown source reads as an editor's save. */
+export const contentVersionSource = knownOr(['editor', 're-resolve', 'adopted', 'accepted', 'generated'], 'editor')
+
+export const draftContentVersion: Decoder<DraftContentVersion> = object({
+  id: string,
+  schemaRevision: integer,
+  schemaVersion: string,
+  createdAt: string,
+  createdBy: string,
+  source: withDefault(nullable(contentVersionSource), null),
+})
+
 export const liveContentVersion: Decoder<LiveContentVersion> = object({
   id: string,
   schemaRevision: integer,
@@ -282,7 +310,7 @@ const versionSummaryFields = {
   contentId: string,
   schemaRevision: integer,
   schemaVersion: string,
-  source: knownOr(['editor', 're-resolve', 'adopted'], 'editor'),
+  source: contentVersionSource,
   basedOnVersionId: nullable(string),
   createdAt: string,
   createdBy: string,
@@ -291,6 +319,10 @@ const versionSummaryFields = {
   schemaOutdated: boolean,
   hasReferences: boolean,
   resolvedAt: nullable(string),
+  // Git Issue 120; an API without drafts leaves them out.
+  draftStatus: withDefault(nullable(oneOf(DRAFT_STATUSES)), null),
+  reviewedBy: withDefault(nullable(string), null),
+  reviewedAt: withDefault(nullable(string), null),
 }
 
 export const contentVersionSummary: Decoder<ContentVersionSummary> = object(versionSummaryFields)

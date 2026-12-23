@@ -15,6 +15,7 @@ export const SEARCH_DEBOUNCE_MS = 300
 
 export interface FilterChange {
   readonly audio?: LibraryView['audio']
+  readonly mediaDrafts?: LibraryView['mediaDrafts']
   readonly usedBy?: LibraryView['usedBy']
   readonly q?: string
 }
@@ -36,7 +37,7 @@ export interface AssetFilterBarProps {
 }
 
 /**
- * The filters above the table (spec 016, FR-007 to FR-009): audio state, the app using the item, a text search
+ * The filters above the table (spec 016, FR-007 to FR-009): audio state, a draft waiting for review (Git Issue 83), the app using the item, a text search
  * (debounced), and the "Showing X of N · snapshot <id>" summary. Its polite status text changes only when a result set
  * arrives, so a screen reader hears it once per result, not per keystroke.
  */
@@ -91,6 +92,11 @@ export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, re
           <option value="missing">Audio missing</option>
           <option value="linked">Audio linked</option>
         </NativeSelect>
+        <NativeSelect compact aria-label="Drafts" value={view.mediaDrafts} onChange={(e) => onChange({ mediaDrafts: draftsOf(e.target.value) })}>
+          <option value="any">Any drafts</option>
+          <option value="pending">Draft waiting</option>
+          <option value="none">No draft waiting</option>
+        </NativeSelect>
         <NativeSelect compact aria-label="Used by" value={view.usedBy} onChange={(e) => onChange({ usedBy: e.target.value })}>
           <option value="any">Used by any app</option>
           {apps.map((app) => (
@@ -129,4 +135,8 @@ export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, re
 
 function audioOf(value: string): LibraryView['audio'] {
   return value === 'missing' || value === 'linked' ? value : 'any'
+}
+
+function draftsOf(value: string): LibraryView['mediaDrafts'] {
+  return value === 'pending' || value === 'none' ? value : 'any'
 }

@@ -9,6 +9,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
+  Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
+  document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be
+  added to the library, and every pairing it made ("cat → paka") so each can be checked; an item that several items of
+  the other language could match is listed as needing a choice and is never filled by itself. When nothing is missing,
+  "Create draft" makes the other language's version as a draft and opens it for review with its pairings, saying first
+  when it replaces a draft already waiting for review. A draft names truthfully who wrote it and how: with an AI
+  client's token, or generated from another language's version by a person. Needs the API's part, which is released
+  first.
+- **AI pictures and recordings wait for review** ([spec](specs/083-tokens-and-publish-rest/spec.md), Git Issue #83):
+  when an AI client (an MCP tool or a token) sends a letter picture or a recording of a sound, word, syllable or
+  sentence, it now waits as a draft that the apps are not served. The library's item panel shows it under "Waiting for
+  review", in words, with the file to look at or play and who sent it; an editor accepts it, which makes it the item's
+  file, or discards it after a confirmation. The sample data holds one, on the word "map". Signed in, only editors and
+  admins upload ZIPs now: contributors keep the slug cards on "Upload content", with a note, and upload tokens (game
+  developers' among them) still upload through the API. Needs the API's part, which is
+  released first.
+
+- **AI drafts of gameplay documents** ([spec](specs/120-ai-prefill-draft/spec.md), Git Issue #120, F9): when an AI
+  client (an MCP tool or a token) changes a gameplay document, the change now waits as a draft that the app is not
+  served. The document's page says a draft is waiting, who wrote it and when, and opens it read only under "Draft, not
+  live"; an editor accepts it, which makes it the live version, or discards it after a confirmation. The app's contents
+  table marks documents with a draft, and the version history names each draft's status. A document an AI client
+  creates is listed as proposed until an editor accepts it; if someone has since given another document its name, the
+  page says so and asks to discard the proposal. Needs the API's part, which is released first.
+
+- **Schema proposed by an uploaded game** ([spec](specs/119-schema-from-upload/spec.md), Git Issue #119, F9): after
+  an engine upload, a note says what became of a `content-schema.json` in the ZIP: kept as a proposed schema for the
+  linked app, the same as a saved revision, not kept because no app is linked, or not used and why. On an app's schema
+  builder, admins see the proposal (version, uploader, date), open it in the builder like an import, save it as a
+  version (which then dismisses it), or dismiss it. No upload saves a schema version. Works with the API's part.
+
+- **The Apps tab is a view of the language manifest** ([spec](specs/124-apps-tab-manifest-view/spec.md), Git Issue
+  #124, F12): a language's Apps tab says which manifest it shows ("These apps are the language manifest, version
+  <n>, <state>.") and links it on the Manifests page. While that manifest is in QA the tab has no controls and says
+  why. Every change still saves at once and changes the language manifest only; an app removed and added back comes
+  back at the end with its default title, and Reset (on, default title, same place) shows only for an app that is off
+  or has an edited title. The mock API's Apps tab now writes the mock's language manifest, as the API's does.
+  Released together with the API's part.
+
+- **Manifest states** ([spec](specs/122-manifest-states/spec.md), Git Issue #122, F13): each manifest on the
+  Manifests page shows whether it is in Development, QA or Production, in the list and in its header. Editors can
+  promote a manifest from Development to QA and move it back, each after a confirmation that says what happens; a
+  refusal says why, and the asset check refusal lists the games that fail. A manifest in QA can't be changed, and the
+  page says so; Production stays editable. A language manifest's note says what the next Publish does with it, and the
+  Publish preview names a language left out because its language manifest is in Development. Released together with
+  the API's part.
+
+- **Manifests in two panels** ([spec](specs/116-manifests-page/spec.md), Git Issue #116, F12): the Manifests page
+  now shows the list on the left, grouped "Language manifests" and "Other manifests", and the chosen manifest on the
+  right; `/manifests/<id>` links, Back and narrow screens (one panel at a time) keep working. Editors can create a
+  study, pilot or other manifest of a language, rename and describe a manifest, delete one that is not a language's
+  own, and switch each game on or off, give it its own title and move it up or down. A new card "Language library
+  assets delivered" counts the language's library items by type and says what the manifest's games are short of. A
+  change made on an older copy is refused and the manifest is read again, as before. Contributors read only. Not yet:
+  manifest states and promote (Git Issue #122), a download size for a new device (the API gives none).
+
 - **Manifests** ([spec](specs/123-manifests-page/spec.md), Git Issue #123, F12): a new "Manifests" item in the
   Release group, above Publish, for every role. `/manifests` lists every manifest (language, purpose, version, how
   many games ship, last change) and no longer redirects to Languages; `/manifests/<id>` shows one: its games in order
@@ -577,6 +634,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cache-directory permissions error).
 
 ### Fixed
+
+- **Small fixes from the test of `develop`** ([spec](specs/150-small-web-fixes/spec.md), Git Issue #150):
+  - No page scrolls sideways at a 1,024 px window any more (Languages, Users, MCP & developer tools, UI text, Library
+    and a language's Apps tab did): text kept for screen readers only is 1 px, not as wide as the page, and stays
+    inside a table that scrolls sideways.
+  - A language's Apps tab says "Goes live" only on apps that are on, not on one that is off or removed.
+  - Content versions' "<n> lang" counts languages, not language-pack versions ("4 lang", not "5 lang").
+  - Upload content checks a new engine or core slug's format (lowercase letters, digits and hyphens, at most 64
+    characters) before asking whether to reserve it for good, and says what a slug may hold.
+  - UI text and Activity library have their icons in the sidebar.
+  - After a language is deleted, focus moves to the status filter (or to "Add language" after the last one) instead
+    of the page; Content versions' delete, notes and preview buttons name their game, so screen-reader users can tell
+    them apart.
+  - Wording: Upload content calls Languages a page; UI text tells a contributor with no strings that an editor imports
+    them; the Add string dialog becomes "Edit the English string" once saved; a confirmation without a description,
+    such as removing a recording, is read once.
+
+- **The web app says what the next Publish ships: the pinned versions** ([spec](specs/148-pinned-versions/spec.md),
+  Git Issue #148): since the API's Git Issue #121, Publish ships the versions each language manifest pins, but the
+  app still said a new upload goes live on the next Publish. After an upload the message now says Publish doesn't
+  ship the new version until a manifest pins it, and to move the pin to it, or add the game, on Manifests (a language
+  pack names its language's manifest). Content versions names the manifests that pin each version ("Pinned by
+  English, Swahili and 1 more", every name in the tooltip) instead of marking the newest "goes live on next Publish",
+  and the Activity library's versions table no longer marks the newest "Next Publish". Moving a pin was already on the
+  Manifests page (Git Issue #123). The mock API gives each content version the manifests that pin it and publishes the
+  language manifests' pins, as the API does.
 
 - **Review fixes for the work merged on 11 December** (Git Issues #44, #46, #47, #53, #76 and #77): the unsaved-edit
   guard asks again on a second Back while its question is open (checked in jsdom only, not yet in real browsers),

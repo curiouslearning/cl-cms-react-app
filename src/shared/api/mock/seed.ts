@@ -5,14 +5,17 @@ import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
   AppRecord,
+  ContentDraftRecord,
   ContentVersionRecord,
   GraphemeRecord,
   ItemRecord,
+  MediaDraftRecord,
   MockDb,
   PhonemeRecord,
   SchemaVersionRecord,
   SoundRecord,
   SentenceRecord,
+  StoredFile,
   SyllableRecord,
   WordRecord,
 } from './db'
@@ -140,7 +143,54 @@ export const seedIds = {
   phoneme: (letter: string) => seedUuid(2, letterNumber(letter === 'k' ? 'c' : letter)),
   sound: (letter: string) => seedUuid(3, letterNumber(letter)),
   word: (text: string) => seedUuid(6, WORDS.indexOf(text) + 1),
+  /** Git Issue 83: the seeded media draft, a recording of "map" an AI client sent. */
+  mediaDraft: seedUuid(9, 1),
 } as const
+
+/** A short silent WAV (8 kHz, 8-bit, mono, 0.05 s) as a `data:` URL: the seeded draft's recording. */
+function silentWav(): StoredFile {
+  const samples = 400
+  const bytes = new Uint8Array(44 + samples)
+  const view = new DataView(bytes.buffer)
+  const ascii = (at: number, text: string) => [...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
+  ascii(0, 'RIFF')
+  view.setUint32(4, 36 + samples, true)
+  ascii(8, 'WAVEfmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, 8000, true)
+  view.setUint32(28, 8000, true)
+  view.setUint16(32, 1, true)
+  view.setUint16(34, 8, true)
+  ascii(36, 'data')
+  view.setUint32(40, samples, true)
+  bytes.fill(0x80, 44)
+  return { dataUrl: `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`, type: 'audio/wav' }
+}
+
+/**
+ * Git Issue 83: one pending media draft, so a person can see what an AI client's recording looks like before anyone
+ * accepts it: the word "map" (which has no recording yet) with a recording sent through an editor's token.
+ */
+function mediaDrafts(): MediaDraftRecord[] {
+  return [
+    {
+      id: seedIds.mediaDraft,
+      assetId: seedIds.word('map'),
+      assetType: 'word',
+      field: 'audio',
+      soundId: null,
+      file: silentWav(),
+      bytes: 444,
+      status: 'pending',
+      createdAt: at(25),
+      createdBy: MOCK_EMAILS.user,
+      reviewedBy: null,
+      reviewedAt: null,
+    },
+  ]
+}
 
 function lexicon(): Pick<MockDb, 'graphemes' | 'phonemes' | 'sounds' | 'words'> {
   const stamp = at(2)
@@ -218,6 +268,10 @@ export const APP_SEED_IDS = {
   ftmRevision1: '70000000-0000-4000-8000-000000000001',
   ftmEnglishStarterVersion1: '80000000-0000-4000-8000-000000000001',
   ftmActivation1: '90000000-0000-4000-8000-000000000001',
+  /** Git Issue 120: an AI client's pending draft of the English starter, and a Swahili document it proposed. */
+  ftmEnglishStarterDraft: '80000000-0000-4000-8000-0000000001d1',
+  ftmProposed: '50000000-0000-4000-8000-0000000001d2',
+  ftmProposedDraft: '80000000-0000-4000-8000-0000000001d3',
 } as const
 
 /**
@@ -247,6 +301,13 @@ export const WORD_GARDEN_SCHEMA: JsonObject = {
 export const WORD_GARDEN_PROBLEMS: Problem[] = [
   { code: 'DEFINITION_CYCLE', severity: 'error', message: 'The definition "node" uses itself (node → node): its depth would be unbounded.', path: '/tree/child', at: '/definitions/node/fields/1/node' },
 ]
+
+/** The default seed with no app linked to an engine, for tests of linking (its schema proposal is then ignored, as the API does). */
+export function unlinkedSeed(): MockDb {
+  const seed = defaultSeed()
+  for (const app of seed.apps) app.engineSlug = null
+  return seed
+}
 
 /** An app whose stored schema could not be imported (`needs-import`), as the previous release left it. */
 export function legacyApp(id: string, name: string, schema: JsonObject, problems: Problem[], stamp: string): AppRecord {
@@ -291,11 +352,12 @@ function ftmRevision1(appId: string, id: string, createdAt: string): SchemaVersi
  * Feed The Monster with its content schema 2.1.0 imported as revision 1 (active) and its English starter content pinned
  * to it. The app that needs an import (`WORD_GARDEN_SCHEMA`) is seeded with the other v5 apps (task T022).
  */
-function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'appContents' | 'contentVersions'> {
+function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations' | 'schemaProposals' | 'appContents' | 'contentVersions' | 'contentDrafts'> {
   const stamp = at(29)
   const revision1 = ftmRevision1(APP_SEED_IDS.ftm, APP_SEED_IDS.ftmRevision1, stamp)
   const app: AppRecord = {
     id: APP_SEED_IDS.ftm,
+    engineSlug: 'feed-the-monster',
     name: 'Feed The Monster',
     url: 'http://localhost:5720/',
     schema: structuredClone(revision1.compiled),
@@ -335,7 +397,50 @@ function appData(): Pick<MockDb, 'apps' | 'schemaVersions' | 'schemaActivations'
   }
   // Revision 1 was activated with the start-up import (contract v5 §8.1a).
   const activation = { id: APP_SEED_IDS.ftmActivation1, appId: app.id, revision: 1, schemaVersion: revision1.schemaVersion, previousRevision: null, activatedAt: stamp, activatedBy: 'system' }
-  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], appContents: [content], contentVersions: [starterVersion] }
+  // Git Issue 120: what an AI client wrote with the editor's token, as the API stores a token's writes (the mock has no
+  // bearer caller, so sample data has them only from here): a pending draft of the starter for the active revision, and
+  // a proposed Swahili document (its first draft, no content record).
+  const draftOf = (id: string, contentId: string, title: string): ContentDraftRecord => ({
+    id,
+    contentId,
+    schemaRevision: 1,
+    source: 'editor',
+    basedOnVersionId: null,
+    createdAt: at(30),
+    createdBy: MOCK_EMAILS.user,
+    data: { ...structuredClone(ftmEnglishStarter), title },
+    resolved: null,
+    resolvedAt: null,
+    references: [],
+    status: 'pending',
+  })
+  const contentDrafts: ContentDraftRecord[] = [
+    draftOf(APP_SEED_IDS.ftmEnglishStarterDraft, content.id, 'Feed the Monster (AI suggestion)'),
+    { ...draftOf(APP_SEED_IDS.ftmProposedDraft, APP_SEED_IDS.ftmProposed, 'Feed the Monster (Kiswahili, proposed by AI)'), appId: app.id, name: 'Swahili – proposed by AI', langCode: 'sw' },
+  ]
+  // Git Issue 119: the newest engine upload proposed the same schema at 2.2.0 (the mock opens no ZIP; this shows the screen).
+  const engineUpload = ITEMS.reduce((found, s, index) => (s.kind === 'engine' && s.engineSlug === 'feed-the-monster' ? index : found), -1)
+  const proposal = {
+    appId: app.id,
+    contentItemId: itemId(engineUpload),
+    engineSlug: 'feed-the-monster',
+    definition: { ...structuredClone(revision1.definition), schemaVersion: '2.2.0' },
+    warnings: [],
+    uploadedBy: MOCK_EMAILS.user,
+    createdAt: at(28),
+  }
+  return { apps: [app], schemaVersions: [revision1], schemaActivations: [activation], schemaProposals: [proposal], appContents: [content], contentVersions: [starterVersion], contentDrafts }
+}
+
+/**
+ * The default seed without Feed The Monster's AI drafts (Git Issue 120): for specs about a content, a list or an empty
+ * app that the seeded draft and proposed document are not part of.
+ */
+export function seedWithoutFtmDrafts(): MockDb {
+  const seed = defaultSeed()
+  const ftmDrafts = new Set<string>([APP_SEED_IDS.ftmEnglishStarterDraft, APP_SEED_IDS.ftmProposedDraft])
+  seed.contentDrafts = seed.contentDrafts.filter((d) => !ftmDrafts.has(d.id))
+  return seed
 }
 
 export function defaultSeed(): MockDb {
@@ -381,6 +486,7 @@ export function defaultSeed(): MockDb {
     ],
     ...lexicon(),
     ...phrases(),
+    mediaDrafts: mediaDrafts(),
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},
@@ -390,6 +496,9 @@ export function defaultSeed(): MockDb {
     languageAppOverrides: [],
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
+    // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
+    // Hindi and Zulu came after states, so they are in Development; the others shipped before and are Production.
+    manifestChangeOver: { 'haitian-creole': 'qa', hi: 'development', zu: 'development' },
     // Spec 021: revision 3 is live; revision 2 failed (failed attempts take numbers too).
     revisions: {
       list: [
@@ -402,7 +511,8 @@ export function defaultSeed(): MockDb {
         '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' }],
         '3': [
           { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' },
-          { langCode: 'en', appId: 'word-garden::en', title: 'Word Garden' },
+          // A book game's app id names its book, as the API's (Git Issue 148: the mock now publishes those ids).
+          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox' },
           { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
         ],
       },

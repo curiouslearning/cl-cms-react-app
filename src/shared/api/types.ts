@@ -146,6 +146,13 @@ export interface Engine {
  */
 export type DeleteVersionResult = { readonly kind: 'deleted' } | { readonly kind: 'deleted-live'; readonly message: string }
 
+/** Git Issue 148: a manifest that pins a content version (the API's `ContentItem.pinnedBy`, since its Git Issue 121). */
+export interface PinningManifest {
+  readonly id: string
+  readonly name: string
+  readonly langCode: string
+}
+
 export interface InventoryItem {
   readonly id: string
   readonly kind: ItemKind
@@ -161,6 +168,11 @@ export interface InventoryItem {
   readonly hasIcon: boolean
   readonly versionNotes: string
   readonly createdAt: string
+  /**
+   * Git Issue 148: the manifests that pin this version, in the API's order; empty when none does (the API leaves the
+   * field out then, and on an upload's answer: a new version is never pinned).
+   */
+  readonly pinnedBy: readonly PinningManifest[]
 }
 
 export interface PreviewInfo {
@@ -451,6 +463,8 @@ export interface LibraryAssetSummary {
   /** Graphemes only. */
   readonly soundsTotal: number | null
   readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
+  /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
+  readonly pendingMediaDrafts: number
   readonly createdAt: string
   readonly updatedAt: string
 }
@@ -494,9 +508,38 @@ export interface AssetUsedBy {
   readonly contents: readonly AssetUsedByContent[]
 }
 
+export const MEDIA_DRAFT_STATUSES = ['pending', 'superseded', 'discarded', 'accepted'] as const
+export type MediaDraftStatus = (typeof MEDIA_DRAFT_STATUSES)[number]
+export const MEDIA_DRAFT_ASSET_TYPES = ['grapheme', 'word', 'syllable', 'sentence'] as const
+export const MEDIA_DRAFT_FIELDS = ['image', 'audio'] as const
+
+/**
+ * Git Issue 83: a picture or recording an AI client (a token) sent, which the apps are not served until an editor signed
+ * in with a session accepts it. `fileUrl` is the signed-in route of its file, made absolute on the API's own origin.
+ */
+export interface MediaDraft {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: (typeof MEDIA_DRAFT_ASSET_TYPES)[number]
+  readonly field: (typeof MEDIA_DRAFT_FIELDS)[number]
+  /** The letter's sound that holds the recording; `null` otherwise. */
+  readonly soundId: string | null
+  readonly contentType: string
+  readonly bytes: number
+  readonly status: MediaDraftStatus
+  readonly createdAt: string
+  /** The token owner's email. */
+  readonly createdBy: string
+  readonly reviewedBy: string | null
+  readonly reviewedAt: string | null
+  readonly fileUrl: string
+}
+
 export interface LibraryAssetDetail extends LibraryAssetSummary {
   readonly detail: AssetDetailPart
   readonly usedBy: readonly AssetUsedBy[]
+  /** Git Issue 83: the pending media drafts, newest first (`[]` from an API without them). */
+  readonly mediaDrafts: readonly MediaDraft[]
 }
 
 export interface LibrarySummary {
@@ -742,9 +785,36 @@ export interface ContentSummary {
   /** The previous release edited the content after this release did (contract §8.3.4). */
   readonly previousReleaseEdit: boolean
   readonly publicStatus: PublicStatus
+  /**
+   * Git Issue 120: the pending drafts, at most one per revision, by revision: versions an AI client wrote (an MCP tool or
+   * a bearer token) that a signed-in editor has not accepted or discarded yet. The app is never served a draft.
+   */
+  readonly drafts: readonly DraftContentVersion[]
+  /**
+   * Git Issue 120: a proposed document, which an AI client created and no editor accepted yet: drafts only, no version,
+   * not a content of the app (listed only on request, read only as its draft) until its draft is accepted.
+   */
+  readonly proposed: boolean
 }
 
-export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted'
+/** A pending draft of a content (Git Issue 120). */
+export interface DraftContentVersion {
+  readonly id: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly createdAt: string
+  /** The email of the person, or of the token's owner, who wrote it. */
+  readonly createdBy: string
+  /** How it was written (Git Issue 55, review): `generated` from another language's version, else with a token; `null` from an older API. */
+  readonly source: ContentVersionSource | null
+}
+
+/** `accepted`: stored from a draft an editor accepted (Git Issue 120). `generated`: a draft filled from another language's document (Git Issue 55). */
+export type ContentVersionSource = 'editor' | 're-resolve' | 'adopted' | 'accepted' | 'generated'
+
+/** A draft's status (Git Issue 120): pending until accepted or discarded; superseded by a newer draft. */
+export const DRAFT_STATUSES = ['pending', 'accepted', 'discarded', 'superseded'] as const
+export type DraftStatus = (typeof DRAFT_STATUSES)[number]
 
 /** One immutable version of a content (contract v5 §8.3). */
 export interface ContentVersionSummary {
@@ -756,7 +826,7 @@ export interface ContentVersionSummary {
   readonly basedOnVersionId: string | null
   readonly createdAt: string
   readonly createdBy: string
-  /** The newest for its schema version. */
+  /** The newest non-draft version for its schema version. */
   readonly live: boolean
   /** Live, and its schema version is the active one. */
   readonly served: boolean
@@ -764,6 +834,11 @@ export interface ContentVersionSummary {
   readonly hasReferences: boolean
   /** `null` when it has no resolved snapshot. */
   readonly resolvedAt: string | null
+  /** `null` for a version a person saved; a draft's status otherwise. A draft is never live (Git Issue 120). */
+  readonly draftStatus: DraftStatus | null
+  /** Who accepted or discarded the draft, and when. */
+  readonly reviewedBy: string | null
+  readonly reviewedAt: string | null
 }
 
 export interface ContentVersion extends ContentVersionSummary {
@@ -792,6 +867,84 @@ export interface AppContent extends ContentSummary {
   readonly version: ContentVersionSummary | null
   readonly resolvedAt: string | null
   readonly outdatedReferences: readonly OutdatedReference[]
+}
+
+/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision and a dry run. */
+export interface LanguageVersionInput {
+  readonly langCode: string
+  /** Default: the source's name. The draft goes on the target language's document of that name, else a proposed one. */
+  readonly name?: string
+  /** The revision whose live version is copied; default the active one. */
+  readonly schemaRevision?: number
+  /** Store nothing, only answer what would be filled. */
+  readonly dryRun?: boolean
+}
+
+/** A reference the target library could not fill (Git Issue 55). */
+export interface MissingReference {
+  /** JSON pointer of the reference in the document. */
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  /** The source item's text (a sound: its letter and phoneme); `null` when the source library no longer has it. */
+  readonly label: string | null
+}
+
+/** A reference a language version filled (Git Issue 55), with both texts so a reviewer can check the pairing. */
+export interface MatchedReference {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly targetId: string
+  readonly label: string | null
+  /** The target item's text; `null` when the target library does not have it. */
+  readonly targetLabel: string | null
+  /** Filled by a choice rather than matched by key. */
+  readonly chosen: boolean
+}
+
+/** A reference only a choice can fill (Git Issue 55): its key has a collision suffix, or several target items share its slug. */
+export interface ChoiceNeeded {
+  readonly path: string
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly label: string
+  readonly candidates: readonly { readonly id: string; readonly label: string }[]
+}
+
+/** The target document's draft waiting for review, which creating replaces (Git Issue 55). */
+export interface PendingDraft {
+  readonly id: string
+  readonly createdBy: string
+  readonly createdAt: string
+  readonly source: ContentVersionSource
+}
+
+/** What a language version filled and what it could not (Git Issue 55); `content` is the stored draft, if any. */
+export interface LanguageVersionResult {
+  readonly sourceContentId: string
+  readonly sourceVersionId: string
+  readonly langCode: string
+  readonly name: string
+  readonly schemaRevision: number
+  readonly schemaVersion: string
+  readonly references: number
+  readonly filled: number
+  /** The filled references, in document order. */
+  readonly matched: readonly MatchedReference[]
+  readonly missing: readonly MissingReference[]
+  readonly missingByType: Readonly<Record<ReferenceKind, number>>
+  /** The references that need a choice, in document order. */
+  readonly needsChoice: readonly ChoiceNeeded[]
+  /** Nothing is missing and nothing needs a choice. */
+  readonly ready: boolean
+  readonly dryRun: boolean
+  /** The target document's draft waiting for review for the revision, which creating replaces; `null` when none. */
+  readonly pendingDraft: PendingDraft | null
+  /** The draft the stored one replaced; `null` when nothing was stored or none was waiting. */
+  readonly supersededDraftId: string | null
+  /** The target document showing its new pending draft; `null` when nothing was stored. */
+  readonly content: AppContent | null
 }
 
 export interface ContentInput {
@@ -1071,6 +1224,20 @@ export interface ImportResult extends CheckResult {
   readonly sourceUrl: string | null
 }
 
+/**
+ * Git Issue 119: the schema an engine upload's content-schema.json proposed for the app linked to the engine, read as an
+ * import result (checked against the latest version when read) with where it came from. An admin saves it; nothing
+ * else does.
+ */
+export interface SchemaProposal extends ImportResult {
+  readonly appId: string
+  /** The engine version (content item) whose ZIP held the file. */
+  readonly contentItemId: string
+  readonly engineSlug: string
+  readonly uploadedBy: string
+  readonly createdAt: string
+}
+
 /** What an import reads: an uploaded JSON Schema, or the app's own schema fetched once (contract §8.1). */
 export type ImportSource = { readonly from: 'upload'; readonly schema: JsonObject } | { readonly from: 'app-url' }
 
@@ -1318,10 +1485,25 @@ export type RequirementsUploadNotice =
   | { readonly outcome: 'saved' | 'unchanged'; readonly revision: number }
   | { readonly outcome: 'invalid' | 'error'; readonly message: string }
 
-/** An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file (null: none read). */
+/**
+ * Git Issue 119: what became of an engine ZIP's content-schema.json. `proposed`: kept as the linked app's proposal (an
+ * admin saves it); `unchanged`: equal to that app's latest revision, nothing kept; `unlinked`: no app is linked to the
+ * engine, nothing kept.
+ */
+export type SchemaUploadNotice =
+  | { readonly outcome: 'none' | 'unlinked' }
+  | { readonly outcome: 'proposed'; readonly appId: string }
+  | { readonly outcome: 'unchanged'; readonly appId: string; readonly revision: number }
+  | { readonly outcome: 'invalid' | 'error'; readonly message: string }
+
+/**
+ * An engine or book upload's answer: the stored item, and what became of the ZIP's requirements file and (engines
+ * only) its schema file (null: none read).
+ */
 export interface PackageUploadResult {
   readonly item: InventoryItem
   readonly requirements: RequirementsUploadNotice | null
+  readonly schema: SchemaUploadNotice | null
 }
 
 // ── Revisions: the v2 Publish (spec 021, CLT-211; the API's spec 032) ──────
@@ -1409,8 +1591,11 @@ export interface RevisionDetail extends RevisionListItem {
 /** How a language or an app differs between the live files and the ones a publish would write. */
 export type RevisionChangeKind = 'added' | 'dropped' | 'changed'
 
-/** Why a published language would leave: draft or retired now, no publishable app, or deleted from the CMS. */
-export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted'
+/**
+ * Why a published language would leave: draft or retired now, no publishable app, deleted from the CMS, or (Git Issue
+ * 122) its language manifest is in Development.
+ */
+export type RevisionDropReason = 'not-active' | 'no-visible-apps' | 'deleted' | 'manifest-in-development'
 
 export type RevisionPackKind = 'engine' | 'core' | 'lang'
 
@@ -1548,6 +1733,19 @@ export interface LanguageAppList {
   readonly langCode: string
   readonly apps: readonly LanguageApp[]
   readonly visibleCount: number
+  /**
+   * Git Issue 124: the language manifest the list is (the API's Git Issue 121), its version and state (Git Issue 122);
+   * null when the language has none.
+   */
+  readonly manifest?: LanguageAppsManifest | null
+}
+
+/** Git Issue 124: which language manifest a language's app list is. */
+export interface LanguageAppsManifest {
+  readonly id: string
+  readonly version: number
+  /** Null from an API from before manifest states (the API's Git Issue 122): the tab then shows no state and no QA lock. */
+  readonly state: GameManifestState | null
 }
 
 /*
@@ -1574,7 +1772,7 @@ export interface TierVersion {
   readonly createdAt: string
 }
 
-/** A tier's version count and its newest version (the one the next Publish uses), or null when it has none. */
+/** A tier's version count and its newest version, or null when it has none (Publish ships the pinned versions, Git Issue 148). */
 export interface TierSummary {
   readonly count: number
   readonly newest: TierVersion | null
@@ -1814,10 +2012,20 @@ export type GameManifestPurpose = 'language' | 'study' | 'pilot' | 'other'
 
 export const GAME_MANIFEST_PURPOSES: readonly GameManifestPurpose[] = ['language', 'study', 'pilot', 'other']
 
+/**
+ * Git Issue 122 (R-55): `development` (new manifests; can be changed; Publish skips it), `qa` (promoted; cannot be
+ * changed), `production` (published, or there before states; can be changed, the change ships at the next Publish).
+ */
+export type GameManifestState = 'development' | 'qa' | 'production'
+
+export const GAME_MANIFEST_STATES: readonly GameManifestState[] = ['development', 'qa', 'production']
+
 /** A manifest without its games. People are emails; `system` for the manifests the CMS made itself. */
 export interface GameManifestSummary {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: Development, QA or Production; only promote, move back and Publish change it. */
+  readonly state: GameManifestState
   readonly langCode: string
   readonly name: string
   readonly description: string
@@ -1873,6 +2081,28 @@ export interface GameManifestEntry {
   readonly visible: boolean
   /** Null when the answer carries no check. */
   readonly check: ManifestCheck | null
+}
+
+/** Git Issue 116: a new manifest. The page offers study, pilot and other; the API refuses `language` (422 `LANGUAGE_PURPOSE`). */
+export interface GameManifestInput {
+  readonly purpose: GameManifestPurpose
+  readonly langCode: string
+  /** Trimmed by the API, 1 to 200 characters. */
+  readonly name: string
+  /** At most 2000 characters. */
+  readonly description?: string
+}
+
+/** Git Issue 116: a rename and/or a new description. */
+export interface GameManifestChange {
+  readonly name?: string
+  readonly description?: string
+}
+
+/** Git Issue 116: switch a game on or off and/or set its title (null, empty or spaces only: the default title). */
+export interface GameManifestEntryChange {
+  readonly enabled?: boolean
+  readonly title?: string | null
 }
 
 /** A game with a ready language pack in the language that the manifest does not list, with what adding would pin. */

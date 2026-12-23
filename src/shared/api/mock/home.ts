@@ -43,7 +43,7 @@ function countOf(status: LanguageAppCheckStatus): keyof HomeCheckCounts {
  * UI text audit, language apps, the requirements lists' checks and revisions. The mock never fails a part, so `failed`
  * is always empty and the preview is always there.
  */
-function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
+function summaryOf(db: MockDb, lists: MockRequirementLists, now: string): HomeSummary {
   const languages = [...db.languages].sort(byCode)
   const audit = uiTextAudit(db)
   const audited = new Map(audit.languages.map((l) => [l.languageCode, l]))
@@ -55,7 +55,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
   let missingAudio = 0
 
   for (const language of languages) {
-    const apps = buildLanguageApps(db, language.code).apps
+    const apps = buildLanguageApps(db, language.code, now).apps
     if (language.status === 'active') {
       for (const app of apps) {
         if (app.state === 'on' && app.problems.length > 0) {
@@ -71,9 +71,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
     }
     missingAudio += library.missingAudio
     const checks: Record<keyof HomeCheckCounts, number> = { complete: 0, warnings: 0, blocking: 0, noRequirements: 0, checkFailed: 0 }
-    // Mock only: these checks come from the requirements lists' app check, while the mock's Language assets page
-    // (`requirements.languageAssets`) answers no app checks, so in mock mode Home can report a short check that
-    // Language assets doesn't show. The API reads both from one place; the requirements mock is left as it is.
+    // The requirements lists' app check, which `requirements.languageAssets` gives too (for the language manifest's games).
     for (const app of apps.filter((a) => a.visible)) {
       const check = lists.appCheck({ engineSlug: app.engineSlug, coreSlug: app.bookSlug }, language.code, app)
       checks[countOf(check.status)] += 1
@@ -94,7 +92,7 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
     })
   }
 
-  const preview = previewOf(db)
+  const preview = previewOf(db, now)
   return {
     counts: {
       languages: {
@@ -140,5 +138,5 @@ function summaryOf(db: MockDb, lists: MockRequirementLists): HomeSummary {
 
 /** Git Issue 111 (R-51): `GET /api/home/summary`, in memory, for every signed-in role. */
 export function mockHome(rt: MockRuntime, lists: MockRequirementLists): HomeApi {
-  return { summary: () => rt.call('signed-in', () => summaryOf(rt.db, lists)) }
+  return { summary: () => rt.call('signed-in', () => summaryOf(rt.db, lists, rt.nowIso())) }
 }

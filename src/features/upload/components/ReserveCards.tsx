@@ -11,7 +11,7 @@ import { Label } from '@/shared/ui/label'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { coreLevelEngines } from '../model/uploadRules'
+import { coreLevelEngines, slugProblem } from '../model/uploadRules'
 
 const PERMANENT = 'This identity is permanent. It can never be renamed, deleted, or reused.'
 
@@ -28,6 +28,11 @@ export function ReserveEngineCard({ onReserved }: { readonly onReserved: (slug: 
     const value = slug.trim()
     if (!value) {
       toast.show('Enter an engine slug', 'error')
+      return
+    }
+    const problem = slugProblem('engine', value)
+    if (problem) {
+      toast.show(problem, 'error')
       return
     }
     if (!(await confirm({ title: `Reserve engine slug "${value}"?`, description: PERMANENT, confirmLabel: 'Reserve' }))) return
@@ -75,6 +80,11 @@ export function ReserveCoreCard({ engines, onReserved }: ReserveCoreCardProps) {
     const value = slug.trim()
     if (!engineSlug || !value) {
       toast.show('Pick an engine and enter a core slug', 'error')
+      return
+    }
+    const problem = slugProblem('core', value)
+    if (problem) {
+      toast.show(problem, 'error')
       return
     }
     if (!(await confirm({ title: `Reserve core slug "${engineSlug}/${value}"?`, description: PERMANENT, confirmLabel: 'Reserve' }))) return

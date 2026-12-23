@@ -19,6 +19,9 @@ export function referencedCountOf(error: unknown): number | null {
   return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : null
 }
 
+/** Git Issue 119: a dismissal found the proposal replaced by a newer upload's (409 `SCHEMA_PROPOSAL_REPLACED`). */
+export const proposalReplacedOf = (error: unknown): boolean => error instanceof ApiError && error.status === 409 && error.code === 'SCHEMA_PROPOSAL_REPLACED'
+
 /** Why a schema save was refused (contract §8.1, §7.2), as the builder handles it. */
 export type SaveFailure =
   | {

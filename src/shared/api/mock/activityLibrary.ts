@@ -128,7 +128,7 @@ export function mockActivityLibrary(rt: MockRuntime, lists: MockRequirementLists
         if (versions.length === 0) throw notFound(`No "${code}" versions for this activity`)
         const language = findLanguage(rt.db, code)
         const appKey = bookSlug === null ? slug : `${slug}:${bookSlug}`
-        const listed = language ? buildLanguageApps(rt.db, code).apps.find((a) => a.appKey === appKey) : undefined
+        const listed = language ? buildLanguageApps(rt.db, code, rt.nowIso()).apps.find((a) => a.appKey === appKey) : undefined
         const app = listed
           ? { appKey, state: listed.state, title: listed.title, visible: listed.visible, problems: listed.problems, packs: listed.packs }
           : null

@@ -5,6 +5,8 @@ import { useState } from 'react'
 
 import type { InventoryItem } from '@/shared/api'
 
+import { gameTitle } from '../model/buildTree'
+
 interface PreviewThumbProps {
   readonly item: InventoryItem
   readonly label: string
@@ -20,7 +22,7 @@ export function PreviewThumb({ item, label, iconUrl, onPreview }: PreviewThumbPr
   return (
     <ButtonBase
       title="Preview game"
-      aria-label={`Preview ${label} v${item.version}`}
+      aria-label={`Preview ${label} v${item.version} of ${gameTitle(item)}`}
       onClick={() => onPreview(item)}
       sx={{ flexShrink: 0, borderRadius: 2 }}
     >

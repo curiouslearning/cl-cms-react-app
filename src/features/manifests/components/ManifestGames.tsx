@@ -3,14 +3,13 @@ import type { ReactNode } from 'react'
 
 import type { GameManifest, GameManifestEntry, ManifestPart } from '@/shared/api'
 import { Code, Muted } from '@/shared/ui/layout'
-import { RouterLink } from '@/shared/ui/link'
 import { SectionCard } from '@/shared/ui/section-card'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { checkChip, partLabel, PIN_GONE_TEXT, pinIsGone, problemText, shipChip, SWITCHED_OFF_TEXT } from '../model/manifestWords'
+import { checkChip, partLabel, PIN_GONE_TEXT, pinIsGone, problemText, shipChip } from '../model/manifestWords'
 
-const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75 } as const
+const listSx = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.75, '& .MuiInputBase-root': { minWidth: '7rem' } } as const
 
 /** What a part's pin shows by default: its version and whether its pack is stored, that it is gone, or that nothing is pinned. */
 function PinnedText({ entry, part }: { readonly entry: GameManifestEntry; readonly part: ManifestPart }) {
@@ -35,17 +34,11 @@ export interface GameRowControls {
   readonly actions: ((entry: GameManifestEntry) => ReactNode) | null
 }
 
-/** A manifest's games in position order: pins, newer versions, whether each ships and why not, and its asset check. */
-export function ManifestGames({
-  manifest,
-  language,
-  controls,
-}: {
-  readonly manifest: GameManifest
-  /** The manifest's language in words, for the link to its app list. */
-  readonly language: string
-  readonly controls: GameRowControls
-}) {
+/**
+ * A manifest's games in position order: pins, newer versions, whether each ships and why not, and its asset check. The
+ * columns keep a readable width; a panel narrower than the table scrolls it sideways in its own region, "Games table".
+ */
+export function ManifestGames({ manifest, controls }: { readonly manifest: GameManifest; readonly controls: GameRowControls }) {
   return (
     <SectionCard title="Games" padding="compact">
       {manifest.entries.length === 0 ? (
@@ -53,7 +46,7 @@ export function ManifestGames({
           <Muted>This manifest has no games yet.</Muted>
         </Box>
       ) : (
-        <Table>
+        <Table label="Games table">
           <TableHeader>
             <TableRow>
               <TableHead>#</TableHead>
@@ -72,7 +65,8 @@ export function ManifestGames({
                 <TableRow key={entry.appKey}>
                   <TableCell>{entry.position}</TableCell>
                   <TableCell rowHeader>
-                    <Box sx={{ display: 'grid', gap: 0.25 }}>
+                    {/* A floor for the column: the key breaks only at its hyphens and colon, never inside a word. */}
+                    <Box sx={{ display: 'grid', gap: 0.25, minWidth: '9rem', '& code': { wordBreak: 'normal', justifySelf: 'start' } }}>
                       <span>{entry.title}</span>
                       <Code>{entry.appKey}</Code>
                     </Box>
@@ -93,17 +87,6 @@ export function ManifestGames({
                   <TableCell>
                     <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
                       <StatusChip tone={ship.tone}>{ship.label}</StatusChip>
-                      {entry.enabled ? null : (
-                        <Muted>
-                          {SWITCHED_OFF_TEXT}
-                          {manifest.purpose === 'language' ? (
-                            <>
-                              {' '}
-                              <RouterLink to={`/languages/${encodeURIComponent(manifest.langCode)}`}>{`${language}’s app list`}</RouterLink>
-                            </>
-                          ) : null}
-                        </Muted>
-                      )}
                       {entry.problems.length > 0 ? (
                         <Box component="ul" aria-label={`Problems of ${entry.title}`} sx={{ m: 0, pl: 2.5, typography: 'body2' }}>
                           {entry.problems.map((problem, i) => (
@@ -119,7 +102,11 @@ export function ManifestGames({
                       {entry.check?.message ? <Muted>{entry.check.message}</Muted> : null}
                     </Box>
                   </TableCell>
-                  {controls.actions ? <TableCell>{controls.actions(entry)}</TableCell> : null}
+                  {controls.actions ? (
+                    <TableCell>
+                      <Box sx={{ '& button': { whiteSpace: 'nowrap' } }}>{controls.actions(entry)}</Box>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               )
             })}

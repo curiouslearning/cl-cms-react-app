@@ -4,7 +4,7 @@ import { axe } from 'jest-axe'
 
 import type { Role } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
-import { APP_SEED_IDS } from '@/shared/api/mock/seed'
+import { APP_SEED_IDS, unlinkedSeed } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
 
 import { AppListPage } from './AppListPage'
@@ -22,7 +22,7 @@ describe('AppListPage (spec 008, US1)', () => {
   afterEach(() => jest.restoreAllMocks())
 
   it('lists the apps by name with URL, schema version, contents and last update (scenario 2)', async () => {
-    const mock = createMockApi({ signedInAs: 'admin' })
+    const mock = createMockApi({ signedInAs: 'admin', seed: unlinkedSeed() })
     await mock.api.apps.create({
       name: 'Alpha',
       url: 'https://alpha.example.org/',

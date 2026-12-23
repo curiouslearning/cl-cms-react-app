@@ -173,11 +173,42 @@ function AppInfo({ app }: { readonly app: App }) {
   )
 }
 
+/**
+ * Git Issue 119: a read-only note, for every role, that the latest engine upload proposed a schema an admin has yet to
+ * save or dismiss; admins get the link to the builder, where it is opened and saved. Read again when the app's engine
+ * changes (the API ignores a proposal from another engine); nothing when there is none or it can't be read.
+ */
+function ProposalNotice({ app }: { readonly app: App }) {
+  const api = useApi()
+  const admin = isAdmin(useCurrentUser().role)
+  const proposal = useAsync(() => api.schemas.proposal(app.id).catch(() => null), [api, app.id, app.engineSlug])
+  if (proposal.status !== 'ready' || proposal.data === null) return null
+  const { definition, engineSlug, uploadedBy, createdAt } = proposal.data
+  return (
+    <Card>
+      <Stack role="note" aria-label="Proposed schema" sx={{ gap: 0.5 }}>
+        <Typography variant="body2">
+          A proposed schema from the latest engine upload is waiting for an admin: version {definition.schemaVersion}, from an upload of {engineSlug} by {uploadedBy} on{' '}
+          <LocalTime value={createdAt} />.
+        </Typography>
+        {admin ? (
+          <Row>
+            <Button asChild size="sm">
+              <RouterDomLink to={appSchemaPath(app.id)}>Open the proposal</RouterDomLink>
+            </Button>
+          </Row>
+        ) : null}
+      </Stack>
+    </Card>
+  )
+}
+
 /** Everything on an app's page once it is loaded. */
 function AppDetail({ app, onChange }: { readonly app: App; readonly onChange: (app: App) => void }) {
   return (
     <Stack sx={{ gap: 2 }}>
       <AppInfo app={app} />
+      <ProposalNotice app={app} />
       <EngineLinkCard app={app} onChange={onChange} />
       <ContentsTable app={app} />
       <SchemaViewer app={app} />

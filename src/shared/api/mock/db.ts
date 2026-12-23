@@ -4,8 +4,10 @@ import type {
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
+  DraftStatus,
   Engine,
   GameManifestPurpose,
+  GameManifestState,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -15,12 +17,14 @@ import type {
   LanguageStatus,
   LanguageWithCounts,
   McpToken,
+  PinningManifest,
   Problem,
   RevisionListItem,
   RevisionPreview,
   RevisionWarning,
   RunningRevision,
   SchemaActivation,
+  SchemaProposal,
   SchemaSource,
   SessionUser,
   VersionSuggestion,
@@ -72,6 +76,25 @@ export interface LanguageRecord {
 export interface StoredFile {
   readonly dataUrl: string
   readonly type: string
+}
+
+/**
+ * Git Issue 83: a picture or recording a token sent, kept apart from the asset's own file until an editor accepts it.
+ * Only `status` and the review change.
+ */
+export interface MediaDraftRecord {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: 'grapheme' | 'word' | 'syllable' | 'sentence'
+  readonly field: 'image' | 'audio'
+  readonly soundId: string | null
+  readonly file: StoredFile
+  readonly bytes: number
+  status: 'pending' | 'superseded' | 'discarded' | 'accepted'
+  readonly createdAt: string
+  readonly createdBy: string
+  reviewedBy: string | null
+  reviewedAt: string | null
 }
 
 export interface GraphemeRecord {
@@ -193,6 +216,9 @@ export interface SchemaVersionRecord {
 /** One activation of a schema version (spec 013, contract v5 §8.1a). */
 export type SchemaActivationRecord = SchemaActivation
 
+/** Git Issue 119: one app's proposal as the API stores it: the import's definition and warnings, and the upload. */
+export type SchemaProposalRecord = Pick<SchemaProposal, 'appId' | 'contentItemId' | 'engineSlug' | 'uploadedBy' | 'createdAt' | 'definition' | 'warnings'>
+
 /** One of an app's contents (spec 008). */
 export interface AppContentRecord {
   readonly id: string
@@ -224,6 +250,21 @@ export interface ContentVersionRecord {
   readonly resolved: unknown
   readonly resolvedAt: string | null
   readonly references: readonly StoredReference[]
+}
+
+/**
+ * A draft an AI client wrote (Git Issue 120), kept apart from the versions as the API keeps it in its own table: never
+ * live or served; accept and discard change its status. With `name` and `langCode` it is a proposed document's (no
+ * content record yet). The mock has no bearer caller, so only the seed and tests make drafts.
+ */
+export interface ContentDraftRecord extends ContentVersionRecord {
+  status: DraftStatus
+  reviewedBy?: string
+  reviewedAt?: string
+  /** A proposed document's app, name and language (its versions' app is its content's otherwise). */
+  readonly appId?: string
+  readonly name?: string
+  readonly langCode?: string
 }
 
 /** A refusal the next publish answers with (spec 021, `MockControls.failNextRevision`). */
@@ -292,6 +333,8 @@ export interface GameManifestEntryRecord {
 export interface GameManifestRecord {
   readonly id: string
   readonly purpose: GameManifestPurpose
+  /** Git Issue 122: changed only by promote, move back and Publish. */
+  state: GameManifestState
   readonly langCode: string
   name: string
   description: string
@@ -336,14 +379,25 @@ export interface MockDb {
   apps: AppRecord[]
   schemaVersions: SchemaVersionRecord[]
   schemaActivations: SchemaActivationRecord[]
+  /** Git Issue 119: at most one per app; the mock opens no ZIP, so only the seed makes one. */
+  schemaProposals: SchemaProposalRecord[]
   appContents: AppContentRecord[]
   contentVersions: ContentVersionRecord[]
+  /** Git Issue 120: the drafts, apart from the versions. */
+  contentDrafts: ContentDraftRecord[]
+  /** Git Issue 83: an AI client's pictures and recordings, apart from the files the assets serve. */
+  mediaDrafts: MediaDraftRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
   languageAppOverrides: LanguageAppOverrideRecord[]
   /** Git Issue 123: manifests; each language's language manifest is made on the first manifests read. */
   gameManifests: GameManifestRecord[]
+  /**
+   * Git Issue 122: the states the API's start-up change-over gives the language manifests it makes (a language not
+   * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
+   */
+  manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
   nextId: number
 }
 
@@ -372,6 +426,16 @@ export function findEngine(db: MockDb, slug: string): Engine | undefined {
 
 export function findCore(db: MockDb, engineSlug: string, slug: string): CoreRecord | undefined {
   return db.cores.find((c) => c.engineSlug === engineSlug && c.slug === slug)
+}
+
+/**
+ * Git Issue 122: the state of a language's language manifest, also before the manifest routes first make it (the
+ * change-over's state then, or Development for one made after it).
+ */
+export function languageManifestState(db: MockDb, langCode: string): GameManifestState {
+  const manifest = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === langCode)
+  if (manifest) return manifest.state
+  return db.manifestChangeOver === null ? 'development' : (db.manifestChangeOver[langCode] ?? 'production')
 }
 
 export function findLanguage(db: MockDb, code: string): LanguageRecord | undefined {
@@ -410,7 +474,26 @@ export function toInventoryItem(db: MockDb, item: ItemRecord): InventoryItem {
     hasIcon: item.hasIcon,
     versionNotes: item.versionNotes,
     createdAt: item.createdAt,
+    pinnedBy: manifestsPinning(db, item.id),
   }
+}
+
+/** The manifest list's order, the API's (`byListOrder`): by language, its language manifest first, then by name. */
+export function byManifestListOrder(a: GameManifestRecord, b: GameManifestRecord): number {
+  if (a.langCode !== b.langCode) return a.langCode < b.langCode ? -1 : 1
+  if (a.purpose !== b.purpose && (a.purpose === 'language' || b.purpose === 'language')) return a.purpose === 'language' ? -1 : 1
+  return a.name.localeCompare(b.name, 'en')
+}
+
+/**
+ * The manifests already made that pin `itemId`, in the list's order: what blocks deleting it (409 `VERSION_IS_PINNED`,
+ * Git Issue 123) and, Git Issue 148, its `pinnedBy`.
+ */
+export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] {
+  return db.gameManifests
+    .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
+    .sort(byManifestListOrder)
+    .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

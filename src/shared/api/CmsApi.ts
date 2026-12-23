@@ -14,6 +14,7 @@ import type {
   LibrarySnapshot,
   LibrarySnapshotDetail,
   LibrarySummary,
+  MediaDraft,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -31,6 +32,7 @@ import type {
   Grapheme,
   GraphemeInput,
   ImportResult,
+  SchemaProposal,
   ImportSource,
   GraphemePatch,
   InventoryItem,
@@ -49,6 +51,8 @@ import type {
   PhonemeInput,
   PhonemePatch,
   PreparedContentVersion,
+  LanguageVersionInput,
+  LanguageVersionResult,
   Sentence,
   SentenceInput,
   SentencePatch,
@@ -101,6 +105,9 @@ import type {
   HomeSummary,
   ItemKind,
   GameManifest,
+  GameManifestChange,
+  GameManifestEntryChange,
+  GameManifestInput,
   GameManifestSummary,
 } from './types'
 
@@ -352,6 +359,8 @@ export interface LibraryQuery {
   /** Words only: an exact tag. The language library page does not offer it (research R9). */
   readonly tag?: string
   readonly audio?: 'missing' | 'linked'
+  /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
+  readonly mediaDrafts?: 'pending' | 'none'
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */
@@ -383,6 +392,13 @@ export interface LibraryApi {
   snapshot(id: string): Promise<LibrarySnapshotDetail>
   /** Newest first. */
   snapshots(language: string, page?: { readonly limit?: number; readonly offset?: number }): Promise<Page<LibrarySnapshot>>
+  /**
+   * Git Issue 83, editors signed in with a session: the pending media draft becomes the asset's served file; resolves to
+   * the draft, `accepted`. 404 for an unknown draft or a gone asset; 409 when it is not pending or its file is gone.
+   */
+  acceptMediaDraft(id: string): Promise<MediaDraft>
+  /** Git Issue 83: marks the pending media draft discarded; resolves to it. 409 when it is not pending. */
+  discardMediaDraft(id: string): Promise<MediaDraft>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
@@ -427,6 +443,17 @@ export interface SchemasApi {
   /** Imports a JSON Schema into a definition (never saves); 422 `IMPORT_FAILED`, `SCHEMA_FETCH_FAILED`. */
   importSchema(appId: string, source: ImportSource): Promise<ImportResult>
   /**
+   * Git Issue 119: the schema an engine upload proposed for the app, checked now; `null` when there is none (the API's
+   * 404, which an unknown app answers too).
+   */
+  proposal(appId: string): Promise<SchemaProposal | null>
+  /**
+   * Git Issue 119: drops the app's proposal of the upload `contentItemId`, the one the admin opened (admins); 404 when
+   * there is none, 409 `SCHEMA_PROPOSAL_REPLACED` (read with `proposalReplacedOf`) when a newer upload replaced it,
+   * dropping nothing.
+   */
+  dismissProposal(appId: string, contentItemId: string): Promise<void>
+  /**
    * Makes a version the one in use (admins; contract v5 §8.1a): every content switches to its version for it. 409
    * `ACTIVATION_BLOCKED` (read with `activationBlockedOf`) while contents miss one. Already active: nothing recorded.
    */
@@ -440,12 +467,15 @@ export interface SchemasApi {
 /** An app's contents (spec 008). Reads: any signed-in role; writes: editors. */
 export interface AppContentsApi {
   /** The app's contents without their documents, optionally only those of one language. */
-  list(appId: string, langCode?: string): Promise<ContentSummary[]>
+  /** With `proposed`, the proposed documents too (Git Issue 120), in the same order. */
+  list(appId: string, langCode?: string, options?: { readonly proposed?: boolean }): Promise<ContentSummary[]>
   /**
    * Rejects with `ApiError` status 404 when the content does not exist. Shows the live version for `schemaRevision`
-   * (404 when there is none), else the served version, else the newest live one (contract v5 §8.3).
+   * (404 when there is none), else the served version, else the newest live one, else (a content an AI client created)
+   * its newest pending draft (contract v5 §8.3). With `draft`, the pending draft for `schemaRevision` (default: the
+   * active one), 404 when there is none (Git Issue 120).
    */
-  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number }): Promise<AppContent>
+  get(appId: string, contentId: string, options?: { readonly schemaRevision?: number; readonly draft?: boolean }): Promise<AppContent>
   /**
    * Creates the content and its first version for `schemaRevision` (default: active). 422 with `ApiError.issues` when
    * `data` doesn't match that version's schema; 409 for a name taken in that language.
@@ -464,6 +494,20 @@ export interface AppContentsApi {
   prepare(appId: string, contentId: string, input: { readonly schemaRevision: number; readonly fromVersionId?: string }): Promise<PreparedContentVersion>
   /** Re-resolves the live version of `schemaRevision` (default: active) as a new version; 409 `CONTENT_VERSION_MISSING`. */
   resolve(appId: string, contentId: string, input?: { readonly schemaRevision?: number }): Promise<AppContent>
+  /**
+   * Git Issue 120, signed-in editors only: the pending draft, checked and resolved again (422 `CONTENT_INVALID`, nothing
+   * changes), becomes the live version; resolves to the content showing it. 409 `CONFLICT` when it is not a pending draft.
+   */
+  acceptDraft(appId: string, contentId: string, versionId: string): Promise<AppContent>
+  /** Git Issue 120: marks the pending draft discarded; resolves to it. 409 `CONFLICT` when it is not a pending draft. */
+  discardDraft(appId: string, contentId: string, versionId: string): Promise<ContentVersionSummary>
+  /**
+   * Git Issue 55, editors: another language's version of the content, filled from that language's library. Resolves to
+   * what was filled and what is missing; when nothing is missing and it is not a dry run, the stored pending draft
+   * (`source: generated`) is `content`. 400 for the same or an unknown language; 404 for a proposed document; 409
+   * `CONTENT_VERSION_MISSING`; 422 `CONTENT_INVALID`.
+   */
+  createLanguageVersion(appId: string, contentId: string, input: LanguageVersionInput): Promise<LanguageVersionResult>
 }
 
 /**
@@ -576,4 +620,21 @@ export interface GameManifestsApi {
   removeEntry(id: string, appKey: string, expectedVersion: number): Promise<GameManifest>
   /** Moves one part's pin to `itemId`; 422 `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `PACK_NOT_READY`. */
   pin(id: string, appKey: string, kind: ItemKind, itemId: string, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: creates an empty manifest at version 1; 422 `LANGUAGE_PURPOSE`, 409 `LANGUAGE_RETIRED`, 404 unknown language. */
+  create(input: GameManifestInput): Promise<GameManifest>
+  /** Git Issue 116: renames and/or describes; a change that changes nothing keeps the version. */
+  update(id: string, change: GameManifestChange, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`. */
+  remove(id: string, expectedVersion: number): Promise<void>
+  /** Git Issue 116: switches a game on or off and/or sets its title. */
+  changeEntry(id: string, appKey: string, change: GameManifestEntryChange, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 116: puts the games in this order; every game once, or 400. */
+  order(id: string, appKeys: readonly string[], expectedVersion: number): Promise<GameManifest>
+  /**
+   * Git Issue 122 (R-55): Development to QA, session only, editors; the version stays. 409 `MANIFEST_NOT_IN_DEVELOPMENT`
+   * (`details.state`), `CROSS_CHECK_FAILED` (`details.games`: `{ appKey, status, message }`), 422 `NOTHING_TO_PROMOTE`.
+   */
+  promote(id: string, expectedVersion: number): Promise<GameManifest>
+  /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
+  demote(id: string, expectedVersion: number): Promise<GameManifest>
 }

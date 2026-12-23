@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 820e29a",
+  "source": "cl-cms-express-api docs/openapi.yaml at b6d6e2dc (Git Issue #55) and af3e4976 (Git Issue #83), merged",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -268,7 +268,9 @@
         "schemaOutdated",
         "referencesOutdated",
         "previousReleaseEdit",
-        "publicStatus"
+        "publicStatus",
+        "drafts",
+        "proposed"
       ],
       "properties": {
         "id": {
@@ -336,7 +338,60 @@
             "not-resolved",
             "missing-version"
           ],
-          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING`."
+          "description": "What the public endpoint answers: 200 from a version, 200 stored document, 409 `CONTENT_NOT_RESOLVED`, 409 `CONTENT_VERSION_MISSING` (also for a proposed document)."
+        },
+        "drafts": {
+          "type": "array",
+          "description": "Git Issue #120: the pending drafts, at most one per revision, by revision ascending: versions written with a bearer token that a person signed in with a session has not accepted or discarded yet. Never served.",
+          "items": {
+            "$ref": "#/components/schemas/DraftContentVersion"
+          }
+        },
+        "proposed": {
+          "type": "boolean",
+          "description": "Git Issue #120: a proposed document, created with a bearer token and not accepted yet. It has drafts only (no content row, no version), is listed only with `proposed=true`, read only with `draft=true`, and never counts as a content of the app (counts, activation readiness, schema version usage). Accepting its draft makes it a content with the same id."
+        }
+      }
+    },
+    "DraftContentVersion": {
+      "type": "object",
+      "required": [
+        "id",
+        "schemaRevision",
+        "schemaVersion",
+        "createdAt",
+        "createdBy",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Who wrote it: the token's owner, or the person who generated it (#55)."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "re-resolve",
+            "adopted",
+            "accepted",
+            "generated"
+          ],
+          "description": "#55: generated from another language's version, else written with an AI client's token."
         }
       }
     },
@@ -397,7 +452,10 @@
         "served",
         "schemaOutdated",
         "hasReferences",
-        "resolvedAt"
+        "resolvedAt",
+        "draftStatus",
+        "reviewedBy",
+        "reviewedAt"
       ],
       "properties": {
         "id": {
@@ -419,8 +477,11 @@
           "enum": [
             "editor",
             "re-resolve",
-            "adopted"
-          ]
+            "adopted",
+            "accepted",
+            "generated"
+          ],
+          "description": "`accepted`: stored from an accepted draft (`basedOnVersionId` = the draft). `generated`: a draft filled from another language's document (#55)."
         },
         "basedOnVersionId": {
           "type": [
@@ -438,7 +499,7 @@
         },
         "live": {
           "type": "boolean",
-          "description": "The newest for its schema version."
+          "description": "The newest non-draft version for its schema version."
         },
         "served": {
           "type": "boolean",
@@ -458,6 +519,34 @@
           ],
           "format": "date-time",
           "description": "Its createdAt when it has a snapshot."
+        },
+        "draftStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "pending",
+            "accepted",
+            "discarded",
+            "superseded",
+            null
+          ],
+          "description": "Git Issue #120: null for a version written with a session; a version written with a bearer token is a draft, `pending` until accepted or discarded, `superseded` when a newer draft for its revision replaced it. A draft is never live or served."
+        },
+        "reviewedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Who accepted or discarded the draft."
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
         }
       }
     },
@@ -525,6 +614,310 @@
             "missing",
             "wrong-language",
             "snapshot-stale"
+          ]
+        }
+      }
+    },
+    "LanguageVersionResult": {
+      "type": "object",
+      "description": "#55: what a language version filled and what it could not, and the stored draft.",
+      "required": [
+        "sourceContentId",
+        "sourceVersionId",
+        "langCode",
+        "name",
+        "schemaRevision",
+        "schemaVersion",
+        "references",
+        "filled",
+        "matched",
+        "missing",
+        "missingByType",
+        "needsChoice",
+        "ready",
+        "dryRun",
+        "pendingDraft",
+        "supersededDraftId",
+        "content"
+      ],
+      "properties": {
+        "sourceContentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sourceVersionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The source's live version that was copied."
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "The target document's name."
+        },
+        "schemaRevision": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "string"
+        },
+        "references": {
+          "type": "integer",
+          "description": "References in the document."
+        },
+        "filled": {
+          "type": "integer",
+          "description": "References filled (matched or chosen)."
+        },
+        "matched": {
+          "type": "array",
+          "description": "The filled references in document order, with both texts so a reviewer can check each pairing.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "targetId",
+              "label",
+              "targetLabel",
+              "chosen"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "targetId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The source item's text (a sound: its letter and phoneme)."
+              },
+              "targetLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The target item's text; null when the target library does not have it."
+              },
+              "chosen": {
+                "type": "boolean",
+                "description": "Filled by a choice rather than matched by key."
+              }
+            }
+          }
+        },
+        "missing": {
+          "type": "array",
+          "description": "In document order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "label"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The source item's text (a sound: its letter and phoneme); null when the source library no longer has it."
+              }
+            }
+          }
+        },
+        "missingByType": {
+          "type": "object",
+          "required": [
+            "grapheme",
+            "word",
+            "sound",
+            "syllable",
+            "sentence"
+          ],
+          "properties": {
+            "grapheme": {
+              "type": "integer"
+            },
+            "word": {
+              "type": "integer"
+            },
+            "sound": {
+              "type": "integer"
+            },
+            "syllable": {
+              "type": "integer"
+            },
+            "sentence": {
+              "type": "integer"
+            }
+          }
+        },
+        "needsChoice": {
+          "type": "array",
+          "description": "The references only a choice can fill, in document order: a key with a collision suffix (-2, -3, …) on either side, or a slug several target items share.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "type",
+              "sourceId",
+              "label",
+              "candidates"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "JSON Pointer of the reference."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grapheme",
+                  "word",
+                  "sound",
+                  "syllable",
+                  "sentence"
+                ]
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string",
+                "description": "The source item's text."
+              },
+              "candidates": {
+                "type": "array",
+                "description": "The target items it could be, by key.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "Nothing is missing and nothing needs a choice."
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "pendingDraft": {
+          "description": "The target document's draft waiting for review for the revision, which creating supersedes; null when there is none.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "createdBy",
+                "createdAt",
+                "source"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "editor",
+                    "re-resolve",
+                    "adopted",
+                    "accepted",
+                    "generated"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supersededDraftId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The draft the stored one superseded; null when nothing was stored or none was waiting."
+        },
+        "content": {
+          "description": "The target document showing its new pending draft; null when nothing was stored.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AppContent"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -1177,6 +1570,44 @@
                 "string",
                 "null"
               ]
+            }
+          }
+        }
+      ]
+    },
+    "SchemaProposal": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ImportResult"
+        },
+        {
+          "type": "object",
+          "required": [
+            "appId",
+            "contentItemId",
+            "engineSlug",
+            "uploadedBy",
+            "createdAt"
+          ],
+          "properties": {
+            "appId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "contentItemId": {
+              "type": "string",
+              "description": "The engine upload that carried it."
+            },
+            "engineSlug": {
+              "type": "string"
+            },
+            "uploadedBy": {
+              "type": "string",
+              "description": "The uploader's email."
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         }
@@ -1962,6 +2393,7 @@
         "soundsWithAudio",
         "soundsTotal",
         "usedByApps",
+        "pendingMediaDrafts",
         "createdAt",
         "updatedAt"
       ],
@@ -2053,6 +2485,11 @@
               }
             }
           }
+        },
+        "pendingMediaDrafts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "#83: how many pictures or recordings a token sent wait for a person to accept or discard them (a letter counts its sounds' recordings)."
         },
         "createdAt": {
           "type": "string",
@@ -2345,7 +2782,8 @@
           "type": "object",
           "required": [
             "detail",
-            "usedBy"
+            "usedBy",
+            "mediaDrafts"
           ],
           "properties": {
             "detail": {
@@ -2357,10 +2795,111 @@
                 "$ref": "#/components/schemas/LibraryUsedByApp"
               },
               "description": "By app name, then content name; empty when unused."
+            },
+            "mediaDrafts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/MediaDraft"
+              },
+              "description": "Git Issue #83: the pending pictures and recordings a token wrote, newest first; empty when none."
             }
           }
         }
       ]
+    },
+    "MediaDraft": {
+      "type": "object",
+      "description": "Git Issue #83: a picture or recording written with a bearer token, never served until an editor signed in with a session accepts it. One pending draft per asset, field and (for a grapheme's recording) sound.",
+      "required": [
+        "id",
+        "assetId",
+        "assetType",
+        "field",
+        "soundId",
+        "contentType",
+        "bytes",
+        "status",
+        "createdAt",
+        "createdBy",
+        "reviewedBy",
+        "reviewedAt",
+        "fileUrl"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetType": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "word",
+            "syllable",
+            "sentence"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "image",
+            "audio"
+          ]
+        },
+        "soundId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The grapheme's sound that holds the recording; null otherwise."
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "superseded",
+            "discarded",
+            "accepted"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The token owner's email."
+        },
+        "reviewedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The signed-in route of the file (`/api/library/media-drafts/{id}/file`); never public."
+        }
+      }
     },
     "LibraryCounts": {
       "type": "object",
@@ -2715,6 +3254,7 @@
                 "SCHEMA_REVISION_CONFLICT",
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
+                "SCHEMA_PROPOSAL_REPLACED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",
@@ -2728,7 +3268,12 @@
                 "NO_BOOK_PACK",
                 "PACK_NOT_READY",
                 "UNKNOWN_VERSION",
-                "PIN_WRONG_SLOT"
+                "PIN_WRONG_SLOT",
+                "MANIFEST_NOT_IN_DEVELOPMENT",
+                "MANIFEST_NOT_IN_QA",
+                "CROSS_CHECK_FAILED",
+                "NOTHING_TO_PROMOTE",
+                "MANIFEST_IN_QA"
               ]
             },
             "message": {
@@ -2909,6 +3454,155 @@
           }
         }
       ]
+    },
+    "AuditEntry": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "outcome",
+        "at",
+        "actor",
+        "revision",
+        "rollbackOf",
+        "languages",
+        "manifests",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "publish",
+            "rollback",
+            "promote",
+            "demote"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "succeeded",
+            "failed",
+            "refused"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "type": "object",
+          "required": [
+            "userId",
+            "email"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        },
+        "revision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The revision recorded; null when none was started."
+        },
+        "rollbackOf": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The revision a rollback put back; null otherwise."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The language codes of the files sent",
+          "in file order.": null
+        },
+        "manifests": {
+          "type": "array",
+          "description": "The manifest and manifest version behind each language, when known.",
+          "items": {
+            "type": "object",
+            "required": [
+              "langCode",
+              "manifestId",
+              "version"
+            ],
+            "properties": {
+              "langCode": {
+                "type": "string"
+              },
+              "manifestId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Failed only; the code and message the caller got.",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "AuditEntryList": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AuditEntry"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "RevisionList": {
       "type": "object",
@@ -3119,7 +3813,8 @@
               "enum": [
                 "not-active",
                 "no-visible-apps",
-                "deleted"
+                "deleted",
+                "manifest-in-development"
               ]
             },
             {
@@ -3657,7 +4352,8 @@
                                 "enum": [
                                   "not-active",
                                   "no-visible-apps",
-                                  "deleted"
+                                  "deleted",
+                                  "manifest-in-development"
                                 ]
                               },
                               {
@@ -4048,7 +4744,7 @@
     },
     "LanguageAppList": {
       "type": "object",
-      "description": "Spec 029, since #121 built from the language manifest: its games in position order, then the games with a language pack that are not in it (`removed`, in the automatic list's order).",
+      "description": "Spec 029, since #121 built from the language manifest: its games in position order, then the games with a language pack that are not in it (`removed`, by title then key, with their default title).",
       "required": [
         "langCode",
         "apps",
@@ -4063,10 +4759,11 @@
             "object",
             "null"
           ],
-          "description": "#121: the language manifest the list was built from, and its version; null when the language has none.",
+          "description": "#121: the language manifest the list was built from, and its version; null when the language has none. #122: its state; a language whose manifest is in `development` is not published.",
           "required": [
             "id",
-            "version"
+            "version",
+            "state"
           ],
           "properties": {
             "id": {
@@ -4075,6 +4772,9 @@
             "version": {
               "type": "integer",
               "minimum": 1
+            },
+            "state": {
+              "$ref": "#/components/schemas/GameManifestState"
             }
           }
         },
@@ -4268,12 +4968,22 @@
       ],
       "description": "#121: `language` is the one manifest each language has (what Publish will ship); the others are for studies and pilots."
     },
+    "GameManifestState": {
+      "type": "string",
+      "enum": [
+        "development",
+        "qa",
+        "production"
+      ],
+      "description": "#122: `development` (new manifests; can be changed), `qa` (promoted: cannot be changed, its files are in the QA location), `production` (published by Publish, or there before #122; can be changed, the change ships at the next Publish). Only Publish moves a manifest to `production`."
+    },
     "GameManifestSummary": {
       "type": "object",
       "description": "#121: a manifest without its games. People are emails, as in other REST reads.",
       "required": [
         "id",
         "purpose",
+        "state",
         "langCode",
         "name",
         "description",
@@ -4293,6 +5003,9 @@
         },
         "purpose": {
           "$ref": "#/components/schemas/GameManifestPurpose"
+        },
+        "state": {
+          "$ref": "#/components/schemas/GameManifestState"
         },
         "langCode": {
           "$ref": "#/components/schemas/LanguageCode"
@@ -4966,7 +5679,7 @@
           "minimum": 0
         },
         "newest": {
-          "description": "The highest version (what the next Publish uses); null when the tier has none.",
+          "description": "The highest version, whatever its status; null when the tier has none. #121: a Publish ships the version each language manifest pins, not this one; a newer upload ships only once someone moves the pin.",
           "oneOf": [
             {
               "$ref": "#/components/schemas/TierVersion"
@@ -7121,6 +7834,48 @@
             "null"
           ],
           "description": "POC (CLT-129): what became of an engine or book ZIP asset-requirements.json. `outcome` is none, saved or unchanged (with `revision`), or invalid or error (with `message`); null for language packs and replays."
+        },
+        "schema": {
+          "description": "Git Issue #119: what became of an engine ZIP content-schema.json (root or one folder down, at most 5 MB). Never saved as a schema version; null for book and language packs and replays.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "outcome"
+              ],
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "proposed",
+                    "unchanged",
+                    "unlinked",
+                    "invalid",
+                    "error"
+                  ],
+                  "description": "none (no file), proposed (kept as the linked app's proposal), unchanged (equals the app's latest version; nothing kept), unlinked (no app is linked to the engine), invalid or error (refused, or keeping it failed; nothing kept)."
+                },
+                "appId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "With proposed and unchanged."
+                },
+                "revision": {
+                  "type": "integer",
+                  "description": "With unchanged",
+                  "the app's latest schema revision.": null
+                },
+                "message": {
+                  "type": "string",
+                  "description": "With invalid and error."
+                }
+              }
+            }
+          ]
         }
       }
     },
