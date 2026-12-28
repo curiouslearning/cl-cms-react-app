@@ -54,7 +54,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
   `auditParams.spec.ts`.
 - [X] T018 [US1] While the next page loads, the page number shown is that of the entries shown. Test:
   `AuditLogPage.spec.tsx`.
-- [ ] T019 PRD and `CHANGELOG.md`: a shared link to an entry can stop finding it as new entries arrive; no route reads one
+- [X] T019 PRD and `CHANGELOG.md`: a shared link to an entry can stop finding it as new entries arrive; no route reads one
   entry.
 - [ ] T020 UISPEC: S38 (T010 to T018).
 - [ ] T021 DEVSPEC: 23.1 (T011 to T018).

@@ -112,7 +112,9 @@ Notes on what is partly built in the web app, as found while writing these specs
   request #156) are released together.
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
   a change touched, not their values before and after, as the API keeps none. Not built: a record's history on its own
-  page (the API's `record` filter), and export; how long entries are kept is open. The API's part releases first.
+  page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
+  entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
+  new entries have moved it to a later page; the page then says so. The API's part releases first.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part

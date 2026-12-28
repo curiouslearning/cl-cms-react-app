@@ -12,8 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Audit log for admins** ([spec](specs/171-audit-log-screen/spec.md), Git Issue #171, F14): "Audit log" under Advanced
   lists every change made in the CMS, newest first: what was done, to which kind of record, by whom, when and with what
   outcome. Admins narrow it by person (deactivated people included), kind of record and days, and open an entry to see
-  how the change was made, which records it touched, and for a Publish or rollback its revision, languages and manifest
-  versions. The filters are in the address, so a view can be shared. The page only reads; the log keeps no values from
+  how the change was made, which records it touched, and for a Publish or rollback its revision, languages and
+  manifests. The filters are in the address, so a view can be shared; a link to one
+  entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
   before or after a change. Needs the API's part, which is released first.
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
