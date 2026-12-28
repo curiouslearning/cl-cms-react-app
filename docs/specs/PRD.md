@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.29 (Git Issue #61) · **Last updated:** 2026-12-28
-**Trace targets:** DEVSPEC v0.40 · UISPEC v0.34 · TESTSPEC v0.42
+**Status:** v0.30 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** DEVSPEC v0.41 · UISPEC v0.35 · TESTSPEC v0.43
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -128,6 +128,11 @@ Notes on what is partly built in the web app, as found while writing these specs
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
   releases first.
+- R-60: the library's asset panel (Git Issue #39) lists every recording a letter's sounds, a word, a syllable or a
+  sentence was served, each with its number, note, uploader (editors only), time and player, the one served marked in
+  words; an upload takes a note, here and on a letter's sounds.
+  Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
+  item's (the API answers both; the web has no screen that shows either). The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
@@ -221,3 +226,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — R-59 delivered by `review`, `users` and `auth` (Git Issue #61): an outside reviewer's one read-only page, and an admin letting them in with their languages; section 2 names the two roles.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.

@@ -7,6 +7,7 @@ import {
   ASSET_TYPES,
   type AssetDetailPart,
   type AssetType,
+  type AudioVersion,
   type CreatedSnapshot,
   type LibraryAssetDetail,
   type LibraryAssetSummary,
@@ -204,6 +205,8 @@ export function libraryDecoders(baseUrl: string) {
     createdBy: string,
     reviewedBy: optionalString,
     reviewedAt: optionalString,
+    // Git Issue 39: null from an API without notes.
+    note: withDefault(optionalString, null),
     fileUrl: string,
   })
   /**
@@ -226,6 +229,27 @@ export function libraryDecoders(baseUrl: string) {
     return value.flatMap((item: unknown, i) => draftOrNull(item, `${path}[${String(i)}]`) ?? [])
   }
 
+  const versionFields = object({
+    id: string,
+    assetId: string,
+    assetType: oneOf(MEDIA_DRAFT_ASSET_TYPES),
+    soundId: optionalString,
+    version: integer,
+    current: boolean,
+    contentType: string,
+    bytes: nullable(integer),
+    note: optionalString,
+    uploadedAt: optionalString,
+    uploadedBy: optionalString,
+    fileUrl: string,
+  })
+  /** Git Issue 39: an asset's recordings; one whose address is not on the API's own origin is dropped, as a draft is. */
+  const audioVersions: Decoder<AudioVersion[]> = (value, path) =>
+    array(versionFields)(value, path).flatMap((version) => {
+      const fileUrl = absolute(version.fileUrl, '')
+      return fileUrl === null ? [] : [{ ...version, fileUrl }]
+    })
+
   const detail: Decoder<LibraryAssetDetail> = (value, path) => {
     const summary = asset(value, path)
     if (!isRecord(value)) throw new DecodeError(path, 'an object')
@@ -237,5 +261,5 @@ export function libraryDecoders(baseUrl: string) {
     }
   }
 
-  return { asset, detail, mediaDraft }
+  return { asset, detail, mediaDraft, audioVersions }
 }

@@ -16,6 +16,7 @@ import {
   type Usage,
 } from '../types'
 import { assetKey } from './assetKeys'
+import { audioVersionsOf, recordAudio } from './audioVersions'
 import type { MediaDraftRecord, MockDb, SoundRecord, StoredFile } from './db'
 import { findLanguage } from './db'
 import { graphemeTargets, soundsOf } from './lexicon'
@@ -361,7 +362,11 @@ function serveDraft(rt: MockRuntime, draft: MediaDraftRecord): void {
         : (db.words.find((w) => w.id === draft.assetId) ?? db.syllables.find((x) => x.id === draft.assetId) ?? db.sentences.find((x) => x.id === draft.assetId))
   if (!target) throw notFound('The asset of this media draft no longer exists')
   if ('image' in target) target.image = draft.file
-  else target.audio = draft.file
+  else {
+    // Git Issue 39: the sender's recording, as they sent it.
+    recordAudio(db, draft, target.audio, draft.file, { note: draft.note, uploadedAt: draft.createdAt, uploadedBy: draft.createdBy })
+    target.audio = draft.file
+  }
   target.updatedAt = now
 }
 
@@ -556,5 +561,6 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         return review(rt, draft, 'accepted')
       }),
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
+    audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
   }
 }

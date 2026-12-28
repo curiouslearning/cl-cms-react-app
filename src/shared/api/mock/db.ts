@@ -96,6 +96,23 @@ export interface MediaDraftRecord {
   readonly createdBy: string
   reviewedBy: string | null
   reviewedAt: string | null
+  /** Git Issue 39: what the sender wrote about a recording. */
+  readonly note: string | null
+}
+
+/** Git Issue 39: a recording that was served; rows are only added. The served one holds the asset's own `StoredFile`. */
+export interface AudioVersionRecord {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: 'grapheme' | 'word' | 'syllable' | 'sentence'
+  readonly soundId: string | null
+  /** Its recordings keep a language from being deleted, after the item itself is. */
+  readonly languageCode: string
+  readonly version: number
+  readonly file: StoredFile
+  readonly note: string | null
+  readonly uploadedAt: string | null
+  readonly uploadedBy: string | null
 }
 
 export interface GraphemeRecord {
@@ -392,6 +409,8 @@ export interface MockDb {
   contentDrafts: ContentDraftRecord[]
   /** Git Issue 83: an AI client's pictures and recordings, apart from the files the assets serve. */
   mediaDrafts: MediaDraftRecord[]
+  /** Git Issue 39: every recording that was served, oldest first. */
+  audioVersions: AudioVersionRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */

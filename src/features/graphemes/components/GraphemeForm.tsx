@@ -116,7 +116,7 @@ export function GraphemeForm({
           Delete grapheme &quot;<ContentText lang={grapheme.languageCode}>{grapheme.text}</ContentText>&quot;?
         </>
       ),
-      description: 'Its sounds, their audio and its image are deleted with it. This cannot be undone.',
+      description: 'Its sounds and its image are deleted with it; their recordings are kept. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
     })

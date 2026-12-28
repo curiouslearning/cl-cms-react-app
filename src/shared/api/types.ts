@@ -598,6 +598,32 @@ export interface MediaDraft {
   readonly createdBy: string
   readonly reviewedBy: string | null
   readonly reviewedAt: string | null
+  /** Git Issue 39: what the sender wrote about a recording; `null` without one. */
+  readonly note: string | null
+  readonly fileUrl: string
+}
+
+/**
+ * Git Issue 39: one recording an item's audio (a letter: a sound's) ever had. Nothing overwrites or removes one. `fileUrl`
+ * is the signed-in route of its file, made absolute on the API's own origin.
+ */
+export interface AudioVersion {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: (typeof MEDIA_DRAFT_ASSET_TYPES)[number]
+  /** The letter's sound that has the recording; `null` otherwise. */
+  readonly soundId: string | null
+  /** From 1, per item or sound. */
+  readonly version: number
+  /** The apps are served this one. */
+  readonly current: boolean
+  readonly contentType: string
+  readonly bytes: number | null
+  readonly note: string | null
+  /** `null` for a recording from before versions were kept. */
+  readonly uploadedAt: string | null
+  /** `null` when unknown, and for contributors, to whom the API hides the email. */
+  readonly uploadedBy: string | null
   readonly fileUrl: string
 }
 

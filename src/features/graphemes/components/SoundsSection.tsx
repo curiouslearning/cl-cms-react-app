@@ -55,7 +55,7 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
   const remove = async (sound: Sound) => {
     const ok = await confirm({
       title: `Remove the sound ${name(sound)}?`,
-      description: 'Its audio is deleted with it. The phoneme stays in the language.',
+      description: 'Its recordings are kept. The phoneme stays in the language.',
       confirmLabel: 'Remove',
       destructive: true,
     })
@@ -124,8 +124,9 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
                 label={`audio of ${name(sound)}`}
                 url={sound.hasAudio ? api.graphemes.soundAudioUrl(grapheme.id, sound.id, `${grapheme.updatedAt}-${String(audioRevision)}`) : null}
                 editable={editable}
-                onUpload={async (file) => {
-                  const saved = await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file)
+                kept
+                onUpload={async (file, note) => {
+                  const saved = await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file, note)
                   audioChanged(saved.id, saved.hasAudio, 'Audio saved')
                 }}
                 onRemove={async () => {

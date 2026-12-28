@@ -25,7 +25,7 @@ function assetsQuery(q: LibraryQuery): Record<string, string> {
 
 /** The language library (contract §2 and §3: `/api/library`). */
 export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
-  const { asset, detail, mediaDraft } = libraryDecoders(baseUrl)
+  const { asset, detail, mediaDraft, audioVersions } = libraryDecoders(baseUrl)
   return {
     summary: (language) => transport.request('GET', '/api/library/summary', librarySummary, { query: { language } }),
     assets: (query) => transport.request('GET', '/api/library/assets', page(asset), { query: assetsQuery(query) }),
@@ -44,5 +44,6 @@ export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
       }),
     acceptMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/accept`, mediaDraft),
     discardMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/discard`, mediaDraft),
+    audioVersions: (id) => transport.request('GET', `${assetPath(id)}/audio-versions`, audioVersions),
   }
 }

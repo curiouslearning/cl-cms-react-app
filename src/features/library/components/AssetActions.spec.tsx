@@ -80,7 +80,10 @@ describe('AssetActions (spec 016, US4 scenarios 4, 6, 7)', () => {
   it('does nothing when the confirmation is cancelled', async () => {
     const { mock, asset, onDeleted } = await open('word')
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    const question = within(await screen.findByRole('alertdialog'))
+    // Git Issue 39: a delete removes no recording.
+    expect(question.getByText('Its recordings are kept. This cannot be undone.')).toBeInTheDocument()
+    await userEvent.click(question.getByRole('button', { name: 'Cancel' }))
     expect(onDeleted).not.toHaveBeenCalled()
     await expect(mock.api.library.asset(asset.id)).resolves.toBeDefined()
   })

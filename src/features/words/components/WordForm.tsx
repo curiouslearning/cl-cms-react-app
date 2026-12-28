@@ -140,7 +140,7 @@ export function WordForm({
           Delete word &quot;<ContentText lang={word.languageCode}>{word.text}</ContentText>&quot;?
         </>
       ),
-      description: 'Its audio is deleted with it. This cannot be undone.',
+      description: 'Its recordings are kept. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
     })

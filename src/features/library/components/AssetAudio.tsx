@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { ContentText } from '@/shared/ui/content-text'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
+import { NoteField } from '@/shared/ui/note-field'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { formatDuration } from '../model/duration'
@@ -35,7 +36,7 @@ type Busy = 'uploading' | 'removing' | null
 
 /**
  * Upload or replace the recording (`PUT …/audio`, the file checked for type and 5 MB first) and remove it after a
- * confirmation (spec 016, FR-024). A refused file or a failed request is explained next to the buttons.
+ * confirmation (spec 016, FR-024). A note typed first goes with the recording (Git Issue 39). A refused file or a failed request is explained next to the buttons.
  */
 function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail; readonly onChanged: () => void }) {
   const api = useApi()
@@ -46,6 +47,7 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
   const uploadButton = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [note, setNote] = useState('')
   const has = asset.audioState === 'linked' && asset.audioUrl !== null
   // After a removal the Remove button goes away once the panel has reloaded: focus moves to Upload then.
   const focusUpload = useRef(false)
@@ -55,14 +57,14 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
     uploadButton.current?.focus()
   }, [has])
 
-  const upload = (file: File): Promise<unknown> => {
+  const upload = (file: File, said: string | undefined): Promise<unknown> => {
     switch (asset.type) {
       case 'word':
-        return api.words.uploadAudio(asset.id, file)
+        return api.words.uploadAudio(asset.id, file, said)
       case 'syllable':
-        return api.syllables.uploadAudio(asset.id, file)
+        return api.syllables.uploadAudio(asset.id, file, said)
       case 'sentence':
-        return api.sentences.uploadAudio(asset.id, file)
+        return api.sentences.uploadAudio(asset.id, file, said)
       case 'grapheme':
       case 'phoneme':
         return Promise.reject(new Error('Letters and phonemes keep their audio on their sounds.'))
@@ -101,7 +103,9 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
     if (refused) return
     setBusy('uploading')
     try {
-      await upload(file)
+      await upload(file, note.trim() || undefined)
+      // What was typed while it uploaded is for the next one.
+      setNote((now) => (now === note ? '' : now))
       toast.show('Audio saved')
       onChanged()
     } catch (error) {
@@ -119,7 +123,7 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
           <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
           {'"?'}
         </>
-      ), confirmLabel: 'Remove', destructive: true })
+      ), description: 'The apps stop getting it. The recording is kept.', confirmLabel: 'Remove', destructive: true })
     if (!ok) return
     setProblem(null)
     setBusy('removing')
@@ -137,6 +141,7 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
 
   return (
     <Box sx={{ display: 'grid', gap: 0.75 }}>
+      <NoteField label="Note about the recording (optional)" value={note} onChange={setNote} />
       <Row>
         <Button
           ref={uploadButton}

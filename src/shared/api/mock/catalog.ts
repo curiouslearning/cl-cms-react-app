@@ -206,6 +206,10 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         if (contents) {
           throw new ApiError(`Language "${code}" is used by ${String(contents)} app content${contents === 1 ? '' : 's'} and cannot be deleted; retire it instead`, 409)
         }
+        // Git Issue 39: recordings are never deleted, so neither is their language.
+        if (rt.db.audioVersions.some((v) => v.languageCode === code)) {
+          throw new ApiError('This language has recordings that are kept; it cannot be deleted; retire it instead', 409)
+        }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         // Git Issue 61: it leaves every reviewer's list with it, so a later language of the same code is nobody's.
         const without = <T extends { readonly reviewLanguages: readonly string[] }>(user: T): T => ({ ...user, reviewLanguages: user.reviewLanguages.filter((c) => c !== code) })

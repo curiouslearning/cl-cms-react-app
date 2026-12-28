@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.40 (Git Issue #61) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.29 (R-01…R-51) · UISPEC v0.34 · TESTSPEC v0.42
+**Status:** v0.41 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.35 · TESTSPEC v0.43
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -508,7 +508,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]` |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -682,6 +682,15 @@ contents and users include only the fields being changed.
   signed-in caller, contributors included (the mock hands every role the file as a data URL). Editors accept
   (`POST /api/library/media-drafts/:id/accept`) or discard (`…/discard`, after a confirmation); the panel reloads and
   the page's `onChanged` refreshes the row. A 409 or 404 says the draft is no longer waiting and offers Reload.
+- **Recordings** (Git Issue #39, R-60; `AssetRecordings.tsx`, `versionWhat` in `model/mediaDrafts.ts`): opened by the
+  person, the section loads `GET /api/library/assets/:id/audio-versions` (decoded in `http/libraryDto.ts`, a version whose
+  `fileUrl` is not on the API's own origin dropped) and loads it again whenever the panel's asset is read again. Files play
+  through their URL with the session (`<audio controls preload="none">`). An upload's note is the multipart field `note`
+  (`fileForm(file, note)`), left out when empty: `uploadAudio(id, file, note?)` of words, syllables and sentences and
+  `uploadSoundAudio(id, soundId, file, note?)`; the field is `shared/ui/note-field.tsx`, which `MediaFile` shows when it
+  is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
+  `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
+  #39, which is released first: an older API answers the list with a 404, shown as a failed load.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -1174,7 +1183,10 @@ for the languages' counts and the seed's revisions, but has no old-model manifes
 pending recording of the word "map" (which has no recording), so a person sees the review section; the asset detail
 lists the pending ones newest first; `library.acceptMediaDraft` (editors) points the word, syllable, sentence, letter
 picture or sound at the draft's file and marks it `accepted` with the reviewer and time, 404 when the draft or its
-asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Uploads are for editors (403 for a
+asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
+`mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
+version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
+holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
@@ -1476,3 +1488,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): `canAddReviewers` from the session (section 10), the Users page's offered roles and confirmation (23), the review list's last page (7.5), the mock's setting and rules (27) and the refreshed contract snapshot.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.

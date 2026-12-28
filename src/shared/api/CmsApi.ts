@@ -17,6 +17,7 @@ import type {
   LibrarySnapshotDetail,
   LibrarySummary,
   MediaDraft,
+  AudioVersion,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -270,8 +271,8 @@ export interface GraphemesApi {
   updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
   /** 409 while a word uses the sound, or a content references it or its grapheme (`REFERENCED`, spec 013). */
   removeSound(id: string, soundId: string): Promise<void>
-  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
-  uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
+  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`); `note` says what to remember about the recording. */
+  uploadSoundAudio(id: string, soundId: string, file: File, note?: string): Promise<Sound>
   removeSoundAudio(id: string, soundId: string): Promise<void>
   soundAudioUrl(id: string, soundId: string, version?: string): string
   /** Live content versions using the grapheme or one of its sounds (spec 013, contract v5 §8.5); 404 unknown grapheme. */
@@ -298,7 +299,7 @@ export interface WordsApi {
   update(id: string, patch: WordPatch): Promise<Word>
   remove(id: string): Promise<void>
   /** Resolves to the word, now with its audio (contract: `PUT /api/words/:id/audio` → `Word`). */
-  uploadAudio(id: string, file: File): Promise<Word>
+  uploadAudio(id: string, file: File, note?: string): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
   /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
@@ -321,7 +322,7 @@ export interface SyllablesApi {
   remove(id: string): Promise<void>
   usages(id: string): Promise<Usage[]>
   /** Resolves to the syllable, now with its audio (`PUT …/audio` → `Syllable`). */
-  uploadAudio(id: string, file: File): Promise<Syllable>
+  uploadAudio(id: string, file: File, note?: string): Promise<Syllable>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
 }
@@ -334,7 +335,7 @@ export interface SentencesApi {
   update(id: string, patch: SentencePatch): Promise<Sentence>
   remove(id: string): Promise<void>
   usages(id: string): Promise<Usage[]>
-  uploadAudio(id: string, file: File): Promise<Sentence>
+  uploadAudio(id: string, file: File, note?: string): Promise<Sentence>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
 }
@@ -419,6 +420,11 @@ export interface LibraryApi {
   acceptMediaDraft(id: string): Promise<MediaDraft>
   /** Git Issue 83: marks the pending media draft discarded; resolves to it. 409 when it is not pending. */
   discardMediaDraft(id: string): Promise<MediaDraft>
+  /**
+   * Git Issue 39: every recording the asset had, the served one included, by sound then newest first; `[]` for a phoneme.
+   * 404 for an unknown asset.
+   */
+  audioVersions(id: string): Promise<AudioVersion[]>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

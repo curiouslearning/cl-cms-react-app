@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at beb35397",
+  "source": "cl-cms-express-api docs/openapi.yaml at f995aa89",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -1626,6 +1626,24 @@
         }
       }
     },
+    "AudioUpload": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "format": "binary",
+          "description": "The only accepted file part (any other is a 400)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Git Issue #39: what the uploader says about the recording; trimmed, empty means none. Its version (or a token's draft) keeps it."
+        }
+      }
+    },
     "SegmentSound": {
       "allOf": [
         {
@@ -2817,6 +2835,7 @@
         "soundId",
         "contentType",
         "bytes",
+        "note",
         "status",
         "createdAt",
         "createdBy",
@@ -2864,6 +2883,13 @@
           "type": "integer",
           "minimum": 1
         },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Git Issue #39: what the sender says about a recording; null when none."
+        },
         "status": {
           "type": "string",
           "enum": [
@@ -2897,6 +2923,118 @@
         "fileUrl": {
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/media-drafts/{id}/file`); never public."
+        }
+      }
+    },
+    "AudioVersion": {
+      "type": "object",
+      "description": "Git Issue #39: one recording that was served. Its file is never overwritten or deleted.",
+      "required": [
+        "id",
+        "assetId",
+        "assetType",
+        "soundId",
+        "version",
+        "current",
+        "contentType",
+        "bytes",
+        "note",
+        "uploadedAt",
+        "uploadedBy",
+        "fileUrl"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetType": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "word",
+            "syllable",
+            "sentence"
+          ]
+        },
+        "soundId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The grapheme's sound the recording is of; null otherwise."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Per word, syllable or sentence, or per sound of a grapheme; never reused."
+        },
+        "current": {
+          "type": "boolean",
+          "description": "Whether the asset serves this recording now."
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Null for a file stored before sizes were kept."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the uploader wrote about it."
+        },
+        "uploadedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Null for a recording from before versions."
+        },
+        "uploadedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The uploader's email (for a token's recording, its owner's); null when unknown, and for a caller who is not an editor."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
+        }
+      }
+    },
+    "SnapshotAudioVersions": {
+      "type": "object",
+      "required": [
+        "versions",
+        "notKept"
+      ],
+      "properties": {
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AudioVersion"
+          }
+        },
+        "notKept": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The sounds of a grapheme whose recording was replaced before versions were kept."
         }
       }
     },

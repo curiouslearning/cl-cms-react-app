@@ -189,6 +189,7 @@ function mediaDrafts(): MediaDraftRecord[] {
       createdBy: MOCK_EMAILS.user,
       reviewedBy: null,
       reviewedAt: null,
+      note: 'First try, read slowly',
     },
   ]
 }
@@ -489,6 +490,7 @@ export function defaultSeed(): MockDb {
     ...lexicon(),
     ...phrases(),
     mediaDrafts: mediaDrafts(),
+    audioVersions: [],
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},

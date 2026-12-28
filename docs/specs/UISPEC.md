@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.34 (Git Issue #61) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.29 (R-01 to R-51) · DEVSPEC v0.40 · TESTSPEC v0.42
+**Status:** v0.35 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.41 · TESTSPEC v0.43
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -354,7 +354,9 @@ activity."
   "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
   it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
-  English template", "Language "<code>" deleted", or the API's message as an error toast.
+  English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
+  are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
+  Issue #39).
 - **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
   the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
   otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
@@ -489,7 +491,7 @@ left, panel named "Asset detail" right).
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
 | Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
@@ -499,16 +501,29 @@ select ("Used by any app", one per app, "Not used yet"), search field "Search by
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
 **Detail actions** (editors, `AssetActions.tsx`): "Edit" and "Delete". Delete asks "Delete <noun> "<text>"?" with,
-per type: letters "Its sounds, their audio and its image are deleted with it. This cannot be undone."; phonemes "This
-cannot be undone."; syllables, words, sentences "Its audio is deleted with it. This cannot be undone." A delete refused
+per type: letters "Its sounds and its image are deleted with it; their recordings are kept. This cannot be undone.";
+phonemes "This cannot be undone."; syllables, words, sentences "Its recordings are kept. This cannot be undone." A delete refused
 because the asset is in use shows a referenced notice with the count and a control that moves focus to "Used by".
-Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio", a remove control (confirm "Remove the
-audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
+Toast "<Noun> "<text>" deleted". Audio panel: "Note about the recording (optional)" (at most 500 characters; it
+goes with the next upload, which empties it unless it was changed meanwhile, and stays after a failed one, Git Issue #39), "Upload audio" or "Replace
+audio", a remove control (confirm "Remove the
+audio of "<text>"?", "The apps stop getting it. The recording is kept.", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
+
+**Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
+expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
+sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
+removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
+2)"), the green
+label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
+<email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
+yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
+or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
+uploaded again.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
-accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
+accepted", the sender's note if any (Git Issue #39), the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
 "Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
 c", so two drafts' buttons differ) and
 "Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
@@ -534,6 +549,8 @@ then they are read through MCP or the REST API (decided 2026-12-28, #78).
 - AC4. Given the summary request fails, when the page shows, then the tabs have no counts and a retry is offered while
   the list still works.
 - AC5. Given "Audio missing" is chosen, when the list reloads, then the URL carries it and the page returns to 1.
+- AC6. Given a word whose recording was replaced, when "Show recordings" is pressed, then both recordings are listed and
+  play, the newer one marked "Served to the apps" (Git Issue #39).
 
 ### S11. Add or upload dialog (`src/features/library/components/AddAssetDialog.tsx`)
 
@@ -555,8 +572,9 @@ the new item is selected in the list.
 A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer exists.", or "Couldn't load the
 <noun>: <message>" with "Try again". Buttons read "Save". A letter also shows the "Image" card (toasts "Image saved",
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
-and "IPA (optional)"; removing a sound asks for confirmation with "Its audio is deleted with it. The phoneme stays in
-the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
+and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
+the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
+removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
@@ -1819,3 +1837,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): S29 refuses a change made on a row that is out of date and loads the list again after a failed role change; S39 shows what is live.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.
