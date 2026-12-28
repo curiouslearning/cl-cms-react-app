@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.29 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01 to R-51) · DEVSPEC v0.35 · TESTSPEC v0.37
+**Status:** v0.32 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.27 (R-01 to R-51) · DEVSPEC v0.38 · TESTSPEC v0.40
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -527,7 +527,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red.
+changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover; until
+then they are read through MCP or the REST API (decided 2026-12-28, #78).
 
 **Dialogs.** S11 and S12 below.
 
@@ -713,7 +714,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
-**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56.
+**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56, R-62.
 
 h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
@@ -746,7 +747,8 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
   `aria-disabled` with a hidden reason when the content has no version for the active schema ("It has no version for
   the active schema version, so the app gets nothing to load.") or was never resolved ("Its references were never
-  resolved, so the app gets nothing to load. Re-resolve it first."). No PRD requirement names "Launch".
+  resolved, so the app gets nothing to load. Re-resolve it first."). This is how anyone signed in
+  (contributors included) tries a gameplay document in its game (R-62).
 
 **Acceptance criteria**
 
@@ -903,16 +905,23 @@ filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> 
 row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
 choice filled it. A reference whose key has a collision suffix
 (`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
-choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
-choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
-<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. Choose one for
+each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places", every one listed, each with a select
+"<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
+chosen to start with; a select's name or an item that reads like another gets its position, "c /k/ (1 of 2)"), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
-nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields disabled meanwhile;
+the selects are disabled during a check too), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
-document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard); when the editor has left
+the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
-stored, so the draft opened later shows no such card. A change of language or name clears the result.
+stored, so the draft opened later shows no such card. When the library changed since
+the check and the create stored nothing, the new result starts with "The draft was not created: the library changed since
+the check." (Git Issue #170). A change of language or name clears the result, and a check still running for the earlier ones is
+dropped: its answer never shows, and "Check the library" works at once. The choices stay for a new check of the same
+language, those still offered, and go with a change of language.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
 or the API's message.
 
@@ -959,7 +968,9 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
   engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
   share a name (Git Issue #150).
-- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
+- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control, by
+  decision: it is done through the REST API by an editor signed in with a session, and there is no MCP tool (decided
+  2026-12-28, #78).
 
 **Acceptance criteria**
 
@@ -1494,7 +1505,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
   editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
@@ -1676,3 +1687,10 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: S19's "Another language’s version" lists every pairing under "Pairings to check", the references that need a choice (with their candidates, and no "Create draft"), the draft waiting for review that creating replaces, and the pairings on the created draft; a draft's author is named truthfully (with an AI client's token, generated from another language's version, or by email), and S14 marks a proposed document by how its draft was written.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: S19's lists show one row per distinct item or pairing with its places folded (counts of items and places per type, the cap on rows), the created draft opens with the focus on its title, and the new version's name starts with the target language's name in place of the source's.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: S14's "Launch" serves R-62, and S10 and S20 record the decisions of 28 December for #78 that reading library snapshots and removing superseded versions have no screen.
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 7.5 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — S19’s "Another language’s version" gives each item that needs a choice a select with the items it could be, offers "Create draft" once each has one, and drops the answer of a check whose language or name was changed (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — S19: a language version’s draft that is created after the editor left the page is announced and not opened (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).

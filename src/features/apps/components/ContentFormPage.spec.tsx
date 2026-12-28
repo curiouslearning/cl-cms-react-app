@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -691,6 +691,30 @@ describe('ContentFormPage: another language’s version (Git Issue 55)', () => {
     const pairings = screen.getByRole('region', { name: 'Pairings in this draft' })
     expect(within(pairings).getByText(/^Pairings to check \(\d+ pairings, 83 places\)$/)).toBeInTheDocument()
     expect(within(pairings).getAllByRole('listitem').length).toBeGreaterThan(0)
+  })
+
+  it('says the draft was created, and opens nothing, once the editor has left the page (Git Issue 170, review)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const { router } = render(`${MOVED}?schemaRevision=2`, 'user', mock)
+    await ready()
+    await userEvent.selectOptions(within(await screen.findByRole('region', { name: 'Another language’s version' })).getByLabelText('Target language'), 'hi')
+    await userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
+    const create = await screen.findByRole('button', { name: 'Create draft' })
+    const real = mock.api.appContents.createLanguageVersion
+    let answer: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockImplementationOnce(async (...args) => {
+      await held
+      return real(...args)
+    })
+    await userEvent.click(create)
+    await act(() => router.navigate('/languages'))
+    expect(await location()).toHaveTextContent('/languages')
+    answer()
+    expect(await screen.findByText('Language version created as a draft: "Hindi – ready for 3.0.0" in Hindi')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/languages')
   })
 
   it('is not offered to contributors, on a draft, or on a new content', async () => {

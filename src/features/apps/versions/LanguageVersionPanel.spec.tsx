@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError, type Language } from '@/shared/api'
+import { ApiError, type Language, type LanguageVersionResult } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
 import { PREVIEW_SEED_IDS } from '@/shared/api/mock/seedApps'
 import { renderRoute } from '@/test/render'
 
@@ -11,6 +12,7 @@ import { LanguageVersionPanel } from './LanguageVersionPanel'
 
 const APP = PREVIEW_SEED_IDS.app
 const CONTENT = PREVIEW_SEED_IDS.moved
+const LOOK_ALIKE = 'a5500000-0000-4000-8000-000000000170'
 
 jest.setTimeout(30_000)
 
@@ -23,6 +25,17 @@ async function render() {
   const view = renderRoute(<LanguageVersionPanel appId={APP} content={content} languages={languages} onCreated={onCreated} />, { role: 'user', api: mock.api, controls: mock.controls })
   await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
   return { mock, onCreated, view }
+}
+
+/** An answer the test gives when it chooses. */
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined
+  let reject: (error: unknown) => void = () => undefined
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
+  return { promise, resolve, reject }
 }
 
 const check = () => userEvent.click(screen.getByRole('button', { name: 'Check the library' }))
@@ -113,18 +126,123 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(screen.getByRole('button', { name: 'Create draft' })).toBeInTheDocument()
   })
 
-  it('lists the references that need a choice, with the items they could be, and offers no "Create draft" (review)', async () => {
-    const { mock } = await render()
-    const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
-    const choice = { path: '/Levels/0/Letter', type: 'grapheme' as const, sourceId: 's', label: 'c', candidates: [{ id: 'a', label: 'c' }, { id: 'b', label: 'ch' }] }
-    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockResolvedValueOnce({ ...answer, ready: false, matched: [], needsChoice: [choice, { ...choice, path: '/Levels/1/Letter' }] })
+  /** Hindi with a second letter that reads like "c" ("C", the same slug): the letter and its sound need a choice. */
+  async function withLookAlike() {
+    const all = await render()
+    const { db } = all.mock.controls
+    const twin = db.graphemes.find((g) => g.languageCode === 'hi' && g.text === 'c')
+    if (!twin) throw new Error('the seed has no Hindi c')
+    db.graphemes.push({ ...twin, id: LOOK_ALIKE, text: 'C' })
     await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
     await check()
-    expect(await screen.findByRole('heading', { name: 'Needs a choice (1 item, 2 places)' })).toBeInTheDocument()
-    expect(within(screen.getByRole('list', { name: 'Graphemes (1 item, 2 places)' })).getByText('c: c or ch, in 2 places')).toBeInTheDocument()
-    expect(screen.getByText(/This page cannot choose yet/)).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Needs a choice (2 items, 22 places)' })
+    const soundId = db.sounds.find((s) => s.graphemeId === twin.id)?.id ?? ''
+    return { ...all, soundId }
+  }
+  const letterPicker = () => screen.getByRole('combobox', { name: 'Grapheme for c' })
+  const soundPicker = () => screen.getByRole('combobox', { name: /^Sound for c \// })
+
+  it('gives each item that needs a choice a picker with its candidates, and creates the draft with the choices (Git Issue 170)', async () => {
+    const { mock, onCreated, view, soundId } = await withLookAlike()
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion')
+    expect(within(letterPicker()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose one', 'c', 'C'])
+    expect(letterPicker()).toHaveValue('')
+    expect(screen.queryByText(/^The draft was not created/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Choose one for each: 0 of 2 chosen\.$/)).toBeInTheDocument()
     expect(screen.queryByText(/^Missing in Hindi/)).not.toBeInTheDocument()
+    expect(await axe(view.container)).toHaveNoViolations()
+
+    await userEvent.selectOptions(letterPicker(), 'C')
+    expect(screen.getByText(/1 of 2 chosen\.$/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(soundPicker(), soundId)
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(call).toHaveBeenLastCalledWith(APP, CONTENT, {
+      langCode: 'hi',
+      name: 'Hindi – ready for 3.0.0',
+      schemaRevision: 2,
+      choices: [
+        { type: 'grapheme', sourceId: seedIds.grapheme('c'), targetId: LOOK_ALIKE },
+        { type: 'sound', sourceId: seedIds.sound('c'), targetId: soundId },
+      ],
+    })
+  })
+
+  it('keeps the choices for a new check of the same language, and forgets them with the language (Git Issue 170)', async () => {
+    await withLookAlike()
+    await userEvent.selectOptions(letterPicker(), 'C')
+    await userEvent.type(screen.getByLabelText('Name of the new version'), '!')
+    await check()
+    await screen.findByRole('heading', { name: 'Result for Hindi' })
+    expect(letterPicker()).toHaveValue(LOOK_ALIKE)
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    await screen.findByRole('heading', { name: 'Result for Hindi' })
+    expect(letterPicker()).toHaveValue('')
+  })
+
+  it('disables the pickers, not the language, while the same language is checked again (Git Issue 170, review)', async () => {
+    const { mock } = await withLookAlike()
+    const again = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
+    const late = deferred<LanguageVersionResult>()
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+    await check()
+    expect(letterPicker()).toBeDisabled()
+    expect(screen.getByLabelText('Target language')).toBeEnabled()
+    late.resolve(again)
+    await waitFor(() => expect(letterPicker()).toBeEnabled())
+  })
+
+  it('offers no "Create draft" while something is missing, whatever is chosen (Git Issue 170)', async () => {
+    const { mock } = await render()
+    const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'haitian-creole', schemaRevision: 2, dryRun: true })
+    const choice = { path: '/Levels/0/Word', type: 'word' as const, sourceId: 's', label: 'bat', candidates: [{ id: 'a', label: 'popo' }, { id: 'b', label: 'popo' }] }
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockResolvedValueOnce({ ...answer, needsChoice: [choice] })
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
+    await check()
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Word for bat' }), 'popo (2 of 2)')
+    expect(screen.getByText(/1 of 1 chosen\.$/)).toBeInTheDocument()
+    expect(screen.getByText(/^Missing in Haitian Creole/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+  })
+
+  it('shows what a create could not store and sends the choices already made with the next one (Git Issue 170)', async () => {
+    const { mock, onCreated, soundId } = await withLookAlike()
+    const real = mock.api.appContents.createLanguageVersion
+    const partly = await real(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, choices: [{ type: 'grapheme', sourceId: seedIds.grapheme('c'), targetId: LOOK_ALIKE }] })
+    await userEvent.selectOptions(letterPicker(), 'C')
+    await userEvent.selectOptions(soundPicker(), soundId)
+    const late = deferred<LanguageVersionResult>()
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    expect(letterPicker()).toBeDisabled()
+    late.resolve(partly)
+    expect(await screen.findByRole('heading', { name: 'Needs a choice (1 item, 4 places)' })).toBeInTheDocument()
+    expect(screen.getByText('The draft was not created: the library changed since the check.')).toBeInTheDocument()
+    expect(onCreated).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(call.mock.calls[1]?.[2].choices).toEqual([
+      { type: 'grapheme', sourceId: seedIds.grapheme('c'), targetId: LOOK_ALIKE },
+      { type: 'sound', sourceId: seedIds.sound('c'), targetId: soundId },
+    ])
+  })
+
+  it('keeps the choices for the check after a refused create (Git Issue 170, review)', async () => {
+    const { mock, soundId } = await withLookAlike()
+    await userEvent.selectOptions(letterPicker(), 'C')
+    await userEvent.selectOptions(soundPicker(), soundId)
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockRejectedValueOnce(new ApiError('Content does not match the app schema 3.0.0', 422, { code: 'CONTENT_INVALID' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    expect(await screen.findByText('Content does not match the app schema 3.0.0')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    await check()
+    await screen.findByRole('heading', { name: 'Result for Hindi' })
+    expect(letterPicker()).toHaveValue(LOOK_ALIKE)
+    expect(soundPicker()).toHaveValue(soundId)
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeInTheDocument()
   })
 
   it('clears the result when the language or the name changes', async () => {
@@ -135,6 +253,77 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     await userEvent.type(screen.getByLabelText('Name of the new version'), '!')
     expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /^Result for/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a result', (settle: { answer: () => void; refuse: () => void }) => settle.answer()],
+    ['a refusal', (settle: { answer: () => void; refuse: () => void }) => settle.refuse()],
+  ])('drops %s that arrives after the language was switched, and checks the new one without waiting for it (Git Issue 170)', async (_, arrive) => {
+    const { mock, onCreated } = await render()
+    const real = mock.api.appContents.createLanguageVersion
+    const late = deferred<LanguageVersionResult>()
+    const hindi = await real(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
+    const call = jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    expect(screen.getByText('Checking…')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
+    expect(screen.queryByText('Checking…')).not.toBeInTheDocument()
+    await check()
+    expect(await screen.findByRole('heading', { name: 'Result for Haitian Creole' })).toBeInTheDocument()
+    await act(async () => {
+      arrive({ answer: () => late.resolve(hindi), refuse: () => late.reject(new ApiError('Hindi was refused', 400)) })
+      await late.promise.catch(() => undefined)
+    })
+    expect(screen.getByRole('heading', { name: 'Result for Haitian Creole' })).toBeInTheDocument()
+    expect(screen.queryByText('Hindi was refused')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    expect(call.mock.calls.map((c) => c[2].langCode)).toEqual(['hi', 'haitian-creole'])
+    expect(onCreated).not.toHaveBeenCalled()
+  })
+
+  it('drops the answer of a check whose name was changed, or whose language was left and picked again (Git Issue 170)', async () => {
+    const { mock } = await render()
+    const ready = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
+    const language = screen.getByLabelText('Target language')
+    const changes = [
+      () => userEvent.type(screen.getByLabelText('Name of the new version'), '!'),
+      async () => {
+        await userEvent.selectOptions(language, 'haitian-creole')
+        await userEvent.selectOptions(language, 'hi')
+      },
+    ]
+    for (const change of changes) {
+      const late = deferred<LanguageVersionResult>()
+      jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+      await userEvent.selectOptions(language, 'hi')
+      await check()
+      await change()
+      await act(async () => {
+        late.resolve(ready)
+        await late.promise
+      })
+      expect(screen.queryByRole('heading', { name: /^Result for/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    }
+  })
+
+  it('keeps the language and the name as checked while the draft is being created (Git Issue 170)', async () => {
+    const { mock, onCreated } = await render()
+    await userEvent.selectOptions(screen.getByLabelText('Target language'), 'hi')
+    await check()
+    const create = await screen.findByRole('button', { name: 'Create draft' })
+    const late = deferred<LanguageVersionResult>()
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+    await userEvent.click(create)
+    expect(screen.getByText('Creating the draft…')).toBeInTheDocument()
+    expect(screen.getByLabelText('Target language')).toBeDisabled()
+    expect(screen.getByLabelText('Name of the new version')).toBeDisabled()
+    late.reject(new ApiError('The server is busy', 503))
+    expect(await screen.findByText('The server is busy')).toBeInTheDocument()
+    expect(screen.getByLabelText('Target language')).toBeEnabled()
+    expect(screen.getByLabelText('Name of the new version')).toBeEnabled()
+    expect(onCreated).not.toHaveBeenCalled()
   })
 
   it('asks for a language before checking', async () => {

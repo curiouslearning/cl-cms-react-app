@@ -581,8 +581,9 @@ function LoadedContent({ appId, contentId }: { readonly appId: string; readonly 
           appId={appId}
           content={data.content}
           languages={languages.data}
-          onCreated={(created, matched) => {
+          onCreated={(created, matched, shown) => {
             toast.show(`Language version created as a draft: "${created.name}" in ${languageNameOf(languageNames.status === 'ready' ? languageNames.data : NO_NAMES, created.langCode)}`)
+            if (!shown) return
             const pairings: CreatedPairings = { draftId: created.version?.id ?? '', matched }
             void navigate(draftPath(appId, created.id, created.version?.schemaRevision ?? data.content?.version?.schemaRevision ?? 1), { state: { pairings } })
           }}

@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01…R-51) · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.38 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.27 (R-01…R-51) · UISPEC v0.32 · TESTSPEC v0.40
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -421,7 +421,9 @@ rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the A
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
 set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
-`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together). Its
+`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; last refreshed for Git Issue #172
+from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the descriptions that
+YAML cut at a comma made whole; refresh it from the API's `develop` if that branch changes before its merge). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -675,7 +677,8 @@ contents and users include only the fields being changed.
   section (R-12). Focus does not move on its own.
 - **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
   decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
-  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them.
+  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them until
+after cutover, by decision (#78, 2026-12-28).
 - **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
   (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
@@ -786,7 +789,7 @@ cards and a note.
   line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
-- Not built in the web app: removing superseded versions after a preview (part of R-19).
+- Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 - `InventoryItem.pinnedBy` lists the manifests that pin the version (`{ id, name, langCode }`, in the API's order: by
   language, its language manifest first, then by name), decoded from `ContentItem.pinnedBy`; the API leaves it out when
@@ -869,7 +872,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57, R-62)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -924,7 +927,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24, R-56, R-57)
+### 20.3 Contents (R-24, R-56, R-57, R-62)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -974,22 +977,29 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   web app on `develop` never lists or opens a proposed document, but its version history shows a pending draft as
   "superseded" with "Create version from this".
 - **Language versions** (R-57, Git Issue #55; `versions/LanguageVersionPanel.tsx`, `model/languageVersion.ts`):
-  `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun? })` posts to
+  `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun?, choices? })` posts to
   `…/contents/:cid/language-version` with only the fields given and decodes `LanguageVersionResult` (`missing` items'
   `type` one of the five reference kinds, `missingByType` with every kind, `matched` the pairings with both texts and
   `chosen`, `needsChoice` with its candidates, `pendingDraft` (id, author, time, source) or null, `supersededDraftId`,
-  `content` an `AppContent` or null); the version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
+  `content` an `AppContent` or null); the version source `generated` is decoded. `choices` (`LanguageVersionChoice`: `type`, `sourceId`, `targetId`; Git
+  Issue #170) names the target item for a source item, for every reference to it. On the content page, under the content's card,
   an editor on a content shown at a live version (not a draft, a prepared copy, a proposed document or a new content)
   picks a pickable language other than the content's and a name (`defaultVersionName`: the content's, the source
   language's name in it replaced by the chosen language's, until the editor types one); "Check the library" sends a
   dry run for the shown version's revision, and the result lists, one row per distinct item with its places folded
-  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows),
-  what is missing, every pairing (`Pairings`, folded) and the references that need a choice (the page has no picker,
-  so they block "Create draft") and, from `pendingDraft`, the draft creating
-  replaces; "Create draft", offered only when nothing is missing and nothing needs a choice, sends it without `dryRun`
+  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows but
+  for `choiceRows`, which lists them all), what is missing, every pairing (`Pairings`, folded), the references that need
+  a choice, each distinct item with a picker of its candidates (`choiceItems`, a repeated name numbered), and, from `pendingDraft`, the draft creating
+  replaces; "Create draft", offered only when nothing is missing and every item that needs a choice has one, sends
+  the checked request, kept with its result, without `dryRun` and with the `choices`
   and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
   navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored) and
-  moves the focus to the content's title (`focusTitle`, as after a draft's review). A
+  moves the focus to the content's title (`focusTitle`, as after a draft's review); once the
+  panel is no longer shown (`onCreated`'s third argument), the page only shows the toast. Requests are numbered and a change
+  of language or name takes a number too, so a check's answer (a refusal included) that is no longer the last is
+  dropped and the new language can be checked at once; while a draft is created the fields are disabled, as its
+  answer must be shown, and the pickers while any request runs. A check never carries the choices; its answer prunes them to those still offered
+  (`keptChoices`), and a change of language empties them (Git Issue #170). A
   draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
   client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the
   history says "generated from another language’s version" for a `generated` draft.
@@ -1188,7 +1198,9 @@ stored; every answer names the target's draft waiting for review (`pendingDraft`
 nothing; otherwise a pending draft, `source: generated`, is written (`writeDraft` in `mock/contentVersions.ts`) on the
 app's content of that name in the target language (based on its live version for the revision), else on the pending
 proposed document of that name there (the same id, its earlier draft superseded), else on a new proposed document.
-The mock takes no `choices`. The references preview's seed holds Hindi (the letters a, c, m, n, p and t, their
+A choice (`choices`, Git Issue #170) comes before the match and is taken as given (`chosen`, with the target's text, or
+null when the target library has no such item), so a wrong one is refused with the filled document (422); one that names
+no reference is ignored. The references preview's seed holds Hindi (the letters a, c, m, n, p and t, their
 phonemes with the English labels, and their sounds) and Haitian Creole (the same without c), so a check of
 "English – ready for 3.0.0" at revision 2 is ready in Hindi and lists the letter c and its sound as missing in
 Haitian Creole.
@@ -1234,9 +1246,9 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); `src/app/a11y.spec.tsx` runs it on the editor forms (the requirements editor among them) and Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
-  notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
+  notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
 - `src/app/focus.spec.tsx` checks a visible focus style on every keyboard stop.
 - Code conventions visible across features: busy buttons keep focus (`aria-disabled`); results and progress are
@@ -1340,7 +1352,8 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
 - Not built in the web app at this sha: bulk library import (R-15, MCP only), removing superseded versions (part of
-  R-19), browsing past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
+  R-19, by decision (#78, 2026-12-28)), browsing past library snapshots (part of R-14, until after cutover, by
+  decision (#78, 2026-12-28)), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
 
@@ -1404,3 +1417,7 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: section 20.3's client decodes the pairings, the references that need a choice, the draft waiting for review and the one replaced, and a draft summary's source, which names a draft's author truthfully; the page shows the pairings before "Create draft" and on the created draft, and the mock follows the API's suffix rule, strips a phoneme's slashes and takes it from the source language.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the screens not built for superseded versions (R-19) and past library snapshots (R-14) are marked as decided (#78, 2026-12-28), in the library section too.
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): 8.1 names the API commit the contract snapshot comes from, and the tests' section the accessibility files `a11y.library.spec.tsx` and `a11y.forms.spec.tsx`, split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — Section 20.3 ties a language version’s create to the request that was checked, drops a check’s late answer and describes the pickers and the `choices` the client sends, and the mock takes `choices` as the API does (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — Section 20.3: the page does not open a created language version once its panel is no longer shown (the review of Git Issue #170).
