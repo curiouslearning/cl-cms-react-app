@@ -22,7 +22,7 @@ description: "Tasks for Git Issue 170: language version panel fixes"
 
 ## Phase 2: User Story 2, choose the item
 
-- [ ] T002 [US2] `LanguageVersionChoice` and `LanguageVersionInput.choices`, sent when given (FR-003):
+- [X] T002 [US2] `LanguageVersionChoice` and `LanguageVersionInput.choices`, sent when given (FR-003):
   `src/shared/api/types.ts`, `http/apps.ts`, `http/apps.spec.ts`.
 - [ ] T003 [US2] The mock takes choices as the API does (FR-003): `src/shared/api/mock/languageVersion.ts` and its spec.
 - [ ] T004 [US2] A picker per distinct item that needs a choice, and the create with the choices (FR-004 to FR-007, the
