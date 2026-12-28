@@ -66,6 +66,25 @@ describe('ReviewPage, asset reviewer (Git Issue 61, US2)', () => {
     expect(assets).toHaveBeenCalledTimes(2)
   })
 
+  it.each([
+    [40, 'neno1', 0],
+    [100, 'neno51', 50],
+  ])('goes back to the last page when the list has shrunk to %d', async (left, text, lastOffset) => {
+    const mock = await reviewerMock('asset-reviewer', ['sw'])
+    let total = 140
+    const assets = jest.spyOn(mock.api.review, 'assets').mockImplementation(({ offset, limit }) =>
+      Promise.resolve({ items: offset < total ? [word(offset + 1)] : [], total, limit, offset }),
+    )
+    show(mock)
+    await screen.findByText('neno1')
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('neno51')
+    total = left
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(assets).toHaveBeenLastCalledWith(expect.objectContaining({ offset: lastOffset }))
+  })
+
   it('says when the language has none of a kind', async () => {
     const mock = await reviewerMock('asset-reviewer', ['sw'])
     jest.spyOn(mock.api.review, 'assets').mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 })

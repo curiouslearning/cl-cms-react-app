@@ -33,7 +33,7 @@ tests and its `[X]` here.
 - [X] T010 S-H1 The reviewer levels show only where the server lets the admin add reviewers (`/api/me`
   `permissions.canAddReviewers`); its refusal is shown. Tests: `dto.spec.ts`, `sessionInfo.spec.ts`, `curation.spec.ts`,
   `UsersPage.reviewers.spec.tsx`.
-- [ ] T011 Low 1 A page past the end goes back to the last one. Test: `ReviewPage.spec.tsx`.
+- [X] T011 Low 1 A page past the end goes back to the last one. Test: `ReviewPage.spec.tsx`.
 - [ ] T012 Low 2 An asset's text and a game's name are their row's header. Test: `ReviewPage.spec.tsx`.
 - [ ] T013 Low 3 Players of one letter with the same label are numbered. Test: `ReviewPage.spec.tsx`.
 - [ ] T014 Low 4 The page's range is announced politely. Test: `ReviewPage.spec.tsx`.

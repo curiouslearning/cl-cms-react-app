@@ -55,6 +55,9 @@ function AssetList({ language, type }: { readonly language: ReviewLanguage; read
   // Kept while the next page loads, so the page buttons stay in place and keep keyboard focus.
   const [total, setTotal] = useState(0)
   if (page.status === 'ready' && page.data.total !== total) setTotal(page.data.total)
+  // The list may have become shorter since the last page: go to the page that is now the last.
+  const lastOffset = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1) * PAGE_SIZE
+  if (page.status === 'ready' && page.data.total === total && offset > lastOffset) setOffset(lastOffset)
   const { title, none } = TYPES[type]
   const first = offset === 0
   const last = offset + PAGE_SIZE >= total
