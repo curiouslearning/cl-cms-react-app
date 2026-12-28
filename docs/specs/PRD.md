@@ -91,8 +91,9 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
-- R-19: the web app has no screen for removing superseded versions.
-- R-14: the client can list and read library snapshots, but no screen uses those calls.
+- R-19: the web app has no screen for removing superseded versions, by decision (#78, 2026-12-28).
+- R-14: the client can list and read library snapshots, but no screen uses those calls until after cutover, by
+  decision (#78, 2026-12-28).
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
   requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
   a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable

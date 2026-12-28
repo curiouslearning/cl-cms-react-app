@@ -778,7 +778,7 @@ cards and a note.
   line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
-- Not built in the web app: removing superseded versions after a preview (part of R-19).
+- Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 - `InventoryItem.pinnedBy` lists the manifests that pin the version (`{ id, name, langCode }`, in the API's order: by
   language, its language manifest first, then by name), decoded from `ContentItem.pinnedBy`; the API leaves it out when
@@ -1329,7 +1329,8 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
 - Not built in the web app at this sha: bulk library import (R-15, MCP only), removing superseded versions (part of
-  R-19), browsing past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
+  R-19, by decision (#78, 2026-12-28)), browsing past library snapshots (part of R-14, until after cutover, by
+  decision (#78, 2026-12-28)), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
 
