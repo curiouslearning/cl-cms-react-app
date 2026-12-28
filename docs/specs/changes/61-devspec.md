@@ -1,0 +1,1 @@
+- George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new section 7.5 for `/review`, the audience guard in section 7, the `review` namespace in section 8, the roles in section 10, a reviewer's languages in section 23 and the mock's refusals in section 27.
