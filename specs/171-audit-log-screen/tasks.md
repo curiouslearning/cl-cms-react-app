@@ -66,3 +66,15 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T024 [US1] The table keeps its columns readable and scrolls sideways in its labelled region when they don't fit: an
   email and an operation wrap between their words, the time stays on one line, and what was done has room. Test:
   `AuditLogPage.spec.tsx`.
+
+## Phase 5: Second review
+
+- [ ] T025 [US3] An entry that Back or Forward opens again moves neither focus nor the page: a pick counts once. Tests:
+  `AuditLogPage.spec.tsx`.
+- [ ] T026 [US3] While the page of the entry in the address loads, the panel says it is loading, not that the entry is
+  missing. Test: `AuditLogPage.spec.tsx`.
+- [ ] T027 [US3] Picking the open entry again adds no step to the browser's history. Test: `AuditLogPage.spec.tsx`.
+- [ ] T028 The assertion on an email cell's `overflow-wrap`, which passed before T024 too, is removed.
+- [ ] T029 UISPEC: S38 (T025 to T027, and the known limit of an email read in pieces), with its fragment.
+- [ ] T030 DEVSPEC: 23.1 (T025, T026), with its fragment.
+- [ ] T031 TESTSPEC: section 31.3 (T025 to T027), with its fragment.
