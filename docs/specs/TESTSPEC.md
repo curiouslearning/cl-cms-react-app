@@ -492,7 +492,7 @@ and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
-| `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
+| `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22, R-62 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 28, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
 | `http/session.spec.ts` | 17 | R-01 |
@@ -641,7 +641,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
 | `model/uploadRules.spec.ts` | 17 | Upload rules; the API's slug rule, `slugProblem` (Git Issue #150; R-16); requirements note after an engine or book upload (R-26); schema note after an engine upload (R-18, R-23) |
 
-## 25. Feature `apps` (R-22, R-23, R-24, R-56, R-57) [auto]
+## 25. Feature `apps` (R-22, R-23, R-24, R-56, R-57, R-62) [auto]
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|

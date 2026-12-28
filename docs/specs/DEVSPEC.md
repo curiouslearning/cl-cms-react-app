@@ -862,7 +862,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57, R-62)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -917,7 +917,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24, R-56, R-57)
+### 20.3 Contents (R-24, R-56, R-57, R-62)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
