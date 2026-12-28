@@ -59,14 +59,21 @@ The admin opens an entry to see what changed.
 1. **Given** a change, **When** it is selected, **Then** the panel shows who, when, how (signed in, or with which token),
    the operation, the address, the ids of the records and the status.
 2. **Given** a Publish, rollback, promote or move back, **Then** the panel shows the revision, the revision put back, and
-   the languages with their manifest versions.
+   the languages and every manifest with its version.
 3. **Given** an entry that did not succeed, **Then** the panel shows the reason.
 4. **Given** the keyboard, **When** an entry is opened with Enter, **Then** focus moves to the panel's heading.
+5. **Given** a narrow screen, where the panel is under the list, **When** an entry is opened by any means, **Then** it is
+   scrolled into view; not when the address opened it.
+6. **Given** an open entry, **When** "Close" or Escape is pressed, **Then** it closes and focus is back on its row.
 
 ### Edge Cases
 
 - A kind of entry or record this version of the web app does not know shows by the name the API sends.
 - An address whose page is past the last, or whose entry is not on the page, says so and offers a way back.
+- A filter in the address that the API would refuse (an unknown kind of record, a person's id over 200 characters, a day
+  outside 2000 to 2100) is read as no filter; a filtered log that can't load offers "Clear filters" too.
+- A link to an entry finds it only while it is on that page of the log: newer entries move it to a later one.
+- A button that goes away once pressed leaves focus on the filters, never on the page's body.
 - A person who is not in the list of people any more still filters by their id.
 
 ## Requirements
@@ -97,4 +104,6 @@ The admin opens an entry to see what changed.
 - Q: Which names for the kinds of record? → The menu's names where there is one.
 - Q: Does the mock record what is done in it? → No. It serves sample entries; recording is the API's behaviour and is
   tested there.
+- Q (review): Close and Escape or a toggle on the row? → "Close" in the panel, and Escape from the list or the panel.
+- Q (review): Which years does a day take? → 2000 to 2100: the start of the day after 9999-12-31 is no time the API takes.
 - Q: Which icon? → `HistoryOutlined`, unused so far.
