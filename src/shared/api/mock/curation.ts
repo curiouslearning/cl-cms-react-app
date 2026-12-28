@@ -105,7 +105,9 @@ export function mockUsers(rt: MockRuntime): UsersApi {
           throw new ApiError(`The role of ${email} was changed by someone else; reload and try again`, 409)
         }
         const role = patch.role ?? current.role
-        if (patch.role === undefined ? isReviewer(role) && (patch.reviewLanguages ?? []).length > 0 : isReviewer(role)) requireReviewersEnabled(rt)
+        // Another reviewer role, or a language they do not have yet; taking either away is always allowed.
+        const adds = role !== current.role || (patch.reviewLanguages ?? []).some((code) => !current.reviewLanguages.includes(code))
+        if (isReviewer(role) && adds) requireReviewersEnabled(rt)
         // Kept only from reviewer to reviewer, when the change names none; a change to staff clears them.
         const keeps = isReviewer(current.role) && isReviewer(role)
         const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (keeps ? current.reviewLanguages : []))
