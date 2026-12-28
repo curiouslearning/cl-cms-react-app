@@ -1,6 +1,7 @@
 import type { TokensApi, UsersApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { newId, newUuid, tokenExpiry } from './db'
+import { isReviewer, type Role } from '../types'
+import { findLanguage, newId, newUuid, tokenExpiry } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 // ── Tokens and users ─────────────────────────────────────────────────────────
@@ -52,6 +53,21 @@ export function mockTokens(rt: MockRuntime): TokensApi {
   }
 }
 
+/** As the API refuses it (Git Issue 61): nobody gets a reviewer role, or a reviewer languages, while the setting is off. */
+function requireReviewersEnabled(rt: MockRuntime): void {
+  if (!rt.db.reviewersEnabled) throw badRequest('Reviewer accounts are not switched on in this environment')
+}
+
+/** What is stored for a role, as the API decides it (Git Issue 61): staff have no review languages. */
+function reviewLanguagesFor(rt: MockRuntime, role: Role, given: readonly string[]): readonly string[] {
+  if (!isReviewer(role)) {
+    if (given.length > 0) throw badRequest('Only a reviewer has review languages')
+    return []
+  }
+  for (const code of given) if (!findLanguage(rt.db, code)) throw badRequest(`Unknown language "${code}"`)
+  return [...given]
+}
+
 export function mockUsers(rt: MockRuntime): UsersApi {
   return {
     // Every user, active and deactivated, by email (Git Issue 117, as GET /api/users?status=all).
@@ -60,6 +76,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
       rt.call('admin', () => {
         const email = input.email.trim().toLowerCase()
         if (!email) throw badRequest('Missing email')
+        if (isReviewer(input.role)) requireReviewersEnabled(rt)
         if (rt.db.users.some((u) => u.email === email)) throw new ApiError(`${email} is already on the allowlist`, 409)
         // Adding a deactivated user's email brings back the same row and id (API spec 037-user-ids).
         const removed = rt.db.removedUsers.find((u) => u.email === email)
@@ -72,6 +89,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
           createdAt: rt.nowIso(),
           status: 'active' as const,
           deactivatedAt: null,
+          reviewLanguages: reviewLanguagesFor(rt, input.role, input.reviewLanguages ?? []),
         }
         rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
         rt.db.users = [...rt.db.users, user]
@@ -83,7 +101,22 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (!current) throw notFound('User not found')
         // As the API: admins cannot demote themselves, which could lock the last admin out of user management.
         if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
-        const next = { ...current, ...(patch.role ? { role: patch.role } : {}) }
+        if (patch.expectedRole !== undefined && patch.expectedRole !== current.role) {
+          throw new ApiError(`The role of ${email} was changed by someone else; reload and try again`, 409)
+        }
+        if (patch.expectedReviewLanguages !== undefined && [...patch.expectedReviewLanguages].sort().join() !== [...current.reviewLanguages].sort().join()) {
+          throw new ApiError(`The languages of ${email} were changed by someone else; reload and try again`, 409)
+        }
+        const role = patch.role ?? current.role
+        // Another reviewer role, or a language they do not have yet; taking either away is always allowed.
+        const adds = role !== current.role || (patch.reviewLanguages ?? []).some((code) => !current.reviewLanguages.includes(code))
+        if (isReviewer(role) && adds) requireReviewersEnabled(rt)
+        // Kept only from reviewer to reviewer, when the change names none; a change to staff clears them.
+        const keeps = isReviewer(current.role) && isReviewer(role)
+        const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (keeps ? current.reviewLanguages : []))
+        // Becoming a reviewer, or staff again, ends the tokens from before.
+        if (isReviewer(current.role) !== isReviewer(role)) rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
+        const next = { ...current, role, reviewLanguages }
         rt.db.users[index] = next
         return next
       }),

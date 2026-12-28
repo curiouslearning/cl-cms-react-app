@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import { isReviewer } from '@/shared/api'
 import { PageLoadState } from '@/shared/ui/page'
 
 import { ServerUnavailable } from './ServerUnavailable'
@@ -33,6 +34,17 @@ export function RequireSession() {
       return exhaustive
     }
   }
+}
+
+/**
+ * Layout route for one audience (Git Issue 61, R-59): reviewers have `/review` and nothing else, staff everything else.
+ * Anyone at the other's address goes to their own start. The API refuses each the other's data whatever the page shows.
+ */
+export function RequireAudience({ audience }: { readonly audience: 'staff' | 'reviewer' }) {
+  const { state } = useSession()
+  if (state.status !== 'signed-in') return null
+  if (isReviewer(state.user.role) === (audience === 'reviewer')) return <Outlet />
+  return <Navigate to={audience === 'reviewer' ? '/' : '/review'} replace />
 }
 
 /**

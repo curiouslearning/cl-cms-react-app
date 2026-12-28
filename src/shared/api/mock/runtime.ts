@@ -1,9 +1,10 @@
 import { ApiError, NetworkError, SessionExpiredError } from '../errors'
-import type { Role, SessionUser } from '../types'
+import { isReviewer, type ReviewerRole, type Role, type SessionUser } from '../types'
 import type { MockDb, MockProvider } from './db'
 import { MOCK_GOOGLE_TOKEN_PREFIX } from './fakeGoogle'
 
-export type Access = 'public' | 'signed-in' | 'editor' | 'admin'
+/** `signed-in`, `editor` and `admin` are staff's; `reviewer` is either reviewer role, or name one (Git Issue 61). */
+export type Access = 'public' | 'signed-in' | 'editor' | 'admin' | 'reviewer' | ReviewerRole
 
 export interface MockRuntimeOptions {
   /** Artificial latency per call, so loading states show. 0 in tests. */
@@ -74,6 +75,11 @@ export class MockRuntime {
     this.options.onSessionChange(null)
   }
 
+  /** As `GET /api/me` answers it (Git Issue 61): an admin, where the setting is on. */
+  private mayAddReviewers(role: Role): Pick<SessionUser, 'canAddReviewers'> {
+    return role === 'admin' && this.db.reviewersEnabled ? { canAddReviewers: true } : {}
+  }
+
   signInAs(role: Role): SessionUser {
     const listed = this.db.users.find((u) => u.role === role)
     const user: SessionUser = {
@@ -81,6 +87,7 @@ export class MockRuntime {
       name: null,
       picture: null,
       role,
+      ...this.mayAddReviewers(role),
     }
     this.db.session.user = user
     this.options.onSessionChange(role)
@@ -101,7 +108,7 @@ export class MockRuntime {
     const email = idToken.slice(MOCK_GOOGLE_TOKEN_PREFIX.length).toLowerCase()
     const listed = this.db.users.find((u) => u.email.toLowerCase() === email)
     if (!listed) throw new ApiError(`${email} is not allowed to use the CMS`, 403)
-    const user: SessionUser = { email: listed.email, name: null, picture: null, role: listed.role }
+    const user: SessionUser = { email: listed.email, name: null, picture: null, role: listed.role, ...this.mayAddReviewers(listed.role) }
     this.db.session.user = user
     this.options.onSessionChange(listed.role)
     return user
@@ -134,6 +141,11 @@ export class MockRuntime {
       const user = this.db.session.user
       // Like the HTTP client, any 401 surfaces as SessionExpiredError.
       if (!user) throw new SessionExpiredError()
+      const forReviewers = access === 'reviewer' || access === 'asset-reviewer' || access === 'game-reviewer'
+      if (isReviewer(user.role) && !forReviewers) throw new ApiError('Reviewers can only use their review pages', 403)
+      if (forReviewers && (access === 'reviewer' ? !isReviewer(user.role) : user.role !== access)) {
+        throw new ApiError('Insufficient permissions', 403)
+      }
       if (access === 'editor' && user.role === 'contributor') {
         throw new ApiError('Read-only access: contributors cannot modify content', 403)
       }

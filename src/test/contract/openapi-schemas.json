@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 6a6c8d47",
+  "source": "cl-cms-express-api docs/openapi.yaml at beb35397",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -4755,8 +4755,150 @@
       "enum": [
         "admin",
         "user",
-        "contributor"
+        "contributor",
+        "asset-reviewer",
+        "game-reviewer"
       ]
+    },
+    "ReviewLanguage": {
+      "type": "object",
+      "required": [
+        "code",
+        "displayName"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        }
+      }
+    },
+    "ReviewAssetType": {
+      "type": "string",
+      "enum": [
+        "grapheme",
+        "word",
+        "syllable",
+        "sentence"
+      ]
+    },
+    "ReviewAsset": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "text",
+        "imageUrl",
+        "recordings"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/components/schemas/ReviewAssetType"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "text": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A letter's picture; null when it has none, and for other types."
+        },
+        "recordings": {
+          "type": "array",
+          "description": "One for a word, syllable or sentence (`label` null); one per sound for a letter.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "audioUrl"
+            ],
+            "properties": {
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "audioUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Public address of the recording; null when there is none yet."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ReviewAssetPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ReviewAsset"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "ReviewGame": {
+      "type": "object",
+      "required": [
+        "appKey",
+        "title",
+        "packs"
+      ],
+      "properties": {
+        "appKey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "packs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "version"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
     },
     "Channel": {
       "type": "string",
@@ -6364,7 +6506,8 @@
           "required": [
             "canUpload",
             "canEdit",
-            "canManageUsers"
+            "canManageUsers",
+            "canAddReviewers"
           ],
           "properties": {
             "canUpload": {
@@ -6375,6 +6518,10 @@
             },
             "canManageUsers": {
               "type": "boolean"
+            },
+            "canAddReviewers": {
+              "type": "boolean",
+              "description": "Whether the caller may give someone a reviewer role (Git Issue #61): an admin, where the server's `REVIEWERS_ENABLED` is on (it is off by default)."
             }
           }
         }
@@ -8111,6 +8258,7 @@
         "note",
         "addedBy",
         "autoAddManifest",
+        "reviewLanguages",
         "createdAt",
         "status",
         "deactivatedAt"
@@ -8147,6 +8295,13 @@
             "null"
           ],
           "description": "Manifest that receives this user's language uploads."
+        },
+        "reviewLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes of the languages a reviewer covers (Git Issue #61); empty for staff."
         },
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"

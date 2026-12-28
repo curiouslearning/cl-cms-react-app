@@ -26,6 +26,7 @@ describe('HTTP users (US2)', () => {
         createdAt: fx.T,
         status: 'active',
         deactivatedAt: null,
+        reviewLanguages: [],
       },
       expect.objectContaining({ email: fx.deactivatedUserJson.email, status: 'deactivated', deactivatedAt: fx.T }),
     ])
@@ -42,6 +43,14 @@ describe('HTTP users (US2)', () => {
     })
   })
 
+  it('sends a reviewer\'s languages on add and update (Git Issue 61)', async () => {
+    const json = { ...fx.userJson, role: 'asset-reviewer', reviewLanguages: ['sw'] }
+    const { fake, users } = setup({ 'POST /api/users': { status: 201, json }, [`PATCH /api/users/${encoded}`]: { json } })
+    await users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    await expect(users.update(email, { reviewLanguages: ['sw'] })).resolves.toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] }, { reviewLanguages: ['sw'] }])
+  })
+
   it('passes a duplicate on with its message', async () => {
     const { users } = setup({ 'POST /api/users': { status: 409, json: fx.errorJson('CONFLICT', 'Already on the allowlist') } })
     await expect(users.add({ email, note: '', role: 'user' })).rejects.toEqual(new ApiError('Already on the allowlist', 409))
@@ -50,7 +59,13 @@ describe('HTTP users (US2)', () => {
   it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
     const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
     await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }])
+    await users.update(email, { role: 'user', expectedRole: 'contributor' })
+    await users.update(email, { reviewLanguages: ['sw'], expectedReviewLanguages: [] })
+    expect(fake.calls.map((c) => c.body)).toEqual([
+      { role: 'user' },
+      { role: 'user', expectedRole: 'contributor' },
+      { reviewLanguages: ['sw'], expectedReviewLanguages: [] },
+    ])
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
   })
 

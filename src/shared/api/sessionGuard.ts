@@ -57,5 +57,6 @@ export function withSessionGuard(api: CmsApi, generation: SessionGeneration, not
     home: guardNamespace(api.home, generation, notify),
     gameManifests: guardNamespace(api.gameManifests, generation, notify),
     auditLog: guardNamespace(api.auditLog, generation, notify),
+    review: guardNamespace(api.review, generation, notify),
   }
 }

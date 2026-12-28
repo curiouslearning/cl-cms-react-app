@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   manifests. The filters are in the address, so a view can be shared; a link to one
   entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
   before or after a change. Needs the API's part, which is released first.
+- **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
+  Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
+  page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and
+  sentences of their languages, a game reviewer sees their published games. The two levels show only where the server's
+  `REVIEWERS_ENABLED` is on (off by default), so until then staff see no change. Moving someone between staff and reviewer
+  asks first. Assignments, checklists and comments come later (#62). Needs
+  the API's part, which is released first.
 - **Choose the item for another language's version** ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170,
   F7): on a document's page, "Another language's version" gives each letter, sound, word, syllable or sentence that
   several items of the other language could match a list to choose from. Once each has a choice and nothing is missing,

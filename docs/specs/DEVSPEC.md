@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.39 (Git Issue #171) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.28 (R-01…R-51) · UISPEC v0.33 · TESTSPEC v0.41
+**Status:** v0.40 (Git Issue #61) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.29 (R-01…R-51) · UISPEC v0.34 · TESTSPEC v0.42
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -66,7 +66,7 @@ src/
 ```
 
 Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
-`library`, `manifests`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`.
+`library`, `manifests`, `preview`, `publish`, `requirements`, `review`, `tokens`, `ui-text`, `upload`, `users`, `words`.
 `manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
 name.
 
@@ -242,7 +242,9 @@ There is no query cache. Each page loads its own data with `useAsync` (section 9
 
 Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `BrowserRouter`
 (`basename = BASE_URL`). Everything sits under a page-level `RouteErrorBoundary`. Section routes sit inside
-`RequireSession` → lazy `SignedInShell` → a section-level `RouteErrorBoundary`. "All" means any signed-in role.
+`RequireSession` → lazy `SignedInShell` → a section-level `RouteErrorBoundary` → `RequireAudience` (Git Issue #61):
+`audience="reviewer"` around `/review`, `audience="staff"` around every other route; each sends the other audience to its
+own start (`/review` or `/`). "All" means any staff role.
 `RequireRole` shows "Not authorized" in place of the page when the role falls short; it never renders the child.
 
 | Path | Component (feature) | Guard |
@@ -281,6 +283,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/tokens` | `TokensPage` (tokens) | All |
 | `/users` | `UsersPage` (users) | admin |
 | `/audit-log` | `AuditLogPage` (audit-log; `?person=&record=&from=&to=&page=&entry=`) | admin |
+| `/review` | `ReviewPage` (review), section 7.5 | reviewers only |
 | `*` (inside the shell) | `NotFoundPage` | session |
 
 ### 7.1 Navigation model
@@ -296,7 +299,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Release | Manifests (`/manifests`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
-A group with no visible item is dropped. The sidebar shows the Home group's one link above
+A group with no visible item is dropped. `navItemsFor` gives a reviewer no item. The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
 is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
 an unknown path shows only "Not found". Below the `md` breakpoint
@@ -405,14 +408,28 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
 
+### 7.5 Review (R-59)
+
+`src/features/review`, at `/review`, reviewers only, read only (Git Issue #61, `specs/061-reviewer-roles`). Lazy
+(`loadReview`), with no prefetch key: it is a reviewer's first and only page.
+
+- `SignedInShell` renders `ReviewerLayout` for a reviewer (`isReviewer`, `src/shared/api/types.ts`) inside the toasts
+  only: no `CurrentLanguageProvider`, language picker, confirmations or prefetch, since the API answers a reviewer 403 on
+  the staff endpoints. `useSignOut` (`src/app/layout/`) is the sign-out both layouts use.
+- `ReviewPage` reads `review.languages()`, then `ReviewAssets` (asset reviewer; pages of 50, the list keyed by language
+  and kind so each starts at its first page; an offset past a total that has shrunk goes back to the last page) or
+  `ReviewGames` (game reviewer; the API sends the live revision's games only). Media addresses come absolute from the API.
+- These checks only choose what to show; the API refuses a reviewer everything else, and staff the review reads (API
+  DEVSPEC section 41).
+
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 24 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 25 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`, `gameManifests`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -422,9 +439,10 @@ rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the A
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
 set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
-`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; last refreshed for Git Issue #172
-from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the descriptions that
-YAML cut at a comma made whole; refresh it from the API's `develop` if that branch changes before its merge). Its
+`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
+Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
+descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -509,6 +527,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
 | `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
+| `review` | `GET /api/review/languages`; `GET /api/review/assets?language=&type=&limit=&offset=`; `GET /api/review/games?language=` (reviewers only, reads only) |
 
 Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
 contents and users include only the fields being changed.
@@ -539,7 +558,7 @@ contents and users include only the fields being changed.
 ## 10. Auth (R-01, R-02)
 
 `src/features/auth`. Public API: `SessionProvider`, `useSession`, `useCurrentUser`, `RequireSession`,
-`RedirectIfSignedIn`, lazy `SignInPage` and `RequireRole`, and the permission model.
+`RequireAudience`, `RedirectIfSignedIn`, lazy `SignInPage` and `RequireRole`, and the permission model.
 
 - **Sign-in method** is decided by the API, not the build. `httpSession` remembers `provider` and `firebase` from the
   last `GET /api/me`. `signIn` is a getter: `{ kind: 'google' }` when the provider is `firebase` with valid settings,
@@ -555,9 +574,13 @@ contents and users include only the fields being changed.
   time. Failures map to `SignInError` reasons (section 8.3); `not-allowed` shows the account's email.
 - **Sign-out** sends `DELETE /api/session`, then always ends the Firebase sign-in (even if the server call failed),
   without downloading the SDK just for that.
-- **Roles.** `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
+- **Roles.** Three staff roles and two reviewer roles (`REVIEWER_ROLES`: `asset-reviewer`, `game-reviewer`; Git Issue #61).
+  `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
   admin. `meets(role, 'editor' | 'admin')` backs `RequireRole`. Role checks in the app only hide or refuse UI; the API
   enforces every permission (API DEVSPEC).
+- **`canAddReviewers`** (Git Issue #61) is the one permission read from the session answer (`user.permissions`,
+  `sessionUser` in `src/shared/api/http/dto.ts`): true for an admin where the API's `REVIEWERS_ENABLED` is on. A missing
+  answer means no. `SessionUser` holds it only when it is true, and `UsersPage` reads it with `useCurrentUser()`.
 - R-05 (session-only operations refuse bearer tokens) is server behaviour; the web app always uses the session cookie.
 
 ## 11. Current language (R-07, R-13)
@@ -1075,6 +1098,15 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   button (kept in a ref map by email), once per change (a ref keeps the change already focused, so a later load after
   "Try again" leaves focus alone) and only if focus is on the body or that row's own button (an admin who moved on,
   for example to "Add user", keeps their place); a cancelled confirmation returns focus to the opener (the dialog restores it).
+- Reviewers (Git Issue #61, R-59): this page is the one place they are let in. "Add user" shows `LanguageChoice` (every
+  language as a checkbox) for a reviewer role and sends `reviewLanguages` only then; a reviewer's row opens
+  `ReviewLanguagesDialog`, which sends `PATCH { reviewLanguages, expectedRole, expectedReviewLanguages }`, the last two as the dialog opened (409 when either is another now); a reactivation sends the row's languages back. The
+  decoder reads a missing `reviewLanguages` as none (an API from before #61). The seed holds no reviewer. The reviewer
+  roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
+  failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks
+  before a change between staff and reviewer, both ways.
+- Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
+  Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1124,7 +1156,10 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 
 `src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
 `mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
-Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
+`MockRuntime.call` refuses a reviewer (403) on every access but `reviewer`, `asset-reviewer` and `game-reviewer`, and staff
+on those (Git Issue #61). `db.reviewersEnabled` stands for the API's `REVIEWERS_ENABLED`; it is on in the mock. The mock's
+review reads use the API's text order and, for games, the live revision (`MockRevisionApp.itemIds` gives the versions), and a role change or a language delete cleans up as the API's
+does. Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
 `failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`,
 `setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
@@ -1437,3 +1472,7 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Section 20.3 ties a language version’s create to the request that was checked, drops a check’s late answer and describes the pickers and the `choices` the client sends, and the mock takes `choices` as the API does (Git Issue #170, R-57).
 - 2026-12-28 — George Dzavashvili — Section 20.3: the page does not open a created language version once its panel is no longer shown (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): the `/audit-log` route and menu item, the `auditLog` namespace and new section 23.1 on the feature, how a picked entry gets focus and scroll once, and its mock entries.
+- 2026-12-28 — George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new section 7.5 for `/review`, the audience guard in section 7, the `review` namespace in section 8, the roles in section 10, a reviewer's languages in section 23 and the mock's refusals in section 27.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): `canAddReviewers` from the session (section 10), the Users page's offered roles and confirmation (23), the review list's last page (7.5), the mock's setting and rules (27) and the refreshed contract snapshot.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.

@@ -13,6 +13,15 @@ describe('readSessionInfo (FR-001)', () => {
   })
 
   it.each([
+    [true, true],
+    [false, undefined],
+    ['yes', undefined],
+    [undefined, undefined],
+  ])('keeps that an admin may add reviewers only when the answer says so: %s (Git Issue 61)', (canAddReviewers, kept) => {
+    expect(readSessionInfo({ configured: false, user: { email: 'a@b.org', role: 'admin', canAddReviewers } })?.user?.canAddReviewers).toBe(kept)
+  })
+
+  it.each([
     ['null', null],
     ['undefined', undefined],
     ['an empty object', {}],
