@@ -1,0 +1,89 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { renderApp } from '@/app/test/renderApp'
+import type { Role } from '@/shared/api'
+import type { MockControls } from '@/shared/api/mock/createMockApi'
+
+const EMAIL = 'juma@partner.org'
+const region = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
+const row = async () => within((await screen.findByRole('cell', { name: EMAIL })).closest('tr') ?? document.body)
+
+const withReviewer = (role: Role, reviewLanguages: string[], deactivated = false) => (controls: MockControls) => {
+  const user = { id: '00000000-0000-4000-8000-000000000061', email: EMAIL, role, note: null, addedBy: null, createdAt: '2026-12-28T10:00:00.000Z', status: 'active' as const, deactivatedAt: null, reviewLanguages }
+  if (deactivated) controls.db.removedUsers.push({ ...user, status: 'deactivated', deactivatedAt: '2026-12-28T11:00:00.000Z' })
+  else controls.db.users.push(user)
+}
+const stored = (controls: MockControls) => controls.db.users.find((u) => u.email === EMAIL)
+
+describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
+  it('asks for the languages of a reviewer only, and adds them with the chosen ones', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    const add = await region('Add user')
+    expect(add.queryByRole('group', { name: 'Languages they review' })).not.toBeInTheDocument()
+    await userEvent.type(add.getByLabelText('Email'), EMAIL)
+    await userEvent.selectOptions(add.getByLabelText('Permission level'), 'asset-reviewer')
+    const languages = within(await add.findByRole('group', { name: 'Languages they review' }))
+    await userEvent.click(await languages.findByRole('checkbox', { name: 'Swahili (sw)' }))
+    await userEvent.click(languages.getByRole('checkbox', { name: 'English (en)' }))
+    await userEvent.click(languages.getByRole('checkbox', { name: 'English (en)' }))
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    expect((await row()).getByText('Languages: sw')).toBeInTheDocument()
+    expect(stored(controls)).toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    expect(add.getByLabelText('Permission level')).toHaveValue('user')
+    expect(add.queryByRole('group', { name: 'Languages they review' })).not.toBeInTheDocument()
+  })
+
+  it('sends no languages for staff, even ones ticked before the level changed back', async () => {
+    const { api } = renderApp({ url: '/users', signedInAs: 'admin' })
+    const sent = jest.spyOn(api.users, 'add')
+    const add = await region('Add user')
+    await userEvent.type(add.getByLabelText('Email'), EMAIL)
+    await userEvent.selectOptions(add.getByLabelText('Permission level'), 'game-reviewer')
+    await userEvent.click(await add.findByRole('checkbox', { name: 'Swahili (sw)' }))
+    await userEvent.selectOptions(add.getByLabelText('Permission level'), 'contributor')
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    await row()
+    expect(sent).toHaveBeenCalledWith({ email: EMAIL, note: '', role: 'contributor' })
+  })
+
+  it("changes a reviewer's languages in a dialog", async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog', { name: `Languages of ${EMAIL}` }))
+    expect(await dialog.findByRole('checkbox', { name: 'Swahili (sw)' })).toBeChecked()
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'English (en)' }))
+    expect(await axe(document.body)).toHaveNoViolations()
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(stored(controls)?.reviewLanguages).toEqual(['sw', 'en'])
+    expect((await row()).getByText('Languages: sw, en')).toBeInTheDocument()
+  })
+
+  it('keeps the dialog open with the reason when the change fails', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('checkbox', { name: 'Swahili (sw)' })
+    controls.failNext('Internal Server Error')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    expect(await dialog.findByText('Internal Server Error')).toBeInTheDocument()
+  })
+
+  it('says a reviewer without languages sees nothing yet, after staff are changed to one', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('user', []) })
+    expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
+    await userEvent.selectOptions((await row()).getByRole('combobox', { name: `Role of ${EMAIL}` }), 'Asset reviewer')
+    expect(await (await row()).findByText('No languages: they see nothing yet')).toBeInTheDocument()
+  })
+
+  it('brings a deactivated reviewer back with their languages', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('asset-reviewer', ['sw'], true) })
+    expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
+    await userEvent.click((await row()).getByRole('button', { name: `Reactivate ${EMAIL}` }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivate' }))
+    await screen.findByText('Reactivated')
+    expect(stored(controls)).toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
+  })
+})

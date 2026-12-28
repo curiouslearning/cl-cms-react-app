@@ -2,7 +2,7 @@ import Stack from '@mui/material/Stack'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { roleLabel, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
+import { ApiError, errorMessage, isReviewer, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -18,10 +18,16 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
+import { LanguageChoice } from './LanguageChoice'
+import { ReviewLanguagesDialog } from './ReviewLanguagesDialog'
+
 const ROLE_OPTIONS: readonly { role: Role; label: string }[] = [
   { role: 'user', label: 'User — everything except user management' },
   { role: 'admin', label: 'Admin — everything' },
   { role: 'contributor', label: 'Contributor — upload only, read-only elsewhere' },
+  // Git Issue 61 (R-59): the one place an outside reviewer is let in.
+  { role: 'asset-reviewer', label: 'Asset reviewer — text, pictures and recordings of their languages only' },
+  { role: 'game-reviewer', label: 'Game reviewer — games of their languages only' },
 ]
 
 const roleOf = (value: string): Role => ROLES.find((r) => r === value) ?? 'user'
@@ -33,6 +39,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
   const [email, setEmail] = useState('')
   const [note, setNote] = useState('')
   const [role, setRole] = useState<Role>('user')
+  const [reviewLanguages, setReviewLanguages] = useState<readonly string[]>([])
   // One add at a time: a second press while one is in flight sends nothing.
   const inFlight = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -47,11 +54,12 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
     inFlight.current = true
     setBusy(true)
     try {
-      await api.users.add({ email: email.trim(), note: note.trim(), role })
+      await api.users.add({ email: email.trim(), note: note.trim(), role, ...(isReviewer(role) ? { reviewLanguages } : {}) })
       toast.show('User added')
       setEmail('')
       setNote('')
       setRole('user')
+      setReviewLanguages([])
       onAdded()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
@@ -85,6 +93,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
             </NativeSelect>
           </Field>
         </FieldGrid>
+        {isReviewer(role) ? <LanguageChoice value={reviewLanguages} onChange={setReviewLanguages} /> : null}
         <Row>
           <Button type="submit" aria-disabled={busy || undefined}>
             Add user
@@ -114,6 +123,8 @@ export function UsersPage() {
     if (button) actions.current.set(email, button)
     else actions.current.delete(email)
   }
+  // The reviewer whose languages are being changed (Git Issue 61).
+  const [languagesOf, setLanguagesOf] = useState<AllowedUser | null>(null)
   const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
   const focused = useRef<{ readonly email: string } | null>(null)
   useEffect(() => {
@@ -123,11 +134,14 @@ export function UsersPage() {
     if (document.activeElement === document.body || document.activeElement === button) button?.focus()
   }, [result.status, changed])
 
-  const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
+  const save = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
+    const saved = await api.users.update(user.email, patch)
+    result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
+    toast.show(success)
+  }
+  const changeRole = async (user: AllowedUser, role: Role) => {
     try {
-      const saved = await api.users.update(user.email, patch)
-      result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
-      toast.show(success)
+      await save(user, { role }, 'Role updated')
     } catch (e) {
       // The select is controlled by the loaded data, so it snaps back to the previous value.
       toast.show(errorMessage(e), 'error')
@@ -176,7 +190,7 @@ export function UsersPage() {
     if (!ok) return
     setBusy(user.email)
     try {
-      await api.users.add({ email: user.email, note: user.note ?? '', role: user.role })
+      await api.users.add({ email: user.email, note: user.note ?? '', role: user.role, ...(isReviewer(user.role) ? { reviewLanguages: user.reviewLanguages } : {}) })
       toast.show('Reactivated')
       // Awaited, so the guard holds until the row shows the new status: a second press before that sends nothing.
       await result.reload()
@@ -257,7 +271,7 @@ export function UsersPage() {
                         aria-label={`Role of ${u.email}`}
                         compact
                         value={u.role}
-                        onChange={(e) => void update(u, { role: roleOf(e.target.value) }, 'Role updated')}
+                        onChange={(e) => void changeRole(u, roleOf(e.target.value))}
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -266,6 +280,16 @@ export function UsersPage() {
                         ))}
                       </NativeSelect>
                     )}
+                    {isReviewer(u.role) ? (
+                      <Row>
+                        <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
+                        {u.status === 'active' ? (
+                          <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
+                            Change languages
+                          </Button>
+                        ) : null}
+                      </Row>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     <Muted>{u.note ?? ''}</Muted>
@@ -310,6 +334,13 @@ export function UsersPage() {
           <LoadState />
         )}
       </Card>
+      {languagesOf ? (
+        <ReviewLanguagesDialog
+          user={languagesOf}
+          onSave={(reviewLanguages) => save(languagesOf, { reviewLanguages }, 'Languages updated')}
+          onClose={() => setLanguagesOf(null)}
+        />
+      ) : null}
     </>
   )
 }

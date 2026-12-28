@@ -17,7 +17,7 @@ tests and its `[X]` here.
 - [X] T002 [US2] The review page (FR-002). Tests: `ReviewPage.spec.tsx`.
 - [X] T003 [US3] `/review` for reviewers, everything else for staff, and the reviewer's layout (FR-004, FR-006). Tests:
   `src/app/reviewer.spec.tsx`.
-- [ ] T004 [US4] An admin lets a reviewer in, with their languages (FR-005). Tests: `UsersPage.reviewers.spec.tsx`.
+- [X] T004 [US4] An admin lets a reviewer in, with their languages (FR-005). Tests: `UsersPage.reviewers.spec.tsx`.
 
 ## Phase 2: Documents
 
