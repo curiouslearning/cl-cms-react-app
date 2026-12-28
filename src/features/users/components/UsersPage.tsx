@@ -1,8 +1,9 @@
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { roleLabel, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
+import { ApiError, errorMessage, isReviewer, ROLES, useApi, type AllowedUser, type AllowedUserPatch, type Role } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -18,21 +19,31 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
+import { LanguageChoice } from './LanguageChoice'
+import { ReviewLanguagesDialog } from './ReviewLanguagesDialog'
+
 const ROLE_OPTIONS: readonly { role: Role; label: string }[] = [
   { role: 'user', label: 'User — everything except user management' },
   { role: 'admin', label: 'Admin — everything' },
   { role: 'contributor', label: 'Contributor — upload only, read-only elsewhere' },
+  // Git Issue 61 (R-59): the one place an outside reviewer is let in.
+  { role: 'asset-reviewer', label: 'Asset reviewer — text, pictures and recordings of their languages only' },
+  { role: 'game-reviewer', label: 'Game reviewer — games of their languages only' },
 ]
 
 const roleOf = (value: string): Role => ROLES.find((r) => r === value) ?? 'user'
 
-function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
+/** The levels an admin may give: the reviewers' only where the server lets them in, and always the one `held` now. */
+const offered = (role: Role, canAddReviewers: boolean, held?: Role): boolean => canAddReviewers || !isReviewer(role) || role === held
+
+function AddUserCard({ canAddReviewers, onAdded }: { readonly canAddReviewers: boolean; readonly onAdded: () => void }) {
   const api = useApi()
   const toast = useToast()
   const id = useId()
   const [email, setEmail] = useState('')
   const [note, setNote] = useState('')
   const [role, setRole] = useState<Role>('user')
+  const [reviewLanguages, setReviewLanguages] = useState<readonly string[]>([])
   // One add at a time: a second press while one is in flight sends nothing.
   const inFlight = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -47,11 +58,12 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
     inFlight.current = true
     setBusy(true)
     try {
-      await api.users.add({ email: email.trim(), note: note.trim(), role })
+      await api.users.add({ email: email.trim(), note: note.trim(), role, ...(isReviewer(role) ? { reviewLanguages } : {}) })
       toast.show('User added')
       setEmail('')
       setNote('')
       setRole('user')
+      setReviewLanguages([])
       onAdded()
     } catch (e) {
       toast.show(errorMessage(e), 'error')
@@ -77,7 +89,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           <Field>
             <Label htmlFor={`${id}-role`}>Permission level</Label>
             <NativeSelect id={`${id}-role`} value={role} onChange={(e) => setRole(roleOf(e.target.value))}>
-              {ROLE_OPTIONS.map((o) => (
+              {ROLE_OPTIONS.filter((o) => offered(o.role, canAddReviewers)).map((o) => (
                 <option key={o.role} value={o.role}>
                   {o.label}
                 </option>
@@ -85,6 +97,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
             </NativeSelect>
           </Field>
         </FieldGrid>
+        {isReviewer(role) ? <LanguageChoice value={reviewLanguages} onChange={setReviewLanguages} /> : null}
         <Row>
           <Button type="submit" aria-disabled={busy || undefined}>
             Add user
@@ -103,7 +116,7 @@ export function UsersPage() {
   const confirm = useConfirm()
   const toast = useToast()
   // The API refuses an admin's change of their own role and their own deactivation: their row offers neither.
-  const me = useCurrentUser().email
+  const { email: me, canAddReviewers = false } = useCurrentUser()
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
   // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
@@ -114,6 +127,8 @@ export function UsersPage() {
     if (button) actions.current.set(email, button)
     else actions.current.delete(email)
   }
+  // The reviewer whose languages are being changed (Git Issue 61).
+  const [languagesOf, setLanguagesOf] = useState<AllowedUser | null>(null)
   const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
   const focused = useRef<{ readonly email: string } | null>(null)
   useEffect(() => {
@@ -123,14 +138,32 @@ export function UsersPage() {
     if (document.activeElement === document.body || document.activeElement === button) button?.focus()
   }, [result.status, changed])
 
-  const update = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
+  const save = async (user: AllowedUser, patch: AllowedUserPatch, success: string) => {
+    const saved = await api.users.update(user.email, patch)
+    result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
+    toast.show(success)
+  }
+  // Between staff and reviewer a change of role takes something away for good, so it asks first (Git Issue 61).
+  const confirmRole = (user: AllowedUser, role: Role): Promise<boolean> => {
+    if (isReviewer(user.role) === isReviewer(role)) return Promise.resolve(true)
+    return confirm({
+      title: `Change ${user.email} from ${roleLabel(user.role)} to ${roleLabel(role)}?`,
+      description: isReviewer(role)
+        ? 'They lose every staff page at once and see only their review page, with the languages you then give them. Their access tokens are deleted.'
+        : `They become staff, with everything the ${roleLabel(role)} role may see and do. Their list of languages to review is cleared.`,
+      confirmLabel: 'Change role',
+      destructive: true,
+    })
+  }
+  const changeRole = async (user: AllowedUser, role: Role) => {
+    if (!(await confirmRole(user, role))) return
     try {
-      const saved = await api.users.update(user.email, patch)
-      result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
-      toast.show(success)
+      await save(user, { role, expectedRole: user.role }, 'Role updated')
     } catch (e) {
-      // The select is controlled by the loaded data, so it snaps back to the previous value.
+      // The select is controlled by the loaded data, so it snaps back. The list then loads again: another admin may have
+      // changed the user, or the change may have been saved although its answer was lost.
       toast.show(errorMessage(e), 'error')
+      await result.reload()
     }
   }
 
@@ -144,8 +177,18 @@ export function UsersPage() {
   // A 409 on Reactivate (already active) or a 404 on Deactivate (already deactivated) means another admin changed the
   // user since the list loaded: reload, so the row shows where they are now and offers the action that fits. Any other
   // failure changed nothing.
-  const reloadIfStale = async (error: unknown, stale: 404 | 409) => {
-    if (error instanceof ApiError && error.status === stale) await result.reload()
+  const reloadIfStale = async (error: unknown, ...stale: readonly (404 | 409)[]) => {
+    if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
+  }
+  // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
+  // away meanwhile is not given back (Git Issue 61).
+  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
+    try {
+      await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
+    } catch (e) {
+      await reloadIfStale(e, 404, 409)
+      throw e
+    }
   }
   const deactivate = async (user: AllowedUser) => {
     if (changing.current) return
@@ -176,7 +219,7 @@ export function UsersPage() {
     if (!ok) return
     setBusy(user.email)
     try {
-      await api.users.add({ email: user.email, note: user.note ?? '', role: user.role })
+      await api.users.add({ email: user.email, note: user.note ?? '', role: user.role, ...(isReviewer(user.role) ? { reviewLanguages: user.reviewLanguages } : {}) })
       toast.show('Reactivated')
       // Awaited, so the guard holds until the row shows the new status: a second press before that sends nothing.
       await result.reload()
@@ -213,7 +256,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader title="Users" />
-      <AddUserCard onAdded={result.reload} />
+      <AddUserCard canAddReviewers={canAddReviewers} onAdded={result.reload} />
       <Card aria-label="All users">
         <CardTitle>All users</CardTitle>
         {result.status === 'ready' ? (
@@ -250,22 +293,35 @@ export function UsersPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {u.email === me || u.status === 'deactivated' ? (
-                      roleLabel(u.role)
-                    ) : (
-                      <NativeSelect
-                        aria-label={`Role of ${u.email}`}
-                        compact
-                        value={u.role}
-                        onChange={(e) => void update(u, { role: roleOf(e.target.value) }, 'Role updated')}
-                      >
-                        {ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {roleLabel(r)}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    )}
+                    {/* Room for the longest role, and two lines for a few languages: a narrow page scrolls the table sideways. */}
+                    <Box sx={{ minWidth: '9rem' }}>
+                      {u.email === me || u.status === 'deactivated' ? (
+                        roleLabel(u.role)
+                      ) : (
+                        <NativeSelect
+                          aria-label={`Role of ${u.email}`}
+                          compact
+                          value={u.role}
+                          onChange={(e) => void changeRole(u, roleOf(e.target.value))}
+                        >
+                          {ROLES.filter((r) => offered(r, canAddReviewers, u.role)).map((r) => (
+                            <option key={r} value={r}>
+                              {roleLabel(r)}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      )}
+                      {isReviewer(u.role) ? (
+                        <Row>
+                          <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
+                          {u.status === 'active' ? (
+                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
+                              Change languages
+                            </Button>
+                          ) : null}
+                        </Row>
+                      ) : null}
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Muted>{u.note ?? ''}</Muted>
@@ -310,6 +366,13 @@ export function UsersPage() {
           <LoadState />
         )}
       </Card>
+      {languagesOf ? (
+        <ReviewLanguagesDialog
+          user={languagesOf}
+          onSave={(reviewLanguages) => saveLanguages(languagesOf, reviewLanguages)}
+          onClose={() => setLanguagesOf(null)}
+        />
+      ) : null}
     </>
   )
 }

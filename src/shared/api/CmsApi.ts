@@ -8,6 +8,8 @@ import type {
   AppSummary,
   AllowedUserPatch,
   AssetType,
+  AuditEntry,
+  AuditLogQuery,
   CreatedSnapshot,
   LibraryAssetDetail,
   LibraryAssetSummary,
@@ -110,6 +112,10 @@ import type {
   GameManifestEntryChange,
   GameManifestInput,
   GameManifestSummary,
+  ReviewAssetPage,
+  ReviewAssetQuery,
+  ReviewGame,
+  ReviewLanguage,
 } from './types'
 
 /**
@@ -153,6 +159,10 @@ export interface CmsApi {
   readonly home: HomeApi
   /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
   readonly gameManifests: GameManifestsApi
+  /** Git Issue 171 (R-54): the audit log, admins only. */
+  readonly auditLog: AuditLogApi
+  /** Git Issue 61 (R-59): what an outside reviewer reads; refused to staff. */
+  readonly review: ReviewApi
 }
 
 export interface SessionApi {
@@ -228,6 +238,16 @@ export interface UsersApi {
   add(input: NewAllowedUser): Promise<void>
   update(email: string, patch: AllowedUserPatch): Promise<AllowedUser>
   remove(email: string): Promise<void>
+}
+
+/** Reads only, for a signed-in reviewer, in the languages an admin gave them. */
+export interface ReviewApi {
+  /** The languages the reviewer covers. */
+  languages(): Promise<ReviewLanguage[]>
+  /** For an asset reviewer. */
+  assets(query: ReviewAssetQuery): Promise<ReviewAssetPage>
+  /** For a game reviewer. */
+  games(language: string): Promise<ReviewGame[]>
 }
 
 /**
@@ -643,4 +663,9 @@ export interface GameManifestsApi {
   promote(id: string, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
   demote(id: string, expectedVersion: number): Promise<GameManifest>
+}
+
+export interface AuditLogApi {
+  /** A page of entries, newest first; `total` counts every match. Admins only (403). */
+  list(query: AuditLogQuery): Promise<Page<AuditEntry>>
 }

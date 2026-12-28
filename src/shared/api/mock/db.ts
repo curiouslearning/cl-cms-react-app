@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
@@ -298,6 +299,8 @@ export interface MockRevisionApp {
   readonly langCode: string
   readonly appId: string
   readonly title: string
+  /** The content items of its packs, engine first (Git Issue 61: what a game reviewer is shown). */
+  readonly itemIds: readonly string[]
 }
 
 /** The v2 publish state (spec 021): every attempt, oldest first; the running publish; an injected refusal. */
@@ -375,6 +378,8 @@ export interface MockDb {
   items: ItemRecord[]
   /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
+  /** The API's `REVIEWERS_ENABLED` (Git Issue 61). On here, so the levels can be seen; the server's default is off. */
+  reviewersEnabled: boolean
   /**
    * Deactivated users (spec 047): kept so adding the email again brings back the same id, and listed with their
    * status and when they were deactivated (Git Issue 117).
@@ -417,6 +422,8 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 171: the audit log's sample entries. */
+  auditEntries: AuditEntry[]
   nextId: number
 }
 

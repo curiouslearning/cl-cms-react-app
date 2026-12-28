@@ -3,12 +3,14 @@ import { lazy } from 'react'
 import {
   loadActivityLibrary,
   loadApps,
+  loadAuditLog,
   loadHome,
   loadInventory,
   loadLanguages,
   loadLibrary,
   loadManifests,
   loadRequirements,
+  loadReview,
   loadTokens,
   loadUiText,
   loadUpload,
@@ -30,6 +32,8 @@ export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: 
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
+// Git Issue 171: the audit log, admins only.
+export const AuditLogPage = lazy(() => loadAuditLog().then((m) => ({ default: m.AuditLogPage })))
 export const ContentFormPage = lazy(() => loadApps().then((m) => ({ default: m.ContentFormPage })))
 export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.AppDetailPage })))
 export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))
@@ -43,6 +47,8 @@ export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) =>
 export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementVersionsPage })))
 // Git Issue 123 and 116: the Manifests page, the list and the selected manifest (`/manifests` and `/manifests/:id`).
 export const ManifestsPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestsPage })))
+// Git Issue 61: the outside reviewer's one page (`/review`).
+export const ReviewPage = lazy(() => loadReview().then((m) => ({ default: m.ReviewPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 /**

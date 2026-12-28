@@ -23,6 +23,7 @@ import ftmDefinitionJson from './fixtures/ftm-definition.json'
 import { compileDefinition } from './schema/compile'
 import { guardrails } from './schema/guardrails'
 import { addSchemaBuilderDemo } from './seedApps'
+import { auditEntries } from './seedAuditLog'
 // Copy kept in this project (spec 008, research R9): FeedTheMonsterJS/lang/english/ftm_english.json with every
 // top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
@@ -447,6 +448,7 @@ export function seedWithoutFtmDrafts(): MockDb {
 export function defaultSeed(): MockDb {
   const seed: MockDb = {
     session: { configured: true, provider: 'mock', user: null },
+    reviewersEnabled: true,
     languages: [
       { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
       { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
@@ -470,14 +472,14 @@ export function defaultSeed(): MockDb {
     ],
     items: ITEMS.map(item),
     users: [
-      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', note: 'CMS owner', addedBy: null, createdAt: at(1), status: 'active', deactivatedAt: null },
-      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2), status: 'active', deactivatedAt: null },
-      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3), status: 'active', deactivatedAt: null },
-      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4), status: 'active', deactivatedAt: null },
+      { id: '00000000-0000-4000-8000-000000000001', email: MOCK_EMAILS.admin, role: 'admin', note: 'CMS owner', addedBy: null, createdAt: at(1), status: 'active', deactivatedAt: null, reviewLanguages: [] },
+      { id: '00000000-0000-4000-8000-000000000002', email: MOCK_EMAILS.contributor, role: 'contributor', note: 'Game studio', addedBy: MOCK_EMAILS.admin, createdAt: at(2), status: 'active', deactivatedAt: null, reviewLanguages: [] },
+      { id: '00000000-0000-4000-8000-000000000003', email: MOCK_EMAILS.user, role: 'user', note: 'Content editor', addedBy: MOCK_EMAILS.admin, createdAt: at(3), status: 'active', deactivatedAt: null, reviewLanguages: [] },
+      { id: '00000000-0000-4000-8000-000000000004', email: 'reviewer@partner.org', role: 'user', note: 'Reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(4), status: 'active', deactivatedAt: null, reviewLanguages: [] },
     ],
     // Git Issue 117: one deactivated user, so the Users page shows both states.
     removedUsers: [
-      { id: '00000000-0000-4000-8000-000000000005', email: 'former@partner.org', role: 'user', note: 'Former reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(5), status: 'deactivated', deactivatedAt: at(9) },
+      { id: '00000000-0000-4000-8000-000000000005', email: 'former@partner.org', role: 'user', note: 'Former reviewer', addedBy: MOCK_EMAILS.admin, createdAt: at(5), status: 'deactivated', deactivatedAt: at(9), reviewLanguages: [] },
     ],
     tokens: [
       { id: 'tok-1', ownerEmail: MOCK_EMAILS.admin, name: 'release bot', permission: 'edit', last4: '9f3a', createdAt: at(10), expiresAt: tokenExpiry(at(10)) },
@@ -496,6 +498,7 @@ export function defaultSeed(): MockDb {
     ...appData(),
     // Spec 024: every app of every language starts automatic.
     languageAppOverrides: [],
+    auditEntries: auditEntries(),
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
     // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
@@ -510,12 +513,12 @@ export function defaultSeed(): MockDb {
       ],
       // Spec 025: what revisions 1 and 3 made live; the current data adds apps to it, so the preview shows changes.
       files: {
-        '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' }],
+        '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster', itemIds: [itemId(0), itemId(2)] }],
         '3': [
-          { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' },
+          { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster', itemIds: [itemId(0), itemId(2)] },
           // A book game's app id names its book, as the API's (Git Issue 148: the mock now publishes those ids).
-          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox' },
-          { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
+          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox', itemIds: [itemId(7), itemId(8), itemId(10)] },
+          { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster', itemIds: [itemId(0), itemId(4)] },
         ],
       },
       // T021: the versions they used (revision 1: Feed The Monster's engine v1 and English v1).
