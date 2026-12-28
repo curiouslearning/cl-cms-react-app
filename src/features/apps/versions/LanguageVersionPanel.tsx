@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionResult, type MatchedReference, type ValidationIssue } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionInput, type LanguageVersionResult, type MatchedReference, type ValidationIssue } from '@/shared/api'
 import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -84,6 +84,9 @@ export function Pairings({ matched }: { readonly matched: readonly MatchedRefere
   )
 }
 
+/** A check's answer with the request it answers (Git Issue 170): "Create draft" sends that request, whatever the fields say. */
+type Checked = { readonly input: LanguageVersionInput; readonly result: LanguageVersionResult }
+
 type Refusal = { readonly message: string; readonly issues: readonly ValidationIssue[] }
 
 /** A refusal in words: the content-version refusal, else the API's message (with a 422's problems). */
@@ -109,51 +112,63 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   // Browser check: the name follows the chosen language until the editor types one.
   const [nameEdited, setNameEdited] = useState(false)
   const [langError, setLangError] = useState<string | null>(null)
-  const [result, setResult] = useState<LanguageVersionResult | null>(null)
+  const [checked, setChecked] = useState<Checked | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [busy, setBusy] = useState<'checking' | 'creating' | null>(null)
   const inFlight = useRef(false)
+  // Git Issue 170: the last request's number; a change of language or name takes one too, so an earlier answer is late.
+  const asked = useRef(0)
   const resultHeading = useRef<HTMLHeadingElement>(null)
   const revision = content.version?.schemaRevision
+  const result = checked?.result ?? null
   const choices = languages.filter((l) => l.code !== content.langCode)
   const languageName = (code: string) => languages.find((l) => l.code === code)?.displayName ?? code
   const sourceLanguage = languages.find((l) => l.code === content.langCode)?.displayName
 
   useEffect(() => {
-    if (result) resultHeading.current?.focus()
-  }, [result])
+    if (checked) resultHeading.current?.focus()
+  }, [checked])
 
+  /** A change of language or name: no result, and a check still running answers for nothing (Git Issue 170). */
   const clear = () => {
-    setResult(null)
+    asked.current += 1
+    inFlight.current = false
+    setBusy(null)
+    setChecked(null)
     setRefusal(null)
   }
 
-  const run = async (dryRun: boolean) => {
+  const run = async (kind: 'checking' | 'creating', input: LanguageVersionInput) => {
     if (inFlight.current) return
+    setRefusal(null)
+    inFlight.current = true
+    asked.current += 1
+    const number = asked.current
+    setBusy(kind)
+    try {
+      const answer = await api.appContents.createLanguageVersion(appId, content.id, kind === 'checking' ? { ...input, dryRun: true } : input)
+      if (number !== asked.current) return
+      if (kind === 'creating' && answer.content) onCreated(answer.content, answer.matched)
+      else setChecked({ input, result: answer })
+    } catch (e) {
+      if (number !== asked.current) return
+      setChecked(null)
+      setRefusal(refusalOf(e))
+    } finally {
+      if (number === asked.current) {
+        inFlight.current = false
+        setBusy(null)
+      }
+    }
+  }
+
+  const check = () => {
     if (!langCode) {
       setLangError('Choose a language.')
       return
     }
     setLangError(null)
-    setRefusal(null)
-    inFlight.current = true
-    setBusy(dryRun ? 'checking' : 'creating')
-    try {
-      const answer = await api.appContents.createLanguageVersion(appId, content.id, {
-        langCode,
-        name: name.trim() || content.name,
-        ...(revision === undefined ? {} : { schemaRevision: revision }),
-        ...(dryRun ? { dryRun: true } : {}),
-      })
-      if (!dryRun && answer.content) onCreated(answer.content, answer.matched)
-      else setResult(answer)
-    } catch (e) {
-      setResult(null)
-      setRefusal(refusalOf(e))
-    } finally {
-      inFlight.current = false
-      setBusy(null)
-    }
+    void run('checking', { langCode, name: name.trim() || content.name, ...(revision === undefined ? {} : { schemaRevision: revision }) })
   }
 
   const grouped = result ? missingRows(result.missing) : null
@@ -171,6 +186,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
           <NativeSelect
             id={`${id}-lang`}
             value={langCode}
+            disabled={busy === 'creating'}
             onChange={(e) => {
               setLangCode(e.target.value)
               if (!nameEdited) setName(defaultVersionName(content.name, sourceLanguage, languages.find((l) => l.code === e.target.value)?.displayName))
@@ -192,6 +208,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
           <Input
             id={`${id}-name`}
             value={name}
+            disabled={busy === 'creating'}
             autoComplete="off"
             onChange={(e) => {
               setName(e.target.value)
@@ -203,14 +220,14 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
       </FieldGrid>
       <Box sx={{ mt: 1.5 }}>
         <Row>
-          <Button variant="outline" aria-disabled={busy !== null || undefined} onClick={() => void run(true)}>
+          <Button variant="outline" aria-disabled={busy !== null || undefined} onClick={check}>
             Check the library
           </Button>
           {busy ? <Muted>{busy === 'checking' ? 'Checking…' : 'Creating the draft…'}</Muted> : null}
         </Row>
       </Box>
       <Box aria-live="polite" sx={{ mt: 1.5, minWidth: 0, overflowWrap: 'anywhere' }}>
-        {result && grouped ? (
+        {checked && result && grouped ? (
           <>
             <Typography component="h3" variant="subtitle1" ref={resultHeading} tabIndex={-1} sx={{ fontWeight: 600 }}>
               Result for {language}
@@ -225,7 +242,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
                   </Typography>
                 ) : null}
                 <Row>
-                  <Button aria-disabled={busy !== null || undefined} onClick={() => void run(false)}>
+                  <Button aria-disabled={busy !== null || undefined} onClick={() => void run('creating', checked.input)}>
                     Create draft
                   </Button>
                 </Row>

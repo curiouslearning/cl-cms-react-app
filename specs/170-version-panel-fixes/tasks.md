@@ -17,7 +17,7 @@ description: "Tasks for Git Issue 170: language version panel fixes"
 
 ## Phase 1: User Story 1, the draft is for the language checked
 
-- [ ] T001 [US1] The create sends the request that was checked, a late answer is dropped, the fields are disabled while
+- [X] T001 [US1] The create sends the request that was checked, a late answer is dropped, the fields are disabled while
   creating (FR-001, FR-002): `src/features/apps/versions/LanguageVersionPanel.tsx` and its spec.
 
 ## Phase 2: User Story 2, choose the item
