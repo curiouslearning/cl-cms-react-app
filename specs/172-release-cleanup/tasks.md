@@ -34,3 +34,9 @@ description: "Tasks for Git Issue 172 (web): cleanup after the 23 Dec release"
 - [X] T008 `CHANGELOG.md`, `README.md` and `test-plan.md`.
 
 The independent review's findings, if any, become tasks here, one commit each.
+
+## Phase 3: Review findings (28 Dec, approve with nits)
+
+- [X] T009 (L1) The contract snapshot refreshed from the API's branch `172-release-cleanup` at `72cbfde9`, which quotes the
+  descriptions YAML cut at a comma: no stray key is left. DEVSPEC 8.1, TESTSPEC, `spec.md` and `test-plan.md` name the
+  source.

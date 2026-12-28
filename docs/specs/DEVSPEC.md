@@ -422,7 +422,8 @@ rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the A
 set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
 `state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; last refreshed for Git Issue #172
-from the API's `develop` at `9748f5ce`, with the audit log's change entries). Its
+from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the descriptions that
+YAML cut at a comma made whole; refresh it from the API's `develop` if that branch changes before its merge). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.

@@ -481,7 +481,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-`develop` at `9748f5ce` (Git Issue #172; before, it was merged by hand from two branches and lacked Git Issue #118's
+branch `172-release-cleanup` at `72cbfde9` (Git Issue #172; before, it was merged by hand from two branches and lacked Git Issue #118's
 `AuditChange`). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,

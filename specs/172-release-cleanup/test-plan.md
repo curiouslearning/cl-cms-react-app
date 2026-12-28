@@ -18,7 +18,7 @@ Jest 30 with Testing Library and `jest-axe` in jsdom, Node 22 in Docker (`node:2
 
 | Story | Acceptance criterion | Proof | Status |
 | ----- | -------------------- | ----- | ------ |
-| US1.1 | The snapshot is the script's output for the API's `develop`; every fixture passes | `src/test/contractFixtures.spec.ts`; the script run in the gate container, its output committed unedited | ✅ Pass |
+| US1.1 | The snapshot is the script's output for the API's contract; every fixture passes | `src/test/contractFixtures.spec.ts`; the script run in the gate container, its output committed unedited | ✅ Pass |
 | US2.1 | The same 56 tests in three files, 134 in the suite | The full names and results of `src/app/a11y*` before and after, sorted and compared: identical, 134 and 134 | ✅ Pass |
 | US2.2 | No file takes as long as the old one | The times in §6 | ✅ Pass |
 | US3.1 | The comment is on `canEdit` and matches the code | Read; the rule is `permissions.spec.ts` → "lets admins and users edit, but not contributors" | ✅ Pass |
@@ -53,8 +53,9 @@ request is the branch's one full run.
 ## 7. Known Gaps & Risks
 
 - Tests: none added or removed; three files hold what one held.
-- The API's contract has an unquoted comma in the description of `AuditChange.tokenId`, so the snapshot carries a
-  stray key there. It is the API's document to correct; the snapshot is not edited.
+- The snapshot comes from the API's branch `172-release-cleanup` at `72cbfde9`, not from its `develop`: that commit quotes
+  the descriptions an unquoted comma had cut (`AuditChange.tokenId` among them), so the snapshot holds no stray key. If
+  the API branch's contract changes before its merge, refresh the snapshot again from `develop`.
 
 ## 8. Sign-off
 

@@ -54,7 +54,8 @@ A developer waits for CI. Jest gives a file to one worker, so one long file hold
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: `src/test/contract/openapi-schemas.json` MUST be the script's output for the API's `develop`, unedited.
+- **FR-001**: `src/test/contract/openapi-schemas.json` MUST be the script's output for the API's contract, unedited (`develop` in T001,
+  this issue's API branch since T009).
 - **FR-002**: The tests of `a11y.spec.tsx` MUST keep their bodies, full names and 30 s limit; none is added or removed.
 - **FR-003**: The comment MUST match the code and Git Issue #83 (a contributor signed in does not upload).
 - **FR-004**: No file the app ships MAY change behaviour; `permissions.ts` changes a comment only.
@@ -75,6 +76,8 @@ A developer waits for CI. Jest gives a file to one worker, so one long file hold
   `a11y.forms.spec.tsx`; the rest (28 tests, about 16 s) stays in `a11y.spec.tsx`.
 - Q: From which API commit is the snapshot? → A: `develop`, not this issue's API branch, whose only contract change is
   one description outside the schemas.
+  **Changed after the review of 28 December** (T009): the API branch now quotes the schema descriptions that YAML cut at a
+  comma, so the snapshot comes from that branch, at `72cbfde9`.
 - Q: Does the comment's correction need a test? → A: No; `permissions.spec.ts` already proves the rule.
 - Q: Does AGENTS.md change? → A: No. What it says of `a11y.spec.tsx` (it takes only checks that are not a sweep over the
   roles) stays true.
