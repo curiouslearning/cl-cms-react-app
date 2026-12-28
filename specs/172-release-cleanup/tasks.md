@@ -22,7 +22,7 @@ description: "Tasks for Git Issue 172 (web): cleanup after the 23 Dec release"
   `scripts/contract/refresh-schemas.mjs` (FR-001).
 - [X] T002 [US2] `src/app/a11y.spec.tsx` split: `a11y.library.spec.tsx` (17 tests) and `a11y.forms.spec.tsx` (11), 28
   stay; the same full names; times before and after in the commit (FR-002).
-- [ ] T003 [US3] The comment in `src/features/auth/model/permissions.ts` (FR-003).
+- [X] T003 [US3] The comment in `src/features/auth/model/permissions.ts` (FR-003).
 
 ## Phase 2: Living documents
 
