@@ -17,7 +17,7 @@ export function httpSyllables(transport: Transport, baseUrl: string): SyllablesA
       transport.request('PATCH', path(id), syllable, { body: patch.text === undefined ? {} : { text: patch.text } }),
     remove: (id) => transport.send('DELETE', path(id)),
     usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),
-    uploadAudio: (id, file) => transport.request('PUT', `${path(id)}/audio`, syllable, { form: fileForm(file) }),
+    uploadAudio: (id, file, note) => transport.request('PUT', `${path(id)}/audio`, syllable, { form: fileForm(file, note) }),
     removeAudio: (id) => transport.send('DELETE', `${path(id)}/audio`),
     audioUrl: (id, version) => versioned(`${baseUrl}${path(id)}/audio`, version),
   }

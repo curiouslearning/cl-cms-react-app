@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.29 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01 to R-51) · DEVSPEC v0.35 · TESTSPEC v0.37
+**Status:** v0.35 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.41 · TESTSPEC v0.43
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -81,7 +81,9 @@ The menu has no colours of its own (the former dark sidebar palette is gone): it
 
 ## 3. App shell (R-02, R-13, R-46)
 
-The shell wraps every signed-in route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
+The shell of this section is for staff; a reviewer has their own bar and one page (S39, Git Issue #61).
+
+The shell wraps every staff route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
 language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand after the session check.
 
 ### 3.1 Layout, top to bottom
@@ -101,7 +103,7 @@ Brand block: "Curious Learning" in Jost, bold, in `primary.main` and, below it, 
 capitals in the muted colour. The canvas shows the Curious Learning logo here; the logo file is not in the repository,
 so the name stands in for it as text. Group labels are Jost bold capitals in the muted colour. Then a
 navigation landmark named "Sections" with the groups below, in this order. Labels come from `NAV_GROUPS` and
-`NAV_ITEMS` in `src/features/auth/model/permissions.ts`.
+`NAV_ITEMS` in `src/features/auth/model/permissions.ts`. "All roles" in this document means the three staff roles.
 
 | Group (label shown in capitals) | Item | Route | Icon | Shown to |
 |---|---|---|---|---|
@@ -117,6 +119,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Release | Publish | `/publish` | Publish | all roles |
 | Advanced (collapsible) | MCP & developer tools | `/tokens` | Key | all roles |
 | Advanced (collapsible) | Users | `/users` | People | admin only |
+| Advanced (collapsible) | Audit log | `/audit-log` | History (a clock with an arrow) | admin only |
 
 - "Advanced" is a disclosure button (`aria-expanded`) with a chevron. It starts closed, and opens by itself when the
   current page is inside it (on load or on arrival by link).
@@ -175,7 +178,7 @@ manage content." The method (Google or mock) is the one the API reports (DEVSPEC
 | Google, failed | An error notice (`role="alert"`) above the button, by reason (table below) |
 | Google, account not allowed | Notice as below; button becomes "Sign in with a different Google account" |
 | Session expired | Info notice "Your session has expired. Sign in again to continue." above everything |
-| Mock mode | A card: "Mock mode: choose a role to explore the CMS with sample data." and buttons "Sign in as admin", "Sign in as user", "Sign in as contributor" |
+| Mock mode | A card: "Mock mode: choose a role to explore the CMS with sample data." and buttons "Sign in as admin", "Sign in as user", "Sign in as contributor", "Sign in as asset-reviewer", "Sign in as game-reviewer" |
 | Mock mode, Google not configured | Adds the note "Google sign-in is not configured on this CMS server: it uses mock sign-in by role. The sign-in provider is chosen in the CMS API's settings." |
 | Mock sign-in failed | The error message in red (`role="alert"`) |
 
@@ -197,7 +200,7 @@ person's expired session; after a deliberate sign-out they start at `/`.
 **Acceptance criteria**
 
 - AC1. Given a Firebase server, when the page opens, then it offers "Sign in with Google" and no role picker.
-- AC2. Given a mock-auth server, when the page opens, then it shows the three "Sign in as <role>" buttons.
+- AC2. Given a mock-auth server, when the page opens, then it shows the five "Sign in as <role>" buttons.
 - AC3. Given a click on "Sign in with Google", when the person clicks again before it finishes, then only one sign-in
   runs and the button keeps keyboard focus.
 - AC4. Given an account that is not on the allowlist, when sign-in returns, then the notice names that email and says
@@ -267,7 +270,7 @@ choosing another section clears the error. **Serves:** R-46.
 
 ### S5. Not found (`src/app/pages/NotFoundPage.tsx`)
 
-**Route:** any unmatched path inside the shell. **Who:** any signed-in role. **Serves:** R-46.
+**Route:** any unmatched path inside the shell. **Who:** any staff role (a reviewer goes to S39). **Serves:** R-46.
 
 h1 "Not found", "There is no CMS page at this address.", link "Go to the CMS home"; breadcrumb "Not found".
 
@@ -351,7 +354,9 @@ activity."
   "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
   it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
-  English template", "Language "<code>" deleted", or the API's message as an error toast.
+  English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
+  are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
+  Issue #39).
 - **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
   the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
   otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
@@ -486,7 +491,7 @@ left, panel named "Asset detail" right).
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
 | Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
@@ -496,16 +501,29 @@ select ("Used by any app", one per app, "Not used yet"), search field "Search by
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
 **Detail actions** (editors, `AssetActions.tsx`): "Edit" and "Delete". Delete asks "Delete <noun> "<text>"?" with,
-per type: letters "Its sounds, their audio and its image are deleted with it. This cannot be undone."; phonemes "This
-cannot be undone."; syllables, words, sentences "Its audio is deleted with it. This cannot be undone." A delete refused
+per type: letters "Its sounds and its image are deleted with it; their recordings are kept. This cannot be undone.";
+phonemes "This cannot be undone."; syllables, words, sentences "Its recordings are kept. This cannot be undone." A delete refused
 because the asset is in use shows a referenced notice with the count and a control that moves focus to "Used by".
-Toast "<Noun> "<text>" deleted". Audio panel: "Upload audio" or "Replace audio", a remove control (confirm "Remove the
-audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
+Toast "<Noun> "<text>" deleted". Audio panel: "Note about the recording (optional)" (at most 500 characters; it
+goes with the next upload, which empties it unless it was changed meanwhile, and stays after a failed one, Git Issue #39), "Upload audio" or "Replace
+audio", a remove control (confirm "Remove the
+audio of "<text>"?", "The apps stop getting it. The recording is kept.", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
+
+**Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
+expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
+sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
+removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
+2)"), the green
+label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
+<email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
+yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
+or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
+uploaded again.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
-accepted", the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
+accepted", the sender's note if any (Git Issue #39), the file to look at (an image named "Picture waiting for review: <text>") or play (a native player named
 "Recording waiting for review"), and "Sent by <email> with a token, <time>". Editors get "Accept" ("Accepting…"; named for what it reviews, "Accept the recording of map", "Accept the picture of
 c", so two drafts' buttons differ) and
 "Discard" ("Discarding…"; confirm "Discard this draft?", "The item keeps the file it has now. The draft is not served
@@ -516,7 +534,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red.
+changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover; until
+then they are read through MCP or the REST API (decided 2026-12-28, #78).
 
 **Dialogs.** S11 and S12 below.
 
@@ -530,6 +549,8 @@ changes since <id>", or the error in red.
 - AC4. Given the summary request fails, when the page shows, then the tabs have no counts and a retry is offered while
   the list still works.
 - AC5. Given "Audio missing" is chosen, when the list reloads, then the URL carries it and the page returns to 1.
+- AC6. Given a word whose recording was replaced, when "Show recordings" is pressed, then both recordings are listed and
+  play, the newer one marked "Served to the apps" (Git Issue #39).
 
 ### S11. Add or upload dialog (`src/features/library/components/AddAssetDialog.tsx`)
 
@@ -551,8 +572,9 @@ the new item is selected in the list.
 A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer exists.", or "Couldn't load the
 <noun>: <message>" with "Try again". Buttons read "Save". A letter also shows the "Image" card (toasts "Image saved",
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
-and "IPA (optional)"; removing a sound asks for confirmation with "Its audio is deleted with it. The phoneme stays in
-the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
+and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
+the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
+removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
@@ -700,7 +722,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
-**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56.
+**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56, R-62.
 
 h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
@@ -733,7 +755,8 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
   `aria-disabled` with a hidden reason when the content has no version for the active schema ("It has no version for
   the active schema version, so the app gets nothing to load.") or was never resolved ("Its references were never
-  resolved, so the app gets nothing to load. Re-resolve it first."). No PRD requirement names "Launch".
+  resolved, so the app gets nothing to load. Re-resolve it first."). This is how anyone signed in
+  (contributors included) tries a gameplay document in its game (R-62).
 
 **Acceptance criteria**
 
@@ -890,16 +913,23 @@ filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> 
 row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
 choice filled it. A reference whose key has a collision suffix
 (`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
-choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
-choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
-<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. Choose one for
+each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places", every one listed, each with a select
+"<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
+chosen to start with; a select's name or an item that reads like another gets its position, "c /k/ (1 of 2)"), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
-nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields disabled meanwhile;
+the selects are disabled during a check too), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
-document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard); when the editor has left
+the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
-stored, so the draft opened later shows no such card. A change of language or name clears the result.
+stored, so the draft opened later shows no such card. When the library changed since
+the check and the create stored nothing, the new result starts with "The draft was not created: the library changed since
+the check." (Git Issue #170). A change of language or name clears the result, and a check still running for the earlier ones is
+dropped: its answer never shows, and "Check the library" works at once. The choices stay for a new check of the same
+language, those still offered, and go with a change of language.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
 or the API's message.
 
@@ -946,7 +976,9 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
   engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
   share a name (Git Issue #150).
-- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
+- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control, by
+  decision: it is done through the REST API by an editor signed in with a session, and there is no MCP tool (decided
+  2026-12-28, #78).
 
 **Acceptance criteria**
 
@@ -1323,12 +1355,18 @@ immediately."; toast "Token deleted".
 **Route:** `/users` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-03.
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
-except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
+except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere", "Asset reviewer —
+text, pictures and recordings of their languages only", "Game reviewer — games of their languages only"); the two reviewer levels show
+only where the server lets an admin add reviewers, which is off by default. For a reviewer level, the group "Languages
+they review" with a checkbox for each language (Git Issue #61); "Add user"; then
 "Only users listed here can sign in. Roles come solely from this list." and "Deactivated users stay listed. Reactivate
 brings back the same account and its history." Card "All users" (Git Issue #117): every user, active and deactivated,
 by email; table "Email", "Status" (a chip "Active", green, or "Deactivated", grey, followed by the local time of the
-deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor",
-saving `admin`, `user`, `contributor` on change; text on a deactivated row), "Note", "Added by", and the row's action:
+deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor", "Asset reviewer", "Game reviewer",
+saving the role on change; the reviewer roles, like the levels, only where the server allows them, and always the one the
+row has; text on a deactivated row; for a reviewer, below it, "Languages: <codes>" or "No languages:
+they see nothing yet", and on an active row "Change languages"; wide enough that the chosen role shows whole and a
+short list of languages stays on one or two lines, the table scrolling sideways in its card when it does not fit), "Note", "Added by", and the row's action:
 "Deactivate" on an active row, "Reactivate" on a deactivated one. The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
 nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
 change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
@@ -1347,7 +1385,26 @@ dialog. A failure shows the error and the row stays as it was; when the answer s
 Reactivate: already active; 404 on Deactivate: already deactivated, by another admin) the list also reloads, so the
 row shows the current status and its action. A reactivation is a
 re-add: "Added by" becomes the admin who reactivated and the deactivation time is cleared. A failed role change
-puts the previous value back. The page never says "Remove", and never shows user ids.
+shows the reason, puts the previous value back and loads the list again, since another admin may have changed the user or
+the change may have been saved although its answer was lost. The change says which role the row showed, so one made on a
+row that is out of date is refused: "The role of <email> was changed by someone else; reload and try again" (Git Issue #61). The page never says "Remove", and never shows user ids.
+
+"Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog, and one
+that says the user changed meanwhile also loads the list again behind it. The save says which languages the dialog opened
+with, so one that another admin took away meanwhile is not given back: "The languages of <email> were changed by someone
+else; reload and try again", and the dialog is opened again to choose from the real list. That also happens when one of
+the reviewer's languages was deleted meanwhile; a deleted language they did not have is left out of what is saved. This
+page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
+before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
+offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
+this environment"; some or all of a reviewer's languages can still be taken away there. A reactivated reviewer keeps their languages; a role changed to staff clears them.
+
+A change between a staff role and a reviewer role asks first, both ways: "Change <email> from <Role> to <Role>?" with
+"They lose every staff page at once and see only their review page, with the languages you then give them. Their access
+tokens are deleted." or "They become staff, with everything the <Role> role may see and do. Their list of languages to
+review is cleared.", and a destructive "Change role". "Cancel" sends nothing and the select keeps the old role. A change
+from one staff role, or one reviewer role, to the other asks nothing.
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
@@ -1366,6 +1423,102 @@ puts the previous value back. The page never says "Remove", and never shows user
   it restores; when they confirm, then "Reactivated" shows, the row is "Active" with the same account, role and note,
   and focus is on the row's "Deactivate"; until the list has reloaded, no row action sends anything. When they cancel,
   nothing is sent and focus returns to "Reactivate".
+- AC11. Given a reviewer level, when the admin ticks languages and adds the user, then those languages are saved; for a
+  staff level no languages show and none are sent (Git Issue #61).
+- AC12. Given a reviewer's row, when the admin changes their languages, then the row names the new ones.
+- AC13. Given a server with reviewers switched off, then no reviewer level or role is offered, and a reviewer's own row
+  still shows theirs (Git Issue #61).
+- AC14. Given a change between staff and reviewer, when the admin cancels, then nothing changes; when they confirm, then
+  the role is saved.
+- AC15. Given a user whose role another admin changed since the page loaded, when the admin changes their role or
+  languages, then nothing is saved, the reason shows and the row shows the real role (Git Issue #61).
+- AC16. Given a reviewer whose languages another admin changed while "Change languages" was open, when the admin saves,
+  then nothing is saved, the reason shows and the row shows the real languages (Git Issue #61).
+
+### S39. Review (`src/features/review/components/ReviewPage.tsx`, `ReviewAssets.tsx`, `ReviewGames.tsx`)
+
+**Route:** `/review`. **Who:** asset reviewers and game reviewers only (staff are sent to `/`); it is their only page,
+and every other address sends them here. **Serves:** R-59 (Git Issue #61).
+
+It has its own frame (`src/app/layout/ReviewerLayout.tsx`): "Skip to content", then a bar with "Curious Learning", the
+name (or email) and role in words ("Asset reviewer", "Game reviewer"), the Appearance select and "Sign out". There is no
+sidebar, breadcrumb or S30 picker. The canvas's "Reviewer view" also draws a checklist, verdicts and comments: they come
+with review assignments (Git Issue #62), and nothing on the page records an answer.
+
+h1 "Review", with one line saying what is shown, and a "Language" select with the languages the admin gave them (the first
+is chosen, and the choice is not remembered).
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load your languages: <message>" (or "the letters", "the games" and so on) with "Try again" |
+| No language | "No language is assigned to you yet. Ask your contact at Curious Learning to add one." |
+| Asset reviewer | A "Kind of asset" select (Letters, Words, Syllables, Sentences; kept when the language changes) and a table: the text in its own language, a letter's picture or "No picture", and an audio player for each recording or "No recording" (a letter has one for each sound, with the sound's label; players of one letter with the same label are numbered in their names). The text is its row's header. 50 to a page with "Previous", "Next" and "1 to 50 of 214" when there are more; the range is announced politely when it changes, and a page past the end of a list that has become shorter goes back to the last one. Empty: "Swahili has no letters yet." |
+| Game reviewer | A table "Games": each published game of the language (the ones that are live, with the title and versions of the last Publish or rollback: an edit staff made since does not show, nor a manifest only in QA; none for a language that is not Active; decision of 28 Dec 2026) and its versions ("Engine v3 · Book v2 · Language v1"). The name is its row's header. Empty: "Swahili has no published game yet." |
+
+- AC1. Given a reviewer, when they sign in or open any address, then S39 shows.
+- AC2. Given a reviewer with no language, then the page says so and lists nothing.
+- AC3. Given an asset reviewer, then no games show; given a game reviewer, then no assets show.
+- AC4. Given more than 50 assets, when "Next" is pressed, then the next 50 show and "Next" keeps focus.
+
+### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
+
+**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
+
+h1 "Audit log", with "Every change made in the CMS: who made it, when and to which records. Entries are never edited or
+removed." The page only reads: it has no action on an entry.
+
+**Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
+email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
+UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Publish", "MCP
+tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
+still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
+status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
+people can't load, "Couldn't load the people: <message>" with "Try again" shows above the entries, which still work.
+
+**List** (card "Entries"), newest first, 50 a page: "What" (a button: "Publish", "Rollback", "Promote to QA", "Move back
+to Development" or "Change", and under it the operation, "Revision N", "Revision N, back to revision M" or the
+languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
+and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
+focusable at the ends (`aria-disabled`). A kind of entry or record this version does not know shows by the API's name.
+The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
+sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
+words and the time stays on one line.
+
+**Panel** "Entry detail", beside the list from `lg`, below it on narrow screens: "Select an entry to see what changed."
+until one is opened; then what was done as its heading and the facts "Who", "When", "Kind of record", "Outcome",
+"Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
+"<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
+"With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
+entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
+values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+puts focus back on its row's button.
+
+An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
+keyboard, mouse or touch, is scrolled into view; one the address opens is not, and moves no focus either: a link, Back
+and Forward. "First page", "Clear filters" and "Clear selection" go away once pressed, and move focus to the filters.
+Picking the open entry again adds no step to the browser's history. While the page of the entry in the address loads,
+the panel says "Loading…".
+
+Known limit: an email in the list may wrap before `@` and `.`, and some screen readers may read it in those pieces. The
+panel's "Who" holds it whole.
+
+Filters, page and open entry are in the address (`?person=&record=&from=&to=&page=&entry=`), so a view can be shared; an
+entry stays on its page of the log only until newer ones move it. A kind of record the API does not know, a person's id
+longer than 200 characters, or a day that does not exist, is read as no filter.
+
+States: loading; "Couldn't load the audit log: <message>" with "Try again" and, when a filter is set, "Clear filters";
+"Nothing recorded yet"; "No entries match these filters" with "Clear filters"; "There is no page N" with "First page";
+"The first day is after the last day. Change one of them." (nothing is sent); in the panel "This entry is not on this
+page of the log." with "Clear selection".
+
+- AC1. Given an admin, when the page opens, then the entries show newest first with who, when, the kind of record and the
+  outcome in words.
+- AC2. Given more than 50 entries, when "Next" is pressed, then the older ones show and the page is in the address.
+- AC3. Given a person, a kind of record or days, when they are chosen, then only matching entries show, from page 1.
+- AC4. Given an entry, when it is opened, then the panel shows everything the log holds about it; opened with the
+  keyboard, focus moves to the panel's heading; closed, focus goes back to its row.
+- AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1422,9 +1575,11 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 
 ### 7.1 Role-based visibility (R-02)
 
+- Reviewers (asset and game) have S39 and nothing else; staff do not have S39 (Git Issue #61). The rest of this section
+  is about staff.
 - The menu shows only the items a role may use (§3.2). Hiding is not the only guard: role-guarded routes render S6.
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
-  for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
+  for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`, `/audit-log`.
 - Inside open pages, controls a role may not use are not rendered (not shown disabled), with these exceptions: the
   language "Delete" is shown disabled when blocked. (A contributor's engine settings in S26 are no longer shown: the
   upload cards are for editors and admins, Git Issue #83.)
@@ -1481,10 +1636,10 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
-  editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
+  editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
   region "Account".
@@ -1534,6 +1689,8 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/features/audit-log/model/entryText.ts` | S38 actions, kinds of record, outcomes and how a change was made |
+| `src/features/review/components/*.tsx` | S39, inline |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
@@ -1541,7 +1698,9 @@ named in each section. Strings that several places share, or that map codes to s
 ## 9. Visibility matrix
 
 "Yes" = visible and usable; "View" = visible, read-only; "No" = absent; "S6" = the route shows Not authorized. A
-signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is "No" for them.
+signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is "No" for them. A reviewer (asset
+or game) is not a column: they see S39 and, when the check fails, S2; every other screen and every action of 9.2 is "No"
+(Git Issue #61).
 
 ### 9.1 Screens
 
@@ -1575,6 +1734,8 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
+| S38 Audit log | View | S6 | S6 | No |
+| S39 Review | No (redirected to S35) | No (redirected to S35) | No (redirected to S35) | No |
 
 ### 9.2 Main actions
 
@@ -1610,7 +1771,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Create upload-only token | S28 | Yes | Yes | Yes |
 | Create edit token | S28 | Yes | Yes | No |
 | See and delete everyone's tokens | S28 | Yes | No | No |
-| Add, change role, remove a user | S29 | Yes | No | No |
+| Add, change role, remove a user; choose a reviewer's languages | S29 | Yes | No | No |
 
 ## 10. Change log
 
@@ -1663,3 +1824,17 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: S19's "Another language’s version" lists every pairing under "Pairings to check", the references that need a choice (with their candidates, and no "Create draft"), the draft waiting for review that creating replaces, and the pairings on the created draft; a draft's author is named truthfully (with an AI client's token, generated from another language's version, or by email), and S14 marks a proposed document by how its draft was written.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: S19's lists show one row per distinct item or pairing with its places folded (counts of items and places per type, the cap on rows), the created draft opens with the focus on its title, and the new version's name starts with the target language's name in place of the source's.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: S14's "Launch" serves R-62, and S10 and S20 record the decisions of 28 December for #78 that reading library snapshots and removing superseded versions have no screen.
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 7.5 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — S19’s "Another language’s version" gives each item that needs a choice a select with the items it could be, offers "Create draft" once each has one, and drops the answer of a check whose language or name was changed (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — S19: a language version’s draft that is created after the editor left the page is announced and not opened (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new S38 with its filters, list, panel (closed with "Close" or Escape, scrolled into view on narrow screens), focus (none for an entry Back or Forward opens) and states, the known limit of an email read in pieces, its item under "Advanced" for admins, the guarded route, its wording file and its row in the visibility matrix.
+- 2026-12-28 — George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new screen S39 (Review) with its own frame, S29's reviewer levels and languages, S1's two more mock buttons, and sections 3, 7.1 and 9 say where reviewers stand.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): S29 offers the reviewer levels only where the server allows them and asks before a change between staff and reviewer; S39 shows published games only, numbers repeated players, announces the range and goes back from a page past the end.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): S29 refuses a change made on a row that is out of date and loads the list again after a failed role change; S39 shows what is live.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.

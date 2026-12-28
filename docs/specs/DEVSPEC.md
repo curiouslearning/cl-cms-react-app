@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01…R-51) · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.41 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.35 · TESTSPEC v0.43
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -66,7 +66,7 @@ src/
 ```
 
 Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
-`library`, `manifests`, `preview`, `publish`, `requirements`, `tokens`, `ui-text`, `upload`, `users`, `words`.
+`library`, `manifests`, `preview`, `publish`, `requirements`, `review`, `tokens`, `ui-text`, `upload`, `users`, `words`.
 `manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
 name.
 
@@ -242,7 +242,9 @@ There is no query cache. Each page loads its own data with `useAsync` (section 9
 
 Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `BrowserRouter`
 (`basename = BASE_URL`). Everything sits under a page-level `RouteErrorBoundary`. Section routes sit inside
-`RequireSession` → lazy `SignedInShell` → a section-level `RouteErrorBoundary`. "All" means any signed-in role.
+`RequireSession` → lazy `SignedInShell` → a section-level `RouteErrorBoundary` → `RequireAudience` (Git Issue #61):
+`audience="reviewer"` around `/review`, `audience="staff"` around every other route; each sends the other audience to its
+own start (`/review` or `/`). "All" means any staff role.
 `RequireRole` shows "Not authorized" in place of the page when the role falls short; it never renders the child.
 
 | Path | Component (feature) | Guard |
@@ -280,6 +282,8 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/apps/:id/contents/:contentId` | `ContentFormPage` (`?schemaRevision=`) | All (read-only for contributors) |
 | `/tokens` | `TokensPage` (tokens) | All |
 | `/users` | `UsersPage` (users) | admin |
+| `/audit-log` | `AuditLogPage` (audit-log; `?person=&record=&from=&to=&page=&entry=`) | admin |
+| `/review` | `ReviewPage` (review), section 7.5 | reviewers only |
 | `*` (inside the shell) | `NotFoundPage` | session |
 
 ### 7.1 Navigation model
@@ -293,9 +297,9 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Manifests (`/manifests`), Publish (`/publish`) | All |
-| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
+| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
-A group with no visible item is dropped. The sidebar shows the Home group's one link above
+A group with no visible item is dropped. `navItemsFor` gives a reviewer no item. The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
 is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
 an unknown path shows only "Not found". Below the `md` breakpoint
@@ -404,14 +408,28 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
 
+### 7.5 Review (R-59)
+
+`src/features/review`, at `/review`, reviewers only, read only (Git Issue #61, `specs/061-reviewer-roles`). Lazy
+(`loadReview`), with no prefetch key: it is a reviewer's first and only page.
+
+- `SignedInShell` renders `ReviewerLayout` for a reviewer (`isReviewer`, `src/shared/api/types.ts`) inside the toasts
+  only: no `CurrentLanguageProvider`, language picker, confirmations or prefetch, since the API answers a reviewer 403 on
+  the staff endpoints. `useSignOut` (`src/app/layout/`) is the sign-out both layouts use.
+- `ReviewPage` reads `review.languages()`, then `ReviewAssets` (asset reviewer; pages of 50, the list keyed by language
+  and kind so each starts at its first page; an offset past a total that has shrunk goes back to the last page) or
+  `ReviewGames` (game reviewer; the API sends the live revision's games only). Media addresses come absolute from the API.
+- These checks only choose what to show; the API refuses a reviewer everything else, and staff the review reads (API
+  DEVSPEC section 41).
+
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 24 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 25 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`, `gameManifests`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -421,7 +439,10 @@ rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the A
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
 set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
-`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together). Its
+`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
+Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
+descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -487,7 +508,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]` |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -505,6 +526,8 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
+| `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
+| `review` | `GET /api/review/languages`; `GET /api/review/assets?language=&type=&limit=&offset=`; `GET /api/review/games?language=` (reviewers only, reads only) |
 
 Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
 contents and users include only the fields being changed.
@@ -535,7 +558,7 @@ contents and users include only the fields being changed.
 ## 10. Auth (R-01, R-02)
 
 `src/features/auth`. Public API: `SessionProvider`, `useSession`, `useCurrentUser`, `RequireSession`,
-`RedirectIfSignedIn`, lazy `SignInPage` and `RequireRole`, and the permission model.
+`RequireAudience`, `RedirectIfSignedIn`, lazy `SignInPage` and `RequireRole`, and the permission model.
 
 - **Sign-in method** is decided by the API, not the build. `httpSession` remembers `provider` and `firebase` from the
   last `GET /api/me`. `signIn` is a getter: `{ kind: 'google' }` when the provider is `firebase` with valid settings,
@@ -551,9 +574,13 @@ contents and users include only the fields being changed.
   time. Failures map to `SignInError` reasons (section 8.3); `not-allowed` shows the account's email.
 - **Sign-out** sends `DELETE /api/session`, then always ends the Firebase sign-in (even if the server call failed),
   without downloading the SDK just for that.
-- **Roles.** `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
+- **Roles.** Three staff roles and two reviewer roles (`REVIEWER_ROLES`: `asset-reviewer`, `game-reviewer`; Git Issue #61).
+  `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
   admin. `meets(role, 'editor' | 'admin')` backs `RequireRole`. Role checks in the app only hide or refuse UI; the API
   enforces every permission (API DEVSPEC).
+- **`canAddReviewers`** (Git Issue #61) is the one permission read from the session answer (`user.permissions`,
+  `sessionUser` in `src/shared/api/http/dto.ts`): true for an admin where the API's `REVIEWERS_ENABLED` is on. A missing
+  answer means no. `SessionUser` holds it only when it is true, and `UsersPage` reads it with `useCurrentUser()`.
 - R-05 (session-only operations refuse bearer tokens) is server behaviour; the web app always uses the session cookie.
 
 ## 11. Current language (R-07, R-13)
@@ -655,6 +682,15 @@ contents and users include only the fields being changed.
   signed-in caller, contributors included (the mock hands every role the file as a data URL). Editors accept
   (`POST /api/library/media-drafts/:id/accept`) or discard (`…/discard`, after a confirmation); the panel reloads and
   the page's `onChanged` refreshes the row. A 409 or 404 says the draft is no longer waiting and offers Reload.
+- **Recordings** (Git Issue #39, R-60; `AssetRecordings.tsx`, `versionWhat` in `model/mediaDrafts.ts`): opened by the
+  person, the section loads `GET /api/library/assets/:id/audio-versions` (decoded in `http/libraryDto.ts`, a version whose
+  `fileUrl` is not on the API's own origin dropped) and loads it again whenever the panel's asset is read again. Files play
+  through their URL with the session (`<audio controls preload="none">`). An upload's note is the multipart field `note`
+  (`fileForm(file, note)`), left out when empty: `uploadAudio(id, file, note?)` of words, syllables and sentences and
+  `uploadSoundAudio(id, soundId, file, note?)`; the field is `shared/ui/note-field.tsx`, which `MediaFile` shows when it
+  is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
+  `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
+  #39, which is released first: an older API answers the list with a 404, shown as a failed load.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -667,7 +703,8 @@ contents and users include only the fields being changed.
   section (R-12). Focus does not move on its own.
 - **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
   decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
-  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them.
+  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them until
+after cutover, by decision (#78, 2026-12-28).
 - **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
   (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
@@ -778,7 +815,7 @@ cards and a note.
   line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
-- Not built in the web app: removing superseded versions after a preview (part of R-19).
+- Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 - `InventoryItem.pinnedBy` lists the manifests that pin the version (`{ id, name, langCode }`, in the API's order: by
   language, its language manifest first, then by name), decoded from `ContentItem.pinnedBy`; the API leaves it out when
@@ -861,7 +898,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57, R-62)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -916,7 +953,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24, R-56, R-57)
+### 20.3 Contents (R-24, R-56, R-57, R-62)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -966,22 +1003,29 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   web app on `develop` never lists or opens a proposed document, but its version history shows a pending draft as
   "superseded" with "Create version from this".
 - **Language versions** (R-57, Git Issue #55; `versions/LanguageVersionPanel.tsx`, `model/languageVersion.ts`):
-  `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun? })` posts to
+  `appContents.createLanguageVersion(appId, contentId, { langCode, name?, schemaRevision?, dryRun?, choices? })` posts to
   `…/contents/:cid/language-version` with only the fields given and decodes `LanguageVersionResult` (`missing` items'
   `type` one of the five reference kinds, `missingByType` with every kind, `matched` the pairings with both texts and
   `chosen`, `needsChoice` with its candidates, `pendingDraft` (id, author, time, source) or null, `supersededDraftId`,
-  `content` an `AppContent` or null); the version source `generated` is decoded. The client sends no `choices`. On the content page, under the content's card,
+  `content` an `AppContent` or null); the version source `generated` is decoded. `choices` (`LanguageVersionChoice`: `type`, `sourceId`, `targetId`; Git
+  Issue #170) names the target item for a source item, for every reference to it. On the content page, under the content's card,
   an editor on a content shown at a live version (not a draft, a prepared copy, a proposed document or a new content)
   picks a pickable language other than the content's and a name (`defaultVersionName`: the content's, the source
   language's name in it replaced by the chosen language's, until the editor types one); "Check the library" sends a
   dry run for the shown version's revision, and the result lists, one row per distinct item with its places folded
-  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows),
-  what is missing, every pairing (`Pairings`, folded) and the references that need a choice (the page has no picker,
-  so they block "Create draft") and, from `pendingDraft`, the draft creating
-  replaces; "Create draft", offered only when nothing is missing and nothing needs a choice, sends it without `dryRun`
+  (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows but
+  for `choiceRows`, which lists them all), what is missing, every pairing (`Pairings`, folded), the references that need
+  a choice, each distinct item with a picker of its candidates (`choiceItems`, a repeated name numbered), and, from `pendingDraft`, the draft creating
+  replaces; "Create draft", offered only when nothing is missing and every item that needs a choice has one, sends
+  the checked request, kept with its result, without `dryRun` and with the `choices`
   and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
   navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored) and
-  moves the focus to the content's title (`focusTitle`, as after a draft's review). A
+  moves the focus to the content's title (`focusTitle`, as after a draft's review); once the
+  panel is no longer shown (`onCreated`'s third argument), the page only shows the toast. Requests are numbered and a change
+  of language or name takes a number too, so a check's answer (a refusal included) that is no longer the last is
+  dropped and the new language can be checked at once; while a draft is created the fields are disabled, as its
+  answer must be shown, and the pickers while any request runs. A check never carries the choices; its answer prunes them to those still offered
+  (`keptChoices`), and a change of language empties them (Git Issue #170). A
   draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
   client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the
   history says "generated from another language’s version" for a `generated` draft.
@@ -1063,8 +1107,41 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   button (kept in a ref map by email), once per change (a ref keeps the change already focused, so a later load after
   "Try again" leaves focus alone) and only if focus is on the body or that row's own button (an admin who moved on,
   for example to "Add user", keeps their place); a cancelled confirmation returns focus to the opener (the dialog restores it).
+- Reviewers (Git Issue #61, R-59): this page is the one place they are let in. "Add user" shows `LanguageChoice` (every
+  language as a checkbox) for a reviewer role and sends `reviewLanguages` only then; a reviewer's row opens
+  `ReviewLanguagesDialog`, which sends `PATCH { reviewLanguages, expectedRole, expectedReviewLanguages }`, the last two as the dialog opened (409 when either is another now); a reactivation sends the row's languages back. The
+  decoder reads a missing `reviewLanguages` as none (an API from before #61). The seed holds no reviewer. The reviewer
+  roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
+  failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks
+  before a change between staff and reviewer, both ways.
+- Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
+  Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
+
+### 23.1 Audit log (R-54)
+
+`src/features/audit-log` (Git Issue #171). `/audit-log`, admins only, one read (`auditLog.list`, API DEVSPEC section 40).
+
+- `model/auditParams.ts` keeps the view in the address. `queryOf` turns it into the request: `actor` is the person's
+  user id; `from` is the first day's local start and `to` the start of the day after the last, as the API's `to` is
+  exclusive. `isDay` takes a day that exists, from 2000 to 2100, so a year half typed sends nothing (`AuditFilterBar`'s
+  day field keeps the text, reports whole days only and shows the day in use again on blur) and no address asks for a
+  time the API refuses. `parseView` reads a `record` outside `AUDIT_RECORD_TYPES` (`shared/api`, checked against the
+  contract snapshot), or a `person` over 200 characters, as unset, as the API answers 400 to them. A first day after the
+  last sends no request.
+- `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
+  to both for the filter, and until then its entries show by the API's name.
+- The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
+  keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
+  (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
+  among the rows still on screen shows as loading. Closing finds the row's button by `data-audit-entry`; the buttons
+  that go away once pressed move focus to the filter group first.
+- The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
+  `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
+- The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API
+  does not take; the mock's writes add none.
 
 ## 24. Delivery status, old model (R-37)
 
@@ -1088,7 +1165,10 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 
 `src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
 `mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
-Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
+`MockRuntime.call` refuses a reviewer (403) on every access but `reviewer`, `asset-reviewer` and `game-reviewer`, and staff
+on those (Git Issue #61). `db.reviewersEnabled` stands for the API's `REVIEWERS_ENABLED`; it is on in the mock. The mock's
+review reads use the API's text order and, for games, the live revision (`MockRevisionApp.itemIds` gives the versions), and a role change or a language delete cleans up as the API's
+does. Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
 `failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`,
 `setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in
@@ -1103,7 +1183,10 @@ for the languages' counts and the seed's revisions, but has no old-model manifes
 pending recording of the word "map" (which has no recording), so a person sees the review section; the asset detail
 lists the pending ones newest first; `library.acceptMediaDraft` (editors) points the word, syllable, sentence, letter
 picture or sound at the draft's file and marks it `accepted` with the reviewer and time, 404 when the draft or its
-asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Uploads are for editors (403 for a
+asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
+`mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
+version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
+holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
@@ -1177,7 +1260,9 @@ stored; every answer names the target's draft waiting for review (`pendingDraft`
 nothing; otherwise a pending draft, `source: generated`, is written (`writeDraft` in `mock/contentVersions.ts`) on the
 app's content of that name in the target language (based on its live version for the revision), else on the pending
 proposed document of that name there (the same id, its earlier draft superseded), else on a new proposed document.
-The mock takes no `choices`. The references preview's seed holds Hindi (the letters a, c, m, n, p and t, their
+A choice (`choices`, Git Issue #170) comes before the match and is taken as given (`chosen`, with the target's text, or
+null when the target library has no such item), so a wrong one is refused with the filled document (422); one that names
+no reference is ignored. The references preview's seed holds Hindi (the letters a, c, m, n, p and t, their
 phonemes with the English labels, and their sounds) and Haitian Creole (the same without c), so a check of
 "English – ready for 3.0.0" at revision 2 is ready in Hindi and lists the letter c and its sound as missing in
 Haitian Creole.
@@ -1223,9 +1308,9 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); `src/app/a11y.spec.tsx` runs it on the editor forms (the requirements editor among them) and Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
-  notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
+  notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
 - `src/app/focus.spec.tsx` checks a visible focus style on every keyboard stop.
 - Code conventions visible across features: busy buttons keep focus (`aria-disabled`); results and progress are
@@ -1329,7 +1414,8 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
 - Not built in the web app at this sha: bulk library import (R-15, MCP only), removing superseded versions (part of
-  R-19), browsing past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
+  R-19, by decision (#78, 2026-12-28)), browsing past library snapshots (part of R-14, until after cutover, by
+  decision (#78, 2026-12-28)), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
 
@@ -1393,3 +1479,13 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: section 20.3's client decodes the pairings, the references that need a choice, the draft waiting for review and the one replaced, and a draft summary's source, which names a draft's author truthfully; the page shows the pairings before "Create draft" and on the created draft, and the mock follows the API's suffix rule, strips a phoneme's slashes and takes it from the source language.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the screens not built for superseded versions (R-19) and past library snapshots (R-14) are marked as decided (#78, 2026-12-28), in the library section too.
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): 8.1 names the API commit the contract snapshot comes from, and the tests' section the accessibility files `a11y.library.spec.tsx` and `a11y.forms.spec.tsx`, split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — Section 20.3 ties a language version’s create to the request that was checked, drops a check’s late answer and describes the pickers and the `choices` the client sends, and the mock takes `choices` as the API does (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — Section 20.3: the page does not open a created language version once its panel is no longer shown (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): the `/audit-log` route and menu item, the `auditLog` namespace and new section 23.1 on the feature, how a picked entry gets focus and scroll once, and its mock entries.
+- 2026-12-28 — George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new section 7.5 for `/review`, the audience guard in section 7, the `review` namespace in section 8, the roles in section 10, a reviewer's languages in section 23 and the mock's refusals in section 27.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): `canAddReviewers` from the session (section 10), the Users page's offered roles and confirmation (23), the review list's last page (7.5), the mock's setting and rules (27) and the refreshed contract snapshot.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.

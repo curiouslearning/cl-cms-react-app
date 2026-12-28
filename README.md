@@ -178,8 +178,9 @@ a memory router and the mock; `renderApp()` (`src/app/test/renderApp.tsx`) mount
 (`src/test/keyboard.ts`) presses Tab until an element has focus.
 
 Accessibility: the three files `src/app/a11y.<role>.spec.tsx` (contributor, user, admin; one sweep in `src/test/a11y.tsx`) run axe
-(`jest-axe`) on every page for each role, and `src/app/a11y.spec.tsx` runs it on the start-up and error screens, the
-not-authorized screens and every dialog while open; it must find zero violations. jsdom can't paint, so jest-axe skips axe's color
+(`jest-axe`) on every page for each role, and `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx` and
+`a11y.forms.spec.tsx` run it on the start-up and error screens, the not-authorized screens, the editor forms and every
+dialog while open; it must find zero violations. jsdom can't paint, so jest-axe skips axe's color
 rules; `src/app/theme.spec.tsx` checks the theme's colors for WCAG AA contrast in light and dark instead.
 
 ## Styling and UI components

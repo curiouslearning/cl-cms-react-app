@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every recording is kept** ([spec](specs/039-audio-managed-asset/spec.md), Git Issue #39, F3): a letter's, word's,
+  syllable's or sentence's panel in the library has "Recordings", which lists every recording the apps were ever served,
+  newest first, to play and compare: its number, its note, who uploaded it (editors see that) and when, with the one
+  served now marked "Served to the apps". Uploading or replacing a recording takes an optional note, on the panel and on
+  a letter's sounds, and an AI client's draft shows the note it came with. Removing audio or deleting an item says that
+  recordings are kept, and a language that has recordings cannot be deleted. Needs the API's part, which is released first.
+- **Audit log for admins** ([spec](specs/171-audit-log-screen/spec.md), Git Issue #171, F14): "Audit log" under Advanced
+  lists every change made in the CMS, newest first: what was done, to which kind of record, by whom, when and with what
+  outcome. Admins narrow it by person (deactivated people included), kind of record and days, and open an entry to see
+  how the change was made, which records it touched, and for a Publish or rollback its revision, languages and
+  manifests. The filters are in the address, so a view can be shared; a link to one
+  entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
+  before or after a change. Needs the API's part, which is released first.
+- **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
+  Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
+  page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and
+  sentences of their languages, a game reviewer sees their published games. The two levels show only where the server's
+  `REVIEWERS_ENABLED` is on (off by default), so until then staff see no change. Moving someone between staff and reviewer
+  asks first. Assignments, checklists and comments come later (#62). Needs
+  the API's part, which is released first.
+- **Choose the item for another language's version** ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170,
+  F7): on a document's page, "Another language's version" gives each letter, sound, word, syllable or sentence that
+  several items of the other language could match a list to choose from. Once each has a choice and nothing is missing,
+  "Create draft" makes the draft with them; before, only the API could choose.
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
   document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be
@@ -439,6 +463,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Cleanup after the 23 Dec release** ([spec](specs/172-release-cleanup/spec.md), Git Issue #172), with no change for
+  users: the contract snapshot the test fixtures are checked against is the API's own again; the slowest
+  accessibility test file is split into three that run side by side, with the same 134 checks in the suite.
+- **"Launch" has a requirement** (Git Issue #173, documents only): the specs now name what the button does (R-62:
+  trying a gameplay document in its game), and record that reading library snapshots and removing superseded versions
+  have no screen.
 - **Constitution 5.0.0: spec numbers at merge, fast mode by default, CI the one full run**
   ([spec](specs/143-spec-numbers-fast-flow/spec.md), curiouslearning/cl-cms-express-api#137 and #143): a branch no
   longer edits a spec document's version, date or change log, or the TESTSPEC's section 3 counts; it adds change-log
@@ -635,6 +665,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Another language's version is always made for the language that was checked**
+  ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170): when the language was switched while a check was
+  running, the first language's result showed and "Create draft" made the draft for the other one. A check's answer is
+  now dropped once the language or the name has changed.
 - **Small fixes from the test of `develop`** ([spec](specs/150-small-web-fixes/spec.md), Git Issue #150):
   - No page scrolls sideways at a 1,024 px window any more (Languages, Users, MCP & developer tools, UI text, Library
     and a language's Apps tab did): text kept for screen readers only is 1 px, not as wide as the page, and stays

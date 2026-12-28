@@ -2,6 +2,7 @@ import type { CmsApi } from '../CmsApi'
 import { firebaseGoogleSignIn } from '../firebase/firebaseGoogleSignIn'
 import type { GoogleSignIn } from '../googleSignIn'
 import { httpActivityLibrary } from './activityLibrary'
+import { httpAuditLog } from './auditLog'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGameManifests } from './gameManifests'
@@ -11,6 +12,7 @@ import { httpLanguages } from './languages'
 import { httpLibrary } from './library'
 import { httpPhonemes } from './phonemes'
 import { httpRequirements } from './requirements'
+import { httpReview } from './review'
 import { httpRevisions } from './revisions'
 import { httpLanguageApps } from './languageApps'
 import { httpSchemas } from './schemas'
@@ -69,5 +71,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
     gameManifests: httpGameManifests(transport),
+    auditLog: httpAuditLog(transport),
+    review: httpReview(transport),
   }
 }

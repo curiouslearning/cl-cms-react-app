@@ -1,10 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 
 import { SignInError, type SessionInfo, type SignInFailure } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
-import { seedIds } from '@/shared/api/mock/seed'
 
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 import type { RouteErrorVariant } from './pages/RouteErrorPage'
@@ -18,8 +17,9 @@ import { renderApp, renderAppWithApi } from './test/renderApp'
  * `link-in-text-block`) because jsdom does not lay out or paint: the theme's text, focus and link colors are checked
  * by `theme.spec.tsx`, and in-text links are underlined. No other rule is turned off.
  *
- * The sweep over every section for each role is in `a11y.<role>.spec.tsx` (Git Issue #132), so the three run side by
- * side with this file; they share `src/test/a11y.tsx`.
+ * The sweep over every section for each role is in `a11y.<role>.spec.tsx` (Git Issue #132), the language library's panel
+ * and dialogs in `a11y.library.spec.tsx` and the editor forms, a content and the language selects' names in
+ * `a11y.forms.spec.tsx` (Git Issue 172), so Jest runs them side by side with this file; they share `src/test/a11y.tsx`.
  */
 
 jest.setTimeout(30_000)
@@ -35,116 +35,17 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     await expectNoViolations()
   })
 
-  it.each([
-    ['/languages/new', 'user'],
-    ['/languages/sw/edit', 'user'],
-    ['/apps/new', 'admin'],
-    ['/apps/40000000-0000-4000-8000-000000000001/edit', 'admin'],
-    // Spec 013: the schema builder.
-    ['/apps/40000000-0000-4000-8000-000000000001/schema', 'admin'],
-    // Git Issue #75: the requirements editor (a book's list).
-    ['/inventory/requirements/word-garden/edit?book=the-fox', 'admin'],
-    ['/apps/40000000-0000-4000-8000-000000000001/contents/new', 'user'],
-  ] as const)('the editor form at %s', async (url, role) => {
-    renderApp({ url, signedInAs: role })
-    // The language form is a page of its own with no card heading (spec 077, US3); the others have h2 card titles.
-    if (url.startsWith('/languages/')) await screen.findByLabelText('Display name')
-    else await screen.findAllByRole('heading', { level: 2 })
-    await waitFor(() => expect(screen.queryByText(/^Loading/)).not.toBeInTheDocument())
-    await expectNoViolations()
-  })
-
-  it('a content’s JSON tab and an opened level (spec 008)', async () => {
-    renderApp({ url: '/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001', signedInAs: 'user' })
-    await sectionReady('Game library')
-    await userEvent.click(await screen.findByRole('button', { name: 'Open Level 1' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Open Puzzle 1' }))
-    await expectNoViolations()
-    await userEvent.click(screen.getByRole('tab', { name: 'JSON' }))
-    await expectNoViolations()
-  })
-
-  it.each(['/apps/40000000-0000-4000-8000-000000000001', '/apps/40000000-0000-4000-8000-000000000001/contents/50000000-0000-4000-8000-000000000001'])(
-    'names every language select on %s distinctly from the header’s picker (spec 008)',
-    async (url) => {
-      renderApp({ url, signedInAs: 'user' })
-      await sectionReady('Game library')
-      const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
-      expect(names).toContain('Language')
-      expect(new Set(names).size).toBe(names.length)
-    },
-  )
-
-  it('names the Language assets page’s picker apart from the header’s (CLT-130 QA, spec 008)', async () => {
-    renderApp({ url: '/inventory/requirements/language-assets', signedInAs: 'user' })
-    await sectionReady('Language assets')
-    await screen.findByLabelText('Language to check')
-    const names = screen.getAllByRole('combobox').map((c) => document.querySelector(`label[for="${c.id}"]`)?.textContent ?? '')
-    expect(names).toContain('Language')
-    expect(new Set(names).size).toBe(names.length)
-  })
-
-  describe('the language library (spec 016, FR-040)', () => {
-    const TABS = ['letters', 'phonemes', 'syllables', 'words', 'sentences'] as const
-    const FIRST_FIELD = { letters: 'Text', phonemes: 'Label', syllables: 'Text', words: 'Text', sentences: 'Text' } as const
-
-    it.each(TABS)('the detail panel of the first item on the %s tab', async (tab) => {
-      renderApp({ url: `/library?tab=${tab}`, signedInAs: 'user' })
-      await sectionReady('Language library')
-      const table = await screen.findByRole('table')
-      await userEvent.click(within(table).getAllByRole('button').find((b) => b.getAttribute('aria-labelledby')?.endsWith('-text')) as HTMLElement)
-      const aside = await screen.findByRole('complementary', { name: 'Asset detail' })
-      await within(aside).findByRole('heading', { name: 'Used by', level: 3 })
-      await expectNoViolations()
-    })
-
-    it.each(TABS)('the "Add or upload" dialog on the %s tab', async (tab) => {
-      renderApp({ url: `/library?tab=${tab}`, signedInAs: 'user' })
-      await sectionReady('Language library')
-      await userEvent.click(await screen.findByRole('button', { name: 'Add or upload' }))
-      const dialog = await screen.findByRole('dialog', { name: /^Add a/ })
-      await within(dialog).findByLabelText(FIRST_FIELD[tab])
-      await expectNoViolations()
-    })
-
-    it.each(TABS)('the "Edit" dialog on the %s tab', async (tab) => {
-      renderApp({ url: `/library?tab=${tab}`, signedInAs: 'user' })
-      await sectionReady('Language library')
-      const table = await screen.findByRole('table')
-      await userEvent.click(within(table).getAllByRole('button').find((b) => b.getAttribute('aria-labelledby')?.endsWith('-text')) as HTMLElement)
-      await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-      const dialog = await screen.findByRole('dialog', { name: /^Edit/ })
-      await within(dialog).findByLabelText(FIRST_FIELD[tab])
-      await expectNoViolations()
-    })
-
-    it('the delete confirmation and the referenced-letter notice', async () => {
-      renderApp({ url: `/library?tab=letters&asset=${seedIds.grapheme('c')}`, signedInAs: 'user' })
-      await sectionReady('Language library')
-      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-      await screen.findByRole('alertdialog')
-      await expectNoViolations()
-      await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
-      await screen.findByRole('button', { name: 'Show where' })
-      await expectNoViolations()
-    })
-
-    it('the filter bar with a refused filter, an empty result and the read-only note', async () => {
-      const first = renderApp({ url: '/library?tab=words&usedBy=gone', signedInAs: 'user' })
-      await screen.findByRole('button', { name: 'Clear filters' })
-      await expectNoViolations()
-      first.unmount()
-      const second = renderApp({ url: '/library?tab=words&q=zzz', signedInAs: 'contributor' })
-      await screen.findByText('No items match these filters')
-      await screen.findByText('Contributors have read-only access to the library.')
-      await expectNoViolations()
-      second.unmount()
-    })
-  })
-
   it('User Management (admin)', async () => {
     renderApp({ url: '/users', signedInAs: 'admin' })
     await sectionReady('Users')
+    await expectNoViolations()
+  })
+
+  it('Audit log (admin)', async () => {
+    renderApp({ url: '/audit-log', signedInAs: 'admin' })
+    await sectionReady('Audit log')
+    await userEvent.click(await screen.findByRole('button', { name: /Revision 3/ }))
+    await screen.findByText('Languages', { selector: 'dt' })
     await expectNoViolations()
   })
 

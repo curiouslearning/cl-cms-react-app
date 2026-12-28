@@ -1,5 +1,6 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
 import ExtensionOutlined from '@mui/icons-material/ExtensionOutlined'
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import KeyOutlined from '@mui/icons-material/KeyOutlined'
@@ -43,6 +44,7 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/publish': PublishOutlined,
   '/tokens': KeyOutlined,
   '/users': PeopleOutlined,
+  '/audit-log': HistoryOutlined,
 }
 
 /** The canvas's group labels (spec 112): the heading face, bold capitals, in the secondary text colour. */

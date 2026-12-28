@@ -94,6 +94,7 @@ export function httpAppContents(transport: Transport): AppContentsApi {
           ...(input.name === undefined ? {} : { name: input.name }),
           ...(input.schemaRevision === undefined ? {} : { schemaRevision: input.schemaRevision }),
           ...(input.dryRun === undefined ? {} : { dryRun: input.dryRun }),
+          ...(input.choices === undefined ? {} : { choices: input.choices }),
         },
       }),
   }

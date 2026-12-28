@@ -462,6 +462,8 @@ describe('UsersPage (US8)', () => {
       ['admin', 'Admin'],
       ['user', 'User'],
       ['contributor', 'Contributor'],
+      ['asset-reviewer', 'Asset reviewer'],
+      ['game-reviewer', 'Game reviewer'],
     ])
   })
 })

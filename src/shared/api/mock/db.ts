@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
@@ -95,6 +96,23 @@ export interface MediaDraftRecord {
   readonly createdBy: string
   reviewedBy: string | null
   reviewedAt: string | null
+  /** Git Issue 39: what the sender wrote about a recording. */
+  readonly note: string | null
+}
+
+/** Git Issue 39: a recording that was served; rows are only added. The served one holds the asset's own `StoredFile`. */
+export interface AudioVersionRecord {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: 'grapheme' | 'word' | 'syllable' | 'sentence'
+  readonly soundId: string | null
+  /** Its recordings keep a language from being deleted, after the item itself is. */
+  readonly languageCode: string
+  readonly version: number
+  readonly file: StoredFile
+  readonly note: string | null
+  readonly uploadedAt: string | null
+  readonly uploadedBy: string | null
 }
 
 export interface GraphemeRecord {
@@ -281,6 +299,8 @@ export interface MockRevisionApp {
   readonly langCode: string
   readonly appId: string
   readonly title: string
+  /** The content items of its packs, engine first (Git Issue 61: what a game reviewer is shown). */
+  readonly itemIds: readonly string[]
 }
 
 /** The v2 publish state (spec 021): every attempt, oldest first; the running publish; an injected refusal. */
@@ -358,6 +378,8 @@ export interface MockDb {
   items: ItemRecord[]
   /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
+  /** The API's `REVIEWERS_ENABLED` (Git Issue 61). On here, so the levels can be seen; the server's default is off. */
+  reviewersEnabled: boolean
   /**
    * Deactivated users (spec 047): kept so adding the email again brings back the same id, and listed with their
    * status and when they were deactivated (Git Issue 117).
@@ -387,6 +409,8 @@ export interface MockDb {
   contentDrafts: ContentDraftRecord[]
   /** Git Issue 83: an AI client's pictures and recordings, apart from the files the assets serve. */
   mediaDrafts: MediaDraftRecord[]
+  /** Git Issue 39: every recording that was served, oldest first. */
+  audioVersions: AudioVersionRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
@@ -398,6 +422,8 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 171: the audit log's sample entries. */
+  auditEntries: AuditEntry[]
   nextId: number
 }
 

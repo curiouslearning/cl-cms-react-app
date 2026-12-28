@@ -8,8 +8,10 @@ const path = (id: string) => `/api/graphemes/${encodeURIComponent(id)}`
 const soundPath = (id: string, soundId: string) => `${path(id)}/sounds/${encodeURIComponent(soundId)}`
 
 /** A multipart body with the contract's single field, `file`. */
-export function fileForm(file: File): FormData {
+export function fileForm(file: File, note?: string): FormData {
   const form = new FormData()
+  // Git Issue 39: a recording's note, before the file as the API reads fields in order.
+  if (note !== undefined) form.append('note', note)
   form.append('file', file, file.name)
   return form
 }
@@ -46,8 +48,8 @@ export function httpGraphemes(transport: Transport, baseUrl: string): GraphemesA
         },
       }),
     removeSound: (id, soundId) => transport.send('DELETE', soundPath(id, soundId)),
-    uploadSoundAudio: (id, soundId, file) =>
-      transport.request('PUT', `${soundPath(id, soundId)}/audio`, sound, { form: fileForm(file) }),
+    uploadSoundAudio: (id, soundId, file, note) =>
+      transport.request('PUT', `${soundPath(id, soundId)}/audio`, sound, { form: fileForm(file, note) }),
     removeSoundAudio: (id, soundId) => transport.send('DELETE', `${soundPath(id, soundId)}/audio`),
     usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),
     soundUsages: (id, soundId) => transport.request('GET', `${soundPath(id, soundId)}/usages`, array(usage)),

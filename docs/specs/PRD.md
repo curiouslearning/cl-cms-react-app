@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.24 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** DEVSPEC v0.35 · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.30 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** DEVSPEC v0.41 · UISPEC v0.35 · TESTSPEC v0.43
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-58) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-62) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -24,6 +24,9 @@ the API for development and tests.
 Signed-in staff in one of three roles: `admin`, `user` (an editor) and `contributor`. The roles and what each may do
 are defined in the API repo's PRD (section 3) and shown screen by screen in this repo's UISPEC. AI assistants, game
 developers and the Curious Reader app do not use the web app.
+
+Outside reviewers (Git Issue #61) sign in as `asset-reviewer` or `game-reviewer` and see one read-only page, in the
+languages an admin gave them. Nobody is one until an admin adds them on Users, which waits for the owner's word.
 
 ## 3. Goals and non-goals
 
@@ -44,7 +47,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | ID | Requirement (short title) | Web feature folder(s) |
 |---|---|---|
 | R-01 | Google sign-in through Firebase, allowlist re-checked every request | `auth` |
-| R-02 | Role-based access (admin, user, contributor) in the API and the web app | `auth` |
+| R-02 | Role-based access (admin, user, contributor; the reviewers are R-59) in the API and the web app | `auth` |
 | R-03 | Admin manages users; removal deactivates and keeps the stable id; every user is listed, active or deactivated, and a deactivated one can be reactivated | `users` |
 | R-04 | Personal MCP tokens (upload/edit), shown once, capped at the owner's role | `tokens` |
 | R-06 | Language create, list, read and edit, with counts | `languages` |
@@ -83,15 +86,19 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
 | R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change; create, rename, describe, delete | `manifests` |
 | R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (each version names the manifests that pin it, Git Issue #148; a pinned version can't be deleted) |
+| R-54 | Audit log: admins read every change (who, what, when), narrowed by person, kind of record and days, and open an entry | `audit-log` |
 | R-55 | Manifest states (Development, QA, Production): editors promote to QA and move back; a manifest in QA can't be changed; Publish ships QA and Production, not Development | `manifests`; `publish` (the preview's drop reason) |
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
+| R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
+| R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
-- R-19: the web app has no screen for removing superseded versions.
-- R-14: the client can list and read library snapshots, but no screen uses those calls.
+- R-19: the web app has no screen for removing superseded versions, by decision (#78, 2026-12-28).
+- R-14: the client can list and read library snapshots, but no screen uses those calls until after cutover, by
+  decision (#78, 2026-12-28).
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
   requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
   a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
@@ -109,18 +116,32 @@ Notes on what is partly built in the web app, as found while writing these specs
   built: links to the QA files (where they live is still to settle with the parent app team) and a state hint on the
   Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
   request #156) are released together.
+- R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
+  a change touched, not their values before and after, as the API keeps none. Not built: a record's history on its own
+  page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
+  entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
+  new entries have moved it to a later page; the page then says so. The API's part releases first.
+- R-59: the review page (Git Issue #61) only reads. Not built: assignments, checklists, verdicts and comments (#62). A
+  reviewer sees every asset or published game of their languages until then. The API's part releases first, and its
+  setting `REVIEWERS_ENABLED` stays off until the owner says so and a release with these roles is the one before.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
   releases first.
+- R-60: the library's asset panel (Git Issue #39) lists every recording a letter's sounds, a word, a syllable or a
+  sentence was served, each with its number, note, uploader (editors only), time and player, the one served marked in
+  words; an upload takes a note, here and on a letter's sounds.
+  Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
+  item's (the API answers both; the web has no screen that shows either). The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
   editing a draft before accepting it (accept, then edit the live version). The API's part releases first.
 - R-57: the content form (Git Issue #55) has "Another language’s version" for editors on a live version: a check of
-  the target language's library lists what is missing by type, and when nothing is, "Create draft" stores the draft
-  and opens it for review (R-56). Not built: choosing another target item for a source item (the API takes `choices`;
-  the screen does not send them), a partial version, a worklist of missing items (#41) and starting from an empty
+  the target language's library lists what is missing by type and gives each item that several target items could
+  match a picker, and when nothing is missing and each has a choice, "Create draft" stores the draft, always for the
+  language checked, and opens it for review (R-56; Git Issue #170). Not built: choosing another target item for one
+  the library matched by itself (the API takes it), a partial version, a worklist of missing items (#41) and starting from an empty
   journey. The API's part releases first.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from
@@ -154,7 +175,7 @@ change (Git Issue #45).
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
 the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
-spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -197,3 +218,12 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-22 — George Dzavashvili — R-57 delivered by `library` (the web half of Git Issue #83): an AI client's picture or recording shown plainly as waiting for review, which a signed-in editor accepts or discards, with the note of what is not built; R-18 names editors and admins as the ones who upload signed in, while any token, an `upload` token included, still uploads on the API; R-57's web half also lets an editor find the items with a draft waiting from the list.
 - 2026-12-23 — George Dzavashvili — R-57 delivered by `apps` (Git Issue #55, F7): the content form's "Another language’s version" lists what the target library lacks by type and, when nothing is missing, stores the draft and opens it, with the note of what is not built.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: R-62 (trying a gameplay document in its game from the app page) is delivered by `apps`.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the notes on R-19 and R-14 say the missing screens are by decision (#78, 2026-12-28).
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 6 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — R-57: an editor chooses the item for a reference several target items could match, and the draft is always for the language checked (Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): R-54 delivered by the new `audit-log` feature for admins, with what is not built (a record's history on its page, a lasting link to one entry, export, retention).
+- 2026-12-28 — George Dzavashvili — R-59 delivered by `review`, `users` and `auth` (Git Issue #61): an outside reviewer's one read-only page, and an admin letting them in with their languages; section 2 names the two roles.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.

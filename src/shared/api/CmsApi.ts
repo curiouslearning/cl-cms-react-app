@@ -8,6 +8,8 @@ import type {
   AppSummary,
   AllowedUserPatch,
   AssetType,
+  AuditEntry,
+  AuditLogQuery,
   CreatedSnapshot,
   LibraryAssetDetail,
   LibraryAssetSummary,
@@ -15,6 +17,7 @@ import type {
   LibrarySnapshotDetail,
   LibrarySummary,
   MediaDraft,
+  AudioVersion,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -109,6 +112,10 @@ import type {
   GameManifestEntryChange,
   GameManifestInput,
   GameManifestSummary,
+  ReviewAssetPage,
+  ReviewAssetQuery,
+  ReviewGame,
+  ReviewLanguage,
 } from './types'
 
 /**
@@ -152,6 +159,10 @@ export interface CmsApi {
   readonly home: HomeApi
   /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
   readonly gameManifests: GameManifestsApi
+  /** Git Issue 171 (R-54): the audit log, admins only. */
+  readonly auditLog: AuditLogApi
+  /** Git Issue 61 (R-59): what an outside reviewer reads; refused to staff. */
+  readonly review: ReviewApi
 }
 
 export interface SessionApi {
@@ -229,6 +240,16 @@ export interface UsersApi {
   remove(email: string): Promise<void>
 }
 
+/** Reads only, for a signed-in reviewer, in the languages an admin gave them. */
+export interface ReviewApi {
+  /** The languages the reviewer covers. */
+  languages(): Promise<ReviewLanguage[]>
+  /** For an asset reviewer. */
+  assets(query: ReviewAssetQuery): Promise<ReviewAssetPage>
+  /** For a game reviewer. */
+  games(language: string): Promise<ReviewGame[]>
+}
+
 /**
  * Graphemes and their sounds (spec 007; specs/007-graphemes-words/contracts/graphemes-words-contract.md). Files are
  * read through the synchronous URL builders; `version` (an `updatedAt`, or any counter) is added as `?v=` so a
@@ -250,8 +271,8 @@ export interface GraphemesApi {
   updateSound(id: string, soundId: string, patch: SoundPatch): Promise<Sound>
   /** 409 while a word uses the sound, or a content references it or its grapheme (`REFERENCED`, spec 013). */
   removeSound(id: string, soundId: string): Promise<void>
-  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`). */
-  uploadSoundAudio(id: string, soundId: string, file: File): Promise<Sound>
+  /** Resolves to the sound, now with its audio (contract: `PUT …/sounds/:soundId/audio` → `Sound`); `note` says what to remember about the recording. */
+  uploadSoundAudio(id: string, soundId: string, file: File, note?: string): Promise<Sound>
   removeSoundAudio(id: string, soundId: string): Promise<void>
   soundAudioUrl(id: string, soundId: string, version?: string): string
   /** Live content versions using the grapheme or one of its sounds (spec 013, contract v5 §8.5); 404 unknown grapheme. */
@@ -278,7 +299,7 @@ export interface WordsApi {
   update(id: string, patch: WordPatch): Promise<Word>
   remove(id: string): Promise<void>
   /** Resolves to the word, now with its audio (contract: `PUT /api/words/:id/audio` → `Word`). */
-  uploadAudio(id: string, file: File): Promise<Word>
+  uploadAudio(id: string, file: File, note?: string): Promise<Word>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
   /** Live content versions using the word (contract v5 §8.5); 404 unknown word. */
@@ -301,7 +322,7 @@ export interface SyllablesApi {
   remove(id: string): Promise<void>
   usages(id: string): Promise<Usage[]>
   /** Resolves to the syllable, now with its audio (`PUT …/audio` → `Syllable`). */
-  uploadAudio(id: string, file: File): Promise<Syllable>
+  uploadAudio(id: string, file: File, note?: string): Promise<Syllable>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
 }
@@ -314,7 +335,7 @@ export interface SentencesApi {
   update(id: string, patch: SentencePatch): Promise<Sentence>
   remove(id: string): Promise<void>
   usages(id: string): Promise<Usage[]>
-  uploadAudio(id: string, file: File): Promise<Sentence>
+  uploadAudio(id: string, file: File, note?: string): Promise<Sentence>
   removeAudio(id: string): Promise<void>
   audioUrl(id: string, version?: string): string
 }
@@ -399,6 +420,11 @@ export interface LibraryApi {
   acceptMediaDraft(id: string): Promise<MediaDraft>
   /** Git Issue 83: marks the pending media draft discarded; resolves to it. 409 when it is not pending. */
   discardMediaDraft(id: string): Promise<MediaDraft>
+  /**
+   * Git Issue 39: every recording the asset had, the served one included, by sound then newest first; `[]` for a phoneme.
+   * 404 for an unknown asset.
+   */
+  audioVersions(id: string): Promise<AudioVersion[]>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
@@ -637,4 +663,9 @@ export interface GameManifestsApi {
   promote(id: string, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
   demote(id: string, expectedVersion: number): Promise<GameManifest>
+}
+
+export interface AuditLogApi {
+  /** A page of entries, newest first; `total` counts every match. Admins only (403). */
+  list(query: AuditLogQuery): Promise<Page<AuditEntry>>
 }

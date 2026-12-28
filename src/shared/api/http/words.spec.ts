@@ -108,10 +108,12 @@ describe('HTTP words (spec 007, contract v1)', () => {
     })
     const mp3 = new File(['id3'], 'cat.mp3', { type: 'audio/mpeg' })
     await expect(words.uploadAudio(W, mp3)).resolves.toEqual(decoded)
-    await expect(words.uploadAudio(W, mp3)).rejects.toEqual(new ApiError('Use MP3, WAV, OGG or WebM', 415))
+    await expect(words.uploadAudio(W, mp3, 'less echo')).rejects.toEqual(new ApiError('Use MP3, WAV, OGG or WebM', 415))
     await words.removeAudio(W)
     expect(fake.calls.map((c) => c.method)).toEqual(['PUT', 'PUT', 'DELETE'])
     expect([...(fake.calls[0]?.form?.keys() ?? [])]).toEqual(['file'])
+    // Git Issue 39: a note goes along as a field.
+    expect(fake.calls[1]?.form?.get('note')).toBe('less echo')
   })
 
   it('reports an audio answer that is not a Word as an unexpected answer', async () => {

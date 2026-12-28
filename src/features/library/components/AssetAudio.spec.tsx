@@ -35,7 +35,7 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     expect((await audioSection()).queryByRole('button', { name: 'Remove audio' })).not.toBeInTheDocument()
     await user().upload(screen.getByLabelText('Choose the audio of cat file'), mp3())
     expect(await screen.findByText('Audio saved')).toBeInTheDocument()
-    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), expect.any(File))
+    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), expect.any(File), undefined)
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio).not.toBeNull()
     expect(onChanged).toHaveBeenCalledTimes(1)
   })
@@ -51,10 +51,46 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio?.dataUrl).not.toBe(before)
   })
 
+  // Git Issue 39: what the note says is kept with that recording only.
+  it('sends the note with the recording and empties the field; a failed upload keeps it', async () => {
+    const { mock } = await open({ withAudio: true })
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new Error('boom'))
+    const note = await screen.findByLabelText('Note about the recording (optional)')
+    await userEvent.type(note, ' less echo ')
+    await user().upload(screen.getByLabelText('Choose the audio of cat file'), mp3())
+    expect(await (await audioSection()).findByRole('alert')).toHaveTextContent('boom')
+    expect(note).toHaveValue(' less echo ')
+    await user().upload(screen.getByLabelText('Choose the audio of cat file'), mp3())
+    expect(await screen.findByText('Audio saved')).toBeInTheDocument()
+    expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), expect.any(File), 'less echo')
+    expect(note).toHaveValue('')
+  })
+
+  it('keeps a note that was typed while the recording uploaded: it is for the next one', async () => {
+    const { mock } = await open({ withAudio: true })
+    let finish: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (finish = resolve))
+    const real = mock.api.words.uploadAudio
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    const note = await screen.findByLabelText('Note about the recording (optional)')
+    await userEvent.type(note, 'first')
+    await user().upload(screen.getByLabelText('Choose the audio of cat file'), mp3())
+    await userEvent.type(note, ' and more')
+    finish()
+    expect(await screen.findByText('Audio saved')).toBeInTheDocument()
+    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), expect.any(File), 'first')
+    expect(note).toHaveValue('first and more')
+  })
+
   it('removes the audio after a confirmation and reports it', async () => {
     const { mock, onChanged } = await open({ withAudio: true })
     await userEvent.click(await (await audioSection()).findByRole('button', { name: 'Remove audio' }))
     const confirm = within(await screen.findByRole('alertdialog', { name: quotedName('Remove the audio of "cat"?') }))
+    // Git Issue 39: nothing deletes a recording.
+    expect(confirm.getByText(/The recording is kept/)).toBeInTheDocument()
     await userEvent.click(confirm.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Audio removed')).toBeInTheDocument()
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio).toBeNull()

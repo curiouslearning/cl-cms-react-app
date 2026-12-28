@@ -1,10 +1,10 @@
-import { ROLES } from '@/shared/api'
+import { REVIEWER_ROLES, ROLES } from '@/shared/api'
 
 import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole, roleLabel } from './permissions'
 
 describe('permissions', () => {
   it('names each role in words, not its stored value (spec 077, US4)', () => {
-    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor'])
+    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor', 'Asset reviewer', 'Game reviewer'])
   })
 
   it('treats unknown roles as contributor', () => {
@@ -19,6 +19,13 @@ describe('permissions', () => {
     expect(canEdit('contributor')).toBe(false)
   })
 
+  it.each(REVIEWER_ROLES)('lets %s edit nothing and shows them no menu item (Git Issue 61)', (role) => {
+    expect(normalizeRole(role)).toBe(role)
+    expect(meets(role, 'editor')).toBe(false)
+    expect(meets(role, 'admin')).toBe(false)
+    expect(navItemsFor(role)).toEqual([])
+  })
+
   it('reserves admin rights for admins', () => {
     expect(isAdmin('admin')).toBe(true)
     expect(isAdmin('user')).toBe(false)
@@ -26,7 +33,7 @@ describe('permissions', () => {
     expect(meets('user', 'editor')).toBe(true)
   })
 
-  it('shows Users only to admins, under the labels a content editor knows (spec 015, R9)', () => {
+  it('shows Users and Audit log only to admins, under the labels a content editor knows (spec 015, R9)', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
     expect(labels('admin')).toEqual([
       'Home',
@@ -41,8 +48,10 @@ describe('permissions', () => {
       'Publish',
       'MCP & developer tools',
       'Users',
+      'Audit log',
     ])
     expect(labels('user')).not.toContain('Users')
+    expect(labels('user')).not.toContain('Audit log')
     expect(labels('contributor')).toHaveLength(11)
   })
 })
@@ -71,11 +80,11 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
       ['Language library', ['Languages', 'Library', 'UI text']],
       ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
       ['Release', ['Manifests', 'Publish']],
-      ['Advanced', ['MCP & developer tools', 'Users']],
+      ['Advanced', ['MCP & developer tools', 'Users', 'Audit log']],
     ])
   })
 
-  it('drops Users for a non-admin, and keeps the group while it still has a link', () => {
+  it('drops the admin links for a non-admin, and keeps the group while it still has a link', () => {
     expect(view('user')[4]).toEqual(['Advanced', ['MCP & developer tools']])
     expect(view('contributor')[4]).toEqual(['Advanced', ['MCP & developer tools']])
   })

@@ -329,3 +329,49 @@ describe('mock library: snapshots (contract §3)', () => {
     expect(await contributor.library.snapshots('en')).toMatchObject({ total: 0 })
   })
 })
+
+// Git Issue 39: every recording that was served stays, numbered.
+describe('mock library: audio versions (Git Issue 39)', () => {
+  const cat = seedIds.word('cat')
+  const brief = async (api: ReturnType<typeof editor>['api'], id: string) => (await api.library.audioVersions(id)).map((v) => [v.version, v.current, v.note])
+
+  it('numbers the uploads, newest first, and keeps them through a removal', async () => {
+    const { api } = editor()
+    expect(await api.library.audioVersions(cat)).toEqual([])
+    await api.words.uploadAudio(cat, file())
+    await api.words.uploadAudio(cat, file(), ' less echo ')
+    expect(await brief(api, cat)).toEqual([[2, true, 'less echo'], [1, false, null]])
+    expect((await api.library.audioVersions(cat))[0]).toMatchObject({ assetType: 'word', soundId: null, uploadedBy: expect.any(String), uploadedAt: '2026-11-06T10:00:00.000Z' })
+    await api.words.removeAudio(cat)
+    expect(await brief(api, cat)).toEqual([[2, false, 'less echo'], [1, false, null]])
+  })
+
+  it("numbers a letter's recordings per sound, and has none for a phoneme or an unknown item", async () => {
+    const { api } = editor()
+    await api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), file())
+    expect(await api.library.audioVersions(seedIds.grapheme('a'))).toMatchObject([{ assetType: 'grapheme', soundId: seedIds.sound('a'), version: 1 }])
+    expect(await api.library.audioVersions(seedIds.phoneme('a'))).toEqual([])
+    expect(await status(api.library.audioVersions('nope'))).toBe(404)
+  })
+
+  it("makes an accepted draft the next version in its sender's name; a recording from before is version 1, by nobody known", async () => {
+    const { api, controls } = editor()
+    const map = controls.db.words.find((w) => w.id === seedIds.word('map'))
+    if (map) map.audio = { dataUrl: 'data:audio/mpeg;base64,b2xk', type: 'audio/mpeg' }
+    const draft = (await api.library.asset(seedIds.word('map'))).mediaDrafts[0]
+    await api.library.acceptMediaDraft(seedIds.mediaDraft)
+    expect(await api.library.audioVersions(seedIds.word('map'))).toMatchObject([
+      { version: 2, current: true, note: draft?.note, uploadedAt: draft?.createdAt, uploadedBy: draft?.createdBy, fileUrl: draft?.fileUrl },
+      { version: 1, current: false, note: null, uploadedAt: null, uploadedBy: null },
+    ])
+  })
+
+  it('hides who uploaded a recording from a contributor', async () => {
+    const mock = createMockApi({ signedInAs: 'contributor' })
+    const word = mock.controls.db.words.find((w) => w.id === cat)
+    const audio = { dataUrl: 'data:audio/mpeg;base64,b2xk', type: 'audio/mpeg' }
+    if (word) word.audio = audio
+    mock.controls.db.audioVersions.push({ id: 'v1', assetId: cat, assetType: 'word', soundId: null, languageCode: 'en', version: 1, file: audio, note: null, uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: 'ed@example.org' })
+    expect(await mock.api.library.audioVersions(cat)).toMatchObject([{ uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: null }])
+  })
+})

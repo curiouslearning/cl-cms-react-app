@@ -32,7 +32,7 @@ export function httpWords(transport: Transport, baseUrl: string): WordsApi {
         },
       }),
     remove: (id) => transport.send('DELETE', path(id)),
-    uploadAudio: (id, file) => transport.request('PUT', `${path(id)}/audio`, word, { form: fileForm(file) }),
+    uploadAudio: (id, file, note) => transport.request('PUT', `${path(id)}/audio`, word, { form: fileForm(file, note) }),
     removeAudio: (id) => transport.send('DELETE', `${path(id)}/audio`),
     audioUrl: (id, version) => versioned(`${baseUrl}${path(id)}/audio`, version),
     usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),

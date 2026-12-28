@@ -1,6 +1,7 @@
 import type { SentencesApi, SyllablesApi } from '../CmsApi'
 import type { Sentence, Syllable } from '../types'
 import { assetKey } from './assetKeys'
+import { keepServed, recordAudio, uploadedNow } from './audioVersions'
 import { newUuid, type MockDb, type SentenceRecord, type SyllableRecord } from './db'
 import { checkGloss, conflict, listLanguage, requireLanguage, requireText, withUpload } from './lexicon'
 import { badRequest, notFound, type MockRuntime } from './runtime'
@@ -106,9 +107,10 @@ export function mockSyllables(rt: MockRuntime): SyllablesApi {
         findSyllable(rt.db, id)
         return usagesOf(rt.db, [{ type: 'syllable', id }])
       }),
-    uploadAudio: (id, file) =>
+    uploadAudio: (id, file, note) =>
       withUpload(rt, file, 'audio', (stored) => {
         const record = findSyllable(rt.db, id)
+        recordAudio(rt.db, { assetId: id, assetType: 'syllable', soundId: null }, record.audio, stored, uploadedNow(rt, note))
         record.audio = stored
         record.updatedAt = rt.nowIso()
         return toSyllable(rt.db, record)
@@ -117,6 +119,7 @@ export function mockSyllables(rt: MockRuntime): SyllablesApi {
       rt.call('editor', () => {
         const record = findSyllable(rt.db, id)
         // Contract §4: 204 also when there is none.
+        keepServed(rt.db, { assetId: id, assetType: 'syllable', soundId: null }, record.audio)
         record.audio = null
         record.updatedAt = rt.nowIso()
       }),
@@ -171,9 +174,10 @@ export function mockSentences(rt: MockRuntime): SentencesApi {
         findSentence(rt.db, id)
         return usagesOf(rt.db, [{ type: 'sentence', id }])
       }),
-    uploadAudio: (id, file) =>
+    uploadAudio: (id, file, note) =>
       withUpload(rt, file, 'audio', (stored) => {
         const record = findSentence(rt.db, id)
+        recordAudio(rt.db, { assetId: id, assetType: 'sentence', soundId: null }, record.audio, stored, uploadedNow(rt, note))
         record.audio = stored
         record.updatedAt = rt.nowIso()
         return toSentence(rt.db, record)
@@ -181,6 +185,7 @@ export function mockSentences(rt: MockRuntime): SentencesApi {
     removeAudio: (id) =>
       rt.call('editor', () => {
         const record = findSentence(rt.db, id)
+        keepServed(rt.db, { assetId: id, assetType: 'sentence', soundId: null }, record.audio)
         record.audio = null
         record.updatedAt = rt.nowIso()
       }),

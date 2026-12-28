@@ -208,6 +208,19 @@ describe('LanguagesPage (US2)', () => {
     await waitFor(() => expect(button).toHaveFocus())
   })
 
+  it('says why a language cannot be deleted when recordings of it are kept (Git Issue 39)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const syllable = await mock.api.syllables.create({ languageCode: 'zu', text: 'ba' })
+    await mock.api.syllables.uploadAudio(syllable.id, new File(['id3'], 'ba.mp3', { type: 'audio/mpeg' }))
+    await mock.api.syllables.remove(syllable.id)
+    renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
+    await screen.findByRole('table')
+    await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('This language has recordings that are kept; it cannot be deleted; retire it instead')).toBeInTheDocument()
+    expect(screen.getByText('zu', { selector: 'code' })).toBeInTheDocument()
+  })
+
   it('keeps the language when the deletion is cancelled', async () => {
     render('user')
     await screen.findByRole('table')

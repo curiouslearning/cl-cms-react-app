@@ -16,7 +16,7 @@ export const sessionUserJson = {
   name: 'Ed Itor',
   picture: null,
   role: 'user',
-  permissions: { canUpload: true, canEdit: true, canManageUsers: false },
+  permissions: { canUpload: true, canEdit: true, canManageUsers: false, canAddReviewers: false },
 }
 
 export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
@@ -137,7 +137,31 @@ export const userJson = {
   createdAt: T,
   status: 'active',
   deactivatedAt: null,
+  reviewLanguages: [],
 }
+
+// Git Issue 61: what an outside reviewer reads.
+export const reviewLanguageJson = { code: 'sw', displayName: 'Swahili' }
+
+export const reviewAssetPageJson = {
+  items: [
+    {
+      type: 'grapheme',
+      id: '8d3e4d62-2222-4222-8222-6b7c8d9e0f12',
+      text: 'ch',
+      imageUrl: 'https://cms.example.org/api/public/graphemes/g1/image',
+      recordings: [
+        { label: '/tʃ/', audioUrl: 'https://cms.example.org/api/public/graphemes/g1/sounds/s1/audio' },
+        { label: '/k/', audioUrl: null },
+      ],
+    },
+  ],
+  total: 101,
+  limit: 50,
+  offset: 100,
+}
+
+export const reviewGameJson = { appKey: 'story-reader:moon-song', title: 'Moon Song', packs: [{ kind: 'engine', version: 3 }, { kind: 'lang', version: 1 }] }
 
 /** A deactivated user, as `GET /api/users?status=all` lists them (Git Issue 117). */
 export const deactivatedUserJson = {
@@ -720,4 +744,55 @@ export const gameManifestSummaryJson = {
   createdBy: gameManifestJson.createdBy,
   updatedAt: gameManifestJson.updatedAt,
   updatedBy: gameManifestJson.updatedBy,
+}
+
+/** `GET /api/audit-log` (Git Issue 171): a change with a token, a rollback, and a failed publish. */
+export const auditEntryListJson = {
+  items: [
+    {
+      id: 'a3',
+      kind: 'change',
+      outcome: 'succeeded',
+      at: T,
+      actor: { userId: 'u1', email: 'editor@curiouslearning.org' },
+      revision: null,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: null,
+      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1' },
+      recordType: 'library',
+    },
+    {
+      id: 'a2',
+      kind: 'rollback',
+      outcome: 'succeeded',
+      at: T,
+      actor: { userId: 'u1', email: 'editor@curiouslearning.org' },
+      revision: 5,
+      rollbackOf: 3,
+      languages: ['es'],
+      manifests: [{ langCode: 'es', manifestId: 'm1', version: 7 }],
+      reason: null,
+      change: null,
+      recordType: 'publish',
+    },
+    {
+      id: 'a1',
+      kind: 'publish',
+      outcome: 'failed',
+      at: T,
+      actor: { userId: 'u1', email: 'editor@curiouslearning.org' },
+      revision: 4,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: { code: 'MISSING_FILES', message: 'Files are missing.' },
+      change: null,
+      recordType: null,
+    },
+  ],
+  total: 3,
+  limit: 50,
+  offset: 0,
 }

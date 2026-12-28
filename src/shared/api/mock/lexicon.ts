@@ -11,6 +11,7 @@ import {
   type StoredFile,
   type WordRecord,
 } from './db'
+import { keepServed, recordAudio, uploadedNow } from './audioVersions'
 import { badRequest, notFound, publicApiUrl, type MockRuntime } from './runtime'
 import { refuseIfReferenced, usagesOf, type Target } from './usages'
 
@@ -394,10 +395,11 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         rt.db.sounds = rt.db.sounds.filter((s) => s.id !== soundId)
         touch(grapheme)
       }),
-    uploadSoundAudio: (id, soundId, file) =>
+    uploadSoundAudio: (id, soundId, file, note) =>
       withUpload(rt, file, 'audio', (stored) => {
         const grapheme = findGrapheme(rt.db, id)
         const record = findSound(rt.db, id, soundId)
+        recordAudio(rt.db, { assetId: id, assetType: 'grapheme', soundId }, record.audio, stored, uploadedNow(rt, note))
         record.audio = stored
         record.updatedAt = rt.nowIso()
         touch(grapheme)
@@ -408,6 +410,7 @@ export function mockGraphemes(rt: MockRuntime): GraphemesApi {
         const grapheme = findGrapheme(rt.db, id)
         const record = findSound(rt.db, id, soundId)
         if (!record.audio) throw notFound('This sound has no audio')
+        keepServed(rt.db, { assetId: id, assetType: 'grapheme', soundId }, record.audio)
         record.audio = null
         record.updatedAt = rt.nowIso()
         touch(grapheme)
@@ -525,9 +528,10 @@ export function mockWords(rt: MockRuntime): WordsApi {
         findWord(rt.db, id)
         return usagesOf(rt.db, [{ type: 'word', id }])
       }),
-    uploadAudio: (id, file) =>
+    uploadAudio: (id, file, note) =>
       withUpload(rt, file, 'audio', (stored) => {
         const record = findWord(rt.db, id)
+        recordAudio(rt.db, { assetId: id, assetType: 'word', soundId: null }, record.audio, stored, uploadedNow(rt, note))
         record.audio = stored
         record.updatedAt = rt.nowIso()
         return toWord(rt, record)
@@ -536,6 +540,7 @@ export function mockWords(rt: MockRuntime): WordsApi {
       rt.call('editor', () => {
         const record = findWord(rt.db, id)
         if (!record.audio) throw notFound('This word has no audio')
+        keepServed(rt.db, { assetId: id, assetType: 'word', soundId: null }, record.audio)
         record.audio = null
         record.updatedAt = rt.nowIso()
       }),

@@ -2,8 +2,10 @@ export type * from './CmsApi'
 export type * from './types'
 export {
   ASSET_TYPES,
+  AUDIT_RECORD_TYPES,
   GAME_MANIFEST_PURPOSES,
   GAME_MANIFEST_STATES,
+  isReviewer,
   LANGUAGE_DIRECTIONS,
   LANGUAGE_SCRIPTS,
   LANGUAGE_STATES_PATH,
@@ -12,6 +14,8 @@ export {
   ORIENTATIONS,
   PICK_FROM,
   REFERENCE_KINDS,
+  REVIEW_ASSET_TYPES,
+  REVIEWER_ROLES,
   ROLES,
   SCHEMA_MISSING,
 } from './types'

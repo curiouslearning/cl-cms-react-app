@@ -3,12 +3,21 @@
  * Field names follow the server's JSON; see specs/001-cms-frontend/data-model.md.
  */
 
-export type Role = 'admin' | 'user' | 'contributor'
+export type StaffRole = 'admin' | 'user' | 'contributor'
+/** Git Issue 61 (R-59): people from outside, who see the review page and nothing else. */
+export type ReviewerRole = 'asset-reviewer' | 'game-reviewer'
+export type Role = StaffRole | ReviewerRole
 export type ItemKind = 'engine' | 'core' | 'lang'
 export type Orientation = 'portrait' | 'landscape' | 'auto'
 export type TokenPermission = 'upload' | 'edit'
 
-export const ROLES: readonly Role[] = ['admin', 'user', 'contributor']
+export const REVIEWER_ROLES: readonly ReviewerRole[] = ['asset-reviewer', 'game-reviewer']
+export const ROLES: readonly Role[] = ['admin', 'user', 'contributor', ...REVIEWER_ROLES]
+
+export function isReviewer(role: Role): role is ReviewerRole {
+  return REVIEWER_ROLES.some((r) => r === role)
+}
+
 export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape', 'auto']
 
 // ── Session ──────────────────────────────────────────────────────────────────
@@ -18,6 +27,8 @@ export interface SessionUser {
   readonly name: string | null
   readonly picture: string | null
   readonly role: Role
+  /** Git Issue 61: the server lets this admin add outside reviewers (its `REVIEWERS_ENABLED`). Absent: it does not. */
+  readonly canAddReviewers?: true
 }
 
 export interface SessionInfo {
@@ -264,16 +275,71 @@ export interface AllowedUser {
   readonly status: UserStatus
   /** When the user was deactivated; null while active. */
   readonly deactivatedAt: string | null
+  /** The codes of the languages a reviewer covers (Git Issue 61); none for staff. */
+  readonly reviewLanguages: readonly string[]
 }
 
 export interface NewAllowedUser {
   readonly email: string
   readonly note: string
   readonly role: Role
+  /** For a reviewer only: the API refuses it for staff. */
+  readonly reviewLanguages?: readonly string[]
 }
 
 export interface AllowedUserPatch {
   readonly role?: Role
+  readonly reviewLanguages?: readonly string[]
+  /** The user's role as the page showed it: the change is refused (409) once it is another (Git Issue 61). */
+  readonly expectedRole?: Role
+  /** The user's review languages as the page showed them: refused (409) once they are others (Git Issue 61). */
+  readonly expectedReviewLanguages?: readonly string[]
+}
+
+// ── Review (Git Issue 61, R-59) ──────────────────────────────────────────────
+
+/** The kinds of asset a reviewer looks at or listens to. */
+export const REVIEW_ASSET_TYPES = ['grapheme', 'word', 'syllable', 'sentence'] as const
+export type ReviewAssetType = (typeof REVIEW_ASSET_TYPES)[number]
+
+export interface ReviewLanguage {
+  readonly code: string
+  readonly displayName: string
+}
+
+/** A recording of the whole asset (`label` null) or of one of a letter's sounds; no address when there is none yet. */
+export interface ReviewRecording {
+  readonly label: string | null
+  readonly audioUrl: string | null
+}
+
+export interface ReviewAsset {
+  readonly type: ReviewAssetType
+  readonly id: string
+  readonly text: string
+  readonly imageUrl: string | null
+  readonly recordings: readonly ReviewRecording[]
+}
+
+export interface ReviewAssetQuery {
+  readonly language: string
+  readonly type: ReviewAssetType
+  readonly limit: number
+  readonly offset: number
+}
+
+export interface ReviewAssetPage {
+  readonly items: readonly ReviewAsset[]
+  readonly total: number
+  readonly limit: number
+  readonly offset: number
+}
+
+/** A game of the language that is live, as it was published: its title and the version of each part. */
+export interface ReviewGame {
+  readonly appKey: string
+  readonly title: string
+  readonly packs: readonly { readonly kind: ItemKind; readonly version: number }[]
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────
@@ -532,6 +598,32 @@ export interface MediaDraft {
   readonly createdBy: string
   readonly reviewedBy: string | null
   readonly reviewedAt: string | null
+  /** Git Issue 39: what the sender wrote about a recording; `null` without one. */
+  readonly note: string | null
+  readonly fileUrl: string
+}
+
+/**
+ * Git Issue 39: one recording an item's audio (a letter: a sound's) ever had. Nothing overwrites or removes one. `fileUrl`
+ * is the signed-in route of its file, made absolute on the API's own origin.
+ */
+export interface AudioVersion {
+  readonly id: string
+  readonly assetId: string
+  readonly assetType: (typeof MEDIA_DRAFT_ASSET_TYPES)[number]
+  /** The letter's sound that has the recording; `null` otherwise. */
+  readonly soundId: string | null
+  /** From 1, per item or sound. */
+  readonly version: number
+  /** The apps are served this one. */
+  readonly current: boolean
+  readonly contentType: string
+  readonly bytes: number | null
+  readonly note: string | null
+  /** `null` for a recording from before versions were kept. */
+  readonly uploadedAt: string | null
+  /** `null` when unknown, and for contributors, to whom the API hides the email. */
+  readonly uploadedBy: string | null
   readonly fileUrl: string
 }
 
@@ -869,7 +961,14 @@ export interface AppContent extends ContentSummary {
   readonly outdatedReferences: readonly OutdatedReference[]
 }
 
-/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision and a dry run. */
+/** The target item for a source item (Git Issue 170), for every reference to it: it overrides the match by key. */
+export interface LanguageVersionChoice {
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly targetId: string
+}
+
+/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision, a dry run and choices. */
 export interface LanguageVersionInput {
   readonly langCode: string
   /** Default: the source's name. The draft goes on the target language's document of that name, else a proposed one. */
@@ -878,6 +977,8 @@ export interface LanguageVersionInput {
   readonly schemaRevision?: number
   /** Store nothing, only answer what would be filled. */
   readonly dryRun?: boolean
+  /** At most 1000; one that names no reference of the document is ignored. */
+  readonly choices?: readonly LanguageVersionChoice[]
 }
 
 /** A reference the target library could not fill (Git Issue 55). */
@@ -2117,4 +2218,59 @@ export interface AvailableGame {
 export interface GameManifest extends GameManifestSummary {
   readonly entries: readonly GameManifestEntry[]
   readonly available: readonly AvailableGame[]
+}
+
+// ── Git Issue 171: the audit log (the API's Git Issues 63 and 118) ──
+
+/** How a change was made: signed in to the CMS, a token on REST, or an AI client's tool. */
+export type AuditVia = 'session' | 'bearer' | 'mcp'
+export type AuditOutcome = 'succeeded' | 'failed' | 'refused'
+
+/** What a `change` entry adds: which operation and which records, never what was sent. */
+export interface AuditChange {
+  readonly via: AuditVia
+  /** `PATCH /api/words/{id}`, or the MCP tool's name. */
+  readonly operation: string
+  /** The address of the request; null for MCP. */
+  readonly path: string | null
+  readonly records: readonly string[]
+  /** The HTTP status; null for MCP. */
+  readonly status: number | null
+  /** The token's id, never its value; null when signed in. */
+  readonly tokenId: string | null
+}
+
+export interface AuditEntry {
+  readonly id: string
+  /** `publish`, `rollback`, `promote`, `demote` or `change`; open, so a newer API's kind still shows. */
+  readonly kind: string
+  readonly outcome: AuditOutcome
+  readonly at: string
+  /** The email is the one they had then. */
+  readonly actor: { readonly userId: string; readonly email: string }
+  readonly revision: number | null
+  readonly rollbackOf: number | null
+  readonly languages: readonly string[]
+  readonly manifests: readonly { readonly langCode: string; readonly manifestId: string; readonly version: number }[]
+  readonly reason: { readonly code: string; readonly message: string } | null
+  /** `change` entries only. */
+  readonly change: AuditChange | null
+  /** The part of the CMS it is about; open like `kind`, null when the API can't tell. */
+  readonly recordType: string | null
+}
+
+/** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
+export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'requirements', 'publish', 'user', 'token'] as const
+export type AuditRecordType = (typeof AUDIT_RECORD_TYPES)[number]
+
+export interface AuditLogQuery {
+  readonly limit: number
+  readonly offset: number
+  /** A person's user id. */
+  readonly actor?: string
+  readonly recordType?: string
+  /** ISO 8601: entries at or after it. */
+  readonly from?: string
+  /** ISO 8601: entries before it. */
+  readonly to?: string
 }

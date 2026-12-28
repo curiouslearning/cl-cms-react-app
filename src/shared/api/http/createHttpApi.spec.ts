@@ -104,6 +104,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['library.snapshots', 'GET /api/library/snapshots', (a) => a.library.snapshots('sw')],
   ['library.acceptMediaDraft', 'POST /api/library/media-drafts/d1/accept', (a) => a.library.acceptMediaDraft('d1')],
   ['library.discardMediaDraft', 'POST /api/library/media-drafts/d1/discard', (a) => a.library.discardMediaDraft('d1')],
+  ['library.audioVersions', 'GET /api/library/assets/x1/audio-versions', (a) => a.library.audioVersions('x1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
   ['apps.create', 'POST /api/apps', (a) => a.apps.create({ name: 'A', url: 'https://a.org/', definition: DEFINITION })],
@@ -222,6 +223,11 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Git Issue 122: promote and move back.
   ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
   ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
+  ['auditLog.list', 'GET /api/audit-log', (a) => a.auditLog.list({ limit: 50, offset: 0 })],
+  // Git Issue 61: what a reviewer reads.
+  ['review.languages', 'GET /api/review/languages', (a) => a.review.languages()],
+  ['review.assets', 'GET /api/review/assets', (a) => a.review.assets({ language: 'sw', type: 'word', limit: 50, offset: 0 })],
+  ['review.games', 'GET /api/review/games', (a) => a.review.games('sw')],
 ]
 
 /** Members that send no request of their own. */
@@ -244,12 +250,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 169 CmsApi members: 161 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 174 CmsApi members: 166 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(169)
+    expect(names).toHaveLength(174)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(161)
+    expect(REQUESTS).toHaveLength(166)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
