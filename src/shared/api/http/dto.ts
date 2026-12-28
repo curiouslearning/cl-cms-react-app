@@ -38,6 +38,7 @@ import {
   type TransitionConfig,
   type Sentence,
   type SessionInfo,
+  type SessionUser,
   type Sound,
   type Syllable,
   type TokenPermission,
@@ -80,7 +81,11 @@ function map<A, B>(decoder: Decoder<A>, f: (a: A) => B): Decoder<B> {
 /** Which sign-in the server uses (spec 010): the role picker, or Google through Firebase. */
 export type Provider = 'mock' | 'firebase'
 
-const sessionUser = object({ email: string, name: optionalString, picture: optionalString, role })
+/** Only `canAddReviewers` is read (Git Issue 61); a server from before it sends none, which means no. */
+const sessionUser: Decoder<SessionUser> = map(
+  object({ email: string, name: optionalString, picture: optionalString, role, permissions: withDefault(object({ canAddReviewers: withDefault(boolean, false) }), { canAddReviewers: false }) }),
+  ({ permissions, ...user }) => (permissions.canAddReviewers ? { ...user, canAddReviewers: true } : user),
+)
 
 const session = object({
   authenticated: boolean,

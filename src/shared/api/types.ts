@@ -27,6 +27,8 @@ export interface SessionUser {
   readonly name: string | null
   readonly picture: string | null
   readonly role: Role
+  /** Git Issue 61: the server lets this admin add outside reviewers (its `REVIEWERS_ENABLED`). Absent: it does not. */
+  readonly canAddReviewers?: true
 }
 
 export interface SessionInfo {

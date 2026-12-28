@@ -97,3 +97,32 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect(stored(controls)).toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
   })
 })
+
+describe('UsersPage where the server has reviewers switched off (Git Issue 61, REVIEWERS_ENABLED)', () => {
+  const switchedOff = (then: (controls: MockControls) => void) => (controls: MockControls) => {
+    controls.db.reviewersEnabled = false
+    controls.signInAs('admin')
+    then(controls)
+  }
+  const options = (select: HTMLElement) => within(select).getAllByRole('option').map((o) => o.textContent)
+
+  it('offers no reviewer level, and shows a reviewer who has one', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin', beforeRender: switchedOff(withReviewer('asset-reviewer', ['sw'])) })
+    const add = await region('Add user')
+    expect(options(add.getByLabelText('Permission level')).join()).not.toMatch(/reviewer/i)
+    const role = (await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })
+    expect(role).toHaveValue('asset-reviewer')
+    expect(options(role)).toEqual(['Admin', 'User', 'Contributor', 'Asset reviewer'])
+  })
+
+  it('shows why the server refused when it was switched off after the page loaded', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin' })
+    const add = await region('Add user')
+    await userEvent.type(add.getByLabelText('Email'), EMAIL)
+    await userEvent.selectOptions(add.getByLabelText('Permission level'), 'asset-reviewer')
+    controls.db.reviewersEnabled = false
+    await userEvent.click(add.getByRole('button', { name: 'Add user' }))
+    expect(await screen.findByText('Reviewer accounts are not switched on in this environment')).toBeInTheDocument()
+    expect(add.getByLabelText('Email')).toHaveValue(EMAIL)
+  })
+})

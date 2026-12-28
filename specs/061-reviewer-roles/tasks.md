@@ -30,7 +30,7 @@ tests and its `[X]` here.
 
 - [X] T009 M1 Saving a reviewer's languages leaves out a language deleted since the page loaded. Test:
   `UsersPage.reviewers.spec.tsx`.
-- [ ] T010 S-H1 The reviewer levels show only where the server lets the admin add reviewers (`/api/me`
+- [X] T010 S-H1 The reviewer levels show only where the server lets the admin add reviewers (`/api/me`
   `permissions.canAddReviewers`); its refusal is shown. Tests: `dto.spec.ts`, `sessionInfo.spec.ts`, `curation.spec.ts`,
   `UsersPage.reviewers.spec.tsx`.
 - [ ] T011 Low 1 A page past the end goes back to the last one. Test: `ReviewPage.spec.tsx`.

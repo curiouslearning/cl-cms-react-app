@@ -446,6 +446,7 @@ export function seedWithoutFtmDrafts(): MockDb {
 export function defaultSeed(): MockDb {
   const seed: MockDb = {
     session: { configured: true, provider: 'mock', user: null },
+    reviewersEnabled: true,
     languages: [
       { code: 'en', displayName: 'English', displayNameNative: 'English', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },
       { code: 'haitian-creole', displayName: 'Haitian Creole', displayNameNative: 'Kreyòl Ayisyen', description: '', status: 'active', script: 'Latin', direction: 'ltr', createdAt: at(1) },

@@ -22,6 +22,12 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.sessionAnswer, { authenticated: false, provider: 'mock', user: fx.sessionUserJson }).info.user).toBeNull()
   })
 
+  it('reads whether the admin may add reviewers, and takes a missing answer as no (Git Issue 61)', () => {
+    const user = (permissions?: unknown) => decode(dto.sessionAnswer, { ...fx.signedInJson, user: { ...fx.sessionUserJson, permissions } }).info.user
+    expect(user({ canUpload: true, canEdit: true, canManageUsers: true, canAddReviewers: true })).toHaveProperty('canAddReviewers', true)
+    for (const none of [undefined, {}, { canAddReviewers: false }]) expect(user(none)).not.toHaveProperty('canAddReviewers')
+  })
+
   it('reads the Firebase settings of a common project, with its tenant (spec 010)', () => {
     const answer = decode(dto.sessionAnswer, { ...fx.firebaseSignedInJson, firebase: { ...fx.firebaseConfigJson, tenantId: 'cms-x1' } })
     expect(answer.firebase).toEqual({ ...fx.firebaseConfigJson, tenantId: 'cms-x1' })
@@ -55,6 +61,7 @@ describe('contract DTO decoders', () => {
   })
 
   it.each<[string, Decoder<unknown>, unknown, string]>([
+    ['a session user whose permission to add reviewers is not a yes or no', dto.sessionAnswer, { ...fx.signedInJson, user: { email: 'a@b.org', name: null, picture: null, role: 'admin', permissions: { canAddReviewers: 'yes' } } }, '$.user.permissions.canAddReviewers'],
     ['a session user without a role', dto.sessionAnswer, { ...fx.signedInJson, user: { email: 'a@b.org', name: null, picture: null } }, '$.user.role'],
     ['a role that is not a string', dto.allowedUser, { ...fx.userJson, role: 3 }, '$.role'],
     ['an engine without an orientation', dto.engine, { ...fx.engineJson, orientation: undefined }, '$.orientation'],

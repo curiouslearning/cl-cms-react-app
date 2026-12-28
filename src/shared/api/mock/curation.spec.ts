@@ -73,6 +73,21 @@ describe('mock API: users', () => {
     expect(await api.users.update(email, { role: 'user' })).toMatchObject({ reviewLanguages: [] })
   })
 
+  it('gives nobody a reviewer role while the server has reviewers switched off, and still takes one out (Git Issue 61)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const email = 'juma@partner.org'
+    const refused = { status: 400, message: 'Reviewer accounts are not switched on in this environment' }
+    await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    controls.db.reviewersEnabled = false
+    await expect(api.users.add({ email: 'new@partner.org', note: '', role: 'asset-reviewer' })).rejects.toMatchObject(refused)
+    await expect(api.users.update('reviewer@partner.org', { role: 'game-reviewer' })).rejects.toMatchObject(refused)
+    await expect(api.users.update(email, { reviewLanguages: ['en'] })).rejects.toMatchObject(refused)
+    expect(await api.users.update(email, { reviewLanguages: [] })).toMatchObject({ role: 'asset-reviewer', reviewLanguages: [] })
+    expect(await api.users.update(email, { role: 'user' })).toMatchObject({ role: 'user' })
+    controls.signInAs('admin')
+    expect(controls.db.session.user).not.toHaveProperty('canAddReviewers')
+  })
+
   it('lists active and deactivated users together by email, each with its status (Git Issue 117)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const users = await api.users.list()

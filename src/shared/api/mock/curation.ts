@@ -53,6 +53,11 @@ export function mockTokens(rt: MockRuntime): TokensApi {
   }
 }
 
+/** As the API refuses it (Git Issue 61): nobody gets a reviewer role, or a reviewer languages, while the setting is off. */
+function requireReviewersEnabled(rt: MockRuntime): void {
+  if (!rt.db.reviewersEnabled) throw badRequest('Reviewer accounts are not switched on in this environment')
+}
+
 /** What is stored for a role, as the API decides it (Git Issue 61): staff have no review languages. */
 function reviewLanguagesFor(rt: MockRuntime, role: Role, given: readonly string[]): readonly string[] {
   if (!isReviewer(role)) {
@@ -71,6 +76,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
       rt.call('admin', () => {
         const email = input.email.trim().toLowerCase()
         if (!email) throw badRequest('Missing email')
+        if (isReviewer(input.role)) requireReviewersEnabled(rt)
         if (rt.db.users.some((u) => u.email === email)) throw new ApiError(`${email} is already on the allowlist`, 409)
         // Adding a deactivated user's email brings back the same row and id (API spec 037-user-ids).
         const removed = rt.db.removedUsers.find((u) => u.email === email)
@@ -96,6 +102,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         // As the API: admins cannot demote themselves, which could lock the last admin out of user management.
         if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
         const role = patch.role ?? current.role
+        if (patch.role === undefined ? isReviewer(role) && (patch.reviewLanguages ?? []).length > 0 : isReviewer(role)) requireReviewersEnabled(rt)
         // A reviewer whose change names no languages keeps theirs; a change to staff clears them.
         const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (isReviewer(role) ? current.reviewLanguages : []))
         const next = { ...current, role, reviewLanguages }

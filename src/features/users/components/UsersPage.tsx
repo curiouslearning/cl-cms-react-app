@@ -32,7 +32,10 @@ const ROLE_OPTIONS: readonly { role: Role; label: string }[] = [
 
 const roleOf = (value: string): Role => ROLES.find((r) => r === value) ?? 'user'
 
-function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
+/** The levels an admin may give: the reviewers' only where the server lets them in, and always the one `held` now. */
+const offered = (role: Role, canAddReviewers: boolean, held?: Role): boolean => canAddReviewers || !isReviewer(role) || role === held
+
+function AddUserCard({ canAddReviewers, onAdded }: { readonly canAddReviewers: boolean; readonly onAdded: () => void }) {
   const api = useApi()
   const toast = useToast()
   const id = useId()
@@ -85,7 +88,7 @@ function AddUserCard({ onAdded }: { readonly onAdded: () => void }) {
           <Field>
             <Label htmlFor={`${id}-role`}>Permission level</Label>
             <NativeSelect id={`${id}-role`} value={role} onChange={(e) => setRole(roleOf(e.target.value))}>
-              {ROLE_OPTIONS.map((o) => (
+              {ROLE_OPTIONS.filter((o) => offered(o.role, canAddReviewers)).map((o) => (
                 <option key={o.role} value={o.role}>
                   {o.label}
                 </option>
@@ -112,7 +115,7 @@ export function UsersPage() {
   const confirm = useConfirm()
   const toast = useToast()
   // The API refuses an admin's change of their own role and their own deactivation: their row offers neither.
-  const me = useCurrentUser().email
+  const { email: me, canAddReviewers = false } = useCurrentUser()
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
   // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
@@ -227,7 +230,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader title="Users" />
-      <AddUserCard onAdded={result.reload} />
+      <AddUserCard canAddReviewers={canAddReviewers} onAdded={result.reload} />
       <Card aria-label="All users">
         <CardTitle>All users</CardTitle>
         {result.status === 'ready' ? (
@@ -273,7 +276,7 @@ export function UsersPage() {
                         value={u.role}
                         onChange={(e) => void changeRole(u, roleOf(e.target.value))}
                       >
-                        {ROLES.map((r) => (
+                        {ROLES.filter((r) => offered(r, canAddReviewers, u.role)).map((r) => (
                           <option key={r} value={r}>
                             {roleLabel(r)}
                           </option>
