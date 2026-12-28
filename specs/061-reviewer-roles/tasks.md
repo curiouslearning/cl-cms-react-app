@@ -25,3 +25,26 @@ tests and its `[X]` here.
 - [X] T006 `docs/specs/PRD.md`: R-59; its fragment.
 - [X] T007 `docs/specs/DEVSPEC.md`: the reviewer's routes and API reads; its fragment.
 - [X] T008 `docs/specs/TESTSPEC.md` and its fragment, `test-plan.md`, `CHANGELOG.md`.
+
+## Phase 3: Findings of the code and security reviews (28 Dec 2026)
+
+- [X] T009 M1 Saving a reviewer's languages leaves out a language deleted since the page loaded. Test:
+  `UsersPage.reviewers.spec.tsx`.
+- [ ] T010 S-H1 The reviewer levels show only where the server lets the admin add reviewers (`/api/me`
+  `permissions.canAddReviewers`); its refusal is shown. Tests: `dto.spec.ts`, `sessionInfo.spec.ts`, `curation.spec.ts`,
+  `UsersPage.reviewers.spec.tsx`.
+- [ ] T011 Low 1 A page past the end goes back to the last one. Test: `ReviewPage.spec.tsx`.
+- [ ] T012 Low 2 An asset's text and a game's name are their row's header. Test: `ReviewPage.spec.tsx`.
+- [ ] T013 Low 3 Players of one letter with the same label are numbered. Test: `ReviewPage.spec.tsx`.
+- [ ] T014 Low 4 The page's range is announced politely. Test: `ReviewPage.spec.tsx`.
+- [ ] T015 Low 5 `CmsApi.ts` keeps its import order; only the review types are added.
+- [ ] T016 Low 6 The mock orders review assets by the API's collation and changes roles as the API does. Tests: mock
+  `review.spec.ts`, `curation.spec.ts`.
+- [ ] T017 Low 8, S-L7 Making staff a reviewer, or a reviewer staff, asks first. Test: `UsersPage.reviewers.spec.tsx`.
+- [ ] T018 M3 A game reviewer's list says published games, and the mock follows. Tests: mock `review.spec.ts`,
+  `ReviewPage.spec.tsx`.
+- [ ] T019 The contract snapshot, from the API branch after its review fixes. Test: `contractFixtures.spec.ts`.
+- [ ] T020 UISPEC: S29 and S39.
+- [ ] T021 PRD: R-59.
+- [ ] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.
+- [ ] T023 TESTSPEC, `test-plan.md`, `spec.md` and `CHANGELOG.md`.

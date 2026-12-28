@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { errorMessage, type AllowedUser } from '@/shared/api'
+import { errorMessage, useApi, type AllowedUser } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { ErrorText } from '@/shared/ui/layout'
@@ -16,6 +16,7 @@ interface ReviewLanguagesDialogProps {
 
 /** Changes the languages a reviewer covers (Git Issue 61). */
 export function ReviewLanguagesDialog({ user, onSave, onClose }: ReviewLanguagesDialogProps) {
+  const api = useApi()
   const [codes, setCodes] = useState(user.reviewLanguages)
   const [error, setError] = useState<string | null>(null)
   // One save at a time: a second press while one is in flight sends nothing.
@@ -28,7 +29,9 @@ export function ReviewLanguagesDialog({ user, onSave, onClose }: ReviewLanguages
     setBusy(true)
     setError(null)
     try {
-      await onSave(codes)
+      // A language deleted since the page loaded has no checkbox to untick, and the API would refuse the whole list.
+      const known = new Set((await api.languages.list()).map((l) => l.code))
+      await onSave(codes.filter((code) => known.has(code)))
       onClose()
     } catch (e) {
       setError(errorMessage(e))

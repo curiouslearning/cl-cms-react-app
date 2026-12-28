@@ -61,6 +61,16 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect((await row()).getByText('Languages: sw, en')).toBeInTheDocument()
   })
 
+  it('leaves out a language deleted since the page loaded, so the others can still be saved', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw', 'gone']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(await dialog.findByRole('checkbox', { name: 'English (en)' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(stored(controls)?.reviewLanguages).toEqual(['sw', 'en'])
+  })
+
   it('keeps the dialog open with the reason when the change fails', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw']) })
     await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
