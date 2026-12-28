@@ -516,8 +516,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover: they
-stay MCP only (decided 2026-12-28, #78).
+changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover; until
+then they are read through MCP or the REST API (decided 2026-12-28, #78).
 
 **Dialogs.** S11 and S12 below.
 
