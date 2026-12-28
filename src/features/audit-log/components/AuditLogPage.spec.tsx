@@ -312,6 +312,17 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     expect(router.state.location.search).toBe('')
   })
 
+  it('adds one step to the history when an entry is picked twice', async () => {
+    const { router } = open()
+    await rows()
+    const button = screen.getByRole('button', { name: /library_upsert_assets/ })
+    await userEvent.click(button)
+    await userEvent.click(button)
+    expect(router.state.location.search).toBe('?entry=audit-4')
+    await act(() => router.navigate(-1))
+    expect(router.state.location.search).toBe('')
+  })
+
   it('leaves focus alone when Back opens a closed entry again', async () => {
     const { router } = open()
     await rows()

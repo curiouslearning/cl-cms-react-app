@@ -102,7 +102,8 @@ export function AuditLogPage() {
                     selectedId={view.entry}
                     onSelect={(id, byKeyboard) => {
                       setOpened({ id, focus: byKeyboard, scroll: stacked })
-                      show({ ...view, entry: id })
+                      // Picked again, it is the same address: no second step for Back.
+                      show({ ...view, entry: id }, id === view.entry)
                     }}
                   />
                 ) : (
