@@ -18,8 +18,8 @@ export interface MediaFileProps {
   readonly url: string | null
   /** Shows Upload/Replace and Remove; without it the file can only be viewed or played. */
   readonly editable: boolean
-  /** Offers editors a note to go with the next upload (Git Issue 39: a letter's sounds). */
-  readonly noted?: boolean
+  /** A recording that is kept once uploaded (Git Issue 39: a letter's sounds): editors can add a note to the next one, and the removal says it is kept. */
+  readonly kept?: boolean
   readonly onUpload: (file: File, note?: string) => Promise<void>
   readonly onRemove: () => Promise<void>
 }
@@ -31,7 +31,7 @@ type Busy = 'uploading' | 'removing' | null
  * button that opens a file picker) and Remove (after a confirmation). A refused file, or a failed upload or removal,
  * is explained next to the controls; the current file stays.
  */
-export function MediaFile({ kind, label, url, editable, noted = false, onUpload, onRemove }: MediaFileProps) {
+export function MediaFile({ kind, label, url, editable, kept = false, onUpload, onRemove }: MediaFileProps) {
   const confirm = useConfirm()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
@@ -70,7 +70,7 @@ export function MediaFile({ kind, label, url, editable, noted = false, onUpload,
 
   const remove = async () => {
     if (busy) return
-    const ok = await confirm({ title: `Remove the ${label}?`, confirmLabel: 'Remove', destructive: true })
+    const ok = await confirm({ title: `Remove the ${label}?`, ...(kept ? { description: 'The apps stop getting it. The recording is kept.' } : {}), confirmLabel: 'Remove', destructive: true })
     if (!ok) return
     setProblem(null)
     setBusy('removing')
@@ -143,7 +143,7 @@ export function MediaFile({ kind, label, url, editable, noted = false, onUpload,
           </Muted>
         ) : null}
       </Row>
-      {editable && noted ? <NoteField label={`Note about the ${label} (optional)`} value={note} onChange={setNote} /> : null}
+      {editable && kept ? <NoteField label={`Note about the ${label} (optional)`} value={note} onChange={setNote} /> : null}
       {problem ? <ErrorText id={errorId}>{problem}</ErrorText> : null}
     </Box>
   )

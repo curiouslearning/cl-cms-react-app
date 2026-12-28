@@ -117,6 +117,16 @@ describe('MediaFile (spec 007)', () => {
     await waitFor(() => expect(props.onRemove).toHaveBeenCalledTimes(1))
   })
 
+  it('says a kept recording stays when it is removed (Git Issue 39); an image has no such line', async () => {
+    const { unmount } = setup({ url: '/a.mp3', kept: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Remove audio of c (/k/)' }))
+    expect(within(await screen.findByRole('alertdialog')).getByText(/The recording is kept/)).toBeInTheDocument()
+    unmount()
+    setup({ kind: 'image', label: 'image of "c"', url: 'data:image/png;base64,AA==' })
+    await userEvent.click(screen.getByRole('button', { name: 'Remove image of "c"' }))
+    expect(within(await screen.findByRole('alertdialog')).queryByText(/is kept/)).not.toBeInTheDocument()
+  })
+
   it('moves focus to the Upload button after a removal (T024)', async () => {
     function Removable() {
       const [url, setUrl] = useState<string | null>('/a.mp3')

@@ -123,7 +123,7 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
           <ContentText lang={asset.languageCode}>{asset.text}</ContentText>
           {'"?'}
         </>
-      ), confirmLabel: 'Remove', destructive: true })
+      ), description: 'The apps stop getting it. The recording is kept.', confirmLabel: 'Remove', destructive: true })
     if (!ok) return
     setProblem(null)
     setBusy('removing')

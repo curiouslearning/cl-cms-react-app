@@ -70,6 +70,8 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     const { mock, onChanged } = await open({ withAudio: true })
     await userEvent.click(await (await audioSection()).findByRole('button', { name: 'Remove audio' }))
     const confirm = within(await screen.findByRole('alertdialog', { name: quotedName('Remove the audio of "cat"?') }))
+    // Git Issue 39: nothing deletes a recording.
+    expect(confirm.getByText(/The recording is kept/)).toBeInTheDocument()
     await userEvent.click(confirm.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Audio removed')).toBeInTheDocument()
     expect(mock.controls.db.words.find((w) => w.id === seedIds.word('cat'))?.audio).toBeNull()
