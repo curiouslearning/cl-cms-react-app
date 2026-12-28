@@ -88,8 +88,8 @@ export function Pairings({ matched }: { readonly matched: readonly MatchedRefere
   )
 }
 
-/** A check's answer with the request it answers (Git Issue 170): "Create draft" sends that request, whatever the fields say. */
-type Checked = { readonly input: LanguageVersionInput; readonly result: LanguageVersionResult }
+/** A check's answer, or a create's that stored nothing, with the request it answers (Git Issue 170): "Create draft" sends that request, whatever the fields say. */
+type Checked = { readonly kind: 'checking' | 'creating'; readonly input: LanguageVersionInput; readonly result: LanguageVersionResult }
 
 type Refusal = { readonly message: string; readonly issues: readonly ValidationIssue[] }
 
@@ -165,7 +165,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
       if (number !== asked.current) return
       if (kind === 'creating' && answer.content) onCreated(answer.content, answer.matched, shown.current)
       else {
-        setChecked({ input, result: answer })
+        setChecked({ kind, input, result: answer })
         // A check says anew what needs a choice; a create that stored nothing leaves out what was already chosen.
         if (kind === 'checking') setChoices((made) => keptChoices(made, answer.needsChoice))
       }
@@ -286,6 +286,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
             <Typography component="h3" variant="subtitle1" ref={resultHeading} tabIndex={-1} sx={{ fontWeight: 600 }}>
               Result for {language}
             </Typography>
+            {checked.kind === 'creating' ? <Typography variant="body2">The draft was not created: the library changed since the check.</Typography> : null}
             <Typography variant="body2">{summaryLine(result, language)}</Typography>
             <Pairings matched={result.matched} />
             {choicesNeeded.items > 0 ? (

@@ -902,7 +902,9 @@ document of that name, or a proposed document) with the focus on its title (as a
 the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
-stored, so the draft opened later shows no such card. A change of language or name clears the result, and a check still running for the earlier ones is
+stored, so the draft opened later shows no such card. When the library changed since
+the check and the create stored nothing, the new result starts with "The draft was not created: the library changed since
+the check." (Git Issue #170). A change of language or name clears the result, and a check still running for the earlier ones is
 dropped: its answer never shows, and "Check the library" works at once. The choices stay for a new check of the same
 language, those still offered, and go with a change of language.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,

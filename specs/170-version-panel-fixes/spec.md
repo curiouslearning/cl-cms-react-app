@@ -72,7 +72,7 @@ for 3.0.0" against Hindi: "c" and its sound need a choice.
 - More than 50 distinct items need a choice: every one has its picker (the cap of 50 listed rows stays for what is
   missing and for the pairings, which nobody has to act on row by row).
 - The library changed between the check and the create: the API stores nothing and answers what is now missing or
-  needs a choice (that result shows, the choices already sent stay with it), or refuses (its message shows; the
+  needs a choice (that result shows, saying that the draft was not created; the choices already sent stay with it), or refuses (its message shows; the
   choices are kept for the next check).
 - The editor leaves the page, or the version shown changes, while the draft is being created: the toast still says it
   was created, and nothing opens (review M1).

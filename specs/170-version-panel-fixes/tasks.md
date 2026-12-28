@@ -48,3 +48,5 @@ The independent review approved with nits: one medium (M1), five low (L1 to L5).
 - [X] T012 Fix T004 (review L1): two candidates, or two source items of one kind, that read alike could not be told apart
   in the selects. A repeated name gets its position, "c /k/ (1 of 2)". Tests: `languageVersion.spec.ts`, and the names in
   `LanguageVersionPanel.spec.tsx`.
+- [X] T013 Fix T004 (review L2): a create that stored nothing showed a new result with no word of why. The result now
+  says "The draft was not created: the library changed since the check." Test: `LanguageVersionPanel.spec.tsx`.
