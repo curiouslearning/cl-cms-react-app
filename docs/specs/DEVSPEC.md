@@ -983,7 +983,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   the checked request, kept with its result, without `dryRun` and with the `choices`
   and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the
   navigation state, where the page shows them as "Pairings in this draft" for that draft only (they are not stored) and
-  moves the focus to the content's title (`focusTitle`, as after a draft's review). Requests are numbered and a change
+  moves the focus to the content's title (`focusTitle`, as after a draft's review); once the
+  panel is no longer shown (`onCreated`'s third argument), the page only shows the toast. Requests are numbered and a change
   of language or name takes a number too, so a check's answer (a refusal included) that is no longer the last is
   dropped and the new language can be checked at once; while a draft is created the fields and pickers are disabled,
   as its answer must be shown. A check never carries the choices; its answer prunes them to those still offered

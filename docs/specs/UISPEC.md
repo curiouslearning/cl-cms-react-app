@@ -898,7 +898,8 @@ replaces the draft waiting for review, <author>." (the author as in a draft's li
 every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields and selects disabled
 meanwhile), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
-document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard); when the editor has left
+the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
 stored, so the draft opened later shows no such card. A change of language or name clears the result, and a check still running for the earlier ones is

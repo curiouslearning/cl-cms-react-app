@@ -74,6 +74,8 @@ for 3.0.0" against Hindi: "c" and its sound need a choice.
 - The library changed between the check and the create: the API stores nothing and answers what is now missing or
   needs a choice (that result shows, the choices already sent stay with it), or refuses (its message shows; the
   choices are kept for the next check).
+- The editor leaves the page, or the version shown changes, while the draft is being created: the toast still says it
+  was created, and nothing opens (review M1).
 - More than 1000 choices: the API refuses; its message shows.
 
 ## Requirements

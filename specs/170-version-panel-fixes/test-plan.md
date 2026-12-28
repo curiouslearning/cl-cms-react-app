@@ -13,8 +13,8 @@
 
 Jest with React Testing Library, user-event and `jest-axe`, on the in-memory mock, each rule once at its lowest layer:
 `versions/LanguageVersionPanel.spec.tsx` (what the section shows and sends), `model/languageVersion.spec.ts` (rows and
-kept choices), `http/apps.spec.ts` (the request), mock `languageVersion.spec.ts` (the API's rules for a choice). The page
-does not change: `ContentFormPage.spec.tsx`'s language version cases stand as they were.
+kept choices), `http/apps.spec.ts` (the request), mock `languageVersion.spec.ts` (the API's rules for a choice). The page's
+own part, opening the created draft or not, is in `ContentFormPage.spec.tsx`.
 
 ## 3. Traceability Matrix
 
@@ -32,6 +32,7 @@ does not change: `ContentFormPage.spec.tsx`'s language version cases stand as th
 | US2.4 | `languageVersion.spec.ts` → "keeps the choices whose item still needs one and whose chosen item is still offered"; Panel → "keeps the choices for a new check of the same language, and forgets them with the language" |
 | US2.5 | Panel → the same case |
 | FR-007 | Panel → axe in the picker case |
+| Edge: the editor left the page (M1) | `ContentFormPage.spec.tsx` → "says the draft was created, and opens nothing, once the editor has left the page" |
 
 ## 4. Edge Cases & Negative Tests
 

@@ -37,3 +37,11 @@ description: "Tasks for Git Issue 170: language version panel fixes"
 - [X] T008 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `170-testspec.md`.
 - [X] T009 `CHANGELOG.md` under Unreleased.
 - [X] T010 `test-plan.md`.
+
+## Phase 4: Review findings
+
+The independent review approved with nits: one medium (M1), five low (L1 to L5). Each is its own task and commit.
+
+- [X] T011 Fix T001 (review M1; older than this branch): a create that answered after the editor had left the page
+  opened the draft and pulled them back. The panel knows whether it is still shown; once it is not, the page says the
+  draft was stored and does not navigate. Test: `ContentFormPage.spec.tsx`.

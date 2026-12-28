@@ -1,1 +1,2 @@
 - George Dzavashvili — The language version panel’s fixes (Git Issue #170, R-57): 9 blocks added and 1 removed (`versions/LanguageVersionPanel` 16, its "no Create draft" block for a needed choice replaced by the pickers’; `model/languageVersion` 7; mock `languageVersion` 9), and section 25 has 42 files and 396 blocks.
+- George Dzavashvili — The review of Git Issue #170: `ContentFormPage` 47, a draft created after the editor left the page; section 25 has 397 blocks.

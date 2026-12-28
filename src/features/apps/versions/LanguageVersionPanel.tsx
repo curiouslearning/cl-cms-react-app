@@ -22,8 +22,11 @@ interface LanguageVersionPanelProps {
   readonly content: AppContent
   /** The languages an editor may pick (retired ones left out). */
   readonly languages: readonly Language[]
-  /** The stored draft's document (a proposed document, or the target document showing its draft), and its pairings. */
-  readonly onCreated: (content: AppContent, matched: readonly MatchedReference[]) => void
+  /**
+   * The stored draft's document (a proposed document, or the target document showing its draft), its pairings, and
+   * whether the panel is still shown: once the editor has left it, the draft must not be opened (Git Issue 170).
+   */
+  readonly onCreated: (content: AppContent, matched: readonly MatchedReference[], shown: boolean) => void
 }
 
 /**
@@ -123,12 +126,20 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const inFlight = useRef(false)
   // Git Issue 170: the last request's number; a change of language or name takes one too, so an earlier answer is late.
   const asked = useRef(0)
+  const shown = useRef(false)
   const resultHeading = useRef<HTMLHeadingElement>(null)
   const revision = content.version?.schemaRevision
   const result = checked?.result ?? null
   const targets = languages.filter((l) => l.code !== content.langCode)
   const languageName = (code: string) => languages.find((l) => l.code === code)?.displayName ?? code
   const sourceLanguage = languages.find((l) => l.code === content.langCode)?.displayName
+
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (checked) resultHeading.current?.focus()
@@ -153,7 +164,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
     try {
       const answer = await api.appContents.createLanguageVersion(appId, content.id, kind === 'checking' ? { ...input, dryRun: true } : input)
       if (number !== asked.current) return
-      if (kind === 'creating' && answer.content) onCreated(answer.content, answer.matched)
+      if (kind === 'creating' && answer.content) onCreated(answer.content, answer.matched, shown.current)
       else {
         setChecked({ input, result: answer })
         // A check says anew what needs a choice; a create that stored nothing leaves out what was already chosen.
