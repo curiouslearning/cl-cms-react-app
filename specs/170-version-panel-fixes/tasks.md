@@ -56,3 +56,5 @@ The independent review approved with nits: one medium (M1), five low (L1 to L5).
 - [X] T015 Fix the spec folder (review L4): plan.md named a function, `leftToChoose`, that was never built.
 - [X] T016 Fix T004 (review L5): during a second check of the same language the pickers stayed open, and its answer took
   the focus off a select mid-choice. They are disabled while any request runs. Test: `LanguageVersionPanel.spec.tsx`.
+- [X] T017 Fix T008 (found while closing the review): TESTSPEC section 25's total was 17 short before this branch, and the
+  branch had added to the wrong number. Its rows were right; the total is now their sum, 417.

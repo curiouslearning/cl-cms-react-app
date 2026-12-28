@@ -652,7 +652,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | Content versions | `versions/ContentVersionHistory` 8, `versions/ContentVersionStatus` 6, `versions/ContentVersionSwitcher` 6, `versions/DraftReview` 9, `versions/LanguageVersionPanel` 18 | Version for another schema version, flags, re-resolve (R-24); drafts named in the history without "Create version from this", the draft note and the "Draft, not live" region with Accept, Discard behind a confirmation, the refusals (a proposed document whose name was taken said plainly), "Reload" on its own callback, wrapping and axe (the confirmation over the whole page) (R-56); another language's version: the languages offered, the check with the focus on its result, the missing items by type, Create draft only when ready, the result cleared on a change, no language, a 422, axe (Git Issue #55, R-57); a late answer or refusal dropped after a change of language or name, the fields disabled while creating and the selects during any request, a select per item that needs a choice with the choices sent, kept for a new check and forgotten with the language, no Create draft while something is missing, a create that stored nothing and one refused (Git Issue #170) |
 | Models | `appRules` 4, `engineLink` 4, `cmsRefs` 5, `cmsSources` 13, `contentFlags` 3, `contentRules` 3, `drafts` 5, `languageVersion` 8, `documentIssues` 6, `documentText` 2, `definition/nodes` 3, `definition/rows` 3, `definition/tree` 7 | Rules behind the above |
 
-42 files, 400 blocks.
+42 files, 417 blocks.
 
 ## 26. Feature `requirements` (R-26, R-27, R-28) [auto, partial]
 
