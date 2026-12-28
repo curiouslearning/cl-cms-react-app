@@ -734,7 +734,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
   `aria-disabled` with a hidden reason when the content has no version for the active schema ("It has no version for
   the active schema version, so the app gets nothing to load.") or was never resolved ("Its references were never
-  resolved, so the app gets nothing to load. Re-resolve it first."). This is how an author tries a content document in its game (R-62).
+  resolved, so the app gets nothing to load. Re-resolve it first."). This is how anyone signed in (contributors included) tries a gameplay document in its game (R-62).
 
 **Acceptance criteria**
 
