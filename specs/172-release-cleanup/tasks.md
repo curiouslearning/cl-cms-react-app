@@ -20,7 +20,7 @@ description: "Tasks for Git Issue 172 (web): cleanup after the 23 Dec release"
 
 - [X] T001 [US1] The contract snapshot refreshed from the API's `develop` at `2f02af71` with
   `scripts/contract/refresh-schemas.mjs` (FR-001).
-- [ ] T002 [US2] `src/app/a11y.spec.tsx` split: `a11y.library.spec.tsx` (17 tests) and `a11y.forms.spec.tsx` (11), 28
+- [X] T002 [US2] `src/app/a11y.spec.tsx` split: `a11y.library.spec.tsx` (17 tests) and `a11y.forms.spec.tsx` (11), 28
   stay; the same full names; times before and after in the commit (FR-002).
 - [ ] T003 [US3] The comment in `src/features/auth/model/permissions.ts` (FR-003).
 
