@@ -12,9 +12,8 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
-import { KIND_NAMES } from '../model/contentFlags'
 import { draftAuthor } from '../model/drafts'
-import { choiceRows, choicesHeading, defaultVersionName, keptChoices, missingRows, pairingRows, pairingsSummary, sameItem, summaryLine, type Placed } from '../model/languageVersion'
+import { choiceItems, choiceRows, choicesHeading, defaultVersionName, keptChoices, missingRows, pairingRows, pairingsSummary, sameItem, summaryLine, type Placed } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
   readonly appId: string
@@ -194,19 +193,20 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const grouped = result ? missingRows(result.missing) : null
   const needed = result?.needsChoice ?? []
   const choicesNeeded = choiceRows(needed)
+  const items = choiceItems(needed)
   const chosen = keptChoices(choices, needed).length
   const complete = result?.missing.length === 0 && chosen === choicesNeeded.items
   const language = result ? languageName(result.langCode) : ''
 
   /** The picker of one item that needs a choice (Git Issue 170): the items of the target library it could be. */
   const picker = (type: ReferenceKind, sourceId: string) => {
-    const item = needed.find((n) => sameItem(n, { type, sourceId }))
+    const item = items.find((n) => sameItem(n, { type, sourceId }))
     if (!item) return null
     const pickerId = `${id}-pick-${type}-${sourceId}`
     return (
       <Box sx={{ my: 1, maxWidth: 360 }}>
         <Field>
-          <Label htmlFor={pickerId}>{`${KIND_NAMES[type]} for ${item.label}`}</Label>
+          <Label htmlFor={pickerId}>{item.name}</Label>
           <NativeSelect
             id={pickerId}
             value={choices.find((c) => sameItem(c, item))?.targetId ?? ''}

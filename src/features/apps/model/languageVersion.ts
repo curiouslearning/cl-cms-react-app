@@ -1,5 +1,7 @@
 import { REFERENCE_KINDS, type ChoiceNeeded, type LanguageVersionChoice, type LanguageVersionResult, type MatchedReference, type MissingReference, type ReferenceKind } from '@/shared/api'
 
+import { KIND_NAMES } from './contentFlags'
+
 /** A language version in words (Git Issue 55): what the target library fills and what it lacks. */
 
 /** The most distinct rows listed in one list; the counts stay complete. */
@@ -106,6 +108,29 @@ export const sameItem = (a: SourceItem, b: SourceItem): boolean => a.type === b.
 /** The choices a new check still offers (Git Issue 170): the item still needs one, and the chosen item is still a candidate. */
 export function keptChoices(choices: readonly LanguageVersionChoice[], needed: readonly ChoiceNeeded[]): readonly LanguageVersionChoice[] {
   return choices.filter((c) => needed.some((n) => sameItem(n, c) && n.candidates.some((x) => x.id === c.targetId)))
+}
+
+/** Each name, with its position after it when it is repeated: "c /k/ (1 of 2)". */
+function numbered(names: readonly string[]): readonly string[] {
+  return names.map((name, i) => {
+    const same = names.filter((x) => x === name).length
+    return same === 1 ? name : `${name} (${String(names.slice(0, i + 1).filter((x) => x === name).length)} of ${String(same)})`
+  })
+}
+
+/** One distinct item that needs a choice: its select's name ("Word for bat") and options, no two of which read alike. */
+export interface ChoiceItem extends SourceItem {
+  readonly name: string
+  readonly candidates: ChoiceNeeded['candidates']
+}
+
+export function choiceItems(needed: readonly ChoiceNeeded[]): readonly ChoiceItem[] {
+  const distinct = needed.filter((n, i) => needed.findIndex((x) => sameItem(x, n)) === i)
+  const names = numbered(distinct.map((n) => `${KIND_NAMES[n.type]} for ${n.label}`))
+  return distinct.map((n, i) => {
+    const labels = numbered(n.candidates.map((c) => c.label))
+    return { type: n.type, sourceId: n.sourceId, name: names[i] ?? n.label, candidates: n.candidates.map((c, j) => ({ id: c.id, label: labels[j] ?? c.label })) }
+  })
 }
 
 /** "Needs a choice (<n> items, <m> places)". */

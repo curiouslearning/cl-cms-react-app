@@ -1,6 +1,6 @@
 import type { ChoiceNeeded, LanguageVersionResult, MissingReference } from '@/shared/api'
 
-import { choiceRows, choicesHeading, defaultVersionName, keptChoices, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
+import { choiceItems, choiceRows, choicesHeading, defaultVersionName, keptChoices, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
 
 const none = { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 }
 const result = (missing: readonly MissingReference[], references = 4): LanguageVersionResult => ({
@@ -75,6 +75,23 @@ describe('a language version in words (Git Issue 55)', () => {
     const many = choiceRows(Array.from({ length: MAX_LISTED + 7 }, (_, i) => ({ ...choice, sourceId: `s${String(i)}` })))
     expect(many.groups[0]?.rows).toHaveLength(MAX_LISTED + 7)
     expect(many.more).toBe(0)
+  })
+
+  it('names each item to choose for and its candidates, a repeated name with its position (Git Issue 170, review)', () => {
+    const twice = [{ id: 'a', label: 'c /k/' }, { id: 'b', label: 'c /k/' }, { id: 'd', label: 'ch /k/' }]
+    const needed: readonly ChoiceNeeded[] = [
+      { path: '/a', type: 'sound', sourceId: 's1', label: 'c /k/', candidates: twice },
+      { path: '/b', type: 'sound', sourceId: 's1', label: 'c /k/', candidates: twice },
+      { path: '/c', type: 'sound', sourceId: 's2', label: 'c /k/', candidates: [{ id: 'a', label: 'c /k/' }] },
+      { path: '/d', type: 'grapheme', sourceId: 'g', label: 'c', candidates: [{ id: 'x', label: 'c' }, { id: 'y', label: 'C' }] },
+      { path: '/e', type: 'word', sourceId: 'w', label: 'c', candidates: [{ id: 'z', label: 'c' }] },
+    ]
+    expect(choiceItems(needed).map((i) => [i.sourceId, i.name, i.candidates.map((c) => c.label)])).toEqual([
+      ['s1', 'Sound for c /k/ (1 of 2)', ['c /k/ (1 of 2)', 'c /k/ (2 of 2)', 'ch /k/']],
+      ['s2', 'Sound for c /k/ (2 of 2)', ['c /k/']],
+      ['g', 'Grapheme for c', ['c', 'C']],
+      ['w', 'Word for c', ['c']],
+    ])
   })
 
   it('keeps the choices whose item still needs one and whose chosen item is still offered (Git Issue 170)', () => {

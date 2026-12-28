@@ -978,7 +978,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   dry run for the shown version's revision, and the result lists, one row per distinct item with its places folded
   (`missingRows`, `pairingRows`, `choiceRows`: by type, the counts of items and places complete, at most 50 rows but
   for `choiceRows`, which lists them all), what is missing, every pairing (`Pairings`, folded), the references that need
-  a choice, each distinct item with a picker of its candidates, and, from `pendingDraft`, the draft creating
+  a choice, each distinct item with a picker of its candidates (`choiceItems`, a repeated name numbered), and, from `pendingDraft`, the draft creating
   replaces; "Create draft", offered only when nothing is missing and every item that needs a choice has one, sends
   the checked request, kept with its result, without `dryRun` and with the `choices`
   and opens the stored draft (`draftPath`, the target document's id and the revision), passing the pairings in the

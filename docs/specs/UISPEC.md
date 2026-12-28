@@ -893,7 +893,7 @@ choice filled it. A reference whose key has a collision suffix
 choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. Choose one for
 each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places", every one listed, each with a select
 "<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
-chosen to start with), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
+chosen to start with; a select's name or an item that reads like another gets its position, "c /k/ (1 of 2)"), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
 every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields and selects disabled
 meanwhile), for the language and name that were checked, after which the toast "Language version created as a

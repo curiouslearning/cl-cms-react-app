@@ -115,8 +115,9 @@ for 3.0.0" against Hindi: "c" and its sound need a choice.
 - Q: Preselect a single candidate? → A: no. The API did not take it by itself because the keys differ; the
   editor decides.
 - Q: Two candidates with the same text? → A: a library's texts are unique by type, so only two sounds whose phonemes
-  differ by their slashes ("k", "/k/") could read alike. They are listed in the API's order; the API gives nothing
-  else to tell them apart.
+  differ by their slashes ("k", "/k/") could read alike. A repeated name gets its position in
+  the API's order, "c /k/ (1 of 2)" (review L1), so the selects can be told apart; the position does not say which is
+  which. Follow-up: a real fix needs the API to return each candidate's key or the raw phoneme label.
 
 ### Analyze (answered by the agent)
 

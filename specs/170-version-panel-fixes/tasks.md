@@ -45,3 +45,6 @@ The independent review approved with nits: one medium (M1), five low (L1 to L5).
 - [X] T011 Fix T001 (review M1; older than this branch): a create that answered after the editor had left the page
   opened the draft and pulled them back. The panel knows whether it is still shown; once it is not, the page says the
   draft was stored and does not navigate. Test: `ContentFormPage.spec.tsx`.
+- [X] T012 Fix T004 (review L1): two candidates, or two source items of one kind, that read alike could not be told apart
+  in the selects. A repeated name gets its position, "c /k/ (1 of 2)". Tests: `languageVersion.spec.ts`, and the names in
+  `LanguageVersionPanel.spec.tsx`.

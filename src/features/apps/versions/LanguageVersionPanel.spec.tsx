@@ -185,11 +185,11 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
   it('offers no "Create draft" while something is missing, whatever is chosen (Git Issue 170)', async () => {
     const { mock } = await render()
     const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'haitian-creole', schemaRevision: 2, dryRun: true })
-    const choice = { path: '/Levels/0/Word', type: 'word' as const, sourceId: 's', label: 'bat', candidates: [{ id: 'a', label: 'popo' }] }
+    const choice = { path: '/Levels/0/Word', type: 'word' as const, sourceId: 's', label: 'bat', candidates: [{ id: 'a', label: 'popo' }, { id: 'b', label: 'popo' }] }
     jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockResolvedValueOnce({ ...answer, needsChoice: [choice] })
     await userEvent.selectOptions(screen.getByLabelText('Target language'), 'haitian-creole')
     await check()
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Word for bat' }), 'popo')
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Word for bat' }), 'popo (2 of 2)')
     expect(screen.getByText(/1 of 1 chosen\.$/)).toBeInTheDocument()
     expect(screen.getByText(/^Missing in Haitian Creole/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
