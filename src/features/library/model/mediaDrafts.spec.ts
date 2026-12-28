@@ -15,6 +15,7 @@ const draft = (over: Partial<MediaDraft> = {}): MediaDraft => ({
   createdBy: 'editor@curiouslearning.org',
   reviewedBy: null,
   reviewedAt: null,
+  note: null,
   fileUrl: 'data:audio/wav;base64,',
   ...over,
 })

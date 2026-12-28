@@ -25,7 +25,7 @@ export function httpSentences(transport: Transport, baseUrl: string): SentencesA
       }),
     remove: (id) => transport.send('DELETE', path(id)),
     usages: (id) => transport.request('GET', `${path(id)}/usages`, array(usage)),
-    uploadAudio: (id, file) => transport.request('PUT', `${path(id)}/audio`, sentence, { form: fileForm(file) }),
+    uploadAudio: (id, file, note) => transport.request('PUT', `${path(id)}/audio`, sentence, { form: fileForm(file, note) }),
     removeAudio: (id) => transport.send('DELETE', `${path(id)}/audio`),
     audioUrl: (id, version) => versioned(`${baseUrl}${path(id)}/audio`, version),
   }

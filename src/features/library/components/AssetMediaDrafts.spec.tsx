@@ -81,7 +81,7 @@ describe('AssetDetail: media drafts (Git Issue 83)', () => {
     const c = seedIds.grapheme('c')
     const sound = mock.controls.db.sounds.find((s) => s.graphemeId === c)
     if (!sound) throw new Error('no sound of c')
-    const base = { assetId: c, assetType: 'grapheme' as const, bytes: 8, status: 'pending' as const, createdAt: '2026-11-06T09:00:00.000Z', createdBy: 'ai@example.org', reviewedBy: null, reviewedAt: null }
+    const base = { assetId: c, assetType: 'grapheme' as const, bytes: 8, status: 'pending' as const, createdAt: '2026-11-06T09:00:00.000Z', createdBy: 'ai@example.org', reviewedBy: null, reviewedAt: null, note: null }
     mock.controls.db.mediaDrafts.push(
       { ...base, id: 'd-image', field: 'image', soundId: null, file: { dataUrl: 'data:image/png;base64,iVBORw0KGgo=', type: 'image/png' } },
       { ...base, id: 'd-audio', field: 'audio', soundId: sound.id, file: { dataUrl: 'data:audio/wav;base64,UklGRg==', type: 'audio/wav' } },

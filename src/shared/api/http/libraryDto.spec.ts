@@ -133,6 +133,7 @@ describe('library decoders (contract §1, §2)', () => {
     createdBy: 'ai@curiouslearning.org',
     reviewedBy: null,
     reviewedAt: null,
+    note: 'less echo',
     fileUrl: '/api/library/media-drafts/d1/file',
   }
 
@@ -147,6 +148,22 @@ describe('library decoders (contract §1, §2)', () => {
     expect(decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' } }).mediaDrafts).toEqual([])
     const elsewhere = decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [{ ...draftJson, fileUrl: 'https://evil.test/x' }] })
     expect(elsewhere.mediaDrafts).toEqual([])
+  })
+
+  it('reads a media draft without a note from an older API (Git Issue 39)', () => {
+    const { detail } = libraryDecoders('https://api.test')
+    const { note: _left, ...older } = draftJson
+    expect(decode(detail, { ...summaryJson, usedBy: [], detail: { type: 'sentence' }, mediaDrafts: [older] }).mediaDrafts[0]?.note).toBeNull()
+  })
+
+  it("reads an item's recordings, the file address made absolute, and drops one whose file is elsewhere (Git Issue 39)", () => {
+    const { audioVersions } = libraryDecoders('https://api.test')
+    const known = { id: 'v2', assetId: 'w1', assetType: 'word', soundId: null, version: 2, current: true, contentType: 'audio/mpeg', bytes: 1000, note: 'less echo', uploadedAt: '2026-12-28T09:00:00.000Z', uploadedBy: 'ed@example.org', fileUrl: '/api/library/audio-versions/v2/file' }
+    const old = { ...known, id: 'v1', version: 1, current: false, bytes: null, note: null, uploadedAt: null, uploadedBy: null, fileUrl: '/api/library/audio-versions/v1/file' }
+    expect(decode(audioVersions, [known, old, { ...old, fileUrl: 'https://evil.test/x' }])).toEqual([
+      { ...known, fileUrl: 'https://api.test/api/library/audio-versions/v2/file' },
+      { ...old, fileUrl: 'https://api.test/api/library/audio-versions/v1/file' },
+    ])
   })
 
   it('refuses a media draft of an unknown field (Git Issue 83)', () => {
