@@ -280,6 +280,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | `/apps/:id/contents/:contentId` | `ContentFormPage` (`?schemaRevision=`) | All (read-only for contributors) |
 | `/tokens` | `TokensPage` (tokens) | All |
 | `/users` | `UsersPage` (users) | admin |
+| `/audit-log` | `AuditLogPage` (audit-log; `?person=&record=&from=&to=&page=&entry=`) | admin |
 | `*` (inside the shell) | `NotFoundPage` | session |
 
 ### 7.1 Navigation model
@@ -293,7 +294,7 @@ Routes are declared in `src/app/routes.tsx` and rendered by `useRoutes` inside `
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Manifests (`/manifests`), Publish (`/publish`) | All |
-| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
+| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
 A group with no visible item is dropped. The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
@@ -505,6 +506,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
+| `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
 
 Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
 contents and users include only the fields being changed.
@@ -1065,6 +1067,21 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   for example to "Add user", keeps their place); a cancelled confirmation returns focus to the opener (the dialog restores it).
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
+
+### 23.1 Audit log (R-54)
+
+`src/features/audit-log` (Git Issue #171). `/audit-log`, admins only, one read (`auditLog.list`, API DEVSPEC section 40).
+
+- `model/auditParams.ts` keeps the view in the address. `queryOf` turns it into the request: `actor` is the person's user
+  id; `from` is the first day's local start and `to` the start of the day after the last, as the API's `to` is
+  exclusive. `isDay` takes a day that exists, from 2000, so a year half typed sends nothing (`AuditFilterBar`'s day field
+  keeps the text and reports whole days only). A first day after the last sends no request.
+- `model/entryText.ts` holds the words. `RECORD_TYPES` lists the API's `AuditRecordType` with labels: a kind added
+  there is added here for the filter, and until then its entries show by the API's name.
+- The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- The previous page stays, marked busy, while the next loads. The people come from `users.list()`; its failure leaves the
+  entries usable.
+- The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters; the mock's writes add none.
 
 ## 24. Delivery status, old model (R-37)
 
