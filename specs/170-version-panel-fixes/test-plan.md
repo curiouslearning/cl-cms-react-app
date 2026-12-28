@@ -32,6 +32,7 @@ own part, opening the created draft or not, is in `ContentFormPage.spec.tsx`.
 | US2.4 | `languageVersion.spec.ts` → "keeps the choices whose item still needs one and whose chosen item is still offered"; Panel → "keeps the choices for a new check of the same language, and forgets them with the language" |
 | US2.5 | Panel → the same case |
 | FR-007 | Panel → axe in the picker case |
+| FR-002, the pickers during a check (L5) | Panel → "disables the pickers, not the language, while the same language is checked again" |
 | Edge: a refused create (L3) | Panel → "keeps the choices for the check after a refused create" |
 | FR-007, repeated names (L1) | `languageVersion.spec.ts` → "names each item to choose for and its candidates, a repeated name with its position" |
 | Edge: the editor left the page (M1) | `ContentFormPage.spec.tsx` → "says the draft was created, and opens nothing, once the editor has left the page" |

@@ -210,7 +210,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
           <NativeSelect
             id={pickerId}
             value={choices.find((c) => sameItem(c, item))?.targetId ?? ''}
-            disabled={busy === 'creating'}
+            disabled={busy !== null}
             onChange={(e) => {
               const targetId = e.target.value
               setChoices((made) => [...made.filter((c) => !sameItem(c, item)), ...(targetId ? [{ type, sourceId, targetId }] : [])])

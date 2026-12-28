@@ -183,6 +183,18 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(letterPicker()).toHaveValue('')
   })
 
+  it('disables the pickers, not the language, while the same language is checked again (Git Issue 170, review)', async () => {
+    const { mock } = await withLookAlike()
+    const again = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'hi', schemaRevision: 2, dryRun: true })
+    const late = deferred<LanguageVersionResult>()
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockReturnValueOnce(late.promise)
+    await check()
+    expect(letterPicker()).toBeDisabled()
+    expect(screen.getByLabelText('Target language')).toBeEnabled()
+    late.resolve(again)
+    await waitFor(() => expect(letterPicker()).toBeEnabled())
+  })
+
   it('offers no "Create draft" while something is missing, whatever is chosen (Git Issue 170)', async () => {
     const { mock } = await render()
     const answer = await mock.api.appContents.createLanguageVersion(APP, CONTENT, { langCode: 'haitian-creole', schemaRevision: 2, dryRun: true })

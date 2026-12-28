@@ -986,8 +986,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   moves the focus to the content's title (`focusTitle`, as after a draft's review); once the
   panel is no longer shown (`onCreated`'s third argument), the page only shows the toast. Requests are numbered and a change
   of language or name takes a number too, so a check's answer (a refusal included) that is no longer the last is
-  dropped and the new language can be checked at once; while a draft is created the fields and pickers are disabled,
-  as its answer must be shown. A check never carries the choices; its answer prunes them to those still offered
+  dropped and the new language can be checked at once; while a draft is created the fields are disabled, as its
+  answer must be shown, and the pickers while any request runs. A check never carries the choices; its answer prunes them to those still offered
   (`keptChoices`), and a change of language empties them (Git Issue #170). A
   draft summary's `source` (decoded with `null` for an older API) names its author (`draftAuthor`): "written by an AI
   client with <email>’s token", "generated from another language’s version by <email>", or "written by <email>"; the

@@ -83,7 +83,8 @@ for 3.0.0" against Hindi: "c" and its sound need a choice.
 - **FR-001** An answer to a check shows only while the language and the name it was asked for are still the ones
   picked, with no change in between; otherwise it is dropped, a refusal included (US1.1, US1.2).
 - **FR-002** "Create draft" sends the language, name and revision of the check whose result is shown, never the
-  fields' (US1.3); the fields and the pickers are disabled while it runs (US1.4).
+  fields' (US1.3); the fields are disabled while it runs (US1.4), and the pickers while
+  any request runs, so that an answer never takes the focus off one mid-choice (review L5).
 - **FR-003** `LanguageVersionInput` gains `choices` (`type`, `sourceId`, `targetId`), sent by the client only when
   given; the mock takes them as the API does: a choice overrides the match, is taken as given (`chosen`, with the
   target's text or null), and a wrong one is refused by the check of the filled document (422).

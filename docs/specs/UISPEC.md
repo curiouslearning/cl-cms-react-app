@@ -895,8 +895,8 @@ each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places",
 "<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
 chosen to start with; a select's name or an item that reads like another gets its position, "c /k/ (1 of 2)"), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
-every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields and selects disabled
-meanwhile), for the language and name that were checked, after which the toast "Language version created as a
+every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields disabled meanwhile;
+the selects are disabled during a check too), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
 document of that name, or a proposed document) with the focus on its title (as after an accept or a discard); when the editor has left
 the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a

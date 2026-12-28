@@ -54,3 +54,5 @@ The independent review approved with nits: one medium (M1), five low (L1 to L5).
   choices were only counted. `LanguageVersionPanel.spec.tsx` refuses a create with a 422, checks again and finds the
   choices (it fails with the choices emptied on a refusal), and compares both pairs sent.
 - [X] T015 Fix the spec folder (review L4): plan.md named a function, `leftToChoose`, that was never built.
+- [X] T016 Fix T004 (review L5): during a second check of the same language the pickers stayed open, and its answer took
+  the focus off a select mid-choice. They are disabled while any request runs. Test: `LanguageVersionPanel.spec.tsx`.

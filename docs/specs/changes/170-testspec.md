@@ -2,3 +2,4 @@
 - George Dzavashvili — The review of Git Issue #170: `ContentFormPage` 47, a draft created after the editor left the page; section 25 has 397 blocks.
 - George Dzavashvili — The review of Git Issue #170: `model/languageVersion` 8, repeated names numbered; section 25 has 398 blocks.
 - George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 17, the choices kept after a refused create; section 25 has 399 blocks.
+- George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 18, the selects disabled during a second check; section 25 has 400 blocks.

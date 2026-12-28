@@ -39,7 +39,7 @@ change (`choices` is in the API's contract since #55).
     (and frees the button), and an answer whose number is no longer the last is dropped.
   - `choices: LanguageVersionChoice[]`: set by the pickers, pruned on a check's answer, emptied on a change of
     language; sent by the create when there are any.
-  - The fields and the pickers are `disabled` while creating.
+  - The fields are `disabled` while creating, the pickers while any request runs.
   - `PlacedLists` takes an optional `control` drawn under a row: the picker.
 - `model/languageVersion.ts`: `choiceRows` gives one row per distinct item without its candidates in the text and
   without the cap; `keptChoices(choices, needed)` (those still offered).
